@@ -90,6 +90,7 @@ import type {
 } from '../lib/api';
 import { cardMedia } from '../lib/api';
 import { fileKind, mediaName } from './kinds';
+import { retakenShot } from './movie';
 import { CATALOG } from './ui/catalog';
 import { idOf, instantOf, readTree, walk } from './ui/tree';
 
@@ -1229,11 +1230,17 @@ export interface MovieShown {
   itemKey: string;
   /** The bars of its sound, from 0 to 100, where its timeline or its edit carries them; else `null`. */
   sound: readonly number[] | null;
+  /**
+   * The shot it made again, which the Screen opens at: the one whose takes changed since the
+   * render of the same edit shown before it ({@link retakenShot}); else `null`.
+   */
+  retaken: string | null;
 }
 
 /**
  * The newest render of a movie the session showed: the last file of a preview that carries a
- * timeline (`timeline`, read leniently where the event is read).
+ * timeline (`timeline`, read leniently where the event is read), with the shot it made again
+ * where the render of the same edit shown before it differs in that shot's takes.
  *
  * @param items The conversation.
  * @returns The movie, or `null` while no preview has carried a timeline.
@@ -1247,15 +1254,36 @@ export function newestMovie(items: readonly TranscriptItem[]): MovieShown | null
     const place = item.files.findLastIndex((file) => file.timeline !== undefined);
     const media = item.files[place];
     if (media?.timeline !== undefined) {
+      const { timeline } = media;
       return {
         key: `${item.key}:${String(place)}`,
         media,
-        timeline: media.timeline,
+        timeline,
         label: item.version,
         caption: item.caption,
         itemKey: item.key,
-        sound: media.timeline.sound ?? media.edit?.sound ?? null,
+        sound: timeline.sound ?? media.edit?.sound ?? null,
+        retaken: retakenShot(timelineBefore(items, index, timeline.edit), timeline)?.id ?? null,
       };
+    }
+  }
+  return null;
+}
+
+/**
+ * The timeline of an edit a preview before a place in the conversation carried: the last one shown.
+ *
+ * @param items The conversation.
+ * @param before The place, whose own preview is not looked at.
+ * @param edit The edit's name.
+ * @returns The timeline, or `null` where no earlier preview carried one of that edit.
+ */
+function timelineBefore(items: readonly TranscriptItem[], before: number, edit: string): MovieTimeline | null {
+  for (let index = before - 1; index >= 0; index -= 1) {
+    const item = items[index];
+    const timeline = item?.type === 'preview' ? item.files.findLast((file) => file.timeline?.edit === edit)?.timeline : undefined;
+    if (timeline !== undefined) {
+      return timeline;
     }
   }
   return null;

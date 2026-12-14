@@ -5696,6 +5696,29 @@ def test_a_command_is_said_cut_off_only_where_it_ran_to_its_limit_and_any_other_
     assert "Stopped at the 1-second limit" in summaries and "Ended without an exit status" in summaries
 
 
+def test_a_command_near_the_end_of_the_turns_time_runs_no_further_than_that_end(studio, monkeypatch):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    eid = start_engine(studio, film["id"])["id"]
+    limits: list[tuple[str, int]] = []
+    running = launcher.exec
+
+    def exec(sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None) -> tuple[int, str]:
+        limits.append((command, timeout))
+        return running(sandbox_id, command, timeout, env)
+
+    monkeypatch.setattr(launcher, "exec", exec)
+    monkeypatch.setattr(agent_module.Turn, "time_left", lambda turn: 90.5)
+    model.script(
+        reply(use("engine_exec", engine_id=eid, command="render-long"),
+              use("workspace", command="train-long", description="Training", seconds=1800)),
+        reply(say("Done.")),
+    )
+    message(client, film["id"], "Render and train")
+    held = [timeout for command, timeout in limits if "render-long" in command or "train-long" in command]
+    assert held == [90, 90], "a command is not left to hold the turn past its end, where its worker would cut it off unsaid"
+
+
 def test_a_step_is_titled_in_the_agents_words_and_derived_where_it_gives_none_and_the_words_never_reach_the_tool(studio):
     client, model, launcher = studio.client, studio.model, studio.launcher
     film = new_project(client)
@@ -11076,6 +11099,77 @@ def test_a_long_cinematic_take_is_waited_for_longer_than_a_short_one_and_never_p
     short, long, sharp = waits
     assert short == agent_module.VIDEO_SECONDS, "a short take keeps the wait every video has"
     assert short < long < sharp == agent_module.VIDEO_WAIT_CEILING, "a longer or sharper take is waited longer, to the ceiling"
+
+
+def test_the_longest_sharpest_take_starts_in_a_fresh_turn_and_is_refused_only_where_a_fresh_turn_would_wait_longer(
+    studio, fal_catalog, monkeypatch
+):
+    client, model = studio.client, studio.model
+    film = new_project(client, asks=True)
+    studio.store.profiles[ALICE.id]["credits"] = 100_000
+    picture_entry(studio, film["id"], "@mara", "Mara")
+    # A turn just begun on a worker of an hour has the hour less the time it keeps to end in
+    left = {"seconds": 3600.0 - agent_module.TURN_CLOSING_SECONDS}
+    monkeypatch.setattr(agent_module.Turn, "time_left", lambda turn: left["seconds"])
+    take = use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=45, resolution="1080p",
+               model="cinematic")
+    model.script(reply(take), reply(say("Made.")))
+    message(client, film["id"], "The longest take, sharp")
+    assert len(fal_catalog.runs) == 1, "a take the preset makes is never one no turn could start"
+    left["seconds"] = agent_module.VIDEO_WAIT_CEILING - 60.0
+    model.script(reply(take), reply(say("Next turn.")))
+    message(client, film["id"], "Again, late in the turn")
+    assert len(fal_catalog.runs) == 1, "late in a turn it waits for the next, which waits for it as long as any turn does"
+
+
+def test_a_video_from_words_is_vertical_and_one_from_a_picture_keeps_the_pictures_frame_unless_told_otherwise(studio):
+    client, fal, model = studio.client, studio.fal, studio.model
+    film = new_project(client)
+    studio.store.profiles[ALICE.id]["credits"] = 100_000
+    picture_entry(studio, film["id"], "@render", "Render")
+    model.script(
+        reply(use("generate_video", prompt="A coast at dusk.", duration_seconds=5)),
+        reply(use("generate_video", prompt="@render, the camera drifts in.", references=["@render"], duration_seconds=5)),
+        reply(use("generate_video", prompt="@render, the camera drifts in.", references=["@render"], duration_seconds=5,
+                  aspect_ratio="9:16", model="fast")),
+        reply(say("Done.")),
+    )
+    message(client, film["id"], "Three clips")
+    assert [arguments["aspect_ratio"] for _, arguments in fal.calls] == ["9:16", "auto", "9:16"], (
+        "words alone make a vertical clip, a picture animated keeps its own frame, and a frame asked for is the frame"
+    )
+
+
+def test_a_take_is_made_vertical_unless_told_otherwise_and_one_the_turn_has_no_time_left_for_is_not_started(studio, fal_catalog, monkeypatch):
+    client, model, agent = studio.client, studio.model, studio.agent
+    film = new_project(client, asks=True)
+    studio.store.profiles[ALICE.id]["credits"] = 100_000
+    picture_entry(studio, film["id"], "@mara", "Mara")
+    waits: list[float] = []
+    running = agent.generator.run
+
+    def run(endpoint: str, arguments: dict[str, Any], alive: Any, limit_seconds: float) -> Any:
+        waits.append(limit_seconds)
+        return running(endpoint, arguments, alive, limit_seconds)
+
+    monkeypatch.setattr(agent.generator, "run", run)
+    left = {"seconds": 1800.0}
+    monkeypatch.setattr(agent_module.Turn, "time_left", lambda turn: left["seconds"])
+    take = use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=45, model="cinematic")
+    model.script(reply(take), reply(say("Made.")))
+    message(client, film["id"], "A long take")
+    (sent,) = [arguments for _, arguments in fal_catalog.runs]
+    assert sent["aspect_ratio"] == "9:16", "a take is vertical where no frame was asked for"
+    assert waits == [1800.0], "a take that fits the turn is waited for no longer than the turn has left"
+
+    left["seconds"] = 600.0
+    take = use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=45, model="cinematic")
+    model.script(reply(take), reply(say("Next turn.")))
+    message(client, film["id"], "Another")
+    assert len(fal_catalog.runs) == 1, "nothing was sent to fal"
+    (_, refused) = ended(client, film["id"])
+    assert not refused["ok"] and "more than this turn has left, so it was not started" in refused["summary"]
+    assert not refused.get("credits"), "and nothing was charged"
 
 
 def test_a_cinematic_take_says_from_its_start_how_long_it_usually_takes_and_other_calls_say_nothing_of_it(studio, fal_catalog):

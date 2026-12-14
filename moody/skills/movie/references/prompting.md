@@ -165,7 +165,7 @@ here, it will drift in video.
 
 ## Shots: worked prompts
 
-**Drama, establishing** (`["@mara", "@kitchen-night"]`, 6 s, 16:9, 720p):
+**Drama, establishing** (`["@mara", "@kitchen-night"]`, 6 s, 9:16, 720p):
 
 ```text
 Wide shot, eye level, 24mm. @mara, a 34-year-old woman with close-cropped black hair in a red
@@ -202,7 +202,7 @@ then her face hardens. Static camera. Glossy, high-contrast, saturated drama loo
 goes silent; a single gasp.
 ```
 
-**Commercial hero** (`["@bottle", "@studio-sweep"]`, 5 s, 16:9, 1080p):
+**Commercial hero** (`["@bottle", "@studio-sweep"]`, 5 s, 9:16, 1080p):
 
 ```text
 Close-up product shot, three-quarter front, 100mm macro. @bottle, a frosted glass bottle with
@@ -226,7 +226,7 @@ can still cut inside it in the edit.
 door behind him ...". Where the new shot has to start on the exact picture the take ended on
 (the same positions, light, and costume), give its last frame as an image reference instead or
 beside it: `video_frame(tag="@s01-sh20-t1", save_to={"section": "Frames", "name": "S01 SH20 T1 end",
-"tag": "@s01-sh20-t1-end"})` takes the last frame fully lit, past a fade to black, at no cost.
+"tag": "@s01-sh20-t1-end"})` takes the last frame fully lit, past a fade to black, with no generation.
 
 ## Fixing a take
 

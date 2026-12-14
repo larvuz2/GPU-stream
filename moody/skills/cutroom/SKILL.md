@@ -122,7 +122,7 @@ HyperFrames' (`hyperframes`), where the person has switched it on.
    change it and glimpse again.
 6. **On yes: cut, check, look.** Run the cut in full, run `cutroom check`, then look at frame 1
    and a sheet of check frames yourself. An edit is looked at with `edit NAME sheet` (every
-   clip's first and last frame, from its glimpse) and `edit NAME still N` (one frame at full
+   clip's first and last frame, from its glimpse, each labeled with its clip's number and second) and `edit NAME still N` (one frame at full
    size), and checked only where it holds footage that talks.
 7. **Deliver** it on a card with nothing to choose, kept with `library_keep`, say what to listen
    for, and record the cut and the rule behind every change the person asks for.
@@ -146,7 +146,7 @@ it is how a cut is found, note by note, at the least cost in time and machine.
 |---|---|---|
 | A vertical clip | the same `cut` command with `--glimpse`: `jobs/<id>/edits/<name>-glimpse.mp4`, 540 by 960, not listened to for swears | about seven times the clip's length, and four more for its check |
 | An explainer | the same `explainer` command with `--glimpse`: `edits/<name>-glimpse.mp4`, 960 by 540, not listened to | about three times its length, and four more for its check |
-| An edit of several clips | `edit NAME glimpse`: `edits/<name>-glimpse.mp4`, 640 px on its long side, each clip's number in the corner | `final_render_minutes`, which the glimpse printed after timing a piece of the full render |
+| An edit of several clips | `edit NAME glimpse`: `edits/<name>-glimpse.mp4`, 640 px on its long side, clean as the full render | `final_render_minutes`, which the glimpse printed after timing a piece of the full render |
 
 1. **Make the glimpse**, with every choice already in the command: the parts, the hook, the
    lines, the voice.
@@ -534,7 +534,7 @@ The person sees the conversation, not your commands. Show:
 ```text
 preview(engine_id, path="sheets/clip/sheet_01.jpg", caption="The footage, a frame a second", look=true)
 preview(engine_id, path="sheets/<clip>/frames.jpg", caption="Frame 1 and three more of the cut", look=true)
-preview(engine_id, path="edits/teaser-glimpse.mp4", caption="A glimpse of the cut with the rider flipped: small and quick, the numbers are for pointing")
+preview(engine_id, path="edits/teaser-glimpse.mp4", caption="A glimpse of the cut with the rider flipped: small and quick")
 preview(engine_id, path="jobs/<id>/edits/<clip>.mp4", caption="The clip with the new hook; listen for the voices over the music", version="Rough cut")
 preview(engine_id, paths=["edits/explainer_v1.mp4", "edits/explainer_v2.mp4"], caption="Before and after the music came down", compare=true)
 ```

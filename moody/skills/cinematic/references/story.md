@@ -115,9 +115,10 @@ It goes in the post's words, and `"title": true` on the last shot sets it on scr
 
 ## A movie
 
-1. **The frame**, decided from the ask and said in a line, never asked: vertical, 9:16, unless
-   they ask for horizontal or the ask implies it (a trailer for a screen, "widescreen", "like a
-   cinema film"): 16:9, or 21:9 for a wide scope look.
+1. **The frame**, decided from the ask and named in your first line with the look, never asked:
+   vertical, 9:16, unless they ask for horizontal or the material is plainly made for a wide
+   screen (a trailer for a cinema, "widescreen", "like a cinema film"): 16:9, or 21:9 for a wide
+   scope look. Every take and key frame is made in the frame named.
 2. **The premise in a line.** Their idea, written back sharper, or one of your own. A vertical
    drama's premise names the hook (what the first three seconds show) and the last image.
 3. **The cast**, two to four people, a line each: a name, an age, how they look, what they want.

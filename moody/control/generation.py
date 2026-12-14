@@ -235,6 +235,9 @@ VIDEO_SHORT_SIDES = {"4k": 2160}
 VIDEO_TOKEN_FPS = 24
 IMAGE_ASPECT_RATIOS = ("auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16")
 VIDEO_ASPECT_RATIOS = ("auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16")
+# The frame a video on a preset is made in where the call names none and, on standard, fast, and draft, has no picture
+# to follow (`agent.Agent.tool_generate_video`): vertical, the movies' default; widescreen and ultra-wide only when asked
+VIDEO_FRAME = "9:16"
 # Seedream takes a size class, not a ratio: each ratio's nearest
 SEEDREAM_SIZES = {
     "auto": "auto_2K",
@@ -579,7 +582,7 @@ VIDEO_PRESETS = {
     "cinematic": CatalogPreset(
         HAPPY_WAN,
         HAPPY_WAN,
-        {"resolution": "720p"},
+        {"resolution": "720p", "aspect_ratio": VIDEO_FRAME},
         SPELLED_NAMES,
         {"video": ReferenceLimit(2, 45, 45, 100 * MEGABYTE), "audio": ReferenceLimit(2, 45, 45, 15 * MEGABYTE)},
         {"480p": 0.05, "720p": 0.10, "1080p": 0.20},

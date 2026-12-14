@@ -43,7 +43,11 @@ frames as pictures, a second or two longer than its slot (`made_seconds`);
 frame to the next shot's first, for action that runs through both cuts. A
 take is generated at least as long as its slot and cut to it exactly
 (`trimmed`), since the editor shortens a clip whose take runs out and moves
-every later clip earlier; only `extend` changes the shot's length. The take is
+every later clip earlier; only `extend` changes the shot's length. The slot is
+the shot's frames on the edit (`shot`'s `seconds`), not the frames of its
+source it touches (`source_seconds`), which are one more where its cut falls
+less than half a frame into one: a take cut to those plays a frame longer, and
+every later shot moves. The take is
 swapped in with the editor's `replace` (`replace_command`), which keeps the
 old take, with stems of its own, or the old dialogue and only its effects
 (`--keep-dialogue`). The output is asked for at the resolution

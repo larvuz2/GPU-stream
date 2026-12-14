@@ -176,6 +176,12 @@ CREDITS_STOPPED = {"message": "You ran out of credits, so this turn stopped.", "
 # plan the account does not have, named in `limit` so the page offers the way on (`agent.Agent.limited`)
 CREDITS_NEEDED = {"message": "This step needs more credits.", "limit": "credits"}
 PLAN_STOPPED = {"message": "This step opens with a plan.", "limit": "plan"}
+# What the person is told of a turn that ran as long as its worker may (`agent.Turn.out_of_time`), named in `limit` as
+# the other limits are; no setting moves it, so it says only what happened and how to go on
+TIME_REACHED = {
+    "message": "This turn reached its time limit and stopped before it was done. Send a message to go on.",
+    "limit": "time",
+}
 # The summary of a call the person's stop ended, whoever ends it: the only trace a stop leaves in the log, which the
 # admin reports read (`admin.TurnFacts.outcome`)
 STOPPED = "Stopped"
@@ -811,18 +817,21 @@ class BaseTurn:
     # The person's messages sent while the turn works
 
     async def watch(self) -> None:
-        """Look after the turn while it works: for the person's queued messages, then for the stop.
+        """Look after the turn while it works: for the person's queued messages, then for the stop or the turn's time.
 
         The stop is the heartbeat's to learn, and costs nothing to look at;
         the messages are read from the log, at most once in `QUEUE_SECONDS`,
-        and what arrived goes to `arrived`. Once the turn is stopped, `stop`.
+        and what arrived goes to `arrived`. Once the turn is stopped, or has
+        run out its time, which stops it (`agent.Turn.alive`), `stop`: the
+        calls in flight see the same end, the loop ends the turn as it ends
+        the person's stop, and the turn says why it ended (`time_reached`).
         The lines that tell the person a message arrived are written from
         here (`acknowledge`), beside the watch, and none outlives it.
         """
         async with anyio.create_task_group() as replies:
             self.replies = replies
             try:
-                while not self.turn.stopped.is_set():
+                while self.turn.alive():
                     await anyio.sleep(WATCH_SECONDS)
                     if time.monotonic() - self.looked_at >= QUEUE_SECONDS and not self.turn.stopped.is_set():
                         fresh = await self.look()
@@ -900,7 +909,7 @@ class BaseTurn:
         """What the loop does at once with messages the person queued while it works: nothing, until it reads them."""
 
     async def stop(self) -> None:
-        """Stop the loop's work, once the person has stopped the turn."""
+        """Stop the loop's work, once the person has stopped the turn or its time has run out."""
 
     async def content(self, queued: Queued) -> list[dict[str, Any]]:
         """A queued message as the model reads it, in the Messages API's blocks: its words, then what it attaches.
@@ -1020,6 +1029,22 @@ class BaseTurn:
             "change the limit in your settings. Send a message to go on.",
             "limit": "budget",
         }
+
+    def time_reached(self, problem: dict[str, Any] | None) -> dict[str, Any] | None:
+        """The `error` of a turn that ran out its time in place of the reason it would give, or that reason where it did not.
+
+        A turn its time ended is stopped from outside, as the person's stop
+        is (`watch`), so a loop finds no reason of its own; and where the
+        worker's limit cut it off past its own end, it ended on an exception.
+        Either way the person is told what happened and that a message goes on,
+        unless `problem` names a limit of theirs (`limit`: steps, spending,
+        credits) the turn reached as its time ran out: that limit ended it
+        first, and the way on it names is the one that works, where a message
+        alone would meet it again.
+        """
+        if self.turn.timed_out and not (problem and "limit" in problem):
+            return dict(TIME_REACHED)
+        return problem
 
     @staticmethod
     def declined() -> dict[str, Any]:

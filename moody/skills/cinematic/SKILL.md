@@ -23,7 +23,7 @@ the person will see.
 |---|---|---|
 | What it is | A mini film: quiet, tall, one or two places, two to four people, a few plain lines as subtitles, a last line that turns the story | A short drama, a trailer, or a cinematic sequence: the characters act and speak on screen |
 | The unit | A shot of 2 to 4 seconds: a still, then a clip made from it | A chunk: one generation of up to 45 seconds with its shots, dialogue, and sound |
-| Frame | 1080 by 1920 at 24 frames a second | 9:16; 16:9, or 21:9 for a scope look, when asked or when the ask implies it (a trailer for a screen, "widescreen", "like a cinema film"); 720p unless asked |
+| Frame | 1080 by 1920 at 24 frames a second | 9:16, vertical, the default; 16:9, or 21:9 for a scope look, only when the person asks for it or the material is plainly made for a wide screen (a trailer for a cinema, "widescreen", "like a cinema film"); 720p unless asked |
 | Length | The length asked, to about a second; 35 to 65 seconds where none is named | The length asked, to about a second, up to 180 seconds; four chunks of 45 make three minutes |
 | Voices | Each line generated on its own and laid over a listener, hands, an object, or a wide view | Spoken in the take, from each character's voice clip |
 | The cut | `cutroom minifilm check`, then `build` | The Cut Room's edit: each chunk cut into its shots, its sound separated into Dialogue and Effects, one score as Music |
@@ -31,9 +31,10 @@ the person will see.
 
 **Which way.** Characters seen speaking, a dialogue scene, a drama, a trailer, the cinematic
 process, or a length over a minute: a movie. A mini film, a short with a twist, a film for their
-app or product, the style `mf-photoreal`, or a short film that names neither: short shots. Say
-in a line which you took and the frame you chose, never asking; the person can ask for the
-other.
+app or product, the style `mf-photoreal`, or a short film that names neither: short shots. Your
+first line names the look and the frame ("Photoreal, vertical 9:16"), never asking, and the film
+is made in the frame it named: every take, key frame, and the edit's `size`. The person can ask
+for the other way or another frame.
 
 ## When this applies
 

@@ -12,7 +12,9 @@
  * stopped, never failed, while a call that failed on its own still reads as failed; and the Latest
  * module names a version by the file, whatever kind of file plays it, never by the title of the
  * step that made it, and takes a card that delivers a video as the newest version, ahead of the
- * rough cuts before it, while a card that asks something is no version. The package has no test runner, so the file runs as a bundle:
+ * rough cuts before it, while a card that asks something is no version. A turn that ran out of
+ * its time ends on that limit, its calls in flight read as stopped, and the plan it was on shows
+ * no step under way once it has ended. The package has no test runner, so the file runs as a bundle:
  *
  * ```sh
  * node_modules/.bin/rolldown src/studio/transcript.test.ts --file /tmp/transcript-test.mjs --platform node
@@ -22,7 +24,8 @@
  * A failure throws, so the run exits with an error.
  * @module
  */
-import type { StudioEvent } from '../lib/api';
+import { parseEvent, type StudioEvent } from '../lib/api';
+import { planStepShown } from './present';
 import { buildTranscript, STOPPED_SUMMARY, versionName, versions, type TranscriptItem } from './transcript';
 
 /** The checks that ran, by name. */
@@ -105,6 +108,46 @@ check('a call the person stopped reads as stopped, and one that failed on its ow
   expect(shown.get('Generating 1 image') === 'stopped', 'a generation the Stop ended');
   expect(shown.get('Check render progress') === 'stopped', 'a wait the Stop ended');
   expect(shown.get('Generating a video') === 'failed', 'a real failure stays one');
+});
+
+/** What the control plane says of a turn that ran out of its time (`TIME_REACHED` in `moody/control/turn.py`). */
+const TIME_REACHED = {
+  message: 'This turn reached its time limit and stopped before it was done. Send a message to go on.',
+  limit: 'time',
+};
+
+check('a turn that ran out of its time ends on that limit, and the calls it stopped read as stopped', () => {
+  const error = parseEvent({ id: 9, turn_id: 't1', created_at: new Date(0).toISOString(), kind: 'error', data: TIME_REACHED });
+  expect(error?.kind === 'error' && error.data.limit === 'time', 'the limit is kept');
+  const items = buildTranscript([
+    ...logOf([
+      { kind: 'tool_start', data: { call_id: 'a', tool: 'generate_video', title: 'Generating a video' } },
+      { kind: 'tool_end', data: { call_id: 'a', ok: false, summary: STOPPED_SUMMARY } },
+    ]),
+    error,
+  ]);
+  expect(states(items).get('Generating a video') === 'stopped', 'the call in flight');
+  expect(items.some((item) => item.type === 'error' && item.limit === 'time'), 'the notice names its limit');
+});
+
+check('a plan whose turn has ended shows no step under way or next, however the turn ended', () => {
+  const plan = {
+    kind: 'plan',
+    data: {
+      items: [
+        { id: '1', title: 'Faces', status: 'active' },
+        { id: '2', title: 'Film', status: 'pending' },
+      ],
+    },
+  } as const;
+  const running = buildTranscript(logOf([plan]));
+  const ended = buildTranscript(logOf([plan, { kind: 'error', data: TIME_REACHED }, { kind: 'turn_end', data: {} }]));
+  const [open, closed] = [running, ended].map((items) => items.find((item) => item.type === 'plan'));
+  expect(open?.type === 'plan' && !open.ended && closed?.type === 'plan' && closed.ended, 'the turn’s end reaches its plan');
+  const shown = closed.items.map((item) => planStepShown(item.status, false, closed.ended));
+  expect(shown.join() === 'pending,pending', `nothing under way or next: ${shown.join()}`);
+  expect(planStepShown('active', true, false) === 'underway', 'the step a running turn is on');
+  expect(planStepShown('done', false, true) === 'done', 'a step done stays done');
 });
 
 check('a sound a tool made is named by its file, not by the step that made it', () => {

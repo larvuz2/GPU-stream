@@ -63,7 +63,13 @@ the frames around it, for a video model to make again; `replace` then puts
 the new take in the shot's place and keeps the old one, so `take N K`
 brings back any take, and `undo` walks back across both. After every
 command the edit is written out as `edits/NAME/timeline.json` for a page to
-draw (`timeline_json`), with whether the render on disk is current.
+draw (`timeline_json`), with whether the render on disk is current, and each
+stretch of sound on it with its own bars: the loudest moment of each tenth of
+a second of the stretch's own file as it plays there (`lane_bars`), so a lane
+draws its own waveform rather than the mix's. Measuring the fifteen files of
+a seven-shot edit takes about a second, so the bars are kept beside the edit
+(`bars.json`) under what they were measured from and only a stretch that
+changed is measured again.
 
 Rendering is in pieces, so a note re-renders only what it touched. A piece is
 one clip, or the dissolve between two, cut to an exact number of frames and
@@ -71,8 +77,7 @@ written as Matroska with H.264 picture and four tracks of 16-bit PCM sound
 of exactly that many frames' length, one a lane (`Cutter`). Its file name is a hash of everything that makes it (the
 tier, the size and rate, the source with its size and modification time,
 every treatment, its stems with theirs, the frames it covers, the edit's fade where the clip is
-first or last, in the glimpse the clip's number its label shows, and
-`PIECES`, a number that moves when the way a piece is made does), so a piece
+first or last, and `PIECES`, a number that moves when the way a piece is made does), so a piece
 that is still right is found and kept, and one that is not is made anew. A
 piece is written under a temporary name and renamed when FFmpeg ends well, so
 a stopped render leaves nothing that looks finished. The edit's fades are
@@ -97,8 +102,8 @@ level (music pushed down while the dialogue speaks), fades it with the edit, bri
 gain measured in a sound-only pass, and encodes it to AAC once.
 
 There are two tiers of the same pieces: the glimpse, at 640 on the long side
-with the clip's number and its second in a corner, encoded as every glimpse
-here is (`common.GLIMPSE_ENCODER`) and written beside the full render
+and as clean as the full render, since it is what the person is shown, encoded
+as every glimpse here is (`common.GLIMPSE_ENCODER`) and written beside the full render
 (`common.glimpse_of`), and the full render at the edit's size at the quality
 `join` uses. The glimpse also times the full render by making two seconds of
 one of its pieces (`timed`), so the director knows how long a yes takes
@@ -143,7 +148,7 @@ from common import (
     save_json,
     tool,
 )
-from sheet import FLASH, check_frames, scene_cuts
+from sheet import FLASH, labeled_grid, scene_cuts
 
 EDITS = Path("edits")
 PIECES = 4
@@ -202,6 +207,11 @@ MADE_BY = (
 )
 STEMS = ("dialogue", "effects", "music")
 TRACKS = {"footage": "a", "dialogue": "d", "effects": "e", "music": "m"}
+# How many bars a second of a stretch of sound is measured in for the timeline, and the rate its sound is read at,
+# which is all a peak needs (`peaks`)
+BARS_PER_SECOND = 10
+BAR_RATE = 8000
+PEAK_KEY = "lavfi.astats.Overall.Peak_level"
 LANES = tuple(TRACKS)
 KIND_LANE = {"voice": "dialogue", "sfx": "effects", "music": "music"}
 SNAP = 0.4
@@ -1892,14 +1902,6 @@ def graded(clip: dict[str, Any]) -> list[str]:
     return steps
 
 
-def label(number: int) -> str:
-    """The glimpse's label at the bottom left: the clip's number and the seconds into it, with one decimal."""
-    return (
-        f"drawtext=text='{number}  %{{eif\\:t\\:d}}.%{{eif\\:mod(t*10\\,10)\\:d}}':fontfile='{font_file(FONT)}'"
-        ":x=8:y=h-th-8:fontsize=h/16:fontcolor=white:box=1:boxcolor=black@0.5:boxborderw=4"
-    )
-
-
 def stamped(path: str) -> Any:
     """What says which version of a file a piece was made from: its size and modification time, or `black`; `OSError` where it is gone."""
     if path == "black":
@@ -1960,8 +1962,8 @@ class Cutter:
                 fade_in if index == 0 else 0.0,
                 fade_out if index == len(clips) - 1 else 0.0,
             ]
-            number = index + 1 if self.tier.name == "glimpse" else 0
-            made.append([fields, stamp, start, end, drawn, number])
+            # The zero is a field no piece varies, kept because every piece already made is named by a hash over it
+            made.append([fields, stamp, start, end, drawn, 0])
         whole = [PIECES, self.tier, self.edit["fps"], made]
         digest = hashlib.sha1(json.dumps(whole, sort_keys=True).encode()).hexdigest()
         return f"{self.tier.name}-{digest[:16]}"
@@ -2065,8 +2067,6 @@ class Cutter:
             steps.append(
                 f"fade=t=out:st={max(0.0, float(whole / rate) - fade_out):.6f}:d={fade_out:g}"
             )
-        if self.tier.name == "glimpse":
-            steps.append(label(index + 1))
         steps += [
             f"trim=start_frame={start}:end_frame={end}",
             "setpts=PTS-STARTPTS",
@@ -2517,14 +2517,15 @@ def render(edit: Edit, folder: Path) -> dict[str, Any]:
 
 
 def sheet(edit: Edit, folder: Path) -> dict[str, Any]:
-    """Make the glimpse current, then one picture of every clip's first and last frame in rows of four."""
+    """Make the glimpse current, then one picture of every clip's first and last frame in rows of four, each labeled with its clip's number and second."""
     glimpse(edit, folder, None, estimate=False)
-    line, rate = timeline(edit), rate_of(edit)
-    seconds = []
-    for start, count in zip(line.starts, line.counts):
+    line, rate, video = timeline(edit), rate_of(edit), str(glimpse_of(rendered(folder)))
+    frames = []
+    for number, (start, count) in enumerate(zip(line.starts, line.counts), start=1):
         for frame in (start, start + count - 1):
-            seconds.append(math.floor(float(frame / rate) * 1000) / 1000)
-    check_frames(str(glimpse_of(rendered(folder))), folder, seconds, 320)
+            at = math.floor(float(frame / rate) * 1000) / 1000
+            frames.append((video, at, f"{number}  {at:g}"))
+    labeled_grid(frames, folder / "frames.jpg", 320)
     return {
         "edit": folder.name,
         "sheet": str(folder / "frames.jpg"),
@@ -2641,10 +2642,102 @@ def shot_entry(edit: Edit, index: int, line: Timeline) -> dict[str, Any]:
     }
 
 
-def audio_entries(edit: Edit, line: Timeline) -> list[dict[str, Any]]:
-    """Every stretch of sound on the timeline, in frames, in its lane: each clip's stems or its own sound, then the laid sounds."""
+class Heard(NamedTuple):
+    """The stretch of a file a stretch of sound on the timeline plays: from `begin` for `seconds`, as `count` bars, backward where `reverse`; silent `before` and `after` bars where the clip holds."""
+
+    path: str
+    begin: float
+    seconds: float
+    count: int
+    reverse: bool = False
+    before: int = 0
+    after: int = 0
+
+
+def peaks(heard: Heard) -> list[int]:
+    """The loudest moment of each of `heard.count` equal stretches of what `heard` plays, from 0, silence, to 100, full scale.
+
+    FFmpeg's `astats` prints each stretch's peak over its channels, read at
+    `BAR_RATE`; the list is padded with silence or cut to its count, so a
+    file a little shorter than its stretch still fills it. A file with no
+    sound, or one that is gone, is all silence.
+    """
+    samples = max(1, math.ceil(heard.seconds * BAR_RATE / max(1, heard.count)))
+    chain = f"aresample={BAR_RATE},asetnsamples=n={samples}:p=0,astats=metadata=1:reset=1,ametadata=mode=print:key={PEAK_KEY}:file=-"
+    done = subprocess.run(
+        [tool("ffmpeg"), "-nostdin", "-v", "error", "-ss", f"{heard.begin:.6f}", "-t", f"{heard.seconds:.6f}", "-i", heard.path,
+         "-map", "0:a:0", "-af", chain, "-f", "null", "-"],
+        capture_output=True, text=True, check=False,
+    )
+    bars = []
+    for row in done.stdout.splitlines():
+        _, found, level = row.partition(f"{PEAK_KEY}=")
+        if not found:
+            continue
+        try:
+            decibels = float(level)
+        except ValueError:
+            continue
+        # A silent stretch's peak is minus infinity, which the power turns into nothing; `nan` is no measurement
+        bars.append(0 if math.isnan(decibels) else round(100 * min(1.0, 10 ** (decibels / 20))))
+    bars = (bars + [0] * heard.count)[: heard.count]
+    if heard.reverse:
+        bars.reverse()
+    return [0] * heard.before + bars + [0] * heard.after
+
+
+def lane_bars(folder: Path, wanted: list[Heard | None]) -> list[list[int] | None]:
+    """The bars of each stretch `wanted` names (`peaks`), measured at once where `bars.json` does not keep them already.
+
+    A stretch is kept under its file's version (`stamped`) and where and how
+    it plays, so a note that changes one shot's stems measures that shot's
+    alone; what no stretch names any more is dropped from the file.
+    """
+    kept_path = folder / "bars.json"
+    try:
+        kept = load_json(kept_path) if kept_path.exists() else {}
+    except ValueError:
+        kept = {}
+    keys: list[str | None] = []
+    for heard in wanted:
+        try:
+            keys.append(None if heard is None else hashlib.sha1(json.dumps([*heard, stamped(heard.path)]).encode()).hexdigest())
+        except OSError:
+            keys.append(None)
+    missing = {key: heard for key, heard in zip(keys, wanted) if key is not None and heard is not None and key not in kept}
+    with ThreadPoolExecutor() as pool:
+        measured = dict(zip(missing, pool.map(peaks, missing.values())))
+    fresh = {key: kept.get(key, measured.get(key)) for key in keys if key is not None}
+    if fresh != kept:
+        store(kept_path, fresh)
+    return [None if key is None else fresh[key] for key in keys]
+
+
+def bar_count(seconds: float) -> int:
+    """How many bars `seconds` of sound is drawn in."""
+    return round(seconds * BARS_PER_SECOND)
+
+
+def clip_heard(clip: dict[str, Any], path: str, offset: float) -> Heard:
+    """What a clip plays of a file whose sound starts `offset` seconds into the clip's source: from the clip's in to its out, silent through its holds."""
+    begin = clip["in"] + offset
+    played = clip["out"] - clip["in"] + min(0.0, begin)
+    head, tail = (bar_count(held) for held in clip["hold"])
+    return Heard(path, max(0.0, begin), played, bar_count(moving(clip)), clip["reverse"], head, tail)
+
+
+def audio_entries(edit: Edit, line: Timeline, folder: Path) -> list[dict[str, Any]]:
+    """Every stretch of sound on the timeline, in frames, in its lane, with its own bars: each clip's stems or its own sound, then the laid sounds.
+
+    A clip's stretch is silent through its holds and plays its file from the
+    clip's in (a stem's from its offset past it), backward where the clip
+    is; a laid sound plays its file from its `from`, less what falls before
+    the edit's start. `bars` is `BARS_PER_SECOND` numbers a second of the
+    stretch on screen, each its loudest moment from 0 to 100 (`peaks`).
+    """
     rate = rate_of(edit)
     found: list[dict[str, Any]] = []
+    wanted: list[Heard | None] = []
     for index, clip in enumerate(edit["clips"]):
         at = {
             "start": line.starts[index],
@@ -2655,6 +2748,7 @@ def audio_entries(edit: Edit, line: Timeline) -> list[dict[str, Any]]:
             found.append(
                 {"lane": lane_, **at, "volume": clip["volume"] * stem["volume"]}
             )
+            wanted.append(clip_heard(clip, stem["source"], stem["offset"]))
         try:
             own = not clip["stems"] and bool(
                 (info := source(clip["source"])) and info.sound
@@ -2663,22 +2757,29 @@ def audio_entries(edit: Edit, line: Timeline) -> list[dict[str, Any]]:
             own = False
         if own:
             found.append({"lane": "footage", **at, "volume": clip["volume"]})
+            wanted.append(clip_heard(clip, clip["source"], 0.0))
     for letter, sound in enumerate(edit["sounds"]):
         try:
-            start, heard = audible(edit, sound, line)
+            start, heard_for = audible(edit, sound, line)
+            early = max(0.0, -sound_start(edit, sound, line))
+            wanted.append(Heard(sound["source"], sound["from"] + early, heard_for, bar_count(heard_for)))
         except Refusal:
-            start, heard = max(0.0, sound_start(edit, sound, line)), 0.0
+            start, heard_for = max(0.0, sound_start(edit, sound, line)), 0.0
+            wanted.append(None)
         found.append(
             {
                 "lane": KIND_LANE[sound["as"]],
                 "start": round(start * rate),
-                "frames": round(heard * rate),
+                "frames": round(heard_for * rate),
                 "shot": sound["clip"],
                 "volume": sound["volume"],
                 "sound": chr(ord("A") + letter),
                 "source": sound["source"],
             }
         )
+    for entry, bars in zip(found, lane_bars(folder, wanted)):
+        if bars:
+            entry["bars"] = bars
     return found
 
 
@@ -2716,7 +2817,7 @@ def timeline_json(edit: Edit, folder: Path) -> dict[str, Any]:
         "frames": line.total,
         "fade": list(fades(edit)),
         "shots": [shot_entry(edit, index, line) for index in range(len(edit["clips"]))],
-        "audio": audio_entries(edit, line),
+        "audio": audio_entries(edit, line, folder),
         "lanes": lanes_of(edit),
         "history": len(list((folder / "history").glob("*.json"))),
     }

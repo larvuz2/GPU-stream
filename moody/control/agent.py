@@ -389,6 +389,7 @@ from generation import (
     IMAGE_RESOLUTION,
     IMAGE_RESOLUTIONS,
     VIDEO_ASPECT_RATIOS,
+    VIDEO_FRAME,
     VIDEO_MODELS,
     VIDEO_PRESETS,
     VIDEO_REFERENCES,
@@ -601,6 +602,13 @@ IMAGE_SECONDS = 300
 # quarter of it to the rest of the turn
 VIDEO_SECONDS = 1200
 VIDEO_WAIT_CEILING = 2700
+# How long before its worker's limit a turn ends itself (`Turn.out_of_time`): its calls on fal see the end at their
+# next look, seconds apart, the agent's own commands end with it (`Turn.within`), and the turn then says why it ended;
+# a step of a tool's own on a machine runs up to `EXEC_SECONDS`, so one begun in the last minutes meets the worker's
+# limit, and the turn still says why where its cleanup runs (`BaseTurn.time_reached`)
+TURN_CLOSING_SECONDS = 120
+# What the agent's call reads where the turn's time ended it, beside the person's stop
+TIME_STOPPED = "Stopped: the turn reached its time limit."
 AUDIO_WAIT_SECONDS = 600
 # The longest a `fal_run` call may take: a 3D model, an upscaled clip, or a training run outlasts a picture
 RUN_SECONDS = 1800
@@ -636,6 +644,9 @@ PRESETS_STILL_WORK = (
 FIELD_MEDIA = {"image": ("image",), "video": ("video",), "audio": ("audio",)}
 # The media a video generation takes of a reference's entry, the first kind it has
 VIDEO_REFERENCE_KINDS = ("image", "video", "audio")
+# The references whose frame a video on standard, fast, or draft follows where the call names none: a person's wide
+# picture or clip, animated, keeps its frame rather than being cropped to `VIDEO_FRAME`
+FRAMED_KINDS = ("image", "video")
 ANY_MEDIA = ("file", "image", "video", "audio")
 # The setting by which a person chooses the engine their videos are edited by code in; the catalog's entry names the
 # app each of its values stands for (`apps`)
@@ -785,7 +796,16 @@ IN_BROWSER = (
 
 
 class TurnStopped(Exception):
-    """The person stopped the turn, or it is no longer the project's."""
+    """The person stopped the turn, its time ran out, or it is no longer the project's.
+
+    `kept` says what of the call's work outlives the stop (a take already
+    made and paid for), which the call's answer carries beside the stop so
+    the next turn can use it.
+    """
+
+    def __init__(self, kept: str = "") -> None:
+        super().__init__(kept)
+        self.kept = kept
 
 
 # Prompts
@@ -1667,7 +1687,7 @@ TOOLS = [
             "references": {
                 **STRINGS,
                 "description": f"Library tags to use as references, first first: at most {VIDEO_REFERENCES} on Seedance. "
-                "cinematic: up to 50 pictures, 10 clips of 2 to 45 seconds and 45 in all, billed as seconds it makes, "
+                "cinematic: up to 50 pictures, 10 clips of 2 to 45 seconds and 45 in all, "
                 f"and 10 sounds (voices, wav or mp3) of 2 to 45 seconds and 45 in all. {SAME_STEP}",
             },
             "duration_seconds": {
@@ -1681,7 +1701,10 @@ TOOLS = [
             "aspect_ratio": {
                 "type": "string",
                 "enum": list(VIDEO_ASPECT_RATIOS),
-                "description": "auto: the model's choice, on cinematic the shape of its reference media.",
+                "description": f"The frame. Left out: {VIDEO_FRAME}, vertical, on cinematic, and on standard, fast, and "
+                "draft without a picture or clip among the references, which they otherwise follow (auto); another "
+                "endpoint's own. 16:9 or 21:9 only where the person asks for it or the material is plainly made for a "
+                "wide screen. auto: the model's choice, on cinematic the shape of its reference media.",
             },
             "resolution": {
                 "type": "string",
@@ -1696,9 +1719,9 @@ TOOLS = [
             "model": {
                 "type": "string",
                 "description": f"standard, the default: Seedance 2.5 ({VIDEO_MODELS['standard']}). fast: Seedance 2.5 "
-                f"Flash ({VIDEO_MODELS['fast']}), quicker and cheaper, 480p or 720p. draft: a 480p preview from Seedance "
+                f"Flash ({VIDEO_MODELS['fast']}), quicker, 480p or 720p. draft: a 480p preview from Seedance "
                 f"2.5. cinematic: Happy Wan ({VIDEO_PRESETS['cinematic'].referenced}), acted takes of up to 45 seconds "
-                "from pictures, clips, and voices of the cast; a reference clip's seconds are billed as the take's are. "
+                "from pictures, clips, and voices of the cast. "
                 "Or any fal endpoint id of a video model, like kling/v4/text-to-video: the prompt, references by kind, "
                 "duration, aspect ratio, resolution, and audio go to its fields for each.",
             },
@@ -3866,12 +3889,21 @@ def shell_answer(status: int, output: str, seconds: int, took: float) -> Result:
 
 
 class Turn:
-    """One turn of one project: who it acts for, its events, and its heartbeat."""
+    """One turn of one project: who it acts for, its events, its heartbeat, and its time.
 
-    def __init__(self, sessions: Sessions, project: dict[str, Any], turn_id: str, heartbeat_seconds: float) -> None:
+    `seconds` is how long its worker may run it (`app.AGENT_TURN_SECONDS`);
+    the turn ends itself `TURN_CLOSING_SECONDS` before that (`out_of_time`),
+    so it says why it ended rather than being cut off in silence.
+    """
+
+    def __init__(
+        self, sessions: Sessions, project: dict[str, Any], turn_id: str, heartbeat_seconds: float, seconds: float = math.inf
+    ) -> None:
         # When the worker began the turn, and when the message that began it arrived, which the turn learns as it reads
         # that message (`Agent.converse`): what the turn's `usage` measures the person's wait from (`BaseTurn.waited`)
         self.began = datetime.now(timezone.utc)
+        # When the turn ends itself, on the clock `time_left` reads
+        self.deadline = time.monotonic() + seconds - TURN_CLOSING_SECONDS
         self.arrived: datetime | None = None
         self.sessions = sessions
         self.project = project
@@ -3888,7 +3920,9 @@ class Turn:
         # requests run on it, which they do where its model is Anthropic's (`Agent.work`)
         self.own_key = sessions.own_key(project["user_id"])
         self.on_own_key = False
+        # Set where the person stopped the turn, or where it ran out its time (`timed_out`): either way it is over
         self.stopped = threading.Event()
+        self.timed_out = False
         self.done = threading.Event()
         self.heartbeat_seconds = heartbeat_seconds
         self.heart = threading.Thread(target=self._beat_until_done, daemon=True)
@@ -3956,8 +3990,30 @@ class Turn:
         return not self.stopped.is_set()
 
     def alive(self) -> bool:
-        """Whether the turn should go on, as its last heartbeat learned."""
+        """Whether the turn should go on: not stopped, as its last heartbeat learned, nor out of time, which stops it (`timed_out`)."""
+        if not self.stopped.is_set() and self.out_of_time():
+            self.timed_out = True
+            self.stopped.set()
         return not self.stopped.is_set()
+
+    def time_left(self) -> float:
+        """The seconds the turn has before it ends itself (`out_of_time`)."""
+        return self.deadline - time.monotonic()
+
+    def out_of_time(self) -> bool:
+        """Whether the turn has run as long as its worker lets it, less the time it needs to end and say so."""
+        return self.time_left() <= 0
+
+    def within(self, seconds: int) -> int:
+        """The most a command of the agent's own may run of `seconds`: no further than the turn's own end, and a second at least.
+
+        A command runs on its machine without looking at the turn, and the
+        loop waits for it before it ends, so one left its whole `seconds`
+        near the end (a workspace's runs up to half an hour) would hold the
+        turn past its worker's limit, which ends it with nothing said and
+        nothing charged.
+        """
+        return max(1, int(min(float(seconds), self.time_left())))
 
     def _beat_until_done(self) -> None:
         while not self.done.wait(self.heartbeat_seconds):
@@ -4264,11 +4320,12 @@ class Agent:
     def store(self) -> Any:
         return self.sessions.store
 
-    def run(self, project_id: str, turn_id: str) -> None:
+    def run(self, project_id: str, turn_id: str, seconds: float = math.inf) -> None:
         """Run one turn of a project, which the database ends with `turn_end` however the loop ends.
 
-        A turn that is no longer the project's by the time its job runs (it
-        was stopped, or the project deleted) is left alone. The database ends
+        `seconds` is how long the worker may run it (`Turn`). A turn that is
+        no longer the project's by the time its job runs (it was stopped, or
+        the project deleted) is left alone. The database ends
         the turn and, where the person queued messages under it that it never
         read, starts the next turn with them (`moody_next_turn`), which is
         handed to a job as a message's turn is.
@@ -4276,7 +4333,7 @@ class Agent:
         rows = self.store.rows("projects", id=f"eq.{project_id}")
         if not rows or rows[0]["turn_id"] != turn_id:
             return
-        turn = Turn(self.sessions, rows[0], turn_id, self.heartbeat_seconds)
+        turn = Turn(self.sessions, rows[0], turn_id, self.heartbeat_seconds, seconds)
         turn.heart.start()
         try:
             self.converse(turn)
@@ -5087,8 +5144,10 @@ class Agent:
             except GitHubError as error:
                 refused = self.sessions.github_refusal(error)
                 result = Result(refused.message, refused.message, ok=False)
-            except (GenerationStopped, TurnStopped):
-                result = Result("Stopped by the person.", STOPPED, ok=False)
+            except (GenerationStopped, TurnStopped) as stop:
+                kept = stop.kept if isinstance(stop, TurnStopped) else ""
+                said = " ".join(filter(None, (TIME_STOPPED if turn.timed_out else "Stopped by the person.", kept)))
+                result = Result(said, STOPPED, ok=False)
             except Exception as error:
                 # A tool that fails tells the model why, and the operator gets the traceback
                 traceback.print_exc()
@@ -5207,7 +5266,7 @@ class Agent:
         decision = None
         while decision is None and time.monotonic() < deadline:
             if not turn.alive():
-                return False, "Stopped by the person."
+                return False, TIME_STOPPED if turn.timed_out else "Stopped by the person."
             answers = self.store.rows("project_events", project_id=f"eq.{turn.project_id}", kind="eq.approval_result")
             decision = next((row["data"]["decision"] for row in answers if row["data"].get("approval_id") == approval_id), None)
             if decision is None:
@@ -6014,6 +6073,33 @@ class Agent:
         self.kept_record(turn, record, output)
         return output, billed
 
+    @staticmethod
+    def take_wait(turn: Turn, preset: CatalogPreset, seconds: float, resolution: str) -> float:
+        """How long a take of `seconds` at `resolution` is waited for (`CatalogPreset.wait_seconds`), within the time the turn has left.
+
+        A take that usually takes longer than the turn has left
+        (`Turn.time_left`) is not started: the turn's end would cancel it
+        unfinished, so the turn is better ended with the person told why,
+        and their next message starts one with the time to make it. What it
+        usually takes counts no further than `VIDEO_WAIT_CEILING`, the most
+        any turn waits for it: the pace of a sharp take is a bound, not a
+        measure (`CatalogPreset.expected_seconds`), and a 45 s take at 1080p
+        bounds to more than a whole turn, so held to the bound it would be
+        refused in every turn rather than waited for as long as one can.
+
+        Raises:
+            Refused: 409 for a take the turn has no time left to make.
+        """
+        left = turn.time_left()
+        expected = preset.expected_seconds(seconds, resolution)
+        if expected is not None and min(expected, VIDEO_WAIT_CEILING) > left:
+            raise Refused(
+                409,
+                f"A {seconds:g} s take at {resolution} usually takes about {math.ceil(expected / 60)} minutes, more than this "
+                "turn has left, so it was not started. End the turn telling the person their next message makes it.",
+            )
+        return min(preset.wait_seconds(seconds, resolution, VIDEO_SECONDS, VIDEO_WAIT_CEILING), left)
+
     def taken(
         self, turn: Turn, endpoint: str, arguments: dict[str, Any], count: int
     ) -> tuple[list[tuple[dict[str, Any], float | None]], list[Exception]]:
@@ -6373,7 +6459,7 @@ class Agent:
         prompt: str,
         references: list[str] | None = None,
         duration_seconds: int | None = None,
-        aspect_ratio: str = "auto",
+        aspect_ratio: str | None = None,
         resolution: str | None = None,
         model: str = "standard",
         input: dict[str, Any] | None = None,
@@ -6383,8 +6469,13 @@ class Agent:
     ) -> Result:
         """Generate a video on a preset (`video_arguments`), on one that is an endpoint of fal's catalog, or on any fal endpoint that makes video (`endpoint_call`).
 
-        A preset runs at 720p unless given another resolution; an endpoint at
-        its own default. A video is waited for `VIDEO_SECONDS`, and a
+        A preset runs at 720p unless given another resolution, and in
+        `VIDEO_FRAME` unless given another frame, except that standard, fast,
+        and draft given a picture or a clip (`FRAMED_KINDS`) follow its frame
+        (`auto`), so a wide picture animated stays wide; cinematic's
+        references are a cast to act, not a frame to keep. An endpoint runs at
+        its own defaults, so one that follows its first frame's shape keeps it. A
+        video is waited for `VIDEO_SECONDS`, and a
         cinematic take longer where its length and resolution need it
         (`CatalogPreset.wait_seconds`), up to `VIDEO_WAIT_CEILING`. A
         cinematic take is charged as fal bills it: where fal does not say
@@ -6393,7 +6484,8 @@ class Agent:
 
         Raises:
             Refused: 400 for what a preset does not make (a length, a resolution), more references than it
-                takes, or an `input` given with one built here; and as `endpoint_call` and `save_target` do.
+                takes, or an `input` given with one built here; 409 for a take the turn has no time left to make
+                (`take_wait`); and as `endpoint_call` and `save_target` do.
         """
         generator = self.require_generator()
         if model not in VIDEO_MODELS:
@@ -6404,13 +6496,13 @@ class Agent:
                 given, input, preset,
             )
             priced_first(generator, endpoint)
-            known = {"second": float(duration_seconds)} if duration_seconds else {}
-            self.reserve(turn, endpoint, "video", {"video": 1.0, **known})
-            target = self.save_target(turn, save_to)
             made_at, wait = str(arguments.get("resolution", "")), VIDEO_SECONDS
             if preset is not None:
                 made_seconds = float(duration_seconds or self.default_seconds(endpoint) or 0)
-                wait = preset.wait_seconds(made_seconds, made_at, VIDEO_SECONDS, VIDEO_WAIT_CEILING)
+                wait = self.take_wait(turn, preset, made_seconds, made_at)
+            known = {"second": float(duration_seconds)} if duration_seconds else {}
+            self.reserve(turn, endpoint, "video", {"video": 1.0, **known})
+            target = self.save_target(turn, save_to)
             ran = self.submitted(turn, endpoint, arguments, wait)
             billed_as = None
             if preset is not None:
@@ -6440,6 +6532,8 @@ class Agent:
         if resolution not in VIDEO_RESOLUTIONS[model]:
             raise Refused(400, f"The {model} model makes {' or '.join(VIDEO_RESOLUTIONS[model])}; use standard for {resolution}.")
         chosen = self.references(turn, references or [], VIDEO_REFERENCE_KINDS)
+        if aspect_ratio is None:
+            aspect_ratio = "auto" if any(item["kind"] in FRAMED_KINDS for _, item, _ in chosen) else VIDEO_FRAME
         text, urls = self.labeled(prompt, chosen)
         endpoint, arguments = video_arguments(model, text, urls, duration_seconds, aspect_ratio, resolution, audio)
         units = {"video": 1.0}
@@ -7137,8 +7231,10 @@ class Agent:
 
         No step before the swap changes the edit, so a failure there leaves it
         as it was, and each is told in one sentence naming the step and what to
-        do; one after the model was paid names the take on the machine and
-        the editor's line that swaps it in by hand. The take is asked for at
+        do; one after the model answered names the take on the machine and
+        the editor's line that swaps it in by hand, and so does a stop of the
+        turn while its sound is separated (`TurnStopped.kept`), so the take
+        made is not lost with the turn. The take is asked for at
         the tier of the shot's own source, so it is as sharp as the shots beside
         it, and the edit's shape (`movie.tier`, `movie.shape`), waited for as
         a cinematic take is (`CatalogPreset.wait_seconds`), and charged as fal
@@ -7165,8 +7261,8 @@ class Agent:
             if cutout is None or cutout.get("shot") != shot:
                 raise Refused(409 if status == 1 else 502, f"Cutting shot {shot} out of {name} failed: {movie.refusal(output)}. The edit is unchanged.")
             there = f"{folder}/{timeline.EDITS}/{name}/shots/{shot}"
-            slot, starts_at = float(cutout["source_seconds"]), float(cutout.get("starts_at") or 0.0)
-            sent_seconds = slot + sum(float(one) for one in cutout.get("pad") or ())
+            slot, starts_at = float(cutout["seconds"]), float(cutout.get("starts_at") or 0.0)
+            sent_seconds = float(cutout["source_seconds"]) + sum(float(one) for one in cutout.get("pad") or ())
             resolution, aspect = movie.tier(cutout.get("size") or cut.get("size")), movie.shape(cut.get("aspect"))
             chosen = self.references(turn, references, movie.REFERENCE_KINDS)
             text, urls = self.labeled(prompt, chosen, names_for(endpoint))
@@ -7202,8 +7298,8 @@ class Agent:
             arguments = self.fal_settled(endpoint, given)
             preset = VIDEO_PRESETS["cinematic"]
             billed = preset.billed_seconds(made, sent_seconds if how in ("change", "extend") else 0.0, resolution, generator.price(endpoint))
-            wait = preset.wait_seconds(made, resolution, VIDEO_SECONDS, VIDEO_WAIT_CEILING)
             try:
+                wait = self.take_wait(turn, preset, made, resolution)
                 output, credits = self.fal_charged(turn, endpoint, "video", arguments, {"video": 1.0, "second": billed}, wait)
             except RuntimeError as error:
                 raise Refused(502, f"Making the shot on {endpoint} failed: {str(error)[:300]}. The edit is unchanged; try again.") from None
@@ -7230,12 +7326,14 @@ class Agent:
                 raise Refused(
                     502,
                     f"Bringing the new take onto the machine failed: {movie.refusal(output)}. The edit is unchanged; make it "
-                    "again, since the take that was paid for could not be kept.",
+                    "again, since the take that was made could not be kept.",
                 )
             span = (0.0, round(length, 3)) if how == "extend" else movie.trimmed(how, length, slot, starts_at)
             by_hand = movie.replace_line(name, entry["n"], take, span)
             try:
                 stems = self.stems_of(turn, sandbox, folder, take, f"{name}-{shot}-{mark}", False, "stems")
+            except (GenerationStopped, TurnStopped):
+                raise TurnStopped(f"The edit is unchanged; the new take is {take}, swapped in by `{by_hand}`.") from None
             except Refused as refused:
                 if refused.status != 422:
                     raise Refused(refused.status, f"Separating the new take's sound failed: {refused.message} The edit is unchanged; the take is {take}, swapped in by `{by_hand}`.") from None
@@ -8782,7 +8880,7 @@ class Agent:
         """
         row = self.running_workspace(turn)
         folder = shlex.quote(project_folder(turn.project_id))
-        allowed = max(1, min(int(seconds or EXEC_SECONDS), self.sessions.config.workspace_command_seconds))
+        allowed = turn.within(max(1, min(int(seconds or EXEC_SECONDS), self.sessions.config.workspace_command_seconds)))
         return self.shell(row["sandbox_id"], f"mkdir -p {folder} && cd {folder} || exit 1\n{command}", allowed, turn.secrets())
 
     def started_engine(self, turn: Turn, app: str, tier: str) -> dict[str, Any]:
@@ -9728,7 +9826,7 @@ class Agent:
 
     def tool_engine_exec(self, turn: Turn, engine_id: str, command: str) -> Result:
         _, sandbox = self.engine_sandbox(turn, engine_id)
-        return self.shell(sandbox, command, EXEC_SECONDS, turn.secrets())
+        return self.shell(sandbox, command, turn.within(EXEC_SECONDS), turn.secrets())
 
     def shell(self, sandbox: str, command: str, seconds: int, env: dict[str, str]) -> Result:
         """Run a shell command on a machine for at most `seconds`, and answer as `shell_answer` does with the time it took.

@@ -1265,7 +1265,7 @@ function Entry({
       return (
         <AgentRow first={item.first} entry={item.key}>
           {item.latest ? (
-            <PlanCard items={item.items} running={data.running && !item.ended} />
+            <PlanCard items={item.items} running={data.running && !item.ended} ended={item.ended} />
           ) : (
             <PlanLine items={item.items} />
           )}
@@ -1287,6 +1287,14 @@ function Entry({
       }
       if (limit === 'unreal_license') {
         return <UnrealLicenseStop message={item.message} />;
+      }
+      if (limit === 'time') {
+        // No setting moves the time a turn may run, so its notice offers no way to change it.
+        return (
+          <li className="pl-10" data-limit={limit}>
+            <Notice tone="warn">{item.message}</Notice>
+          </li>
+        );
       }
       return limit === null ? (
         <li className="pl-10">

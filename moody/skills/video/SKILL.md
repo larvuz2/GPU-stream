@@ -49,8 +49,10 @@ comes to this. The person says what they want, and your first reply does one of 
 1. **A style is settled: start.** The state's "Video style: <id>" line, a style they named, an
    ask whose road is its look (a mini film, a short drama: photoreal), footage they brought, or
    "just make it", "go", "you choose". Say in one line what you are making (the look, the road,
-   the length, the frame, who it is for), show the words, and begin. The look is named even
-   where you chose it, so the person knows what they are about to see.
+   the length, the frame, who it is for), show the words, and begin. The look and the frame are
+   named even where you chose them, so the person knows what they are about to see, and the video
+   is made in the frame named: vertical, 9:16, unless they ask for 16:9 or 21:9 or the material
+   is plainly made for a wide screen.
 2. **Otherwise: one question, the style.** One line, then the `style_picker` card (the `cards`
    skill has its fields), with the ids of four to eight styles from `video_styles` that fit the
    subject, found by a search of its words and mood. The person picks one, browses for more, or

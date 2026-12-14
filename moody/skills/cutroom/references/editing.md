@@ -24,7 +24,7 @@ before, a line of text. It lives in the project folder, so it is there in the ne
 
 ```text
 edits/<name>/              the edit itself, its earlier states, and its rendered pieces
-edits/<name>-glimpse.mp4   the glimpse: small, quick, with each clip's number in the corner
+edits/<name>-glimpse.mp4   the glimpse: small and quick
 edits/<name>.mp4           the full render
 ```
 
@@ -76,16 +76,17 @@ engine_exec(engine_id, "cutroom edit teaser sheet")
 preview(engine_id, path="edits/teaser/frames.jpg", caption="The first and last frame of every clip", look=true, step=true)
 ```
 
-Each row holds two clips, each as its first and its last frame, so a cut is the two frames side
-by side. Check there what a cut is judged by: the action carries across it, the subject does not
+Each row holds two clips, each as its first and its last frame labeled with the clip's number and
+its second in the edit, so a cut is the two frames side by side. Check there what a cut is judged by: the action carries across it, the subject does not
 jump sides, and no clip opens on a frame that is still settling.
 
 ## The glimpse, the question, the full render
 
 This is the loop for every edit, and it is why the edit costs little to change.
 
-1. **Make the glimpse.** It is the whole edit, small, with each clip's number and the seconds
-   into it at the bottom left, so the person can point: "clip 3, at 1.2".
+1. **Make the glimpse.** It is the whole edit, small and clean, as the person will see the
+   full render; they point by the time their player shows ("at 0:12") or by what is in the shot,
+   and the sheet's labels (`edit NAME sheet`) turn that into a clip's number.
 
    ```text
    engine_exec(engine_id, "cutroom edit teaser glimpse")
@@ -95,18 +96,14 @@ This is the loop for every edit, and it is why the edit costs little to change.
 
 2. **Show it**: `preview(engine_id, path="edits/teaser-glimpse.mp4", caption=…)`. Say in the
    caption what changed since the last one.
-3. **Ask**: say in one line that this is a glimpse, small and quick, with the numbers on it for
-   pointing, not the final render; then `ask_user` "Do you like it? Shall I render it in full? It
-   takes about N minutes." (N is `final_render_minutes`; say "under a minute" where
-   `final_render_seconds` is under 60), with "Render it in full" and "Change something first".
-   Never mention cost or credits.
+3. **Ask**: say in one line that this is a glimpse, small and quick, not the final render; then
+   `ask_user` "Do you like it? Shall I render it in full? It takes about N minutes." (N is
+   `final_render_minutes`; say "under a minute" where `final_render_seconds` is under 60), with
+   "Render it in full" and "Change something first". Never mention cost or credits.
 4. **On a note, make the change and glimpse again.** Only the clips the note touched are made
-   again (`"made": 1, "reused": 8`), so the second glimpse is quicker than the first. A note
-   that moves the clips' numbers (`add --at`, `move`, `remove`, `split`) also makes again the
-   small pieces of the clips after it, since each carries its number: about as long as a first
-   glimpse, while the full render keeps its own. On a long edit, glimpse the stretch such a
-   note touched (`glimpse --clips 4-6`). Take one note at a time when the person is finding
-   the cut, and all of a list when they hand you one.
+   again (`"made": 1, "reused": 8`), so the second glimpse is quicker than the first. On a
+   long edit, glimpse the stretch a note touched (`glimpse --clips 4-6`). Take one note at a
+   time when the person is finding the cut, and all of a list when they hand you one.
    One command works on an edit at a time: a note sent while a glimpse or a render of it runs
    waits for that to end, up to a minute, and `show` answers at once whatever is running.
 5. **On yes, render it in full.** Under three minutes, run it directly; over that, as a job

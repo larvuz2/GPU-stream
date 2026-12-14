@@ -124,7 +124,8 @@
  * a `style_picker` card, with the whole library and a style of the person's own a press away.
  * `timeline` opens on a movie of thirty shots stitched from four chunks, upright, with its
  * timeline on the Screen and the place on it carried by every message (`demoTimeline.ts`);
- * `timeline-16x9` and `timeline-21x9` are the same movie wide; `versions` opens on that short
+ * `timeline-16x9` and `timeline-21x9` are the same movie wide, and `timeline-time` the upright one
+ * with a later turn that ran out of its time; `versions` opens on that short
  * video with two versions of its first clip on the Screen over their tracks.
  * `catalog` opens on a new Three.js game with an empty library and a ready-made shelf of two dozen
  * pieces in three packs, drawn in code (`demoShelf.ts`); every other scene's shelf is empty, so it
@@ -262,7 +263,7 @@ import {
 } from '../lib/catalog';
 import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
-import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply } from './demoTimeline';
+import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply, timelineTimedOut } from './demoTimeline';
 import {
   asset,
   DAY,
@@ -3481,6 +3482,9 @@ export function createDemoControlPlane(
 
   if (timelineShape !== null) {
     play(TIMELINE_PROJECT, timelineOpening(opened, timelineShape));
+    if (scene === 'timeline-time') {
+      play(TIMELINE_PROJECT, timelineTimedOut(opened));
+    }
   }
   if (movie) {
     play(MOVIE_PROJECT, atLimit ? movieSoFar(opened, limits()) : movieOpening(opened));
@@ -4117,7 +4121,7 @@ export function createDemoControlPlane(
         const answer =
           ownVoiceTurn(projectId, answered, ui?.value, text, turn, now, (tag) => soundOf(projectId, tag)) ??
           openingTurn(project, answered, ui?.value, text, turn, now) ??
-          (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16') : null) ??
+          (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16', text, entries) : null) ??
           (scene === 'streaming' ? { events: streamedTurn(turn, now) } : null) ??
           (scene === 'x-post' ? { events: streamedTurn(turn, now, undefined, X_POST_REPLY) } : null) ??
           reply(project, text, turn, now, epicLinked, entries, limits());

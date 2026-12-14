@@ -391,8 +391,9 @@
   commands on: it is read by `head -c` (1 MiB) from `edits/<name>/timeline.json` of the project's folder, `<name>`
   being one `timeline.shown_edit` took from the previewed path (lowercase letters, digits, and dashes, never a path
   part), and only where it names that very file as its render or glimpse; every field is held to its type and range
-  (500 shots, 50 takes each, 2000 stretches of sound, texts of 300 characters, ids of `[A-Za-z0-9_-]`), sources and
-  other paths are dropped, and anything malformed gives no timeline, never a failed preview; the page draws it as
+  (500 shots, 50 takes each, 2000 stretches of sound, texts of 300 characters, ids of `[A-Za-z0-9_-]`, a stretch's
+  bars whole numbers from 0 to 100 or none of them, resampled to a count the server sets), sources and other paths are
+  dropped, and anything malformed gives no timeline, never a failed preview; the page draws it as
   text. A message's `screen` is held to `{timeline, at, shot}` of those shapes (else 400) before it is kept, and the
   agent reads it as one line of fixed words around those values, so it carries nothing the person's text could not.
   The tools run only on the turn's own project's workspace or engine (`engine_sandbox`), in its folder: a path is

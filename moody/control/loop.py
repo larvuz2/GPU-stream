@@ -828,7 +828,7 @@ class TurnLoop(BaseTurn):
         return going
 
     async def stop(self) -> None:
-        """Interrupt the loop, once the person has stopped the turn."""
+        """Interrupt the loop, once the person has stopped the turn or its time has run out."""
         await self.interrupt()
 
     async def interrupt(self) -> None:
@@ -842,6 +842,10 @@ class TurnLoop(BaseTurn):
         stopped = await self.close()
         result = self.result
         problem = None if stopped or self.crashed else self.problem(result)
+        if self.turn.timed_out and (self.over or self.overspent):
+            # A limit the turn reached as its time ran out ended it first (`time_reached`)
+            problem = self.steps_reached() if self.over else self.budget_reached()
+        problem = self.time_reached(problem)
         used = list(((result.model_usage if result else None) or {}).values())
         await self.report(
             problem,

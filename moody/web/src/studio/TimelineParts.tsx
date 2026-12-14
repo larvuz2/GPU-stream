@@ -20,6 +20,9 @@ import { stamp } from './playerClock';
 /** The steps a ruler may count in, in seconds, the smallest that leaves it readable winning. */
 const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
 
+/** How far along the ruler a tick's label is written before its line rather than after, so the ruler's end does not cut it. */
+const LABEL_BEFORE = 0.9;
+
 /** Props of {@link Ruler}. */
 interface RulerProps {
   /** How long the piece runs, in seconds; more than 0. */
@@ -45,7 +48,8 @@ interface RulerProps {
  */
 export function Ruler({ seconds, time, label, ticks = 6, onSeek, onKeyDown }: RulerProps) {
   const step = TICK_STEPS.find((size) => seconds / size <= ticks) ?? seconds;
-  const marks = Array.from({ length: Math.floor(seconds / step) + 1 }, (_, index) => index * step);
+  // A tick at the very end has no room for its label, so the ruler counts up to the step before it.
+  const marks = Array.from({ length: Math.ceil(seconds / step) }, (_, index) => index * step);
 
   /** Moves the player to where the pointer is on the ruler. */
   const point = (event: PointerEvent<HTMLDivElement>): void => {
@@ -77,7 +81,12 @@ export function Ruler({ seconds, time, label, ticks = 6, onSeek, onKeyDown }: Ru
       onKeyDown={onKeyDown}
     >
       {marks.map((tick) => (
-        <span key={tick} className="tracks-tick" style={{ left: `${(tick / seconds) * 100}%` }}>
+        <span
+          key={tick}
+          className="tracks-tick"
+          data-before={tick / seconds > LABEL_BEFORE}
+          style={{ left: `${(tick / seconds) * 100}%` }}
+        >
           {stamp(tick)}
         </span>
       ))}

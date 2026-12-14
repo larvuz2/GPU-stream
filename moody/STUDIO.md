@@ -919,10 +919,12 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
            unreal_handover  UnrealHandover  each step of a switch of machines, the record
                                               whole, with no turn
            turn_end      {}
-           error         {message, limit?: "budget" | "steps"}  `limit` names the limit of the
-                                              person's the turn reached, where that is why it
-                                              stopped; the message says how much it was and
-                                              that they change it in their settings
+           error         {message, limit?: "budget" | "steps" | "time"}  `limit` names the limit of
+                                              the person's the turn reached, where that is why
+                                              it stopped; the message says how much it was and
+                                              that they change it in their settings; "time" is
+                                              the turn's own hour, which no setting moves, and
+                                              its message says a message goes on
 ```
 
 The agent runs one turn at a time per project, as a Modal function the message
@@ -1247,8 +1249,12 @@ every step re-reads the whole session; the next turn resumes from the summary.
   resolution. A take is waited for twice its measured pace (about 240
   s and 15 s a second made at 480p, a second at 720p and 1080p taken to cost
   its pixels over 480p's), at least the 20 minutes any video is and at most
-  45 (`CatalogPreset.wait_seconds`, `agent.VIDEO_WAIT_CEILING`), inside the
-  hour a turn's worker may run. A voice is a library entry holding only its sound, made
+  45 (`CatalogPreset.wait_seconds`, `agent.VIDEO_WAIT_CEILING`), and never
+  past the time the turn has left (Time, above). A take on standard, fast,
+  draft, or cinematic is vertical, 9:16 (`generation.VIDEO_FRAME`), unless
+  the call names another frame; on standard, fast, and draft a picture or a
+  clip among the references sets the frame in its place (`auto`), so a wide
+  picture animated stays wide. A voice is a library entry holding only its sound, made
   with `generate_audio` kind `speech` or attached by the person, and passed by
   its tag like a character's picture.
 - **Outside tools on treg.** Where the deployment's secret has `TREG_TOKEN`,
@@ -1534,6 +1540,20 @@ every step re-reads the whole session; the next turn resumes from the summary.
   `{"message": "You ran out of credits, so this turn stopped.", "limit":
   "credits"}`. On the person's own key the budget is the model's cost and the
   credits play no part.
+- **Time.** A turn's worker runs it for at most an hour
+  (`app.AGENT_TURN_SECONDS`), and the turn ends itself two minutes before
+  that (`agent.TURN_CLOSING_SECONDS`), as the person's stop ends it: its
+  calls on fal are canceled at their next look and charged nothing, the
+  agent's own commands on a machine run no further than that end
+  (`Turn.within`), and it
+  ends with `{"message": "This turn reached its time limit and stopped before
+  it was done. Send a message to go on.", "limit": "time"}`, which no setting
+  moves. A message the person sends then starts the next turn. A take whose
+  measured pace says it would not finish in the time the turn has left,
+  counted to at most the 45 minutes any take is waited, so a fresh turn
+  starts every take a preset makes (`Agent.take_wait`), is not started: the
+  call is refused, and nothing is
+  spent; one that is started is waited for no longer than that time.
 - **Charging.** A turn on Moody's key is charged its model's cost under
   `agent` when it ends, once, under the reference `turn:<turn id>` with its
   project, and its `usage` carries the `credits` charged. Each call that
@@ -2427,13 +2447,19 @@ The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
             lanes: {footage | dialogue | effects | music: {volume, muted}}, history, sound?: [bar]}
   Shot      {id, n, label, chunk, start, frames, in, out, handles: [head | null, tail | null], dissolve,
             text, note, takes: [{k, note, when?}] (50 at most), active, stems: {dialogue, effects, music}}
-  Audio     {lane, start, frames, shot | null, volume, sound?}
+  Audio     {lane, start, frames, shot | null, volume, sound?, bars?: [bar]}
   ```
 
   `start`, `frames`, and `dissolve` are frames of the shown file; `in`, `out`,
   and `handles` seconds of the shot's source; `current` whether the shown file
   was made from the edit as it stands; `sound` the bars of its sound, as a
-  version's render has them.
+  version's render has them (240 over the file, each 0 to 100). An `Audio`'s
+  `bars` are its own file's as it plays there (the shot's stem, its footage's
+  sound, or the laid sound), on the same scale and at the same bars a second
+  as `sound`, so `round(240 × frames / timeline.frames)` of them fill the
+  stretch's own width; the editor measures them at ten a second when the edit
+  changes and keeps them beside it (`edits/NAME/bars.json`), and an `Audio`
+  without them is drawn from `sound`.
 - **Where the person looked.** A message may carry `screen: {timeline, at,
   shot}`: the edit's name (lowercase letters, digits, and dashes, at most 64),
   the playhead in seconds (0 to 86400), and the shot under it (letters,
@@ -2462,12 +2488,16 @@ The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
   `between` runs from the shot before's last frame to the shot after's first.
   A take is made at the resolution tier of the shot's own source and the
   edit's shape, at least as long as
-  its slot, and cut to it exactly (only `extend` changes a shot's length);
+  its slot, and cut to it exactly (only `extend` changes a shot's length):
+  the slot is the shot's frames on the edit (`shot`'s `seconds`), not the
+  frames of its source it touches (`source_seconds`), one more where its cut
+  falls between two of them;
   its stems are separated as `audio_stems` does, and with `keep_dialogue` the
   old dialogue stays and the take brings its effects. Nothing in the edit
   changes before the swap, and a step that fails says which and what to do;
-  one that fails after fal was paid names the take on the machine and the
-  editor's line that swaps it in. Then the glimpse is made and shown as a
+  one that fails after the model answered names the take on the machine and
+  the editor's line that swaps it in, as does a stop of the turn while the
+  take's sound is separated. Then the glimpse is made and shown as a
   `preview`, which carries the timeline. The answer is the shot's timeline
   entry, the take, its file and stems, and the model; the credits are on its
   line on the page. Each fal
