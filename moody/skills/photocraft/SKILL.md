@@ -99,7 +99,11 @@ get them before you make it, because a canvas made at the wrong size is remade, 
    Ask for them typed, not described.
 5. **Brand.** Colors (as hex), typefaces, logo files, and what the brand never does. If they
    name a typeface the engine does not have, ask for its font file (the recipe to install it is
-   in photocraft-commands.md) or offer the nearest installed one by name.
+   in photocraft-commands.md) or offer the nearest installed one by name. Where the work is for
+   their own business and `brand_kit` is among your tools, ask first for their website,
+   optional ("Your website, if you'd like me to read your logo, colors, and fonts from it");
+   given one, read it with `brand_kit`, confirm the kit on one card, and build with it (the
+   `brand` skill). Where the turn's state already carries a brand kit, use it and do not ask.
 6. **References.** Two or three images or posters they like, and what they like in each: the
    color, the type, the emptiness, the mood. Without references, offer three directions in
    words.

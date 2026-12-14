@@ -22,6 +22,11 @@ café. The product has to be exactly the person's own, so it is never described 
 - **The length is fixed to the second** where the ad will run somewhere; the `video` skill's
   Commercials reference has the lengths and how an ad is cut.
 - **No real person's face**, and no other brand's products or marks in the frame.
+- **The brand from their website.** Where `brand_kit` is among your tools, ask for their
+  website, optional, with the product's photos; given one, read it before the hero keyframe,
+  confirm the kit on one card, and build with it (the `brand` skill): its hex values in the
+  look's colors line, its logo file laid over the final. Where the turn's state already carries
+  a brand kit, use it and do not ask.
 
 ## The sheet
 

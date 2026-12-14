@@ -44,11 +44,22 @@ enough to start.
       {"value": "mood", "label": "Set a mood"},
       {"value": "occasion", "label": "Mark an occasion"}]},
     {"type": "field", "id": "what", "label": "What is it, in a line?",
-     "placeholder": "A recap of our launch night, for the team"}]},
+     "placeholder": "A recap of our launch night, for the team"},
+    {"type": "field", "id": "website", "label": "Your website (optional)", "placeholder": "acme.com",
+     "when": {"purpose": ["sell", "explain"]}},
+    {"type": "text", "tone": "muted", "text": "Moody reads your logo, colors, and fonts from it.",
+     "when": {"purpose": ["sell", "explain"]}}]},
   "submit": "Start",
   "waits": true
 }
 ```
+
+The website field and the line under it are shown for a video that sells, pitches, explains, or
+documents (a campaign film, a case study), and only where `brand_kit` is among your tools; leave
+both out otherwise, and where the turn's state already carries a brand kit, which the video then
+uses without asking again. A `website` in the answer is read with `brand_kit` before you say the
+plan back, the kit is confirmed with the person on one card, and the video is built with it (the
+`brand` skill).
 
 ## What it borrows from
 

@@ -96,6 +96,11 @@ criteria are in identity-design.md.
 6. **Where will it live first?** App icon, website header, shop sign, packaging, embroidery,
    vehicle, social avatar. The smallest and the roughest uses set the constraints.
 7. **Color and type**: anything fixed (an existing color, a typeface they own), anything hated.
+   For a rebrand, a refresh, or a mark for a product of an existing brand, where `brand_kit` is
+   among your tools, ask for their website, optional; given one, read it with `brand_kit` and
+   confirm the kit on one card (the `brand` skill) before any direction. It is the starting
+   point (what must survive, what the new mark sits beside), not the answer. Where the turn's
+   state already carries a brand kit, use it and do not ask.
 8. **What do they need at the end?** A logo only; a logo with palette and type; a full identity
    sheet; an icon set; and in which file formats.
 

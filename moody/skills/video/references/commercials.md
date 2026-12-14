@@ -47,7 +47,9 @@ It answers `{"subject": "product"}`, `"brand"`, or `"event"`.
        {"type": "upload", "id": "logo", "label": "The logo", "accept": "image", "section": "Brand"},
        {"type": "segmented", "id": "length", "label": "Length", "options": [
          {"value": 6, "label": "6 s"}, {"value": 15, "label": "15 s"}, {"value": 30, "label": "30 s"},
-         {"value": 60, "label": "60 s"}], "value": 30}]},
+         {"value": 60, "label": "60 s"}], "value": 30},
+       {"type": "field", "id": "website", "label": "Your website (optional)", "placeholder": "acme.com"},
+       {"type": "text", "tone": "muted", "text": "Moody reads your logo, colors, and fonts from it."}]},
      "submit": "Start the ad",
      "waits": true
    }
@@ -56,6 +58,13 @@ It answers `{"subject": "product"}`, `"brand"`, or `"event"`.
    Each upload answers with the entry it made, `{"tag", "name", "kind"}`, or nothing where they
    skipped it. Give the entry its one-sentence description with `library_upsert`, and look at it
    yourself with `library_look` before you write a word about how the product looks.
+
+   The website field and the line under it are there only where `brand_kit` is among your
+   tools; leave both out otherwise, and leave both out where the turn's state already carries a
+   brand kit, which the ad then uses without asking again. A `website` in the answer is read
+   with `brand_kit` before the concepts, the kit is confirmed with the person on one card, and
+   the ad is built with it: the `brand` skill has the card and how the colors, logos, and fonts
+   go into the work. A logo they also uploaded is the one that counts.
 3. **What it does for them.** Climb the `storytelling` skill's ladder yourself from the promise
    they wrote: what the product is, what that does for the viewer, why that matters to them.
    Say it back in one line ("The ad is about the parent who still has patience at 6 pm; the

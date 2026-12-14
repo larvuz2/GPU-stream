@@ -112,7 +112,9 @@ After the kind's opening, learn these in order, one a turn, skipping what the pe
        {"type": "upload", "id": "photo", "label": "A photo of it", "accept": "image", "section": "Products"},
        {"type": "upload", "id": "logo", "label": "The logo", "accept": "image", "section": "Brand"},
        {"type": "segmented", "id": "length", "label": "Length", "options": [
-         {"value": 25, "label": "25 s"}, {"value": 60, "label": "60 s"}], "value": 60}]},
+         {"value": 25, "label": "25 s"}, {"value": 60, "label": "60 s"}], "value": 60},
+       {"type": "field", "id": "website", "label": "Your website (optional)", "placeholder": "acme.com"},
+       {"type": "text", "tone": "muted", "text": "Moody reads your logo, colors, and fonts from it."}]},
      "submit": "Start the Parable",
      "waits": true
    }
@@ -122,6 +124,13 @@ After the kind's opening, learn these in order, one a turn, skipping what the pe
    are the only claims the product half may make, in the person's words; an empty field means
    the ad says what the product does and nothing about its makers or its numbers
    ([script.md](references/script.md), "The product half").
+
+   The website field and the line under it are there only where `brand_kit` is among your
+   tools; leave both out otherwise, and where the turn's state already carries a brand kit,
+   which the Parable then uses without asking again. A `website` in the answer is read with
+   `brand_kit` before the ideas, the kit is confirmed with the person on one card, and the
+   product half, the end card, and the look are built with it (the `brand` skill). The kit's
+   colors may tint the storybook palette; the logo is laid over the cut, never drawn.
 2. **What it does for the viewer.** Climb the `storytelling` skill's ladder yourself to the
    value, and say it back in a line. The idea is chosen to that line.
 3. **Where it runs.** Decide vertical 9:16, which is every placement this format has run in,

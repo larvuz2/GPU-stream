@@ -337,7 +337,8 @@ Never call a picture good that you were not shown.
   entry under Attachments, or in the Library panel.
 - **Generated text is unreliable.** A logo, a label, or a title drawn by an image model may be
   misspelled. A generated logo is a concept; exact artwork is drawn as vectors or supplied by the
-  person, and titles are set in the edit.
+  person, or comes from their website's brand kit (the `brand` skill), and titles are set in the
+  edit.
 - **A take cannot be regenerated sharper.** A new call at a higher resolution is a new take.
   `generate_video` takes no seed, no first or last frame, and no instruction to extend or edit a
   clip; a shot is continued by giving the take before it as a reference, or its last frame taken

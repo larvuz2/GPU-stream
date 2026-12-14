@@ -63,14 +63,27 @@ they said; these are a start.
       {"value": "footage", "label": "Footage"}, {"value": "nothing", "label": "Nothing yet"}]},
     {"type": "upload", "id": "footage", "label": "Drop the video here", "accept": "video", "section": "Footage",
      "when": {"source": "footage"}},
-    {"type": "field", "id": "link", "label": "Or paste a link to it", "when": {"source": "footage"}}]},
+    {"type": "field", "id": "link", "label": "Or paste a link to it", "when": {"source": "footage"}},
+    {"type": "field", "id": "website", "label": "Your website (optional)", "placeholder": "acme.com",
+     "when": {"goal": ["own", "page"]}},
+    {"type": "text", "tone": "muted", "text": "Moody reads your logo, colors, and fonts from it.",
+     "when": {"goal": ["own", "page"]}}]},
   "submit": "Start",
   "waits": true
 }
 ```
 
-It answers with `platform`, `goal`, and `source`, and for footage with `footage` (the library
-entry the file became, `{"tag", "name", "kind"}`, or null) and `link` (their words, or empty).
+It answers with `platform`, `goal`, and `source`, for footage with `footage` (the library
+entry the file became, `{"tag", "name", "kind"}`, or null) and `link` (their words, or empty),
+and for their own work or page with `website` (an address, or empty).
+
+The website field and the line under it are there only where `brand_kit` is among your tools;
+leave both out otherwise, and where the turn's state already carries a brand kit, which the post
+then uses without asking again. They are not offered for clips of someone else's content, whose
+brand is not the person's. A `website` in the answer is read with `brand_kit` in your next turn,
+before any concept or hook, the kit is confirmed with the person on one card, and the post is
+built with it: the `brand` skill has the card and how the colors, logo, and fonts go into the
+captions, the end card, and the look.
 
 | `source` | Your next turn |
 |---|---|

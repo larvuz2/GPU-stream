@@ -204,6 +204,8 @@ film's length.
 - **Writing drawn in a picture is unreliable.** No sign, label, or screen with words in any
   still; the title, the time cards, and the optional mark are set by the edit.
 - **No real person's likeness or voice**, and no brand or logo that is not the person's own.
+  A film for their own product uses the brand kit the turn's state carries, where there is one:
+  its colors in the look and its logo file laid as the optional mark (the `brand` skill).
   Every face comes from the cast sheet you make.
 - **You do not hear.** You choose the voices and the score by their descriptions; the person
   hears them in the film and can ask for another.

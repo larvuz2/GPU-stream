@@ -40,6 +40,9 @@ Each video gets a style designed for it, from one of three places:
 - **Pictures they gave**: a screenshot, a frame of something they like, a brand sheet, their
   own artwork. Look at each before anything else; `cutroom motion style from` measures its
   colors, light or dark field, grain, and edges into a first style.
+- **Their brand kit**, where the turn's state carries one or the person gave their website (read
+  with `brand_kit`, the `brand` skill): its colors by role and its fonts set the style's roles
+  and type exactly, and its logo file is placed as given.
 - **Your proposal**, from what the story is made of and who it is for.
 
 **Show it, do not ask it in words.** Draw two or three directions as a few frames of the
@@ -110,8 +113,8 @@ Say what each is for and get a yes before you make it; the pipeline's
   `research` before it is voiced, and a chart carries its source.
 - **No real person's face is drawn or generated.** A person is a puppet, a silhouette, or a
   name.
-- **No brand's logo, unless it is the person's own brand and they supplied the file.** Then it
-  is used as they gave it, never redrawn or generated.
+- **No brand's logo, unless it is the person's own brand and they supplied the file**, or it
+  came from their own website's brand kit. Then it is used as it is, never redrawn or generated.
 - **A reference sets a direction, not a copy.** From another product's or artist's work you
   take the palette, the mood, and the feel of the type; the result is the person's own style.
   Never rebuild someone else's look exactly.
