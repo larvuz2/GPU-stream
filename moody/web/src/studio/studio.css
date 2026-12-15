@@ -3030,7 +3030,7 @@
   }
 
   .step-shot .preview-frame {
-    max-height: 13.5rem;
+    --preview-tall: 13.5rem;
     border: 0;
     border-radius: 0.6rem;
   }
@@ -3063,6 +3063,11 @@
   button.preview-frame {
     width: 100%;
     cursor: zoom-in;
+  }
+
+  /* A video's frame, and a compared pair's, is the shape of what it shows: one too tall for the card's width is narrower than the card. */
+  div.preview-frame {
+    width: min(100%, calc(var(--preview-tall) * (var(--preview-aspect, 16 / 9))));
   }
 
   /*

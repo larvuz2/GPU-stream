@@ -20,6 +20,9 @@ tools that use this are tested through the agent in `test_api.py`.
 
 from __future__ import annotations
 
+from typing import Any
+
+import httpx
 import pytest
 
 import generation
@@ -381,10 +384,57 @@ def test_a_reference_past_what_cinematic_documents_is_refused_in_one_sentence_an
 
 def test_every_model_the_generation_tools_choose_between_has_its_makers_name_so_the_top_models_list_it():
     endpoints = {
-        *(plain for plain, _ in IMAGE_MODELS.values()), *VIDEO_MODELS.values(), *AUDIO_MODELS.values(),
+        *(plain for plain, _ in (*IMAGE_MODELS.values(), *VIDEO_MODELS.values())), *AUDIO_MODELS.values(),
         *(preset.plain for preset in (*IMAGE_PRESETS.values(), *VIDEO_PRESETS.values())),
     }
     assert endpoints <= set(MODEL_NAMES), f"named nowhere: {endpoints - set(MODEL_NAMES)}"
     for made in ("image", "video", "audio"):
         assert top_models(made), made
     assert top_models("model") == [], "a kind no generation tool makes has no top models"
+
+
+# What fal's input validation answers, in the shape it answered a reference-to-video call made from words alone
+VALIDATION = {
+    "loc": ["body"], "msg": "At least one reference image, video, or audio file is required.", "type": "input_value_error",
+    "url": "https://docs.fal.ai/errors#input_value_error",
+}
+
+
+def answering(where: str, detail: Any) -> Fal:
+    """A client of a fal whose queue answers `detail` where a run can fail: its submission, its status, or its result."""
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        base = "https://queue.fal.run/someone/video-maker/requests/1"
+        if request.method == "POST":
+            if where == "submit":
+                return httpx.Response(422, json={"detail": detail})
+            return httpx.Response(200, json={"status_url": f"{base}/status", "response_url": base, "cancel_url": f"{base}/cancel"})
+        if request.url.path.endswith("/status"):
+            return httpx.Response(200, json={"status": "COMPLETED", **({"error": detail} if where == "status" else {})})
+        return httpx.Response(422, json={"detail": detail})
+
+    return Fal(KEY, transport=httpx.MockTransport(handle))
+
+
+def test_why_fal_refused_a_call_reads_as_its_messages_with_no_repr_no_link_and_no_key_wherever_fal_says_it():
+    shapes = [
+        ([VALIDATION], "At least one reference image, video, or audio file is required."),
+        (VALIDATION, "At least one reference image, video, or audio file is required."),
+        (
+            [
+                {"loc": ["body", "image_urls", 0], "msg": "Input should be a valid URL", "type": "url_parsing",
+                 "url": "https://docs.fal.ai/errors#url_parsing"},
+                {"loc": ["body", "duration"], "msg": "Input should be '5' or '10'", "type": "literal_error"},
+            ],
+            "image_urls.0: Input should be a valid URL; duration: Input should be '5' or '10'.",
+        ),
+        (f"Bad request from Key {KEY}", "Bad request from Key [key]"),
+        (f"Could not read https://v3.fal.media/files/abc/mara.png?token={KEY}", "Could not read mara.png"),
+    ]
+    for where in ("submit", "status", "result"):
+        for detail, said in shapes:
+            with pytest.raises(RuntimeError) as failed:
+                answering(where, detail).run("someone/video-maker", {"prompt": "p"}, lambda: True, 60)
+            told = str(failed.value)
+            assert told.endswith(f": {said}"), (where, told)
+            assert KEY not in told and "http" not in told and "{" not in told and "loc" not in told, (where, told)

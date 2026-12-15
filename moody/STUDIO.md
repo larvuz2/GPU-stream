@@ -1182,8 +1182,13 @@ every step re-reads the whole session; the next turn resumes from the summary.
   It spends nothing and asks no one; the agent and the animation subagent
   have it.
 - **Generation on fal, any model.** `generate_image`, `generate_video`, and
-  `generate_audio` take a preset (`best`, `cheap`, and the like, each mapped
-  to one endpoint) or any endpoint id of fal's catalog in `model`.
+  `generate_audio` take a preset (`best`, `quick`, and the like, each mapped
+  to one endpoint; `quick`'s older name, `cheap`, is still read as it) or any
+  endpoint id of fal's catalog in `model`. A video preset runs its
+  words-only endpoint from words alone and its reference endpoint with
+  references, as an image preset runs its edit, and why fal refused or failed
+  a call is said as fal's own sentences, never a repr of its validation list
+  or a link to its documentation.
   `fal_models` searches that catalog live by job or name, and `fal_model`
   reads one endpoint's inputs and their limits from its OpenAPI schema; both
   are cached for an hour, and neither names a price. The prompt, references (first first), size, count, duration, and
@@ -1232,7 +1237,8 @@ every step re-reads the whole session; the next turn resumes from the summary.
   event poll see no record.
 - **Presets that are endpoints of the catalog.** `storyboard` (`generate_image`,
   Nano Banana 3, its `/edit` with references) and `cinematic`
-  (`generate_video`, Happy Wan reference-to-video) run on the path any
+  (`generate_video`, Happy Wan reference-to-video, its text-to-video from
+  words alone) run on the path any
   endpoint id runs on, with only Moody's own settings kept in
   `generation.CatalogPreset`: 2K and 720p where the endpoints' defaults are
   1K and the dearest 1080p, the form a prompt names references in, and the

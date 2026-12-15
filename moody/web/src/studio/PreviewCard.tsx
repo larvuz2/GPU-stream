@@ -45,6 +45,7 @@ import { MadeWithButton } from './MadeWith';
 import { LiveAudio } from './LiveAudio';
 import { PictureDialog } from './PictureDialog';
 import { VideoPlayer } from './VideoPlayer';
+import { aspectOf, useVideoShape } from './videoShape';
 
 /** How far outside the view, in CSS pixels, a card's sound and video are given their address. */
 const NEAR_VIEW_MARGIN = '600px';
@@ -405,7 +406,8 @@ function PreviewSound({ file, save }: PreviewFileProps) {
 }
 
 /**
- * Renders a video that plays in place.
+ * Renders a video that plays in place, in a frame of the clip's shape: the size the preview names,
+ * else the poster's, then the video's own, as they load (`videoShape.ts`).
  *
  * @param props The component's props.
  * @returns The player, or its placeholder once the file fails to load.
@@ -413,12 +415,14 @@ function PreviewSound({ file, save }: PreviewFileProps) {
 function PreviewVideo({ file, save }: PreviewFileProps) {
   const [frame, near] = useNearView<HTMLDivElement>();
   const [failed, setFailed] = useState(false);
+  const shape = useVideoShape(file.url, aspectOf(file.width, file.height));
   if (failed) {
     return <Gone name={file.name} />;
   }
+  const ratio = String(shape.aspect);
   return (
     <div className="min-w-0">
-      <div ref={frame} className="preview-frame relative" style={framed(file)}>
+      <div ref={frame} className="preview-frame relative" style={{ aspectRatio: ratio, '--preview-aspect': ratio }}>
         <VideoPlayer
           src={near ? file.url : undefined}
           poster={file.thumb_url}
@@ -428,6 +432,7 @@ function PreviewVideo({ file, save }: PreviewFileProps) {
           onError={() => {
             setFailed(true);
           }}
+          onShape={shape.onShape}
           badge={
             file.seconds === undefined ? null : <span className="preview-badge top-1.5 right-1.5">{clock(file.seconds)}</span>
           }

@@ -21,7 +21,7 @@ the design it was made from; and how every such picture says how it was made. It
 | A picture drifted from the render or the drawing it was made from | An edit endpoint that changes less of its input ([below](#a-picture-of-something-being-designed)) |
 
 - **The presets are for speed** when the person named nothing: `generate_image`'s `best` and
-  `cheap`, `generate_video`'s `standard`, `fast`, and `draft`, and `generate_audio`'s kinds. They
+  `quick`, `generate_video`'s `standard`, `fast`, and `draft`, and `generate_audio`'s kinds. They
   are quick to call and known to work.
 - **A model the person names is the model.** People name one loosely ("GPT-2.5", "nano banana",
   "Kling 4", "the Topaz one"): search its words and take the endpoint whose name matches and whose
@@ -66,12 +66,12 @@ again with `fal_models` before you trust a row.
 
 | Job | Search | Endpoints |
 |---|---|---|
-| An image from words | `text-to-image` | `fal-ai/nano-banana-pro` (the `best` preset), `bytedance/seedream/v5.5/text-to-image` (`cheap`), `openai/gpt-image-2.6/flare/text-to-image`, `google/nano-banana-2.1` |
-| An image changed, or guided by references | `image-to-image` | `fal-ai/nano-banana-pro/edit` (`best` with references), `bytedance/seedream/v5.5/edit` (`cheap`), `openai/gpt-image-2.6/flare/edit` and `openai/gpt-image-2.5/flare/edit` (fal: "changes only what's asked"), `blackforestlabs/flux-3/edit-image`, `google/nano-banana-2.1/edit` |
+| An image from words | `text-to-image` | `fal-ai/nano-banana-pro` (the `best` preset), `bytedance/seedream/v5.5/text-to-image` (`quick`), `openai/gpt-image-2.6/flare/text-to-image`, `google/nano-banana-2.1` |
+| An image changed, or guided by references | `image-to-image` | `fal-ai/nano-banana-pro/edit` (`best` with references), `bytedance/seedream/v5.5/edit` (`quick`), `openai/gpt-image-2.6/flare/edit` and `openai/gpt-image-2.5/flare/edit` (fal: "changes only what's asked"), `blackforestlabs/flux-3/edit-image`, `google/nano-banana-2.1/edit` |
 | Upscale | `upscale` in `image-to-image`, `video-to-video` | a picture: `topaz/upscale/image/precision`, `fal-ai/seedvr/upscale/image`; a clip: `topaz/upscale/video/precision`, `fal-ai/seedvr/upscale/video` |
 | Background removal | `background` in `image-to-image` | `fal-ai/bria/background/remove`, `fal-ai/birefnet/v2`, `pixelcut/background-removal` |
-| A clip from words | `text-to-video` | `kling/v4/text-to-video`, `minimax/h3-max/text-to-video`, `fal-ai/veo3.1`, `bytedance/seedance-2.5/flash/text-to-video` |
-| A clip from a picture or references | `image-to-video` | `bytedance/seedance-2.5/reference-to-video` (the `standard` preset), `kling/v4/image-to-video`, `minimax/h3-max/image-to-video`, `fal-ai/veo3.1/fast/image-to-video` |
+| A clip from words | `text-to-video` | `bytedance/seedance-2.5/us/text-to-video` (`standard` and `draft` from words alone), `bytedance/seedance-2.5/flash/text-to-video` (`fast`), `kling/v4/text-to-video`, `minimax/h3-max/text-to-video`, `fal-ai/veo3.1` |
+| A clip from a picture or references | `image-to-video` | `bytedance/seedance-2.5/reference-to-video` (`standard` and `draft` with references), `kling/v4/image-to-video`, `minimax/h3-max/image-to-video`, `fal-ai/veo3.1/fast/image-to-video` |
 | A clip changed | `video-to-video` | `kling/v4/video-to-video/edit` (by instruction, with references), `minimax/h3-max/recast` (the people replaced, the motion and the camera kept) |
 | A 3D model from words | `text-to-3d` | `meshy/v7.1/text-to-3d`, `tripo3d/h3.1/text-to-3d`, `hunyuan-3d/v3.6/text-to-3d` |
 | A 3D model from pictures | `image-to-3d` | one picture: `meshy/v7.1/image-to-3d`, `tripo3d/h3.1/image-to-3d`, `hunyuan-3d/v3.6/image-to-3d`; several views of one object: `meshy/v7.1/multi-image-to-3d`, `tripo3d/h3.1/multiview-to-3d` |

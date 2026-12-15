@@ -413,6 +413,7 @@ from generation import (
     made_units,
     names_for,
     output_files,
+    preset_named,
     reference_name,
     reference_refusal,
     runnable,
@@ -637,7 +638,7 @@ CHARGES_READ = 200
 CATEGORY_TOOLS = {category: f"generate_{made}" for made, categories in MADE_CATEGORIES.items() for category in categories}
 # What a refusal says when fal's catalog cannot be read: the presets need none of it
 PRESETS_STILL_WORK = (
-    "The presets still work: generate_image with model best or cheap, generate_video with standard, fast, or draft, "
+    "The presets still work: generate_image with model best or quick, generate_video with standard, fast, or draft, "
     "and generate_audio by its kind."
 )
 # The library media a reference of each kind of file field is taken from, the first kind its entry has
@@ -1124,13 +1125,13 @@ These hold over everything above.
 
 # Communicating clearly
 
-Write for an intelligent reader who sees your words and one short line per call, never the calls' results or
-your reasoning. Use plain words in full sentences and no term you made up, in their language, captions and plan
+Write for an intelligent reader who sees your words, your reasoning, and one short line per call, never the calls'
+results. Use plain words in full sentences and no term you made up, in their language, captions and plan
 titles too.
 
 - Speak of the craft, never the plumbing: in Unreal the level, actor, camera; in Blender the
-  object, modifier, material; in an edit the clip, cut, track. Name no machine, path, command, or tool unless
-  they ask.
+  object, modifier, material; in an edit the clip, cut, track. Name no machine, path, command, or tool, in words
+  or reasoning, unless they ask.
 - Never go silent. Before a stretch of work, say in one line what you are about to do, why, and how long it takes;
   not before every call. Before anything over a minute, first write what it makes: for a video, a timed beat
   list ("0-4 s hook: ..."), its references, and the usual wait; after, say what came back. When something you
@@ -1435,7 +1436,7 @@ TOOLS = [
     tool(
         "ask_user",
         "Ask the person for a decision only they can make that changes the direction of substantial work (a look to "
-        "choose, a long or costly step, the scope of a big piece), or for the next steps that close long work, with "
+        "choose, a long or large step, the scope of a big piece), or for the next steps that close long work, with "
         "options they can pick. Not for what you can decide yourself and say, not as a habit at a turn's end, not to "
         "offer changes to a short piece just delivered (one line offers those), and "
         "never in reply to a question they asked you: answer that in your reply's text, first. This ends your turn: "
@@ -1647,19 +1648,19 @@ TOOLS = [
             "references": {
                 **STRINGS,
                 "description": f"Library tags whose images to use, first first: at most {IMAGE_REFERENCES['best']} "
-                f"({IMAGE_REFERENCES['cheap']} with the cheap model; an endpoint's own limit otherwise). {SAME_STEP}",
+                f"({IMAGE_REFERENCES['quick']} with the quick model; an endpoint's own limit otherwise). {SAME_STEP}",
             },
             "aspect_ratio": {"type": "string", "enum": list(IMAGE_ASPECT_RATIOS)},
             "resolution": {
                 "type": "string",
                 "description": f"best: {', '.join(IMAGE_RESOLUTIONS)}. storyboard: 1K, 2K, 4K, or 8K. Left out: "
-                f"{IMAGE_RESOLUTION} on best and storyboard, the endpoint's own default otherwise. cheap takes none.",
+                f"{IMAGE_RESOLUTION} on best and storyboard, the endpoint's own default otherwise. quick takes none.",
             },
             "count": {"type": "integer", "minimum": 1, "maximum": 4, "description": "How many images, 1 to 4."},
             "model": {
                 "type": "string",
                 "description": f"best, the default: Nano Banana Pro ({IMAGE_MODELS['best'][0]}, its /edit with "
-                f"references). cheap: Seedream 5.5 ({IMAGE_MODELS['cheap'][0]}, its /edit with references), for drafts "
+                f"references). quick: Seedream 5.5 ({IMAGE_MODELS['quick'][0]}, its /edit with references), faster, for drafts "
                 f"and many variations. storyboard: Nano Banana 3 ({IMAGE_PRESETS['storyboard'].referenced} with "
                 f"references, {IMAGE_PRESETS['storyboard'].plain} without), for a realistic storyboard grid of a "
                 "scene's shots made from its cast's and places' pictures. Or any fal endpoint id of an image model, "
@@ -1718,8 +1719,9 @@ TOOLS = [
             },
             "model": {
                 "type": "string",
-                "description": f"standard, the default: Seedance 2.5 ({VIDEO_MODELS['standard']}). fast: Seedance 2.5 "
-                f"Flash ({VIDEO_MODELS['fast']}), quicker, 480p or 720p. draft: a 480p preview from Seedance "
+                "description": f"standard, the default: Seedance 2.5 ({VIDEO_MODELS['standard'][1]} with references, "
+                f"{VIDEO_MODELS['standard'][0]} without). fast: Seedance 2.5 Flash ({VIDEO_MODELS['fast'][1]}, its "
+                "text-to-video without), quicker, 480p or 720p. draft: a 480p preview from Seedance "
                 f"2.5. cinematic: Happy Wan ({VIDEO_PRESETS['cinematic'].referenced}), acted takes of up to 45 seconds "
                 "from pictures, clips, and voices of the cast. "
                 "Or any fal endpoint id of a video model, like kling/v4/text-to-video: the prompt, references by kind, "
@@ -2248,7 +2250,7 @@ TOOLS = [
             "tier": {
                 "type": "string",
                 "description": "The machine tier's id. Leave it out to start on the machine the app starts on unless "
-                "one is named: the cheapest it runs on, and for Unreal the Builder, which has no GPU and is where "
+                "one is named: the smallest it runs on, and for Unreal the Builder, which has no GPU and is where "
                 "Unreal work is done. Name a GPU tier only for work that needs the GPU itself, which for Unreal is the "
                 "editor's own picture (the person watching the viewport, a turntable, an animation sheet), never to "
                 f"read a repository or run a command; or {browser.TIER} for the person's own browser tab.",
@@ -2447,7 +2449,9 @@ TOOLS = [
         "original untouched. You get each file's facts (length, dimensions, size, and for sound its loudness and "
         "peak), not the picture or the sound; ask for those with look only when you must judge the result yourself. "
         "A preview is not kept in the library, and reads as work in progress: a finished video or piece is delivered "
-        "instead, on a card with nothing to choose (show_ui, the file from the engine), and kept with library_keep.",
+        "instead, on a card with nothing to choose (show_ui, the file from the engine), and kept with library_keep. A "
+        "file the person asked for to take away is not previewed: keep it with library_keep, which shows it with its "
+        "download, and end on one short line.",
         {
             "engine_id": ENGINE_OR_WORKSPACE,
             "path": {
@@ -2932,7 +2936,7 @@ TOOLS = [
             "action": {"type": "string", "enum": ["open", "close"]},
             "tier": {
                 "type": "string",
-                "description": "open only: the id of a tier with a GPU the person named. Left out, the cheapest.",
+                "description": "open only: the id of a tier with a GPU the person named. Left out, the smallest that fits.",
             },
         },
         ["action"],
@@ -5417,7 +5421,7 @@ class Agent:
         sound = INSTRUMENTAL_NOUN if arguments.get("instrumental") else AUDIO_NOUNS.get(arguments.get("kind", ""), "sound")
         command = self.channel_command(arguments.get("method", ""), arguments.get("params"))
         model = arguments.get("model")
-        on = f" on {model}" if isinstance(model, str) and model not in (*IMAGE_MODELS, *VIDEO_MODELS, *IMAGE_PRESETS, *VIDEO_PRESETS) else ""
+        on = f" on {model}" if isinstance(model, str) and preset_named(model) not in (*IMAGE_MODELS, *VIDEO_MODELS, *IMAGE_PRESETS, *VIDEO_PRESETS) else ""
         linked = turn.project["github_repos"]
         posted_to = self.social_title(turn, str(arguments.get("social") or "")) if name == "social_post" else ""
         repo = str(arguments.get("repo") or (linked[0] if len(linked) > 1 else ""))
@@ -6433,15 +6437,20 @@ class Agent:
     ) -> Result:
         """Generate images on a preset (`image_arguments`), on one that is an endpoint of fal's catalog, or on any fal endpoint that makes them (`endpoint_call`).
 
+        A preset named as it was called before (`preset_named`) runs as the
+        one it is called now, since an earlier project's conversation still
+        shows the agent calls that name it.
+
         Raises:
             Refused: 400 for more references than a preset takes, a resolution it does not make, or an `input`
                 given with one built here; and as `endpoint_call` and `save_target` do.
         """
         generator = self.require_generator()
+        model = preset_named(model)
         if model not in IMAGE_MODELS:
             given = {"count": count, "aspect_ratio": aspect_ratio, "resolution": resolution}
             endpoint, arguments, told, chosen = self.endpoint_call(
-                turn, "image", model, "best, cheap, or storyboard", prompt, references or [], ("image",), given, input,
+                turn, "image", model, "best, quick, or storyboard", prompt, references or [], ("image",), given, input,
                 IMAGE_PRESETS.get(model),
             )
             priced_first(generator, endpoint)
@@ -6453,8 +6462,8 @@ class Agent:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         if len(references or []) > IMAGE_REFERENCES[model]:
             raise Refused(400, f"That model takes at most {IMAGE_REFERENCES[model]} references.")
-        if model == "cheap" and resolution:
-            raise Refused(400, "The cheap model takes no resolution: its size follows the aspect ratio, so leave resolution out.")
+        if model == "quick" and resolution:
+            raise Refused(400, "The quick model takes no resolution: its size follows the aspect ratio, so leave resolution out.")
         if resolution and resolution.upper() not in IMAGE_RESOLUTIONS:
             raise Refused(400, f"The {model} model makes {', '.join(IMAGE_RESOLUTIONS)}; storyboard also makes 8K.")
         chosen = self.references(turn, references or [], ("image",))

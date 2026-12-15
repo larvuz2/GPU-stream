@@ -16,12 +16,20 @@ the agent makes per call:
 
 - Images (`IMAGE_MODELS`): `best`, Google's Nano Banana Pro, from a prompt
   (`fal-ai/nano-banana-pro`) or guided by up to 14 reference images (its
-  `/edit`); `cheap`, ByteDance's Seedream 5.5 (`bytedance/seedream/v5.5/...`),
-  which takes up to 10 and a size class where the other takes an aspect ratio.
-- Video (`VIDEO_MODELS`): `standard`, ByteDance's Seedance 2.5
-  reference-to-video (up to 30 reference images); `fast`, its Flash variant,
-  480p or 720p; `draft`, Seedance 2.5's own 480p preview (`draft: true`), since
-  fal has no separate draft endpoint.
+  `/edit`); `quick`, ByteDance's Seedream 5.5 (`bytedance/seedream/v5.5/...`),
+  faster, which takes up to 10 and a size class where the other takes an
+  aspect ratio. Its older name, `cheap`, which the conversations and records
+  of earlier projects hold, is read as `quick` (`PRESET_ALIASES`) and never
+  offered.
+- Video (`VIDEO_MODELS`): `standard`, ByteDance's Seedance 2.5, from words
+  alone (its `us/text-to-video`, the words-only endpoint fal lists and
+  prices) or guided by up to 30 references (its `reference-to-video`);
+  `fast`, its Flash variant, 480p or 720p, the same two ways; `draft`, Seedance 2.5's own 480p preview (`draft: true`), since
+  fal has no separate draft endpoint. Each preset runs the endpoint of the
+  pair that fits the call, as an image preset does: the reference endpoints
+  take no call without a reference (fal's body validation requires one,
+  which their schemas do not show), and the words-only ones have no field
+  for one.
 
 - Sound (`AUDIO_MODELS`), by what is made. `music` is MiniMax Music 3
   (`minimax/music-3`): a song from a description and lyrics, up to five
@@ -40,7 +48,8 @@ the agent makes per call:
   endpoint's own defaults kept here: `storyboard`, Google's Nano Banana 3
   (`google/nano-banana-3`, its `/edit` with references), at 2K where its
   own default is 1K; `cinematic`, Alibaba's Happy Wan reference-to-video
-  (`alibaba/happy-wan/reference-to-video`): takes of 2 to 45 seconds from up
+  (`alibaba/happy-wan/reference-to-video`), or its text-to-video from words
+  alone, which the reference endpoint refuses: takes of 2 to 45 seconds from up
   to 50 reference images, 10 reference videos, and 10 reference sounds (a
   cast's voices), at 720p where its own default is the dearest 1080p, with
   its own sound track unless `audio` is false.
@@ -213,13 +222,16 @@ LINK = re.compile(r"https?://[^\s'\"]+")
 # A choice's models: from a prompt alone, and with reference images
 IMAGE_MODELS = {
     "best": ("fal-ai/nano-banana-pro", "fal-ai/nano-banana-pro/edit"),
-    "cheap": ("bytedance/seedream/v5.5/text-to-image", "bytedance/seedream/v5.5/edit"),
+    "quick": ("bytedance/seedream/v5.5/text-to-image", "bytedance/seedream/v5.5/edit"),
 }
-IMAGE_REFERENCES = {"best": 14, "cheap": 10}
+IMAGE_REFERENCES = {"best": 14, "quick": 10}
+# The names a preset was called by before, each read as the one it is called now: a call or a record of an earlier
+# project that names one still works, and no description lists it
+PRESET_ALIASES = {"cheap": "quick"}
 VIDEO_MODELS = {
-    "standard": "bytedance/seedance-2.5/reference-to-video",
-    "fast": "bytedance/seedance-2.5/flash/reference-to-video",
-    "draft": "bytedance/seedance-2.5/reference-to-video",
+    "standard": ("bytedance/seedance-2.5/us/text-to-video", "bytedance/seedance-2.5/reference-to-video"),
+    "fast": ("bytedance/seedance-2.5/flash/text-to-video", "bytedance/seedance-2.5/flash/reference-to-video"),
+    "draft": ("bytedance/seedance-2.5/us/text-to-video", "bytedance/seedance-2.5/reference-to-video"),
 }
 VIDEO_RESOLUTIONS = {"standard": ("480p", "720p", "1080p", "4k"), "fast": ("480p", "720p"), "draft": ("480p",)}
 # The shortest and the longest clip each video model makes, in seconds (its schema on fal lists 4 up to this)
@@ -569,6 +581,7 @@ class CatalogPreset:
 
 
 HAPPY_WAN = "alibaba/happy-wan/reference-to-video"
+HAPPY_WAN_WORDS = "alibaba/happy-wan/text-to-video"
 # How long Happy Wan takes on fal, from submit to result, as measured at 480p: 187 to 265 s for 2 s takes, 221 s for
 # 4 s, and 420 to 466 s for 18 s; a 2 s take at 720p took 246 s. Every one is within 240 s and 15 s a second made
 HAPPY_WAN_PACE = (240.0, 15.0)
@@ -580,7 +593,7 @@ IMAGE_PRESETS = {
 }
 VIDEO_PRESETS = {
     "cinematic": CatalogPreset(
-        HAPPY_WAN,
+        HAPPY_WAN_WORDS,
         HAPPY_WAN,
         {"resolution": "720p", "aspect_ratio": VIDEO_FRAME},
         SPELLED_NAMES,
@@ -592,11 +605,11 @@ VIDEO_PRESETS = {
 # What each model the generation tools choose between is called by its maker, by endpoint
 MODEL_NAMES = {
     IMAGE_MODELS["best"][0]: "Nano Banana Pro",
-    IMAGE_MODELS["cheap"][0]: "Seedream 5.5",
+    IMAGE_MODELS["quick"][0]: "Seedream 5.5",
     IMAGE_PRESETS["storyboard"].plain: "Nano Banana 3",
-    VIDEO_MODELS["standard"]: "Seedance 2.5",
-    VIDEO_MODELS["fast"]: "Seedance 2.5 Flash",
-    HAPPY_WAN: "Happy Wan",
+    VIDEO_MODELS["standard"][0]: "Seedance 2.5",
+    VIDEO_MODELS["fast"][0]: "Seedance 2.5 Flash",
+    HAPPY_WAN_WORDS: "Happy Wan",
     AUDIO_MODELS["music"]: "MiniMax Music 3",
     AUDIO_MODELS["sound"]: "ElevenLabs Sound Effects v3",
     AUDIO_MODELS["speech"]: "Gemini 3.8 Flash TTS",
@@ -613,6 +626,11 @@ MADE_GROUPS = (
 )
 
 
+def preset_named(name: str) -> str:
+    """A preset's name as it is called now, for a name it was called by before (`PRESET_ALIASES`); any other as given."""
+    return PRESET_ALIASES.get(name, name)
+
+
 def top_models(made: str) -> list[str]:
     """The top models of what a generation tool makes, by their makers' names, at most `TOP_MODELS`.
 
@@ -625,7 +643,7 @@ def top_models(made: str) -> list[str]:
     """
     endpoints = {
         "image": [plain for plain, _ in IMAGE_MODELS.values()] + [preset.plain for preset in IMAGE_PRESETS.values()],
-        "video": list(VIDEO_MODELS.values()) + [preset.plain for preset in VIDEO_PRESETS.values()],
+        "video": [plain for plain, _ in VIDEO_MODELS.values()] + [preset.plain for preset in VIDEO_PRESETS.values()],
         "audio": list(AUDIO_MODELS.values()),
     }.get(made, [])
     names = [MODEL_NAMES[endpoint] for endpoint in endpoints if endpoint in MODEL_NAMES]
@@ -713,11 +731,11 @@ def image_arguments(
 ) -> tuple[str, dict[str, Any]]:
     """The model and the input of an image generation, its references given as URLs.
 
-    `resolution` is the best model's (`IMAGE_RESOLUTIONS`); the cheap one
+    `resolution` is the best model's (`IMAGE_RESOLUTIONS`); the quick one
     takes a size class in its place.
     """
     plain, edit = IMAGE_MODELS[choice]
-    if choice == "cheap":
+    if choice == "quick":
         arguments: dict[str, Any] = {"prompt": prompt, "num_images": count, "image_size": SEEDREAM_SIZES[aspect_ratio]}
     else:
         arguments = {"prompt": prompt, "num_images": count, "aspect_ratio": aspect_ratio, "resolution": resolution}
@@ -738,8 +756,12 @@ def video_arguments(
 ) -> tuple[str, dict[str, Any]]:
     """The model and the input of a video generation, its references given as URLs by kind.
 
-    `audio` turns Seedance's own sound track on or off; left out, it is the
-    model's to choose.
+    A call with a reference of any kind runs the preset's reference
+    endpoint, and one from words alone its words-only endpoint
+    (`VIDEO_MODELS`), which is sent only the fields its schema has: the
+    prompt, length, frame, resolution, the draft switch, and the sound
+    track. `audio` turns Seedance's own sound track on or off; left out, it
+    is the model's to choose.
     """
     arguments: dict[str, Any] = {
         "prompt": prompt,
@@ -754,7 +776,8 @@ def video_arguments(
     for kind, given in urls.items():
         if given:
             arguments[f"{kind}_urls"] = given
-    return VIDEO_MODELS[choice], arguments
+    plain, referenced = VIDEO_MODELS[choice]
+    return (referenced if any(urls.values()) else plain), arguments
 
 
 def audio_arguments(
@@ -847,6 +870,47 @@ def video_kilotokens(resolution: str, aspect_ratio: str, seconds: float) -> floa
     wide, tall = (16, 9) if aspect_ratio == "auto" else (int(side) for side in aspect_ratio.split(":"))
     pixels = short * short * max(wide, tall) / min(wide, tall)
     return pixels * VIDEO_TOKEN_FPS * seconds / 1024 / 1000
+
+
+# Why fal said no
+
+
+def fal_reason(detail: Any) -> str:
+    """Why fal refused or failed a call, in its own words, as the person and the model read it.
+
+    fal's input validation answers a list of entries, each with the field
+    it found wrong (`loc`, under `body`), a sentence (`msg`), a kind, and a
+    link to fal's documentation of that kind; a single entry comes as one
+    such dict. Those read as their sentences, each after its field where
+    `loc` names one beyond the body, joined: a Python repr of the list would
+    show the person brackets, quotes, and a link they cannot use. Any other
+    shape (a text, a dict of another form) is said as it is. The key and
+    links are taken out by `Fal.told`, which every reason passes.
+    """
+    entries = [detail] if isinstance(detail, dict) else detail
+    if not (isinstance(entries, list) and entries and all(isinstance(one, dict) and isinstance(one.get("msg"), str) for one in entries)):
+        return str(detail)
+    said = []
+    for entry in entries:
+        place = entry.get("loc")
+        fields = [str(part) for part in place] if isinstance(place, list) else []
+        if fields[:1] == ["body"]:
+            fields = fields[1:]
+        sentence = entry["msg"].strip().rstrip(".")
+        said.append(f"{'.'.join(fields)}: {sentence}" if fields else sentence)
+    return "; ".join(said) + "."
+
+
+def link_name(url: str) -> str:
+    """A link in a text fal wrote, reduced to the name of the file it reaches, else its host, any punctuation after it kept.
+
+    A link fal echoes can carry a signature in its query, and one to fal's
+    documentation is nothing the person can act on, so neither reaches them
+    whole.
+    """
+    trail = url[len(url.rstrip(".,;:)]")):]
+    parts = urlsplit(url[: len(url) - len(trail)])
+    return (parts.path.rsplit("/", 1)[-1] or parts.netloc) + trail
 
 
 # fal's catalog
@@ -1527,7 +1591,7 @@ class Fal:
                 raise RuntimeError(f"fal did not finish within {int(limit_seconds)} seconds")
             time.sleep(POLL_SECONDS)
         if status.get("error"):
-            raise RuntimeError(f"fal could not generate it: {self.scrubbed(str(status['error']))}")
+            raise RuntimeError(f"fal could not generate it: {self.told(status['error'])}")
         result = self.http.get(queued["response_url"])
         if result.status_code >= 400:
             raise RuntimeError(f"fal could not generate it: {self._reason(result)}")
@@ -1760,9 +1824,15 @@ class Fal:
         """A text fal or the network wrote, with the key left out wherever it was echoed."""
         return text.replace(self.key, "[key]") if self.key else text
 
+    def told(self, detail: Any) -> str:
+        """Why fal refused or failed a call (`fal_reason`), with the key left out and each link reduced (`link_name`)."""
+        return self.scrubbed(LINK.sub(lambda found: link_name(found.group(0)), fal_reason(detail)))
+
     def _reason(self, response: httpx.Response) -> str:
+        """Why fal refused a request: its answer's `detail` (`told`), else the start of its text, else its status."""
         try:
-            detail = response.json().get("detail")
+            answer = response.json()
         except ValueError:
-            detail = None
-        return self.scrubbed(str(detail or response.text[:300] or response.status_code))
+            answer = None
+        detail = answer.get("detail") if isinstance(answer, dict) else None
+        return self.told(detail or response.text[:300] or response.status_code)

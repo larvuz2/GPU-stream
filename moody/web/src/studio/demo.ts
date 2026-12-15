@@ -90,7 +90,9 @@
  * (`streamedTurn`); `x-post` is that film with an answer that links to the post it put on X, on a
  * line of its own, and, to every message sent there, one that links to it inside a sentence
  * ({@link X_POST_ID}). `export`, `exports`, and `exports-many` are the film with a last turn that
- * kept files to take away, one, three, and six of them (`demoExport.ts`). `decide` is the film
+ * kept files to take away, one, three, and six of them (`demoExport.ts`), and `shapes` the film
+ * with a last turn that cut the teaser as a vertical, a wide, a square, and an ultra-wide video
+ * (`demoShapes.ts`). `decide` is the film
  * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
  * work beside it, and a question at its end that goes ahead on its recommendation after a minute
  * unless the person acts first, then a card that does the same, playing the teaser as cut above its
@@ -285,6 +287,7 @@ import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
 import { EXPORT_SCENES, exportedAssets, exportTurn } from './demoExport';
+import { SHAPES_SCENE, shapesTurn } from './demoShapes';
 import {
   STYLE_START_PROJECT,
   styleStartOpening,
@@ -2856,6 +2859,9 @@ export function createDemoControlPlane(
   }
   if (scene === 'x-post') {
     logs.get('demo-film')?.push(...streamedTurn('turn-posted', opened + 2 * SECOND, 'Post the teaser to X.', X_POST_ANSWER));
+  }
+  if (scene === SHAPES_SCENE) {
+    logs.get('demo-film')?.push(...shapesTurn(filmSimulation.id, opened - 3 * MINUTE));
   }
   if (scene === 'broke') {
     logs.get('demo-film')?.push(...creditsRanOut(opened - 3 * MINUTE));

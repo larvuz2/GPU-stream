@@ -6,8 +6,8 @@
 
 /**
  * Ambient types of the studio's video player (`VideoPlayer.tsx`): the vendor-prefixed full screen
- * of a video element, which the DOM's types leave out, and the custom property the player's
- * scrubber is drawn with.
+ * of a video element, which the DOM's types leave out, and the custom properties the player's
+ * scrubber and its box are drawn with.
  * @module
  */
 import 'react';
@@ -26,5 +26,7 @@ declare module 'react' {
   interface CSSProperties {
     /** How much of a video has played, as a percentage of the scrubber's track (`video-player.css`). */
     '--video-played'?: string;
+    /** The shape of a video's box, as width over height (`video-player.css`, `videoShape.ts`). */
+    '--video-aspect'?: number;
   }
 }

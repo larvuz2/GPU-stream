@@ -59,6 +59,8 @@ interface AdjustedProps {
   className?: string;
   /** Called with the picture's own width and height once it has loaded. */
   onSize?: (width: number, height: number) => void;
+  /** Is told a video's shape, width over height, for a caller that sizes its frame to it (`videoShape.ts`). */
+  onShape?: (aspect: number) => void;
 }
 
 /**
@@ -67,7 +69,7 @@ interface AdjustedProps {
  * @param props The component's props.
  * @returns The element with its layers, or the placeholder once it fails to load.
  */
-export function Adjusted({ media, look, alt, loop = false, className, onSize }: AdjustedProps): ReactNode {
+export function Adjusted({ media, look, alt, loop = false, className, onSize, onShape }: AdjustedProps): ReactNode {
   const [failed, setFailed] = useState(false);
   // An id from React holds characters a CSS `url(#...)` would need escaped.
   const filterId = `ui-look-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -107,6 +109,7 @@ export function Adjusted({ media, look, alt, loop = false, className, onSize }: 
           pictureClassName={className}
           pictureStyle={style}
           onError={fail}
+          onShape={onShape}
         >
           {layers}
         </VideoPlayer>

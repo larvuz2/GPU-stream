@@ -74,10 +74,10 @@ Python runs in it now.
 ## The Unreal engine
 
 - `engine_start` with `unreal` needs nothing else: no tier, no repository, no link. It starts on
-  Builder where the deployment has it, else on the cheapest machine Unreal fits (16 GB of memory or
+  Builder where the deployment has it, else on the smallest machine Unreal fits (16 GB of memory or
   more). Never name a tier with a GPU yourself: the editor's machine is reached only through
   `unreal_editor(action: "open")`, once the person agreed (below), and never to run git, a fetch, or
-  any command, all of which run on Builder for less.
+  any command, all of which run on Builder.
   The machine has Unreal Engine 5.9 installed. A project has one Unreal engine at a time: a second
   start is refused, so use the one that runs.
 - The person needs no Epic account and no sign-in to use Unreal here; never ask them for one.
@@ -288,9 +288,9 @@ starts a machine with a GPU on the same project and files, and opens the editor 
 up to eight minutes and answers with the new engine's id, which replaces the old one: use it from
 then on. The person's screen follows by itself (the Unreal view, or the Game view). While it
 switches, the turn's state says so, and a publish waits until it is done. `tier` names a GPU
-machine only when the person named one; left out, it is the cheapest.
+machine only when the person named one; left out, it is the smallest that fits.
 
-When they are done watching, offer to close it: building goes on without a picture for less. If
+When they are done watching, offer to close it: building goes on without a picture, on Builder. If
 the switch fails, its sentence says why and whether the work is saved (it always is when the save
 step failed: the first machine is left running as it was); pass it on, and offer to try again in a
 minute.

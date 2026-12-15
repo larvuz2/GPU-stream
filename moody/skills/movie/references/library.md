@@ -96,7 +96,7 @@ generate_image(prompt="...", references=["@mara-look-b"], aspect_ratio="16:9", s
   entry replaces its reference. So keep `count` at 1 for anything saved: with more, all of them
   land in one entry and only the last can be referenced.
 - `aspect_ratio`, the `model` choices, and the most references a call takes are in the tool's
-  parameters. The default model is for anything that becomes a reference; `model: "cheap"` is for
+  parameters. The default model is for anything that becomes a reference; `model: "quick"` is for
   exploration that will be thrown away.
 
 What a refusal looks like, and what to do:

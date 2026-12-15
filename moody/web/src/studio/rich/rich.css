@@ -399,8 +399,7 @@
     gap: 0.5rem;
   }
 
-  .rich-embeds > .rich-pictures,
-  .rich-embeds > .rich-video {
+  .rich-embeds > .rich-pictures {
     justify-self: stretch;
   }
 
@@ -447,9 +446,8 @@
   }
 
   /* The frame of a video's player (`VideoPlayer.tsx`), which lays out the picture inside it. */
+  /* Its width and shape are the clip's (`video-fit`, `video-shape`), no wider than 40rem (`Embeds.tsx`). */
   .rich-video {
-    width: 100%;
-    max-width: 40rem;
     border: 1px solid var(--color-line);
     border-radius: 0.6rem;
   }

@@ -1444,7 +1444,7 @@ class FakeFal:
         self.calls.append((model, arguments))
         if self.failures:
             raise self.failures.pop(0)
-        if model in VIDEO_MODELS.values():
+        if model in {endpoint for pair in VIDEO_MODELS.values() for endpoint in pair}:
             return {"video": {"url": "https://fal.example.test/files/shot.mp4"}, "seed": 7}
         if model == AUDIO_MODELS["music"]:
             # As the music model answers: how long the piece came out, which may be under what was allowed
@@ -1458,7 +1458,7 @@ class FakeFal:
         return self.files.get(PurePosixPath(url).suffix, url.encode()), types.get(PurePosixPath(url).suffix, "image/png")
 
     def cost(self, model: str, units: dict[str, float]) -> float | None:
-        if model in VIDEO_MODELS.values():
+        if model in {endpoint for pair in VIDEO_MODELS.values() for endpoint in pair}:
             return round(0.473 * units["second"], 4) if "second" in units else None
         if model == AUDIO_MODELS["speech"]:
             return round(0.045 * units["1000 character"], 4)
@@ -1468,7 +1468,7 @@ class FakeFal:
 
     def price(self, model: str) -> Price | None:
         """The presets' prices as fal's pricing API gives them, which a call is held to and charged at."""
-        if model in VIDEO_MODELS.values():
+        if model in {endpoint for pair in VIDEO_MODELS.values() for endpoint in pair}:
             return Price(0.473, "second")
         if model == AUDIO_MODELS["speech"]:
             return Price(0.045, "1000 character")
@@ -3263,7 +3263,7 @@ def test_a_clip_longer_than_its_model_makes_is_refused_before_fal_is_asked(studi
     ends = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_end"]
     assert not ends[0]["ok"] and "at most 30 seconds" in ends[0]["summary"], "the standard model stops at 30 s"
     assert ends[1]["ok"], "the fast model makes 30 s"
-    assert [called for called, _ in fal.calls] == ["bytedance/seedance-2.5/flash/reference-to-video"]
+    assert [called for called, _ in fal.calls] == ["bytedance/seedance-2.5/flash/text-to-video"], "words alone run its words-only endpoint"
 
 
 def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_in_the_database(studio):
@@ -3277,7 +3277,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
                   metadata={"approved": False})),
         reply({"type": "thinking", "thinking": "Making her look.", "signature": "sig-2"},
               use("generate_image", prompt="Turnaround sheet of @mara", count=2, aspect_ratio="16:9", save_to={"tag": "@mara"})),
-        reply(use("generate_image", prompt="@mara at the lamp", references=["@mara"], model="cheap", aspect_ratio="9:16")),
+        reply(use("generate_image", prompt="@mara at the lamp", references=["@mara"], model="quick", aspect_ratio="9:16")),
         reply(use("generate_video", prompt="Wide shot: @mara climbs the stairs.", references=["@mara"], duration_seconds=6,
                   resolution="720p", save_to={"section": "Shots", "name": "S01 SH01 T1", "tag": "@s01-sh01-t1"})),
         reply(use("update_plan", items=[{"id": "bible", "title": "Bible", "status": "done"}, {"title": "Shots", "status": "active"}])),
@@ -3345,9 +3345,9 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     # fal was asked for the right models, the references as positional names and signed links
     (sheet_model, sheet), (still_model, still), (shot_model, shot) = fal.calls
     assert sheet_model == IMAGE_MODELS["best"][0] and "image_urls" not in sheet and sheet["num_images"] == 2
-    assert still_model == IMAGE_MODELS["cheap"][1] and still["image_size"] == "portrait_16_9"
+    assert still_model == IMAGE_MODELS["quick"][1] and still["image_size"] == "portrait_16_9"
     assert still["prompt"] == "@Image1 at the lamp\n\n@Image1 is Mara."
-    assert shot_model == VIDEO_MODELS["standard"] and shot["duration"] == "6" and shot["resolution"] == "720p"
+    assert shot_model == VIDEO_MODELS["standard"][1] and shot["duration"] == "6" and shot["resolution"] == "720p"
     assert shot["prompt"] == "Wide shot: @Image1 climbs the stairs.\n\n@Image1 is Mara."
     assert shot["image_urls"] == still["image_urls"] and shot["image_urls"][0].startswith("https://storage.example.test/")
 
@@ -9423,7 +9423,7 @@ def test_an_endpoint_fal_does_not_run_or_an_input_its_schema_refuses_is_refused_
     picture_entry(studio, film["id"], "@render", "Courtyard render")
     refusals = [
         (use("generate_image", prompt="p", model="openai/gpt-2.5"), f"fal has no endpoint openai/gpt-2.5. Its closest: {TEXT_TO_IMAGE}"),
-        (use("generate_image", prompt="p", model="GPT-2.5"), "model is best, cheap, or storyboard, or a fal endpoint id"),
+        (use("generate_image", prompt="p", model="GPT-2.5"), "model is best, quick, or storyboard, or a fal endpoint id"),
         (use("generate_image", prompt="p", model=RETIRED), f"{RETIRED} is deprecated on fal and does not run. Its closest:"),
         (use("generate_image", prompt="p", model=TEXT_TO_3D), f"{TEXT_TO_3D} is text-to-3d, not an endpoint that makes images: run it with fal_run"),
         (use("generate_image", prompt="p", model=EDIT, references=["@render"], input={"quality": "ultra"},
@@ -11239,7 +11239,7 @@ def test_a_storyboard_runs_on_nano_banana_3_its_edit_with_the_cast_named_in_plai
                aspect_ratio="16:9", model="storyboard", save_to={"section": "Boards", "name": "E01 S01", "tag": "@board-e01-s01"})
     model.script(reply(grid), reply(use("generate_image", prompt="A blank grid of six panels", model="storyboard", resolution="8K")),
                  reply(use("generate_image", prompt="@mara", references=["@mara"], resolution="4K")),
-                 reply(use("generate_image", prompt="@mara", model="cheap", resolution="4K")), reply(say("Done.")))
+                 reply(use("generate_image", prompt="@mara", model="quick", resolution="4K")), reply(say("Done.")))
     message(client, film["id"], "Board the scene")
 
     (boarded, sent), (blank, plain), (best, sharp) = fal_catalog.runs
@@ -11253,7 +11253,100 @@ def test_a_storyboard_runs_on_nano_banana_3_its_edit_with_the_cast_named_in_plai
     ends = ended(client, film["id"])
     assert ends[0]["summary"] == f"1 image saved to @board-e01-s01, {credits_for(studio, 'image', 0.0846)}", "the dollars fal billed"
     assert ends[1]["summary"].endswith(credits_for(studio, "image", 0.16)), "fal's estimate of a call, where it billed nothing said"
-    assert not ends[3]["ok"] and ends[3]["summary"].endswith("The cheap model takes no resolution: its size follows the aspect ratio, so leave resolution out.")
+    assert not ends[3]["ok"] and ends[3]["summary"].endswith("The quick model takes no resolution: its size follows the aspect ratio, so leave resolution out.")
+
+
+def test_the_quick_image_model_is_named_for_its_speed_and_a_call_that_still_says_cheap_runs_on_it_unadvertised(studio):
+    client, fal, model = studio.client, studio.fal, studio.model
+    film = new_project(client)
+    model.script(reply(use("generate_image", prompt="A hill at dawn", model="quick")),
+                 reply(use("generate_image", prompt="A hill at dawn", model="cheap")), reply(say("Done.")))
+    message(client, film["id"], "Two drafts of the hill")
+    assert [endpoint for endpoint, _ in fal.calls] == [IMAGE_MODELS["quick"][0]] * 2, "the older name runs the same model"
+    assert all(end["ok"] for end in ended(client, film["id"]))
+    told = json.dumps(SPECS["generate_image"]) + agent_module.PRESETS_STILL_WORK
+    assert "quick" in told and not re.search(r"\bcheap\b", told), "only the new name is advertised"
+
+
+# The words that price a thing rather than say what it is for
+PRICE_WORDS = re.compile(r"\b(cheap|cheaper|cheapest|cheaply|expensive|costly|affordable|budgets?|dearer|dearest|pricier)\b", re.IGNORECASE)
+
+
+def test_what_the_agent_reads_of_moodys_own_models_tools_and_machines_says_what_each_is_for_never_its_price():
+    # treg's tools are an outside service's priced catalog, and ads manages the person's own ad budgets
+    outside = {"treg_search", "treg_call", "ads"}
+    for name, spec in SPECS.items():
+        if name not in outside:
+            assert not PRICE_WORDS.search(json.dumps(spec)), (name, PRICE_WORDS.findall(json.dumps(spec)))
+    skills = [skill.name for skill in read_skills(skills_directory())]
+    for discipline in CATALOG.disciplines:
+        prompt = system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills)
+        assert not PRICE_WORDS.search(prompt.replace("talk budgets", "")), (discipline, PRICE_WORDS.findall(prompt))
+    root = Path(__file__).resolve().parent.parent
+    named = [str(path) for folder in ("skills", "agents") for path in (root / folder).rglob("*.md") if re.search(r"[\"`]cheap[\"`]", path.read_text())]
+    assert named == [], "a skill or an agent names the quick image model by a price"
+    unreal = (root / "skills" / "unreal" / "SKILL.md").read_text()
+    assert not PRICE_WORDS.search(unreal) and "for less" not in unreal
+
+
+def test_the_agent_is_told_its_reasoning_is_seen_and_a_file_to_take_away_is_kept_in_a_line_not_previewed():
+    skills = [skill.name for skill in read_skills(skills_directory())]
+    for discipline in CATALOG.disciplines:
+        flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
+        assert "who sees your words, your reasoning, and one short line per call" in flat, discipline
+        assert "Name no machine, path, command, or tool, in words or reasoning, unless they ask." in flat, discipline
+    described = " ".join(SPECS["preview"]["description"].split())
+    assert "A file the person asked for to take away is not previewed: keep it with library_keep" in described
+    bodies = {skill.name: " ".join(skill.body.split()) for skill in read_skills(skills_directory())}
+    assert "kept with `library_keep`, never also shown with `preview`" in bodies["studio"]
+    assert "What they read, your reasoning included, is about the work" in bodies["studio"]
+    assert "never also with `preview`" in bodies["cards"]
+
+
+# The fields fal's schemas list for Seedance 2.5's words-only endpoints: no references, task, or seed
+TEXT_TO_VIDEO_FIELDS = {"prompt", "draft", "resolution", "aspect_ratio", "duration", "generate_audio", "output_format", "codec",
+                        "bitrate_mode", "return_last_frame", "end_user_id"}
+
+
+def test_each_video_preset_runs_from_words_alone_on_its_text_to_video_endpoint_and_with_references_on_its_reference_endpoint(studio):
+    client, fal, model = studio.client, studio.fal, studio.model
+    film = new_project(client)
+    studio.store.profiles[ALICE.id]["credits"] = 100_000
+    picture_entry(studio, film["id"], "@mara", "Mara")
+    calls = [use("generate_video", prompt=prompt, model=preset, duration_seconds=5, **extra)
+             for preset in ("standard", "fast", "draft")
+             for prompt, extra in (("A quiet coast at dawn", {}), ("@mara on a quiet coast at dawn", {"references": ["@mara"]}))]
+    model.script(*(reply(call) for call in calls), reply(say("Done.")))
+    message(client, film["id"], "Six takes of the coast")
+    assert all(end["ok"] for end in ended(client, film["id"]))
+    sent = fal.calls
+    assert [endpoint for endpoint, _ in sent] == [
+        "bytedance/seedance-2.5/us/text-to-video", "bytedance/seedance-2.5/reference-to-video",
+        "bytedance/seedance-2.5/flash/text-to-video", "bytedance/seedance-2.5/flash/reference-to-video",
+        "bytedance/seedance-2.5/us/text-to-video", "bytedance/seedance-2.5/reference-to-video",
+    ]
+    for endpoint, arguments in sent[::2]:
+        assert set(arguments) <= TEXT_TO_VIDEO_FIELDS - ({"draft"} if "/flash/" in endpoint else set()), (endpoint, arguments)
+        assert arguments["aspect_ratio"] == "9:16", "words alone are framed vertically"
+    for _, arguments in sent[1::2]:
+        assert arguments["image_urls"] and arguments["aspect_ratio"] == "auto", "a picture's frame is followed"
+    assert sent[4][1]["draft"] is True and sent[5][1]["draft"] is True and sent[4][1]["resolution"] == "480p"
+
+
+def test_a_cinematic_take_from_words_alone_runs_on_happy_wans_text_to_video_and_with_a_reference_on_its_reference_endpoint(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    picture_entry(studio, film["id"], "@mara", "Mara")
+    model.script(reply(use("generate_video", prompt="A quiet coast at dawn", model="cinematic", duration_seconds=2)),
+                 reply(use("generate_video", prompt="@mara on a quiet coast at dawn", references=["@mara"], model="cinematic",
+                           duration_seconds=2)),
+                 reply(say("Done.")))
+    message(client, film["id"], "Two takes of the coast")
+    assert all(end["ok"] for end in ended(client, film["id"]))
+    (words, alone), (referenced, given) = fal_catalog.runs
+    assert words == "alibaba/happy-wan/text-to-video" and referenced == HAPPY_WAN
+    assert not any(field.startswith("reference_") for field in alone) and alone["aspect_ratio"] == "9:16" and alone["resolution"] == "720p"
+    assert given["reference_image_urls"], "a reference runs on the endpoint that takes it"
 
 
 def test_the_sound_track_switch_reaches_seedance_as_its_own_field(studio):

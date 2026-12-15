@@ -153,7 +153,7 @@ more held in a hand for scale where a chunk shows it close.
 **A location plate**, one a place and light: the place empty, at 21:9 whatever the film's
 frame, so it shows the whole layout the camera moves through. State the time of day, the key
 light and where it comes from, and the practical lights: the takes copy that light. A 21:9 plate
-needs the `best` model (the default) or `storyboard`; `cheap` returns 16:9. Write into its
+needs the `best` model (the default) or `storyboard`; `quick` returns 16:9. Write into its
 metadata which wall is frame left and which frame right: STAGING reads it.
 
 ```text
