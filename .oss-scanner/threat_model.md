@@ -444,9 +444,9 @@
   instead, and accounts made before the grant keep what they have. Cloud engines, the agent's own cloud machine,
   and every video generation (`generate_video`, and `fal_run` and `treg_call` on a video tool) are refused with a
   402 for an account with no plan (`has_plan`: a public plan, the admin's `plan_free`, or the team's domain; a
-  deployment without Stripe's keys sells no plan and asks for none, credits still paying for what runs), checked
-  in the service and the agent before anything is started or charged; browser-tab engines and the in-browser game
-  are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
+  deployment without Stripe's keys or the site's address sells no plan and asks for none, credits still paying for
+  what runs), checked in the service and the agent before anything is started or charged; browser-tab engines and the
+  in-browser game are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
   speak of money.
 - Moody's new Unreal game (`moody/control/agent.py`, `Agent.tool_unreal_new`): a tool that runs a machine command
   built from model-chosen values, `selkies-modal-unreal-tool new TEMPLATE NAME [--play]` (`--play` only where the
