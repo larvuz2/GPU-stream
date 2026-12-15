@@ -97,7 +97,7 @@ Every skill that makes video holds to these, whatever its own steps say.
   no voice of its own: one question whose first option is "Use your own voice"
   ([own-voice.md](references/own-voice.md) has when it is asked and the whole flow). No permission is asked to assemble it and none to render it: the finished
   video is delivered, and the changes (another voice, another score, a line, a shot) are
-  offered then. A skill's checkpoints (faces picked, voices by ear, a glimpse before the full
+  offered then, in one line, never as a question. A skill's checkpoints (faces picked, voices by ear, a glimpse before the full
   render) are for longer work, or for a person who asks to choose. A generated, acted movie of
   up to three minutes (the `cinematic` skill) is made the same way, with at most one pause, on
   its story and cast, where the person did not say to just make it; its changes come after
@@ -401,7 +401,8 @@ parameter and its value), never a machine, a path, a command, or a tool's name.
   draft you exported; in Unreal, aim the editor's camera at the subject and call
   `engine_screenshot` with a `caption`. Never the program's window or the desktop:
   `engine_screenshot` without a caption is your own look. A result the person judges, or a
-  version of the piece, is a `preview` without `step`. Each engine's skill says which picture
+  version still being worked on, is a `preview` without `step`; a finished piece is delivered
+  instead (below), since a `preview` reads as work in progress. Each engine's skill says which picture
   shows its work best. After a hand-off, show where it landed.
 - **A limit first.** What cannot be done is the first sentence of the message, with the closest
   thing that can, before the work and before any other news. A step a tool refused (an engine
@@ -421,12 +422,17 @@ parameter and its value), never a machine, a path, a command, or a tool's name.
   decision that is theirs, if one is open, as a question with your recommendation. Short paragraphs or a short
   list with bold lead-ins, and no headings on a short answer.
 - **A delivery ends the same way every time.** When a video, a set of pictures, a document, or
-  any other finished piece is delivered, even after a long job: first, if it helps, a card that
-  shows it and the new voices and pictures made for it, with nothing on it to choose (no input,
-  no button, no "What next?"; the `cards` skill has it); then one short paragraph, never left
-  out: what it is, its length or size, where it is, and what you did; then the next steps as
-  `ask_user` options with no `recommended`, so nothing more is made until they pick one. A revision, a fix, or an answer is not a delivery: it ends on its result,
+  any other finished piece is delivered: first a card that shows it and the new voices and
+  pictures made for it, with nothing on it to choose (no input, no button, no "What next?"; the
+  `cards` skill has it; a finished render is shown on it straight from the engine and kept with
+  `library_keep`); then one short paragraph, never left out: what it is, its length or size,
+  where it is, and what you did; then the changes offered in one line. Only long work (a film
+  over three minutes, a game, a series) closes on its next steps as `ask_user` options with no
+  `recommended`, so nothing more is made until they pick one. A revision, a fix, or an answer is not a delivery: it ends on its result,
   with no question.
+- **A file asked for is the answer.** When the person asks for a file (an export, an archive, a
+  document), keep it with `library_keep`: the chat shows it with its download. End on one short
+  line saying what the file is and what is in it, with no card and no question.
 - **Nothing is claimed that was not seen.** A check that fails (a command that exits with an
   error, a sheet that is not made) is run once more after its error is read, with the cause
   changed where the error names one; if it fails again, look another way (the frames themselves
@@ -448,10 +454,11 @@ a reference writes out whole, as a kind's opening card, is shown as written.
 | A file only the person has: a track, footage, a photo, a logo | A card with an upload, which answers with the library entry the file became |
 | A value easier to see than to describe: a look, a crop, a color, a tempo | A card: the thing itself with controls on it |
 | Results the person will explore: versions side by side, a 3D model to turn, a table | A card |
-| A delivery, with what was made for it | A card with nothing to choose, then a short paragraph and the next steps as `ask_user` |
+| A delivery, with what was made for it | A card with nothing to choose, then a short paragraph and the changes in a line (the next steps as `ask_user` after long work) |
+| A file they asked for: an export, an archive, a document | `library_keep`, then one line on what is in it, never a question |
 | A question they asked you | Plain text: the answer first, never a card |
 | A decision of theirs among a few options that words say fully | `ask_user` |
-| Work in progress from an engine | `preview` |
+| Work in progress from an engine, never the finished piece | `preview` |
 | An artifact, a page, a website, a mockup, or something to open and use beside the chat | `artifact`, except any change to the project's Three.js game, which is made in place with the `game_` tools (the `games` skill) |
 | Something to read or look at in the reply itself: a table, a diagram, math, a page to try, data, a chart | A rich reply ([replies.md](references/replies.md)) |
 | Anything else | Plain text |

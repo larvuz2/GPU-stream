@@ -29,6 +29,13 @@ a stretch of sound past the edit's end is cut to it, since the engine places
 laid sounds by their own clocks. Nothing malformed fails the preview: it is
 shown without a timeline.
 
+A stretch of sound carries its own file's bars where the editor measured them
+(`lane_bars` in edit.py, ten a second), brought to the density of the bars
+of the file's whole sound (`edits.BARS` over the edit's frames), so a lane's
+block draws its own waveform at the scale and width the mix's is drawn in
+(`bars_of`). Numbers are all that leave the engine; bars that are not numbers
+from 0 to 100 are left out, and the page draws that stretch from the mix.
+
 The page says where on that timeline the person is looking when they write
 (`screen`, beside the message's words: the edit, the playhead in seconds, and
 the shot under it). It is the person's context, not an instruction, so it is
@@ -46,7 +53,7 @@ from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Any
 
-from edits import LONGEST_SECONDS, words
+from edits import BARS, LONGEST_SECONDS, words
 
 # The folder of the project the editor keeps its edits in, and its timeline's name inside an edit's folder
 EDITS = "edits"
@@ -77,6 +84,8 @@ LOUDEST = 4.0
 # The sound lanes of an edit (`LANES` in edit.py) and the stems a shot may carry (`STEMS`)
 LANES = ("footage", "dialogue", "effects", "music")
 STEMS = ("dialogue", "effects", "music")
+# The most bars the editor may give one stretch of sound: ten a second of the longest edit
+STRETCH_BARS = math.ceil(LONGEST_SECONDS * 10)
 # The most changes an edit's history counts
 HISTORY = 1_000_000
 # The keys the page's `screen` may hold
@@ -233,7 +242,29 @@ def audio_of(given: Any, frames: int) -> dict[str, Any] | None:
     }
     if isinstance(given.get("sound"), str) and SOUND_LETTER.fullmatch(given["sound"]):
         found["sound"] = given["sound"]
+    bars = bars_of(given.get("bars"), round(BARS * found["frames"] / frames) if frames else 0)
+    if bars:
+        found["bars"] = bars
     return found
+
+
+def bars_of(given: Any, count: int) -> list[int]:
+    """A stretch's bars as `count` of them, each the loudest of those it spans, or none where the editor gave no list of levels.
+
+    The editor measures at its own density, and the page draws a stretch's
+    bars across its block as it draws the whole file's across the picture,
+    so each kept bar is the peak of the measured ones under it, or repeats
+    one where there were fewer.
+    """
+    if (
+        count < 1
+        or not isinstance(given, list)
+        or not 0 < len(given) <= STRETCH_BARS
+        or not all(isinstance(one, int) and not isinstance(one, bool) and 0 <= one <= 100 for one in given)
+    ):
+        return []
+    size = len(given)
+    return [max(given[index * size // count : max(index * size // count + 1, (index + 1) * size // count)]) for index in range(count)]
 
 
 def lanes_of(given: Any) -> dict[str, dict[str, Any]]:

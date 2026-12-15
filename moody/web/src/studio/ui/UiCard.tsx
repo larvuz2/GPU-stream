@@ -52,13 +52,16 @@
  *
  * The state lives here, not in the event: the page's event log is append-only and polled, and a
  * card's data may arrive again with fresh signed addresses, which must not reset what the person
- * set. The tree is keyed by each node's place in it, so a card re-read keeps its controls.
+ * set. The tree is keyed by each node's place in it, so a card re-read keeps its controls. What
+ * the person changed on a card not yet locked in is also kept in this browser (`remember`), so a
+ * reload finds a recording already in the library in its slot instead of an empty one.
  * @module
  */
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { isRecord } from '../../lib/narrow';
 import { Countdown, type DecideClock } from '../Countdown';
-import { asksAnything, changed, inputsOf, missing, startState, summarize, wordsOf } from './answer';
+import { readPreference, writePreference } from '../hooks';
+import { asksAnything, changed, inputNames, inputsOf, missing, startState, summarize, wordsOf } from './answer';
 import type { Attaching } from '../useAttachments';
 import { CardContext, type Card, type UploadFile } from './context';
 import { useSending } from './hooks';
@@ -92,6 +95,12 @@ export interface UiCardProps {
    */
   draft?: Record<string, unknown>;
   /**
+   * What the person's changes to an open `components` card are kept under in this browser until
+   * it is locked in, so a reload finds a recording or a choice where they left it rather than the
+   * card as it opened; absent where the page keeps nothing.
+   */
+  remember?: string;
+  /**
    * Takes a file the person gave a card's `upload` input into the project's library. A page that
    * passes none cannot take files, and such an input says so.
    */
@@ -114,7 +123,7 @@ export interface UiCardProps {
  * @param props The component's props.
  * @returns The card.
  */
-export function UiCard({ ui: given, locked, live, onSubmit, draft, onUpload, attachments, decide }: UiCardProps) {
+export function UiCard({ ui: given, remember, locked, live, onSubmit, draft, onUpload, attachments, decide }: UiCardProps) {
   const ui = cardOf(given);
   const title = useId();
   const [touches, setTouches] = useState(0);
@@ -152,6 +161,7 @@ export function UiCard({ ui: given, locked, live, onSubmit, draft, onUpload, att
           live={live}
           onSubmit={onSubmit}
           draft={draft}
+          remember={remember}
           onUpload={onUpload}
           attachments={attachments}
           decide={decide === undefined ? undefined : { ...decide, touches: decide.touches + touches }}
@@ -167,12 +177,22 @@ export function UiCard({ ui: given, locked, live, onSubmit, draft, onUpload, att
  * @param props The component's props.
  * @returns The components and the lock-in bar.
  */
-function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, attachments, decide }: UiCardProps) {
+function ComponentsCard({ ui, remember, locked, live, onSubmit, draft, onUpload, attachments, decide }: UiCardProps) {
   const uid = useId();
   const root = useMemo(() => readTree(ui.spec), [ui.spec]);
   const inputs = useMemo(() => (root === null ? new Map<string, never>() : inputsOf(root)), [root]);
+  const names = useMemo(() => (root === null ? new Map<string, string>() : inputNames(root)), [root]);
   const start = useMemo(() => startState(inputs), [inputs]);
-  const [changes, setChanges] = useState<Record<string, unknown>>(() => draft ?? {});
+  const kept = remember === undefined ? null : `card.${remember}`;
+  const [changes, setChanges] = useState<Record<string, unknown>>(
+    () => draft ?? (kept === null ? undefined : readPreference(kept, isRecord)) ?? {},
+  );
+  // What is changed and not yet sent outlives a reload; a card locked in, or put back as it opened, keeps nothing.
+  useEffect(() => {
+    if (kept !== null) {
+      writePreference(kept, locked === null && Object.keys(changes).length > 0 ? changes : undefined);
+    }
+  }, [kept, changes, locked]);
   const files = useMemo(() => new Map(ui.media.map((file): [string, UiMedia] => [file.name, file])), [ui.media]);
   const [sounds] = useState(() => new Set<HTMLAudioElement>());
   const [holds, setHolds] = useState<Readonly<Record<string, string>>>({});
@@ -223,9 +243,10 @@ function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, attachmen
         const node = inputs.get(id);
         return node === undefined ? '' : wordsOf(node, state[id]);
       },
+      names,
       uid,
     }),
-    [state, frozen, instant, live, sending, send, onSubmit, onUpload, attachments, hold, sounds, files, inputs, uid],
+    [state, frozen, instant, live, sending, send, onSubmit, onUpload, attachments, hold, sounds, files, inputs, names, uid],
   );
 
   if (root === null) {

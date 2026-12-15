@@ -317,18 +317,22 @@ def test_show_prints_a_row_for_each_clip_and_sound_with_its_handles_and_treatmen
     assert rows[1].index("source") == rows[2].index("a.mp4")
 
 
-def test_a_note_changes_the_hash_of_the_touched_clips_piece_only(tmp_path: Path):
+def test_a_note_changes_the_hash_of_the_touched_clips_piece_only_and_a_move_of_none(tmp_path: Path):
     work = made(("black", 0, 1), ("black", 0, 2), ("black", 0, 3))
     glimpse, full = (edit.Cutter(work, tmp_path, tier) for tier in ("glimpse", "full"))
     before = [glimpse.key(piece) for piece in edit.plan(work, 0, 2)]
     note(work, "set", "2", "--flip", "h")
     after = [glimpse.key(piece) for piece in edit.plan(work, 0, 2)]
     assert [b == a for b, a in zip(before, after)] == [True, False, True]
-    kept = {full.key(piece) for piece in edit.plan(work, 0, 2)}
+    kept = {
+        tier.tier.name: {tier.key(piece) for piece in edit.plan(work, 0, 2)}
+        for tier in (glimpse, full)
+    }
     note(work, "move", "3", "1")
-    assert {full.key(piece) for piece in edit.plan(work, 0, 2)} == kept, (
-        "a full piece does not depend on its clip's number"
-    )
+    for tier in (glimpse, full):
+        assert {tier.key(piece) for piece in edit.plan(work, 0, 2)} == kept[tier.tier.name], (
+            f"a {tier.tier.name} piece does not depend on its clip's number: no label is drawn on it"
+        )
 
 
 def test_a_dissolve_makes_a_piece_of_its_own_from_both_clips_ends():
@@ -869,6 +873,31 @@ def test_a_glimpse_of_some_clips_has_sound_as_long_as_its_picture(project: Path)
     got = probe(project / last_json(out)["glimpse"])
     assert got["frames"] == 48
     assert got["sound"] == pytest.approx(got["picture"], abs=0.05)
+
+
+@renders
+def test_each_stretch_of_sound_on_the_timeline_carries_its_own_files_bars_measured_once(
+    project: Path,
+):
+    tone(project / "voice.wav", 440, 3)
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:d=3", str(project / "quiet.wav")],
+        check=True,
+    )
+    cli("teaser", "add", "a.mp4", "b.mp4")
+    cli("teaser", "stems", "1", "--dialogue", "voice.wav", "--effects", "quiet.wav")
+    cli("teaser", "set", "1", "--hold-tail", "0.5")
+    cli("teaser", "sound", "voice.wav", "--as", "music")
+    found = json.loads((project / "edits/teaser/timeline.json").read_text())
+    lanes = {entry["lane"]: entry for entry in found["audio"]}
+    dialogue, effects, music = lanes["dialogue"], lanes["effects"], lanes["music"]
+    assert len(dialogue["bars"]) == len(effects["bars"]) == 35, "ten a second of the shot on screen, its hold among them"
+    assert min(dialogue["bars"][:30]) > 10 and dialogue["bars"][30:] == [0] * 5, "the voice, then silence where the clip holds"
+    assert effects["bars"] == [0] * 35, "a lane draws its own file, not the mix"
+    assert len(music["bars"]) == 30 and min(music["bars"]) > 10, "an eighth of full scale, as the tone was made"
+    kept = (project / "edits/teaser/bars.json").stat().st_mtime_ns
+    cli("teaser", "show", "--json")
+    assert (project / "edits/teaser/bars.json").stat().st_mtime_ns == kept, "nothing measured again where nothing changed"
 
 
 @renders

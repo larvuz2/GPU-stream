@@ -178,7 +178,7 @@ encode.wait()
 workspace("f=$(ls library/shark-final/* | tail -1) && mkdir -p exports && python3 callouts.py \"$f\" exports/shark-callouts.mp4")
 library_keep(engine_id="workspace", path="exports/shark-callouts.mp4",
   save_to={"section": "Finals", "name": "Shark x-ray, with callouts", "tag": "@shark-callouts"})
-preview(engine_id="workspace", path="exports/shark-callouts.mp4", caption="Shark x-ray with callouts", version="v1", look=true)
+show_ui(title="Shark x-ray, with callouts", components={"type": "video", "src": "final"}, media=[{"name": "final", "engine_id": "workspace", "path": "exports/shark-callouts.mp4"}])
 ```
 
 It fits the take to exactly 720x1280 on the way, keeps its sound, and opens on the clean first

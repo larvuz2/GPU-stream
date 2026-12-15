@@ -39,7 +39,7 @@ export interface InputBinding {
   instant: boolean;
   /** The `id` of its control in the document, unique to this card. */
   domId: string;
-  /** The words that name it: its label, else its id as words. */
+  /** The words that name it: its label, else the heading it stands under, else its id as words. */
   label: string;
   /** Whether the card gave it a label to show; without one the name is for assistive technology only. */
   labeled: boolean;
@@ -65,7 +65,7 @@ export function useInput(node: UiNode): InputBinding {
     frozen: card.frozen,
     instant: card.instant,
     domId: `${card.uid}-${id ?? node.path}`,
-    label: label ?? (id ?? node.type).replaceAll('_', ' '),
+    label: label ?? (id === null ? undefined : card.names.get(id)) ?? (id ?? node.type).replaceAll('_', ' '),
     labeled: label !== null,
   };
 }

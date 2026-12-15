@@ -13,7 +13,9 @@
  * neighbors of a shot and from a gap; the lanes keep their blocks inside the movie and draw a
  * shot's own sound only where there is some; a timeline the page cannot place reads as none
  * while one with fields it does not know still reads; and the place a message carries names the
- * shot its time is in, never one across a cut. The package has no test runner, so the
+ * shot its time is in, never one across a cut; and a newer render of the same edit names the
+ * shot whose takes changed, which the Screen opens at, and no shot where none did; and a stretch of
+ * sound draws its own bars where it carries them and its part of the mix where it does not. The package has no test runner, so the
  * file runs as a bundle:
  *
  * ```sh
@@ -24,8 +26,9 @@
  * A failure throws, so the run exits with an error.
  * @module
  */
-import { readTimeline, type MovieTimeline } from '../lib/api';
-import { pictureBlocks, pointerAt, shotAt, shotStart, soundLanes, stepShot } from './movie';
+import { parseEvent, readTimeline, type MovieTimeline, type StudioEvent } from '../lib/api';
+import { blockWave, pictureBlocks, pointerAt, retakenShot, shotAt, shotStart, soundLanes, stepShot } from './movie';
+import { buildTranscript, newestMovie } from './transcript';
 
 /** The checks that ran, by name. */
 const passed: string[] = [];
@@ -74,7 +77,8 @@ const SENT = {
     { id: 'c3', n: 3, start: 120, frames: 60, stems: { dialogue: true } },
   ],
   audio: [
-    { lane: 'dialogue', start: 0, frames: 37, shot: 'c1', volume: 1 },
+    { lane: 'dialogue', start: 0, frames: 37, shot: 'c1', volume: 1, bars: [10, 80, 40] },
+    { lane: 'effects', start: 37, frames: 71, shot: 'c2', bars: [30, 'loud'] },
     { lane: 'music', start: 0, frames: 180, shot: null, volume: 0.16 },
     { lane: 'music', frames: 10 },
   ],
@@ -98,7 +102,7 @@ check('a timeline with fields the page does not know still reads, its shape and 
   expect(Math.abs(timeline.fps - 23.976) < 0.001, `fps ${String(timeline.fps)}`);
   expect(timeline.aspect !== null && timeline.aspect < 1, 'upright');
   expect(!timeline.current, 'an older render is marked as one');
-  expect(timeline.audio.length === 2, 'a stretch of sound it cannot read is left out');
+  expect(timeline.audio.length === 3, 'a stretch of sound it cannot read is left out');
   expect(timeline.lanes.music?.muted === true && timeline.lanes.effects === undefined, 'the mix reads leniently');
 });
 
@@ -157,6 +161,20 @@ check('the lanes keep their blocks inside the movie, in order, a dissolve inside
   expect(lanes.find((lane) => lane.id === 'music')?.muted === true, 'a muted lane says so');
 });
 
+check('a stretch of sound draws its own bars whole, and one without them its part of the mix', () => {
+  const timeline = sent();
+  const mix = [1, 2, 3, 4, 5, 6, 7, 8];
+  const blocks = soundLanes(timeline).flatMap((lane) => lane.blocks);
+  const [dialogue, effects, music] = ['c1', 'c2', null].map((shot) => blocks.find((block) => block.shot === shot));
+  expect(dialogue !== undefined && effects !== undefined && music !== undefined, 'the three stretches');
+  const own = blockWave(dialogue, mix, timeline.seconds);
+  expect(own?.bars.join() === '10,80,40' && own.from === 0 && own.to === 1, 'its own bars, whole');
+  const fallback = blockWave(effects, mix, timeline.seconds);
+  expect(effects.bars === null, 'bars it cannot read are dropped');
+  expect(fallback?.bars === mix && Math.abs(fallback.from - effects.from / timeline.seconds) < 1e-9, 'the mix’s part under it');
+  expect(blockWave(music, null, timeline.seconds) === null, 'nothing where no bars were kept');
+});
+
 check('a shot’s own sound has a lane only where the movie has some', () => {
   const timeline = readTimeline({ ...SENT, audio: [...SENT.audio, { lane: 'footage', start: 120, frames: 60, shot: 'c3' }] });
   expect(timeline !== null, 'reads');
@@ -172,6 +190,66 @@ check('the place a message carries is the shot under the playhead, its time insi
   const end = pointerAt(timeline, 99);
   expect(end.at === pointerAt(timeline, timeline.seconds).at && end.at <= timeline.seconds, 'within the movie');
   expect(pointerAt(timeline, 1.26).at === 1.3 && pointerAt(timeline, 1).timeline === 'movie', 'to a tenth');
+});
+
+/** {@link SENT} before its second shot was made again: one take, the first in play. */
+const BEFORE = { ...SENT, shots: SENT.shots.map((shot) => (shot.id === 'c2' ? { ...shot, takes: [{ k: 0 }], active: 0 } : shot)) };
+
+/**
+ * Reads a timeline as sent.
+ *
+ * @param value The timeline sent.
+ * @returns It.
+ * @throws Error Where it does not read.
+ */
+function read(value: unknown): MovieTimeline {
+  const timeline = readTimeline(value);
+  expect(timeline !== null, 'the timeline reads');
+  return timeline;
+}
+
+/**
+ * A conversation of previews of the movie, each a log event as the control plane writes one.
+ *
+ * @param timelines The timeline each preview's render carries, in the order shown.
+ * @returns The events.
+ */
+function shown(timelines: readonly unknown[]): StudioEvent[] {
+  return timelines.map((timeline, index) => {
+    const event = parseEvent({
+      id: index + 1,
+      turn_id: 't1',
+      created_at: new Date(index * 1000).toISOString(),
+      kind: 'preview',
+      data: {
+        engine_id: 'e1',
+        caption: 'The movie',
+        compare: false,
+        items: [{ kind: 'video', url: 'https://example.com/movie.mp4', name: 'edits/movie.mp4', timeline }],
+      },
+    });
+    expect(event !== null, 'the preview reads');
+    return event;
+  });
+}
+
+check('a newer timeline names the shot whose takes changed, and none where no take did', () => {
+  const before = read(BEFORE);
+  const after = sent();
+  expect(retakenShot(before, after)?.id === 'c2', 'the shot made again');
+  expect(retakenShot(after, after) === null, 'the same timeline');
+  expect(retakenShot(null, after) === null, 'nothing shown before');
+  expect(retakenShot(read({ ...BEFORE, edit: 'trailer' }), after) === null, 'another edit');
+  const added = read({ ...SENT, shots: [...SENT.shots.slice(0, 2), { ...SENT.shots[2], id: 'c9' }] });
+  expect(retakenShot(added, sent()) === null && retakenShot(sent(), added) === null, 'a new shot is no new take');
+  const back = read({ ...SENT, shots: SENT.shots.map((shot) => (shot.id === 'c2' ? { ...shot, active: 0 } : shot)) });
+  expect(retakenShot(after, back)?.id === 'c2', 'going back to an earlier take');
+});
+
+check('the movie on the Screen opens at the shot its render made again', () => {
+  expect(newestMovie(buildTranscript(shown([BEFORE, SENT])))?.retaken === 'c2', 'after a new take');
+  expect(newestMovie(buildTranscript(shown([SENT])))?.retaken === null, 'the first render');
+  expect(newestMovie(buildTranscript(shown([SENT, SENT])))?.retaken === null, 'shown again unchanged');
 });
 
 console.log(`${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);

@@ -34,10 +34,12 @@ the person's own, `Agent.tool_generate_audio`):
   another account made; the answer is a WAV file, kept, shown, timed, and
   charged as a stock voice's line is (`Agent.keep`, `Agent.generated`, the
   relay's charge under the take's own reference).
-- **Deleting** (`delete`). The voice is deleted at Fish (`Sessions.connector_forget`)
-  at any balance, then its library entry with the cleaned clips, then the
-  account's record of it. The person's original recordings are other entries
-  and stay; the answer names them.
+- **Deleting** (`delete`). The voice is deleted at Fish (`Sessions.forget_made`)
+  at any balance, then the account's record of it, then its library entry
+  with the cleaned clips. The person's original recordings are other entries
+  and stay; the answer names them. The page deletes a voice with no turn, so
+  at a balance of nothing too: removing its entry from the library deletes
+  the voice first, with the same rules (`Sessions.forget_held`).
 
 The provider's id of a voice lives in the account's record alone. It is in no
 answer, library entry, event, or page, so neither the person nor anyone they
@@ -90,12 +92,16 @@ CALL_MOST_USD = 0.25
 SPEECH_LEAST_SECONDS = 30.0
 # A paragraph read is the script where at least this share of its words is heard, in order
 MATCHED_SHARE = 0.8
+# The characters of the scripts written without spaces between words, kana and Han, each a word of its own (`words_of`)
+UNSPACED = "[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]"
 # A recording given as a paragraph's reading in which less than this share of its words is heard is not a reading of it
 READ_SHARE = 0.5
 # How much of what was heard an answer repeats where a paragraph did not match
 HEARD_SHOWN = 160
 SAMPLES_MOST = 12
 NAME_MOST = 60
+# The name a voice is given where the agent knows no first name of the person's (`skills/studio/references/own-voice.md`)
+DEFAULT_NAME = "My voice"
 # How long preparing the recordings may take on the workspace: fetching, cleaning, and transcribing a few minutes of sound
 PREPARE_SECONDS = 900
 PREPARE_SCRIPT = Path(__file__).with_name("voice_prepare.py")
@@ -135,11 +141,24 @@ def slug_of(name: str) -> str:
     return "-".join(re.findall(r"[a-z0-9]+", plain))[:40].strip("-") or "voice"
 
 
+def voice_of(name: str) -> str:
+    """Whose voice a name says, as the person reads it: "your voice" for the default name, else "Robin's voice"."""
+    if name.casefold() == DEFAULT_NAME.casefold():
+        return "your voice"
+    return f"{name}'s voice"
+
+
 def words_of(text: str) -> list[str]:
-    """A text's words for comparing what was read with what was heard: lowercase, accents and punctuation gone."""
+    """A text's words for comparing what was read with what was heard: lowercase, accents and punctuation gone.
+
+    Chinese and Japanese are written without spaces, so each of their
+    characters counts as a word (`UNSPACED`): a clause read with a pause
+    the text has no comma for, or written with one the reading leaves
+    out, still matches all but that.
+    """
     plain = unicodedata.normalize("NFKD", text.lower())
     plain = "".join(character for character in plain if not unicodedata.combining(character))
-    return re.findall(r"\w+", plain)
+    return re.findall(rf"{UNSPACED}|(?:(?!{UNSPACED})\w)+", plain)
 
 
 def heard_share(script: str, heard: str) -> float:
@@ -435,16 +454,8 @@ def made_voice(agent: Agent, turn: Turn, name: str, clips: list[tuple[str, bytes
 
 
 def forget_at_service(agent: Agent, voice_id: str) -> bool:
-    """Delete a voice at Fish with Moody's credential; whether it is gone there (deleted, or no longer there)."""
-    target = agent.sessions.relay_connectors().get(CONNECTOR)
-    if target is None:
-        return False
-    owned = next(one for one in target.owned if one.kind == KIND)
-    try:
-        status = agent.sessions.connector_forget(target, owned, voice_id)
-    except httpx.HTTPError:
-        return False
-    return status < 300 or status == 404
+    """Delete a voice at Fish with Moody's credential; whether it is gone there (`Sessions.forget_made`)."""
+    return agent.sessions.forget_made(CONNECTOR, KIND, voice_id)
 
 
 def entry_tag(agent: Agent, turn: Turn, name: str) -> str:
@@ -516,11 +527,12 @@ def clone(
     texts = clip_texts(prepared, script, checked if checked is not None else "")
     voice_id = made_voice(agent, turn, name, clips, texts)
     tag = entry_tag(agent, turn, name)
+    whose = voice_of(name)
     language = prepared.get("language") or language
     metadata = {KIND: {"provider": PROVIDER, "language": language, "recordings": tags}}
     row, _ = agent.sessions.upsert_asset(
         turn.project, SECTION, name, tag,
-        f"{name}'s own voice, for narration: generate_audio kind speech with voice {tag}.", metadata,
+        f"{whose[:1].upper()}{whose[1:]}, for narration: generate_audio kind speech with voice {tag}.", metadata,
     )
     by_name = dict(clips)
     row, _, _ = agent.keep(turn, list(by_name), row, f"{slug}-voice", None, lambda clip_name, _limit: (by_name[clip_name], "audio/wav"))
@@ -540,7 +552,7 @@ def clone(
     }
     if checked is not None:
         answer["script_check"] = checked
-    return Said(json.dumps(answer), f"Learned {name}'s voice from {seconds:g} seconds of speech")
+    return Said(json.dumps(answer), f"Learned {whose} from {seconds:g} seconds of speech")
 
 
 # Speaking
@@ -622,9 +634,9 @@ def speak(
 
 
 def delete(agent: Agent, turn: Turn, voice: str) -> Said:
-    """Delete one of the account's voices: at Fish, its library entry with the cleaned clips, and the record of it.
+    """Delete one of the account's voices: at Fish, the record of it, and its library entry with the cleaned clips.
 
-    Deleting at Fish comes first and at any balance (`Sessions.connector_forget`),
+    Deleting at Fish comes first and at any balance (`Sessions.forget_made`),
     so a voice is never left there with no record of whose it is.
 
     Raises:
@@ -637,6 +649,11 @@ def delete(agent: Agent, turn: Turn, voice: str) -> Said:
         raise Refused(404, f"{voice} is no voice of this account; theirs: {names}.")
     if not forget_at_service(agent, found["resource_id"]):
         raise Refused(503, NOT_DELETED)
+    # The record goes before the entry, whose deletion would otherwise ask Fish again for the voice the record names
+    agent.store.delete(
+        "connector_resources", connector=f"eq.{CONNECTOR}", resource_id=f"eq.{found['resource_id']}",
+        user_id=f"eq.{turn.project['user_id']}",
+    )
     kept: list[str] = []
     entries = agent.store.rows("assets", id=f"eq.{found['asset_id']}") if found.get("asset_id") else []
     for entry in entries:
@@ -644,9 +661,5 @@ def delete(agent: Agent, turn: Turn, voice: str) -> Said:
         still = {row["tag"] for row in agent.store.rows("assets", project_id=f"eq.{entry['project_id']}") if row["tag"]}
         kept = [tag for tag in recordings if tag in still]
         agent.sessions.delete_asset(turn.user, entry["project_id"], entry["id"])
-    agent.store.delete(
-        "connector_resources", connector=f"eq.{CONNECTOR}", resource_id=f"eq.{found['resource_id']}",
-        user_id=f"eq.{turn.project['user_id']}",
-    )
     answer = {"deleted": found["name"], "recordings_kept": kept}
     return Said(json.dumps(answer), f"Deleted the voice {found['name']}")

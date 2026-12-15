@@ -312,4 +312,4 @@ frames a second, a smaller size, or a cheaper shader (fewer steps or samples, AA
   black is answered with a warning: start it later (`at`) or light its opening, since its tile in
   the library is drawn from its opening.
 - Close as the `studio` skill's "A delivery ends the same way every time" says: a short paragraph
-  of what you made, then the next steps as `ask_user` with no `recommended`.
+  of what you made, then the changes offered in one line.

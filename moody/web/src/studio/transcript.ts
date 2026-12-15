@@ -19,7 +19,7 @@
  *   event of that block where it stands, which is how an answer grows while it is written, and an
  *   entry is `streaming` while one of its blocks is `partial`.
  * - A `tool_start` opens a card and the `tool_end` naming its `call_id` closes it with its outcome
- *   and media.
+ *   and media; a call the person's Stop ended is stopped, never failed.
  * - An `agent` event is a subagent's whole card. The subagents of one `group` are one block, where
  *   the first of them arrived, and the latest event for an `agent_id` is its card. A subagent's own
  *   `tool_start`, `tool_end`, `text`, and `thinking` events (those carrying its `agent_id`) are
@@ -51,6 +51,12 @@
  *   newest few of a turn and folds the ones before them behind one line. A preview that is a
  *   `step` (a look at the work under way, such as a screenshot) is drawn small and never folds,
  *   so it neither counts nor is counted.
+ * - A `library` event whose entry is a file to take away (`takeAway` in `kinds.ts`: an archive, a
+ *   document, any file the conversation does not play or show) is no line of its own: the files a
+ *   turn keeps are one `files` entry, the turn's answer, each entry once as it last changed. It
+ *   stands after the turn's last words written once the first was kept, so it reads with the reply
+ *   that says what is in it, or where the first was kept where no words followed; the steps that
+ *   made it fold above it ({@link withFiles}).
  * - A `turn_end` is an entry of its own (`end`): when the turn ended, how long it took, and its
  *   `usage`, which the control plane writes just before it.
  * - A turn's `plan` events are one entry, however many times the turn wrote the plan, holding the
@@ -89,7 +95,10 @@ import type {
   VersionEdit,
 } from '../lib/api';
 import { cardMedia } from '../lib/api';
-import { fileKind } from './kinds';
+import { fileKind, mediaName, takeAway } from './kinds';
+import { retakenShot } from './movie';
+import { CATALOG } from './ui/catalog';
+import { idOf, instantOf, readTree, walk } from './ui/tree';
 
 /** A tool call's state. */
 export type ToolState = 'running' | 'ok' | 'failed' | 'stopped';
@@ -228,6 +237,8 @@ export type TranscriptItem =
       first: boolean;
     }
   | { type: 'library'; key: string; asset: Asset }
+  /** The files a turn kept for the person to take away, in the order it kept them; never empty. */
+  | { type: 'files'; key: string; assets: Asset[]; first: boolean }
   | { type: 'engine'; key: string; engine: Session }
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
   | { type: 'linked'; key: string; repo: string }
@@ -290,6 +301,7 @@ const AGENT_TYPES: ReadonlySet<TranscriptItem['type']> = new Set([
   'artifact',
   'preview',
   'plan',
+  'files',
 ]);
 
 /** The kinds of a subagent's events that go in its card. */
@@ -297,6 +309,30 @@ const CARD_KINDS: ReadonlySet<StudioEvent['kind']> = new Set(['tool_start', 'too
 
 /** The catalog activity of a tool whose event names none: it is running something. */
 const TOOL_ACTIVITY = 'processing';
+
+/**
+ * The summary of a call the person's Stop ended (`STOPPED` in `moody/control/turn.py`), which the
+ * control plane writes, with `ok` false, for every call in flight when the person stops the turn.
+ */
+export const STOPPED_SUMMARY = 'Stopped';
+
+/**
+ * The state a `tool_end` closes its call with: done, stopped where the person's Stop ended it,
+ * else failed.
+ *
+ * The log marks a call the person stopped only by its summary, the same that the control plane's
+ * admin page reads it by (`moody/control/admin.py`), so work the person canceled is never drawn as
+ * a failure.
+ *
+ * @param data The event's data.
+ * @returns The call's state.
+ */
+function endedState(data: { ok: boolean; summary: string | null }): ToolState {
+  if (data.ok) {
+    return 'ok';
+  }
+  return data.summary === STOPPED_SUMMARY ? 'stopped' : 'failed';
+}
 
 /** The catalog activity of the agent between two steps, and while it reasons. */
 const THINKING_ACTIVITY = 'thinking';
@@ -405,6 +441,8 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   const turnOf: (TurnId | null)[] = [];
   /** Each turn's plan, as it last wrote it, under the key of its first `plan` event. */
   const plans = new Map<TurnId | null, { key: string; items: PlanItem[] }>();
+  /** The files each turn kept to take away, and where the first was kept. */
+  const files = new Map<TurnId | null, TurnFiles>();
   const ended = new Set<TurnId | null>();
   let newestTurn: TurnId | null = null;
 
@@ -561,7 +599,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       case 'tool_end': {
         const index = tools.get(event.data.call_id);
         const card = index === undefined ? undefined : items[index];
-        const state: ToolState = event.data.ok ? 'ok' : 'failed';
+        const state = endedState(event.data);
         const ended = { state, summary: event.data.summary, media: event.data.media ?? [] };
         if (index !== undefined && card?.type === 'tool') {
           items[index] = { ...card, ...ended };
@@ -692,7 +730,15 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       case 'library':
         // The sections the agent set show in the library itself; an asset also gets a line here.
         if ('asset' in event.data) {
-          items.push({ type: 'library', key, asset: event.data.asset });
+          const { asset } = event.data;
+          const held = files.get(event.turn_id);
+          if (takeAway(asset) === undefined) {
+            items.push({ type: 'library', key, asset });
+          } else if (held === undefined) {
+            files.set(event.turn_id, { key: `files:${key}`, at: items.length, assets: [asset] });
+          } else {
+            held.assets = [...held.assets.filter((kept) => kept.id !== asset.id), asset];
+          }
         }
         break;
       case 'engine':
@@ -764,7 +810,8 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     turnOf.fill(event.turn_id, added);
   }
 
-  const placed = withPlans(items, turnOf, plans, newestTurn, ended).filter(
+  const [filed, filedTurns] = withFiles(items, turnOf, files);
+  const placed = withPlans(filed, filedTurns, plans, newestTurn, ended).filter(
     // Prose every block of which came to nothing has nothing to show.
     (item) => !((item.type === 'agent' || item.type === 'thinking') && item.text === '' && !item.streaming),
   );
@@ -779,6 +826,47 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     }
     return { ...item, first };
   });
+}
+
+/** The files a turn kept to take away, as the fold gathers them. */
+interface TurnFiles {
+  /** The key of the entry they make. */
+  key: string;
+  /** Where the first was kept: how many entries came before it. */
+  at: number;
+  /** The entries, each as it last changed, in the order they were first kept. */
+  assets: Asset[];
+}
+
+/**
+ * Puts each turn's files to take away among the conversation's entries: after the last words the
+ * turn wrote once the first was kept, or where the first was kept where it wrote none after.
+ *
+ * @param items The entries, without the files.
+ * @param turnOf The turn of each entry, by where it is.
+ * @param files Each turn's files.
+ * @returns The entries with each turn's files in their place, and the turn of each.
+ */
+function withFiles(
+  items: readonly TranscriptItem[],
+  turnOf: readonly (TurnId | null)[],
+  files: ReadonlyMap<TurnId | null, TurnFiles>,
+): [TranscriptItem[], (TurnId | null)[]] {
+  /** The files to put before each place, by that place; `items.length` is the end. */
+  const before = new Map<number, [TranscriptItem, TurnId | null]>();
+  for (const [turn, kept] of files) {
+    const said = items.findLastIndex((item, index) => index >= kept.at && turnOf[index] === turn && item.type === 'agent');
+    before.set(said === -1 ? kept.at : said + 1, [{ type: 'files', key: kept.key, assets: kept.assets, first: false }, turn]);
+  }
+  if (before.size === 0) {
+    return [[...items], [...turnOf]];
+  }
+  const placed = [...items, null].flatMap((item, index): [TranscriptItem, TurnId | null][] => {
+    const entry = before.get(index);
+    const own: [TranscriptItem, TurnId | null][] = item === null ? [] : [[item, turnOf[index] ?? null]];
+    return entry === undefined ? own : [entry, ...own];
+  });
+  return [placed.map(([item]) => item), placed.map(([, turn]) => turn)];
 }
 
 /** The entries a turn can end on that its plan stands above: what waits for the person, and its end. */
@@ -1076,8 +1164,42 @@ export interface Version {
   aspect: number | null;
 }
 
+/**
+ * The name a version goes by, whatever kind of file plays it.
+ *
+ * What the agent called it, else its file's own name ({@link mediaName}), and only where neither
+ * is known the words that showed it: a stand-in that a tool returned carries its call's title as
+ * its caption ("Generating 1 instrumental"), which names the step, not the file.
+ *
+ * @param version The version.
+ * @returns Its name.
+ */
+export function versionName(version: Version): string {
+  return version.label ?? mediaName(version.media) ?? version.caption;
+}
+
 /** The kinds of file a version is played by, the first a preview holds winning. */
 const PLAYED_BY: readonly Media['kind'][] = ['video', 'audio', 'image'];
+
+/**
+ * The video a card delivers, where the card is a delivery: one with nothing to send back (no
+ * lock-in label, not instant) and no input, which the control plane counts as delivering the
+ * files it shows (`Agent.tool_show_ui`, the `delivered` call).
+ *
+ * @param ui The card.
+ * @returns Its first video, or `null` for a card that asks something or shows no video.
+ */
+function deliveredVideo(ui: UiData): Media | null {
+  if (ui.submit !== null || instantOf(ui) || ui.kind !== 'components') {
+    return null;
+  }
+  const root = readTree(ui.spec);
+  const asks = root !== null && walk(root).some((node) => idOf(node) !== null && CATALOG.components[node.type]?.input !== undefined);
+  if (asks) {
+    return null;
+  }
+  return ui.media.flatMap((file) => cardMedia(file) ?? []).find((media) => media.kind === 'video') ?? null;
+}
 
 /**
  * The versions of the piece the session has shown, the newest first.
@@ -1085,7 +1207,9 @@ const PLAYED_BY: readonly Media['kind'][] = ['video', 'audio', 'image'];
  * A version is a preview the agent called one (`version`), played by the file that carries the
  * version's edit, failing that its first video, failing that its first sound, failing that its
  * first picture, failing that its first document (a PDF, a script, a brief: `fileKind`), so a
- * document the person asked for is a version only where the agent named it one. Where no preview
+ * document the person asked for is a version only where the agent named it one. A card that
+ * delivers a video ({@link deliveredVideo}) is a version too, in its place among the previews,
+ * so the finished piece is the newest once it is delivered; it is named by its file. Where nothing
  * names a version, the newest video or sound the session showed stands in as the only one, so
  * there is something to play as soon as anything that plays has been shown.
  *
@@ -1095,6 +1219,22 @@ const PLAYED_BY: readonly Media['kind'][] = ['video', 'audio', 'image'];
 export function versions(items: readonly TranscriptItem[]): Version[] {
   const named: Version[] = [];
   for (const item of items) {
+    if (item.type === 'ui') {
+      const delivered = deliveredVideo(item.ui);
+      if (delivered !== null) {
+        named.push({
+          key: item.key,
+          media: delivered,
+          label: null,
+          caption: item.ui.title,
+          itemKey: item.key,
+          edit: null,
+          seconds: null,
+          aspect: null,
+        });
+      }
+      continue;
+    }
     if (item.type !== 'preview' || item.version === null) {
       continue;
     }
@@ -1151,11 +1291,17 @@ export interface MovieShown {
   itemKey: string;
   /** The bars of its sound, from 0 to 100, where its timeline or its edit carries them; else `null`. */
   sound: readonly number[] | null;
+  /**
+   * The shot it made again, which the Screen opens at: the one whose takes changed since the
+   * render of the same edit shown before it ({@link retakenShot}); else `null`.
+   */
+  retaken: string | null;
 }
 
 /**
  * The newest render of a movie the session showed: the last file of a preview that carries a
- * timeline (`timeline`, read leniently where the event is read).
+ * timeline (`timeline`, read leniently where the event is read), with the shot it made again
+ * where the render of the same edit shown before it differs in that shot's takes.
  *
  * @param items The conversation.
  * @returns The movie, or `null` while no preview has carried a timeline.
@@ -1169,15 +1315,36 @@ export function newestMovie(items: readonly TranscriptItem[]): MovieShown | null
     const place = item.files.findLastIndex((file) => file.timeline !== undefined);
     const media = item.files[place];
     if (media?.timeline !== undefined) {
+      const { timeline } = media;
       return {
         key: `${item.key}:${String(place)}`,
         media,
-        timeline: media.timeline,
+        timeline,
         label: item.version,
         caption: item.caption,
         itemKey: item.key,
-        sound: media.timeline.sound ?? media.edit?.sound ?? null,
+        sound: timeline.sound ?? media.edit?.sound ?? null,
+        retaken: retakenShot(timelineBefore(items, index, timeline.edit), timeline)?.id ?? null,
       };
+    }
+  }
+  return null;
+}
+
+/**
+ * The timeline of an edit a preview before a place in the conversation carried: the last one shown.
+ *
+ * @param items The conversation.
+ * @param before The place, whose own preview is not looked at.
+ * @param edit The edit's name.
+ * @returns The timeline, or `null` where no earlier preview carried one of that edit.
+ */
+function timelineBefore(items: readonly TranscriptItem[], before: number, edit: string): MovieTimeline | null {
+  for (let index = before - 1; index >= 0; index -= 1) {
+    const item = items[index];
+    const timeline = item?.type === 'preview' ? item.files.findLast((file) => file.timeline?.edit === edit)?.timeline : undefined;
+    if (timeline !== undefined) {
+      return timeline;
     }
   }
   return null;

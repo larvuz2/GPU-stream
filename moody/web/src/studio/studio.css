@@ -1632,6 +1632,14 @@
     pointer-events: none;
   }
 
+  /* A tick near the ruler's end writes its label before its line. */
+  .tracks-tick[data-before='true'] {
+    padding: 0 0.25rem 0.15rem 0;
+    border-right: 1px solid var(--color-line-strong);
+    border-left: none;
+    transform: translateX(-100%);
+  }
+
   .tracks-lane {
     position: relative;
     overflow: hidden;
@@ -1758,9 +1766,11 @@
   }
 
   /*
-   * A movie on the Screen (`MovieScreen.tsx`): the player and what is said of it, the time in a
-   * line that stays in view as the Screen scrolls, and the timeline. Upright, the player stands
-   * beside what is said of it, so the lanes keep the column's width; wide, it plays over it.
+   * A movie on the Screen (`MovieScreen.tsx`): the time in the top right corner, in a line that
+   * stays in view as the Screen scrolls, the player and what is said of it, and the timeline.
+   * Upright, the player stands beside what is said of it, so the lanes keep the column's width;
+   * wide, it plays over it. In focus mode the player's row takes the height the time and the
+   * lanes leave (a size container), and the picture is the largest of its shape inside it.
    */
   .movie-top {
     display: flex;
@@ -1800,13 +1810,35 @@
     }
   }
 
+  .movie-frame {
+    display: contents;
+  }
+
+  .studio[data-focus='true'] .movie-top {
+    flex: 1 1 0;
+    min-height: 8rem;
+    container-type: size;
+  }
+
+  /* Upright, beside a column of at least 13rem for what is said of it. */
   .studio[data-focus='true'] .movie-screen[data-upright='true'] .movie-view {
-    height: clamp(12rem, 52dvh, 34rem);
+    height: min(100cqh, calc((100cqw - 13rem) / var(--movie-shape, 9 / 16)));
+  }
+
+  .studio[data-focus='true'] .movie-screen[data-upright='false'] .movie-frame {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 0;
+    justify-content: center;
+    container-type: size;
+  }
+
+  .studio[data-focus='true'] .movie-screen[data-upright='false'] .movie-about {
+    flex: none;
   }
 
   .studio[data-focus='true'] .movie-screen[data-upright='false'] .movie-view {
-    width: min(100%, calc(52dvh * var(--movie-shape, 16 / 9)));
-    align-self: center;
+    width: min(100cqw, calc(100cqh * var(--movie-shape, 16 / 9)));
   }
 
   .movie-view video {
@@ -1826,7 +1858,10 @@
     line-height: 1.5;
   }
 
-  /* The time the person reads to point at a moment: always in view, in figures that keep their width. */
+  /*
+   * The time the person reads to point at a moment, in the movie's top right corner: always in
+   * view, in figures that keep their width, with the shot there at its left.
+   */
   .movie-time {
     position: sticky;
     top: 0;
@@ -1834,12 +1869,29 @@
     display: flex;
     flex: none;
     align-items: baseline;
-    gap: 0.35rem;
+    justify-content: space-between;
+    gap: 0.75rem;
     margin-bottom: -0.35rem;
     padding: 0.2rem 0;
     background: var(--color-ink-900);
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
+  }
+
+  .movie-where {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    column-gap: 0.5rem;
+  }
+
+  .movie-clock {
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    gap: 0.35rem;
+    margin-left: auto;
+    white-space: nowrap;
   }
 
   .movie-now {
@@ -4523,6 +4575,58 @@
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /*
+   * A file the agent kept for the person to take away (`FileCard.tsx`): a card like a published
+   * page's, whose body opens the entry and whose Download is always in view at its end. Many files
+   * are one card, a row each.
+   */
+  .file-card {
+    display: flex;
+    width: min(100%, 26rem);
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.5rem 0.45rem 0.45rem;
+    border: 1px solid var(--studio-line);
+    border-radius: 0.9rem;
+    background: var(--color-ink-900);
+  }
+
+  .file-card-list {
+    display: block;
+    width: min(100%, 30rem);
+    padding: 0.35rem;
+  }
+
+  .file-card-open {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.2rem;
+    border-radius: 0.6rem;
+    text-align: left;
+    transition: background-color 0.15s ease;
+  }
+
+  .file-card-open:is(:hover, :focus-visible) {
+    background: var(--color-ink-800);
+  }
+
+  .file-card-name {
+    display: block;
+    overflow: hidden;
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-card-list .file-card-name {
+    font-weight: 500;
   }
 
   .artifact-view {

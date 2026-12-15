@@ -71,6 +71,11 @@ interface ComposerProps {
   running: boolean;
   /** Why nothing can be sent now, or `null` when a message can be. */
   blocked: string | null;
+  /**
+   * Takes the words in place of sending them, while another project opens in this one's place, so
+   * they go to the project being opened rather than the one being left; `null` the rest of the time.
+   */
+  onHeld?: ((text: string) => void) | null;
   /** The answer the agent recommends to its open question, which Enter in the empty field sends; `null` for none. */
   agree: string | null;
   /**
@@ -110,6 +115,7 @@ export function Composer({
   onChange,
   running,
   blocked,
+  onHeld = null,
   agree,
   onSend,
   onStop,
@@ -134,7 +140,7 @@ export function Composer({
   useEffect(() => {
     current.current = value;
   });
-  const idle = blocked === null && !running && !busy;
+  const idle = blocked === null && onHeld === null && !running && !busy;
   const attached = attachments.items.length > 0;
   const filesReady = !attachments.uploading && !attachments.failed;
   // Something to send: words, or files alone
@@ -164,6 +170,13 @@ export function Composer({
    * @param priority How soon the running turn reads it, while one runs.
    */
   async function send(priority?: MessagePriority): Promise<void> {
+    if (onHeld !== null) {
+      if (text !== '') {
+        onHeld(value);
+        onChange('');
+      }
+      return;
+    }
     const message = canSend ? text : canAgree ? agree : null;
     if (message === null) {
       return;

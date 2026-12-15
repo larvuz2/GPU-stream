@@ -180,6 +180,7 @@ CUT_OFF = (
     "cut off did not run, so make it again whole."
 )
 NOT_RUN_STOPPED = "This call did not run: the person stopped the turn."
+NOT_RUN_TIMED_OUT = "This call did not run: the turn reached its time limit."
 NOT_RUN_ENDED = "This call did not run: an earlier call of the same reply ended the turn."
 NOT_RUN_ASKED = "This call did not run: the person sent a message to be read first, which follows."
 NO_PICTURES = "[A picture was left out here: this model does not read pictures.]"
@@ -583,7 +584,7 @@ class OwnTurn(BaseTurn):
                 await self.finish()
 
     async def stop(self) -> None:
-        """Cancel the turn's work, once the person has stopped the turn."""
+        """Cancel the turn's work, once the person has stopped the turn or its time has run out."""
         if self.scope is not None:
             self.scope.cancel()
 
@@ -627,7 +628,7 @@ class OwnTurn(BaseTurn):
         await self.blocks.settle()
         stopped = await self.close()
         await self.report(
-            None if stopped or self.crashed else self.problem,
+            self.time_reached(self.problem if self.turn.timed_out or not (stopped or self.crashed) else None),
             uncached_tokens=self.uncached_tokens,
             cache_read_tokens=self.cache_read_tokens,
             cache_write_tokens=self.cache_write_tokens,
@@ -688,7 +689,7 @@ class OwnTurn(BaseTurn):
                     owed = self.hold(actor.requests) if actor.agent_id is None else None
                     actor.waiting, actor.answered = calls, {}
                     ends = False if owed else await self.answer(actor, reply, calls)
-                    answer = results(calls, actor.answered, owed or NOT_RUN_STOPPED)
+                    answer = results(calls, actor.answered, owed or self.not_run())
                     answer["parts"] += notes
                     if not ends:
                         answer["parts"] += await self.read_queue(actor)
@@ -709,8 +710,12 @@ class OwnTurn(BaseTurn):
         finally:
             if actor.waiting:
                 with anyio.CancelScope(shield=True):
-                    await self.keep(actor, [results(actor.waiting, actor.answered, NOT_RUN_STOPPED)])
+                    await self.keep(actor, [results(actor.waiting, actor.answered, self.not_run())])
                 actor.waiting = []
+
+    def not_run(self) -> str:
+        """What a call the turn's end kept from running answers: the person stopped it, or its time ran out."""
+        return NOT_RUN_TIMED_OUT if self.turn.timed_out else NOT_RUN_STOPPED
 
     def limited(self, actor: Actor) -> dict[str, Any] | None:
         """What keeps an actor from asking again, or nothing: the person's limit of steps, or of spending.

@@ -122,10 +122,10 @@ HyperFrames' (`hyperframes`), where the person has switched it on.
    change it and glimpse again.
 6. **On yes: cut, check, look.** Run the cut in full, run `cutroom check`, then look at frame 1
    and a sheet of check frames yourself. An edit is looked at with `edit NAME sheet` (every
-   clip's first and last frame, from its glimpse) and `edit NAME still N` (one frame at full
+   clip's first and last frame, from its glimpse, each labeled with its clip's number and second) and `edit NAME still N` (one frame at full
    size), and checked only where it holds footage that talks.
-7. **Show** with `preview` and a `version`, say what to listen for, and record the cut and the
-   rule behind every change the person asks for.
+7. **Deliver** it on a card with nothing to choose, kept with `library_keep`, say what to listen
+   for, and record the cut and the rule behind every change the person asks for.
 
 Checkpoints, always asked first: any generated voice, music, or picture, every cut made in full (the person has seen its glimpse and
 heard its minutes), replacing a version the person approved, and anything that leaves the
@@ -146,7 +146,7 @@ it is how a cut is found, note by note, at the least cost in time and machine.
 |---|---|---|
 | A vertical clip | the same `cut` command with `--glimpse`: `jobs/<id>/edits/<name>-glimpse.mp4`, 540 by 960, not listened to for swears | about seven times the clip's length, and four more for its check |
 | An explainer | the same `explainer` command with `--glimpse`: `edits/<name>-glimpse.mp4`, 960 by 540, not listened to | about three times its length, and four more for its check |
-| An edit of several clips | `edit NAME glimpse`: `edits/<name>-glimpse.mp4`, 640 px on its long side, each clip's number in the corner | `final_render_minutes`, which the glimpse printed after timing a piece of the full render |
+| An edit of several clips | `edit NAME glimpse`: `edits/<name>-glimpse.mp4`, 640 px on its long side, clean as the full render | `final_render_minutes`, which the glimpse printed after timing a piece of the full render |
 
 1. **Make the glimpse**, with every choice already in the command: the parts, the hook, the
    lines, the voice.
@@ -160,7 +160,7 @@ it is how a cut is found, note by note, at the least cost in time and machine.
 5. **On yes, make the cut in full**: the same command without `--glimpse`, or `edit NAME
    render`; as a job where N is over three minutes, said first with its parts in order and their
    seconds, so the wait is never silent. Then `check`, your own look at its frames,
-   and `preview` with a `version`. An edit's render already says its size and frame rate and is
+   and the delivery card. An edit's render already says its size and frame rate and is
    brought to -14 LUFS, so its `check` is for the one thing nothing has listened to: where the
    edit holds footage that talks, run `cutroom check edits/<name>.mp4 --size WxH --fps F`
    before you show it, with the size and rate the render printed. It listens to the whole edit,
@@ -205,7 +205,8 @@ engine_start("cutroom", "cpu")
 
 The `cpu` tier is the one to use: the scripts run on the CPU, and nothing here was measured on
 a GPU tier. It starts in under ten seconds. Its Screen shows a log of every `cutroom` command
-as it runs, which is all there is to watch; finished cuts reach the person as previews.
+as it runs, which is all there is to watch; cuts reach the person as previews, and the finished
+one on a delivery card.
 
 ```text
 engine_exec(engine_id, "cutroom")                 lists the scripts, a line each
@@ -512,7 +513,9 @@ folder of the project that an earlier engine wrote, it is simply there.
 **Out.** A finished cut is an H.264 MP4 with AAC sound. Confirm it with
 `engine_files(engine_id, "jobs/<id>/edits")` before anything depends on it.
 
-- To the person: `preview` with a `version`, and the words of the post beside it.
+- To the person: a cut they are still judging is a `preview` with a `version`; the finished
+  cut is a delivery card with nothing to choose, kept with `library_keep`, and the words of the
+  post beside it.
 - To FilmCraft, for a cut that goes on with color, a mix, or other shots: copy the master into
   the hand-off folder, then start FilmCraft, which opens on the folder and imports it. A
   FilmCraft that is already running gets it with `engine_send`.
@@ -531,7 +534,7 @@ The person sees the conversation, not your commands. Show:
 ```text
 preview(engine_id, path="sheets/clip/sheet_01.jpg", caption="The footage, a frame a second", look=true)
 preview(engine_id, path="sheets/<clip>/frames.jpg", caption="Frame 1 and three more of the cut", look=true)
-preview(engine_id, path="edits/teaser-glimpse.mp4", caption="A glimpse of the cut with the rider flipped: small and quick, the numbers are for pointing")
+preview(engine_id, path="edits/teaser-glimpse.mp4", caption="A glimpse of the cut with the rider flipped: small and quick")
 preview(engine_id, path="jobs/<id>/edits/<clip>.mp4", caption="The clip with the new hook; listen for the voices over the music", version="Rough cut")
 preview(engine_id, paths=["edits/explainer_v1.mp4", "edits/explainer_v2.mp4"], caption="Before and after the music came down", compare=true)
 ```

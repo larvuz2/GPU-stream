@@ -15,6 +15,11 @@
  * to a frame still lands in. A shot's own sound, where it has no separated stems, has a lane of
  * its own (Sound) only where the movie has some; sound on a lane the Screen does not know is left
  * out of the lanes, and the render plays it all the same.
+ *
+ * A stretch of sound draws its own bars where the timeline carries them (`bars` on an entry of
+ * `audio`: its stem or music file over just its frames), so Dialogue and Effects under one shot
+ * show their own sound; a stretch without them draws its part of the file's sound, the mix
+ * ({@link blockWave}).
  * @module
  */
 import type { MovieShot, MovieTimeline, ScreenPointer } from '../lib/api';
@@ -58,6 +63,18 @@ export interface SoundBlock {
   to: number;
   /** The shot it belongs to, or `null` for one under many. */
   shot: string | null;
+  /** The bars of its own sound, from 0 to 100, or `null` where it is drawn from the mix. */
+  bars: readonly number[] | null;
+}
+
+/** What a stretch of sound draws: bars, and the part of them under the stretch, as shares from 0 to 1. */
+export interface BlockWave {
+  /** The bars. */
+  bars: readonly number[];
+  /** Where the part starts. */
+  from: number;
+  /** Where it ends. */
+  to: number;
 }
 
 /** One lane of sound with what is on it. */
@@ -107,9 +124,27 @@ export function soundLanes(timeline: MovieTimeline): SoundLane[] {
         from: sound.start / timeline.fps,
         to: (sound.start + sound.frames) / timeline.fps,
         shot: sound.shot,
+        bars: sound.bars,
       })),
   }));
   return lanes.filter((lane) => lane.id !== 'footage' || lane.blocks.length > 0);
+}
+
+/**
+ * What a stretch of sound draws: its own bars whole, else its part of the file's sound.
+ *
+ * @param block The stretch.
+ * @param mix The bars of the file's sound, or `null` where none were kept.
+ * @param seconds How long the movie runs, in seconds; more than 0.
+ * @returns The wave, or `null` where there is nothing to draw.
+ */
+export function blockWave(block: SoundBlock, mix: readonly number[] | null, seconds: number): BlockWave | null {
+  if (block.bars !== null) {
+    return { bars: block.bars, from: 0, to: 1 };
+  }
+  const from = Math.min(1, block.from / seconds);
+  const to = Math.min(1, block.to / seconds);
+  return mix === null || to <= from ? null : { bars: mix, from, to };
 }
 
 /**
@@ -168,6 +203,28 @@ export function stepShot(timeline: MovieTimeline, from: MovieShot | null, time: 
   return by === 1
     ? (shots.find((shot) => shot.start > frame) ?? null)
     : (shots.findLast((shot) => shot.start + shot.frames <= frame) ?? null);
+}
+
+/**
+ * The shot a newer timeline of the same edit made again: the first whose takes, or whose take in
+ * the movie, differ from that shot's in the timeline before, which is where the Screen opens when
+ * the newer one arrives. A shot the earlier timeline does not hold is a new shot, not a new take,
+ * and is passed over.
+ *
+ * @param before The timeline shown before, or `null` where there was none.
+ * @param after The newer timeline.
+ * @returns The shot, or `null` where no shot got a new take (or the two are different edits).
+ */
+export function retakenShot(before: MovieTimeline | null, after: MovieTimeline): MovieShot | null {
+  if (before?.edit !== after.edit) {
+    return null;
+  }
+  return (
+    after.shots.find((shot) => {
+      const was = before.shots.find((one) => one.id === shot.id);
+      return was !== undefined && (was.takes.length !== shot.takes.length || was.active !== shot.active);
+    }) ?? null
+  );
 }
 
 /**

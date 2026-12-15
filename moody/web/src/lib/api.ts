@@ -1506,6 +1506,11 @@ export interface MovieSound {
   shot: string | null;
   /** Its level, 1 as recorded. */
   volume: number;
+  /**
+   * The bars of its own sound (its stem or music file over just its frames), from 0 to 100, at the
+   * density of {@link MovieTimeline.sound}; `null` where none were sent, and it is drawn from the mix.
+   */
+  bars: number[] | null;
 }
 
 /** How a lane of a movie's sound is mixed. */
@@ -1589,10 +1594,11 @@ export type BoardPicture = (typeof BOARD_PICTURES)[number];
 
 /**
  * What a turn can stop at, or a step of it be refused for: one of the person's limits, a balance
- * that ran out, a step that needs a plan (a cloud engine, a video), which the turn goes on past, or
- * a publish or share of an Unreal game before the person agreed to Epic's license (`unreal_license`).
+ * that ran out, a step that needs a plan (a cloud engine, a video), which the turn goes on past, a
+ * publish or share of an Unreal game before the person agreed to Epic's license (`unreal_license`),
+ * or the time a turn may run (`time`, `TIME_REACHED` in `moody/control/turn.py`), which no setting moves.
  */
-const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'plan', 'unreal_license'] as const;
+const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'plan', 'unreal_license', 'time'] as const;
 
 /** What a turn stopped at. */
 export type StopLimit = (typeof STOP_LIMITS)[number];
@@ -1601,7 +1607,7 @@ export type StopLimit = (typeof STOP_LIMITS)[number];
 export interface ErrorData {
   /** What went wrong, for the person. */
   message: string;
-  /** What the turn stopped at, or a step of it was refused for: a limit of the person's, credits, a plan, or Epic's license. */
+  /** What the turn stopped at, or a step of it was refused for: a limit of the person's, credits, a plan, Epic's license, or its time. */
   limit?: StopLimit;
 }
 
@@ -3396,7 +3402,7 @@ function readShot(value: unknown, index: number): MovieShot | null {
 }
 
 /**
- * Reads one stretch of a movie's sound.
+ * Reads one stretch of a movie's sound, with its own bars where they read ({@link readBars}).
  *
  * @param value The stretch sent.
  * @returns The stretch, or `null` for one without its lane, its first frame, or a length.
@@ -3411,7 +3417,18 @@ function readSound(value: unknown): MovieSound | null {
     frames: value.frames,
     shot: isString(value.shot) ? value.shot : null,
     volume: isNumber(value.volume) ? value.volume : 1,
+    bars: readBars(value.bars),
   };
+}
+
+/**
+ * Reads the bars of a stretch of sound: a list of levels from 0 to 100.
+ *
+ * @param value The bars sent.
+ * @returns The bars, or `null` for none, an empty list, or one with a level out of range.
+ */
+function readBars(value: unknown): number[] | null {
+  return arrayOf(isNumber)(value) && value.length > 0 && value.every((level) => level >= 0 && level <= 100) ? value : null;
 }
 
 /**

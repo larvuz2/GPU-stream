@@ -13,13 +13,15 @@
  * (`MovieTimeline`, carried on the render's file) is laid out in the browser (`movie.ts`). The
  * timeline is four quiet lanes under a ruler: Picture, a block for each shot with its number, a
  * small mark on a shot made more than once, and a shade where one dissolves into the next; then
- * Dialogue, Effects, and Music, which draw the file's sound inside their blocks where the edit
- * kept its bars, and Sound, a shot's own sound, where the movie has some. A playhead follows the
- * player's clock ({@link usePlayerClock}).
+ * Dialogue, Effects, and Music, whose blocks draw their own sound where the timeline carries its
+ * bars and their part of the file's sound otherwise ({@link blockWave}), and Sound, a shot's own
+ * sound, where the movie has some. A playhead follows the player's clock ({@link usePlayerClock}).
  *
  * The time is what the person reads to point at a moment ("the scene at 0:43"), so it stands in
- * a line of its own over the ruler, the time now and the movie's length, with the shot there,
- * and that line stays in view however far the Screen is scrolled.
+ * the top right corner of the movie, the time now and the movie's length, in a line that says the
+ * shot there (and which of its takes plays) once, at its left, and stays in view however far the
+ * Screen is scrolled. In focus mode the picture takes only the height the time and the lanes
+ * leave, so all of them are in view together whatever the movie's shape.
  *
  * Pressing a shot moves the player to its first frame; the ruler moves the player where it is
  * pressed or dragged, a touch as well. The arrow keys step shot by shot, on the ruler and on the
@@ -32,6 +34,13 @@
  * A movie upright (9:16) plays beside what is said of it, so the column keeps its width for the
  * lanes; a wide one plays over them. A render older than the edit (`current` false) plays as it
  * is, and the time line says, quietly, that the newest change is not rendered yet.
+ *
+ * A render that made a shot again (`retaken`, found by comparing its timeline with the one shown
+ * before it) opens at that shot: once its player knows the file's length, the playhead goes to the
+ * shot's first frame, which marks it and shows that frame rather than the movie's opening. The
+ * player's clock starts every new render at 0, so the opening is applied to the player itself,
+ * once per render, and never where the person has already played or moved it, nor where the
+ * render arrived while they were playing the one before.
  * @module
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
@@ -40,7 +49,7 @@ import type { MovieShot } from '../lib/api';
 import { FileLink } from './FileLink';
 import { MadeWithButton } from './MadeWith';
 import { MediaView } from './MediaView';
-import { pictureBlocks, pointerAt, shotStart, soundLanes, stepShot, type ShotBlock, type SoundLane } from './movie';
+import { blockWave, pictureBlocks, pointerAt, shotStart, soundLanes, stepShot, type ShotBlock, type SoundLane } from './movie';
 import { stamp, timecode, usePlayerClock } from './playerClock';
 import type { PointerStore } from './pointing';
 import { Ruler, Waveform } from './TimelineParts';
@@ -54,6 +63,9 @@ const NUMBERED = [4, 6] as const;
 
 /** The narrowest and widest shapes the player takes, as width over height. */
 const SHAPES = [0.45, 2.4] as const;
+
+/** How far into a file a player may stand and still count as unmoved, in seconds: its poster's tenth. */
+const UNMOVED = 0.15;
 
 /**
  * Follows the width of an element.
@@ -104,6 +116,10 @@ export function MovieScreen({ movie, pointer, onShow }: MovieScreenProps) {
     setPlayer(element);
   }, []);
   const clock = usePlayerClock(player);
+  // The render the opening was settled for, applied or given up, so that it happens once.
+  const opened = useRef<string | null>(null);
+  // Whether the player was playing at its last reading, which a new render's opening reads as the one before left.
+  const wasPlaying = useRef(false);
   const shots = useMemo(() => pictureBlocks(timeline), [timeline]);
   const lanes = useMemo(() => soundLanes(timeline), [timeline]);
   const { seconds } = timeline;
@@ -120,6 +136,43 @@ export function MovieScreen({ movie, pointer, onShow }: MovieScreenProps) {
     pointer.reader(() => pointerAt(timeline, playerRef.current?.currentTime ?? 0));
   }, [pointer, timeline]);
 
+  useEffect(() => {
+    // The render that brings a new file still holds the player before it, which the ref has already left.
+    const element = playerRef.current;
+    if (element === null || element !== player || opened.current === movie.key) {
+      return;
+    }
+    const shot = timeline.shots.find((one) => one.id === movie.retaken);
+    if (shot === undefined || wasPlaying.current) {
+      opened.current = movie.key;
+      return;
+    }
+    const open = (): void => {
+      if (opened.current === movie.key) {
+        return;
+      }
+      opened.current = movie.key;
+      if (element.paused && element.currentTime < UNMOVED) {
+        element.currentTime = shotStart(timeline, shot);
+      }
+    };
+    if (element.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      open();
+      return;
+    }
+    element.addEventListener('loadedmetadata', open);
+    return () => {
+      element.removeEventListener('loadedmetadata', open);
+    };
+  }, [player, movie.key, movie.retaken, timeline]);
+
+  // Read after the opening above, which sees how the render before was left.
+  useEffect(() => {
+    if (player !== null) {
+      wasPlaying.current = clock.playing;
+    }
+  }, [player, clock.playing]);
+
   // The store holds nothing once the movie leaves the Screen.
   useEffect(
     () => () => {
@@ -129,8 +182,9 @@ export function MovieScreen({ movie, pointer, onShow }: MovieScreenProps) {
     [pointer],
   );
 
-  /** Moves the player to a time. */
+  /** Moves the player to a time; a move of the person's own gives up the render's opening. */
   const seek = (to: number): void => {
+    opened.current = movie.key;
     if (playerRef.current !== null) {
       playerRef.current.currentTime = Math.min(Math.max(0, to), seconds);
     }
@@ -188,12 +242,32 @@ export function MovieScreen({ movie, pointer, onShow }: MovieScreenProps) {
 
   return (
     <div className="versions-screen movie-screen thin-scroll" data-upright={upright}>
-      <div className="movie-top">
-        <div
-          className="movie-view"
-          style={{ '--movie-shape': Math.min(SHAPES[1], Math.max(SHAPES[0], aspect)) }}
-        >
-          <MediaView key={movie.key} media={movie.media} label={name} className="size-full" timed={false} onPlayer={takePlayer} />
+      <div className="movie-time">
+        <span className="movie-where">
+          {marked === null ? null : (
+            <span className="font-medium text-fg">
+              Shot {marked.n}
+              {marked.takes.length > 1 ? (
+                <span className="font-normal text-faint">
+                  {' '}
+                  · take {marked.takes.findIndex((one) => one.k === marked.active) + 1} of {marked.takes.length}
+                </span>
+              ) : null}
+            </span>
+          )}
+          {timeline.current ? null : <span className="text-faint">Not rendered yet</span>}
+        </span>
+        <span className="movie-clock">
+          <span className="movie-now">{timecode(place.at)}</span>
+          <span className="text-faint">/ {timecode(seconds)}</span>
+        </span>
+      </div>
+
+      <div className="movie-top" style={{ '--movie-shape': Math.min(SHAPES[1], Math.max(SHAPES[0], aspect)) }}>
+        <div className="movie-frame">
+          <div className="movie-view">
+            <MediaView key={movie.key} media={movie.media} label={name} className="size-full" timed={false} onPlayer={takePlayer} />
+          </div>
         </div>
         <div className="movie-about">
           <div className="flex items-start gap-1">
@@ -217,26 +291,8 @@ export function MovieScreen({ movie, pointer, onShow }: MovieScreenProps) {
               <Download aria-hidden="true" />
             </FileLink>
           </div>
-          {marked === null ? null : (
-            <p className="movie-shot">
-              <span className="font-medium text-fg">Shot {marked.n}</span>
-              {marked.takes.length > 1 ? (
-                <span className="text-faint">
-                  {' '}
-                  · take {marked.takes.findIndex((one) => one.k === marked.active) + 1} of {marked.takes.length}
-                </span>
-              ) : null}
-              {detail.length === 0 ? null : <span className="block text-muted">{detail.join(' · ')}</span>}
-            </p>
-          )}
+          {detail.length === 0 ? null : <p className="movie-shot text-muted">{detail.join(' · ')}</p>}
         </div>
-      </div>
-
-      <div className="movie-time">
-        <span className="movie-now">{timecode(place.at)}</span>
-        <span className="text-faint">/ {timecode(seconds)}</span>
-        {marked === null ? null : <span className="ml-1 text-muted">Shot {marked.n}</span>}
-        {timeline.current ? null : <span className="ml-auto text-[0.6875rem] text-faint">Not rendered yet</span>}
       </div>
 
       <MovieTracks
@@ -367,7 +423,7 @@ function MovieTracks({ shots, lanes, sound, seconds, time, playing, marked, onCh
 interface SoundRowProps {
   /** The lane. */
   lane: SoundLane;
-  /** The bars of the file's sound, or `null` where none were kept. */
+  /** The bars of the file's sound, drawn where a stretch has none of its own, or `null` where none were kept. */
   sound: readonly number[] | null;
   /** How long the movie runs, in seconds. */
   seconds: number;
@@ -397,6 +453,7 @@ function SoundRow({ lane, sound, seconds, shots, onChoose, onSeek }: SoundRowPro
           const from = Math.min(1, block.from / seconds);
           const to = Math.min(1, block.to / seconds);
           const owner = block.shot === null ? undefined : shots.find(({ shot }) => shot.id === block.shot)?.shot;
+          const wave = blockWave(block, sound, seconds);
           const words = `${lane.name}, ${stamp(block.from)} to ${stamp(block.to)}${owner === undefined ? '' : `, shot ${owner.n}`}`;
           return (
             <button
@@ -415,7 +472,7 @@ function SoundRow({ lane, sound, seconds, shots, onChoose, onSeek }: SoundRowPro
                 }
               }}
             >
-              {sound !== null && to > from ? <Waveform bars={sound} from={from} to={to} /> : null}
+              {wave === null ? null : <Waveform bars={wave.bars} from={wave.from} to={wave.to} />}
             </button>
           );
         })}

@@ -186,10 +186,10 @@ would choose settles them in one answer.
 
 | Kind | Aspect ratio | Length | Average shot |
 |---|---|---|---|
-| Film & TV, a short film | 16:9, or 21:9 for a scope look | 2 to 20 min | 3 to 6 s |
-| Film & TV, an episode | 16:9 | 5 to 25 min | 3 to 5 s |
+| Film & TV, a short film | 9:16; 16:9, or 21:9 for a scope look, when asked or made for a wide screen | 2 to 20 min | 3 to 6 s |
+| Film & TV, an episode | 9:16; 16:9 when asked or made for a wide screen | 5 to 25 min | 3 to 5 s |
 | Vertical Shows | 9:16 | 60 to 120 s an episode | 1.5 to 3 s |
-| Commercials | 16:9 hero, with 9:16 and 1:1 cutdowns | 15, 30, or 60 s, to the second | 1 to 2.5 s |
+| Commercials | 9:16 hero, with 16:9 and 1:1 cutdowns where asked | 15, 30, or 60 s, to the second | 1 to 2.5 s |
 | Music Videos | The frame of where it plays | The track's, or one part of it first | By the music: shorter as it gets faster |
 
 Close the brief by writing it back in six lines or fewer (story, cast, style line, format and

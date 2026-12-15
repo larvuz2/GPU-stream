@@ -28,6 +28,8 @@ from fastapi.testclient import TestClient
 import relay
 import treg as treg_module
 import voice_prepare
+import agent as agent_module
+import service as service_module
 import voices
 from agent import SPECS, Agent
 from api import create_app
@@ -204,6 +206,13 @@ def test_a_file_with_no_sound_is_told_as_unreadable_not_silent_and_long_recordin
 def test_a_recording_drowned_in_noise_is_judged_too_noisy(tmp_path):
     found = voice_prepare.prepare({"folder": str(tmp_path / "work"), "sources": [{"kind": "file", "path": str(tone(tmp_path / "loud.wav", 20, noise=0.9))}]})
     assert found["sources"][0]["noisy"] and not found["sources"][0]["silent"]
+
+
+def test_text_written_without_spaces_matches_a_reading_that_pauses_elsewhere_and_not_another_text():
+    shown = "旁白：保持灯亮着，玛拉，直到最后一条船回家。"
+    assert voices.heard_share("保持灯亮着玛拉直到最后一条船回家", shown) >= voices.MATCHED_SHARE
+    assert voices.heard_share("ひかりをともしてね、マラ。", "ひかりを ともしてね マラ") >= voices.MATCHED_SHARE
+    assert voices.heard_share("今天我们聊面包", shown) < voices.MATCHED_SHARE
 
 
 def test_a_reading_with_slips_matches_its_paragraph_and_another_text_does_not():
@@ -452,6 +461,103 @@ def test_deleting_the_project_keeps_the_voice_and_deleting_the_account_deletes_i
     assert sessions.reconcile()["orphans_forgotten"] == 1
     assert [request.url.params["id"] for request in fish_calls(voiced, FORGET)][-1] == MADE_ID
     assert not store.tables["connector_orphans"]
+
+
+def test_deleting_a_voices_entry_from_the_library_deletes_the_voice_at_fish_at_a_balance_of_nothing(voiced):
+    client, store = voiced.client, voiced.store
+    film = new_project(client)
+    clone_mara(voiced, film["id"])
+    store.profiles[ALICE.id]["credits"] = 0
+    entry = next(row for row in store.tables["assets"].values() if row["tag"] == "@mara-voice")
+    route = f"/v1/projects/{film['id']}/library/{entry['id']}"
+    assert client.delete(route, headers=auth("bob-token")).status_code == 404, "another account's delete reaches nothing"
+    voiced.treg.refusing[FORGET] = (503, {"message": "upstream unavailable"}, False)
+    kept = client.delete(route, headers=auth("alice-token"))
+    assert kept.status_code == 503 and kept.json()["detail"] == service_module.VOICE_NOT_DELETED
+    assert ("treg", MADE_ID) in store.connector_resources and entry["id"] in store.tables["assets"], (
+        "a voice Fish still holds keeps its entry and its record"
+    )
+    del voiced.treg.refusing[FORGET]
+    assert client.delete(route, headers=auth("alice-token")).status_code == 204
+    assert [request.url.params["id"] for request in fish_calls(voiced, FORGET)][-1] == MADE_ID
+    assert ("treg", MADE_ID) not in store.connector_resources and entry["id"] not in store.tables["assets"]
+    assert store.profiles[ALICE.id]["credits"] == 0, "nothing was charged for it"
+
+
+def test_a_voice_is_not_made_on_an_answer_the_pages_countdown_could_have_sent(voiced):
+    client = voiced.client
+    film = new_project(client)
+    for n in (1, 2, 3):
+        recording(voiced, film["id"], f"@para-{n}")
+    defaulted = use("ask_user", question="Make your voice again?", options=["Yes", "No"], recommended="Yes")
+    cloned = use("voice_clone", name="Mara", samples=["@para-1", "@para-2", "@para-3"], script=SCRIPT)
+    asked = use("ask_user", question="Make your voice again?", options=["Yes", "No"])
+    again = use("voice_clone", name="Mara", samples=["@para-1", "@para-2", "@para-3"], script=SCRIPT)
+    voiced.model.script(reply(defaulted), reply(cloned), reply(asked), reply(again), reply(say("Your voice is ready.")))
+    message(client, film["id"], "Narrate it")
+    workspace_finds(voiced, [{"heard": paragraph} for paragraph in SCRIPT])
+    message(client, film["id"], "Yes")
+    refused = told(voiced, 2, cloned)
+    assert refused.get("is_error") and not fish_calls(voiced, CLONE), "nothing was made on the recommendation"
+    assert agent_module.VOICE_ON_DEFAULT in refused["content"]
+    message(client, film["id"], "Yes")
+    assert answer_of(voiced, 4, again)["voice"] == "@mara-voice" and len(fish_calls(voiced, CLONE)) == 1, (
+        "the person's own answer to a question that waited for them makes it"
+    )
+
+
+def test_recordings_sent_on_a_card_that_could_count_down_make_the_voice_and_its_untouched_lock_in_does_not(voiced):
+    client, store = voiced.client, voiced.store
+    film = new_project(client)
+    for n in (1, 2, 3):
+        recording(voiced, film["id"], f"@para-{n}")
+    slots = {"type": "stack", "children": [
+        {"type": "text", "text": paragraph} if index % 2 == 0 else
+        {"type": "upload", "id": f"para_{index // 2 + 1}", "accept": "audio", "record": True, "section": "Voices"}
+        for index, paragraph in enumerate(item for text in SCRIPT for item in (text, text))
+    ]}
+    card = use("show_ui", title="Read these aloud", components=slots, submit="Send", waits=True)
+    cloned = use("voice_clone", name="Mara", samples=["@para-1", "@para-2", "@para-3"], script=SCRIPT)
+    voiced.model.script(reply(card), reply(cloned), reply(say("No recordings came back.")))
+    message(client, film["id"], "Narrate it in my voice")
+    (shown,) = [row["data"] for row in store.tables["project_events"].values() if row["kind"] == "ui"]
+    assert "decide_seconds" in shown, "a card whose slots are all optional counts down"
+    untouched = {"ui_id": shown["ui_id"], "value": {"para_1": None, "para_2": None, "para_3": None}}
+    client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "", "ui": untouched})
+    assert agent_module.VOICE_ON_DEFAULT in told(voiced, 2, cloned)["content"], "a card locked in as it stood makes nothing"
+
+    again = use("voice_clone", name="Mara", samples=["@para-1", "@para-2", "@para-3"], script=SCRIPT)
+    voiced.model.script(reply(card), reply(again), reply(say("Your voice is ready.")))
+    message(client, film["id"], "Try again")
+    (_, shown) = [row["data"] for row in store.tables["project_events"].values() if row["kind"] == "ui"]
+    sent = {f"para_{n}": {"tag": f"@para-{n}", "name": f"para-{n}.m4a", "kind": "audio"} for n in (1, 2, 3)}
+    workspace_finds(voiced, [{"heard": paragraph} for paragraph in SCRIPT])
+    client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"),
+                json={"text": "", "ui": {"ui_id": shown["ui_id"], "value": sent}})
+    assert answer_of(voiced, 5, again)["voice"] == "@mara-voice", "recordings the person sent are their own word"
+
+
+@pytest.mark.parametrize(("name", "learned"), [("My voice", "Learned your voice from"), ("Robin", "Learned Robin's voice from")])
+def test_a_voice_made_is_told_as_whose_it_is(voiced, name, learned):
+    film = new_project(voiced.client)
+    for n in (1, 2, 3):
+        recording(voiced, film["id"], f"@para-{n}")
+    workspace_finds(voiced, [{"heard": paragraph} for paragraph in SCRIPT])
+    cloned = use("voice_clone", name=name, samples=["@para-1", "@para-2", "@para-3"], script=SCRIPT)
+    voiced.model.script(reply(cloned), reply(say("Your voice is ready.")))
+    message(voiced.client, film["id"], "Here are my recordings")
+    (ended,) = [row["data"] for row in voiced.store.tables["project_events"].values()
+                if row["kind"] == "tool_end" and row["data"].get("call_id") == cloned["id"]]
+    assert ended["summary"].startswith(learned), ended["summary"]
+    assert "voice's voice" not in log_text(voiced)
+
+
+def test_the_least_speech_the_skill_and_the_tool_state_is_the_one_the_tool_counts():
+    least = f"{voices.SPEECH_LEAST_SECONDS:g} seconds"
+    guide = " ".join((Path(__file__).parent.parent / "skills/studio/references/own-voice.md").read_text().split())
+    assert f"at least {least}" in guide and "Never judge a recording's length yourself" in guide
+    assert f"{least} the least" in " ".join(SPECS["voice_clone"]["description"].split())
+    assert f'else "{voices.DEFAULT_NAME}")' in guide, "the name the skill gives a voice is the one the tool reads as theirs"
 
 
 def test_a_voice_is_found_wherever_a_request_could_name_it_and_a_body_that_names_two_is_refused():

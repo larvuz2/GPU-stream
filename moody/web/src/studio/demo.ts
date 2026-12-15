@@ -89,7 +89,8 @@
  * there, as the control plane writes one: a snapshot a few words in, then four a second
  * (`streamedTurn`); `x-post` is that film with an answer that links to the post it put on X, on a
  * line of its own, and, to every message sent there, one that links to it inside a sentence
- * ({@link X_POST_ID}). `decide` is the film
+ * ({@link X_POST_ID}). `export`, `exports`, and `exports-many` are the film with a last turn that
+ * kept files to take away, one, three, and six of them (`demoExport.ts`). `decide` is the film
  * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
  * work beside it, and a question at its end that goes ahead on its recommendation after a minute
  * unless the person acts first, then a card that does the same, playing the teaser as cut above its
@@ -124,7 +125,8 @@
  * a `style_picker` card, with the whole library and a style of the person's own a press away.
  * `timeline` opens on a movie of thirty shots stitched from four chunks, upright, with its
  * timeline on the Screen and the place on it carried by every message (`demoTimeline.ts`);
- * `timeline-16x9` and `timeline-21x9` are the same movie wide; `versions` opens on that short
+ * `timeline-16x9` and `timeline-21x9` are the same movie wide, and `timeline-time` the upright one
+ * with a later turn that ran out of its time; `versions` opens on that short
  * video with two versions of its first clip on the Screen over their tracks.
  * `catalog` opens on a new Three.js game with an empty library and a ready-made shelf of two dozen
  * pieces in three packs, drawn in code (`demoShelf.ts`); every other scene's shelf is empty, so it
@@ -262,7 +264,7 @@ import {
 } from '../lib/catalog';
 import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
-import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply } from './demoTimeline';
+import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply, timelineTimedOut } from './demoTimeline';
 import {
   asset,
   DAY,
@@ -282,6 +284,7 @@ import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling
 import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
+import { EXPORT_SCENES, exportedAssets, exportTurn } from './demoExport';
 import {
   STYLE_START_PROJECT,
   styleStartOpening,
@@ -309,6 +312,7 @@ import {
 import { claimDemoGuestReply } from './demoGuest';
 import { demoShelfItem, demoShelfPage, EMPTY_SHELF, shelfProject } from './demoShelf';
 import { normalizeTag } from './present';
+import { STOPPED_SUMMARY } from './transcript';
 
 /** The address the demo's account is shown under. */
 export const DEMO_EMAIL = 'you@example.com';
@@ -2655,6 +2659,39 @@ function cannedNaming(text: string): { name: string; discipline: string; format:
   return { name, discipline: (named ?? catalog.disciplines[0])?.id ?? '', format: '' };
 }
 
+/**
+ * The ends a Stop writes for a turn's calls still in flight, as the control plane closes them
+ * (`Turn.close` in `moody/control/turn.py`): each failed with the stop's own summary, the agent's
+ * and its subagents' alike.
+ *
+ * @param entries The project's log as written so far.
+ * @param turn The turn the person stopped.
+ * @param at When the Stop landed, in milliseconds since the epoch.
+ * @returns A `tool_end` for each of the turn's calls that has none.
+ */
+function stoppedCalls(entries: readonly Scheduled[], turn: TurnId | null, at: number): Scheduled[] {
+  const open = new Map<string, string | undefined>();
+  for (const { event } of entries) {
+    if (event.turn_id !== turn) {
+      continue;
+    }
+    if (event.kind === 'tool_start') {
+      open.set(event.data.call_id, event.agent_id);
+    } else if (event.kind === 'tool_end') {
+      open.delete(event.data.call_id);
+    }
+  }
+  return [...open].map(([callId, agentId]) => ({
+    at,
+    event: {
+      turn_id: turn,
+      kind: 'tool_end',
+      data: { call_id: callId, ok: false, summary: STOPPED_SUMMARY },
+      ...(agentId === undefined ? {} : { agent_id: agentId }),
+    },
+  }));
+}
+
 /** Epic's license as the demo's control plane reports it: the version and the page the control plane names. */
 const DEMO_UNREAL_LICENSE = { version: '2026-12-10', url: 'https://www.unrealengine.com/eula/unreal' } as const;
 
@@ -2699,7 +2736,8 @@ export function createDemoControlPlane(
         ...(shelf ? [shelfProject(opened)] : []),
         ...demoProjects(opened),
       ];
-  const libraries = new Map<string, Asset[]>([['demo-film', filmLibrary(opened)]]);
+  const exported = exportedAssets(scene === null ? 0 : (EXPORT_SCENES[scene] ?? 0), opened - 2 * MINUTE);
+  const libraries = new Map<string, Asset[]>([['demo-film', [...filmLibrary(opened), ...exported]]]);
   const filmSimulation: Simulation = {
     id: 'demo-engine-1',
     project: 'demo-film',
@@ -2827,6 +2865,9 @@ export function createDemoControlPlane(
   }
   if (scene === 'decide') {
     logs.get('demo-film')?.push(...filmDeciding(opened));
+  }
+  if (exported.length > 0) {
+    logs.get('demo-film')?.push(...exportTurn(exported, opened - 3 * MINUTE));
   }
   if (scene === 'sessions') {
     logs.set('demo-film', [...earlierTurns(opened - 3 * DAY), ...log('demo-film')]);
@@ -3447,6 +3488,9 @@ export function createDemoControlPlane(
 
   if (timelineShape !== null) {
     play(TIMELINE_PROJECT, timelineOpening(opened, timelineShape));
+    if (scene === 'timeline-time') {
+      play(TIMELINE_PROJECT, timelineTimedOut(opened));
+    }
   }
   if (movie) {
     play(MOVIE_PROJECT, atLimit ? movieSoFar(opened, limits()) : movieOpening(opened));
@@ -4083,7 +4127,7 @@ export function createDemoControlPlane(
         const answer =
           ownVoiceTurn(projectId, answered, ui?.value, text, turn, now, (tag) => soundOf(projectId, tag)) ??
           openingTurn(project, answered, ui?.value, text, turn, now) ??
-          (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16') : null) ??
+          (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16', text, entries) : null) ??
           (scene === 'streaming' ? { events: streamedTurn(turn, now) } : null) ??
           (scene === 'x-post' ? { events: streamedTurn(turn, now, undefined, X_POST_REPLY) } : null) ??
           reply(project, text, turn, now, epicLinked, entries, limits());
@@ -4111,7 +4155,9 @@ export function createDemoControlPlane(
         }
         pauses.delete(projectId);
         if (last !== undefined && last.event.kind !== 'turn_end') {
-          entries.push({ at: now, event: { turn_id: last.event.turn_id, kind: 'turn_end', data: {} } });
+          const turn = last.event.turn_id;
+          entries.push(...stoppedCalls(entries, turn, now));
+          entries.push({ at: now, event: { turn_id: turn, kind: 'turn_end', data: {} } });
         }
         logs.set(projectId, entries);
       }),

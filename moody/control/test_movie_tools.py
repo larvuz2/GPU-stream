@@ -19,7 +19,7 @@ from typing import Any, Callable
 
 import agent as agent_module
 import movie
-from generation import Endpoint, Price, call_cost, schema_of, video_kilotokens
+from generation import Endpoint, GenerationStopped, Price, call_cost, schema_of, video_kilotokens
 from scripted_fal import FILES, openapi
 from test_api import (
     ALICE, H264, MB, auth, ended, events, media_entry, new_project, picture_entry, previews, probe, reply, said, say,
@@ -129,13 +129,15 @@ def stem(kind: str, n: int) -> dict[str, Any]:
     return {"audio": {"url": f"{FILES}/{kind}-{n}.wav"}, "type": kind, "description": f"{kind} {n}"}
 
 
-def cut_out(pad: float, previous: bool = True, size: tuple[int, int] = (1080, 1920)) -> dict[str, Any]:
-    """What `cutroom edit movie shot 2 --pad PAD` prints of shot c7, four seconds long."""
+def cut_out(
+    pad: float, previous: bool = True, size: tuple[int, int] = (1080, 1920), seconds: float = 4.0, source_seconds: float = 4.0
+) -> dict[str, Any]:
+    """What `cutroom edit movie shot 2 --pad PAD` prints of shot c7: four seconds on screen, and of its source, unless given."""
     there = "edits/movie/shots/c7"
     return {
         "edit": "movie", "shot": "c7", "n": 2, "label": "s02", "chunk": "c01", "folder": there, "clip": f"{there}/clip.mp4",
         "first": f"{there}/first.png", "last": f"{there}/last.png", "previous": f"{there}/previous.png" if previous else None,
-        "next": f"{there}/next.png", "dialogue": f"{there}/dialogue.wav", "seconds": 4.0, "source_seconds": 4.0,
+        "next": f"{there}/next.png", "dialogue": f"{there}/dialogue.wav", "seconds": seconds, "source_seconds": source_seconds,
         "starts_at": pad, "pad": [pad, pad], "frames": round((4 + 2 * pad) * 24), "fps": "24", "size": list(size),
     }
 
@@ -233,7 +235,7 @@ def test_a_shot_named_by_the_playhead_is_changed_trimmed_to_its_slot_given_stems
     (end,) = ended(client, film["id"])
     rows = ledger(studio)
     assert [(row["reason"], row["reference"].count(":")) for row in rows] == [("videos", 2), ("sound", 3)], "each fal call once"
-    assert end["credits"] == -sum(row["delta"] for row in rows) and answer["credits"] == round(end["credits"], 2)
+    assert end["credits"] == -sum(row["delta"] for row in rows) and "credits" not in answer, "the page line says the charge, the agent is told none"
     assert rows[0]["cost_usd"] == call_cost(fal, movie.REDO_ENDPOINTS["change"], None, {"second": (5.0 + 5.0) * 4}), (
         "the clip sent and the take made, at 1080p's four times the price fal quotes"
     )
@@ -265,6 +267,41 @@ def test_a_shot_made_anew_is_given_its_frames_and_the_cast_and_made_a_handle_lon
     assert sent["prompt"].startswith("Image 1 runs to the pier.") and "Image 2 is the shot's first frame as it was." in sent["prompt"]
     (replaced,) = ran(studio, "edit movie replace ")
     assert "--in 0.500 --out 4.500" in replaced, "the handle is spread over both ends"
+
+
+def test_a_shot_made_again_keeps_its_frames_where_its_out_falls_between_two_of_its_sources_frames(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    fal = on_workspace(studio, film["id"], take_seconds=9.0)
+    # 191 frames on screen at 24 fps, cut from a source whose frames it touches number 192, as `cutroom edit shot` says
+    shown = cut_out(0.0, seconds=7.9583, source_seconds=8.0)
+    studio.launcher.answers.insert(0, ("edit movie shot 2 --pad 0", (0, json.dumps(shown) + "\n")))
+    fal.answers = {movie.REDO_ENDPOINTS["new"]: [{"video": {"url": f"{FILES}/take.mp4"}}], movie.STEMS_ENDPOINT: [seed_answer("speaker", "sfx")]}
+    model.script(reply(use("shot_redo", edit="movie", shot="c7", how="new", prompt="She turns.")), reply(say("Done.")))
+    client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "Again"})
+    (replaced,) = ran(studio, "edit movie replace ")
+    cut_in, cut_end = (float(found) for found in re.search(r"--in (\S+) --out (\S+)", replaced).groups())
+    assert round((cut_end - cut_in) * 24) == 191, "the new take fills the frames the shot played, not those its source touched"
+
+
+def test_a_take_made_before_the_turn_stopped_is_named_with_the_line_that_swaps_it_in_so_the_next_turn_keeps_it(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    fal = on_workspace(studio, film["id"])
+    fal.answers = {movie.REDO_ENDPOINTS["new"]: [{"video": {"url": f"{FILES}/take.mp4"}}], movie.STEMS_ENDPOINT: [GenerationStopped()]}
+    redo = use("shot_redo", edit="movie", shot="c7", how="new", prompt="She turns.")
+    model.script(reply(redo), reply(say("Stopped.")))
+    client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "Again"})
+    (told,) = ended(client, film["id"])
+    assert not told["ok"] and told["summary"] == agent_module.STOPPED, "the page shows a stop, as any stop"
+    answer = tool_results(model.requests[-1])[redo["id"]]["content"]
+    assert answer.startswith("Stopped by the person.") and re.search(r"edits/movie/shots/c7/take-\w+\.mp4", answer), (
+        "the stop says so, and names the take on the machine"
+    )
+    assert "edit movie replace 2" in answer, (
+        "the take made and paid for is named with the line that swaps it in, so the next turn need not make it again"
+    )
+    assert not ran(studio, "edit movie replace "), "and the edit is unchanged"
 
 
 def test_an_extended_shot_is_joined_to_its_clip_and_charged_the_seconds_sent_beside_those_made(studio):

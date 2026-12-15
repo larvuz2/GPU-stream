@@ -123,7 +123,7 @@ import {
   type UiLock,
   type UnrealProject,
 } from '../lib/api';
-import { describeError } from './messages';
+import { describeError, OUT_OF_CREDITS } from './messages';
 import { connected, type Availability } from './useAccount';
 
 /**
@@ -1091,6 +1091,10 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       try {
         await deliver(...args);
       } catch (failure) {
+        if (failure instanceof ApiError && failure.status === OUT_OF_CREDITS) {
+          // A message refused for want of credits says the balance shown is stale.
+          latest.current.onSpent();
+        }
         if (!unreachable(failure)) {
           throw failure;
         }

@@ -30,8 +30,9 @@ runs the same turns through it, against a scripted API):
   environment allows (ten where it says nothing), their
   results in the calls' order; every other call alone, in order. A
   subagent's calls run in order.
-- A hook after a tool may end the turn, and the hook at the turn's end may
-  send the model on once more.
+- A hook after a tool, whether it ran or failed, or one that refuses a call
+  may end the turn, and the hook at the turn's end may send the model on once
+  more.
 - The conversation is written to the options' session store as it grows, in
   the shape the SDK's own readers take, and read back from it where a turn
   resumes, so a second client of the same store goes on where the first
@@ -42,9 +43,13 @@ runs the same turns through it, against a scripted API):
   program's turn after the call running, as an interrupt does, and one still
   waiting when a turn ends is read in a turn of its own, which the next
   `receive_response` runs. Each of the program's turns counts its steps
-  afresh, and its spending goes on across them. Where the program sends such
-  a message as a message of its own after the results, the stand-in adds its
-  words to the results.
+  afresh, and what it has spent goes on across them: every request asked so
+  far, which the client answers when asked (`spent`, as the program answers
+  `get_usage`). A message not read yet can be taken back (`withdraw`, as the
+  program answers `cancel_async_message`). Where the program sends such a message as a message of its
+  own after the results, the stand-in adds its words to the results.
+- An interrupt ends a subagent's work before its next request, as it ends
+  the agent's.
 
 It does not reproduce the program's own prompt text around a request (its
 environment note, its listing of skills and subagents), compaction, or
@@ -271,6 +276,16 @@ class ScriptedClient:
     async def interrupt(self) -> None:
         self.interrupted = True
 
+    async def spent(self) -> float:
+        """What the process has spent, as the program answers `get_usage`: every request asked so far, across its turns."""
+        return self.cost
+
+    async def withdraw(self, sent: str) -> bool:
+        """Drop a message not read yet, as the program answers `cancel_async_message`: whether it was waiting."""
+        waiting = [message for message in self.pending if message.get("uuid") == sent]
+        self.pending = [message for message in self.pending if message.get("uuid") != sent]
+        return bool(waiting)
+
     async def disconnect(self) -> None:
         for bridge in self.bridges.values():
             await bridge.aclose()
@@ -316,14 +331,6 @@ class ScriptedClient:
         while True:
             if self.options.max_turns and self.turns >= self.options.max_turns:
                 subtype, terminal, failed = "error_max_turns", "max_turns", True
-                break
-            # The loop runs the calls of the answer that reached the budget, then asks no more
-            if self.options.max_budget_usd and self.cost >= self.options.max_budget_usd:
-                subtype, terminal, failed = (
-                    "error_max_budget_usd",
-                    "budget_exhausted",
-                    True,
-                )
                 break
             yield self.status()
             reply, message_id = self.ask(self.conversation.messages, None)
@@ -597,17 +604,20 @@ class ScriptedClient:
         if name not in self.offered(agent):
             yield result(f"Error: No such tool available: {name}", True)
             return
-        for answer in await self.hooks(
+        answers = await self.hooks(
             "PreToolUse",
             {"tool_name": name, "tool_input": given, "tool_use_id": call["id"], **who},
             call["id"],
-        ):
+        )
+        for answer in answers:
             decided = answer.get("hookSpecificOutput", {})
             if decided.get("permissionDecision") == "deny":
-                yield result(
+                refused = result(
                     f"PreToolUse:{name} hook error: {decided.get('permissionDecisionReason', '')}",
                     True,
                 )
+                refused.stops = any(answer.get("continue_") is False for answer in answers)
+                yield refused
                 return
         if not self.unasked(name, given):
             if self.options.can_use_tool is None:
@@ -649,19 +659,18 @@ class ScriptedClient:
         else:
             content, failed = self.built_in(name, given)
         outcome = result(content, failed)
-        if not failed:
-            answers = await self.hooks(
-                "PostToolUse",
-                {
-                    "tool_name": name,
-                    "tool_input": given,
-                    "tool_response": content,
-                    "tool_use_id": call["id"],
-                    **who,
-                },
-                call["id"],
-            )
-            outcome.stops = any(answer.get("continue_") is False for answer in answers)
+        answers = await self.hooks(
+            "PostToolUseFailure" if failed else "PostToolUse",
+            {
+                "tool_name": name,
+                "tool_input": given,
+                **({"error": content} if failed else {"tool_response": content}),
+                "tool_use_id": call["id"],
+                **who,
+            },
+            call["id"],
+        )
+        outcome.stops = any(answer.get("continue_") is False for answer in answers)
         yield outcome
 
     def unasked(self, name: str, given: dict[str, Any]) -> bool:
@@ -781,7 +790,7 @@ class ScriptedClient:
             {"role": "user", "content": given.get("prompt", "")}
         ]
         uses, report = 0, ""
-        while True:
+        while not self.interrupted:
             reply, message_id = self.ask(messages, agent)
             async for message in self.spoken(reply, message_id, call["id"]):
                 yield message

@@ -565,14 +565,12 @@ piece 6 of 10: clip 5 and 6, 0.5 s, made in 0.4 s
 
 A **piece** is one clip, or the dissolve between two, rendered once and kept: `made` counts the
 pieces rendered now and `reused` the ones kept from before, so a render after one note makes
-that clip's piece and joins the rest. A glimpse piece carries its clip's number, so a note that
-moves the numbers (`add --at`, `move`, `remove`, `split`) also makes again the glimpse pieces
-of the clips after it (6 s for an edit of eleven clips); the full render's pieces carry none
-and are kept, and `glimpse --clips A-B` makes the stretch the note touched alone. `seconds` is
-the length of what was rendered and `took` the seconds it took. The glimpse is the edit with its long side at 640, each clip's number and
-the seconds into it at the bottom left; `final_render_seconds` is its measure of the full
-render on this machine, from two seconds of one piece of it, and `final_render_minutes` the same
-in whole minutes, 1 at least. Both renders are brought to -14 LUFS, and every clip to the same
+that clip's piece and joins the rest, and `glimpse --clips A-B` makes the stretch the note
+touched alone. `seconds` is the length of what was rendered and `took` the seconds it took. The
+glimpse is the edit with its long side at 640, with nothing drawn on it, since it is what the
+person is shown; the sheet labels each frame with its clip's number and its second in the edit.
+`final_render_seconds` is its measure of the full render on this machine, from two seconds of
+one piece of it, and `final_render_minutes` the same in whole minutes, 1 at least. Both renders are brought to -14 LUFS, and every clip to the same
 color standard (Rec. 709) whatever its source is, so a picture, a phone video, and a generated
 shot sit together.
 
@@ -586,6 +584,7 @@ edits/<name>/frames.jpg      the sheet
 edits/<name>/stills/         the frames taken out
 edits/<name>/shots/<id>/     a shot cut out by `shot`
 edits/<name>/timeline.json   the timeline the page draws, written after every verb
+edits/<name>/bars.json       each stretch of sound's bars on that timeline, measured once
 edits/<name>-glimpse.mp4     the glimpse
 edits/<name>.mp4             the full render
 ```

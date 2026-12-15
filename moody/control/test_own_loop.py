@@ -83,7 +83,8 @@ from test_api import (
     with_config,
     write_definitions,
 )
-from generation import IMAGE_MODELS, Fal
+import agent as agent_module
+from generation import IMAGE_MODELS, Fal, GenerationStopped
 from scripted_fal import ScriptedFal
 from transcript import Transcript
 import turn as turn_module
@@ -98,6 +99,7 @@ from turn import (
     QUIET_NOTE,
     QUIET_REMINDERS,
     QUIET_STEPS,
+    TIME_REACHED,
     engines_note,
 )
 
@@ -1039,6 +1041,46 @@ def test_a_message_at_no_credits_is_refused_with_the_way_on_unless_it_runs_on_th
     assert message(client, film["id"], "Hello").status_code == 202 and usage_of(moody, film["id"])["own_key"] is True
     openrouter(moody)
     assert message(client, film["id"], "Hello").status_code == 402, "a model Moody pays for is refused whatever key is kept"
+
+
+def test_a_turn_that_runs_out_its_time_ends_its_generation_and_tells_the_person_a_message_goes_on_the_same_on_both_loops(moody, monkeypatch):
+    client, fal = moody.client, moody.fal
+    moody.store.profiles[ALICE.id]["credits"] = 100
+    running = moody.agent.run
+    # A turn with half a second of its own, as an hour's worker leaves one of an hour less its closing time
+    monkeypatch.setattr(moody.agent, "run", lambda project_id, turn_id: running(project_id, turn_id, agent_module.TURN_CLOSING_SECONDS + 0.5))
+
+    def run(model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float) -> tuple[dict[str, Any], None]:
+        deadline = time.monotonic() + 10
+        while alive() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert not alive(), "the call saw the turn's end"
+        raise GenerationStopped("fal's request was canceled")
+
+    fal.run = run
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        model.script(reply(use("generate_image", prompt="Lamp")), reply(say("never")))
+        message(client, film["id"], "A lamp")
+        model.steps.clear()
+
+    logs = played(moody, scenario)
+    assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK])
+    for log in logs.values():
+        assert [e["data"] for e in log if e["kind"] == "error"] == [TIME_REACHED], "the person is told why it ended"
+        assert [e["data"]["ok"] for e in log if e["kind"] == "tool_end"] == [False]
+    assert not [row for row in moody.store.tables["credit_ledger"].values() if row["reason"] == "images"], "nothing charged"
+    (kept,) = transcript(moody, moody.films[MOODY]["id"])[2]["parts"]
+    assert text_of(kept) == agent_module.TIME_STOPPED, "the conversation keeps that the time, not the person, stopped it"
+
+
+def test_a_turn_out_of_time_that_had_reached_a_limit_of_the_persons_names_that_limit_and_any_other_reason_gives_way_to_the_time():
+    timed_out = SimpleNamespace(turn=SimpleNamespace(timed_out=True))
+    said = turn_module.BaseTurn.time_reached
+    assert said(timed_out, dict(CREDITS_STOPPED)) == CREDITS_STOPPED, "a message alone would meet the credits again"
+    assert said(timed_out, {"message": turn_module.BROKE}) == TIME_REACHED
+    assert said(timed_out, None) == TIME_REACHED
+    assert said(SimpleNamespace(turn=SimpleNamespace(timed_out=False)), None) is None
 
 
 def test_a_turn_stops_where_the_balance_runs_out_and_says_so_on_both_loops_while_the_persons_limit_still_names_itself(moody):

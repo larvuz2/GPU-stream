@@ -12,7 +12,7 @@
  * machine says while it is made ready.
  * @module
  */
-import type { AgentModels, PlanItem, Session, TurnLimit } from '../lib/api';
+import type { AgentModels, PlanItem, PlanStatus, Session, TurnLimit } from '../lib/api';
 import {
   brand,
   catalog,
@@ -117,6 +117,29 @@ export function appsSetAside(values: Readonly<Record<string, boolean | string>> 
  */
 export function planProgress(items: PlanItem[]): string | undefined {
   return items.length === 0 ? undefined : `${items.filter((item) => item.status === 'done').length} of ${items.length}`;
+}
+
+/** How a step of a plan is drawn: its status, or `underway` for the step a running turn is on. */
+export type PlanStepShown = PlanStatus | 'underway';
+
+/**
+ * How a step of a plan is drawn. The active step of a running turn is under way; once the turn has
+ * ended (finished, stopped by the person, or stopped at a limit or its time) no step is, and the
+ * step it was on reads as one not started, since nothing works on it until the person writes again.
+ *
+ * @param status The step's status as the agent last wrote it.
+ * @param running Whether its turn is running.
+ * @param ended Whether its turn has ended.
+ * @returns How it is drawn.
+ */
+export function planStepShown(status: PlanStatus, running: boolean, ended: boolean): PlanStepShown {
+  if (status !== 'active') {
+    return status;
+  }
+  if (ended) {
+    return 'pending';
+  }
+  return running ? 'underway' : 'active';
 }
 
 /**

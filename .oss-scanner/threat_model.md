@@ -300,15 +300,20 @@
   kept only in that table (row-level security, no policy): no answer to the model, library entry, event, page, shared
   viewer, published page, or log line carries it, and a voice is named to the agent by its tag or its name. The
   recordings and the cleaned clips are library entries of the project, private as every entry is; a shared viewer
-  sees neither, nor the voice. Only the account's own agent uses or deletes a voice; `voice_delete` deletes it at Fish
-  at any balance; deleting a project keeps it; deleting the account lists it in `connector_orphans` before the rows
-  go, and the control plane deletes it at Fish. Recordings are fetched on the account's own workspace (files of its
+  sees neither, nor the voice. Only the account itself uses or deletes a voice: its agent, and the owner of the
+  project deleting the voice's library entry (`DELETE /v1/projects/{pid}/library/{aid}`, `Sessions.forget_held`,
+  which reads only that user's records naming that entry). Both delete it at Fish at any balance, and keep the entry
+  and its record where it could not be deleted there; deleting a project keeps it; deleting the account lists it in
+  `connector_orphans` before the rows go, and the control plane deletes it at Fish. Recordings are fetched on the account's own workspace (files of its
   folder, its library entries signed for it, or an https link through the workspace's own downloader) and decoded
   there by FFmpeg, at most five minutes of each and every FFmpeg run bounded, never on the control plane. The tool's
   description holds the agent to the person's own voice: a recording that is not Moody's script needs the person's
   word (`confirmed`), and so does one passed with the script that does not read it where the workspace can
-  transcribe; never another person's or a public figure's. Whether the person's word is true is a rule the model is
-  given, not one the code can check.
+  transcribe; never another person's or a public figure's. A voice is made only on the person's own word:
+  `voice_clone` refuses in a turn the page could have started by itself, one answering a question with a recommended
+  answer and a countdown, or a counting card locked in as it stood (`Agent.made_on_default`), so no voice is made or
+  made again by a default the person never chose. Whether the person's word is true is a rule the model is given,
+  not one the code can check.
 - Moody's approvals and credits (`moody/control/agent.py`, `Agent.approved` and `Agent.run_tool`): the person
   approves only what other people see done in their name, a pull request opened or merged (`github_pr`,
   `github_merge`), a post to a social (`social_post`), and an `http_request` that is not a read, and a change to
@@ -386,8 +391,9 @@
   commands on: it is read by `head -c` (1 MiB) from `edits/<name>/timeline.json` of the project's folder, `<name>`
   being one `timeline.shown_edit` took from the previewed path (lowercase letters, digits, and dashes, never a path
   part), and only where it names that very file as its render or glimpse; every field is held to its type and range
-  (500 shots, 50 takes each, 2000 stretches of sound, texts of 300 characters, ids of `[A-Za-z0-9_-]`), sources and
-  other paths are dropped, and anything malformed gives no timeline, never a failed preview; the page draws it as
+  (500 shots, 50 takes each, 2000 stretches of sound, texts of 300 characters, ids of `[A-Za-z0-9_-]`, a stretch's
+  bars whole numbers from 0 to 100 or none of them, resampled to a count the server sets), sources and other paths are
+  dropped, and anything malformed gives no timeline, never a failed preview; the page draws it as
   text. A message's `screen` is held to `{timeline, at, shot}` of those shapes (else 400) before it is kept, and the
   agent reads it as one line of fixed words around those values, so it carries nothing the person's text could not.
   The tools run only on the turn's own project's workspace or engine (`engine_sandbox`), in its folder: a path is
