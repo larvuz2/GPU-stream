@@ -50,6 +50,10 @@ A webhook's signature is checked as Stripe documents it (`signed`): the `t`
 timestamp and every `v1` signature of the `Stripe-Signature` header, an
 HMAC-SHA256 of `<t>.<body>` under the endpoint's secret, any `v1` matching
 (two are sent while a rolled secret is still active), within five minutes.
+Test and live mode are separate accounts as far as the API is concerned, and
+an endpoint's signing secret belongs to one of them, so the secret key's mode,
+read from its prefix (`key_livemode`), is what an event's `livemode` is held
+against.
 """
 
 from __future__ import annotations
@@ -57,6 +61,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import time
 from datetime import datetime, timezone
 from typing import Any
@@ -90,18 +95,61 @@ EVENT_OBJECTS = {
 PORTAL_MARK = "moody_plans"
 # The largest webhook body taken; an event Stripe sends is a few kilobytes
 WEBHOOK_LIMIT_BYTES = 1024 * 1024
+# How long a plan's Checkout stays payable: Stripe's shortest, 30 minutes from when its clock makes the session, and a
+# minute more so the request's time and a clock running behind Stripe's are not refused as too soon
+CHECKOUT_LIFETIME_SECONDS = 31 * 60
+# The secret and restricted key prefixes of each mode; a publishable key is neither, and is never the secret key
+LIVE_KEY_PREFIXES = ("sk_live_", "rk_live_")
+TEST_KEY_PREFIXES = ("sk_test_", "rk_test_")
+# Anything shaped like an email address in Stripe's error message, which can echo the customer's
+EMAIL_SHAPED = re.compile(r"[^\s'\"<>]+@[^\s'\"<>]+")
+
+
+def key_livemode(key: str) -> bool | None:
+    """Whether a secret or restricted key is live mode's, test mode's (`False`), or neither (`None`)."""
+    if key.startswith(LIVE_KEY_PREFIXES):
+        return True
+    if key.startswith(TEST_KEY_PREFIXES):
+        return False
+    return None
 
 
 class StripeError(Exception):
     """A request Stripe refused or did not answer, with its HTTP status (0 where none came back).
 
-    The message is for the operator's log; what a person reads is the
-    service's own sentence (`Sessions.stripe_refusal`), never Stripe's body.
+    It keeps what the operator needs to find the request in Stripe's
+    request log and to see why it failed: the method and path called (no
+    query), and from Stripe's answer its `error.type`, `code`, `param`, and
+    `message`, and the `Request-Id` header. None of these carries the key or
+    the request's body; the message can quote a parameter's value, so
+    anything in it shaped like an email address is masked. The message is
+    for the operator's log (`Sessions.stripe_refusal` logs it once); what a
+    person reads is the service's own sentence, never Stripe's body.
     """
 
-    def __init__(self, status: int, message: str) -> None:
-        super().__init__(message)
+    def __init__(
+        self,
+        status: int,
+        method: str,
+        path: str,
+        reason: str,
+        error: dict[str, Any] | None = None,
+        request_id: str | None = None,
+    ) -> None:
+        error = error or {}
         self.status = status
+        self.method = method
+        self.path = path
+        self.type = error.get("type")
+        self.code = error.get("code")
+        self.param = error.get("param")
+        message = error.get("message")
+        self.detail = EMAIL_SHAPED.sub("<email>", message) if isinstance(message, str) else None
+        self.request_id = request_id
+        super().__init__(
+            f"{method} {path}: {reason} (status {status}, type {self.type}, code {self.code}, "
+            f"param {self.param}, request {request_id}): {self.detail}"
+        )
 
 
 def plan_product(plan: dict[str, Any]) -> str:
@@ -274,18 +322,20 @@ class Stripe:
             else:
                 response = self.http.request(method, path, data=data, headers=headers)
         except httpx.HTTPError as failed:
-            raise StripeError(
-                0, f"{method} {path}: {type(failed).__name__}"
-            ) from failed
+            raise StripeError(0, method, path, type(failed).__name__) from failed
         try:
             body = response.json() if response.content else {}
         except ValueError:
             body = None
         if response.status_code >= 400 or not isinstance(body, dict):
-            error = (body or {}).get("error") or {}
+            error = (body or {}).get("error")
             raise StripeError(
                 response.status_code,
-                f"{method} {path}: {error.get('code') or error.get('type') or response.status_code}",
+                method,
+                path,
+                "refused" if isinstance(error, dict) else "not a Stripe answer",
+                error if isinstance(error, dict) else None,
+                response.headers.get("request-id"),
             )
         return body
 

@@ -14,9 +14,13 @@ is refused as Stripe refuses it, and so are the shapes Stripe's reference
 refuses: Checkout given both `customer` and `customer_email`, or
 `customer_creation` in subscription mode; a lookup key already taken; a portal
 configuration whose plans' updates are not prices of their own products; and a
-portal flow that confirms a price its configuration does not offer. A
+portal flow that confirms a price its configuration does not offer; and a
+Checkout whose `expires_at` is less than 30 minutes or more than a day out. A
 customer made with an `Idempotency-Key` is made once for that key, and the
-same customer is the answer to every later request carrying it.
+same customer is the answer to every later request carrying it. Checkout
+Sessions are listed by customer and status, and an open one can be expired,
+after which it can no longer be paid. Every answer carries a `Request-Id`
+header, as Stripe's do.
 
 A customer has a balance, in cents, as Stripe keeps one: an invoice whose
 total is below nothing is paid and leaves what it owes the customer on the
@@ -32,7 +36,8 @@ pays it), `renew` starts a subscription's next period with a paid invoice,
 says (a decrease waits for the period's end where the configuration schedules
 one there, and anything else is invoiced at once with its proration),
 `cancel_at_period_end` and `end` cancel one, and `event` is the body of the
-webhook event that reports an object, signed by `signature`. Every request is
+webhook event that reports an object, in test mode as `KEY` is unless said
+otherwise, signed by `signature`. Every request is
 kept (`requests`), each with its form (`form`).
 """
 
@@ -56,6 +61,9 @@ WEBHOOK_SECRET = "whsec_scripted"
 # When the first period of every subscription starts, and how long a period is
 START = 1_796_083_200
 MONTH = 30 * 24 * 3600
+# How soon and how late a Checkout Session may expire, from when it is made
+CHECKOUT_SHORTEST = 30 * 60
+CHECKOUT_LONGEST = 24 * 3600
 
 
 def form(request: httpx.Request) -> dict[str, Any]:
@@ -75,14 +83,14 @@ def form(request: httpx.Request) -> dict[str, Any]:
     return found
 
 
-def refusal(status: int, code: str, message: str) -> httpx.Response:
-    """An error as Stripe answers one."""
-    return httpx.Response(
-        status,
-        json={
-            "error": {"type": "invalid_request_error", "code": code, "message": message}
-        },
-    )
+def refusal(
+    status: int, code: str, message: str, param: str | None = None
+) -> httpx.Response:
+    """An error as Stripe answers one, naming the parameter it is about where there is one."""
+    error = {"type": "invalid_request_error", "code": code, "message": message}
+    if param is not None:
+        error["param"] = param
+    return httpx.Response(status, json={"error": error})
 
 
 class ScriptedStripe:
@@ -107,6 +115,11 @@ class ScriptedStripe:
         return f"{prefix}_{next(self.ids):06d}"
 
     def answer(self, request: httpx.Request) -> httpx.Response:
+        response = self.route(request)
+        response.headers.setdefault("Request-Id", f"req_{next(self.ids):06d}")
+        return response
+
+    def route(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         if request.headers.get("stripe-version") != STRIPE_VERSION:
             return refusal(
@@ -125,13 +138,10 @@ class ScriptedStripe:
             if parts[1] in ("checkout", "billing_portal")
             else parts[1],
         )
-        found_id = (
-            parts[3]
-            if parts[1] in ("checkout", "billing_portal") and len(parts) > 3
-            else parts[2]
-            if len(parts) > 2
-            else None
-        )
+        if parts[-1] == "expire" and route[1] == "checkout/sessions":
+            route = (request.method, "checkout/sessions/expire")
+        depth = 3 if parts[1] in ("checkout", "billing_portal") else 2
+        found_id = parts[depth] if len(parts) > depth else None
         handlers = {
             ("GET", "products"): self.get_product,
             ("POST", "products"): self.create_product,
@@ -139,6 +149,7 @@ class ScriptedStripe:
             ("POST", "prices"): self.create_price,
             ("POST", "checkout/sessions"): self.create_checkout,
             ("GET", "checkout/sessions"): self.get_checkout,
+            ("POST", "checkout/sessions/expire"): self.expire_checkout,
             ("GET", "subscriptions"): self.get_subscriptions,
             ("GET", "invoices"): self.get_invoices,
             ("GET", "billing_portal/configurations"): self.get_configurations,
@@ -319,6 +330,15 @@ class ScriptedStripe:
             and not sent.get("line_items[0][price_data][unit_amount]", "").isdigit()
         ):
             return refusal(400, "parameter_missing", "A payment's line has a price.")
+        now = int(time.time())
+        expires_at = int(sent.get("expires_at") or now + CHECKOUT_LONGEST)
+        if not now + CHECKOUT_SHORTEST <= expires_at <= now + CHECKOUT_LONGEST:
+            return refusal(
+                400,
+                "parameter_invalid",
+                "The Checkout Session's expires_at must be between 30 minutes and 24 hours from now.",
+                param="expires_at",
+            )
         checkout_id = self.new_id("cs_test")
         self.checkouts[checkout_id] = {
             "id": checkout_id,
@@ -326,6 +346,7 @@ class ScriptedStripe:
             "mode": mode,
             "status": "open",
             "payment_status": "unpaid",
+            "expires_at": expires_at,
             "client_reference_id": sent.get("client_reference_id"),
             "customer": sent.get("customer"),
             "customer_email": sent.get("customer_email"),
@@ -353,10 +374,36 @@ class ScriptedStripe:
     def get_checkout(
         self, found_id: str | None, sent: dict[str, Any]
     ) -> httpx.Response:
+        if found_id is None:
+            rows = [
+                self.public_checkout(one["id"])
+                for one in reversed(self.checkouts.values())
+                if sent.get("customer") in (None, one["customer"])
+                and sent.get("status") in (None, one["status"])
+            ]
+            return self.listing(rows, sent.get("limit"))
         if found_id not in self.checkouts:
             return refusal(
                 404, "resource_missing", f"No such checkout.session: '{found_id}'"
             )
+        return httpx.Response(200, json=self.public_checkout(found_id))
+
+    def expire_checkout(
+        self, found_id: str | None, sent: dict[str, Any]
+    ) -> httpx.Response:
+        """An open Checkout Session expired, as Stripe expires one; any other is refused."""
+        if found_id not in self.checkouts:
+            return refusal(
+                404, "resource_missing", f"No such checkout.session: '{found_id}'"
+            )
+        checkout = self.checkouts[found_id]
+        if checkout["status"] != "open":
+            return refusal(
+                400,
+                "checkout_session_not_open",
+                f"Only open Checkout Sessions can be expired; this one is {checkout['status']}.",
+            )
+        checkout["status"] = "expired"
         return httpx.Response(200, json=self.public_checkout(found_id))
 
     # Subscriptions and invoices
@@ -533,8 +580,13 @@ class ScriptedStripe:
 
         A top-up paid by a delayed method (`delayed`), a bank debit, completes
         unpaid, and is paid once the payment clears (`payment_clears`).
+
+        Raises:
+            ValueError: the Checkout is not open (expired, or paid already), so Stripe's page takes no payment.
         """
         checkout = self.checkouts[checkout_id]
+        if checkout["status"] != "open":
+            raise ValueError(f"Checkout {checkout_id} is {checkout['status']}")
         customer = checkout["customer"]
         if customer is None:
             customer = self.new_customer(checkout["customer_email"], {})
@@ -729,14 +781,15 @@ class ScriptedStripe:
         self.subscriptions[subscription_id]["status"] = "canceled"
 
     @staticmethod
-    def event(kind: str, found: dict[str, Any]) -> bytes:
-        """The body of the webhook event that reports an object, as Stripe sends it."""
+    def event(kind: str, found: dict[str, Any], livemode: bool = False) -> bytes:
+        """The body of the webhook event that reports an object, as Stripe sends it from the mode `livemode` names."""
         return json.dumps(
             {
                 "id": f"evt_{found['id']}",
                 "object": "event",
                 "type": kind,
                 "api_version": STRIPE_VERSION,
+                "livemode": livemode,
                 "data": {"object": found},
             }
         ).encode()

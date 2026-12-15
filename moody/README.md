@@ -100,7 +100,8 @@ in the docblocks of [`control/agent.py`](control/agent.py),
    `<api>/v1/epic/callback`, `<api>/v1/socials/discord/callback`) and
    `MOODY_API_URL`.
 8. Stripe, to take payments: `STRIPE_SECRET_KEY`, and a webhook endpoint at
-   `<api>/v1/billing/webhook` whose signing secret is `STRIPE_WEBHOOK_SECRET`.
+   `<api>/v1/billing/webhook`, made in the same mode as the key, whose signing
+   secret is `STRIPE_WEBHOOK_SECRET`.
 9. Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and
    `VITE_MOODY_API_URL`.
 
@@ -190,9 +191,9 @@ and set:
 | `MOODY_TIERS` | The tier ids users may start, `cpu` unless set; add `builder`, the machine without a GPU Unreal Engine starts on, and `t4,l4,a10` once the Modal account can start GPUs. Without `builder`, Unreal starts on the cheapest GPU tier listed |
 | `MOODY_PLAY_URL` | The play site's address the shared Unreal games' pages send players to, Modal's own address of the `play` function unless set. Pin it to that address before attaching a custom domain, and change it to `https://<domain>` once `<domain>/healthz` answers `ok` |
 | `MOODY_CAPACITY` | Sessions that may run at once across all users, `10` unless set; more are queued |
-| `MOODY_SITE_URL` | The site's address, which a finished payment returns to |
+| `MOODY_SITE_URL` | The site's address, which a finished payment returns to; without it no payment is taken, as without Stripe's keys |
 | `MOODY_PIN_REGIONS` | `false` to let Modal place every session; unset, a session whose user picked a region is pinned to it, which Modal bills at a higher rate, and one left on automatic is not |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe's secret key and the webhook endpoint's signing secret, to sell plans and top-ups (below); without both, every billing route answers 503 |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe's secret key and the signing secret of the webhook endpoint made in the same mode (test or live), to sell plans and top-ups (below); without both, or without `MOODY_SITE_URL`, every billing route answers 503 |
 | `ANTHROPIC_API_KEY` | The Anthropic API key the Studio's agent runs on; without it a message to the agent is refused with 503. Its default model, Claude Fable 5.2, needs the key's organization to keep 30-day data retention (not zero data retention) |
 | `MOODY_AGENT_MODEL` | The agent's model, `claude-fable-5-2` unless set; another must be one the Claude Agent SDK's program knows, since it prices a turn's budget from its own table |
 | `MOODY_AGENT_MODEL_BALANCED`, `MOODY_AGENT_MODEL_LIGHT` | The models a subagent runs on when its definition says `model: balanced` or `light`, `claude-sonnet-5-5` and `claude-haiku-5-5` unless set; `inherit` is the agent's own |
@@ -447,8 +448,9 @@ runs; a look then says no picture could be made.
 
 **Stripe.** Moody sells the catalog's monthly `plans` as subscriptions and its
 `credit_packs` as top-ups, which only an account with an active plan may buy.
-Nothing is set up in Stripe's dashboard but two things: the secret key, as
-`STRIPE_SECRET_KEY` in the Modal Secret `moody`, and a webhook endpoint. The
+Nothing is set up in Stripe's dashboard but three things: the secret key, as
+`STRIPE_SECRET_KEY` in the Modal Secret `moody`, a webhook endpoint, and one
+Checkout setting. The
 control plane makes each plan's Product and Price and the customer portal's
 configuration through the API the first time it needs them, and finds them
 again after (`control/billing.py`). In Workbench, Webhooks, create an event
@@ -463,8 +465,23 @@ sending these events:
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
 
-Its signing secret (`whsec_...`) is `STRIPE_WEBHOOK_SECRET` in the same
-Secret. An event only tells the control plane what to read: it retrieves the
+Make it in the same mode as the secret key, a sandbox's for a test key
+(`sk_test_`, `rk_test_`) and live mode's for a live one (`sk_live_`,
+`rk_live_`): its signing secret (`whsec_...`) is `STRIPE_WEBHOOK_SECRET` in the
+same Secret, and each mode's endpoint has its own. An event from the other mode
+than the key is answered 500 and logged as an ERROR saying the two are in
+different modes, so Stripe keeps retrying it and its dashboard shows the
+endpoint failing until the secret is replaced. In Settings, Checkout and Payment
+Links, also turn on limiting customers to one subscription, redirecting to
+`<site>/app/?settings=billing`: a plan's checkout already expires any other
+open one of the account's and lasts half an hour, and Stripe's setting turns a
+customer who already has a subscription away from another checkout, which
+covers two opened at the same moment. Two subscriptions paid anyway are both
+settled, and a WARNING names them for you to cancel and refund one. A Stripe
+call that fails a request or an event is logged as a WARNING with its status,
+Stripe's reason, and its request id, which finds it in Stripe's request log.
+
+An event only tells the control plane what to read: it retrieves the
 checkout, invoice, or subscription from Stripe in the one API version it pins
 (`2026-11-18.endive`) and settles it as the page's return from Stripe does
 (`POST /v1/billing/sync`), so a plan shows before its webhook arrives and an

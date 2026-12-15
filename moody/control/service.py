@@ -954,8 +954,12 @@ class Config:
 
     @property
     def billing(self) -> bool:
-        """Whether payments can be taken."""
-        return bool(self.stripe_key and self.stripe_webhook_secret)
+        """Whether payments can be taken: Stripe's two secrets, and the site a finished Checkout returns to.
+
+        Checkout and the portal take only absolute return addresses, which are
+        built on `site_url`, so without it every payment would fail at Stripe.
+        """
+        return bool(self.stripe_key and self.stripe_webhook_secret and self.site_url)
 
     @property
     def agent(self) -> bool:
@@ -1883,7 +1887,7 @@ class Sessions:
         self.upload_post = upload_post or UploadPost(config.upload_post_key)
         # Pipeboard, reached only where `Config.ad_ways` offers ads
         self.pipeboard = pipeboard_client or Pipeboard(config.pipeboard_key)
-        # Stripe, reached only once `Config.billing` says both of its keys are set
+        # Stripe, reached only once `Config.billing` says it is configured
         self.stripe = stripe or billing.Stripe(config.stripe_key)
         # The connector relay's way out, made at its first use (`relay`)
         self.relayer: relay.Relay | None = None
@@ -1993,7 +1997,7 @@ class Sessions:
         They are with a plan (`public_plan`), and for an account that is
         exempt: a team address (`Config.team_emails`), or one an operator
         marked `plan_free`. A deployment that cannot sell a plan
-        (`Config.billing` is off: no Stripe keys) asks for none, since
+        (`Config.billing` is off: no Stripe keys, or no site to return to) asks for none, since
         nobody could get one; an account's credits still pay for what it
         runs. Engines in the person's own browser tab and the
         in-browser game need none, since they cost nothing; neither do
@@ -2880,7 +2884,7 @@ class Sessions:
         """Refuse a payment route on a deployment that takes no payments.
 
         Raises:
-            Refused: 503 while either Stripe key is unset.
+            Refused: 503 while `Config.billing` is off: either Stripe key, or the site's address, is unset.
         """
         if not self.config.billing:
             raise Refused(503, "Payments are not switched on yet.")
@@ -2889,12 +2893,17 @@ class Sessions:
     def stripe_refusal(self) -> Iterator[None]:
         """Turn a Stripe call that fails into a refusal a person can read, which never repeats Stripe's own words.
 
-        A webhook refused this way is delivered again by Stripe later, which is
-        what settles it once Stripe answers.
+        The failure is logged once, as a WARNING with what `billing.StripeError`
+        keeps (the call, the status, Stripe's reasons, and its request id), so
+        a missing permission of a restricted key or a refused parameter is
+        found in the log rather than in Stripe's. A webhook refused this way is
+        delivered again by Stripe later, which is what settles it once Stripe
+        answers.
         """
         try:
             yield
         except billing.StripeError as failed:
+            log.warning("Stripe failed: %s", failed)
             raise Refused(502, "Stripe did not answer as expected. Try again in a moment.") from failed
 
     def profile(self, user: User) -> dict[str, Any]:
@@ -2942,7 +2951,11 @@ class Sessions:
         Stripe's state rather than a copy a missed webhook left stale: a plan
         is refused while any subscription is in `billing.HELD_STATUSES`, and a
         top-up, a one-time payment, is sold only to an account whose plan is
-        active or trialing. The user's id rides as the checkout's
+        active or trialing. A plan's checkout first expires the customer's other
+        open plan checkouts (`expire_plan_checkouts`) and lasts
+        `billing.CHECKOUT_LIFETIME_SECONDS`, so two opened together, in two
+        tabs or by a double click, cannot both be paid into two subscriptions;
+        a top-up's is left open. The user's id rides as the checkout's
         `client_reference_id` and in the subscription's metadata, so whatever
         Stripe reports first finds the account. Both come back to the app with
         the checkout's id, which the page hands to `sync`.
@@ -2971,9 +2984,11 @@ class Sessions:
                 if any(one.get("status") in billing.HELD_STATUSES for one in self.current_subscriptions(user.id, customer)):
                     raise Refused(409, "You already have a plan. Change it from Billing.")
                 price = self.stripe.plan_price(plan, self.catalog.data.get("brand", "Moody"))
+                self.expire_plan_checkouts(customer)
                 data |= {
                     "mode": "subscription",
                     "customer": customer,
+                    "expires_at": str(int(time.time()) + billing.CHECKOUT_LIFETIME_SECONDS),
                     "success_url": f"{site}/app/?billing=plan&session_id={{CHECKOUT_SESSION_ID}}",
                     "line_items[0][price]": price["id"],
                     "metadata[plan]": plan_id,
@@ -3003,6 +3018,34 @@ class Sessions:
                 "metadata[credits]": str(pack["credits"]),
             }
             return self.stripe.post("/v1/checkout/sessions", data)["url"]
+
+    def expire_plan_checkouts(self, customer: str) -> None:
+        """Expire every open plan checkout of a customer, so that only the one about to be made can be paid.
+
+        Stripe lists a customer's Checkout Sessions by status but not by mode,
+        so the open ones are paged through and those in subscription mode
+        expired; a top-up's is left as it is. One that completes between the
+        list and its expiry is refused by Stripe and fails the checkout, whose
+        retry then finds the plan held. Two checkouts made at the same moment
+        in two containers can still both stay open, which `settle_checkout`
+        reports and Stripe's "Limit customers to one subscription" setting
+        guards against.
+
+        Raises:
+            billing.StripeError: Stripe did not list or expire them.
+        """
+        starting_after: str | None = None
+        while True:
+            query: dict[str, Any] = {"customer": customer, "status": "open", "limit": 100}
+            if starting_after:
+                query["starting_after"] = starting_after
+            page = self.stripe.get("/v1/checkout/sessions", **query)
+            for checkout in page["data"]:
+                if checkout.get("mode") == "subscription" and CHECKOUT_ID.fullmatch(checkout.get("id") or ""):
+                    self.stripe.post(f"/v1/checkout/sessions/{checkout['id']}/expire", {})
+            if not page.get("has_more") or not page["data"]:
+                return
+            starting_after = page["data"][-1]["id"]
 
     def billing_customer(self, user: User, profile: dict[str, Any]) -> str:
         """The account's Stripe customer: the one its profile holds, else one made now and kept where none is yet.
@@ -3132,12 +3175,20 @@ class Sessions:
         what it names is retrieved from Stripe and settled as it stands there,
         through what `sync` uses, by the kind of object it is; a checkout
         paid by a delayed method is settled again when its payment succeeds.
-        An event not among `billing.EVENT_OBJECTS`, or one naming an object
-        Stripe does not find for this key, is taken and left.
+        An event not among `billing.EVENT_OBJECTS` is taken and left, and so
+        is one naming an object Stripe does not find, with a WARNING.
+
+        An event whose `livemode` is not the secret key's mode
+        (`billing.key_livemode`) comes from an endpoint whose signing secret
+        belongs to the other mode, whose objects this key can never read; it
+        is logged as an ERROR and answered 500, so that Stripe keeps
+        delivering it and its dashboard shows the endpoint failing, rather
+        than every event being acknowledged and lost.
 
         Raises:
-            Refused: 503 without Stripe keys; 413 for a body over `billing.WEBHOOK_LIMIT_BYTES`; 400 for a signature
-                that does not verify; 502 where Stripe fails, which Stripe answers by delivering the event again.
+            Refused: 503 while billing is off; 413 for a body over `billing.WEBHOOK_LIMIT_BYTES`; 400 for a
+                signature that does not verify; 500 for an event of the other mode than the key; 502 where Stripe
+                fails. Stripe answers a 5xx by delivering the event again.
         """
         self.billing_on()
         if len(payload) > billing.WEBHOOK_LIMIT_BYTES:
@@ -3149,14 +3200,24 @@ class Sessions:
             kind, object_id = event["type"], event["data"]["object"]["id"]
         except (ValueError, KeyError, TypeError):
             raise Refused(400, "This is not a Stripe event.") from None
+        key_live = billing.key_livemode(self.config.stripe_key)
+        if isinstance(event.get("livemode"), bool) and key_live is not None and event["livemode"] != key_live:
+            log.error(
+                "Stripe event %s (%s) is from %s mode, but STRIPE_SECRET_KEY is a %s mode key: the webhook destination "
+                "and the key are in different modes, so no event is settled until STRIPE_WEBHOOK_SECRET is the "
+                "signing secret of the destination in the key's mode",
+                event.get("id"), kind, "live" if event["livemode"] else "test", "live" if key_live else "test",
+            )
+            raise Refused(500, "This event is not from the mode of the account's key.")
         if kind not in billing.EVENT_OBJECTS or not isinstance(object_id, str) or not STRIPE_ID.fullmatch(object_id):
             return
         with self.stripe_refusal():
             try:
                 found = self.stripe.get(f"{billing.EVENT_OBJECTS[kind]}/{object_id}")
             except billing.StripeError as missing:
-                # An object this account's key cannot find (another mode's, or none) is nothing to settle
                 if missing.status == 404:
+                    log.warning("Stripe event %s (%s) names %s, which Stripe does not find; nothing is settled: %s",
+                                event.get("id"), kind, object_id, missing)
                     return
                 raise
             settle = {
@@ -3253,6 +3314,12 @@ class Sessions:
         checkout unpaid, and it is settled again when Stripe reports the
         payment succeeded. A checkout that is not complete, or names no
         account, settles nothing.
+
+        A plan's checkout paid while its customer already has another
+        subscription under which it has a plan (two checkouts that raced past
+        `expire_plan_checkouts`) is settled all the same, since both were paid,
+        and a WARNING names the account and both subscriptions for the
+        operator, who decides in Stripe which to cancel and refund.
         """
         if checkout.get("status") != "complete":
             return
@@ -3260,6 +3327,17 @@ class Sessions:
         if profile is None:
             return
         if checkout.get("mode") == "subscription" and checkout.get("subscription"):
+            others = [
+                one["id"]
+                for one in self.stripe.get("/v1/subscriptions", customer=checkout["customer"], status="all", limit=10)["data"]
+                if one.get("id") != checkout["subscription"] and one.get("status") in billing.PLAN_STATUSES
+            ]
+            if others:
+                log.warning(
+                    "Account %s already has Stripe subscription %s, and checkout %s started subscription %s beside it; "
+                    "both bill until one is canceled in Stripe",
+                    profile["id"], ", ".join(others), checkout["id"], checkout["subscription"],
+                )
             subscription = self.stripe.get(f"/v1/subscriptions/{checkout['subscription']}")
             self.settle_subscription(subscription)
             if subscription.get("latest_invoice"):

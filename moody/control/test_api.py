@@ -120,7 +120,7 @@ from scripted_fal import (
     EDIT, FILES, HAPPY_WAN, IMAGE_TO_3D, MESH, MUSIC, QUICK, REALTIME, RETIRED, STORYBOARD, STORYBOARD_EDIT, SUNBURST, TEXT_TO_3D,
     TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
 )
-from scripted_stripe import KEY as STRIPE_KEY, WEBHOOK_SECRET, ScriptedStripe
+from scripted_stripe import KEY as STRIPE_KEY, WEBHOOK_SECRET, ScriptedStripe, refusal as stripe_refusal
 from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, TRANSCRIBE, VOICE, ScriptedTreg
 import treg as treg_module
 from treg import Treg
@@ -2530,23 +2530,55 @@ def test_a_switch_down_in_the_portal_waits_for_the_period_end_and_a_configuratio
     assert me["plan"]["id"] == "lite" and me["credits"] == before + CATALOG.plans["lite"]["credits"]
 
 
-def test_two_plan_checkouts_for_one_account_end_on_one_customer(paying):
+def test_a_second_plan_checkout_expires_the_first_so_one_account_pays_for_one_subscription(paying):
     for plan in ("plus", "lite"):
+        opened_at = int(time.time())
         assert paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": plan}).status_code == 200
+        latest = list(paying.stripe.checkouts.values())[-1]
+        assert opened_at + 30 * 60 <= latest["expires_at"] <= int(time.time()) + 32 * 60, "a plan's checkout lasts half an hour"
     first, second = paying.stripe.checkouts.values()
     customer = paying.store.profiles[ALICE.id]["stripe_customer"]
     assert customer is not None and first["customer"] == second["customer"] == customer
     assert "customer_email" not in first["sent"] and "customer_email" not in second["sent"]
     assert paying.stripe.customers[customer]["metadata"] == {"user_id": ALICE.id}
-    for checkout in (first, second):
-        paying.stripe.pay(checkout["id"])
-    assert list(paying.stripe.customers) == [customer], "both subscriptions are on the account's one customer"
+    assert first["status"] == "expired" and second["status"] == "open"
+    with pytest.raises(ValueError):
+        paying.stripe.pay(first["id"])
+    paying.stripe.pay(second["id"])
+    assert len(paying.stripe.subscriptions) == 1 and list(paying.stripe.customers) == [customer]
+    me = paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={"session_id": first["id"]}).json()
+    assert me["plan"]["id"] == "lite" and me["credits"] == CATALOG.signup_credits + CATALOG.plans["lite"]["credits"]
 
     # Another container that read the profile before the customer was kept makes no second one, and keeps the first
     unlinked = {**paying.store.profiles[ALICE.id], "stripe_customer": None}
     assert paying.sessions.billing_customer(ALICE, unlinked) == customer and list(paying.stripe.customers) == [customer]
     paying.store.profiles[ALICE.id]["stripe_customer"] = "cus_linked_meanwhile"
     assert paying.sessions.billing_customer(ALICE, unlinked) == "cus_linked_meanwhile", "a customer the profile holds stays"
+
+
+def test_a_plan_checkout_leaves_an_open_top_up_open(paying):
+    subscribe(paying, "lite")
+    assert paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"pack": "pack-10"}).status_code == 200
+    topup = list(paying.stripe.checkouts.values())[-1]
+    paying.stripe.end(paying.store.profiles[ALICE.id]["stripe_subscription"])
+    assert paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "plus"}).status_code == 200
+    assert topup["status"] == "open" and list(paying.stripe.checkouts.values())[-1]["status"] == "open"
+
+
+def test_a_plan_checkout_paid_beside_another_subscription_is_settled_and_both_are_logged(paying, caplog):
+    assert paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "plus"}).status_code == 200
+    first = list(paying.stripe.checkouts.values())[-1]
+    # Another container opened its checkout before this one's was made, so neither saw the other open
+    raced = paying.sessions.stripe.post("/v1/checkout/sessions", {**first["sent"], "line_items[0][price]": paying.sessions.plan_prices()["lite"]["id"]})
+    held = paying.stripe.pay(first["id"])
+    assert paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={"session_id": held["id"]}).status_code == 200
+    second = paying.stripe.pay(raced["id"])
+    caplog.set_level("WARNING", logger="service")
+    assert deliver(paying, "checkout.session.completed", second) == 200
+    warned = [record.getMessage() for record in caplog.records if record.levelname == "WARNING" and record.name == "service"]
+    assert len(warned) == 1 and held["subscription"] in warned[0] and second["subscription"] in warned[0] and ALICE.id in warned[0]
+    assert ALICE.email not in warned[0]
+    assert all(one["status"] == "active" for one in paying.stripe.subscriptions.values()), "nothing is canceled"
 
 
 def test_a_second_plan_checkout_is_refused_once_the_first_is_paid_even_when_the_profiles_copy_is_stale(paying):
@@ -2647,6 +2679,60 @@ def test_a_webhook_body_over_a_megabyte_is_refused_before_its_signature_is_read(
     payload = b"{" + b" " * (1024 * 1024) + b"}"
     answer = paying.client.post("/v1/billing/webhook", content=payload, headers={"Stripe-Signature": ScriptedStripe.signature(payload)})
     assert answer.status_code == 413
+
+
+def test_a_stripe_refusal_is_logged_once_with_stripes_reasons_and_the_person_reads_only_the_services_sentence(paying, caplog, monkeypatch):
+    def refuse(found_id: str | None, sent: dict[str, Any]) -> httpx.Response:
+        refused = stripe_refusal(400, "email_invalid", f"Invalid email address: {ALICE.email}", param="email")
+        refused.headers["Request-Id"] = "req_scripted123"
+        return refused
+
+    monkeypatch.setattr(paying.stripe, "create_checkout", refuse)
+    caplog.set_level("WARNING", logger="service")
+    answer = paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "plus"})
+    assert answer.status_code == 502 and answer.json()["detail"] == "Stripe did not answer as expected. Try again in a moment."
+    warned = [record.getMessage() for record in caplog.records if record.levelname == "WARNING" and record.name == "service"]
+    assert len(warned) == 1, warned
+    (line,) = warned
+    for told in ("POST /v1/checkout/sessions", "400", "invalid_request_error", "email_invalid", "email", "Invalid email address",
+                 "req_scripted123"):
+        assert told in line, told
+    assert STRIPE_KEY not in line and ALICE.email not in line and ALICE.id not in line, "neither the key nor the request is logged"
+
+
+def test_the_secret_keys_mode_is_read_from_its_prefix():
+    assert [billing.key_livemode(key) for key in ("sk_live_1", "rk_live_1", "sk_test_1", "rk_test_1", "pk_live_1", "")] == [
+        True, True, False, False, None, None,
+    ]
+
+
+def test_an_event_from_the_other_mode_than_the_key_is_answered_500_and_logged_as_an_error(paying, caplog):
+    subscribe(paying, "plus")
+    subscription = paying.stripe.subscriptions[paying.store.profiles[ALICE.id]["stripe_subscription"]]
+    caplog.set_level("WARNING", logger="service")
+    payload = ScriptedStripe.event("customer.subscription.updated", subscription, livemode=True)
+    answer = paying.client.post("/v1/billing/webhook", content=payload, headers={"Stripe-Signature": ScriptedStripe.signature(payload)})
+    assert answer.status_code == 500, "Stripe retries the event and its dashboard shows the failures"
+    errors = [record.getMessage() for record in caplog.records if record.levelname == "ERROR" and record.name == "service"]
+    assert len(errors) == 1 and "live" in errors[0] and "test" in errors[0] and "webhook" in errors[0]
+    assert STRIPE_KEY not in errors[0] and WEBHOOK_SECRET not in errors[0]
+    assert deliver(paying, "customer.subscription.updated", subscription) == 200, "an event of the key's own mode settles"
+
+
+def test_an_event_naming_an_object_stripe_does_not_find_is_taken_and_logged(paying, caplog):
+    caplog.set_level("WARNING", logger="service")
+    assert deliver(paying, "invoice.paid", {"id": "in_missing"}) == 200
+    warned = [record.getMessage() for record in caplog.records if record.levelname == "WARNING" and record.name == "service"]
+    assert len(warned) == 1 and "invoice.paid" in warned[0] and "in_missing" in warned[0] and "404" in warned[0]
+
+
+def test_billing_is_off_without_the_sites_address_that_checkout_returns_to():
+    store, launcher, jobs = FakeStore(), FakeLauncher(), InlineJobs()
+    settings = config(stripe_key=STRIPE_KEY, stripe_webhook_secret=WEBHOOK_SECRET, site_url="")
+    sessions = Sessions(settings, CATALOG, store, launcher, jobs, stripe=billing.Stripe(STRIPE_KEY, transport=ScriptedStripe().transport))
+    with TestClient(create_app(sessions, settings, CATALOG)) as client:
+        assert client.get("/v1/health").json()["billing"] is False
+        assert client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "plus"}).status_code == 503
 
 
 def mcp(client: TestClient, method: str, params: dict[str, Any], key: str | None) -> dict[str, Any]:
