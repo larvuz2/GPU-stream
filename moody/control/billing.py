@@ -17,34 +17,43 @@ subscription under `parent.subscription_details`, and a line's price under
 Nothing is set up by hand in Stripe's dashboard beyond the keys and the
 webhook endpoint:
 
-- Each plan of the catalog is a Product of its own, with the fixed id
-  `moody-plan-<id>` (`plan_product`), made the first time it is needed and
-  retrieved after. Its monthly Price is found by a lookup key that names the
-  plan and its amount in cents (`plan_lookup_key`), so a price the catalog
-  changes is a new Price under a new key, made on its first use, while the
-  subscriptions on the old one keep it. The Price carries the plan's id in its
-  metadata, which is how a subscription's plan is read from its price
-  (`plan_state`), whichever Price of the plan it is on.
+- Each plan is a Product of its own, with the fixed id `moody-plan-<id>`
+  (`plan_product`), made the first time it is needed and retrieved after.
+  Each version of its money (`offers.Version`) is a Price per interval it is
+  sold on, found by its lookup key (`Version.lookup_key`: the legacy
+  `moody-plan-<id>-<cents>-usd-month` for version 1 monthly, so today's
+  subscribers' Prices are the ones found, `moody-plan-<id>-v<n>-<interval>`
+  for every other) and made on first use (`version_price`). A Price carries
+  `plan`, `plan_version`, and `interval` in its metadata, and is never
+  archived, so a subscriber keeps the price they signed up at.
+- A promotion is a Coupon per interval (`promotion_coupon`), made the first
+  time a checkout needs it under an id that names it (`coupon_id`) and
+  attached to that Checkout by the server alone; promotion codes are never
+  allowed.
 - Each account's Stripe customer is made by the server before its first
   checkout (`Sessions.billing_customer`), with an `Idempotency-Key` named for
   the account, so two first checkouts at once make one customer.
 - The customer portal runs on a configuration of its own, made through the API
   (`portal_configuration`): updating the payment method, the invoice history,
-  canceling at the end of the period, and switching between the plans' current
-  prices, a switch up at once with its proration invoiced, a switch down at the
-  end of the period. Its metadata holds a fingerprint of everything it is made
-  with (`PORTAL_MARK`, `portal_mark`), and it is found again by listing the
-  active configurations and matching that fingerprint, so every container
-  finds the same one and a new one is made whenever a plan's price or a
-  feature changes. Each portal session names it explicitly, so the account's
-  default portal settings are never what a person sees.
+  canceling at the end of the period, and switching between the plans'
+  current month and year Prices, a switch up at once with its proration
+  invoiced, a switch down or to a shorter interval at the end of the period.
+  Its metadata holds a fingerprint of everything it is made with
+  (`PORTAL_MARK`, `portal_mark`), and it is found again by listing the active
+  configurations and matching that fingerprint, so every container finds the
+  same one and a new one is made whenever a plan's price or a feature
+  changes. Each portal session names it explicitly, so the account's default
+  portal settings are never what a person sees.
 
-Credits follow the money: a plan's invoice grants the plan's credits in the
-proportion of what it collected to the plan's price, and never more than the
-plan's (`invoice_credits`). An invoice paid from the customer's balance (the
-credit a switch down invoiced at once leaves there) or by a full discount
-collected nothing, and grants nothing. A refund or a dispute made in Stripe
-takes no credits back; the operator adjusts the balance.
+Credits are earned by line, at each line's own Price (`invoice_credits`): a
+line earns its version's credits for its period in the proportion of its
+subtotal, less any discount that is not a Moody promotion, to its Price's
+amount, so a promoted invoice earns in full, tax earns nothing, a renewal on
+an old Price earns that Price's credits, and a proration nets the old line
+against the new. Balance a switch down left on the customer counts as
+unpaid. An annual Price's year is granted month by month (`month_dues`,
+`Sessions.settle_invoice`). A refund or a dispute voids the months of its
+invoice not yet granted and takes no granted credits back.
 
 A webhook's signature is checked as Stripe documents it (`signed`): the `t`
 timestamp and every `v1` signature of the `Stripe-Signature` header, an
@@ -58,15 +67,20 @@ against.
 
 from __future__ import annotations
 
+import calendar
 import hashlib
 import hmac
 import json
 import re
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
 import httpx
+
+from offers import Promotion, Version
 
 API = "https://api.stripe.com"
 # The one API version every request is made in; the fields this module reads are where this version puts them
@@ -82,6 +96,12 @@ TOP_UP_STATUSES = ("active", "trialing")
 HELD_STATUSES = (*PLAN_STATUSES, "incomplete", "unpaid")
 # The invoices of a plan that grant credits, each in proportion to what it collected: the first, a renewal, and a switch
 GRANTING_REASONS = ("subscription_create", "subscription_cycle", "subscription_update")
+# The billing intervals a plan is sold on
+INTERVALS = ("month", "year")
+# The prefix of every Coupon Moody makes for a promotion (`coupon_id`), by which settlement knows one it has no row of
+MOODY_COUPON_PREFIX = "moody-promo-"
+# How long past a promotion's end its Coupon may still be redeemed: longer than a Checkout opened before the end lasts
+COUPON_GRACE_SECONDS = 3600
 # What the webhook settles, each by the path its object is retrieved from; Stripe's endpoint sends these and no others
 EVENT_OBJECTS = {
     "checkout.session.completed": "/v1/checkout/sessions",
@@ -90,6 +110,8 @@ EVENT_OBJECTS = {
     "customer.subscription.created": "/v1/subscriptions",
     "customer.subscription.updated": "/v1/subscriptions",
     "customer.subscription.deleted": "/v1/subscriptions",
+    "charge.refunded": "/v1/charges",
+    "charge.dispute.created": "/v1/disputes",
 }
 # The metadata key of the portal configuration Moody made, whose value fingerprints everything it was made with
 PORTAL_MARK = "moody_plans"
@@ -152,19 +174,9 @@ class StripeError(Exception):
         )
 
 
-def plan_product(plan: dict[str, Any]) -> str:
+def plan_product(plan_id: str) -> str:
     """The id of a plan's Product, the same in every container and every deploy."""
-    return f"moody-plan-{plan['id']}"
-
-
-def plan_cents(plan: dict[str, Any]) -> int:
-    """A plan's monthly price in cents."""
-    return round(plan["usd"] * 100)
-
-
-def plan_lookup_key(plan: dict[str, Any]) -> str:
-    """The lookup key of a plan's Price at its current amount, which changes when the catalog's price does."""
-    return f"moody-plan-{plan['id']}-{plan_cents(plan)}-usd-month"
+    return f"moody-plan-{plan_id}"
 
 
 def signed(payload: bytes, header: str, secret: str, now: float | None = None) -> bool:
@@ -199,26 +211,30 @@ def stamp(seconds: int | None) -> str | None:
 
 
 def plan_state(subscription: dict[str, Any]) -> dict[str, Any]:
-    """What a profile keeps of a subscription: its plan's id, status, period end, and whether it ends there.
+    """What a profile keeps of a subscription: its plan's id, status, period end, whether it ends there, and its Price.
 
-    The plan is the one its first item's price names in its metadata. A
+    The plan is the one its first item's price names in its metadata, and
+    `plan_price` and `plan_interval` are that Price's id and billing
+    interval; the service adds the version the Price belongs to. A
     subscription whose status is not one under which the account has its plan
     clears all of it, as does one on a price that names no plan.
     """
     items = subscription.get("items", {}).get("data", [])
-    plan = (
-        (items[0].get("price") or {}).get("metadata", {}).get("plan") if items else None
-    )
+    price = (items[0].get("price") or {}) if items else {}
+    plan = price.get("metadata", {}).get("plan") if isinstance(price, dict) else None
     if subscription.get("status") not in PLAN_STATUSES or not plan:
         return {
             "plan": None,
             "plan_status": None,
             "plan_renews_at": None,
             "plan_ends": False,
+            "plan_price": None,
+            "plan_interval": None,
         }
     ends = [
         item["current_period_end"] for item in items if item.get("current_period_end")
     ]
+    interval = (price.get("recurring") or {}).get("interval")
     return {
         "plan": plan,
         "plan_status": subscription["status"],
@@ -226,6 +242,8 @@ def plan_state(subscription: dict[str, Any]) -> dict[str, Any]:
         "plan_ends": bool(
             subscription.get("cancel_at_period_end") or subscription.get("cancel_at")
         ),
+        "plan_price": price.get("id"),
+        "plan_interval": interval if interval in INTERVALS else "month",
     }
 
 
@@ -236,36 +254,145 @@ def invoice_subscription(invoice: dict[str, Any]) -> str | None:
     return subscription.get("id") if isinstance(subscription, dict) else subscription
 
 
-def invoice_price(invoice: dict[str, Any]) -> str | None:
-    """The price an invoice charges for: that of its largest line.
+def line_price(line: dict[str, Any]) -> str | None:
+    """The id of the Price an invoice line bills, where it bills one."""
+    price = ((line.get("pricing") or {}).get("price_details") or {}).get("price")
+    return price.get("id") if isinstance(price, dict) else price
 
-    An upgrade's invoice credits the unused time of the old price and charges
-    the rest of the period on the new one, so its largest line is the new
-    price; a first invoice or a renewal has the one line.
+
+@dataclass(frozen=True)
+class PriceOffer:
+    """What a Stripe Price of a plan is: its plan, version, interval, amount, and the version's credits a month."""
+
+    plan: str
+    version: int
+    interval: str
+    unit_amount: int
+    monthly_credits: int
+
+    @property
+    def period_credits(self) -> int:
+        """The credits one paid period of this Price brings: a month's, or twelve for a year."""
+        return self.monthly_credits * (12 if self.interval == "year" else 1)
+
+
+@dataclass(frozen=True)
+class InvoiceCredits:
+    """What a paid plan invoice earns (`invoice_credits`).
+
+    `credits` is the signed sum of its lines' credits, capped at the period
+    credits of its largest positive line, whose Price is `offer` and whose
+    period is `period_start` to `period_end` (Unix times).
     """
-    best: tuple[int, str] | None = None
-    for line in invoice.get("lines", {}).get("data", []):
-        price = ((line.get("pricing") or {}).get("price_details") or {}).get("price")
-        price_id = price.get("id") if isinstance(price, dict) else price
-        if price_id and (best is None or line.get("amount", 0) > best[0]):
-            best = (line.get("amount", 0), price_id)
-    return best[1] if best else None
+
+    credits: float
+    offer: PriceOffer
+    period_start: int
+    period_end: int
 
 
-def invoice_credits(plan: dict[str, Any], invoice: dict[str, Any]) -> int:
-    """The credits a paid invoice of a plan grants: the plan's, in the proportion of what it collected to the plan's price.
+def discount_coupons(invoice: dict[str, Any]) -> dict[str, str | None]:
+    """Every discount an invoice and its lines carry, by id, to its coupon's id (`None` where not expanded or not a coupon)."""
+    found: dict[str, str | None] = {}
+    lines = invoice.get("lines", {}).get("data", [])
+    for discount in [*(invoice.get("discounts") or []), *(d for line in lines for d in line.get("discounts") or [])]:
+        if isinstance(discount, dict) and discount.get("id"):
+            source = discount.get("source") or {}
+            coupon = source.get("coupon") if source.get("type", "coupon") == "coupon" else None
+            found[discount["id"]] = coupon.get("id") if isinstance(coupon, dict) else coupon
+        elif isinstance(discount, str):
+            found.setdefault(discount, None)
+    return found
 
-    One rule for every invoice among `GRANTING_REASONS`: a first invoice or a
-    renewal paid in full grants the plan's credits, an upgrade's proration its
-    share, and an invoice paid from the customer's balance or by a full
-    discount nothing, since `amount_paid` is what Stripe collected beyond
-    both. The grant is never more than the plan's credits. Any other invoice
-    grants none.
+
+def expanded(invoice: dict[str, Any]) -> bool:
+    """Whether every discount of an invoice and its lines is an object, so its coupon can be read."""
+    return all(coupon is not None for coupon in discount_coupons(invoice).values())
+
+
+def invoice_credits(
+    invoice: dict[str, Any],
+    offer_of: Callable[[str], PriceOffer | None],
+    moody: Callable[[str], bool],
+) -> InvoiceCredits | None:
+    """The credits a paid plan invoice earns: each line's, at the line's own Price.
+
+    One rule for every invoice among `GRANTING_REASONS`. A line whose Price
+    resolves to a plan version (`offer_of`) earns that Price's period credits
+    in the proportion of its `subtotal` (before discounts and taxes, so tax
+    never earns credits) less its discounts that are not Moody's promotions
+    (`moody` of the discount's coupon) to the Price's `unit_amount`. A Moody
+    promotion counts as paid, so a promoted first invoice earns the plan's
+    full credits; a coupon an operator applied by hand reduces them as it
+    reduces the money; a discount whose coupon cannot be read counts as not
+    Moody's. A proration's credit line has a negative subtotal and earns
+    negative credits at the old Price's rate, so an upgrade earns the
+    difference. The sum is capped at the period credits of the largest
+    positive line, whose Price and period are the invoice's.
+
+    Customer balance applied to the invoice counts as unpaid: a credit a
+    switch down left on the balance is a negative invoice the line rule
+    floors at nothing, so the later invoices it pays would otherwise earn
+    credits a second time. The sum is scaled by what the invoice's total left
+    to collect beyond the balance it consumed (`starting_balance` to
+    `ending_balance`).
+
+    Returns:
+        `None` for an invoice of another reason, or with no line of a plan version.
     """
     if invoice.get("billing_reason") not in GRANTING_REASONS:
-        return 0
-    paid = max(int(invoice.get("amount_paid") or 0), 0)
-    return min(int(plan["credits"]), round(plan["credits"] * paid / plan_cents(plan)))
+        return None
+    coupons = discount_coupons(invoice)
+    total = 0.0
+    best: tuple[int, PriceOffer, dict[str, Any]] | None = None
+    for line in invoice.get("lines", {}).get("data", []):
+        price_id = line_price(line)
+        offer = offer_of(price_id) if price_id else None
+        if offer is None or offer.unit_amount <= 0:
+            continue
+        subtotal = int(line.get("subtotal", line.get("amount", 0)) or 0)
+        other = 0
+        for applied in line.get("discount_amounts") or []:
+            discount = applied.get("discount")
+            discount_id = discount.get("id") if isinstance(discount, dict) else discount
+            coupon = coupons.get(discount_id or "")
+            if coupon is None or not moody(coupon):
+                other += int(applied.get("amount") or 0)
+        total += offer.period_credits * (subtotal - other) / offer.unit_amount
+        if subtotal > 0 and (best is None or subtotal > best[0]):
+            best = (subtotal, offer, line)
+    if best is None:
+        return None
+    _, offer, line = best
+    credits = min(total, float(offer.period_credits))
+    starting, ending, invoice_total = invoice.get("starting_balance"), invoice.get("ending_balance"), invoice.get("total")
+    if credits > 0 and isinstance(starting, int) and isinstance(ending, int) and isinstance(invoice_total, int) and invoice_total > 0:
+        consumed = max(ending - starting, 0)
+        credits *= max(invoice_total - consumed, 0) / invoice_total
+    period = line.get("period") or {}
+    start = int(period.get("start") or invoice.get("period_start") or invoice.get("created") or time.time())
+    end = int(period.get("end") or start)
+    return InvoiceCredits(round(credits, 3), offer, start, end)
+
+
+def month_dues(start: int, end: int) -> list[datetime]:
+    """When each month of a paid period starts: `start` plus each whole calendar month, while before `end`.
+
+    The day of the month is kept where the month has it, else the month's
+    last day, so a year from January 31 has a due on February 28 and March
+    31. The first is `start` itself, and there is always one.
+    """
+    first = datetime.fromtimestamp(start, timezone.utc)
+    dues: list[datetime] = []
+    for k in range(12):
+        year, month = divmod(first.month - 1 + k, 12)
+        moved_year, moved_month = first.year + year, month + 1
+        day = min(first.day, calendar.monthrange(moved_year, moved_month)[1])
+        due = first.replace(year=moved_year, month=moved_month, day=day)
+        if dues and due.timestamp() >= end:
+            break
+        dues.append(due)
+    return dues
 
 
 def portal_mark(data: dict[str, Any]) -> str:
@@ -279,12 +406,24 @@ def portal_mark(data: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()[:32]
 
 
+def coupon_id(promotion_id: str, interval: str, attempt: int) -> str:
+    """The id of a promotion's Coupon for an interval: `moody-promo-<12 hex>-<interval>`, then `-2`, `-3` for replacements."""
+    base = f"{MOODY_COUPON_PREFIX}{promotion_id.replace('-', '')[:12]}-{interval}"
+    return base if attempt <= 1 else f"{base}-{attempt}"
+
+
+def coupon_attempt(known: str) -> int:
+    """Which attempt a Coupon id is, by its suffix (`coupon_id`)."""
+    tail = known.rsplit("-", 1)[-1]
+    return int(tail) if tail.isdigit() else 1
+
+
 class Stripe:
     """Stripe's API, each request in the pinned version and bounded by the timeout.
 
     `transport` stands in for the network in a test (`scripted_stripe.py`).
-    What it learns that does not change (a plan's Price, the plan a Price
-    names, the portal's configuration) it keeps for the life of the process.
+    What it learns that does not change (a version's Price, what a Price is,
+    the portal's configuration) it keeps for the life of the process.
     """
 
     def __init__(self, key: str, transport: httpx.BaseTransport | None = None) -> None:
@@ -296,7 +435,7 @@ class Stripe:
             transport=transport,
         )
         self._prices: dict[str, dict[str, Any]] = {}
-        self._price_plans: dict[str, str | None] = {}
+        self._price_objects: dict[str, dict[str, Any]] = {}
         self._portal: dict[str, str] = {}
 
     def request(
@@ -349,45 +488,61 @@ class Stripe:
         """Create or change an object, once however often it is sent where an `idempotency_key` is given."""
         return self.request("POST", path, data, idempotency_key)
 
-    def price_plan(self, price_id: str) -> str | None:
-        """The plan a Price names in its metadata, or `None` for one that names none, read once per process."""
-        if price_id not in self._price_plans:
-            metadata = self.get(f"/v1/prices/{price_id}").get("metadata") or {}
-            self._price_plans[price_id] = metadata.get("plan")
-        return self._price_plans[price_id]
+    def price_offer(self, price_id: str) -> dict[str, Any]:
+        """A Price as the offers resolve it: its `unit_amount`, `recurring`, `lookup_key`, and `metadata`, read once per process."""
+        if price_id not in self._price_objects:
+            found = self.get(f"/v1/prices/{price_id}")
+            self._price_objects[price_id] = {
+                name: found.get(name) for name in ("id", "unit_amount", "recurring", "lookup_key", "metadata", "product")
+            }
+        return self._price_objects[price_id]
 
-    def plan_price(self, plan: dict[str, Any], brand: str) -> dict[str, Any]:
-        """A plan's monthly Price at its current amount, found by its lookup key or made with its Product."""
-        key = plan_lookup_key(plan)
+    def version_price(self, version: Version, interval: str, plan_name: str, brand: str) -> dict[str, Any]:
+        """A plan version's Price for an interval, found by its lookup key or made with its Product.
+
+        A Price is made once for its key in every container: the create
+        carries `Idempotency-Key: moody-price-<lookup key>`, and where another
+        container made it first the lookup key is taken and the Price is
+        listed again. Version 1 monthly keeps the legacy key, so the Price
+        today's subscribers pay is the one found.
+
+        Raises:
+            StripeError: Stripe did not find or make it.
+            ValueError: The version is not sold on that interval.
+        """
+        key = version.lookup_key(interval)
         if key in self._prices:
             return self._prices[key]
+        amount = version.period_cents(interval)
+        if amount is None:
+            raise ValueError(f"{version.plan_id} v{version.version} is not sold by the {interval}")
         found = self.get("/v1/prices", **{"lookup_keys[]": [key], "limit": 1})["data"]
         if not found:
-            product = self.plan_product(plan, brand)
+            product = self.plan_product(version.plan_id, plan_name, brand)
             data = {
                 "product": product,
                 "currency": "usd",
-                "unit_amount": plan_cents(plan),
-                "recurring[interval]": "month",
+                "unit_amount": amount,
+                "recurring[interval]": interval,
                 "lookup_key": key,
-                "metadata[plan]": plan["id"],
-                "nickname": plan["name"],
+                "metadata[plan]": version.plan_id,
+                "metadata[plan_version]": str(version.version),
+                "metadata[interval]": interval,
+                "nickname": f"{plan_name} v{version.version} {'annual' if interval == 'year' else 'monthly'}",
             }
             try:
-                found = [self.post("/v1/prices", data)]
+                found = [self.post("/v1/prices", data, idempotency_key=f"moody-price-{key}")]
             except StripeError:
                 # Another container made it first, and the lookup key is taken by its Price
-                found = self.get("/v1/prices", **{"lookup_keys[]": [key], "limit": 1})[
-                    "data"
-                ]
+                found = self.get("/v1/prices", **{"lookup_keys[]": [key], "limit": 1})["data"]
                 if not found:
                     raise
         self._prices[key] = found[0]
         return found[0]
 
-    def plan_product(self, plan: dict[str, Any], brand: str) -> str:
+    def plan_product(self, plan_id: str, name: str, brand: str) -> str:
         """The id of a plan's Product, made with that id where Stripe has none yet."""
-        product = plan_product(plan)
+        product = plan_product(plan_id)
         try:
             return self.get(f"/v1/products/{product}")["id"]
         except StripeError as missing:
@@ -396,25 +551,82 @@ class Stripe:
         try:
             return self.post(
                 "/v1/products",
-                {
-                    "id": product,
-                    "name": f"{brand} {plan['name']}",
-                    "metadata[plan]": plan["id"],
-                },
+                {"id": product, "name": f"{brand} {name}", "metadata[plan]": plan_id},
             )["id"]
         except StripeError:
             # Another container made it between the two calls
             return self.get(f"/v1/products/{product}")["id"]
 
-    def portal_configuration(
-        self, prices: list[dict[str, Any]], return_url: str
-    ) -> str:
-        """The id of the portal configuration Moody uses for these plan prices, found by its fingerprint or made.
+    def rename_product(self, plan_id: str, name: str, brand: str) -> None:
+        """Rename a plan's Product to the plan's name, as Checkout, invoices, and the portal show it."""
+        self.post(f"/v1/products/{plan_product(plan_id)}", {"name": f"{brand} {name}"})
 
-        A switch to a cheaper plan waits for the end of the period
-        (`decreasing_item_amount`), so a switch down never leaves the unused
-        part of a dearer plan as a balance that pays the cheaper one's
-        renewals; a switch up is invoiced at once.
+    def promotion_coupon(self, promotion: Promotion, interval: str, products: list[str], known: str | None) -> str:
+        """The id of a valid Coupon for a promotion on an interval: the one last made, else a new one.
+
+        Where `known` is given and Stripe holds it valid, it is the answer.
+        Otherwise a Coupon is made under the next id (`coupon_id`) with the
+        promotion's percent, its duration (its months of monthly billing, or
+        the first annual invoice), the plans' Products, `redeem_by` an hour
+        past the promotion's end (`COUPON_GRACE_SECONDS`, longer than an open
+        Checkout lasts), and its redemption limit. The create carries
+        `Idempotency-Key: moody-coupon-<coupon id>`; an id already taken is
+        read, used where valid, and passed over otherwise.
+
+        Raises:
+            StripeError: Stripe did not read or make one.
+        """
+        attempt = 1
+        if known:
+            try:
+                found = self.get(f"/v1/coupons/{known}")
+                if found.get("valid"):
+                    return known
+            except StripeError as missing:
+                if missing.status != 404:
+                    raise
+            attempt = coupon_attempt(known) + 1
+        last: StripeError | None = None
+        for tried in range(attempt, attempt + 5):
+            made_id = coupon_id(promotion.id, interval, tried)
+            data: dict[str, Any] = {
+                "id": made_id,
+                "percent_off": f"{promotion.percent_off:g}",
+                "applies_to[products][]": products,
+                "redeem_by": str(int(promotion.end.timestamp()) + COUPON_GRACE_SECONDS),
+                "name": promotion.headline[:40],
+                "metadata[moody_promotion]": promotion.id,
+                "metadata[interval]": interval,
+            }
+            if interval == "month":
+                data |= {"duration": "repeating", "duration_in_months": str(promotion.months or 1)}
+            else:
+                data["duration"] = "once"
+            if promotion.max_redemptions is not None:
+                data["max_redemptions"] = str(promotion.max_redemptions)
+            try:
+                return self.post("/v1/coupons", data, idempotency_key=f"moody-coupon-{made_id}")["id"]
+            except StripeError as failed:
+                last = failed
+                try:
+                    found = self.get(f"/v1/coupons/{made_id}")
+                except StripeError:
+                    raise failed from None
+                if found.get("valid"):
+                    return made_id
+        assert last is not None
+        raise last
+
+    def portal_configuration(self, products: list[tuple[str, list[str]]], return_url: str) -> str:
+        """The id of the portal configuration Moody uses for these plans' Prices, found by its fingerprint or made.
+
+        Each product lists its current version's month and year Prices, at
+        most ten products as the portal allows. A switch to a cheaper Price,
+        including a longer interval that costs less in the long term
+        (`decreasing_item_amount`), or to a shorter interval
+        (`shortening_interval`), waits for the end of the period, so a
+        switch down never leaves the unused part of a dearer plan as a balance
+        that pays the cheaper one's renewals; any other is invoiced at once.
         """
         data: dict[str, Any] = {
             "name": "Moody plans",
@@ -427,14 +639,11 @@ class Stripe:
             "features[subscription_update][default_allowed_updates][]": ["price"],
             "features[subscription_update][proration_behavior]": "always_invoice",
             "features[subscription_update][schedule_at_period_end][conditions][0][type]": "decreasing_item_amount",
+            "features[subscription_update][schedule_at_period_end][conditions][1][type]": "shortening_interval",
         }
-        for index, price in enumerate(prices):
-            data[f"features[subscription_update][products][{index}][product]"] = price[
-                "product"
-            ]
-            data[f"features[subscription_update][products][{index}][prices][]"] = [
-                price["id"]
-            ]
+        for index, (product, prices) in enumerate(products[:10]):
+            data[f"features[subscription_update][products][{index}][product]"] = product
+            data[f"features[subscription_update][products][{index}][prices][]"] = prices
         mark = portal_mark(data)
         if mark in self._portal:
             return self._portal[mark]
@@ -455,3 +664,24 @@ class Stripe:
         made = self.post("/v1/billing_portal/configurations", data)["id"]
         self._portal[mark] = made
         return made
+
+    def invoice(self, invoice_id: str) -> dict[str, Any]:
+        """An invoice with its discounts and its lines' discounts expanded, so each coupon can be read."""
+        return self.get(f"/v1/invoices/{invoice_id}", **{"expand[]": ["discounts", "lines.data.discounts"]})
+
+    def paid_invoices(self, customer: str) -> list[dict[str, Any]]:
+        """A customer's ten newest paid invoices, their discounts expanded as `invoice` expands one's."""
+        return self.get(
+            "/v1/invoices", customer=customer, status="paid", limit=10,
+            **{"expand[]": ["data.discounts", "data.lines.data.discounts"]},
+        )["data"]
+
+    def invoice_of_payment_intent(self, payment_intent: str) -> str | None:
+        """The invoice a PaymentIntent paid, through the invoice's payments, or `None` for a payment no invoice made."""
+        found = self.get(
+            "/v1/invoice_payments", **{"payment[type]": "payment_intent", "payment[payment_intent]": payment_intent}
+        )["data"]
+        if not found:
+            return None
+        invoice = found[0].get("invoice")
+        return invoice.get("id") if isinstance(invoice, dict) else invoice

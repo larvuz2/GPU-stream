@@ -177,19 +177,25 @@ build's does (`Catalog.tab_apps`). Its state is its manifest, the newest
 for that reading as every event's are (`shown_events`).
 
 Payments are Stripe's, reached through `billing.py`. An account takes a
-monthly plan through Stripe Checkout (`checkout`), switches it and manages its
-payment method and invoices in Stripe's customer portal (`change_plan`,
-`portal`), and buys top-ups only beside a plan. What Stripe holds is settled
-into the account by one path (`settle_checkout`, `settle_subscription`,
-`settle_invoice`), which both Stripe's webhook (`stripe_event`) and the page's
-return from Stripe (`sync`) take: an event is a hint that names an object,
-which is read from Stripe again, and a plan's credits are granted once per
-paid invoice, in the proportion of what it collected to the plan's price
-(`billing.invoice_credits`), and a top-up's once per checkout once it is paid,
-by the ledger's unique reference, however often either is reported. Every
-checkout is on the account's one Stripe customer, made before its first
-(`billing_customer`), and is allowed or refused on the subscriptions Stripe
-holds for it then. A refund or a dispute made in Stripe takes no credits back.
+monthly or annual plan through Stripe Checkout (`checkout`), at the Price of
+the plan's current version and the Coupon of the promotion live then, both
+chosen here (`offers.py`); switches it and manages its payment method and
+invoices in Stripe's customer portal (`change_plan`, `portal`); and buys
+top-ups only beside a plan. What Stripe holds is settled into the account by
+one path (`settle_checkout`, `settle_subscription`, `settle_invoice`), which
+both Stripe's webhook (`stripe_event`) and the page's return from Stripe
+(`sync`) take: an event is a hint that names an object, which is read from
+Stripe again. A paid plan invoice earns credits by line, each in the
+proportion of its Price that it charged, a discount of Moody's own promotions
+not counted against it (`billing.invoice_credits`), and is planned once by its
+id (`moody_plan_invoice`): a monthly invoice's credits are granted at once, an
+annual one's month by month as each comes due (`grant_due`), and a top-up's
+once per checkout once it is paid, by the ledger's unique reference, however
+often either is reported. Every checkout is on the account's one Stripe
+customer, made before its first (`billing_customer`), and is allowed or
+refused on the subscriptions Stripe holds for it then. A refund or a dispute
+made in Stripe voids an annual plan's months not yet granted
+(`settle_payment_reversal`) and takes back none already granted.
 """
 
 from __future__ import annotations
@@ -217,6 +223,7 @@ import httpx
 import account_secrets
 import billing
 import genui
+import offers
 import made_with
 import reading
 import relay
@@ -253,6 +260,16 @@ READY_SECONDS = 120
 START_LIMIT_SECONDS = 300
 # How long a container goes on charging at the margins it last read before it reads them again (`Sessions.margin`)
 MARGIN_SECONDS = 30
+# What a checkout says where the page named a version or a promotion that no longer applies (412)
+OFFER_CHANGED = "This offer changed. Look at the plans again."
+
+
+class Missing:
+    """The type of `MISSING`: a checkout's promotion the page left out, which is not the `None` it may assert."""
+
+
+# A promotion a checkout's body did not name: whatever applies now, unlike `None`, which says none was shown
+MISSING = Missing()
 # The margin item a call to an outside service is charged under, by the words that name what it makes, the first that
 # matches winning (`spending_item`); a call that makes none of these is a connector's
 SPENDING_WORDS = (
@@ -928,6 +945,9 @@ class Config:
     loop_cli: str = ""
     # The password the operator's admin page sends (`admin.py`); empty switches the admin routes off
     admin_password: str = field(default="", repr=False)
+    # Whether a plan's Checkout asks the person to accept the terms of service. Stripe refuses every such Checkout
+    # until a terms URL is set in the account's public details, so it is on only once the operator has set one
+    checkout_terms: bool = False
 
     def __post_init__(self) -> None:
         """Refuse a configuration under which no turn could run, at startup rather than at a person's first message.
@@ -1923,6 +1943,11 @@ class Sessions:
         self._seen: dict[str, tuple[float, User]] = {}
         # Until when the margins last read hold, and each item's percent (`margins`)
         self._margins: tuple[float, dict[str, float]] = (0.0, {})
+        # Until when the offer tables last read hold, and what they held (`offers`); and the cost study's models
+        self._offers: tuple[float, offers.OfferBook | None] = (0.0, None)
+        self._cost_models: tuple[float, list[offers.CostModel]] = (0.0, [])
+        # The time the offers are read at: a promotion's end, a version's start, a grant's due date
+        self.clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
         # Each account's settles from Stripe in the last minute (`sync`), and keys tried in the last hour (`set_own_key`)
         self.syncs = Tally(SYNCS_PER_MINUTE, 60, "Too many requests. Try again in a minute.")
         self.key_tries = Tally(KEY_TRIES_PER_HOUR, 3600, "Too many tries. Try again in an hour.")
@@ -1989,26 +2014,107 @@ class Sessions:
             "settings": self.settings(profile),
             "plan": self.public_plan(profile),
             "has_plan": self.has_plan(profile),
+            "perks": self.account_perks(profile),
             "own_key": {"hint": profile.get("anthropic_key_hint") or key[-4:]} if key else None,
             "unreal_license": self.unreal_license(profile["id"]),
         }
 
     @staticmethod
-    def public_plan(profile: dict[str, Any]) -> dict[str, Any] | None:
-        """The account's plan as the API shows it, or `None` where its subscription gives it none."""
+    def held_plan(profile: dict[str, Any]) -> str | None:
+        """The plan an account's subscription gives it now, or `None`: what every gate on a plan reads."""
         if not profile.get("plan") or profile.get("plan_status") not in billing.PLAN_STATUSES:
             return None
+        return str(profile["plan"])
+
+    def public_plan(self, profile: dict[str, Any]) -> dict[str, Any] | None:
+        """The account's plan as the API shows it, or `None` where its subscription gives it none.
+
+        Beside the subscription's state it says which version and interval of
+        the plan the subscription is on (version 1 monthly for a profile
+        settled before versions existed), that version's credits a month,
+        when an annual plan's next month of credits comes due (`plan_grants`),
+        and the change Stripe has scheduled for the period's end, if any.
+        """
+        plan_id = self.held_plan(profile)
+        if plan_id is None:
+            return None
+        book = self.offers()
+        number = int(profile.get("plan_version") or 1)
+        interval = profile.get("plan_interval") or "month"
+        version = book.version(plan_id, number) or book.current(plan_id, self.clock())
+        legacy = self.catalog.plans.get(plan_id) or {}
+        next_credits = None
+        if interval == "year" and book.migrated:
+            due = self.store.rows(
+                "plan_grants", user_id=f"eq.{profile['id']}", granted_at="is.null", voided_at="is.null",
+                select="due_at", order="due_at.asc", limit="1",
+            )
+            next_credits = offers.iso(offers.utc(due[0]["due_at"])) if due else None
+        change = profile.get("plan_change") if isinstance(profile.get("plan_change"), dict) else None
         return {
-            "id": profile["plan"],
+            "id": plan_id,
             "status": profile["plan_status"],
             "renews_at": profile.get("plan_renews_at"),
             "ends": bool(profile.get("plan_ends")),
+            "interval": interval,
+            "version": number,
+            "credits_per_month": version.credits if version else legacy.get("credits"),
+            "next_credits_at": next_credits,
+            "change": None if change is None else {key: change.get(key) for key in ("plan", "interval", "at")},
         }
+
+    def new_subscriber(self, profile: dict[str, Any]) -> bool:
+        """Whether an account counts as new for a new-subscribers promotion: no plan's credits ever, and no subscription."""
+        if profile.get("stripe_subscription"):
+            return False
+        return not self.store.rows("credit_ledger", user_id=f"eq.{profile['id']}", reason="eq.plan", select="id", limit="1")
+
+    def perk_use(self, user_id: str, book: offers.OfferBook, now: datetime) -> list[dict[str, Any]]:
+        """An account's live perk claims, each with its end and the units it used today (UTC) and in its claim."""
+        if not book.migrated:
+            return []
+        claims = [row for row in self.store.rows("perk_claims", user_id=f"eq.{user_id}") if offers.utc(row["ends_at"]) > now]
+        if not claims:
+            return []
+        since = min(offers.utc(row["started_at"]) for row in claims)
+        used = self.store.rows("perk_usage", user_id=f"eq.{user_id}", created_at=f"gte.{since.isoformat()}", select="perk_id,units,created_at")
+        today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        found = []
+        for claim in claims:
+            started = offers.utc(claim["started_at"])
+            mine = [row for row in used if str(row["perk_id"]) == str(claim["perk_id"]) and offers.utc(row["created_at"]) >= started]
+            found.append({
+                "id": str(claim["perk_id"]),
+                "ends_at": offers.iso(offers.utc(claim["ends_at"])),
+                "used_today": offers.number(round(sum(float(row["units"]) for row in mine if offers.utc(row["created_at"]) >= today), 3)),
+                "used_period": offers.number(round(sum(float(row["units"]) for row in mine), 3)),
+            })
+        return found
+
+    def account_perks(self, profile: dict[str, Any]) -> list[dict[str, Any]]:
+        """The perks `me` lists: the account's live claims, and the open perks its plan qualifies it to claim."""
+        book, now = self.offers(), self.clock()
+        if not book.migrated:
+            return []
+        claimed = {one["id"]: one for one in self.perk_use(profile["id"], book, now)}
+        plan_id = self.held_plan(profile) if profile.get("plan_status") in billing.TOP_UP_STATUSES else None
+        listed = []
+        for perk in book.perks:
+            use = claimed.get(perk.id)
+            if use is None and not (plan_id and perk.open(now) and plan_id in perk.plan_ids):
+                continue
+            listed.append({
+                "id": perk.id, "headline": perk.headline, "model_label": perk.model_label, "unit": perk.unit,
+                "claimed": use is not None, "ends_at": use["ends_at"] if use else offers.iso(perk.end),
+                "used_today": use["used_today"] if use else 0, "day_cap": offers.number(perk.day_cap),
+                "used_period": use["used_period"] if use else 0, "period_cap": offers.number(perk.period_cap),
+            })
+        return listed
 
     def has_plan(self, profile: dict[str, Any]) -> bool:
         """Whether cloud engines, the agent's workspace, and video are open to an account.
 
-        They are with a plan (`public_plan`), and for an account that is
+        They are with a plan (`held_plan`), and for an account that is
         exempt: a team address (`Config.team_emails`), or one an operator
         marked `plan_free`. A deployment that cannot sell a plan
         (`Config.billing` is off: no Stripe keys, or no site to return to) asks for none, since
@@ -2020,7 +2126,7 @@ class Sessions:
         """
         return (
             not self.config.billing
-            or self.public_plan(profile) is not None
+            or self.held_plan(profile) is not None
             or bool(profile.get("plan_free"))
             or str(profile.get("email") or "").lower() in self.config.team_emails
         )
@@ -2622,6 +2728,120 @@ class Sessions:
         """Read the margins afresh at their next use: this container's operator just changed one."""
         self._margins = (0.0, {})
 
+    def offers(self) -> offers.OfferBook:
+        """What is on offer: the offer tables as read in the last `offers.OFFERS_SECONDS`, as margins are kept.
+
+        The book is kept, not an answer: every answer is computed from it at
+        the time it is asked (`public_offers`), so a promotion ends on the
+        second it ends in every container whatever was read when.
+        """
+        until, book = self._offers
+        if book is not None and until > time.monotonic():
+            return book
+        book = offers.read_book(self.store, self.catalog)
+        self._offers = (time.monotonic() + offers.OFFERS_SECONDS, book)
+        return book
+
+    def forget_offers(self) -> None:
+        """Read the offer tables afresh at their next use: this container's operator just changed one."""
+        self._offers = (0.0, None)
+
+    def cost_models(self) -> list[offers.CostModel]:
+        """The fal cost study's models (`offers.cost_models`), read again after `offers.OFFERS_SECONDS`."""
+        until, models = self._cost_models
+        if until > time.monotonic():
+            return models
+        models = offers.cost_models()
+        self._cost_models = (time.monotonic() + offers.OFFERS_SECONDS, models)
+        return models
+
+    def cost_floor(self) -> float:
+        """What a credit costs Moody at the least, in dollars: `credit_usd` over one plus the lowest margin now."""
+        return offers.cost_floor(self.catalog, self.margins())
+
+    def public_offers(self, user: User | None) -> dict[str, Any]:
+        """What is on offer now (`GET /v1/offers`), for anyone, or for one account with its plan, eligibility, and perks."""
+        book, now = self.offers(), self.clock()
+        account: dict[str, Any] | None = None
+        if user is not None:
+            profile = self.profile(user)
+            plan_id = self.held_plan(profile)
+            account = {
+                "plan": plan_id,
+                "interval": (profile.get("plan_interval") or "month") if plan_id else None,
+                "version": int(profile.get("plan_version") or 1) if plan_id else None,
+                "new_subscriber": self.new_subscriber(profile),
+                "perks": self.perk_use(profile["id"], book, now),
+            }
+        return offers.public_offers(book, now, self.price, self.cost_models(), account, billing=self.config.billing)
+
+    def perk_room(self, user_id: str, endpoint: str) -> tuple[str, str, float] | None:
+        """The first perk covering an endpoint that an account may generate under free now: its id, its unit, and its room.
+
+        The room is the database's word (`moody_perk_room`), the least of
+        what the day's and the claim's caps leave, and is none where the
+        account's plan does not qualify or the perk is not claimable.
+        """
+        book = self.offers()
+        if not book.migrated:
+            return None
+        for perk in book.perk_covering(endpoint, self.clock()):
+            room = self.store.rpc("moody_perk_room", p_user=user_id, p_perk=perk.id)
+            if room is not None:
+                return perk.id, perk.unit, float(room)
+        return None
+
+    def any_perk_room(self, user_id: str) -> bool:
+        """Whether some perk would make a call free for an account now: what lets a spending call past a balance of nothing.
+
+        It is read only at a balance of nothing; the call's own endpoint is
+        then held to its perk's room where it reserves (`perk_room`).
+        """
+        book = self.offers()
+        if not book.migrated:
+            return False
+        for endpoint in {endpoint for perk in book.perks for endpoint in perk.endpoints}:
+            room = self.perk_room(user_id, endpoint)
+            if room is not None and room[2] > 0:
+                return True
+        return False
+
+    def charge_generation(
+        self, user_id: str, item: str, cost_usd: float, *, endpoint: str, units: dict[str, float],
+        project_id: str | None = None, reference: str | None = None,
+    ) -> tuple[float, float | None, str | None]:
+        """Charge a generation, free under a perk that covers its endpoint as far as the perk's caps allow.
+
+        Where a perk covers the endpoint, counts what the call made in its
+        unit, and has room for the account, the database charges the call in
+        one transaction (`moody_perk_charge`): the units within the room are
+        free and recorded with what they cost Moody, a first covered call in
+        the perk's window starts the account's claim, and the rest is charged
+        at its share of the price under the same reference. Otherwise it is
+        charged as anything else is (`charge`).
+
+        Returns:
+            The credits charged (the price, where no perk took part), the credits left where read, and the perk
+            whose free units the call used.
+        """
+        if not cost_usd > 0:
+            return 0.0, None, None
+        credits = self.price(item, cost_usd)
+        book = self.offers()
+        if book.migrated:
+            for perk in book.perk_covering(endpoint, self.clock()):
+                count = float(units.get(perk.unit) or 0)
+                if count <= 0 or self.store.rpc("moody_perk_room", p_user=user_id, p_perk=perk.id) is None:
+                    continue
+                answer = self.store.rpc(
+                    "moody_perk_charge", p_user=user_id, p_perk=perk.id, p_endpoint=endpoint, p_units=count, p_credits=credits,
+                    p_reason=item, p_cost_usd=cost_usd, p_project=project_id, p_reference=reference,
+                )
+                used = answer.get("perk")
+                return float(answer["charged"]), float(answer["left"]), None if used is None else str(used)
+        left = self.charge(user_id, item, cost_usd, project_id=project_id, reference=reference)
+        return credits, left, None
+
     def hour_credits(self, tier_id: str) -> int:
         """A tier's price in whole credits an hour, at the margin of `compute` now."""
         return self.catalog.hour_credits(tier_id, self.margin("compute"))
@@ -2700,11 +2920,11 @@ class Sessions:
     def out_of_credits(self, profile: dict[str, Any], then: str) -> Refused:
         """The refusal of an account at a balance of nothing, with its way on: a plan where it has none, else a top-up.
 
-        Whether it has a plan is `public_plan`'s word, as the billing routes
+        Whether it has a plan is `held_plan`'s word, as the billing routes
         read it, so the way named is the one the page then offers. `then` is
         what the credits were for, the end of the sentence.
         """
-        way = "Top up" if self.public_plan(profile) is not None else "Choose a plan"
+        way = "Top up" if self.held_plan(profile) is not None else "Choose a plan"
         return Refused(402, f"You are out of credits. {way} to {then}.")
 
     def agent_choice(self, settings: dict[str, Any]) -> tuple[str, Model | None]:
@@ -2948,12 +3168,106 @@ class Sessions:
             p_network_day_cap=self.config.signup_grants_per_network,
         )
 
-    def plan_prices(self) -> dict[str, dict[str, Any]]:
-        """Every plan's current Stripe Price, by plan id, each made on its first use (`billing.Stripe.plan_price`)."""
-        brand = self.catalog.data.get("brand", "Moody")
-        return {plan_id: self.stripe.plan_price(plan, brand) for plan_id, plan in self.catalog.plans.items()}
+    def brand(self) -> str:
+        """The name the plans' Products carry before each plan's name."""
+        return str(self.catalog.data.get("brand", "Moody"))
 
-    def checkout(self, user: User, plan_id: str | None = None, pack_id: str | None = None) -> str:
+    def version_price(self, version: offers.Version, interval: str) -> dict[str, Any]:
+        """A version's Stripe Price for an interval (`billing.Stripe.version_price`), its id kept on the version once known.
+
+        The id is written only where the version's row has none, which the
+        migration's trigger allows once, so a stored id never changes and
+        resolves the Prices of that version's subscriptions without asking
+        Stripe. Before the migration, or for the catalog's seed, nothing is
+        written.
+
+        Raises:
+            billing.StripeError: Stripe did not find or make it.
+        """
+        book = self.offers()
+        name = book.plans.get(version.plan_id, {}).get("name", version.plan_id)
+        price = self.stripe.version_price(version, interval, name, self.brand())
+        if book.migrated and not book.seeded and version.stripe_price(interval) is None:
+            column = "stripe_price_month" if interval == "month" else "stripe_price_year"
+            try:
+                self.store.update(
+                    "plan_versions", {column: price["id"]}, plan_id=f"eq.{version.plan_id}", version=f"eq.{version.version}",
+                    **{column: "is.null"},
+                )
+            except httpx.HTTPStatusError:
+                log.warning("the Stripe Price %s of %s v%s could not be kept on the version", price["id"], version.plan_id, version.version,
+                            exc_info=True)
+        return price
+
+    def plan_prices(self) -> dict[str, dict[str, Any]]:
+        """Every plan on sale's current monthly Stripe Price, by plan id, each made on its first use (`version_price`)."""
+        book, now = self.offers(), self.clock()
+        found = {}
+        for plan in book.on_sale():
+            version = book.current(plan["id"], now)
+            if version is not None:
+                found[plan["id"]] = self.version_price(version, "month")
+        return found
+
+    def portal_products(self) -> list[tuple[str, list[str]]]:
+        """What the portal lets a person switch between: each plan on sale's Product with its current month and year Prices."""
+        book, now = self.offers(), self.clock()
+        products = []
+        for plan in book.on_sale()[: offers.MOST_PLANS_ON_SALE]:
+            version = book.current(plan["id"], now)
+            if version is None:
+                continue
+            prices = [self.version_price(version, interval)["id"] for interval in billing.INTERVALS if version.period_cents(interval) is not None]
+            products.append((billing.plan_product(plan["id"]), prices))
+        return products
+
+    def promotion_coupon(self, promotion: offers.Promotion, interval: str) -> str:
+        """The Stripe Coupon a checkout of a promotion on an interval carries: the one last recorded, else one made now.
+
+        The Coupons Moody made are recorded in `promotion_coupons`, which is
+        how settlement tells a promotion from a coupon an operator applied by
+        hand. One deleted or no longer valid in Stripe is replaced under the
+        next id, recorded, and logged at WARNING; the checkout still carries
+        the offer.
+
+        Raises:
+            billing.StripeError: Stripe did not read or make one.
+        """
+        book = self.offers()
+        known = self.store.rows(
+            "promotion_coupons", promotion_id=f"eq.{promotion.id}", interval=f"eq.{interval}", order="created_at.desc", limit="1",
+        )
+        recorded = known[0]["stripe_coupon"] if known else None
+        covered = promotion.plan_ids or tuple(book.plans)
+        products = [self.stripe.plan_product(plan_id, book.plans.get(plan_id, {}).get("name", plan_id), self.brand()) for plan_id in covered]
+        coupon = self.stripe.promotion_coupon(promotion, interval, products, recorded)
+        if coupon != recorded:
+            if recorded is not None:
+                log.warning("Stripe Coupon %s of promotion %s is gone or no longer valid; checkouts now carry %s", recorded, promotion.id, coupon)
+            self.store.upsert("promotion_coupons", {"stripe_coupon": coupon, "promotion_id": promotion.id, "interval": interval},
+                              on_conflict="stripe_coupon")
+            self.forget_offers()
+        return coupon
+
+    def offer_sentence(self, quoted: dict[str, Any], promotion: offers.Promotion) -> str:
+        """The sentence a promoted Checkout shows above its button: the offer, the price after it, and where its terms are."""
+        def dollars(cents: int) -> str:
+            return f"${cents / 100:,.2f}"
+
+        then = quoted["then"]
+        if quoted["interval"] == "month":
+            months = promotion.months or 1
+            span = "month" if months == 1 else f"{months} months"
+            said = (f"{promotion.percent_off:g}% off your first {span}: {dollars(quoted['pay_now_cents'])} a month, "
+                    f"then {dollars(then['cents'])} a month.")
+        else:
+            said = f"{promotion.percent_off:g}% off your first year: {dollars(quoted['pay_now_cents'])}, then {dollars(then['cents'])} a year."
+        return f"{said} Offer terms: {self.config.site_url}{offers.TERMS_URL}."[:1200]
+
+    def checkout(
+        self, user: User, plan_id: str | None = None, pack_id: str | None = None, interval: str = "month",
+        version: int | None = None, promotion: str | None | Missing = MISSING,
+    ) -> str:
         """The address of a Stripe Checkout page that subscribes the user to a plan, or sells them a top-up.
 
         Every checkout is on the account's one Stripe customer, which a plan's
@@ -2974,9 +3288,19 @@ class Sessions:
         Stripe reports first finds the account. Both come back to the app with
         the checkout's id, which the page hands to `sync`.
 
+        A plan is sold at its current version's Price for the interval, and
+        with the promotion the server finds applies now to this account
+        (`offers.applied_promotion`; a new-subscribers promotion only to an
+        account that never had a plan's credits or a subscription), carried as
+        its Coupon (`promotion_coupon`), never one the page names. The page
+        sends the `version` and `promotion` it showed; where either is not what
+        applies now, nothing is opened and the page is told the offer changed.
+        A `promotion` left out means whatever applies.
+
         Raises:
-            Refused: 503 without Stripe keys; 400 for neither or both of a plan and a pack, or one not on offer;
-                409 for a second plan, or a top-up without an active plan; 502 where Stripe fails.
+            Refused: 503 without Stripe keys; 400 for neither or both of a plan and a pack, one not on offer, or an
+                interval the plan is not sold on; 412 for a version or a promotion that is not the one that applies
+                now; 409 for a second plan, or a top-up without an active plan; 502 where Stripe fails.
         """
         self.billing_on()
         if (plan_id is None) == (pack_id is None):
@@ -2990,14 +3314,26 @@ class Sessions:
             "metadata[user_id]": user.id,
         }
         if plan_id is not None:
-            plan = self.catalog.plans.get(plan_id)
-            if plan is None:
+            book, now = self.offers(), self.clock()
+            plan = book.plans.get(plan_id)
+            current = book.current(plan_id, now) if plan is not None and plan.get("on_sale", True) else None
+            if current is None or interval not in billing.INTERVALS:
                 raise Refused(400, "Unknown plan.")
+            if current.period_cents(interval) is None:
+                raise Refused(400, "That plan is not sold annually.")
+            if version is not None and version != current.version:
+                raise Refused(412, OFFER_CHANGED)
             with self.stripe_refusal():
                 customer = self.billing_customer(user, profile)
-                if any(one.get("status") in billing.HELD_STATUSES for one in self.current_subscriptions(user.id, customer)):
+                subscriptions = self.current_subscriptions(user.id, customer)
+                if any(one.get("status") in billing.HELD_STATUSES for one in subscriptions):
                     raise Refused(409, "You already have a plan. Change it from Billing.")
-                price = self.stripe.plan_price(plan, self.catalog.data.get("brand", "Moody"))
+                eligible = not subscriptions and self.new_subscriber(self.profile(user))
+                applied = offers.applied_promotion(book, plan_id, interval, now, eligible)
+                if promotion is not MISSING and promotion != (applied.id if applied else None):
+                    raise Refused(412, OFFER_CHANGED)
+                price = self.version_price(current, interval)
+                coupon = self.promotion_coupon(applied, interval) if applied else None
                 self.expire_plan_checkouts(customer)
                 data |= {
                     "mode": "subscription",
@@ -3006,9 +3342,22 @@ class Sessions:
                     "success_url": f"{site}/app/?billing=plan&session_id={{CHECKOUT_SESSION_ID}}",
                     "line_items[0][price]": price["id"],
                     "metadata[plan]": plan_id,
+                    "metadata[plan_version]": str(current.version),
+                    "metadata[interval]": interval,
                     "subscription_data[metadata][user_id]": user.id,
                     "subscription_data[metadata][plan]": plan_id,
+                    "subscription_data[metadata][plan_version]": str(current.version),
                 }
+                if applied is not None and coupon is not None:
+                    quoted = offers.quote(book, plan_id, interval, now, eligible)
+                    data |= {
+                        "discounts[0][coupon]": coupon,
+                        "metadata[promotion]": applied.id,
+                        "subscription_data[metadata][promotion]": applied.id,
+                        "custom_text[submit][message]": self.offer_sentence(quoted or {}, applied),
+                    }
+                if self.config.checkout_terms:
+                    data["consent_collection[terms_of_service]"] = "required"
                 return self.stripe.post("/v1/checkout/sessions", data)["url"]
         pack = self.catalog.packs.get(pack_id or "")
         if pack is None:
@@ -3019,7 +3368,7 @@ class Sessions:
         with self.stripe_refusal():
             self.current_subscriptions(user.id, customer)
             profile = self.profile(user)
-            if profile.get("plan_status") not in billing.TOP_UP_STATUSES or self.public_plan(profile) is None:
+            if profile.get("plan_status") not in billing.TOP_UP_STATUSES or self.held_plan(profile) is None:
                 raise Refused(409, "Choose a plan first. Top-ups come with a plan.")
             data |= {
                 "mode": "payment",
@@ -3085,46 +3434,59 @@ class Sessions:
         rows = self.store.rows("profiles", id=f"eq.{user.id}", select="stripe_customer")
         return (rows[0].get("stripe_customer") if rows else None) or made
 
-    def change_plan(self, user: User, plan_id: str) -> str:
-        """The address of Stripe's customer portal, opened on confirming the switch of the user's plan to another.
+    def change_plan(self, user: User, plan_id: str, interval: str = "month") -> dict[str, Any]:
+        """Stripe's customer portal, opened on confirming the switch of the user's plan to another plan or interval.
 
         The switch is the portal's own (`subscription_update_confirm`), on
-        Moody's portal configuration (`billing.Stripe.portal_configuration`):
-        a switch up is made at once with its proration invoiced, whose paid
-        invoice grants the new plan's share (`settle_invoice`), and a switch
-        down waits for the end of the period, whose renewal is then the new
-        plan's. The portal sends the person back to the app once they confirm.
+        Moody's portal configuration (`billing.Stripe.portal_configuration`),
+        to the current version's Price of the plan and interval: a switch up
+        is made at once with its proration invoiced, whose paid invoice grants
+        the new plan's share (`settle_invoice`), and a switch down or to a
+        shorter interval waits for the end of the period, whose renewal is then
+        the new plan's (`offers.switch_timing` says which to the page). The
+        portal sends the person back to the app once they confirm. A
+        subscription that already has a change scheduled cannot take a second
+        in that flow, so the plain portal opens instead, where the person sees
+        and can cancel the one scheduled, and `scheduled` says so.
 
         Raises:
-            Refused: 503 without Stripe keys; 400 for a plan not on offer or the one the account has;
-                409 without a plan; 502 where Stripe fails.
+            Refused: 503 without Stripe keys; 400 for a plan not on offer, an interval it is not sold on, or the plan
+                and interval the account has; 409 without a plan; 502 where Stripe fails.
         """
         self.billing_on()
-        plan = self.catalog.plans.get(plan_id)
-        if plan is None:
+        book, now = self.offers(), self.clock()
+        plan = book.plans.get(plan_id)
+        target = book.current(plan_id, now) if plan is not None and plan.get("on_sale", True) else None
+        if target is None or interval not in billing.INTERVALS:
             raise Refused(400, "Unknown plan.")
+        if target.period_cents(interval) is None:
+            raise Refused(400, "That plan is not sold annually.")
         profile = self.profile(user)
-        current = self.public_plan(profile)
+        current = self.held_plan(profile)
         if current is None or not profile.get("stripe_subscription") or not profile.get("stripe_customer"):
             raise Refused(409, "You have no plan to change yet. Choose one first.")
-        if current["id"] == plan_id:
+        if current == plan_id and (profile.get("plan_interval") or "month") == interval:
             raise Refused(400, "You already have this plan.")
         site = self.config.site_url
         with self.stripe_refusal():
             subscription = self.stripe.get(f"/v1/subscriptions/{profile['stripe_subscription']}")
-            prices = self.plan_prices()
-            configuration = self.stripe.portal_configuration(list(prices.values()), f"{site}/app/?settings=billing")
-            return self.stripe.post("/v1/billing_portal/sessions", {
+            configuration = self.stripe.portal_configuration(self.portal_products(), f"{site}/app/?settings=billing")
+            session = {
                 "customer": profile["stripe_customer"],
                 "configuration": configuration,
                 "return_url": f"{site}/app/?settings=billing",
+            }
+            if subscription.get("schedule"):
+                return {"url": self.stripe.post("/v1/billing_portal/sessions", session)["url"], "scheduled": True}
+            price = self.version_price(target, interval)
+            return {"url": self.stripe.post("/v1/billing_portal/sessions", session | {
                 "flow_data[type]": "subscription_update_confirm",
                 "flow_data[subscription_update_confirm][subscription]": subscription["id"],
                 "flow_data[subscription_update_confirm][items][0][id]": subscription["items"]["data"][0]["id"],
-                "flow_data[subscription_update_confirm][items][0][price]": prices[plan_id]["id"],
+                "flow_data[subscription_update_confirm][items][0][price]": price["id"],
                 "flow_data[after_completion][type]": "redirect",
                 "flow_data[after_completion][redirect][return_url]": f"{site}/app/?billing=changed",
-            })["url"]
+            })["url"], "scheduled": False}
 
     def portal(self, user: User) -> str:
         """The address of Stripe's customer portal for the user: the payment method, invoices, and canceling.
@@ -3138,7 +3500,7 @@ class Sessions:
             raise Refused(409, "There is no billing to show yet. Choose a plan first.")
         site = self.config.site_url
         with self.stripe_refusal():
-            configuration = self.stripe.portal_configuration(list(self.plan_prices().values()), f"{site}/app/?settings=billing")
+            configuration = self.stripe.portal_configuration(self.portal_products(), f"{site}/app/?settings=billing")
             return self.stripe.post("/v1/billing_portal/sessions", {
                 "customer": profile["stripe_customer"],
                 "configuration": configuration,
@@ -3188,8 +3550,9 @@ class Sessions:
         what keeps anyone else from reaching this. Even then it is only a hint:
         what it names is retrieved from Stripe and settled as it stands there,
         through what `sync` uses, by the kind of object it is; a checkout
-        paid by a delayed method is settled again when its payment succeeds.
-        An event not among `billing.EVENT_OBJECTS` is taken and left, and so
+        paid by a delayed method is settled again when its payment succeeds,
+        and a refunded charge or a disputed one voids what its invoice had not
+        granted yet (`settle_payment_reversal`). An event not among `billing.EVENT_OBJECTS` is taken and left, and so
         is one naming an object Stripe does not find, with a WARNING.
 
         An event whose `livemode` is not the secret key's mode
@@ -3238,6 +3601,8 @@ class Sessions:
                 "checkout.session": self.settle_checkout,
                 "invoice": self.settle_invoice,
                 "subscription": self.settle_subscription,
+                "charge": self.settle_payment_reversal,
+                "dispute": self.settle_payment_reversal,
             }.get(found.get("object", ""))
             if settle is not None:
                 settle(found)
@@ -3290,10 +3655,11 @@ class Sessions:
         return subscriptions
 
     def settle_account(self, user_id: str) -> None:
-        """Settle an account's subscription and its paid invoices from Stripe, where it has a Stripe customer.
+        """Settle an account's subscription and its paid invoices from Stripe, then grant its annual months that came due.
 
         The subscription is settled by `current_subscriptions`. The invoices
-        are the customer's newest paid ones, each granted once; one the ledger
+        are the customer's newest paid ones, their discounts expanded
+        (`billing.Stripe.paid_invoices`), each granted once; one the ledger
         already holds as a reference was granted and is skipped, read in one
         call for all of them, so a sync of an account whose invoices are all
         granted asks Stripe for nothing more than the two lists.
@@ -3303,22 +3669,18 @@ class Sessions:
         if not customer:
             return
         self.current_subscriptions(user_id, customer)
-        invoices = [
-            invoice
-            for invoice in self.stripe.get("/v1/invoices", customer=customer, status="paid", limit=10)["data"]
-            if STRIPE_ID.fullmatch(invoice.get("id") or "")
-        ]
-        if not invoices:
-            return
-        granted = {
-            row["reference"]
-            for row in self.store.rows(
-                "credit_ledger", reference=f"in.({','.join(invoice['id'] for invoice in invoices)})", select="reference"
-            )
-        }
-        for invoice in invoices:
-            if invoice["id"] not in granted:
-                self.settle_invoice(invoice)
+        invoices = [invoice for invoice in self.stripe.paid_invoices(customer) if STRIPE_ID.fullmatch(invoice.get("id") or "")]
+        if invoices:
+            granted = {
+                row["reference"]
+                for row in self.store.rows(
+                    "credit_ledger", reference=f"in.({','.join(invoice['id'] for invoice in invoices)})", select="reference"
+                )
+            }
+            for invoice in invoices:
+                if invoice["id"] not in granted:
+                    self.settle_invoice(invoice)
+        self.grant_due(user_id)
 
     def settle_checkout(self, checkout: dict[str, Any]) -> None:
         """Settle a completed Checkout: a plan's subscription and its first invoice, or a top-up's credits.
@@ -3333,7 +3695,9 @@ class Sessions:
         subscription under which it has a plan (two checkouts that raced past
         `expire_plan_checkouts`) is settled all the same, since both were paid,
         and a WARNING names the account and both subscriptions for the
-        operator, who decides in Stripe which to cancel and refund.
+        operator, who decides in Stripe which to cancel and refund. A plan's
+        checkout that carried a promotion is recorded once as its redemption,
+        with what its first invoice was discounted (`promotion_redemptions`).
         """
         if checkout.get("status") != "complete":
             return
@@ -3352,10 +3716,11 @@ class Sessions:
                     "both bill until one is canceled in Stripe",
                     profile["id"], ", ".join(others), checkout["id"], checkout["subscription"],
                 )
+            self.record_redemption(checkout, profile["id"])
             subscription = self.stripe.get(f"/v1/subscriptions/{checkout['subscription']}")
             self.settle_subscription(subscription)
             if subscription.get("latest_invoice"):
-                self.settle_invoice(self.stripe.get(f"/v1/invoices/{subscription['latest_invoice']}"))
+                self.settle_invoice(self.stripe.invoice(subscription["latest_invoice"]))
         elif checkout.get("mode") == "payment" and checkout.get("payment_status") == "paid":
             credits = (checkout.get("metadata") or {}).get("credits", "")
             if credits.isdigit():
@@ -3363,13 +3728,94 @@ class Sessions:
                     "moody_add_credits", p_user=profile["id"], p_delta=int(credits), p_reason="purchase", p_reference=checkout["id"]
                 )
 
+    def record_redemption(self, checkout: dict[str, Any], user_id: str) -> None:
+        """Record a plan checkout's promotion once, by the checkout, with its first invoice's discount."""
+        metadata = checkout.get("metadata") or {}
+        promotion = metadata.get("promotion")
+        if not promotion or not is_id(promotion) or not self.offers().migrated:
+            return
+        number = str(metadata.get("plan_version") or "1")
+        self.store.upsert("promotion_redemptions", {
+            "checkout": checkout["id"],
+            "promotion_id": promotion,
+            "user_id": user_id,
+            "plan_id": metadata.get("plan") or "",
+            "plan_version": int(number) if number.isdigit() else 1,
+            "interval": metadata.get("interval") if metadata.get("interval") in billing.INTERVALS else "month",
+            "subscription": checkout.get("subscription"),
+            "discount_cents": max(int((checkout.get("total_details") or {}).get("amount_discount") or 0), 0),
+        }, on_conflict="checkout")
+        self.forget_offers()
+
+    def offer_of_price(self, price: dict[str, Any]) -> billing.PriceOffer | None:
+        """What a Stripe Price is among the offers: its plan's version and interval, or `None` for one of no plan.
+
+        A Price is resolved by its id kept on a version, else its lookup key,
+        else the plan and version its metadata names, else the plan alone,
+        which is version 1: a Price made before versions existed.
+        """
+        book = self.offers()
+        interval = (price.get("recurring") or {}).get("interval")
+        amount = price.get("unit_amount")
+        if interval not in billing.INTERVALS or not isinstance(amount, int):
+            return None
+        every = [one for versions in book.versions.values() for one in versions]
+        found = next((one for one in every if price.get("id") and one.stripe_price(interval) == price.get("id")), None)
+        if found is None and price.get("lookup_key"):
+            found = next((one for one in every if one.lookup_key(interval) == price["lookup_key"]), None)
+        metadata = price.get("metadata") or {}
+        if found is None and metadata.get("plan"):
+            number = str(metadata.get("plan_version") or "1")
+            found = book.version(metadata["plan"], int(number) if number.isdigit() else 1)
+        if found is None:
+            return None
+        return billing.PriceOffer(found.plan_id, found.version, interval, amount, found.credits)
+
+    def price_offer(self, price_id: str) -> billing.PriceOffer | None:
+        """What a Price, by id, is among the offers (`offer_of_price`), read from Stripe once per process where its id is not kept."""
+        if not STRIPE_ID.fullmatch(price_id):
+            return None
+        for versions in self.offers().versions.values():
+            for one in versions:
+                for interval in billing.INTERVALS:
+                    if one.stripe_price(interval) == price_id and one.period_cents(interval) is not None:
+                        return billing.PriceOffer(one.plan_id, one.version, interval, one.period_cents(interval) or 0, one.credits)
+        return self.offer_of_price(self.stripe.price_offer(price_id))
+
+    def scheduled_change(self, subscription: dict[str, Any]) -> dict[str, Any] | None:
+        """The change Stripe has scheduled on a subscription for its period's end: the plan, version, and interval, and when.
+
+        It is read from the subscription's schedule: the first phase that
+        starts later than now, by its first item's Price.
+        """
+        schedule = subscription.get("schedule")
+        schedule_id = schedule.get("id") if isinstance(schedule, dict) else schedule
+        if not schedule_id or not STRIPE_ID.fullmatch(schedule_id):
+            return None
+        phases = self.stripe.get(f"/v1/subscription_schedules/{schedule_id}").get("phases") or []
+        now = time.time()
+        for phase in phases:
+            if int(phase.get("start_date") or 0) <= now or not phase.get("items"):
+                continue
+            price = phase["items"][0].get("price")
+            offer = self.offer_of_price(price) if isinstance(price, dict) else self.price_offer(price or "")
+            if offer is None:
+                return None
+            return {"plan": offer.plan, "version": offer.version, "interval": offer.interval, "at": billing.stamp(int(phase["start_date"]))}
+        return None
+
     def settle_subscription(self, subscription: dict[str, Any]) -> None:
         """Bring an account's plan in line with its subscription (`billing.plan_state`).
 
-        A subscription that ends clears the plan only where it is the one the
-        profile follows, so an old subscription's last event does not clear a
-        newer one's plan. A price that names a plan the catalog no longer has
-        gives no plan. The credits already granted stay.
+        The plan is the version and interval of the subscription's Price
+        (`offer_of_price`), and the change Stripe has scheduled for its
+        period's end is kept beside it (`scheduled_change`). A subscription
+        that ends clears the plan only where it is the one the profile
+        follows, so an old subscription's last event does not clear a newer
+        one's plan; ending it voids its annual months not yet granted, while
+        the credits already granted stay. A price that names a plan the offers
+        do not have gives no plan. Before the pricing migration the profile has
+        none of the version's columns, and only what it had before is written.
         """
         profile = self.billing_profile(
             subscription, subscription.get("customer"), (subscription.get("metadata") or {}).get("user_id")
@@ -3379,31 +3825,179 @@ class Sessions:
         state = billing.plan_state(subscription)
         if state["plan"] is None and profile.get("stripe_subscription") not in (None, subscription["id"]):
             return
-        if state["plan"] is not None and state["plan"] not in self.catalog.plans:
+        book = self.offers()
+        items = subscription.get("items", {}).get("data", [])
+        price = (items[0].get("price") or {}) if items else {}
+        offer = self.offer_of_price(price) if state["plan"] is not None and isinstance(price, dict) else None
+        if state["plan"] is not None and offer is None:
             state = billing.plan_state({})
-        self.store.update("profiles", {**state, "stripe_subscription": subscription["id"]}, id=f"eq.{profile['id']}")
+        if not book.migrated:
+            self.store.update("profiles", {
+                **{key: state[key] for key in ("plan", "plan_status", "plan_renews_at", "plan_ends")},
+                "stripe_subscription": subscription["id"],
+            }, id=f"eq.{profile['id']}")
+            return
+        change = self.scheduled_change(subscription) if state["plan"] is not None else None
+        self.store.update("profiles", {
+            **state, "plan_version": offer.version if offer and state["plan"] else None, "plan_change": change,
+            "stripe_subscription": subscription["id"],
+        }, id=f"eq.{profile['id']}")
+        if state["plan"] is None:
+            voided = self.store.update(
+                "plan_grants", {"voided_at": now()}, subscription=f"eq.{subscription['id']}", granted_at="is.null", voided_at="is.null",
+            )
+            if voided:
+                log.info("Stripe subscription %s of account %s ended; %s months of plan credits not yet due are voided",
+                         subscription["id"], profile["id"], len(voided))
 
     def settle_invoice(self, invoice: dict[str, Any]) -> None:
-        """Grant a plan's paid invoice its credits, once per invoice (`billing.invoice_credits`).
+        """Grant a plan's paid invoice its credits, once per invoice, by its lines (`billing.invoice_credits`).
 
-        The plan is the one the invoice's price names in its metadata, read
-        from Stripe once per process (`billing.Stripe.price_plan`); an invoice
-        that is not paid, that no subscription made, or whose price names no
-        plan of the catalog grants nothing.
+        The invoice is read again with its discounts expanded where they are
+        not, so a Moody promotion is told from a coupon applied by hand. A
+        monthly Price's credits are granted at once; an annual Price's year is
+        planned month by month from its line's period (`billing.month_dues`),
+        the first month granted now and each later one when it comes due
+        (`grant_due`), and any months of the subscription not yet granted are
+        voided into the new plan (`moody_plan_invoice`, which does all of it
+        once per invoice under the profile's lock). An invoice that is not
+        paid, that no subscription made, or whose Prices name no plan grants
+        nothing. Before the pricing migration the credits are granted at once,
+        as they were.
         """
         if invoice.get("status") != "paid" or billing.invoice_subscription(invoice) is None:
             return
-        price_id = billing.invoice_price(invoice)
-        if price_id is None or not STRIPE_ID.fullmatch(price_id):
-            return
-        plan = self.catalog.plans.get(self.stripe.price_plan(price_id) or "")
+        if not billing.expanded(invoice) and STRIPE_ID.fullmatch(invoice.get("id") or ""):
+            invoice = self.stripe.invoice(invoice["id"])
+        book = self.offers()
+        earned = billing.invoice_credits(invoice, self.price_offer, book.moody_coupon)
         details = (invoice.get("parent") or {}).get("subscription_details") or {}
         profile = self.billing_profile(invoice, invoice.get("customer"), (details.get("metadata") or {}).get("user_id"))
-        if plan is None or profile is None:
+        if earned is None or profile is None:
             return
-        credits = billing.invoice_credits(plan, invoice)
-        if credits > 0:
-            self.store.rpc("moody_add_credits", p_user=profile["id"], p_delta=credits, p_reason="plan", p_reference=invoice["id"])
+        offer = earned.offer
+        if not book.migrated:
+            if earned.credits > 0:
+                self.store.rpc("moody_add_credits", p_user=profile["id"], p_delta=earned.credits, p_reason="plan", p_reference=invoice["id"])
+            return
+        dues = (
+            billing.month_dues(earned.period_start, earned.period_end)
+            if offer.interval == "year" else [datetime.fromtimestamp(earned.period_start, timezone.utc)]
+        )
+        self.store.rpc(
+            "moody_plan_invoice", p_user=profile["id"], p_subscription=billing.invoice_subscription(invoice), p_invoice=invoice["id"],
+            p_credits=earned.credits, p_monthly=offer.monthly_credits, p_due=[due.isoformat() for due in dues], p_plan=offer.plan,
+            p_version=offer.version,
+        )
+
+    def grant_due(self, user_id: str | None = None, limit: int = 500) -> int:
+        """Grant the annual plans' months that have come due, every account's or one's, oldest first; how many were granted.
+
+        Each row is granted by the database once however often this runs, in
+        however many containers (`moody_grant_plan_row`, under the row's lock
+        and the ledger's unique reference `<invoice>:<month>`). A row whose
+        account no longer follows its subscription is left pending and
+        logged at WARNING, for the operator; a subscription that ended voided
+        its rows already (`settle_subscription`).
+        """
+        if not self.offers().migrated:
+            return 0
+        query = {"granted_at": "is.null", "voided_at": "is.null", "due_at": f"lte.{self.clock().isoformat()}", "order": "due_at.asc",
+                 "limit": str(limit)}
+        if user_id is not None:
+            query["user_id"] = f"eq.{user_id}"
+        rows = self.store.rows("plan_grants", **query)
+        if not rows:
+            return 0
+        accounts = sorted({row["user_id"] for row in rows})
+        follows = {
+            one["id"]: one.get("stripe_subscription")
+            for one in self.store.rows("profiles", id=f"in.({','.join(accounts)})", select="id,stripe_subscription")
+        }
+        granted = 0
+        for row in rows:
+            if follows.get(row["user_id"]) != row["subscription"]:
+                log.warning("plan month %s of invoice %s is due to account %s, which no longer follows subscription %s; it is left pending",
+                            row["month"], row["invoice"], row["user_id"], row["subscription"])
+                continue
+            if float(self.store.rpc("moody_grant_plan_row", p_row=row["id"]) or 0) > 0:
+                granted += 1
+        return granted
+
+    def settle_payment_reversal(self, found: dict[str, Any]) -> None:
+        """Void what a refunded or disputed invoice had not granted yet, and log what it had.
+
+        The charge or dispute names its PaymentIntent, whose invoice is found
+        through the invoice's payments (`billing.Stripe.invoice_of_payment_intent`).
+        That invoice's annual months not yet granted are voided; the credits
+        already granted are not taken back, and a WARNING names the account,
+        the invoice, and both amounts for the operator. A payment no invoice
+        made (a top-up) is left as it is.
+        """
+        intent = found.get("payment_intent")
+        intent = intent.get("id") if isinstance(intent, dict) else intent
+        if not intent or not STRIPE_ID.fullmatch(intent) or not self.offers().migrated:
+            return
+        invoice_id = self.stripe.invoice_of_payment_intent(intent)
+        if not invoice_id:
+            return
+        voided = self.store.update("plan_grants", {"voided_at": now()}, invoice=f"eq.{invoice_id}", granted_at="is.null", voided_at="is.null")
+        rows = self.store.rows("plan_grants", invoice=f"eq.{invoice_id}", select="user_id,credits,granted_at")
+        first = self.store.rows("credit_ledger", reference=f"eq.{invoice_id}", select="user_id,delta")
+        users = {row["user_id"] for row in [*rows, *first]}
+        if not users:
+            return
+        granted = sum(float(row["delta"]) for row in first) + sum(float(row["credits"]) for row in rows if row.get("granted_at"))
+        log.warning(
+            "Stripe %s %s reverses invoice %s of account %s; %s pending plan credits voided, %s granted stay",
+            found.get("object"), found.get("id"), invoice_id, ", ".join(sorted(users)),
+            offers.number(round(sum(float(row["credits"]) for row in voided), 3)), offers.number(round(granted, 3)),
+        )
+
+    def sync_stripe_offers(self) -> dict[str, Any]:
+        """Make in Stripe everything the offers sell now, and report each: Products, Prices, Coupons, and the portal.
+
+        Each plan's Product is made or renamed to its name; each plan on
+        sale's current version gets its month and year Prices; each running
+        promotion its Coupon per interval; and the portal its configuration.
+        Every object is reported with whether it was made or found, and
+        Stripe's reason where it was not, so the operator sees a missing
+        permission of a restricted key before a person's checkout does.
+        """
+        self.billing_on()
+        book, now = self.offers(), self.clock()
+        report: list[dict[str, Any]] = []
+
+        def attempt(kind: str, key: str, action: Callable[[], str]) -> None:
+            try:
+                report.append({"kind": kind, "key": key, "id": action(), "ok": True, "error": None})
+            except (billing.StripeError, ValueError, httpx.HTTPStatusError) as failed:
+                log.warning("Stripe sync of %s %s failed: %s", kind, key, failed)
+                detail = getattr(failed, "detail", None) or getattr(failed, "code", None) or type(failed).__name__
+                report.append({"kind": kind, "key": key, "id": None, "ok": False, "error": str(detail)})
+
+        def product(plan: dict[str, Any]) -> str:
+            made = self.stripe.plan_product(plan["id"], plan["name"], self.brand())
+            self.stripe.rename_product(plan["id"], plan["name"], self.brand())
+            return made
+
+        for plan in book.on_sale():
+            attempt("product", billing.plan_product(plan["id"]), lambda plan=plan: product(plan))
+            version = book.current(plan["id"], now)
+            for interval in billing.INTERVALS:
+                if version is not None and version.period_cents(interval) is not None:
+                    attempt("price", version.lookup_key(interval),
+                            lambda version=version, interval=interval: self.version_price(version, interval)["id"])
+        for promotion in book.promotions:
+            if promotion.running(now):
+                for interval in promotion.intervals:
+                    attempt("coupon", f"{promotion.id}:{interval}",
+                            lambda promotion=promotion, interval=interval: self.promotion_coupon(promotion, interval))
+        site = self.config.site_url
+        attempt("portal", "configuration",
+                lambda: self.stripe.portal_configuration(self.portal_products(), f"{site}/app/?settings=billing"))
+        self.forget_offers()
+        return {"objects": report}
 
     # Projects
 

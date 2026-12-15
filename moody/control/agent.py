@@ -681,6 +681,9 @@ SPENDING_TOOLS = frozenset({
     "generate_image", "generate_video", "generate_audio", "fal_run", "audio_stems", "shot_redo", "game_character", "game_prop",
     "treg_call", "brand_kit",
 })
+# The spending tools a perk can make free, which go past a balance of nothing to be held to the perk's room where they
+# reserve (`Agent.reserve`, `Sessions.any_perk_room`)
+PERK_TOOLS = frozenset({"generate_image", "generate_video", "fal_run"})
 # The tools that need a plan whatever they are asked for (`Sessions.has_plan`); `fal_run` and `treg_call` need one for a
 # video model alone, and `engine_start` and `workspace` for a cloud machine, which each refuses where it knows
 PLAN_TOOLS = frozenset({"generate_video", "shot_redo"})
@@ -3970,6 +3973,9 @@ class Turn:
         # (`reserve`), and the lock under which a reservation, the balance it is read against, and a charge are made
         self.reserved: dict[str, float] = {}
         self.spending = threading.Lock()
+        # The units each call in flight expects a perk to make free, by its charge's reference: the perk and the units,
+        # so calls of one step held to a perk's room count what the calls beside them take of it (`perk_in_flight`)
+        self.perk_reserved: dict[str, tuple[str, float]] = {}
         # The subagent the tool running on this thread was called by, where it was one; the call running on it
         # (`call_id`), and what that call was charged, as its `tool_end` says (`charge`); the tool and what the agent
         # gave it (`tool`, `given`), each URL it signed for fal with what it stands for (`signed`), and the record of
@@ -4072,54 +4078,71 @@ class Turn:
         except Exception:
             log.warning("the snapshots of block %s of turn %s could not be taken out of the log", block, self.turn_id, exc_info=True)
 
-    def charged(self, item: str, cost_usd: float | None, reference: str | None = None) -> float | None:
+    def charged(
+        self, item: str, cost_usd: float | None, reference: str | None = None, *, endpoint: str | None = None,
+        units: dict[str, float] | None = None,
+    ) -> float | None:
         """Charge the turn's person what something cost Moody, under a margin item, and return its price in credits.
 
         The charge is made once under `reference`: the turn's own for its
         model, or by default the call running on this thread
         (`tool:<turn id>:<call id>`), whose `tool_end` then carries the cost
-        and the credits (`Agent.run_tool`). A charge that fails, on the
-        network or in the database, is logged at WARNING with the person and
-        the reference and the turn goes on, since the work is done and the
-        reference keeps a later charge of it from being taken twice; its price
-        is then not known, and nothing is returned. Nothing is charged for a
-        cost that is unknown or not positive.
+        and the credits (`Agent.run_tool`). A generation names its fal
+        `endpoint` and the `units` it made, so a perk covering the endpoint
+        can make it free within its caps (`Sessions.charge_generation`); its
+        credits are then what was charged, and its `tool_end` names the perk.
+        A charge that fails, on the network or in the database, is logged at
+        WARNING with the person and the reference and the turn goes on, since
+        the work is done and the reference keeps a later charge of it from
+        being taken twice; its price is then not known, and nothing is
+        returned. Nothing is charged for a cost that is unknown or not
+        positive.
         """
         if cost_usd is None or not cost_usd > 0:
             return None
         call_id = getattr(self.actor, "call_id", None)
         reference = reference or self.call_reference()
+        perk = None
         with self.spending:
             # The charge takes the place of what the call reserved, in one step, so no call reserving meanwhile counts both
             try:
-                credits = self.sessions.price(item, cost_usd)
-                self.sessions.charge(self.user.id, item, cost_usd, project_id=self.project_id, reference=reference)
+                if endpoint is None:
+                    credits = self.sessions.price(item, cost_usd)
+                    self.sessions.charge(self.user.id, item, cost_usd, project_id=self.project_id, reference=reference)
+                else:
+                    credits, _, perk = self.sessions.charge_generation(
+                        self.user.id, item, cost_usd, endpoint=endpoint, units=units or {}, project_id=self.project_id,
+                        reference=reference,
+                    )
             except Exception:
                 # Charging never breaks a turn; the operator settles the charge by its reference
                 log.warning("a charge of %s for %s (%s, $%.6f) failed", self.user.id, reference, item, cost_usd, exc_info=True)
                 return None
             finally:
                 self.reserved.pop(reference, None)
+                self.perk_reserved.pop(self.call_reference(), None)
         if call_id is not None:
-            self.noted(cost_usd, credits, reference != self.call_reference())
+            self.noted(cost_usd, credits, reference != self.call_reference(), perk)
         return credits
 
     def call_reference(self) -> str:
         """What a charge of the call running on this thread is made once under: `tool:<turn id>:<call id>`."""
         return f"tool:{self.turn_id}:{getattr(self.actor, 'call_id', None)}"
 
-    def noted(self, cost_usd: float, credits: float, more: bool = False) -> None:
+    def noted(self, cost_usd: float, credits: float, more: bool = False, perk: str | None = None) -> None:
         """Note what the call running on this thread was charged, for its `tool_end` (`Agent.run_tool`).
 
         `more` adds it to what the call was charged before: a call that runs
         several provider calls charges each under a reference of its own
         (`Agent.fal_charged`, `Agent.tool_brand_kit`'s style guide), as soon as
-        each has answered, and its `tool_end` carries the sum.
+        each has answered, and its `tool_end` carries the sum. `perk` is the
+        perk whose free units the charge used, which the `tool_end` names.
         """
         before = self.actor.charge if more else None
         if before:
             cost_usd, credits = cost_usd + before["cost_usd"], credits + before["credits"]
-        self.actor.charge = {"cost_usd": round(cost_usd, 6), "credits": credits}
+            perk = perk or before.get("perk")
+        self.actor.charge = {"cost_usd": round(cost_usd, 6), "credits": credits, **({"perk": perk} if perk else {})}
 
     def refunded(self, reference: str | None = None) -> None:
         """Give back what the call running on this thread was charged (`Sessions.refund`), as a task that failed is.
@@ -4156,7 +4179,7 @@ class Turn:
             return math.inf
         return balance - sum(self.reserved.values())
 
-    def reserve(self, item: str, cost_usd: float | None) -> None:
+    def reserve(self, item: str, cost_usd: float | None, free_units: float = 0.0, perk: str | None = None) -> None:
         """Count what the call running on this thread is expected to cost against the balance, or refuse it where none is left.
 
         Calls of one step run at once (`turn.ToolSpec.together`), and each is
@@ -4170,21 +4193,32 @@ class Turn:
         been charged their estimates. The reservation goes when the call is
         charged (`charged`, in the same step as the charge) or ends
         (`release`). A call whose estimate is not known reserves nothing and
-        is held to the rest, as any call was before.
+        is held to the rest, as any call was before. A call a perk's room
+        covers (`free_units` of `perk`) reserves nothing and is not refused at
+        a balance of nothing, since the database will charge it nothing; its
+        units are counted against the perk's room (`perk_in_flight`).
 
         Raises:
             Refused: 402 where what is left (`left`) is spent.
         """
         credits = self.sessions.price(item, cost_usd) if cost_usd is not None and cost_usd > 0 else 0.0
         with self.spending:
+            if free_units > 0 and perk is not None:
+                self.perk_reserved[self.call_reference()] = (perk, free_units)
+                return
             if self.left() <= 0:
                 raise Refused(402, OUT_OF_CREDITS_CALL)
             self.reserved[self.call_reference()] = credits
+
+    def perk_in_flight(self, perk: str) -> float:
+        """The units the turn's calls in flight expect a perk to make free, read under `spending` by the caller."""
+        return sum(units for held, units in self.perk_reserved.values() if held == perk)
 
     def release(self) -> None:
         """Drop what the call running on this thread reserved and was not charged: it failed, was stopped, or charged nothing."""
         with self.spending:
             self.reserved.pop(self.call_reference(), None)
+            self.perk_reserved.pop(self.call_reference(), None)
 
     def unseen_work(self, seconds: float | None) -> None:
         """Count seconds of work in a machine engine the person has seen no picture of, or, given none, start again.
@@ -5133,7 +5167,9 @@ class Agent:
                     raise TurnStopped()
                 if agent_id and SPECS[name]["main_only"]:
                     raise Refused(409, f"Only the agent itself can use {name}. Put what you need from the person in your report.")
-                if name in SPENDING_TOOLS and turn.spent_out():
+                if name in SPENDING_TOOLS and turn.spent_out() and not (
+                    name in PERK_TOOLS and self.sessions.any_perk_room(turn.user.id)
+                ):
                     raise Refused(402, OUT_OF_CREDITS_CALL)
                 if name in PLAN_TOOLS:
                     self.sessions.plan_needed(turn.user)
@@ -5990,12 +6026,25 @@ class Agent:
         the call was just held to (`priced_first`), so a call waits on no
         request of fal's to reserve; one whose units its price does not count
         reserves nothing. It is charged under the item the call is
-        (`MADE_ITEMS`), before anything is kept or submitted.
+        (`MADE_ITEMS`), before anything is kept or submitted. Where a perk
+        covers the endpoint and its room, less what the turn's calls in
+        flight take of it, holds every unit the calls make, nothing is
+        reserved and a balance of nothing does not refuse them
+        (`Sessions.perk_room`, `Turn.reserve`).
 
         Raises:
             Refused: 402 as `Turn.reserve` does.
         """
         estimated = counted_cost(self.require_generator().price(endpoint), units)
+        room = self.sessions.perk_room(turn.user.id, endpoint)
+        if room is not None:
+            perk, unit, left = room
+            wanted = float(units.get(unit) or 0) * times
+            with turn.spending:
+                covered = wanted > 0 and left - turn.perk_in_flight(perk) >= wanted
+            if covered:
+                turn.reserve(MADE_ITEMS[made], None, wanted, perk)
+                return
         turn.reserve(MADE_ITEMS[made], None if estimated is None else estimated * times)
 
     def save_target(self, turn: Turn, save_to: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -6411,7 +6460,11 @@ class Agent:
             for (_, billed), units in zip(runs, counted)
         ]
         cost = round(sum(costs), 6) if all(one is not None for one in costs) else None
-        credits = turn.charged(MADE_ITEMS[made], cost)
+        totals: dict[str, float] = {}
+        for units in counted:
+            for unit, count in units.items():
+                totals[unit] = totals.get(unit, 0.0) + float(count)
+        credits = turn.charged(MADE_ITEMS[made], cost, endpoint=endpoint, units=totals)
         stem = ((target or {}).get("tag") or noun or made).replace(" ", "-").lstrip("@")
         target, media, pictures = self.keep(turn, [one.url for files in kept for one in files], target, stem, told)
         seeds = [output["seed"] for output in outputs if isinstance(output, dict) and output.get("seed") is not None]
@@ -6465,7 +6518,8 @@ class Agent:
         target = self.save_target(turn, save_to)
         output, billed = self.submitted(turn, endpoint, arguments, IMAGE_SECONDS)
         made = len(output.get("images") or [])
-        credits = turn.charged("images", call_cost(generator, endpoint, billed, {"image": made, "unit": made}))
+        made_now = {"image": float(made), "unit": float(made)}
+        credits = turn.charged("images", call_cost(generator, endpoint, billed, made_now), endpoint=endpoint, units=made_now)
         stem = ((target or {}).get("tag") or "image").lstrip("@")
         target, media, files = self.keep(turn, [image["url"] for image in output["images"]], target, stem)
         return self.generated("image", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
@@ -6561,7 +6615,7 @@ class Agent:
         self.reserve(turn, endpoint, "video", units)
         target = self.save_target(turn, save_to)
         output, billed = self.submitted(turn, endpoint, arguments, VIDEO_SECONDS)
-        credits = turn.charged("videos", call_cost(generator, endpoint, billed, units))
+        credits = turn.charged("videos", call_cost(generator, endpoint, billed, units), endpoint=endpoint, units=units)
         stem = ((target or {}).get("tag") or "video").lstrip("@")
         target, media, files = self.keep(turn, [output["video"]["url"]], target, stem)
         return self.generated("video", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
@@ -6809,7 +6863,8 @@ class Agent:
         generator = self.require_generator()
         output, billed = self.submitted(turn, found.id, arguments, RUN_SECONDS)
         files, left = self.fetched(output, sent, None)
-        credits = turn.charged(fal_item(found.category), call_cost(generator, found.id, billed, made_units(output, files)))
+        counted = made_units(output, files)
+        credits = turn.charged(fal_item(found.category), call_cost(generator, found.id, billed, counted), endpoint=found.id, units=counted)
         return output, files, left, credits
 
     def tool_fal_run(
@@ -6946,7 +7001,7 @@ class Agent:
         self.reserve(turn, endpoint, made, units)
         output, billed = self.submitted(turn, endpoint, arguments, wait)
         reference = None if part is None else f"{turn.call_reference()}:{part}"
-        credits = turn.charged(MADE_ITEMS[made], call_cost(generator, endpoint, billed, units), reference)
+        credits = turn.charged(MADE_ITEMS[made], call_cost(generator, endpoint, billed, units), reference, endpoint=endpoint, units=units)
         return output, credits
 
     def separated(

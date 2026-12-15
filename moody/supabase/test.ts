@@ -1057,6 +1057,73 @@ check("the catalog's files are in a public bucket", shelfBucket.public === true,
 check("a piece's pack must be one of its source's", /check/.test(await refused(
   "insert into catalog_packs (id, source, name, license, source_url, author, fetched) values ('other/x', 'kenney', 'X', 'CC0-1.0', 'https://x', 'X', '2026-12-11')") ?? ""));
 
+// Offers: the seed is the catalog's plans on their legacy Prices, a version's money is frozen, an annual invoice is
+// planned once into a month now and eleven rows, and a perk's room is capped and given only to a plan it covers.
+const O = "00000000-0000-0000-0000-0000000000a0";
+await db.exec(`insert into auth.users values ('${O}','o@x.test')`);
+await one("select * from moody_ensure_profile($1,$2,$3)", [O, "o@x.test", 0]);
+const seeded = (await db.query<Row>("select plan_id, version, monthly_cents, credits, month_lookup_key from plan_versions order by plan_id")).rows;
+check("the seed is the catalog's three plans at version 1 on their legacy lookup keys",
+  JSON.stringify(seeded) === JSON.stringify([
+    { plan_id: "lite", version: 1, monthly_cents: 2000, credits: 2000, month_lookup_key: "moody-plan-lite-2000-usd-month" },
+    { plan_id: "plus", version: 1, monthly_cents: 10000, credits: 10500, month_lookup_key: "moody-plan-plus-10000-usd-month" },
+    { plan_id: "ultra", version: 1, monthly_cents: 20000, credits: 22000, month_lookup_key: "moody-plan-ultra-20000-usd-month" },
+  ]), seeded);
+check("an effective version's price, credits, and keys never change, and it is never deleted",
+  /plan_version_frozen/.test(await refused("update plan_versions set monthly_cents = 1500 where plan_id = 'lite'") ?? "")
+  && /plan_version_frozen/.test(await refused("update plan_versions set credits = 1 where plan_id = 'lite'") ?? "")
+  && /plan_version_frozen/.test(await refused("delete from plan_versions where plan_id = 'lite'") ?? ""));
+check("its annual price and its Stripe Prices are set once each, from nothing",
+  (await refused("update plan_versions set annual_cents = 12000, stripe_price_month = 'price_1' where plan_id = 'lite'")) === null
+  && /plan_version_frozen/.test(await refused("update plan_versions set annual_cents = 13000 where plan_id = 'lite'") ?? "")
+  && /plan_version_frozen/.test(await refused("update plan_versions set stripe_price_month = 'price_2' where plan_id = 'lite'") ?? ""));
+check("an annual price is below twelve months of the monthly one",
+  /check/.test(await refused("insert into plan_versions (plan_id, version, monthly_cents, annual_cents, credits, month_lookup_key, year_lookup_key) values ('plus', 2, 10000, 120000, 10500, 'k-m', 'k-y')") ?? ""));
+check("a version not yet effective may be withdrawn",
+  (await refused("insert into plan_versions (plan_id, version, monthly_cents, credits, effective_at, month_lookup_key, year_lookup_key) values ('plus', 2, 12000, 12000, now() + interval '1 day', 'k-m', 'k-y')")) === null
+  && (await refused("delete from plan_versions where plan_id = 'plus' and version = 2")) === null);
+check("a promotion ends within 90 days and names its months exactly when it discounts monthly billing",
+  /check/.test(await refused("insert into promotions (name, headline, percent_off, intervals, months, starts_at, ends_at) values ('x','x',20,'{month}',null,now(),now()+interval '1 day')") ?? "")
+  && /check/.test(await refused("insert into promotions (name, headline, percent_off, intervals, months, starts_at, ends_at) values ('x','x',20,'{year}',null,now(),now()+interval '91 days')") ?? "")
+  && /check/.test(await refused("insert into promotions (name, headline, percent_off, intervals, months, starts_at, ends_at) values ('x','x',95,'{year}',null,now(),now()+interval '1 day')") ?? ""));
+const dues = "array[now(), now() + interval '1 month', now() + interval '2 months']::timestamptz[]";
+const planned = await one(`select moody_plan_invoice($1,'sub_o','in_o1',31500,10500,${dues},'plus',2) n`, [O]);
+check("an annual invoice grants its first month now and writes the rest as rows",
+  planned.n === 10500 && (await one("select credits from profiles where id=$1", [O])).credits === 10500
+  && (await one("select count(*)::int n, sum(credits)::int c from plan_grants where invoice='in_o1'")).c === 21000, planned);
+check("the same invoice is planned once", (await one(`select moody_plan_invoice($1,'sub_o','in_o1',31500,10500,${dues},'plus',2) n`, [O])).n === null);
+const replanned = await one(`select moody_plan_invoice($1,'sub_o','in_o2',23500,22000,${dues},'ultra',2) n`, [O]);
+check("a new invoice of the subscription voids its pending rows into its pool, the shortfall off the first month",
+  replanned.n === 500 && (await one("select count(*)::int n from plan_grants where invoice='in_o1' and voided_at is not null")).n === 2
+  && (await one("select string_agg(credits::int::text, ',' order by month) s from plan_grants where invoice='in_o2'")).s === "22000,22000", replanned);
+await db.exec("update plan_grants set due_at = now() - interval '1 minute' where invoice = 'in_o2' and month = 1");
+const dueRow = (await one("select id from plan_grants where invoice='in_o2' and month=1")).id;
+check("a due row is granted once, under the invoice and its month",
+  (await one("select moody_grant_plan_row($1) n", [dueRow])).n === 22000 && (await one("select moody_grant_plan_row($1) n", [dueRow])).n === 0
+  && (await one("select count(*)::int n from credit_ledger where reference='in_o2:1'")).n === 1);
+check("a row not yet due is not granted",
+  (await one("select moody_grant_plan_row(id) n from plan_grants where invoice='in_o2' and month=2")).n === 0);
+const perk = (await one(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at)
+  values ('p','p','m','M','{fal-ai/m}','image','{plus}',30,2,3,now()-interval '1 minute',now()+interval '1 day') returning id`)).id;
+const planless = (await one("select moody_perk_room($1,$2) n", [O, perk])).n;
+await db.exec(`update profiles set plan='lite', plan_status='active' where id='${O}'`);
+check("a perk gives no room to an account without a plan, or on another plan",
+  planless === null && (await one("select moody_perk_room($1,$2) n", [O, perk])).n === null, planless);
+await db.exec(`update profiles set plan='plus', plan_status='active' where id='${O}'`);
+const perkBefore = (await one("select credits from profiles where id=$1", [O])).credits as number;
+const freeCharge = await one("select moody_perk_charge($1,$2,'fal-ai/m',1,14,'images',0.1,null,'g-1') r", [O, perk]);
+check("a covered generation within the room is free and recorded with what it cost",
+  (freeCharge.r as Row).charged === 0 && (freeCharge.r as Row).free_units === 1
+  && (await one("select cost_usd, credits from perk_usage where reference='g-1'")).credits === 14);
+const split = await one("select moody_perk_charge($1,$2,'fal-ai/m',3,42,'images',0.3,null,'g-2') r", [O, perk]);
+check("past the day's cap the rest of the call is charged at its share",
+  (split.r as Row).free_units === 1 && (split.r as Row).charged === 28
+  && (await one("select credits from profiles where id=$1", [O])).credits === perkBefore - 28, split);
+check("a charge retried under its reference is taken once",
+  ((await one("select moody_perk_charge($1,$2,'fal-ai/m',3,42,'images',0.3,null,'g-2') r", [O, perk])).r as Row).charged === 0
+  && (await one("select credits from profiles where id=$1", [O])).credits === perkBefore - 28);
+check("another endpoint is never free", ((await one("select moody_perk_charge($1,$2,'fal-ai/other',1,14,'images',0.1,null,'g-3') r", [O, perk])).r as Row).charged === 14);
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -1072,7 +1139,9 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
     "connector_usage", "connector_daily", "connector_resources", "connector_orphans", "margins", "credit_ledger", "fal_prices", "social_accounts",
-    "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances"]) {
+    "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
+    "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
+    "plan_grants", "offer_settings"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -1110,6 +1179,11 @@ for (const role of ["anon", "authenticated"]) {
     (await one("select count(*)::int n from video_styles")).n === 0
     && /permission denied/.test(await refused("select moody_video_styles_search('rain')") ?? ""));
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
+  check(`${role} cannot plan or grant a plan's credits, or spend a perk`,
+    /permission denied/.test(await refused("select moody_plan_invoice($1,'s','i',1,1,array[now()]::timestamptz[],'plus',1)", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_grant_plan_row(1)") ?? "")
+    && /permission denied/.test(await refused("select moody_perk_room($1,$1)", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_perk_charge($1,$1,'e',1,1,'images',0,null,'r')", [A]) ?? ""));
   check(`${role} cannot insert a profile`, /row-level security/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "") || /duplicate/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "x") === false);
   await db.exec("reset role");
 }
