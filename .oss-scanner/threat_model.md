@@ -460,8 +460,9 @@
   come due (keyed by invoice and month), and a full refund or a dispute closed lost voids the months not yet granted
   (`payment_reversals` keeps an invoice reversed before it was planned from ever being planned); a partial refund
   or an open dispute voids nothing. A promotion's Coupon applies only to the Products of the interval it was made
-  for (each plan has a monthly and an annual Product), a Coupon counts as paid only where `promotion_coupons`
-  recorded it for a promotion covering that line's plan and interval, and a promotion's redemption limit is held
+  for (each plan has a monthly and an annual Product), and a fixed-price promotion's only to its own plan's monthly
+  Product; a Coupon counts as paid only where `promotion_coupons` recorded it for a promotion covering that line's
+  plan and interval, and for that plan where it records one, and a promotion's redemption limit is held
   to the database's exact count before Stripe is asked and to Stripe's own count after, a spent Coupon never being
   replaced. A perk makes free only a call of its own endpoints, by an account it covers, within its caps: every
   spending tool, `fal_run` and the generation tools among them, holds room in the database before the call runs

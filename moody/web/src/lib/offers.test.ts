@@ -11,9 +11,11 @@
  * They hold what a plausible change could break unseen: every demo scene's answer, after a trip
  * through JSON, still passes the guard a real `GET /v1/offers` answer passes, and a malformed one
  * does not; an annual price is compared with the monthly-billing price, and a monthly introductory
- * price with the regular price that follows it; a promotion the caller is refused is neither charged
- * nor named in the order; a plan picked before sign-up survives the trip through the address; and the
- * countdown never reads zero early. The
+ * price with the regular price that follows it; a promotion that sets a price on each plan charges
+ * that price and shows each card's own saving, and a control plane that predates such prices still
+ * passes the guard; the banner's sentence names a percent or each plan's price; a promotion the
+ * caller is refused is neither charged nor named in the order; a plan picked before sign-up survives
+ * the trip through the address; and the countdown never reads zero early. The
  * package has no test runner, so the file runs as a bundle:
  *
  * ```sh
@@ -25,7 +27,8 @@
  * @module
  */
 import { demoOffers } from './demoOffers';
-import { centsUsd, countdownParts, perMonthText, unitText } from './format';
+import { centsUsd, countdownParts, perMonthText, promotionSentence, unitText } from './format';
+import { arrayOf, isRecord } from './narrow';
 import { catalogOffers, isOffers, orderOf, planChoiceIn, priceOn, withoutPlanChoice, withPlanChoice, type Offers } from './offers';
 
 /**
@@ -51,7 +54,7 @@ function wire(offers: Offers): unknown {
   return JSON.parse(JSON.stringify(offers));
 }
 
-const SCENES = [null, '', 'no-promotion', 'promotion-ending', 'annual-perk', 'subscribed', 'offline'];
+const SCENES = [null, '', 'fixed-price', 'no-promotion', 'promotion-ending', 'annual-perk', 'subscribed', 'offline'];
 for (const scene of SCENES) {
   expect(isOffers(wire(demoOffers(scene))), `the ${String(scene)} scene passes the guard`);
 }
@@ -67,6 +70,44 @@ expect(typeof broken === 'object' && broken !== null, 'the wire answer is an obj
 expect(!isOffers({ ...broken, terms_url: 42 }), 'an answer without its terms link is refused');
 expect(!isOffers({ ...broken, default_interval: 'week' }), 'an answer with an unknown interval is refused');
 expect(!isOffers({ ...broken, plans: [{ id: 'lite' }] }), 'an answer with a partial plan is refused');
+
+/**
+ * Rewrites every promotion a wire answer's prices carry.
+ *
+ * @param answer The answer, as parsed.
+ * @param change Makes a promotion's new fields from its old ones.
+ * @returns The answer with each promotion changed.
+ */
+function withPromotions(answer: unknown, change: (promotion: Record<string, unknown>) => Record<string, unknown>): unknown {
+  const copy: unknown = JSON.parse(JSON.stringify(answer));
+  const plans = isRecord(copy) && arrayOf(isRecord)(copy.plans) ? copy.plans : [];
+  for (const plan of plans) {
+    for (const price of isRecord(plan.prices) ? Object.values(plan.prices) : []) {
+      if (isRecord(price) && isRecord(price.promotion)) {
+        price.promotion = change({ ...price.promotion });
+      }
+    }
+  }
+  return copy;
+}
+
+const beforeFixedPrices = withPromotions(wire(demoOffers('')), (promotion) =>
+  Object.fromEntries(Object.entries(promotion).filter(([key]) => key !== 'prices')),
+);
+expect(isOffers(beforeFixedPrices), 'a percent-off promotion from a control plane that predates fixed prices passes the guard');
+expect(isOffers(wire(demoOffers('fixed-price'))), 'a promotion that sets prices passes the guard');
+expect(
+  !isOffers(withPromotions(wire(demoOffers('fixed-price')), (promotion) => ({ ...promotion, percent_off: 20 }))),
+  'a promotion with both a percent and prices is refused',
+);
+expect(
+  !isOffers(withPromotions(wire(demoOffers('')), (promotion) => ({ ...promotion, percent_off: null }))),
+  'a promotion with neither a percent nor prices is refused',
+);
+expect(
+  !isOffers(withPromotions(wire(demoOffers('fixed-price')), (promotion) => ({ ...promotion, prices: { lite: '20' } }))),
+  'a promotion whose price is not a number is refused',
+);
 
 const sale = demoOffers('');
 expect(sale.banner !== null, 'the default scene runs a promotion');
@@ -94,6 +135,40 @@ for (const plan of sale.plans) {
   );
   expect(year.promotion === null && year.pay_now_cents === year.list_cents, `${plan.id}: the monthly promotion leaves annual billing alone`);
 }
+
+const FIXED_CENTS: Readonly<Record<string, number>> = { lite: 2_000, plus: 10_000, ultra: 20_000 };
+const FIXED_SAVINGS: Readonly<Record<string, number>> = { lite: 33, plus: 28, ultra: 33 };
+const fixedSale = demoOffers('fixed-price');
+for (const plan of fixedSale.plans) {
+  const month = plan.prices.month;
+  const fixed = FIXED_CENTS[plan.id];
+  expect(fixed !== undefined && month.display_per_month_cents === fixed, `${plan.id}: a set price is the price shown`);
+  expect(month.pay_now_cents === fixed && month.then?.cents === month.list_cents, `${plan.id}: the set price is charged, then the list price`);
+  expect(month.compare_at?.kind === 'regular_price' && month.compare_at.cents === month.list_cents, `${plan.id}: a set price is compared with the list price`);
+  expect(month.saving_percent === FIXED_SAVINGS[plan.id], `${plan.id}: the card shows its own saving, rounded down`);
+  expect(month.promotion?.percent_off === null && month.promotion.prices?.[plan.id] === fixed, `${plan.id}: the promotion carries its prices, not a percent`);
+  expect(plan.prices.year?.promotion === null, `${plan.id}: a promotion that sets prices leaves annual billing alone`);
+}
+expect(fixedSale.banner?.up_to_percent === 33, 'the banner names the largest saving of the set prices');
+expect(
+  promotionSentence(fixedSale, fixedSale.banner.promotion).sentence ===
+    'Lite $20/month, Plus $100/month, and Ultra $200/month for the first 3 months of monthly billing, for new subscribers.',
+  'the banner names each plan’s set price',
+);
+expect(
+  promotionSentence(sale, sale.banner.promotion).sentence === '20% off the first 3 months of monthly billing on every plan, for new subscribers.',
+  'the banner names a percent off once, for every plan',
+);
+const fixedReturning = demoOffers('fixed-price', { plan: 'plus', interval: 'month', version: 2 });
+expect(
+  fixedReturning.plans.every((plan) => plan.prices.month.pay_now_cents === plan.prices.month.list_cents),
+  'a set price the caller is refused is not charged',
+);
+const refusedSentence = fixedReturning.banner === null ? null : promotionSentence(fixedReturning, fixedReturning.banner.promotion);
+expect(
+  refusedSentence?.refused === true && refusedSentence.sentence.startsWith('Lite $20/month'),
+  'an account refused a set price still reads what it offers, and is told it is refused',
+);
 
 const returning = demoOffers('', { plan: 'plus', interval: 'month', version: 2 });
 for (const plan of returning.plans) {

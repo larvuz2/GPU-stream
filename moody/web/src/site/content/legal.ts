@@ -209,7 +209,7 @@ export const termsOfService: LegalDocument = {
     {
       heading: 'Promotions',
       paragraphs: [
-        'From time to time we may offer a promotion on plans. Each promotion states its discount, the plans and billing interval it covers, how long the discount lasts (for example the first 3 months, or the first year of annual billing), whether it is for new subscribers only, and when it ends.',
+        'From time to time we may offer a promotion on plans. Each promotion states its discount (a percentage off, or a promotional price for each plan), the plans and billing interval it covers, how long the discount lasts (for example the first 3 months, or the first year of annual billing), whether it is for new subscribers only, and when it ends.',
       ],
       bullets: [
         'A promotion applies only to subscriptions started through checkout on our site before it ends. An order started before the end time and completed within 30 minutes still gets it.',
@@ -221,7 +221,7 @@ export const termsOfService: LegalDocument = {
     {
       heading: 'Reference prices',
       paragraphs: [
-        'A crossed-out price next to a plan\'s price is one of two things: the plan\'s current monthly-billing price, where an annual price is shown per month, or, during a promotion, the lowest price of that plan and billing interval in the 30 days before the promotion started. A saving shown as a percentage is worked out against that price.',
+        'A crossed-out price next to a plan\'s price is one of two things: the plan\'s current monthly-billing price, where an annual price is shown per month, or, during a promotion, the plan\'s regular price for that billing interval, which is the price charged once the promotion\'s discounted period ends. A saving shown as a percentage is worked out against that price.',
       ],
     },
     {

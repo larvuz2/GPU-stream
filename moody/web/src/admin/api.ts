@@ -35,6 +35,7 @@
  * @module
  */
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from '../lib/narrow';
+import { isPromotionMoney } from '../lib/offers';
 
 /** The periods a report covers, in whole UTC days, today's included. */
 export const PERIODS = [1, 7, 30, 90] as const;
@@ -454,7 +455,7 @@ export interface AdminPlan {
   subscribers: { month: number; year: number };
 }
 
-/** A promotion: a percent off new subscriptions for a bounded window. */
+/** A promotion: a percent off new subscriptions, or a promotional price on each plan, for a bounded window. */
 export interface AdminPromotion {
   /** Its id. */
   id: string;
@@ -462,8 +463,14 @@ export interface AdminPromotion {
   name: string;
   /** Its public name, on the banner and the cards. */
   headline: string;
-  /** Its discount, in percent. */
-  percent_off: number;
+  /** Its discount, in percent, or `null` where it sets prices. */
+  percent_off: number | null;
+  /**
+   * Its promotional monthly price on each plan it covers, in cents by plan id, or `null` for a
+   * percent off; exactly one of this and `percent_off` is set. A control plane that predates fixed
+   * prices leaves it out, which means `null`.
+   */
+  prices?: Record<string, number> | null;
   /** The intervals it discounts. */
   intervals: BillingInterval[];
   /** The discounted months of monthly billing, where monthly is among its intervals; `null` otherwise. */
@@ -583,7 +590,7 @@ export interface PreviewPrice {
   /** The first invoice, in cents. */
   pay_now_cents: number;
   /** The promotion that applies, or `null`. */
-  promotion: { id: string; headline: string; percent_off: number; months: number | null; ends_at: string } | null;
+  promotion: { id: string; headline: string; percent_off: number | null; months: number | null; ends_at: string } | null;
   /** The price once the promotion's discount ends, or `null`. */
   then: { cents: number; interval: BillingInterval; after: 'months' | 'first_year'; months: number | null } | null;
 }
@@ -729,19 +736,31 @@ export interface AnnualPrice {
   accept_below_cost?: boolean;
 }
 
-/** A new promotion; its money fields never change once it is made. */
+/**
+ * A new promotion; its money fields never change once it is made.
+ *
+ * Its money is a percent off (`percent_off`) or a promotional price on each plan (`prices`), never
+ * both: the field that is not set is left out of the body. A promotion that sets prices discounts
+ * monthly billing only (`intervals` is `['month']` and `months` is set) on exactly the plans it
+ * prices (`plan_ids` lists the keys of `prices`).
+ */
 export interface NewPromotion {
   /** The operator's name, 1 to 80 characters. */
   name: string;
   /** The public name, 1 to 40 characters. */
   headline: string;
-  /** The discount, above 0 and at most 90 percent. */
-  percent_off: number;
+  /** The discount, above 0 and at most 90 percent; absent where `prices` is set. */
+  percent_off?: number;
+  /**
+   * The promotional monthly price of each plan, in whole cents by plan id: at least 100, under the
+   * plan's monthly list price, and at most 90 percent off it; absent where `percent_off` is set.
+   */
+  prices?: Record<string, number>;
   /** The intervals it discounts. */
   intervals: BillingInterval[];
   /** Discounted months of monthly billing, 1 to 12, exactly where monthly is among the intervals. */
   months: number | null;
-  /** The plans, or `null` for every plan on sale. */
+  /** The plans, or `null` for every plan on sale; a promotion that sets prices names its plans. */
   plan_ids: string[] | null;
   /** Whether it is for new subscribers only. */
   new_subscribers_only: boolean;
@@ -1209,7 +1228,7 @@ const isAdminPlan: Guard<AdminPlan> = (value): value is AdminPlan =>
 const isAdminPromotion: Guard<AdminPromotion> = (value): value is AdminPromotion =>
   isRecord(value) &&
   ['id', 'name', 'headline', 'starts_at', 'ends_at'].every((name) => isString(value[name])) &&
-  isNumber(value.percent_off) &&
+  isPromotionMoney(value) &&
   arrayOf(isInterval)(value.intervals) &&
   isNullableNumber(value.months) &&
   nullable(isStrings)(value.plan_ids) &&
@@ -1270,7 +1289,7 @@ const isPreviewPrice: Guard<PreviewPrice> = (value): value is PreviewPrice => {
       (isRecord(promotion) &&
         isString(promotion.id) &&
         isString(promotion.headline) &&
-        isNumber(promotion.percent_off) &&
+        isNullableNumber(promotion.percent_off) &&
         isNullableNumber(promotion.months) &&
         isString(promotion.ends_at))) &&
     (then === null ||

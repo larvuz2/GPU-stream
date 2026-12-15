@@ -33,7 +33,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { demoOffers } from './demoOffers';
-import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from './narrow';
+import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, recordOf, type Guard } from './narrow';
 
 /** A plan's billing interval. */
 export type BillingInterval = 'month' | 'year';
@@ -146,8 +146,14 @@ export interface OfferPromotion {
   id: string;
   /** Its public name. */
   headline: string;
-  /** Its discount, in percent. */
-  percent_off: number;
+  /** Its discount, in percent, or `null` for a promotion that sets a price on each plan instead. */
+  percent_off: number | null;
+  /**
+   * The promotional monthly price of each plan it covers, in cents by plan id, or `null` for a
+   * percent off. Exactly one of this and `percent_off` is set. A control plane that predates fixed
+   * prices leaves the field out, which means `null`.
+   */
+  prices?: Record<string, number> | null;
   /** Whether it discounts the first months of monthly billing or the first year of annual billing. */
   applies: 'first_months' | 'first_year';
   /** The discounted months, for `first_months`; `null` otherwise. */
@@ -293,12 +299,28 @@ const isStrings = arrayOf(isString);
 const isCompareAt: Guard<CompareAt> = (value): value is CompareAt =>
   isRecord(value) && isNumber(value.cents) && oneOf(['monthly_price', 'regular_price'] as const)(value.kind);
 
+/**
+ * Checks a promotion's money as the wire carries it: a percent off or a price per plan, exactly one
+ * of them set, where a missing `prices` (a control plane that predates fixed prices) counts as `null`.
+ *
+ * @param value The promotion's fields.
+ * @returns Whether its money is one of the two shapes.
+ */
+export function isPromotionMoney(value: Record<string, unknown>): boolean {
+  const prices = value.prices ?? null;
+  return (
+    nullable(isNumber)(value.percent_off) &&
+    nullable(recordOf(isNumber))(prices) &&
+    (value.percent_off === null) !== (prices === null)
+  );
+}
+
 /** Checks a value into an {@link OfferPromotion}. */
 const isOfferPromotion: Guard<OfferPromotion> = (value): value is OfferPromotion =>
   isRecord(value) &&
   isString(value.id) &&
   isString(value.headline) &&
-  isNumber(value.percent_off) &&
+  isPromotionMoney(value) &&
   oneOf(['first_months', 'first_year'] as const)(value.applies) &&
   nullable(isNumber)(value.months) &&
   isNumber(value.reference_cents) &&

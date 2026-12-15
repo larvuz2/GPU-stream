@@ -48,8 +48,9 @@ Stripe documents a coupon's duration
 within its months of the moment it was applied, whatever Price the
 subscription is on by then, so a yearly Price that renews inside the window is
 discounted for its whole year; `forever` discounts every one. On each invoice
-it takes its percent off every line of a Product in its `applies_to`, and off
-no other (https://docs.stripe.com/billing/subscriptions/coupons.md: "If you
+it takes its percent off every line of a Product in its `applies_to`, or its
+amount off those lines together, never more than they come to (`discounted`),
+and off no other (https://docs.stripe.com/billing/subscriptions/coupons.md: "If you
 configure a coupon to apply to specific products and a subscription doesn't
 have any applicable products, no discount is applied"), which is the only
 thing that keeps a discount on the Prices it was made for. A Checkout asking for terms of service consent is
@@ -352,16 +353,35 @@ class ScriptedStripe:
     def create_coupon(
         self, found_id: str | None, sent: dict[str, Any]
     ) -> httpx.Response:
-        """A Coupon, refused as Stripe refuses one: an id taken, a percent out of range, or a duration without its months."""
+        """A Coupon, refused as Stripe refuses one.
+
+        It has exactly one of a percent off, above 0 and at most 100, and an
+        amount off, a positive whole number of cents that needs its
+        `currency`; and a duration with its months exactly where it repeats.
+        An id taken is refused too.
+        """
         coupon_id = sent.get("id") or self.new_id("co")
         if coupon_id in self.coupons:
             return refusal(400, "resource_already_exists", "Coupon already exists.", param="id")
-        try:
-            percent = float(sent.get("percent_off", ""))
-        except ValueError:
+        if ("percent_off" in sent) == ("amount_off" in sent):
             return refusal(400, "parameter_missing", "A coupon has a percent or an amount off.")
+        percent: float | None = None
+        amount: int | None = None
+        if "percent_off" in sent:
+            try:
+                percent = float(sent["percent_off"])
+            except ValueError:
+                return refusal(400, "parameter_invalid", "Invalid percent_off.", param="percent_off")
+            if not 0 < percent <= 100:
+                return refusal(400, "parameter_invalid", "Invalid coupon.", param="percent_off")
+        else:
+            if not sent["amount_off"].isdigit() or int(sent["amount_off"]) <= 0:
+                return refusal(400, "parameter_invalid", "Invalid amount_off.", param="amount_off")
+            if not sent.get("currency"):
+                return refusal(400, "parameter_missing", "You must pass currency when passing amount_off.", param="currency")
+            amount = int(sent["amount_off"])
         duration = sent.get("duration", "once")
-        if not 0 < percent <= 100 or duration not in ("once", "repeating", "forever"):
+        if duration not in ("once", "repeating", "forever"):
             return refusal(400, "parameter_invalid", "Invalid coupon.")
         months = sent.get("duration_in_months")
         if len(sent.get("name", "")) > 40:
@@ -372,7 +392,8 @@ class ScriptedStripe:
             "id": coupon_id,
             "object": "coupon",
             "percent_off": percent,
-            "amount_off": None,
+            "amount_off": amount,
+            "currency": sent.get("currency") if amount is not None else None,
             "duration": duration,
             "duration_in_months": int(months) if months else None,
             "applies_to": {"products": sent.get("applies_to[products][]", [])},
@@ -887,8 +908,8 @@ class ScriptedStripe:
     ) -> dict[str, Any]:
         """A subscription's invoice of these lines (`line`), paid unless said otherwise, which becomes its latest.
 
-        The subscription's Coupon, while it lasts, takes its percent off each
-        line of a Product it applies to (a credit line's too), and a creation
+        The subscription's Coupon, while it lasts, takes its discount off the
+        lines of a Product it applies to (`discounted`), and a creation
         or a renewal spends one of its invoices; the tax is added on what is
         left of each positive line. A paid invoice is paid from the
         customer's balance first: a total below nothing is added to the
@@ -905,13 +926,9 @@ class ScriptedStripe:
         )
         coupon = held["coupon"] if active and held else None
         rows = []
-        for one in lines:
+        offs = self.discounted(coupon, lines)
+        for one, off in zip(lines, offs):
             product = self.prices[one["price"]]["product"]
-            off = 0
-            if coupon is not None and (
-                not coupon["applies_to"]["products"] or product in coupon["applies_to"]["products"]
-            ):
-                off = round(one["amount"] * coupon["percent_off"] / 100)
             tax = round(max(one["amount"] - off, 0) * self.tax_percent / 100)
             rows.append(
                 {
@@ -982,6 +999,32 @@ class ScriptedStripe:
         }
         subscription["latest_invoice"] = invoice_id
         return self.shown(self.invoices[invoice_id], set())
+
+    def discounted(self, coupon: dict[str, Any] | None, lines: list[dict[str, Any]]) -> list[int]:
+        """What a Coupon takes off each line of an invoice, in its order.
+
+        Only lines of a Product in its `applies_to` are discounted, all of
+        them where it names none. A percent off takes its percent of each
+        such line, a credit line's too. An amount off is taken once from the
+        invoice, never more than those lines come to and nothing where they
+        come to nothing or less, spread over its positive lines in order, so
+        no line is discounted below nothing.
+        """
+        if coupon is None:
+            return [0] * len(lines)
+        applies = [
+            not coupon["applies_to"]["products"] or self.prices[one["price"]]["product"] in coupon["applies_to"]["products"]
+            for one in lines
+        ]
+        if coupon["amount_off"] is None:
+            return [round(one["amount"] * coupon["percent_off"] / 100) if hit else 0 for one, hit in zip(lines, applies)]
+        left = min(coupon["amount_off"], max(sum(one["amount"] for one, hit in zip(lines, applies) if hit), 0))
+        offs = []
+        for one, hit in zip(lines, applies):
+            off = min(left, one["amount"]) if hit and one["amount"] > 0 else 0
+            offs.append(off)
+            left -= off
+        return offs
 
     @staticmethod
     def shown(invoice: dict[str, Any], expand: set[str]) -> dict[str, Any]:

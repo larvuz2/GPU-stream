@@ -547,6 +547,18 @@ within its months if they switch back. A promotion with a redemption limit
 stops at its count of redemptions: Checkout refuses it at the limit before
 asking Stripe, and a Coupon Stripe holds spent is never replaced.
 
+A promotion takes either a percent off every plan it covers or a fixed monthly
+price for each plan (`$20` for a plan listed at `$30`, for its first months).
+A fixed-price promotion is monthly alone and has a Coupon per plan, taking a
+fixed amount off that plan's monthly Product: the list price less the promotion's
+price. When a plan's list price changes, the next checkout makes that plan a new
+Coupon for the new difference, and subscribers already on the old one keep it
+and their promotion counts as paid as before; a plan whose list price falls to
+its promotion's price or under drops out of the promotion and is sold at its
+list price. A fixed-price promotion needs the migration
+`20261225000000_fixed_price_promotions.sql`; the control plane refuses to make
+one before it is applied and serves percent promotions either way.
+
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's
 publishable key, `sb_publishable_...`; a legacy `anon` key works too),

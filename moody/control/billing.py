@@ -32,7 +32,9 @@ webhook endpoint:
 - A promotion is a Coupon per interval (`promotion_coupon`), made the first
   time a checkout needs it under an id that names it (`coupon_id`) and
   attached to that Checkout by the server alone; promotion codes are never
-  allowed. A Coupon applies to its interval's Products alone
+  allowed. A fixed-price promotion is a Coupon per plan instead, an amount off
+  in US dollars (its plan's list price less its promotional price) on that
+  plan's monthly Product alone. A Coupon applies to its interval's Products alone
   (`applies_to[products]`). That is what keeps a monthly promotion off an
   annual Price: Stripe keeps a subscription's discount across a switch of
   Price and, for a `repeating` Coupon, applies it to every invoice made
@@ -442,9 +444,13 @@ def product_name(name: str, brand: str, interval: str) -> str:
     return f"{brand} {name}" if interval == "month" else f"{brand} {name} (annual)"
 
 
-def coupon_id(promotion_id: str, interval: str, attempt: int) -> str:
-    """The id of a promotion's Coupon for an interval: `moody-promo-<12 hex>-<interval>`, then `-2`, `-3` for replacements."""
-    base = f"{MOODY_COUPON_PREFIX}{promotion_id.replace('-', '')[:12]}-{interval}"
+def coupon_id(promotion_id: str, interval: str, attempt: int, plan_id: str | None = None) -> str:
+    """The id of a promotion's Coupon for an interval: `moody-promo-<12 hex>-<interval>`, then `-2`, `-3` for replacements.
+
+    A fixed-price promotion's Coupon is one per plan, `moody-promo-<12 hex>-<plan>-month`.
+    """
+    plan = f"{plan_id}-" if plan_id else ""
+    base = f"{MOODY_COUPON_PREFIX}{promotion_id.replace('-', '')[:12]}-{plan}{interval}"
     return base if attempt <= 1 else f"{base}-{attempt}"
 
 
@@ -599,24 +605,29 @@ class Stripe:
 
     def promotion_coupon(
         self, promotion: Promotion, interval: str, products: list[str], known: str | None, remaining: int | None,
+        plan_id: str | None = None, amount_off: int | None = None,
     ) -> str:
         """The id of a Coupon for a promotion on an interval: the one last made, else a new one.
 
         Where `known` is given, Stripe holds it valid, and it applies to every
-        Product in `products`, it is the answer. One Stripe no longer holds
-        valid is never replaced: its redemption limit or its `redeem_by` is
-        spent, and a new Coupon would start a fresh limit, so `CouponSpent`
-        is raised instead. A new Coupon is made where Stripe has no `known`
-        (404: deleted in the dashboard), or where it applies to fewer Products
-        than the promotion now covers (a plan put on sale since), under the
-        next id (`coupon_id`), with the promotion's percent, its duration (its
+        Product in `products` (and, for a fixed price, takes `amount_off`
+        off), it is the answer. One Stripe no longer holds valid is never
+        replaced: its redemption limit or its `redeem_by` is spent, and a new
+        Coupon would start a fresh limit, so `CouponSpent` is raised instead.
+        A new Coupon is made where Stripe has no `known` (404: deleted in the
+        dashboard), where it applies to fewer Products than the promotion now
+        covers (a plan put on sale since), or where it takes another amount
+        off than `amount_off` (its plan's list price changed), under the next
+        id (`coupon_id`), with the promotion's percent, or `amount_off` cents
+        in US dollars for a fixed price's on its `plan_id`, its duration (its
         months of monthly billing, or the first annual invoice), `products`,
         `redeem_by` an hour past the promotion's end (`COUPON_GRACE_SECONDS`,
         longer than an open Checkout lasts), and `remaining` as its redemption
         limit: what the promotion's limit leaves after the redemptions
         recorded so far. The create carries `Idempotency-Key:
         moody-coupon-<coupon id>`; an id already taken is read, used where it
-        is valid and covers `products`, and passed over otherwise.
+        is valid, covers `products`, and takes `amount_off`, and passed over
+        otherwise.
 
         Raises:
             CouponSpent: Stripe holds `known` and it is no longer valid.
@@ -624,6 +635,11 @@ class Stripe:
         """
         attempt = 1
         wanted = set(products)
+
+        def fits(found: dict[str, Any]) -> bool:
+            covered = wanted <= set((found.get("applies_to") or {}).get("products") or [])
+            return covered and (amount_off is None or (found.get("amount_off"), found.get("currency")) == (amount_off, "usd"))
+
         if known:
             try:
                 found = self.get(f"/v1/coupons/{known}")
@@ -633,21 +649,24 @@ class Stripe:
             else:
                 if not found.get("valid"):
                     raise CouponSpent(known)
-                if wanted <= set((found.get("applies_to") or {}).get("products") or []):
+                if fits(found):
                     return known
             attempt = coupon_attempt(known) + 1
         last: StripeError | None = None
         for tried in range(attempt, attempt + 5):
-            made_id = coupon_id(promotion.id, interval, tried)
+            made_id = coupon_id(promotion.id, interval, tried, plan_id)
             data: dict[str, Any] = {
                 "id": made_id,
-                "percent_off": f"{promotion.percent_off:g}",
                 "applies_to[products][]": products,
                 "redeem_by": str(int(promotion.end.timestamp()) + COUPON_GRACE_SECONDS),
                 "name": promotion.headline[:40],
                 "metadata[moody_promotion]": promotion.id,
                 "metadata[interval]": interval,
             }
+            if amount_off is None:
+                data["percent_off"] = f"{promotion.percent_off:g}"
+            else:
+                data |= {"amount_off": str(amount_off), "currency": "usd", "metadata[plan]": plan_id or ""}
             if interval == "month":
                 data |= {"duration": "repeating", "duration_in_months": str(promotion.months or 1)}
             else:
@@ -662,7 +681,7 @@ class Stripe:
                     found = self.get(f"/v1/coupons/{made_id}")
                 except StripeError:
                     raise failed from None
-                if found.get("valid") and wanted <= set((found.get("applies_to") or {}).get("products") or []):
+                if found.get("valid") and fits(found):
                     return made_id
         assert last is not None
         raise last

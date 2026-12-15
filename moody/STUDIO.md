@@ -1026,9 +1026,21 @@ PUT /v1/admin/plans/{id}/versions/{n}/annual
                                 version that has none
 DELETE /v1/admin/plans/{id}/versions/{n}
                                -> 204: only a version not yet in effect
-POST /v1/admin/promotions      {name, headline, percent_off, intervals, months?, plan_ids?,
+POST /v1/admin/promotions      {name, headline, percent_off | prices, intervals, months?, plan_ids?,
                                 new_subscribers_only?, max_redemptions?, starts_at, ends_at,
-                                accept_below_cost?} -> the promotion
+                                accept_below_cost?} -> the promotion: {id, name, headline, percent_off,
+                                prices, intervals, months, plan_ids, new_subscribers_only, max_redemptions,
+                                starts_at, ends_at, ended_at, accepted_below_cost, state, coupons: [{interval,
+                                id, plan_id, amount_off}], redemptions, discount_cents}. Exactly one of
+                                percent_off (1 to 90) and prices ({plan_id: cents a month}) is given and
+                                returned, the other null. prices is monthly alone (intervals ["month"],
+                                months required), names plans on sale, each a whole number of cents from
+                                $1.00 and from 10% of its list price to a cent below it, and is the
+                                promotion's plan_ids (plan_ids, where given, the same plans). A fixed price's
+                                Coupons are one per plan, with its plan_id and amount_off (list price less the
+                                price); a percent one's carry null for both. 400 for a body outside these
+                                bounds, 409 below cost without accept_below_cost, 503 for prices before the
+                                fixed-price migration
 PATCH /v1/admin/promotions/{id}
                                {name?, headline?, starts_at?, ends_at?} -> the promotion; a running one can
                                 only end sooner
@@ -1041,7 +1053,8 @@ PATCH /v1/admin/perks/{id}     {name?, headline?, starts_at?, ends_at?} -> the p
 POST /v1/admin/perks/{id}/end  -> the perk; claims made run their days, and no new one is made
 PUT /v1/admin/offers/settings  {showcase, default_interval} -> the settings
 POST /v1/admin/offers/stripe   -> {objects: [{kind, key, id, ok, error}]}: every current Product, Price,
-                                Coupon, and the portal's configuration made or found in Stripe
+                                Coupon, and the portal's configuration made or found in Stripe; a Coupon's
+                                key is <promotion>:<interval>, or <promotion>:<plan>:month for a fixed price's
 ```
 
 Every offer write is bounded by `offers.py` before anything is written, and answers 503 until the pricing
@@ -2186,7 +2199,9 @@ project's `Game`) is shown and named as it is, and only plays no game.
   makes each plan's Product and each version's Prices in Stripe the first
   time it needs them and finds them again by their lookup keys (version 1
   monthly keeps the key today's Prices carry), each running promotion's
-  Coupon, chosen by the server and never named by the page, and the customer
+  Coupon (a percent off, or for a fixed monthly price one Coupon a plan,
+  taking off the list price less that price, made again when the list price
+  changes), chosen by the server and never named by the page, and the customer
   portal's configuration (`billing.py`). Credits follow the money an invoice
   collected, line by line at each line's own Price: a line earns its
   version's credits for its period in the proportion of what it bills before
@@ -2216,7 +2231,13 @@ GET    /v1/offers                          no credential needed -> what is on of
                                            open perks, and the banner (`offers.public_offers`). Without a bearer
                                            it may be stored 15 s (`Cache-Control: public, max-age=15`); with
                                            one it also says the account's plan, eligibility, perks, and when a
-                                           switch to each price takes effect, and is never stored
+                                           switch to each price takes effect, and is never stored. A price's
+                                           promotion is {id, headline, percent_off, prices, applies, months,
+                                           reference_cents, starts_at, ends_at, new_subscribers_only,
+                                           eligible}: exactly one of percent_off (a number) and prices
+                                           ({plan_id: cents a month}, the plans it discounts now) is set, the
+                                           other null; a fixed price's saving and the banner's up_to_percent
+                                           are the whole percent it really saves against the list price
 GET    /v1/me                              also {plan: {id, status, renews_at, ends, interval, version,
                                            credits_per_month, next_credits_at, change} | null}: null without a
                                            subscription that is active, trialing, or past due; and {has_plan}:
