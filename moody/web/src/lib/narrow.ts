@@ -74,3 +74,13 @@ export function nullable<T>(guard: Guard<T>): Guard<T | null> {
 export function arrayOf<T>(guard: Guard<T>): Guard<T[]> {
   return (value: unknown): value is T[] => Array.isArray(value) && value.every(guard);
 }
+
+/**
+ * Builds a guard for an object used as a map, whose every value passes a guard.
+ *
+ * @param guard The guard for one value.
+ * @returns A guard for the map.
+ */
+export function recordOf<T>(guard: Guard<T>): Guard<Record<string, T>> {
+  return (value: unknown): value is Record<string, T> => isRecord(value) && Object.values(value).every(guard);
+}

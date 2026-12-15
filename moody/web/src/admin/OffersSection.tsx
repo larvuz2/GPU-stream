@@ -204,7 +204,7 @@ function planNames(ids: string[] | null, plans: AdminPlan[]): string {
 
 /**
  * Renders one card of the public page as it stands: the crossed-out price, the price shown large,
- * and the lines beneath it.
+ * and the lines beneath it, where a promotion that sets prices is named by the saving the card shows.
  *
  * @param props The component's props.
  * @param props.quote The price on one interval, or `null` where the interval is not sold.
@@ -224,7 +224,7 @@ function CardCell({ quote }: { quote: PreviewPrice | null }) {
   }
   if (quote.promotion !== null) {
     const span = yearly ? 'the first year' : `${String(quote.promotion.months ?? 0)} months`;
-    notes.push(`${quote.promotion.headline}: ${String(quote.promotion.percent_off)}% off ${span}, until ${shortDateTime(quote.promotion.ends_at)}`);
+    notes.push(`${quote.promotion.headline}: ${String(quote.promotion.percent_off ?? quote.saving_percent)}% off ${span}, until ${shortDateTime(quote.promotion.ends_at)}`);
   }
   if (quote.then !== null) {
     notes.push(`then ${cents(quote.then.cents)}/${quote.then.interval}`);
@@ -798,7 +798,7 @@ function Strategy({ offers, phrase, write, onPlan, onPromotion, onPerk, onConfir
       label: 'Offer',
       render: (promotion) => (
         <span className="admin-stack">
-          <span>{promotionTerms(promotion)}</span>
+          <span>{promotionTerms(promotion, offers.plans)}</span>
           <span className="admin-sub">
             {`${planNames(promotion.plan_ids, offers.plans)}${promotion.max_redemptions === null ? '' : ` · at most ${creditCount(promotion.max_redemptions)}`}${promotion.accepted_below_cost ? ' · below cost, accepted' : ''}`}
           </span>

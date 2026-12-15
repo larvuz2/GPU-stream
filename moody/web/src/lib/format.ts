@@ -5,11 +5,12 @@
  */
 
 /**
- * How the pages write money, credits, tokens, durations, dates, a catalog name inside a sentence,
- * a library tag, and a library entry's details.
+ * How the pages write money, credits, tokens, durations, dates, a promotion, a catalog name inside
+ * a sentence, a library tag, and a library entry's details.
  * @module
  */
 import { isRecord } from './narrow';
+import type { OfferPromotion, Offers } from './offers';
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const wholeDollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -101,6 +102,60 @@ const andList = new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction
  */
 export function listText(items: readonly string[]): string {
   return andList.format(items);
+}
+
+/**
+ * Words how long a promotion's discount lasts, as one price carries it.
+ *
+ * @param promotion The promotion on a price.
+ * @returns Text such as `the first 3 months of monthly billing`.
+ */
+function promotionSpan(promotion: OfferPromotion): string {
+  return promotion.applies === 'first_year' || promotion.months === null
+    ? 'the first year of annual billing'
+    : `the first ${promotion.months === 1 ? 'month' : `${promotion.months} months`} of monthly billing`;
+}
+
+/**
+ * Puts together the sentence under a promotion banner's headline from the promotion as the plans
+ * carry it.
+ *
+ * A percent off is worded once for what it discounts and names the plans it is on; a promotion that
+ * sets prices names each plan with its promotional price, which the promotion carries whether or
+ * not the caller may have it, so an account it is refused to still reads what it offers.
+ *
+ * @param offers The offers.
+ * @param id The promotion's id, the banner's `promotion`.
+ * @returns The sentence, such as `Lite $20/month, Plus $100/month, and Ultra $200/month for the
+ *   first 3 months of monthly billing, for new subscribers.`, and whether the caller's account is
+ *   refused the promotion.
+ */
+export function promotionSentence(offers: Offers, id: string): { sentence: string; refused: boolean } {
+  const carried = offers.plans.flatMap((plan) =>
+    [plan.prices.month, plan.prices.year].flatMap((price) =>
+      price?.promotion?.id === id ? [{ plan: plan.name, cents: price.promotion.prices?.[plan.id], promotion: price.promotion }] : [],
+    ),
+  );
+  const percents = carried.flatMap(({ promotion }) =>
+    promotion.percent_off === null ? [] : [`${promotion.percent_off}% off ${promotionSpan(promotion)}`],
+  );
+  const priced = carried.flatMap(({ plan, cents }) => (cents === undefined ? [] : [`${plan} ${perMonthText(cents)}`]));
+  const pricedSpans = carried.flatMap(({ cents, promotion }) => (cents === undefined ? [] : [promotionSpan(promotion)]));
+  const discounts = [
+    ...new Set(percents),
+    ...(priced.length === 0 ? [] : [`${listText([...new Set(priced)])} for ${listText([...new Set(pricedSpans)])}`]),
+  ];
+  const plans = [...new Set(carried.map((entry) => entry.plan))];
+  const everyPlan = plans.length === offers.plans.length;
+  const newOnly = carried.some((entry) => entry.promotion.new_subscribers_only);
+  const refused = carried.some((entry) => entry.promotion.eligible === false);
+  const opening = discounts.length === 0 ? 'A limited-time price' : listText(discounts);
+  const parts = [
+    opening.charAt(0).toUpperCase() + opening.slice(1),
+    priced.length > 0 ? '' : everyPlan ? ' on every plan' : plans.length > 0 ? ` on ${listText(plans)}` : '',
+    newOnly ? ', for new subscribers.' : '.',
+  ];
+  return { sentence: parts.join(''), refused };
 }
 
 /**

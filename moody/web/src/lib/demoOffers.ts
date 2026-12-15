@@ -12,7 +12,7 @@
  * This module stands in for the control plane, so it alone in the web package works out prices: it
  * follows the control plane's quote rules (the contract's section 2.1, with the reference price the
  * regular price charged after a promotion) over a fixed book: the catalog's three plans at a raised
- * second version (Lite $25, Plus $125, Ultra $250 a month, credits unchanged), each sold annually at
+ * second version (Lite $30, Plus $140, Ultra $300 a month, credits unchanged), each sold annually at
  * 15% off twelve monthly payments, one promotion, and one perk, every figure inside the cost floor
  * the fal cost study sets. The pages read its answer exactly as they read the server's, so nothing
  * they show is worked out by them.
@@ -21,6 +21,8 @@
  * - any scene not named below: a "Launch offer" of 20% off the first 3 months of monthly billing on
  *   every plan, for new subscribers, ending 14 days after the page opened, and the Seedream perk
  *   (unlimited Seedream 5.5 images for 30 days, 25 a day and 500 in total) on Plus and Ultra;
+ * - `fixed-price`: the default with "Launch prices" in place of the launch offer: Lite $20, Plus
+ *   $100, and Ultra $200 a month for the first 3 months of monthly billing, for new subscribers;
  * - `no-promotion`: annual prices, no promotion, no perk;
  * - `promotion-ending`: the launch offer ending three minutes after the page opened, so its
  *   countdown can be watched to zero, after which the answer has no promotion;
@@ -58,10 +60,10 @@ const DAY = 24 * HOUR;
 const OPENED = Date.now();
 
 /** The monthly price of each plan's current version in the demo, in cents, by plan id. */
-const MONTHLY_CENTS: Readonly<Record<string, number>> = { lite: 2_500, plus: 12_500, ultra: 25_000 };
+const MONTHLY_CENTS: Readonly<Record<string, number>> = { lite: 3_000, plus: 14_000, ultra: 30_000 };
 
 /** The annual price the demo sells each plan at, in cents, by plan id: 15% off twelve monthly payments. */
-const ANNUAL_CENTS: Readonly<Record<string, number>> = { lite: 25_500, plus: 127_500, ultra: 255_000 };
+const ANNUAL_CENTS: Readonly<Record<string, number>> = { lite: 30_600, plus: 142_800, ultra: 306_000 };
 
 /** The version a checkout buys in the demo. */
 const CURRENT_VERSION = 2;
@@ -79,8 +81,10 @@ interface DemoPromotion {
   id: string;
   /** Its public name. */
   headline: string;
-  /** Its discount, in percent. */
-  percent: number;
+  /** Its discount, in percent, or `null` where it sets prices. */
+  percent: number | null;
+  /** Its promotional monthly price on each plan it covers, in cents by plan id, or `null` for a percent off. */
+  prices: Readonly<Record<string, number>> | null;
   /** The intervals it covers. */
   intervals: readonly BillingInterval[];
   /** Discounted months of monthly billing, where it covers monthly billing. */
@@ -120,10 +124,12 @@ function promotionOf(scene: string, now: number): DemoPromotion | null {
   if (scene === 'no-promotion' || scene === 'annual-perk') {
     return null;
   }
+  const fixed = scene === 'fixed-price';
   const promotion: DemoPromotion = {
     id: '6f1c2c1e-0f7a-4c55-9e7e-2a1d1f5b7c10',
-    headline: 'Launch offer',
-    percent: 20,
+    headline: fixed ? 'Launch prices' : 'Launch offer',
+    percent: fixed ? null : 20,
+    prices: fixed ? { lite: 2_000, plus: 10_000, ultra: 20_000 } : null,
     intervals: ['month'],
     months: 3,
     newOnly: true,
@@ -196,10 +202,12 @@ interface DemoPlan {
 function quote(plan: DemoPlan, interval: BillingInterval, promotion: DemoPromotion | null, eligible: boolean | null): OfferPrice {
   const list = interval === 'year' ? (plan.annual ?? plan.monthly) : plan.monthly;
   const months = interval === 'year' ? 12 : 1;
-  const covers = promotion?.intervals.includes(interval) === true ? promotion : null;
+  const covers =
+    promotion?.intervals.includes(interval) === true && (promotion.prices === null || plan.id in promotion.prices) ? promotion : null;
   const applied = covers !== null && eligible !== false;
-  const share = applied ? 1 - covers.percent / 100 : 1;
-  const display = Math.round((list * share) / months);
+  const fixed = applied ? covers.prices?.[plan.id] : undefined;
+  const share = applied ? 1 - (covers.percent ?? 0) / 100 : 1;
+  const display = fixed ?? Math.round((list * share) / months);
   const compare =
     interval === 'year'
       ? { cents: plan.monthly, kind: 'monthly_price' as const }
@@ -213,6 +221,7 @@ function quote(plan: DemoPlan, interval: BillingInterval, promotion: DemoPromoti
           id: covers.id,
           headline: covers.headline,
           percent_off: covers.percent,
+          prices: covers.prices === null ? null : { ...covers.prices },
           applies: interval === 'year' ? 'first_year' : 'first_months',
           months: interval === 'year' ? null : covers.months,
           reference_cents: list,
@@ -229,7 +238,7 @@ function quote(plan: DemoPlan, interval: BillingInterval, promotion: DemoPromoti
     compare_at: compare,
     saving_percent: compare === null ? 0 : Math.floor((100 * (compare.cents - display)) / compare.cents),
     months_free: interval === 'year' ? Math.floor((12 * plan.monthly - list) / plan.monthly) : null,
-    pay_now_cents: Math.round(list * share),
+    pay_now_cents: fixed ?? Math.round(list * share),
     promotion: offered,
     then:
       !applied

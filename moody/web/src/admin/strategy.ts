@@ -400,17 +400,20 @@ export interface BelowCostLine {
  * @param money.annual_cents The annual price, in cents, or `null`.
  * @param money.credits Credits a month.
  * @param floor The cost floor, in US dollars a credit.
- * @param discount The discount, in percent, and the intervals it applies to; none for list prices.
- * @param discount.percent The percent off.
- * @param discount.intervals The intervals it discounts.
+ * @param discount The discount, in percent, and the intervals it applies to, or a promotional
+ *   monthly price in cents, which is monthly billing alone; none for list prices.
  * @returns One line per price under the floor.
  */
 export function belowCost(
   label: string,
   money: { monthly_cents: number; annual_cents: number | null; credits: number },
   floor: number,
-  discount: { percent: number; intervals: BillingInterval[] } = { percent: 0, intervals: [] },
+  discount: { percent: number; intervals: BillingInterval[] } | { cents: number } = { percent: 0, intervals: [] },
 ): BelowCostLine[] {
+  if ('cents' in discount) {
+    const usdPerCredit = money.credits > 0 ? perCredit(discount.cents, money.credits) : Infinity;
+    return usdPerCredit < floor ? [{ label: `${label} monthly at ${cents(discount.cents)}`, usdPerCredit }] : [];
+  }
   const lines: BelowCostLine[] = [];
   for (const interval of discount.intervals.length > 0 ? discount.intervals : (['month', 'year'] as const)) {
     const list = interval === 'month' ? money.monthly_cents : money.annual_cents;
@@ -564,8 +567,9 @@ export function promotionProblem(
   if (body.headline.trim().length < 1 || body.headline.length > 40) {
     return bad('A promotion’s headline is 1 to 40 characters.');
   }
-  if (!(body.percent_off > 0) || body.percent_off > MOST_PERCENT_OFF || Math.round(body.percent_off * 100) !== body.percent_off * 100) {
-    return bad(`The discount is above 0 and at most ${String(MOST_PERCENT_OFF)} percent, to two decimals.`);
+  const money = promotionMoneyProblem(body, plans, now);
+  if (money !== null) {
+    return money;
   }
   if (body.intervals.length === 0 || new Set(body.intervals).size !== body.intervals.length) {
     return bad('A promotion discounts monthly billing, annual billing, or both.');
@@ -587,6 +591,88 @@ export function promotionProblem(
     return window;
   }
   return promotionConflict(body, start, end, plans, promotions, now, null);
+}
+
+/**
+ * The first bound a new promotion's money breaks: a percent off, or a price on each plan it covers.
+ *
+ * A promotion sets one or the other. A percent is above 0 and at most {@link MOST_PERCENT_OFF}, to
+ * two decimals. Prices are for monthly billing alone, on exactly the plans they price, each held to
+ * {@link fixedPriceProblem} against the monthly price of the plan's version in effect now, as the
+ * control plane holds it.
+ *
+ * @param body The promotion.
+ * @param plans Every plan.
+ * @param now The moment, in milliseconds since the epoch.
+ * @returns The refusal, or `null`.
+ */
+function promotionMoneyProblem(body: NewPromotion, plans: AdminPlan[], now: number): Refusal | null {
+  const { percent_off: percent, prices } = body;
+  if ((percent === undefined) === (prices === undefined)) {
+    return bad('A promotion takes a percent off or a price for each plan, not both.');
+  }
+  if (percent !== undefined) {
+    if (!(percent > 0) || percent > MOST_PERCENT_OFF || Math.round(percent * 100) !== percent * 100) {
+      return bad(`The discount is above 0 and at most ${String(MOST_PERCENT_OFF)} percent, to two decimals.`);
+    }
+    return null;
+  }
+  const ids = Object.keys(prices ?? {});
+  if (ids.length === 0) {
+    return bad('Set a price for at least one plan.');
+  }
+  if (body.intervals.length !== 1 || body.intervals[0] !== 'month' || body.months === null) {
+    return bad('A promotion that sets prices discounts the first months of monthly billing only.');
+  }
+  const covered = new Set(body.plan_ids ?? []);
+  if (body.plan_ids?.length !== ids.length || ids.some((id) => !covered.has(id))) {
+    return bad('A promotion that sets prices covers exactly the plans it prices.');
+  }
+  for (const id of ids) {
+    const plan = plans.find((candidate) => candidate.id === id);
+    const version = plan === undefined ? undefined : versionAt(plan, now);
+    if (plan === undefined || version === undefined) {
+      return bad('Set prices on existing plans only.');
+    }
+    const problem = fixedPriceProblem(plan.name, prices?.[id] ?? 0, version.monthly_cents);
+    if (problem !== null) {
+      return bad(problem);
+    }
+  }
+  return null;
+}
+
+/**
+ * The first bound one plan's promotional monthly price breaks: whole cents, at least $1, under the
+ * list price, and at most {@link MOST_PERCENT_OFF} percent off it.
+ *
+ * @param name The plan's name, which the sentence opens with.
+ * @param price The promotional price, in cents.
+ * @param list The plan's monthly list price, in cents.
+ * @returns The sentence, or `null`.
+ */
+export function fixedPriceProblem(name: string, price: number, list: number): string | null {
+  if (!Number.isInteger(price) || price < MONTHLY_CENTS.least) {
+    return `${name}’s price is at least ${cents(MONTHLY_CENTS.least)}, in whole cents.`;
+  }
+  if (price >= list) {
+    return `${name}’s price is under its list price, ${cents(list)} a month.`;
+  }
+  if ((list - price) * 100 > MOST_PERCENT_OFF * list) {
+    return `${name}’s price is at most ${String(MOST_PERCENT_OFF)}% off its list price: at least ${cents(Math.ceil((list * (100 - MOST_PERCENT_OFF)) / 100))} a month.`;
+  }
+  return null;
+}
+
+/**
+ * The saving a promotional price shows against the list price, as the control plane works it out.
+ *
+ * @param price The promotional price, in cents.
+ * @param list The list price it is compared with, in cents.
+ * @returns Whole percent, rounded down, so a saving is never overstated.
+ */
+export function savingPercent(price: number, list: number): number {
+  return list <= price ? 0 : Math.floor((100 * (list - price)) / list);
 }
 
 /**
@@ -784,18 +870,22 @@ export function perkSentence(perk: { label: string; unit: PerkUnit; days: number
   return `Unlimited ${what} for ${String(perk.days)} ${perk.days === 1 ? 'day' : 'days'}. Fair use: ${creditCount(perk.day_cap)}${unit} a day, ${creditCount(perk.period_cap)}${unit} in total.`;
 }
 
+/** What a promotion takes off one plan: a percent off its list price, or a promotional monthly price in cents. */
+export type PromotionDiscount = { percent: number } | { cents: number };
+
 /**
  * Writes what a public card says of one plan and interval under a promotion, before it exists.
  *
  * The control plane computes the real card when the promotion runs; this is the same rule applied
  * to the version in effect at the start, so the operator sees what will be crossed out and what
  * follows. A monthly card crosses out the regular price charged once the discounted months end, the
- * monthly price of the version in effect; an annual card crosses out the monthly price, as it does
+ * monthly price of the version in effect, beside the discounted price: the list price less the
+ * percent, or the price the promotion sets; an annual card crosses out the monthly price, as it does
  * without a promotion.
  *
  * @param plan The plan.
  * @param interval The interval.
- * @param percent The discount, in percent.
+ * @param discount What the promotion takes off the plan.
  * @param months The discounted months of monthly billing.
  * @param start When the promotion starts.
  * @returns The line, or `null` where the plan does not sell the interval at the start.
@@ -803,7 +893,7 @@ export function perkSentence(perk: { label: string; unit: PerkUnit; days: number
 export function promotionCard(
   plan: AdminPlan,
   interval: BillingInterval,
-  percent: number,
+  discount: PromotionDiscount,
   months: number | null,
   start: number,
 ): string | null {
@@ -812,28 +902,51 @@ export function promotionCard(
   if (version === undefined || list === null) {
     return null;
   }
-  const factor = 1 - percent / 100;
+  const discounted = 'cents' in discount ? discount.cents : Math.round(list * (1 - discount.percent / 100));
   if (interval === 'month') {
     const span = months === 1 ? 'the first month' : `${String(months ?? 0)} months`;
-    return `${plan.name} monthly: ${cents(list)} crossed out (the regular price), ${cents(Math.round(list * factor))}/month for ${span}, then ${cents(list)}/month.`;
+    return `${plan.name} monthly: ${cents(list)} crossed out (the regular price), ${cents(discounted)}/month for ${span}, then ${cents(list)}/month.`;
   }
-  const perMonth = Math.round((list * factor) / 12);
-  const saving = Math.floor((100 * (version.monthly_cents - perMonth)) / version.monthly_cents);
-  return `${plan.name} annual: ${cents(version.monthly_cents)}/month crossed out (the monthly price), ${cents(perMonth)}/month billed annually, ${cents(Math.round(list * factor))} the first year, then ${cents(list)}/year · save ${String(saving)}%.`;
+  const perMonth = Math.round(discounted / 12);
+  const saving = savingPercent(perMonth, version.monthly_cents);
+  return `${plan.name} annual: ${cents(version.monthly_cents)}/month crossed out (the monthly price), ${cents(perMonth)}/month billed annually, ${cents(discounted)} the first year, then ${cents(list)}/year · save ${String(saving)}%.`;
 }
 
 /**
- * Words a promotion's money: its percent, what it discounts, and for whom.
+ * Words a promotion's money: its percent or each plan's price, what it discounts, and for whom.
  *
  * @param promotion The promotion.
- * @returns Text such as `20% off the first year of annual billing, new subscribers only`.
+ * @param plans Every plan, which names the plans a promotion prices, in their order.
+ * @returns Text such as `20% off the first year of annual billing, new subscribers only`, or
+ *   `Lite $20, Plus $100, Ultra $200 a month for the first 3 months of monthly billing`.
  */
-export function promotionTerms(promotion: Pick<NewPromotion, 'percent_off' | 'intervals' | 'months' | 'new_subscribers_only'>): string {
+export function promotionTerms(
+  promotion: {
+    percent_off?: number | null;
+    prices?: Record<string, number> | null;
+    intervals: BillingInterval[];
+    months: number | null;
+    new_subscribers_only: boolean;
+  },
+  plans: AdminPlan[],
+): string {
   const parts = [
     promotion.intervals.includes('month')
       ? `the first ${promotion.months === 1 ? 'month' : `${String(promotion.months ?? 0)} months`} of monthly billing`
       : null,
     promotion.intervals.includes('year') ? 'the first year of annual billing' : null,
   ].filter((part) => part !== null);
-  return `${String(promotion.percent_off)}% off ${parts.join(' and ')}${promotion.new_subscribers_only ? ', new subscribers only' : ''}`;
+  const prices = promotion.prices ?? null;
+  const order = (id: string): number => {
+    const index = plans.findIndex((plan) => plan.id === id);
+    return index < 0 ? plans.length : index;
+  };
+  const money =
+    prices === null
+      ? `${String(promotion.percent_off ?? 0)}% off`
+      : `${Object.keys(prices)
+          .sort((a, b) => order(a) - order(b))
+          .map((id) => `${plans.find((plan) => plan.id === id)?.name ?? id} ${cents(prices[id] ?? 0)}`)
+          .join(', ')} a month for`;
+  return `${money} ${parts.join(' and ')}${promotion.new_subscribers_only ? ', new subscribers only' : ''}`;
 }

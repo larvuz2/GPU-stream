@@ -419,6 +419,10 @@
     gap: 0.5rem;
   }
 
+  .admin-form-hint [data-problem='true'] {
+    color: var(--color-warn);
+  }
+
   /* A compact field; its text stays at 16px, which keeps a phone from zooming the page on focus. */
   .admin-search .field {
     height: 2.25rem;

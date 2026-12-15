@@ -10,9 +10,11 @@
  * control plane.
  *
  * The seed is the owner's launch: the migration's three plans, each raised a week ago to a second
- * version (Lite $25, Plus $125, Ultra $250 a month) sold annually at 15% off, and a dearer Ultra
+ * version (Lite $30, Plus $140, Ultra $300 a month) sold annually at 15% off, and a dearer Ultra
  * version scheduled ten days out; the "Launch offer" running (20% off the first 3 months of monthly
- * billing on every plan, for new subscribers), one scheduled after its gap, and one that ended; the
+ * billing on every plan, for new subscribers), one scheduled after its gap, "Spring prices" (Lite
+ * $20, Plus $100, Ultra $200 a month for the first 3 months) scheduled after that, and one that
+ * ended; the
  * Seedream perk running (unlimited Seedream 5.5 images on Plus and Ultra for 30 days, 25 a day and
  * 500 in total) with a few accounts' use; and a cost study of four models at the fal prices the
  * catalog's study records. No figure of the seed sells below the cost floor. Times are placed from the moment the page
@@ -180,7 +182,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       sort: 10,
       on_sale: true,
       current_version: 2,
-      versions: [seedVersion(1, 2000, null, 2000, 60, 4), seedVersion(2, 2500, 25500, 2000, 7, 3)],
+      versions: [seedVersion(1, 2000, null, 2000, 60, 4), seedVersion(2, 3000, 30600, 2000, 7, 3)],
       subscribers: { month: 6, year: 1 },
     },
     {
@@ -191,7 +193,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       sort: 20,
       on_sale: true,
       current_version: 2,
-      versions: [seedVersion(1, 10000, null, 10500, 60, 2), seedVersion(2, 12500, 127500, 10500, 7, 3)],
+      versions: [seedVersion(1, 10000, null, 10500, 60, 2), seedVersion(2, 14000, 142800, 10500, 7, 3)],
       subscribers: { month: 4, year: 1 },
     },
     {
@@ -204,8 +206,8 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       current_version: 2,
       versions: [
         seedVersion(1, 20000, null, 22000, 60, 1),
-        seedVersion(2, 25000, 255000, 22000, 7, 0),
-        seedVersion(3, 27500, 280500, 22000, -10, 0),
+        seedVersion(2, 30000, 306000, 22000, 7, 0),
+        seedVersion(3, 32500, 331500, 22000, -10, 0),
       ],
       subscribers: { month: 0, year: 1 },
     },
@@ -288,6 +290,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
         name: 'Launch offer, monthly',
         headline: 'Launch offer',
         percent_off: 20,
+        prices: null,
         intervals: ['month'],
         months: 3,
         plan_ids: null,
@@ -299,7 +302,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
         accepted_below_cost: false,
         coupons: [{ interval: 'month', id: 'moody-promo-6f1c2c1e0f7a-month' }],
       },
-      redeemed: [...checkouts(3, 2, 0, 500), ...checkouts(3, 2, 0, 2500), ...checkouts(1, 1, 0, 5000)],
+      redeemed: [...checkouts(3, 2, 0, 600), ...checkouts(3, 2, 0, 2800), ...checkouts(1, 1, 0, 6000)],
     },
     {
       row: {
@@ -307,6 +310,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
         name: 'January restart, monthly',
         headline: 'New year restart',
         percent_off: 10,
+        prices: null,
         intervals: ['month'],
         months: 2,
         plan_ids: ['lite', 'plus'],
@@ -322,10 +326,31 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
     },
     {
       row: {
+        id: '3e5a7c90-2b4d-4f61-8a13-9c0e1d2f3a4b',
+        name: 'Spring prices, monthly',
+        headline: 'Spring prices',
+        percent_off: null,
+        prices: { lite: 2000, plus: 10000, ultra: 20000 },
+        intervals: ['month'],
+        months: 3,
+        plan_ids: ['lite', 'plus', 'ultra'],
+        new_subscribers_only: true,
+        max_redemptions: null,
+        starts_at: at(46),
+        ends_at: at(60),
+        ended_at: null,
+        accepted_below_cost: false,
+        coupons: [],
+      },
+      redeemed: [],
+    },
+    {
+      row: {
         id: '1c9e7b2a-6d4f-4a3b-8e2c-0f1d2e3c4b5a',
         name: 'Beta thank-you',
         headline: 'Beta thank-you',
         percent_off: 15,
+        prices: null,
         intervals: ['month'],
         months: 2,
         plan_ids: null,
@@ -519,8 +544,9 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
     }
     const months = interval === 'year' ? 12 : 1;
     const running = runningOn(plan, interval, now)?.row;
+    const fixed = running?.prices?.[plan.id];
     const factor = 1 - (running?.percent_off ?? 0) / 100;
-    const display = Math.round((list * factor) / months);
+    const display = fixed ?? Math.round((list * factor) / months);
     const compare =
       interval === 'year'
         ? { cents: version.monthly_cents, kind: 'monthly_price' as const }
@@ -534,7 +560,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       compare_at: compare,
       saving_percent: compare === null ? 0 : Math.max(0, Math.floor((100 * (compare.cents - display)) / compare.cents)),
       months_free: interval === 'year' && version.annual_cents !== null ? Math.floor((12 * version.monthly_cents - version.annual_cents) / version.monthly_cents) : null,
-      pay_now_cents: Math.round(list * factor),
+      pay_now_cents: fixed ?? Math.round(list * factor),
       promotion:
         running === undefined
           ? null
@@ -762,7 +788,14 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
         const version = versionAt(plan, start) ?? versionAt(plan, now);
         return version === undefined
           ? []
-          : belowCost(plan.name, version, floor(), { percent: body.percent_off, intervals: body.intervals });
+          : belowCost(
+              plan.name,
+              version,
+              floor(),
+              body.prices === undefined
+                ? { percent: body.percent_off ?? 0, intervals: body.intervals }
+                : { cents: body.prices[plan.id] ?? version.monthly_cents },
+            );
       });
       checkFloor(lines, body.accept_below_cost);
       const id = crypto.randomUUID();
@@ -771,7 +804,8 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
           id,
           name: body.name.trim(),
           headline: body.headline.trim(),
-          percent_off: body.percent_off,
+          percent_off: body.percent_off ?? null,
+          prices: body.prices === undefined ? null : { ...body.prices },
           intervals: [...body.intervals],
           months: body.months,
           plan_ids: body.plan_ids === null ? null : [...body.plan_ids],
@@ -798,7 +832,13 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
           // A moved window is held to the same neighbors as a new one
           (start !== Date.parse(kept.row.starts_at) || end !== Date.parse(kept.row.ends_at)) && stateAt(kept.row, Date.now()) === 'scheduled'
             ? promotionProblem(
-                { ...kept.row, starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString() },
+                {
+                  ...kept.row,
+                  percent_off: kept.row.percent_off ?? undefined,
+                  prices: kept.row.prices ?? undefined,
+                  starts_at: new Date(start).toISOString(),
+                  ends_at: new Date(end).toISOString(),
+                },
                 plans,
                 promotions.filter((other) => other !== kept).map((other) => promotionAnswer(other, 0)),
                 Date.now(),
