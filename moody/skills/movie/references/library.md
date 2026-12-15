@@ -86,7 +86,7 @@ library_upsert(section="Characters", name="Mara", tag="@mara",
 ```text
 generate_image(prompt="...", references=["@mara-look-b"], aspect_ratio="16:9", save_to={"tag": "@mara"})
   -> Generated 1 image. Saved to @mara (Characters) as its newest media.
-     {"model": "...", "saved_to": "@mara", "seed": ..., "cost_usd": ...}
+     {"model": "...", "saved_to": "@mara", "seed": ...}
 ```
 
 - `save_to` names an existing entry by `tag`, or makes one from `section`, `name`, and `tag` (and

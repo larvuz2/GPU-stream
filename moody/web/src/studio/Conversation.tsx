@@ -25,7 +25,10 @@
  * a card for the newest turn, with the step under way under it while the turn runs, and a folded line
  * for an earlier one. A change the agent made to the library or an engine reads as a line that
  * leads to it; an entry it added to the library reads as one quiet line with the square
- * that stands for the entry (`AssetThumb.tsx`), which opens it. A message just sent shows at once,
+ * that stands for the entry (`AssetThumb.tsx`), which opens it, and the icon that downloads its
+ * newest file. A file a turn kept for the person to take away (an archive, a document) is no such
+ * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`). A
+ * message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
  * the agent's entries, dimmed and marked Queued until the agent reads it; then it reads as any
  * other message. One its turn ended without reading, which a turn the person stopped leaves, says
@@ -125,6 +128,8 @@ import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
 import { Countdown, type DecideClock } from './Countdown';
+import { FileCards } from './FileCard';
+import { SaveLink } from './FileLink';
 import { ErrorNotice, Notice } from './Notice';
 import { Placeholder } from './Placeholder';
 import { DisciplineIcon } from '../components/DisciplineIcon';
@@ -923,6 +928,8 @@ function LockLine({ text, attachments, assets, onOpen, pending = false }: LockLi
 interface UiEntryProps {
   /** The card. */
   ui: UiData;
+  /** What the card's changes not yet sent are kept under in this browser: the project and the card. */
+  remember: string;
   /** What the person locked in, as the log or a message just sent has it, or `null`. */
   locked: Locked | null;
   /** Whether the card can be answered now. */
@@ -943,12 +950,13 @@ interface UiEntryProps {
  * @param props The component's props.
  * @returns The card.
  */
-function UiEntry({ ui, locked, live, onLock, onUpload, attachments, decide }: UiEntryProps) {
+function UiEntry({ ui, remember, locked, live, onLock, onUpload, attachments, decide }: UiEntryProps) {
   const [error, setError] = useState<unknown>(null);
   return (
     <>
       <UiCard
         ui={ui}
+        remember={remember}
         locked={locked}
         live={live}
         onSubmit={(value, attached) => {
@@ -1117,6 +1125,7 @@ interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
  */
 function Entry({
   item,
+  project,
   open,
   deciding,
   typed,
@@ -1188,6 +1197,7 @@ function Entry({
         <AgentRow first={item.first} entry={item.key} card>
           <UiEntry
             ui={item.ui}
+            remember={`${project.id}:${item.ui.ui_id}`}
             locked={locked}
             live={live}
             onLock={onLock}
@@ -1260,7 +1270,7 @@ function Entry({
       return (
         <AgentRow first={item.first} entry={item.key}>
           {item.latest ? (
-            <PlanCard items={item.items} running={data.running && !item.ended} />
+            <PlanCard items={item.items} running={data.running && !item.ended} ended={item.ended} />
           ) : (
             <PlanLine items={item.items} />
           )}
@@ -1268,6 +1278,12 @@ function Entry({
       );
     case 'library':
       return <LibraryLine asset={item.asset} onOpenAsset={onOpenAsset} />;
+    case 'files':
+      return (
+        <AgentRow first={item.first} entry={item.key}>
+          <FileCards assets={item.assets} onOpenAsset={onOpenAsset} />
+        </AgentRow>
+      );
     case 'engine':
       return <EngineLine engine={item.engine} onShowEngine={onShowEngine} />;
     case 'linked':
@@ -1282,6 +1298,14 @@ function Entry({
       }
       if (limit === 'unreal_license') {
         return <UnrealLicenseStop message={item.message} />;
+      }
+      if (limit === 'time') {
+        // No setting moves the time a turn may run, so its notice offers no way to change it.
+        return (
+          <li className="pl-10" data-limit={limit}>
+            <Notice tone="warn">{item.message}</Notice>
+          </li>
+        );
       }
       return limit === null ? (
         <li className="pl-10">
@@ -1461,7 +1485,8 @@ interface AskCardProps {
  * is open.
  *
  * A question that carries `decide_seconds` and is the newest thing asked counts down to its
- * recommendation, in a line directly above the recommended option (`Countdown.tsx`), and at zero
+ * recommendation, in a line under the options beside the one that names the recommendation
+ * (`Countdown.tsx`), never between two options, where it would read as the next one's, and at zero
  * sends that option as a click on it would. A pointer down, a key, or the focus moving anywhere in
  * the question stops it for good, and so does typing in the composer.
  *
@@ -1505,15 +1530,6 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
           const chosen = answered && sameAnswer(option, answer);
           return (
             <li key={option}>
-              {option === recommended ? (
-                <Countdown
-                  seconds={decideSeconds}
-                  clock={{ ...clock, armed: clock.armed && !answered && sending === null, touches: clock.touches + touches }}
-                  onDecide={() => {
-                    void choose(option);
-                  }}
-                />
-              ) : null}
               <button
                 type="button"
                 className="ask-option"
@@ -1537,6 +1553,15 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
           );
         })}
       </ul>
+      {recommended === null ? null : (
+        <Countdown
+          seconds={decideSeconds}
+          clock={{ ...clock, armed: clock.armed && !answered && sending === null, touches: clock.touches + touches }}
+          onDecide={() => {
+            void choose(recommended);
+          }}
+        />
+      )}
       {answered || !live ? null : (
         <p className="ask-hint">
           {recommended === null
@@ -1564,17 +1589,19 @@ interface LibraryLineProps {
 /**
  * Renders the line that says the agent put an asset in the library: a quiet button, set as the
  * agent's reasoning and its calls are, that opens the entry, beside the square that stands for it,
- * its picture or the icon of what it is.
+ * its picture or the icon of what it is, and ended by the icon that downloads its newest file
+ * where it has one.
  *
  * @param props The component's props.
  * @returns The list item.
  */
 function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
+  const [newest] = asset.media;
   return (
-    <li className="pl-10">
+    <li className="flex items-center gap-1 pl-10">
       <button
         type="button"
-        className="library-line"
+        className="library-line min-w-0"
         onClick={() => {
           onOpenAsset(asset.id);
         }}
@@ -1588,6 +1615,7 @@ function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
           to {asset.section}
         </span>
       </button>
+      {newest === undefined ? null : <SaveLink media={newest} />}
     </li>
   );
 }

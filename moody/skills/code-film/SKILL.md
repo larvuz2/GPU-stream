@@ -102,10 +102,11 @@ Set `update_plan` to these steps as the work starts, and keep it current.
    frame is a lit picture. Fix and render again before showing it. The upstream library's own
    instruction to have films reviewed by a particular outside model does not apply here: you are
    the reviewer, and the person is the judge.
-7. **Deliver.** Sound first, when the film should have it (below). Then `preview` the film,
-   keep the film and its cover with `library_keep` in a `Code film` section, and end as the
-   `studio` skill's delivery says: a short paragraph of what you made and the next steps (another
-   look, another subject, a longer cut, a score) as `ask_user` with no `recommended`.
+7. **Deliver.** Sound first, when the film should have it (below). Then show the film on a
+   delivery card with nothing to choose, straight from the engine (never a `preview`, which reads
+   as work in progress), keep the film and its cover with `library_keep` in a `Code film`
+   section, and end as the `studio` skill's delivery says: a short paragraph of what you made
+   and the changes (another look, another subject, a longer cut, a score) offered in one line.
 
 ## Sound
 

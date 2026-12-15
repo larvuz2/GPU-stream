@@ -55,8 +55,8 @@ say so in a line, name the setting, and do what was asked with this engine.
 3. **Write, lint, check, look.** Write the composition, `lint` it, run `check`, and look at
    `snapshot` frames yourself with `preview` and `look: true`.
 4. **Put the live preview on the Screen** and tell the person to press play.
-5. **Render** when they have seen it, read the file's facts back, and show it with `preview`
-   and a `version`.
+5. **Render** when they have seen it, read the file's facts back, and deliver it on a card
+   with nothing to choose, straight from the engine, kept with `library_keep`.
 
 Checkpoints, always asked first: any generated voice, music, or picture, replacing a version
 the person approved, and anything that leaves the studio. A narrator is asked as the `studio`
@@ -279,7 +279,8 @@ Room cut is an MP4 in the project folder and is used like any other.
 
 **Out.** A render is an H.264 MP4. Confirm it with `engine_files(engine_id, "renders")`.
 
-- To the person: `preview` with a `version`.
+- To the person: a draft they are still judging is a `preview` with a `version`; the finished
+  render is a delivery card with nothing to choose, kept with `library_keep`.
 - To FilmCraft, for a piece that goes into a longer cut:
 
 ```text

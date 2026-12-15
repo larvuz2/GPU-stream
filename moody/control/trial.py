@@ -131,6 +131,12 @@ class Heard:
     async def interrupt(self) -> None:
         await self.inner.interrupt()
 
+    async def spent(self) -> float:
+        return await self.inner.spent()
+
+    async def withdraw(self, sent: str) -> bool:
+        return await self.inner.withdraw(sent)
+
     async def disconnect(self) -> None:
         await self.inner.disconnect()
 

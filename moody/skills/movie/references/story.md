@@ -84,7 +84,7 @@ The ad is told at the viewer's life, the top of the `storytelling` skill's ladde
 question is answered by the product's turn.
 
 Land the product by the halfway point, show it in use, end on the pack shot or logo with the line
-the person approves. Cutdowns (30 to 15 s, 16:9 to 9:16) are planned now, not discovered later.
+the person approves. Cutdowns (30 to 15 s, 9:16 to 1:1) are planned now, not discovered later.
 
 **Episode.** Cold open (0-10%, a hook from this episode), acts one to three (or four) each ending
 on a turn, a tag or stinger at the end. An A plot carries the episode; a B plot echoes its theme.

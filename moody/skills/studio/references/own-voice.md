@@ -149,6 +149,12 @@ No `recommended` on it, so it waits for them.
 
 ## Making the voice
 
+A voice is made only on the person's own word: they picked "Use your own voice", sent the
+recordings, said yes to "Is this your voice?", or asked for it. A question that would make or
+make again a voice of theirs never carries a `recommended`, and `voice_clone` refuses after an
+answer the page could have sent by itself. A voice they deleted is not made again unless they
+ask for it.
+
 One `voice_clone` call, with a name for the voice (their first name if you know it, else "My
 voice") and the recordings in reading order. For the card's recordings, the `tag` each filled
 slot answered, as it answered it (a slot recorded again answers its newest, such as
@@ -172,6 +178,9 @@ match is a fact, not a failure: the voice is made all the same, so go on.
 
 Then say it in a few words ("Your voice is ready.") and go straight on with the video in it, in
 the same turn: no test line to approve, no question.
+
+**How much speech.** The tool counts it: at least 30 seconds in all, about a minute is best.
+Never judge a recording's length yourself or promise it is enough; send what came in.
 
 **A sample that is turned away.** The tool says why in one sentence (too little speech, a
 silent or too noisy recording). Pass its gist on and ask for one more try, in a line: another
@@ -214,7 +223,8 @@ for that video; theirs stays for the next.
 "Delete my voice" (or any plain words for it) is done, not asked about: `voice_delete(voice="Ana")`
 removes the voice, its cleaned recordings, and its library entry. Say it is gone in a line. Its
 answer names the recordings they made (`recordings_kept`): say they stay in the library, where
-they can delete them too. The next video with a narrator asks the question again.
+they can delete them too. Deleting the voice's entry in the library deletes the voice the same
+way. The next video with a narrator asks the question again.
 
 ## When the voice cannot be made
 

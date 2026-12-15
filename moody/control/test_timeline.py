@@ -66,6 +66,19 @@ def test_a_glimpse_carries_its_edits_timeline_with_no_path_of_the_machine_in_it(
     assert set(drawn["lanes"]) == set(timeline.LANES) and drawn["lanes"]["music"]["volume"] == 0.8
 
 
+def test_each_stretch_of_sound_carries_its_own_bars_at_the_density_of_the_whole_files_and_bars_that_are_not_levels_are_left_out():
+    given = written()
+    # The editor's ten a second: the dialogue's four seconds loud then quiet, the footage's not levels at all
+    given["audio"][1]["bars"] = [80] * 20 + [5] * 20
+    given["audio"][0]["bars"] = ["/home/user/x.wav"] * 40
+    given["audio"][2]["bars"] = [True] * 120
+    drawn = timeline.timeline_of(json.dumps(given), "edits/movie-glimpse.mp4")
+    footage, dialogue, music = drawn["audio"]
+    assert len(dialogue["bars"]) == round(timeline.BARS * 96 / 288) == 80, "as many a second as the whole file's bars"
+    assert dialogue["bars"] == [80] * 40 + [5] * 40, "each the loudest of those it spans"
+    assert "bars" not in footage and "bars" not in music, "what is no level is left out, and the page draws the mix there"
+
+
 def test_the_render_carries_the_timeline_as_stale_where_the_edit_changed_since():
     drawn = timeline.timeline_of(json.dumps(written()), "edits/movie.mp4")
     assert drawn is not None and drawn["shown"] == "render" and drawn["current"] is False

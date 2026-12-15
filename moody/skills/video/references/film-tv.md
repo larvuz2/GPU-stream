@@ -78,8 +78,8 @@ Each is one turn, and each is easy to answer. Skip what they already said.
          {"value": 60, "label": "1 min"}, {"value": 120, "label": "2 min"},
          {"value": 300, "label": "5 min"}, {"value": 600, "label": "10 min"}], "value": 120},
        {"type": "segmented", "id": "frame", "label": "Frame", "options": [
-         {"value": "16:9", "label": "Widescreen"}, {"value": "21:9", "label": "Scope"},
-         {"value": "9:16", "label": "Vertical"}], "value": "16:9"}]},
+         {"value": "9:16", "label": "Vertical"}, {"value": "16:9", "label": "Widescreen"},
+         {"value": "21:9", "label": "Scope"}], "value": "9:16"}]},
      "submit": "Set the size",
      "waits": true
    }

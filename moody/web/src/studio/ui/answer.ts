@@ -94,14 +94,45 @@ function asWords(id: string): string {
 }
 
 /**
- * What an input is called: its label, else its id as words.
+ * What each input of a card is called: its own label, else the heading it stands under, else its
+ * id as words.
  *
+ * A heading is the label of a component the input is inside, such as a `stack` of a paragraph
+ * and the slot that records it, where that component holds no other input: the person reads it
+ * above the input, so it names the input better than its id ("Calm", not "Para 1"). A heading
+ * over several inputs names none of them, so each falls back to its id rather than sharing it.
+ *
+ * @param root The card's tree.
+ * @returns Each input's name, by its id.
+ */
+export function inputNames(root: UiNode): Map<string, string> {
+  const names = new Map<string, string>();
+  const isInput = (node: UiNode): boolean => idOf(node) !== null && COMPONENTS[node.type].start !== undefined;
+  const visit = (node: UiNode, heading: string | null): void => {
+    const id = idOf(node);
+    if (id !== null && isInput(node)) {
+      names.set(id, text(node, 'label') ?? heading ?? asWords(id));
+      return;
+    }
+    const own = text(node, 'label');
+    const next = own === null ? heading : walk(node).filter(isInput).length === 1 ? own : null;
+    for (const child of node.children) {
+      visit(child, next);
+    }
+  };
+  visit(root, null);
+  return names;
+}
+
+/**
+ * What an input is called ({@link inputNames}).
+ *
+ * @param names Each input's name, by its id.
  * @param id The input's id.
- * @param node The input.
  * @returns The name.
  */
-function nameOf(id: string, node: UiNode): string {
-  return text(node, 'label') ?? asWords(id);
+function nameOf(names: ReadonlyMap<string, string>, id: string): string {
+  return names.get(id) ?? asWords(id);
 }
 
 /**
@@ -160,9 +191,10 @@ function inView(root: UiNode, state: UiState): Set<string> {
  */
 export function missing(root: UiNode, inputs: ReadonlyMap<string, UiNode>, state: UiState): string | null {
   const seen = inView(root, state);
+  const names = inputNames(root);
   for (const [id, node] of inputs) {
     if (flag(node, 'required') && seen.has(id) && isEmpty(state[id])) {
-      return nameOf(id, node);
+      return nameOf(names, id);
     }
   }
   return null;
@@ -181,9 +213,10 @@ export function missing(root: UiNode, inputs: ReadonlyMap<string, UiNode>, state
  */
 export function summarize(root: UiNode, inputs: ReadonlyMap<string, UiNode>, state: UiState): AnswerLine[] {
   const seen = inView(root, state);
+  const names = inputNames(root);
   return [...inputs]
     .filter(([id]) => seen.has(id))
-    .map(([id, node]) => ({ id, label: nameOf(id, node), words: wordsOf(node, state[id]) }));
+    .map(([id, node]) => ({ id, label: nameOf(names, id), words: wordsOf(node, state[id]) }));
 }
 
 /**

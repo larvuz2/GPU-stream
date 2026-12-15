@@ -14,9 +14,10 @@
  * only sign: a filled check for a step done, its words dimmer; a dashed ring for one not started;
  * the alert mark in a muted amber for one blocked. The step the agent is on is in full ink, and
  * while its turn runs its mark is a Moody pixel loader in lavender, the color of the intelligence
- * at work (Pixel Snake, running round its square as the ring it stands for); once the turn has
- * ended the same step is still, a ring with a dot, the next one to take up. A step finishing is
- * announced politely.
+ * at work (Pixel Snake, running round its square as the ring it stands for); between two of its
+ * readings it is still, a ring with a dot. Once the turn has ended, however it ended, no step is
+ * under way: the step it was on is drawn as one not started ({@link planStepShown}). A step
+ * finishing is announced politely.
  *
  * Only the conversation's newest turn shows its plan as the card ({@link PlanCard}). An earlier
  * turn's plan is history: it folds to one quiet line set as the other folded lines are
@@ -29,7 +30,7 @@ import { Check, ChevronRight, Circle, CircleAlert, CircleCheck, CircleDashed, Ci
 import { PixelLoader } from '../components/PixelLoader';
 import type { PlanItem, PlanStatus } from '../lib/api';
 import { cx } from '../lib/cx';
-import { planProgress } from './present';
+import { planProgress, planStepShown } from './present';
 
 /** How a step in each state is drawn and named, with no step under way. */
 const STEP: Readonly<Record<PlanStatus, { label: string; Icon: LucideIcon }>> = {
@@ -45,6 +46,8 @@ interface PlanStepsProps {
   items: PlanItem[];
   /** Whether its turn is running, which is what makes the active step under way. */
   running: boolean;
+  /** Whether its turn has ended, after which no step is under way or next. */
+  ended: boolean;
 }
 
 /**
@@ -53,15 +56,16 @@ interface PlanStepsProps {
  * @param props The component's props.
  * @returns The list.
  */
-function PlanSteps({ items, running }: PlanStepsProps) {
+function PlanSteps({ items, running, ended }: PlanStepsProps) {
   return (
     <ol className="grid grid-cols-1 gap-1.5">
       {items.map((item) => {
-        const underWay = running && item.status === 'active';
-        const { label, Icon } = STEP[item.status];
+        const shown = planStepShown(item.status, running, ended);
+        const status = shown === 'underway' ? 'active' : shown;
+        const { label, Icon } = STEP[status];
         return (
-          <li key={item.id} className="plan-step" data-status={item.status}>
-            {underWay ? (
+          <li key={item.id} className="plan-step" data-status={status}>
+            {shown === 'underway' ? (
               <span className="plan-mark plan-loader" role="img" aria-label="In progress">
                 <PixelLoader style="pixel-snake" />
               </span>
@@ -96,6 +100,8 @@ interface PlanCardProps {
   items: PlanItem[];
   /** Whether its turn is running. */
   running: boolean;
+  /** Whether its turn has ended. */
+  ended: boolean;
 }
 
 /**
@@ -104,7 +110,7 @@ interface PlanCardProps {
  * @param props The component's props.
  * @returns The card.
  */
-export function PlanCard({ items, running }: PlanCardProps) {
+export function PlanCard({ items, running, ended }: PlanCardProps) {
   const [seen, setSeen] = useState(items);
   const [news, setNews] = useState('');
   if (seen !== items) {
@@ -116,7 +122,7 @@ export function PlanCard({ items, running }: PlanCardProps) {
   }
   return (
     <section className="plan-card" aria-label="Plan">
-      <PlanSteps items={items} running={running} />
+      <PlanSteps items={items} running={running} ended={ended} />
       <p className="sr-only" aria-live="polite">
         {news}
       </p>
@@ -153,7 +159,7 @@ export function PlanLine({ items }: PlanLineProps) {
         <ChevronRight className="tool-chevron" aria-hidden="true" />
       </summary>
       <div className="tool-body">
-        <PlanSteps items={items} running={false} />
+        <PlanSteps items={items} running={false} ended />
       </div>
     </details>
   );

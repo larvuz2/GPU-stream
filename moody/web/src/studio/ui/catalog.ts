@@ -43,6 +43,8 @@ export interface ComponentSpec {
   group: string;
   /** What it is, in a sentence. */
   doc: string;
+  /** What an input sends back, in words; absent for a component that sends nothing. */
+  input?: string;
   /** Its properties, by name. */
   props: Record<string, PropSpec>;
 }

@@ -191,6 +191,12 @@ interface WorkspaceProps {
   paneCollapsed: boolean;
   /** Folds or unfolds the right column, or, on a narrow screen, switches to the conversation or to it. */
   onPaneCollapsed: (collapsed: boolean) => void;
+  /**
+   * Takes what is sent from this project while another is being made or found to open in its
+   * place, so a message typed in that moment goes to the new project's box and cannot land here;
+   * `null` or absent the rest of the time.
+   */
+  onHeld?: ((text: string) => void) | null;
   /** What a project just made in a new conversation starts with, or `null`. */
   firstMessage: FirstMessage | null;
   /** Called once the first message has been sent or put in the composer. */
@@ -647,7 +653,7 @@ export function Workspace(props: WorkspaceProps) {
               reveal={ledTo}
               onStale={data.refreshLinks}
               tags={tags}
-              canSend={blocked === null}
+              canSend={blocked === null && (props.onHeld ?? null) === null}
               onTag={(tag) => {
                 const asset = data.library?.assets.find(
                   (candidate) => candidate.tag !== null && normalizeTag(candidate.tag) === normalizeTag(tag),
@@ -713,6 +719,7 @@ export function Workspace(props: WorkspaceProps) {
               }}
               running={data.running}
               blocked={blocked}
+              onHeld={props.onHeld ?? null}
               agree={openQuestion(items)?.recommended ?? null}
               onSend={(text, attachments, priority, screen) => data.send(text, undefined, priority, attachments, screen)}
               pointer={pointer}

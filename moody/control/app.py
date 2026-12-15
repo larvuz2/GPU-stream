@@ -479,8 +479,8 @@ class TurnWorker:
 
     @modal.method()
     def run(self, project_id: str, turn_id: str) -> None:
-        """Run one turn of a project's agent (`agent.Agent.run`)."""
-        self.agent.run(project_id, turn_id)
+        """Run one turn of a project's agent (`agent.Agent.run`), within this worker's time."""
+        self.agent.run(project_id, turn_id, AGENT_TURN_SECONDS)
 
     @modal.method()
     def warm(self) -> None:

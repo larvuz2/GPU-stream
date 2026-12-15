@@ -27,7 +27,7 @@ export interface Lead {
 export interface LibraryLeads {
   /** The first entry that showed each file, by its address without the signature ({@link fileKey}). */
   byFile: ReadonlyMap<string, Lead>;
-  /** The newest line for each library entry, else the message that attached it, by the entry's id. */
+  /** The newest line or file card for each library entry, else the message that attached it, by the entry's id. */
   byAsset: ReadonlyMap<string, Lead>;
 }
 
@@ -67,11 +67,13 @@ export function libraryLeads(items: readonly TranscriptItem[]): LibraryLeads {
     note(entry.media.url, { itemKey: entry.itemKey, agentId: entry.agentId });
   }
   for (const item of items) {
-    if (item.type === 'library') {
+    if (item.type === 'library' || item.type === 'files') {
       const lead = { itemKey: item.key, agentId: null };
-      byAsset.set(item.asset.id, lead);
-      for (const media of item.asset.media) {
-        note(media.url, lead);
+      for (const asset of item.type === 'library' ? [item.asset] : item.assets) {
+        byAsset.set(asset.id, lead);
+        for (const media of asset.media) {
+          note(media.url, lead);
+        }
       }
     } else if (item.type === 'user') {
       for (const id of item.attachments) {

@@ -79,6 +79,8 @@ export interface Card {
   sounds: Set<HTMLAudioElement>;
   /** One input's value in words, for a text that shows it. */
   words: (id: string) => string;
+  /** What each input is called where it has no label of its own (`inputNames` in `answer.ts`), by its id. */
+  names: ReadonlyMap<string, string>;
   /** A prefix that makes element ids unique to this card. */
   uid: string;
 }

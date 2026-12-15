@@ -15,7 +15,7 @@ tools with fal stood in; prompt wording is in prompting.md and the entries are l
 
 ```text
 generate_video(prompt="...", references=["@mara", "@kitchen-night"], duration_seconds=4,
-  aspect_ratio="16:9", resolution="480p",
+  aspect_ratio="9:16", resolution="480p",
   save_to={"section": "Tests", "name": "Test: Mara in the kitchen", "tag": "@test-mara-kitchen"})
   -> Generated 1 video. Saved to @test-mara-kitchen (Tests) as its newest media.
      {"model": "...", "saved_to": "@test-mara-kitchen", "seed": ...}
@@ -41,7 +41,7 @@ question is whether the look holds when it moves; a pretty test is not the goal.
 
    ```text
    generate_image(prompt="@mara standing at the counter of @kitchen-night, medium shot, ...",
-     references=["@mara", "@kitchen-night"], aspect_ratio="16:9", model="cheap",
+     references=["@mara", "@kitchen-night"], aspect_ratio="9:16", model="cheap",
      save_to={"section": "Tests", "name": "Still test: Mara in the kitchen", "tag": "@test-mara-kitchen-still"})
    ```
 
@@ -82,9 +82,9 @@ of a take is the id and the take, lowercase: `@s01-sh20-t2`.
 
 | Shot | Beat | Size | Angle | Lens | Move | Action | Dialogue | References | Gen s | Cut s | Aspect | Res | Takes | Selected |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| S01-SH10 | Setup | WS | eye level | 24mm | slow push-in | Mara alone at the counter, rain on the window | - | @mara @kitchen-night @locket | 6 | 4 | 16:9 | 720p | 1 | - |
-| S01-SH20 | Inciting | MS | eye level, door in background | 35mm | static | The back door opens; Jonas stops in the doorway | JONAS: "You kept it." | @jonas @kitchen-night | 5 | 3 | 16:9 | 720p | 1 | - |
-| S01-SH30 | Reaction | CU | slightly low | 85mm | static | Mara does not look up, closes her hand on the locket | MARA: "You said you'd come back." | @mara @kitchen-night | 5 | 3.5 | 16:9 | 1080p | 2 | - |
+| S01-SH10 | Setup | WS | eye level | 24mm | slow push-in | Mara alone at the counter, rain on the window | - | @mara @kitchen-night @locket | 6 | 4 | 9:16 | 720p | 1 | - |
+| S01-SH20 | Inciting | MS | eye level, door in background | 35mm | static | The back door opens; Jonas stops in the doorway | JONAS: "You kept it." | @jonas @kitchen-night | 5 | 3 | 9:16 | 720p | 1 | - |
+| S01-SH30 | Reaction | CU | slightly low | 85mm | static | Mara does not look up, closes her hand on the locket | MARA: "You said you'd come back." | @mara @kitchen-night | 5 | 3.5 | 9:16 | 1080p | 2 | - |
 
 Add the totals under the table: shots, generated seconds per resolution, and takes.
 
@@ -142,10 +142,11 @@ Then ask the person to lock the list.
   The prompt names each by its tag and repeats its description (prompting.md).
 - **Duration:** the cut length plus a second of handle each side. Several short beats from one
   setup come from one longer take, cut apart in the edit.
-- **Aspect ratio:** the delivery's. For a commercial delivered in two, generate the hero shots
+- **Aspect ratio:** the delivery's, 9:16 unless the person asks for a wide frame or the material
+  is plainly made for one. For a commercial delivered in two, generate the hero shots
   in each and reframe the rest in the edit.
 - **Resolution:** the lowest for tests, the middle one for working shots, the highest for hero
-  shots and 16:9 finals.
+  shots and finals.
 - **Sound.** The video model generates sound effects, ambience, and lip-synced speech with the
   picture. Write the line in the prompt as it should be spoken; that production sound is the
   dialogue track in the edit. Music comes later.
@@ -163,7 +164,7 @@ Save every take, then record what made it, so a retake changes one known thing:
 
 ```text
 generate_video(prompt="Wide shot, eye level, 24mm. @mara, ..., stands alone at the counter of @kitchen-night, ...",
-  references=["@mara", "@kitchen-night"], duration_seconds=6, aspect_ratio="16:9", resolution="720p",
+  references=["@mara", "@kitchen-night"], duration_seconds=6, aspect_ratio="9:16", resolution="720p",
   save_to={"section": "Shots", "name": "S01 SH10 T1", "tag": "@s01-sh10-t1"})
 library_upsert(section="Shots", name="S01 SH10 T1", tag="@s01-sh10-t1",
   metadata={"scene": "S01", "shot": "S01-SH10", "take": 1, "prompt": "...", "references": ["@mara", "@kitchen-night"],

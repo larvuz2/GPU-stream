@@ -230,10 +230,11 @@ workspace(command="cutroom minifilm build minifilm/slice", description="Make the
 5. **`build`**, straight after the clips: `out/video.mp4` (1080 by 1920, H.264 and AAC) and
    `out/cover.jpg`, with no quick pass first and no question before it. Where it would run past
    the workspace's wait, start it as a job (`selkies-modal-job start film -- cutroom minifilm
-   build minifilm/slice`, then `selkies-modal-job wait film`), said first. Then
-   `preview(engine_id="workspace", path="minifilm/slice/out/video.mp4", caption="The Extra
-   Slice", version="v1")`, and keep the film and its cover with `library_keep` in the `Mini
-   film` section.
+   build minifilm/slice`, then `selkies-modal-job wait film`), said first. Then deliver it on a
+   card with nothing to choose, straight from the workspace (`show_ui` with `media` of
+   `{"engine_id": "workspace", "path": "minifilm/slice/out/video.mp4"}`), never as a `preview`,
+   which reads as work in progress, and keep the film and its cover with `library_keep` in the
+   `Mini film` section.
 
 A note after delivery is a change to the plan or one file, then `build --preview`, a half-size
 pass at `out/preview.mp4` to show the change, and `build` once they like it: a shot longer or

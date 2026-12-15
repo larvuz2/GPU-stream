@@ -6,7 +6,8 @@
 
 /**
  * The count over a question or card that goes ahead on its recommendation, and the line that shows
- * it directly above the answer it would send ({@link Countdown}).
+ * it ({@link Countdown}): under a question's options, beside the line that names the
+ * recommendation, and on a card directly above the button it would press.
  *
  * The rule (when it counts, from when, what stops it, and what is sent) is `decide.ts`'s; this
  * module runs it on the page's clock and draws it. The line is the seconds left in words beside a
@@ -17,8 +18,8 @@
  * in its place.
  *
  * The number on screen is hidden from assistive technology, which hears the time in a polite live
- * region that changes as the count starts and at ten seconds (`spokenText`), and "Waiting for you"
- * once it is stopped.
+ * region that says it as the count starts and at ten seconds, and is emptied a moment after each
+ * (`spokenText`), and "Waiting for you" once it is stopped.
  * @module
  */
 import { useEffect, useRef, useState } from 'react';
@@ -117,8 +118,7 @@ interface CountdownProps {
 
 /**
  * Counts down a question or card, answers it for the person at zero, and renders the count: the
- * dial and the seconds left, or "Waiting for you" once stopped. It stands where it is drawn,
- * directly above the answer it would send.
+ * dial and the seconds left, or "Waiting for you" once stopped. It stands where it is drawn.
  *
  * @param props The component's props.
  * @returns The line, or nothing where nothing counts.
