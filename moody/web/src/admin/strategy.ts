@@ -47,9 +47,6 @@ export const MOST_DAYS = 90;
 /** The fewest days between a promotion's end and the next one's start on the same plan and interval. */
 export const PROMOTION_GAP_DAYS = 7;
 
-/** The days before a promotion whose lowest price is the one it crosses out. */
-export const REFERENCE_DAYS = 30;
-
 /** The most plans on sale at once, the customer portal's product limit. */
 export const MOST_PLANS_ON_SALE = 10;
 
@@ -328,33 +325,6 @@ export function scheduledVersions(plan: AdminPlan, now: number): AdminPlanVersio
  */
 export function listCents(version: AdminPlanVersion, interval: BillingInterval): number | null {
   return interval === 'month' ? version.monthly_cents : version.annual_cents;
-}
-
-/**
- * A promotion's reference price on a plan and interval: the lowest list price in effect at any
- * moment of the {@link REFERENCE_DAYS} before it starts, or, where the interval was not sold then,
- * the lowest since it was.
- *
- * @param plan The plan.
- * @param interval The interval.
- * @param start When the promotion starts, in milliseconds since the epoch.
- * @returns The cents, or `null` where the interval is not sold at the start.
- */
-export function referenceCents(plan: AdminPlan, interval: BillingInterval, start: number): number | null {
-  const ordered = [...plan.versions].sort((a, b) => Date.parse(a.effective_at) - Date.parse(b.effective_at));
-  const from = start - REFERENCE_DAYS * DAY_MS;
-  const spans = ordered
-    .map((version, index) => ({
-      version,
-      begins: Date.parse(version.effective_at),
-      ends: index + 1 < ordered.length ? Date.parse(ordered[index + 1]?.effective_at ?? '') : Number.POSITIVE_INFINITY,
-    }))
-    .filter((span) => span.begins <= start);
-  const lowest = (chosen: typeof spans): number | null => {
-    const prices = chosen.map((span) => listCents(span.version, interval)).filter((price) => price !== null);
-    return prices.length === 0 ? null : Math.min(...prices);
-  };
-  return lowest(spans.filter((span) => span.ends > from)) ?? lowest(spans);
 }
 
 /**
@@ -788,6 +758,16 @@ export function unitText(unit: PerkUnit, amount: number): string {
 }
 
 /**
+ * Words the months an annual price saves against twelve monthly payments.
+ *
+ * @param count The whole months saved.
+ * @returns Text such as `1 month free` or `6 months free`.
+ */
+export function monthsFreeText(count: number): string {
+  return `${String(count)} ${count === 1 ? 'month' : 'months'} free`;
+}
+
+/**
  * Writes a perk as the public page states it.
  *
  * @param perk What it is.
@@ -809,8 +789,9 @@ export function perkSentence(perk: { label: string; unit: PerkUnit; days: number
  *
  * The control plane computes the real card when the promotion runs; this is the same rule applied
  * to the version in effect at the start, so the operator sees what will be crossed out and what
- * follows. A monthly card crosses out the reference price ({@link referenceCents}); an annual card
- * crosses out the monthly price, as it does without a promotion.
+ * follows. A monthly card crosses out the regular price charged once the discounted months end, the
+ * monthly price of the version in effect; an annual card crosses out the monthly price, as it does
+ * without a promotion.
  *
  * @param plan The plan.
  * @param interval The interval.
@@ -833,13 +814,11 @@ export function promotionCard(
   }
   const factor = 1 - percent / 100;
   if (interval === 'month') {
-    const reference = referenceCents(plan, 'month', start) ?? list;
     const span = months === 1 ? 'the first month' : `${String(months ?? 0)} months`;
-    const note = reference === list ? '' : ' (the lowest in the 30 days before)';
-    return `${plan.name} monthly: ${cents(reference)} crossed out${note}, ${cents(Math.round(list * factor))}/month for ${span}, then ${cents(list)}/month.`;
+    return `${plan.name} monthly: ${cents(list)} crossed out (the regular price), ${cents(Math.round(list * factor))}/month for ${span}, then ${cents(list)}/month.`;
   }
   const perMonth = Math.round((list * factor) / 12);
-  const saving = Math.floor(100 * (1 - perMonth / version.monthly_cents));
+  const saving = Math.floor((100 * (version.monthly_cents - perMonth)) / version.monthly_cents);
   return `${plan.name} annual: ${cents(version.monthly_cents)}/month crossed out (the monthly price), ${cents(perMonth)}/month billed annually, ${cents(Math.round(list * factor))} the first year, then ${cents(list)}/year · save ${String(saving)}%.`;
 }
 

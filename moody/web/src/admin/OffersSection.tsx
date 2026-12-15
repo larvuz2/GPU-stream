@@ -54,6 +54,7 @@ import {
   cents,
   endOf,
   lengthText,
+  monthsFreeText,
   MOST_SHOWCASE,
   perCredit,
   perCreditText,
@@ -218,7 +219,7 @@ function CardCell({ quote }: { quote: PreviewPrice | null }) {
   if (yearly) {
     notes.push(`${cents(quote.pay_now_cents)} now`);
     if (quote.months_free !== null && quote.months_free > 0) {
-      notes.push(`${String(quote.months_free)} months free`);
+      notes.push(monthsFreeText(quote.months_free));
     }
   }
   if (quote.promotion !== null) {
@@ -605,7 +606,7 @@ function Strategy({ offers, phrase, write, onPlan, onPromotion, onPerk, onConfir
         return (
           <span className="admin-stack">
             <span>{cents(current.annual_cents)}</span>
-            <span className="admin-sub">{`${cents(perMonth)}/mo · ${String(Math.floor((12 * current.monthly_cents - current.annual_cents) / current.monthly_cents))} months free`}</span>
+            <span className="admin-sub">{`${cents(perMonth)}/mo · ${monthsFreeText(Math.floor((12 * current.monthly_cents - current.annual_cents) / current.monthly_cents))}`}</span>
           </span>
         );
       },
@@ -1147,7 +1148,7 @@ function ShowcaseEditor({ offers, write }: ShowcaseEditorProps) {
       <div className="admin-form-row">
         <span className="admin-form-label">Toggle opens on</span>
         <div className="segmented" role="group" aria-label="Toggle opens on">
-          {(['year', 'month'] as const).map((each) => (
+          {(['month', 'year'] as const).map((each) => (
             <button
               key={each}
               type="button"

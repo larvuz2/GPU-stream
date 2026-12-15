@@ -14,7 +14,9 @@
  * with focus on its title, so a stray Enter starts no checkout. A top-up refused because the
  * account has no plan (409) turns the dialog to the plans, and any 409 reads the account again,
  * so every way on the page follows the plan the account really has. Where payments are not
- * switched on, it says so in the notice Billing uses and offers nothing to press.
+ * switched on, it says so in the notice Billing uses and offers nothing to press. It also opens
+ * on the plans when the person arrives from a plan's button on the public page, with that plan and
+ * interval leading (`choice`, from the address the sign-up returned to).
  * @module
  */
 import { useState } from 'react';
@@ -23,6 +25,7 @@ import { Dialog } from '../../components/Dialog';
 import { creditCount } from '../../lib/format';
 import { NOT_CONFIGURED } from '../messages';
 import { ErrorNotice, Notice } from '../Notice';
+import type { PlanChoice } from '../../lib/offers';
 import type { CreditsOffer } from './credits';
 import { PackCards, PlanOffers } from './PlanCards';
 import { useStudioOffers } from './useStudioOffers';
@@ -42,6 +45,8 @@ interface CreditsDialogProps {
   health: Health | null;
   /** Reads the account again, after a refusal shows it is out of date. */
   onStale: () => void;
+  /** The plan and interval picked on the public page before signing up, which the plans open on; `null` for none. */
+  choice?: PlanChoice | null;
 }
 
 /**
@@ -50,10 +55,10 @@ interface CreditsDialogProps {
  * @param props The component's props.
  * @returns The dialog.
  */
-export function CreditsDialog({ offer, onClose, client, me, health, onStale }: CreditsDialogProps) {
+export function CreditsDialog({ offer, onClose, client, me, health, onStale, choice = null }: CreditsDialogProps) {
   return (
     <Dialog open={offer !== null} onClose={onClose} labelledBy="credits-dialog-title" wide focusTitle>
-      {offer === null ? null : <CreditsChoice offer={offer} client={client} me={me} health={health} onStale={onStale} />}
+      {offer === null ? null : <CreditsChoice offer={offer} client={client} me={me} health={health} onStale={onStale} choice={choice} />}
     </Dialog>
   );
 }
@@ -70,6 +75,8 @@ interface CreditsChoiceProps {
   health: Health | null;
   /** Reads the account again, after a refusal shows it is out of date. */
   onStale: () => void;
+  /** The plan and interval picked on the public page before signing up, which the plans open on; `null` for none. */
+  choice?: PlanChoice | null;
 }
 
 /**
@@ -78,7 +85,7 @@ interface CreditsChoiceProps {
  * @param props The component's props.
  * @returns The heading, the line under it, and the cards.
  */
-function CreditsChoice({ offer, client, me, health, onStale }: CreditsChoiceProps) {
+function CreditsChoice({ offer, client, me, health, onStale, choice = null }: CreditsChoiceProps) {
   const [shown, setShown] = useState<CreditsOffer>(offer);
   const pay = useCheckout(client, me, onStale);
   const live = useStudioOffers(client);
@@ -107,7 +114,7 @@ function CreditsChoice({ offer, client, me, health, onStale }: CreditsChoiceProp
       ) : null}
       <div className="mt-6">
         {plans ? (
-          <PlanOffers live={live} pay={pay} me={me} heading="h3" disabled={pay.busy !== null || paymentsOff} />
+          <PlanOffers live={live} pay={pay} me={me} heading="h3" disabled={pay.busy !== null || paymentsOff} choice={choice} />
         ) : (
           <PackCards
             busy={pay.busy}

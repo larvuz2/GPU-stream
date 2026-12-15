@@ -66,6 +66,7 @@ import type { GuestService } from '../lib/guest';
 import { brand, catalog, findDiscipline, shortcutDiscipline, type Discipline, type Shortcut } from '../lib/catalog';
 import { engineInAddress } from '../lib/engineHost';
 import { isBoolean, isNumber } from '../lib/narrow';
+import { planChoiceIn, withoutPlanChoice } from '../lib/offers';
 import type { EpicReturn, GitHubReturn } from './EnvironmentPanel';
 import type { SocialReturn } from './SocialsPanel';
 import { Celebration } from './billing/Celebration';
@@ -234,8 +235,10 @@ export function Studio({
   const [paneCollapsed, setPaneCollapsed] = usePreference('pane-collapsed', false, isBoolean);
   const [paneWidth, setPaneWidth] = usePreference('pane-width', PANE_DEFAULT, isNumber);
   const returned = useCheckoutReturn(client, account.accept);
+  // A plan picked on the public page before signing up, which opens the plans on it once.
+  const [planChoice] = useState(() => planChoiceIn(window.location.search));
   // What the dialog for more credits offers while it is open.
-  const [creditsOffer, setCreditsOffer] = useState<CreditsOffer | null>(null);
+  const [creditsOffer, setCreditsOffer] = useState<CreditsOffer | null>(planChoice === null ? null : 'plans');
   const { offer, label } = wayFor(account.me);
   const paymentsOff = account.health?.billing === false;
   const creditsWay = useMemo(
@@ -282,6 +285,13 @@ export function Studio({
     // The drawer is the narrow layout's: a window that narrows again opens on the conversation.
     setDrawerOpen(false);
   }
+
+  useEffect(() => {
+    // The choice is taken once: a reload or a shared address does not open the plans again.
+    if (planChoice !== null) {
+      window.history.replaceState(null, '', withoutPlanChoice(new URL(window.location.href)));
+    }
+  }, [planChoice]);
 
   useEffect(() => {
     const address = new URL(window.location.href);
@@ -694,6 +704,7 @@ export function Studio({
             me={account.me}
             health={account.health}
             onStale={account.refreshMe}
+            choice={planChoice}
           />
           {returned.outcome === null ? null : <Celebration outcome={returned.outcome} onDone={returned.dismiss} />}
         </div>

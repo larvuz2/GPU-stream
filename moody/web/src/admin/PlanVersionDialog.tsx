@@ -32,6 +32,7 @@ import {
   effectiveProblem,
   localText,
   MOST_DAYS,
+  monthsFreeText,
   mostCredits,
   MONTHLY_CENTS,
   parseDollars,
@@ -39,7 +40,6 @@ import {
   perCredit,
   perCreditText,
   planProblem,
-  REFERENCE_DAYS,
   versionAt,
   versionProblem,
 } from './strategy';
@@ -434,7 +434,7 @@ function MoneyForm({ mode, titleId, offers, write, onClose }: FormProps & { mode
         <ul className="admin-form-facts">
           {perMonth !== null && monthlyCents !== null && annualCents !== null && (
             <li>
-              {`Annual card: ${cents(monthlyCents)} crossed out, ${cents(perMonth)}/month billed annually (${cents(annualCents)} a year) · save ${String(Math.floor(100 * (1 - perMonth / monthlyCents)))}% · ${String(Math.floor((12 * monthlyCents - annualCents) / monthlyCents))} months free.`}
+              {`Annual card: ${cents(monthlyCents)} crossed out, ${cents(perMonth)}/month billed annually (${cents(annualCents)} a year) · save ${String(Math.floor((100 * (monthlyCents - perMonth)) / monthlyCents))}% · ${monthsFreeText(Math.floor((12 * monthlyCents - annualCents) / monthlyCents))}.`}
             </li>
           )}
           <li>
@@ -444,7 +444,7 @@ function MoneyForm({ mode, titleId, offers, write, onClose }: FormProps & { mode
           </li>
           {mode.kind === 'version' && base !== undefined && money.monthly_cents > base.monthly_cents && (
             <li>
-              {`A raise: for ${String(REFERENCE_DAYS)} days after it takes over, a monthly promotion still crosses out the old ${cents(base.monthly_cents)}, the lowest price of the ${String(REFERENCE_DAYS)} days before a promotion starts.`}
+              {`A raise: from when it takes over, new subscribers pay ${cents(money.monthly_cents)}, and a monthly promotion crosses out ${cents(money.monthly_cents)}, the regular price that follows it. Subscribers on v${String(base.version)} keep paying ${cents(base.monthly_cents)} until they change plan.`}
             </li>
           )}
           {mode.kind === 'version' && base !== undefined && money.monthly_cents < base.monthly_cents && (

@@ -9,10 +9,13 @@
  * the visit, with the control plane's bounds, so every dialog's refusals can be seen with no
  * control plane.
  *
- * The seed is the migration's three plans, with a later version of Plus that added annual billing,
- * annual prices on Ultra, and a dearer Ultra version scheduled ten days out; a promotion that is
- * running, one scheduled after the running one's gap, and one that ended; a perk running with a
- * few accounts' use; and a cost study of four models. Times are placed from the moment the page
+ * The seed is the owner's launch: the migration's three plans, each raised a week ago to a second
+ * version (Lite $25, Plus $125, Ultra $250 a month) sold annually at 15% off, and a dearer Ultra
+ * version scheduled ten days out; the "Launch offer" running (20% off the first 3 months of monthly
+ * billing on every plan, for new subscribers), one scheduled after its gap, and one that ended; the
+ * Seedream perk running (unlimited Seedream 5.5 images on Plus and Ultra for 30 days, 25 a day and
+ * 500 in total) with a few accounts' use; and a cost study of four models at the fal prices the
+ * catalog's study records. No figure of the seed sells below the cost floor. Times are placed from the moment the page
  * loaded, so the seed always reads as now.
  *
  * Every write is checked by the rules the dialogs show (`strategy.ts`), refused with an
@@ -62,7 +65,6 @@ import {
   perkProblem,
   planProblem,
   promotionProblem,
-  referenceCents,
   stateAt,
   versionAt,
   versionProblem,
@@ -177,9 +179,9 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       featured: false,
       sort: 10,
       on_sale: true,
-      current_version: 1,
-      versions: [seedVersion(1, 2000, null, 2000, 60, 4)],
-      subscribers: { month: 4, year: 0 },
+      current_version: 2,
+      versions: [seedVersion(1, 2000, null, 2000, 60, 4), seedVersion(2, 2500, 25500, 2000, 7, 3)],
+      subscribers: { month: 6, year: 1 },
     },
     {
       id: 'plus',
@@ -189,8 +191,8 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       sort: 20,
       on_sale: true,
       current_version: 2,
-      versions: [seedVersion(1, 10000, null, 10500, 60, 2), seedVersion(2, 10000, 60000, 10500, 21, 3)],
-      subscribers: { month: 3, year: 2 },
+      versions: [seedVersion(1, 10000, null, 10500, 60, 2), seedVersion(2, 12500, 127500, 10500, 7, 3)],
+      subscribers: { month: 4, year: 1 },
     },
     {
       id: 'ultra',
@@ -199,48 +201,52 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       featured: false,
       sort: 30,
       on_sale: true,
-      current_version: 1,
-      versions: [seedVersion(1, 20000, 120000, 22000, 60, 1), seedVersion(2, 25000, 150000, 27000, -10, 0)],
+      current_version: 2,
+      versions: [
+        seedVersion(1, 20000, null, 22000, 60, 1),
+        seedVersion(2, 25000, 255000, 22000, 7, 0),
+        seedVersion(3, 27500, 280500, 22000, -10, 0),
+      ],
       subscribers: { month: 0, year: 1 },
     },
   ];
 
   const models: AdminModel[] = [
     {
-      id: 'fal-ai/nano-banana-3',
+      id: 'bytedance/seedream/v5.5/text-to-image',
+      name: 'Seedream 5.5 Text to Image',
+      category: 'image',
+      unit: 'image',
+      standard_job_usd: 0.03,
+      standard_job_units: 1,
+      endpoints: ['bytedance/seedream/v5.5/text-to-image'],
+    },
+    {
+      id: 'google/nano-banana-3',
       name: 'Nano Banana 3',
       category: 'image',
       unit: 'image',
-      standard_job_usd: 0.039,
+      standard_job_usd: 0.056,
       standard_job_units: 1,
-      endpoints: ['fal-ai/nano-banana-3', 'fal-ai/nano-banana-3/edit'],
+      endpoints: ['google/nano-banana-3', 'google/nano-banana-3/edit'],
     },
     {
-      id: 'fal-ai/flux-2/pro',
-      name: 'FLUX.2 Pro',
-      category: 'image',
-      unit: 'image',
-      standard_job_usd: 0.05,
-      standard_job_units: 1,
-      endpoints: ['fal-ai/flux-2/pro'],
-    },
-    {
-      id: 'fal-ai/seedance-2/pro',
-      name: 'Seedance 2 Pro',
+      id: 'bytedance/seedance-2.5/image-to-video',
+      name: 'Seedance 2.5 Image to Video',
       category: 'video',
       unit: 'second',
-      standard_job_usd: 1.25,
+      standard_job_usd: 2.311,
       standard_job_units: 5,
-      endpoints: ['fal-ai/seedance-2/pro/text-to-video', 'fal-ai/seedance-2/pro/image-to-video'],
+      endpoints: ['bytedance/seedance-2.5/image-to-video'],
     },
     {
-      id: 'fal-ai/kling-3/standard',
-      name: 'Kling 3 Standard',
+      id: 'kling/v4/image-to-video',
+      name: 'Kling 4.0 Image to Video',
       category: 'video',
       unit: 'second',
-      standard_job_usd: 0.7,
+      standard_job_usd: 0.785,
       standard_job_units: 5,
-      endpoints: ['fal-ai/kling-3/standard/image-to-video'],
+      endpoints: ['kling/v4/image-to-video'],
     },
   ];
 
@@ -279,37 +285,37 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
     {
       row: {
         id: '6f1c2c1e-0f7a-4c55-9e7e-2a1d1f5b7c10',
-        name: 'Holiday sale, annual',
-        headline: 'Holiday sale',
+        name: 'Launch offer, monthly',
+        headline: 'Launch offer',
         percent_off: 20,
-        intervals: ['year'],
-        months: null,
-        plan_ids: ['plus', 'ultra'],
+        intervals: ['month'],
+        months: 3,
+        plan_ids: null,
         new_subscribers_only: true,
         max_redemptions: null,
-        starts_at: at(-3),
-        ends_at: at(16),
+        starts_at: at(-2),
+        ends_at: at(12),
         ended_at: null,
-        accepted_below_cost: true,
-        coupons: [{ interval: 'year', id: 'moody-promo-6f1c2c1e0f7a-year' }],
+        accepted_below_cost: false,
+        coupons: [{ interval: 'month', id: 'moody-promo-6f1c2c1e0f7a-month' }],
       },
-      redeemed: [...checkouts(5, 3, 0, 12000), ...checkouts(2, 2, 0, 24000)],
+      redeemed: [...checkouts(3, 2, 0, 500), ...checkouts(3, 2, 0, 2500), ...checkouts(1, 1, 0, 5000)],
     },
     {
       row: {
         id: '8a2d4e10-3b1c-4d2e-9f00-5c6b7a8d9e01',
         name: 'January restart, monthly',
-        headline: 'New year, half off',
-        percent_off: 50,
+        headline: 'New year restart',
+        percent_off: 10,
         intervals: ['month'],
-        months: 3,
+        months: 2,
         plan_ids: ['lite', 'plus'],
         new_subscribers_only: true,
         max_redemptions: 200,
         starts_at: at(24),
         ends_at: at(38),
         ended_at: null,
-        accepted_below_cost: true,
+        accepted_below_cost: false,
         coupons: [],
       },
       redeemed: [],
@@ -317,9 +323,9 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
     {
       row: {
         id: '1c9e7b2a-6d4f-4a3b-8e2c-0f1d2e3c4b5a',
-        name: 'Launch week',
-        headline: 'Launch week',
-        percent_off: 30,
+        name: 'Beta thank-you',
+        headline: 'Beta thank-you',
+        percent_off: 15,
         intervals: ['month'],
         months: 2,
         plan_ids: null,
@@ -331,7 +337,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
         accepted_below_cost: false,
         coupons: [{ interval: 'month', id: 'moody-promo-1c9e7b2a6d4f-month' }],
       },
-      redeemed: [...checkouts(8, 50, 43, 600), ...checkouts(4, 49, 44, 3000)],
+      redeemed: [...checkouts(8, 50, 43, 300), ...checkouts(4, 49, 44, 1500)],
     },
   ];
 
@@ -339,17 +345,17 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
     {
       row: {
         id: '0b9e5d0e-55c2-4f8e-a0b6-6a8a2a9b1e77',
-        name: 'Nano Banana 3 free for a month',
-        headline: 'Nano Banana 3 Unlimited',
-        model: 'fal-ai/nano-banana-3',
-        model_label: 'Nano Banana 3',
-        endpoints: ['fal-ai/nano-banana-3', 'fal-ai/nano-banana-3/edit'],
+        name: 'Seedream free for a month',
+        headline: 'Seedream 5.5 Unlimited',
+        model: 'bytedance/seedream/v5.5/text-to-image',
+        model_label: 'Seedream 5.5 Text to Image',
+        endpoints: ['bytedance/seedream/v5.5/text-to-image'],
         unit: 'image',
         plan_ids: ['plus', 'ultra'],
         new_subscribers_only: false,
         days: 30,
-        day_cap: 200,
-        period_cap: 3000,
+        day_cap: 25,
+        period_cap: 500,
         starts_at: at(-6),
         ends_at: at(24),
         ended_at: null,
@@ -357,14 +363,17 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       // Four accounts claimed it; the third reaches the daily cap on two days
       used: Array.from({ length: 6 }, (_, ago) =>
         [0, 1, 2, 3].map((account) => {
-          const units = account === 2 && ago % 3 === 1 ? 200 : 18 + ((account * 37 + ago * 11) % 70);
-          return { at: loaded - (ago + 0.3) * DAY_MS, account, units, usd: units * 0.039 };
+          const units = account === 2 && ago % 3 === 1 ? 25 : 4 + ((account * 7 + ago * 5) % 17);
+          return { at: loaded - (ago + 0.3) * DAY_MS, account, units, usd: units * 0.03 };
         }),
       ).flat(),
     },
   ];
 
-  let settings: OfferSettings = { showcase: ['fal-ai/nano-banana-3', 'fal-ai/seedance-2/pro'], default_interval: 'year' };
+  let settings: OfferSettings = {
+    showcase: ['bytedance/seedream/v5.5/text-to-image', 'google/nano-banana-3', 'bytedance/seedance-2.5/image-to-video'],
+    default_interval: 'month',
+  };
 
   /** The cost floor now: a credit's worth over the lowest margin. */
   const floor = (): number => creditUsd / (1 + Math.min(...context.items.map(context.marginOf)) / 100);
@@ -517,13 +526,13 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
         ? { cents: version.monthly_cents, kind: 'monthly_price' as const }
         : running === undefined
           ? null
-          : { cents: referenceCents(plan, 'month', Date.parse(running.starts_at)) ?? list, kind: 'regular_price' as const };
+          : { cents: list, kind: 'regular_price' as const };
     return {
       interval,
       list_cents: list,
       display_per_month_cents: display,
       compare_at: compare,
-      saving_percent: compare === null ? 0 : Math.max(0, Math.floor(100 * (1 - display / compare.cents))),
+      saving_percent: compare === null ? 0 : Math.max(0, Math.floor((100 * (compare.cents - display)) / compare.cents)),
       months_free: interval === 'year' && version.annual_cents !== null ? Math.floor((12 * version.monthly_cents - version.annual_cents) / version.monthly_cents) : null,
       pay_now_cents: Math.round(list * factor),
       promotion:

@@ -31,7 +31,14 @@ import type { OfferAction } from '../components/offers/OfferCard';
 import { catalog, IDLE_SHUTDOWN_MINUTES } from '../lib/catalog';
 import { apiUrl } from '../lib/env';
 import { creditCount, usd } from '../lib/format';
-import { catalogOffers, publicOffersSource, useOffers, type OfferPlan, type OfferPrice } from '../lib/offers';
+import {
+  catalogOffers,
+  publicOffersSource,
+  useOffers,
+  withPlanChoice,
+  type OfferPlan,
+  type OfferPrice,
+} from '../lib/offers';
 import { accessToken, DASHBOARD_PATH } from '../lib/supabase';
 import type { AuthState } from '../lib/useAuth';
 import { SectionHeading } from './SectionHeading';
@@ -114,6 +121,10 @@ interface PricingProps {
 /**
  * Says what a plan's button does on the pricing page.
  *
+ * A signed-out visitor's button opens the sign-up with the plan and interval in the address, and
+ * an account without a plan goes to the studio with them, which opens that plan's checkout offer
+ * (`withPlanChoice`); an account with a plan changes it in Billing.
+ *
  * @param plan The plan.
  * @param price Its price on the interval shown.
  * @param signedIn Whether the offers were read for a signed-in account (they carry `account`), which
@@ -125,8 +136,9 @@ function landingAction(plan: OfferPlan, price: OfferPrice, signedIn: boolean, bi
   if (!billing) {
     return { label: 'Get started', href: CREATE_HASH, ariaLabel: `Get started with ${plan.name}` };
   }
+  const choice = { plan: plan.id, interval: price.interval };
   if (!signedIn) {
-    return { label: `Get ${plan.name}`, href: SIGN_UP_HASH };
+    return { label: `Get ${plan.name}`, href: withPlanChoice(SIGN_UP_HASH, choice) };
   }
   if (price.current === true) {
     return { label: 'Manage in Billing', href: BILLING_PATH, ariaLabel: `${plan.name} is your plan: manage it in Billing` };
@@ -138,7 +150,7 @@ function landingAction(plan: OfferPlan, price: OfferPrice, signedIn: boolean, bi
   if (price.switch === 'now' || price.switch === 'period_end') {
     return { label: `Switch to ${plan.name}`, href: BILLING_PATH };
   }
-  return { label: `Get ${plan.name}`, href: BILLING_PATH };
+  return { label: `Get ${plan.name}`, href: withPlanChoice(DASHBOARD_PATH, choice) };
 }
 
 /**

@@ -37,6 +37,7 @@ import { ArrowRight, MailCheck, Sparkles, TriangleAlert, WandSparkles } from 'lu
 import { brand, catalog } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { supabaseConfig } from '../lib/env';
+import { planChoiceIn, withPlanChoice } from '../lib/offers';
 import { DASHBOARD_PATH, dashboardUrl, loadSupabase, signInWays, type SignInWays } from '../lib/supabase';
 import { LEGAL_LINKS } from '../site/legal';
 import { pagePath } from '../site/links';
@@ -254,12 +255,13 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
   const modeSwitch = useRef<HTMLButtonElement>(null);
   const waited = useRef(ways === null);
   const signingUp = mode === 'sign-up';
-  const returnTo = guest?.returnTo ?? dashboardUrl();
+  // A plan picked on the pricing page rides along, so the studio offers its checkout once they are in.
+  const returnTo = guest?.returnTo ?? withPlanChoice(dashboardUrl(), planChoiceIn(window.location.search));
 
   /** Finishes a sign-in made on this page: back to the studio's conversation, or on to the dashboard. */
   function signedIn(): Outcome {
     if (guest === undefined) {
-      window.location.assign(DASHBOARD_PATH);
+      window.location.assign(withPlanChoice(DASHBOARD_PATH, planChoiceIn(window.location.search)));
     } else {
       guest.onSignedIn();
     }

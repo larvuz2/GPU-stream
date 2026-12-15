@@ -287,7 +287,7 @@ export function demoBilling(scene: string | null): DemoBilling {
             ends_at: claimed ? new Date(Date.now() + 19 * 24 * 3600 * 1000).toISOString() : perk.ends_at,
             used_today: claimed ? 12 : 0,
             day_cap: perk.day_cap,
-            used_period: claimed ? 340 : 0,
+            used_period: claimed ? 180 : 0,
             period_cap: perk.period_cap,
           };
         });

@@ -28,7 +28,7 @@ import type { OfferAction } from '../../components/offers/OfferCard';
 import type { Me } from '../../lib/api';
 import { catalog, type CreditPack } from '../../lib/catalog';
 import { creditCount, usd } from '../../lib/format';
-import { orderOf, type OfferPlan, type OfferPrice, type OffersState } from '../../lib/offers';
+import { orderOf, type OfferPlan, type OfferPrice, type OffersState, type PlanChoice } from '../../lib/offers';
 import { describeError } from '../messages';
 import { Notice } from '../Notice';
 import { offerChanged, type Checkout } from './useCheckout';
@@ -45,6 +45,8 @@ interface PlanOffersProps {
   disabled: boolean;
   /** The heading each plan's name is, one level under the heading the cards sit under. */
   heading: 'h3' | 'h4' | 'h5';
+  /** The plan and interval picked on the public page before signing up, or `null`. */
+  choice?: PlanChoice | null;
 }
 
 /**
@@ -108,7 +110,7 @@ function studioAction(
  * @param props The component's props.
  * @returns The offers block, its outlines while it loads, or why it could not.
  */
-export function PlanOffers({ live, pay, me, disabled, heading }: PlanOffersProps) {
+export function PlanOffers({ live, pay, me, disabled, heading, choice = null }: PlanOffersProps) {
   const [changed, setChanged] = useState(false);
   if (live.offers === null) {
     if (live.error !== null && !live.loading) {
@@ -145,6 +147,7 @@ export function PlanOffers({ live, pay, me, disabled, heading }: PlanOffersProps
         size="compact"
         heading={heading}
         renewsAt={me?.plan?.renews_at ?? null}
+        choice={choice}
         actionFor={(plan, price) =>
           studioAction(plan, price, me, pay, disabled || !(live.offers?.billing ?? true), () => {
             pay.clear();

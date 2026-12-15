@@ -67,6 +67,8 @@ interface OfferCardProps {
   renewsAt?: string | null;
   /** What every plan includes, listed at the card's foot on the pricing page. */
   included?: readonly string[];
+  /** Whether the visitor picked this plan on the public page before signing up, which leads the card instead of the featured one. */
+  picked?: boolean;
 }
 
 /**
@@ -157,6 +159,7 @@ export function OfferCard({
   action,
   renewsAt = null,
   included,
+  picked,
 }: OfferCardProps) {
   const price = priceOn(plan, interval);
   const monthlyOnly = interval === 'year' && plan.prices.year === null;
@@ -166,7 +169,8 @@ export function OfferCard({
   const refused = price.promotion !== null && price.promotion.eligible === false;
   const switching = theirs ? null : switchText(price, renewsAt);
   const titleId = `offer-${plan.id}-${size}`;
-  const primary = plan.featured && !theirs;
+  const leads = picked ?? plan.featured;
+  const primary = leads && !theirs;
   const ActionTag = action.href === undefined ? 'button' : 'a';
   return (
     <article
@@ -174,7 +178,7 @@ export function OfferCard({
       className={cx(
         'offer glass',
         size === 'compact' ? 'offer-compact' : 'offer-page',
-        plan.featured && 'offer-featured',
+        leads && 'offer-featured',
         theirs && 'offer-theirs',
       )}
     >
@@ -186,10 +190,10 @@ export function OfferCard({
           <span className="pill offer-tag">Your plan</span>
         ) : plan.current === true ? (
           <span className="pill offer-tag">Your plan, {price.interval === 'year' ? 'monthly' : 'annual'}</span>
-        ) : plan.featured ? (
+        ) : leads ? (
           <span className="pill offer-tag offer-tag-featured">
             <span className="size-1.5 bg-lime" aria-hidden="true" />
-            Recommended
+            {picked === true ? 'Your pick' : 'Recommended'}
           </span>
         ) : null}
       </div>

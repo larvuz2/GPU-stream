@@ -29,6 +29,7 @@ import {
   type OfferPrice,
   type Offers,
   type OffersState,
+  type PlanChoice,
 } from '../../lib/offers';
 import { IntervalToggle } from './IntervalToggle';
 import { OfferCard, type OfferAction } from './OfferCard';
@@ -53,6 +54,8 @@ interface OfferPlansProps {
   renewsAt?: string | null;
   /** What every plan includes, listed on each card on the pricing page. */
   included?: readonly string[];
+  /** The plan and interval the visitor picked on the public page, which the toggle opens on and the cards lead with. */
+  choice?: PlanChoice | null;
 }
 
 /**
@@ -70,8 +73,10 @@ export function OfferPlans({
   actionFor,
   renewsAt = null,
   included,
+  choice = null,
 }: OfferPlansProps) {
-  const [chosen, setChosen] = useState<BillingInterval | null>(null);
+  const [chosen, setChosen] = useState<BillingInterval | null>(choice?.interval ?? null);
+  const picked = choice !== null && offers.plans.some((plan) => plan.id === choice.plan) ? choice.plan : null;
   const [ended, setEnded] = useState<string | null>(null);
   const annual = sellsAnnually(offers);
   const interval: BillingInterval = annual ? (chosen ?? offers.default_interval) : 'month';
@@ -109,6 +114,7 @@ export function OfferPlans({
               action={actionFor(plan, priceOn(plan, interval))}
               renewsAt={renewsAt}
               included={included}
+              picked={picked === null ? undefined : plan.id === picked}
             />
           </li>
         ))}

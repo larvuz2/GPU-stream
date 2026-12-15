@@ -133,7 +133,10 @@ export interface OfferPrice {
 export interface CompareAt {
   /** The price per month, in cents. */
   cents: number;
-  /** `monthly_price`: the plan's monthly-billing price. `regular_price`: the 30-day reference before a promotion. */
+  /**
+   * `monthly_price`: the plan's monthly-billing price, against annual billing. `regular_price`: the
+   * regular price charged after a promotion's discounted months, against the promoted price.
+   */
   kind: 'monthly_price' | 'regular_price';
 }
 
@@ -149,7 +152,10 @@ export interface OfferPromotion {
   applies: 'first_months' | 'first_year';
   /** The discounted months, for `first_months`; `null` otherwise. */
   months: number | null;
-  /** The promotion's reference price for this interval, in cents per invoice: the lowest in the 30 days before it. */
+  /**
+   * The regular price charged after the promotion, in cents per invoice of this interval: the list
+   * price of the plan's current version, which a monthly card crosses out.
+   */
   reference_cents: number;
   /** When it started. */
   starts_at: string;
@@ -581,6 +587,71 @@ export function sellsAnnually(offers: Offers): boolean {
  */
 export function perkOf(offers: Offers, id: string): OfferPerk | undefined {
   return offers.perks.find((perk) => perk.id === id);
+}
+
+/** The query parameter that names the plan a visitor picked on the public page. */
+const PLAN_PARAMETER = 'plan';
+
+/** The query parameter that names the interval a visitor picked with that plan. */
+const INTERVAL_PARAMETER = 'interval';
+
+/** A plan and interval a visitor picked on the public page, which the studio offers once they are in. */
+export interface PlanChoice {
+  /** The plan's id. */
+  plan: string;
+  /** The interval shown when it was picked. */
+  interval: BillingInterval;
+}
+
+/**
+ * Adds a plan choice to an address, as the public page's buttons and the sign-up's return carry it.
+ *
+ * The choice travels in the query of every hop (the landing page with its sign-up dialog, the
+ * address a provider or an email link returns to, and the studio), so a visitor who signs up from
+ * a plan's button lands in the studio with that plan's checkout offered. It is only a choice: the
+ * studio shows the plans as the control plane offers them then, and the checkout names the offer
+ * shown there.
+ *
+ * @param address The address, absolute or a path with or without a query.
+ * @param choice The choice, or `null` to leave the address as it is.
+ * @returns The address with the choice in its query.
+ */
+export function withPlanChoice(address: string, choice: PlanChoice | null): string {
+  if (choice === null) {
+    return address;
+  }
+  const [beforeHash, hash = ''] = address.split('#', 2);
+  const [path = '', query = ''] = (beforeHash ?? '').split('?', 2);
+  const parameters = new URLSearchParams(query);
+  parameters.set(PLAN_PARAMETER, choice.plan);
+  parameters.set(INTERVAL_PARAMETER, choice.interval);
+  return `${path}?${parameters.toString()}${hash === '' ? '' : `#${hash}`}`;
+}
+
+/**
+ * Reads the plan choice an address's query carries.
+ *
+ * @param search The query, with or without its leading `?`.
+ * @returns The choice, or `null` where it names no plan or an interval that is not one.
+ */
+export function planChoiceIn(search: string): PlanChoice | null {
+  const parameters = new URLSearchParams(search);
+  const plan = parameters.get(PLAN_PARAMETER);
+  const interval = parameters.get(INTERVAL_PARAMETER) ?? 'month';
+  return plan === null || plan === '' || !isBillingInterval(interval) ? null : { plan, interval };
+}
+
+/**
+ * Drops a plan choice from an address's query.
+ *
+ * @param address The address.
+ * @returns The address without the choice.
+ */
+export function withoutPlanChoice(address: URL): URL {
+  const next = new URL(address);
+  next.searchParams.delete(PLAN_PARAMETER);
+  next.searchParams.delete(INTERVAL_PARAMETER);
+  return next;
 }
 
 /** Reads the offers once: what {@link useOffers} is given to read them with. */

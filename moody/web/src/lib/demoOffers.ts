@@ -10,23 +10,24 @@
  * opened with `?demo`.
  *
  * This module stands in for the control plane, so it alone in the web package works out prices: it
- * follows the control plane's quote rules (the contract's section 2.1) over a fixed book of the
- * catalog's three plans, each with the annual price the design suggests (Plus and Ultra at half the
- * monthly year, Lite at 40% off), one promotion, and one perk. The pages read its answer exactly as
- * they read the server's, so nothing they show is worked out by them.
+ * follows the control plane's quote rules (the contract's section 2.1, with the reference price the
+ * regular price charged after a promotion) over a fixed book: the catalog's three plans at a raised
+ * second version (Lite $25, Plus $125, Ultra $250 a month, credits unchanged), each sold annually at
+ * 15% off twelve monthly payments, one promotion, and one perk, every figure inside the cost floor
+ * the fal cost study sets. The pages read its answer exactly as they read the server's, so nothing
+ * they show is worked out by them.
  *
  * A scene (the page's `demo` parameter) chooses the state:
- * - any scene not named below: the contract's example, a 20% "Holiday sale" on the first year of
- *   annual billing for new subscribers, ending 47 hours after the page opened, and the Nano Banana 3
- *   perk on Plus and Ultra;
+ * - any scene not named below: a "Launch offer" of 20% off the first 3 months of monthly billing on
+ *   every plan, for new subscribers, ending 14 days after the page opened, and the Seedream perk
+ *   (unlimited Seedream 5.5 images for 30 days, 25 a day and 500 in total) on Plus and Ultra;
  * - `no-promotion`: annual prices, no promotion, no perk;
- * - `promotion-ending`: the example's promotion ending three minutes after the page opened, so its
+ * - `promotion-ending`: the launch offer ending three minutes after the page opened, so its
  *   countdown can be watched to zero, after which the answer has no promotion;
  * - `annual-perk`: annual prices and the perk, no promotion;
- * - `monthly-promotion`: 50% off the first 3 months of monthly billing;
- * - `subscribed`: the example as a Plus subscriber on monthly billing sees it, which the
+ * - `subscribed`: the default as a Plus subscriber on monthly billing sees it, which the
  *   new-subscriber promotion does not apply to;
- * - `offer-changed`: the example, whose first answer names an older version of each plan, so the
+ * - `offer-changed`: the default, whose first answer names an older version of each plan, so the
  *   first checkout is refused as a changed offer (412);
  * - `offers-error`: no answer at all;
  * - `offline`: payments not switched on.
@@ -56,16 +57,20 @@ const DAY = 24 * HOUR;
 /** When this page opened, which every scene's times are set from, so they hold across reads. */
 const OPENED = Date.now();
 
-/** The annual price the demo sells each plan at, in cents, by plan id. */
-const ANNUAL_CENTS: Readonly<Record<string, number>> = { lite: 14_400, plus: 60_000, ultra: 120_000 };
+/** The monthly price of each plan's current version in the demo, in cents, by plan id. */
+const MONTHLY_CENTS: Readonly<Record<string, number>> = { lite: 2_500, plus: 12_500, ultra: 25_000 };
+
+/** The annual price the demo sells each plan at, in cents, by plan id: 15% off twelve monthly payments. */
+const ANNUAL_CENTS: Readonly<Record<string, number>> = { lite: 25_500, plus: 127_500, ultra: 255_000 };
 
 /** The version a checkout buys in the demo. */
 const CURRENT_VERSION = 2;
 
 /** What one unit of each showcase model costs in credits at the demo's margin. */
 const SHOWCASE: readonly (Omit<OfferExample, 'count' | 'about'> & { credits: number })[] = [
-  { model: 'fal-ai/nano-banana-3', label: 'Nano Banana 3', kind: 'image', unit: 'image', credits: 5.46 },
-  { model: 'fal-ai/seedance-2/pro', label: 'Seedance 2 Pro', kind: 'video', unit: 'second', credits: 38.7 },
+  { model: 'bytedance/seedream/v5.5/text-to-image', label: 'Seedream 5.5', kind: 'image', unit: 'image', credits: 4.2 },
+  { model: 'google/nano-banana-3', label: 'Nano Banana 3', kind: 'image', unit: 'image', credits: 7.84 },
+  { model: 'bytedance/seedance-2.5/image-to-video', label: 'Seedance 2.5', kind: 'video', unit: 'second', credits: 53.8 },
 ];
 
 /** A promotion of the demo's book, before it is quoted on a price. */
@@ -115,28 +120,16 @@ function promotionOf(scene: string, now: number): DemoPromotion | null {
   if (scene === 'no-promotion' || scene === 'annual-perk') {
     return null;
   }
-  const promotion: DemoPromotion =
-    scene === 'monthly-promotion'
-      ? {
-          id: '3a7d1f40-5c1e-4b8e-9f2a-61c0d2b4e8a1',
-          headline: 'New year offer',
-          percent: 50,
-          intervals: ['month'],
-          months: 3,
-          newOnly: true,
-          starts: OPENED - 3 * DAY,
-          ends: OPENED + 9 * DAY,
-        }
-      : {
-          id: '6f1c2c1e-0f7a-4c55-9e7e-2a1d1f5b7c10',
-          headline: 'Holiday sale',
-          percent: 20,
-          intervals: ['year'],
-          months: null,
-          newOnly: true,
-          starts: OPENED - 2 * DAY,
-          ends: scene === 'promotion-ending' ? OPENED + 3 * MINUTE : OPENED + 47 * HOUR,
-        };
+  const promotion: DemoPromotion = {
+    id: '6f1c2c1e-0f7a-4c55-9e7e-2a1d1f5b7c10',
+    headline: 'Launch offer',
+    percent: 20,
+    intervals: ['month'],
+    months: 3,
+    newOnly: true,
+    starts: OPENED - DAY,
+    ends: scene === 'promotion-ending' ? OPENED + 3 * MINUTE : OPENED + 14 * DAY,
+  };
   return now >= promotion.starts && now < promotion.ends ? promotion : null;
 }
 
@@ -147,20 +140,20 @@ function promotionOf(scene: string, now: number): DemoPromotion | null {
  * @returns The perk, or `null`.
  */
 function perkOf(scene: string): OfferPerk | null {
-  if (scene === 'no-promotion' || scene === 'monthly-promotion') {
+  if (scene === 'no-promotion') {
     return null;
   }
   return {
     id: '0b9e5d0e-55c2-4f8e-a0b6-6a8a2a9b1e77',
-    headline: 'Nano Banana 3 Unlimited',
-    model: 'fal-ai/nano-banana-3',
-    model_label: 'Nano Banana 3',
+    headline: 'Seedream 5.5 Unlimited',
+    model: 'bytedance/seedream/v5.5/text-to-image',
+    model_label: 'Seedream 5.5',
     kind: 'image',
     unit: 'image',
     plans: ['plus', 'ultra'],
     days: 30,
-    day_cap: 200,
-    period_cap: 3000,
+    day_cap: 25,
+    period_cap: 500,
     starts_at: new Date(OPENED - DAY).toISOString(),
     ends_at: new Date(OPENED + 28 * DAY).toISOString(),
     new_subscribers_only: false,
@@ -234,7 +227,7 @@ function quote(plan: DemoPlan, interval: BillingInterval, promotion: DemoPromoti
     per_month_cents: Math.round(list / months),
     display_per_month_cents: display,
     compare_at: compare,
-    saving_percent: compare === null ? 0 : Math.floor(100 * (1 - display / compare.cents)),
+    saving_percent: compare === null ? 0 : Math.floor((100 * (compare.cents - display)) / compare.cents),
     months_free: interval === 'year' ? Math.floor((12 * plan.monthly - list) / plan.monthly) : null,
     pay_now_cents: Math.round(list * share),
     promotion: offered,
@@ -292,7 +285,11 @@ export function demoOffers(
   const perk = perkOf(name);
   const eligible = !signedIn ? null : promotion?.newOnly === true ? newSubscriber : true;
   const quoted = raw.plans.map((plan) => {
-    const book: DemoPlan = { id: plan.id, monthly: Math.round(plan.usd * 100), annual: ANNUAL_CENTS[plan.id] ?? null };
+    const book: DemoPlan = {
+      id: plan.id,
+      monthly: MONTHLY_CENTS[plan.id] ?? Math.round(plan.usd * 100),
+      annual: ANNUAL_CENTS[plan.id] ?? null,
+    };
     return {
       plan,
       month: quote(book, 'month', promotion, eligible),
@@ -352,7 +349,7 @@ export function demoOffers(
     now: new Date(now).toISOString(),
     billing: name !== 'offline',
     currency: 'usd',
-    default_interval: 'year',
+    default_interval: 'month',
     max_saving_percent: { month: savings('month'), year: savings('year') },
     banner:
       promotion === null
