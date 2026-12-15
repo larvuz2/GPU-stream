@@ -196,7 +196,7 @@ function Connections() {
   );
 }
 
-/** The alternate stage shares the main hero's pause and pointer controls. */
+/** The studio stage shares the main hero's pause and pointer controls. */
 export default function StudioStage({ paused }: { paused: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
   const decoder = useRef<ReturnType<typeof createReels> | null>(null);

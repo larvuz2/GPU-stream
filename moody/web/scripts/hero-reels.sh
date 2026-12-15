@@ -3,7 +3,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Pack the studio preview's portraits into one muted H.264 stream. The order below
+# Pack the studio gallery's portraits into one muted H.264 stream. The order below
 # is the tile order in StudioStage.tsx. The code-film samples are covered by
 # public/media/styles/NOTICE. Regenerate from moody/web with bash scripts/hero-reels.sh.
 set -euo pipefail

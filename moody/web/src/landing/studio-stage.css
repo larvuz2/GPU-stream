@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-/* Only the opt-in studio preview loads these styles. */
+/* The landing page gallery frames the shared project composer. */
 .world-hero.studio-hero {
   min-height: clamp(43rem, 53vw, 67rem);
   padding: 10rem 1rem;
@@ -14,7 +14,7 @@
     radial-gradient(ellipse 48% 85% at 50% 55%, #13151d, transparent), #08090d;
 }
 
-.studio-hero::after {
+.world-hero.studio-hero::after {
   background: linear-gradient(transparent 88%, var(--color-ink-950));
 }
 
