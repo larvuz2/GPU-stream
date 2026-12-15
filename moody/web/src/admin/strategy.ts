@@ -656,7 +656,7 @@ export function fixedPriceProblem(name: string, price: number, list: number): st
     return `${name}’s price is at least ${cents(MONTHLY_CENTS.least)}, in whole cents.`;
   }
   if (price >= list) {
-    return `${name}’s price is under its list price, ${cents(list)} a month.`;
+    return `${name}’s price must be under its list price, ${cents(list)} a month.`;
   }
   if ((list - price) * 100 > MOST_PERCENT_OFF * list) {
     return `${name}’s price is at most ${String(MOST_PERCENT_OFF)}% off its list price: at least ${cents(Math.ceil((list * (100 - MOST_PERCENT_OFF)) / 100))} a month.`;
