@@ -52,6 +52,7 @@
  * @module
  */
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from './narrow';
+import { isBillingInterval, isOffers, type BillingInterval, type Offers, type PlanOrder } from './offers';
 
 /** The states a session passes through, in order; `ended` and `failed` are final. */
 const SESSION_STATUSES = ['queued', 'starting', 'running', 'ended', 'failed'] as const;
@@ -223,7 +224,7 @@ const PLAN_STATUSES_OF_ACCOUNT = ['active', 'trialing', 'past_due'] as const;
 /** Where an account's plan stands. */
 type AccountPlanStatus = (typeof PLAN_STATUSES_OF_ACCOUNT)[number];
 
-/** The monthly plan an account is on. */
+/** The plan an account is on. */
 export interface AccountPlan {
   /** The plan, by the catalog's identifier. */
   id: string;
@@ -233,6 +234,50 @@ export interface AccountPlan {
   renews_at: string | null;
   /** Whether it ends at `renews_at` instead of renewing. */
   ends: boolean;
+  /** Whether it is billed monthly or annually; absent from a control plane before annual plans, which bills monthly. */
+  interval?: BillingInterval;
+  /** The offer version the subscription's price belongs to; absent from a control plane before versions. */
+  version?: number;
+  /** Credits it adds each month, those of its version; absent from a control plane before versions. */
+  credits_per_month?: number;
+  /** When an annual plan's next month of credits is added, or `null` on monthly billing or with none left. */
+  next_credits_at?: string | null;
+  /** A change the payment provider has scheduled for the period's end, or `null` for none. */
+  change?: PlanChange | null;
+}
+
+/** A change of plan scheduled for the end of the period. */
+export interface PlanChange {
+  /** The plan it changes to. */
+  plan: string;
+  /** The interval it changes to. */
+  interval: BillingInterval;
+  /** When it takes effect, as an ISO 8601 timestamp. */
+  at: string;
+}
+
+/** A perk the account has claimed, or may claim on its plan, with its use against the fair-use caps. */
+export interface AccountPerk {
+  /** The perk's id. */
+  id: string;
+  /** Its public name, such as "Nano Banana 3 Unlimited". */
+  headline: string;
+  /** The model's display name. */
+  model_label: string;
+  /** The unit of the caps. */
+  unit: 'image' | 'second';
+  /** Whether the account's claim has started (its first covered generation). */
+  claimed: boolean;
+  /** When the claim ends, or when the window to claim it closes for an unclaimed one. */
+  ends_at: string;
+  /** Units used today (UTC). */
+  used_today: number;
+  /** The fair-use cap a UTC day. */
+  day_cap: number;
+  /** Units used over the claim. */
+  used_period: number;
+  /** The fair-use cap over the whole claim. */
+  period_cap: number;
 }
 
 /** The person's own Anthropic key, as the control plane admits to it: only its ending. */
@@ -262,8 +307,10 @@ export interface Me {
   email: string;
   /** The credit balance, to a thousandth of a credit; shown whole, rounded down. */
   credits: number;
-  /** The monthly plan, or `null` without one; absent from a control plane without plans. */
+  /** The plan, or `null` without one; absent from a control plane without plans. */
   plan?: AccountPlan | null;
+  /** The perks the account has claimed or its plan qualifies for; absent from a control plane without perks. */
+  perks?: AccountPerk[];
   /** The person's own Anthropic key, or `null` without one; absent from a control plane that takes none. */
   own_key?: OwnKey | null;
   /** How many machines an operator capped the account at; `null` for none, where its credits alone bound them. */
@@ -408,8 +455,19 @@ export interface GuestOffer {
   prompt_characters: number;
 }
 
-/** What a checkout sells: a plan, or a top-up for an account that has one. */
-export type CheckoutOrder = { plan: string } | { pack: string };
+/**
+ * What a checkout sells: a plan's offer as the page showed it ({@link PlanOrder}: the plan, the
+ * interval, the version, and the promotion), or a top-up for an account that has one.
+ */
+export type CheckoutOrder = PlanOrder | { pack: string };
+
+/** What a change of plan answers. */
+export interface PlanChangeAnswer {
+  /** The page to send the browser to. */
+  url: string;
+  /** Whether a change was already scheduled, in which case `url` is the page that manages the plan, where it can be seen and canceled. */
+  scheduled: boolean;
+}
 
 /** What a session is launched with: identifiers from the catalog. */
 export interface LaunchRequest {
@@ -2179,13 +2237,22 @@ export interface ControlPlane {
   /** Revokes an API key. */
   revokeApiKey(id: string): Promise<void>;
   /**
+   * Reads what is on offer, as the public pricing page reads it, with the account's fields: its
+   * plan marked, when a switch would take effect, and whether a promotion is open to it.
+   */
+  offers(): Promise<Offers>;
+  /**
    * Starts a checkout for a plan or a top-up and returns the page to send the browser to; rejects
-   * with 409 for a plan on an account that has one, or a top-up on one that has none, and 503
+   * with 409 for a plan on an account that has one, or a top-up on one that has none, 412 where the
+   * offer the page showed (its version or its promotion) is no longer the one on sale, and 503
    * where payments are not switched on.
    */
   checkout(order: CheckoutOrder): Promise<string>;
-  /** Returns the page that confirms a change to another plan; rejects with 409 without a plan. */
-  changePlan(plan: string): Promise<string>;
+  /**
+   * Returns the page that confirms a change to another plan or interval, or, where a change is
+   * already scheduled, the page that manages the plan; rejects with 409 without a plan.
+   */
+  changePlan(plan: string, interval: BillingInterval): Promise<PlanChangeAnswer>;
   /** Returns the page where the person manages their plan: payment method, invoices, canceling. */
   billingPortal(): Promise<string>;
   /**
@@ -3043,13 +3110,40 @@ const isLimits: Guard<Limits> = (value): value is Limits =>
 const isSettingValues: Guard<Record<string, SettingValue>> = (value): value is Record<string, SettingValue> =>
   isRecord(value) && Object.values(value).every((held) => isBoolean(held) || isString(held));
 
+/** Checks a value into a {@link PlanChange}. */
+const isPlanChange: Guard<PlanChange> = (value): value is PlanChange =>
+  isRecord(value) && isString(value.plan) && isBillingInterval(value.interval) && isString(value.at);
+
 /** Checks a value into an {@link AccountPlan}. */
 const isAccountPlan: Guard<AccountPlan> = (value): value is AccountPlan =>
   isRecord(value) &&
   isString(value.id) &&
   oneOf(PLAN_STATUSES_OF_ACCOUNT)(value.status) &&
   isNullableString(value.renews_at) &&
-  isBoolean(value.ends);
+  isBoolean(value.ends) &&
+  optional(isBillingInterval)(value.interval) &&
+  optional(isNumber)(value.version) &&
+  optional(isNumber)(value.credits_per_month) &&
+  optional(isNullableString)(value.next_credits_at) &&
+  optional(nullable(isPlanChange))(value.change);
+
+/** Checks a value into an {@link AccountPerk}. */
+const isAccountPerk: Guard<AccountPerk> = (value): value is AccountPerk =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.headline) &&
+  isString(value.model_label) &&
+  oneOf(['image', 'second'] as const)(value.unit) &&
+  isBoolean(value.claimed) &&
+  isString(value.ends_at) &&
+  isNumber(value.used_today) &&
+  isNumber(value.day_cap) &&
+  isNumber(value.used_period) &&
+  isNumber(value.period_cap);
+
+/** Checks a value into a {@link PlanChangeAnswer}. */
+const isPlanChangeAnswer: Guard<PlanChangeAnswer> = (value): value is PlanChangeAnswer =>
+  isRecord(value) && isWebUrl(value.url) && isBoolean(value.scheduled);
 
 /** Checks a value into an {@link OwnKey}. */
 const isOwnKey: Guard<OwnKey> = (value): value is OwnKey => isRecord(value) && isString(value.hint);
@@ -3066,6 +3160,7 @@ export const isMe: Guard<Me> = (value): value is Me =>
   isString(value.email) &&
   isNumber(value.credits) &&
   optional(nullable(isAccountPlan))(value.plan) &&
+  optional(arrayOf(isAccountPerk))(value.perks) &&
   optional(nullable(isOwnKey))(value.own_key) &&
   isNullableNumber(value.max_sessions) &&
   optional(isLimits)(value.limits) &&
@@ -4393,8 +4488,10 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     revokeApiKey: async (id) => {
       await request('DELETE', `/v1/api-keys/${encodeURIComponent(id)}`);
     },
+    offers: async () => expect(await request('GET', '/v1/offers'), isOffers),
     checkout: async (order) => field(await request('POST', '/v1/billing/checkout', order), 'url', isWebUrl),
-    changePlan: async (plan) => field(await request('POST', '/v1/billing/change', { plan }), 'url', isWebUrl),
+    changePlan: async (plan, interval) =>
+      expect(await request('POST', '/v1/billing/change', { plan, interval }), isPlanChangeAnswer),
     billingPortal: async () => field(await request('POST', '/v1/billing/portal'), 'url', isWebUrl),
     syncBilling: async (sessionId) =>
       expect(

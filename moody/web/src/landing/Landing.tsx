@@ -29,6 +29,7 @@
 import { useEffect } from 'react';
 import { AuthDialog, type AuthMode } from '../components/AuthDialog';
 import { replaceHash, useHash } from '../lib/hash';
+import { planChoiceIn, withPlanChoice } from '../lib/offers';
 import { DASHBOARD_PATH } from '../lib/supabase';
 import { useAuth } from '../lib/useAuth';
 import type { SiteData } from '../site/data';
@@ -84,7 +85,7 @@ export function Landing({ site }: LandingProps) {
 
   useEffect(() => {
     if (requested !== null && signedIn) {
-      window.location.assign(DASHBOARD_PATH);
+      window.location.assign(withPlanChoice(DASHBOARD_PATH, planChoiceIn(window.location.search)));
     }
   }, [requested, signedIn]);
 
@@ -107,7 +108,7 @@ export function Landing({ site }: LandingProps) {
         <Video />
         <Studios />
         <Styles />
-        <Pricing />
+        <Pricing auth={auth.status} />
         <Explore directory={site.directory} />
         <Faq />
         <FinalCta links={links} />

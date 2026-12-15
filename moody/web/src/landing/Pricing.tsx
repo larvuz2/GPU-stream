@@ -5,26 +5,53 @@
  */
 
 /**
- * The landing page's pricing: three monthly plans side by side, three facts under them (the free
- * start, top-ups on a plan, and an own Claude key), and what credits pay for.
+ * The landing page's pricing: the plans as on sale now, three facts under them (the free start,
+ * top-ups on a plan, and an own Claude key), and what credits pay for.
  *
- * Every figure comes from the catalog: each plan's price and monthly credits, the starting credits,
- * and the top-up packs. The cards share one list of what a plan includes, so they differ only in
- * price and credits and read side by side at a glance; the featured plan is told apart by a
- * gradient border (`.plan-featured` in `landing.css`), a small label, and the
- * page's one lit button. No machine or model is priced
- * here: those prices are live on the server and this page has none, so the section says what
- * credits pay for and never how long they last. Every plan's button ("Get started", named for its
- * plan) leads to the prompt box that starts a project, since everyone starts free, as the heading
- * and the facts say, and chooses a plan once the starting credits run out.
+ * The plans are the shared offers block (`components/offers/OfferPlans.tsx`), the one the studio's
+ * Billing tab and credits dialog show. The build writes them into the page as the build's plans at
+ * their monthly list prices ({@link catalogOffers} over `catalog.plans`, which the build's snapshot of
+ * the offers sets), true at any moment and complete without JavaScript. Once the page is open the
+ * live offers are read ({@link useOffers}: the control plane's public `GET /v1/offers`, signed in
+ * where the visitor is, or the demo's offers on a `?demo` page), and the block becomes the full one:
+ * the promotion banner with its countdown, the monthly and annual switch, each price with what it is
+ * compared with, and the perks. Every figure is the offers'; this page works out none. Where the
+ * live offers cannot be read the build's plans stay, with a line saying so.
+ *
+ * A signed-out visitor's button opens sign-up, where the free start begins and a plan is one step
+ * on in Billing; a signed-in visitor's leads to Billing, where the same cards buy, and marks the
+ * plan they are on. No machine or model is priced here beyond what the offers' examples say a
+ * month's credits make: those prices are live on the server.
  * @module
  */
-import { ArrowRight, Bot, Check, Gift, KeyRound, MonitorPlay, Plus, Sparkles, type LucideIcon } from 'lucide-react';
-import { catalog, IDLE_SHUTDOWN_MINUTES, type Plan } from '../lib/catalog';
-import { cx } from '../lib/cx';
+import { Bot, Gift, KeyRound, MonitorPlay, Plus, Sparkles, type LucideIcon } from 'lucide-react';
+import { useMemo } from 'react';
+import { OfferPlans } from '../components/offers/OfferPlans';
+import type { OfferAction } from '../components/offers/OfferCard';
+import { catalog, IDLE_SHUTDOWN_MINUTES } from '../lib/catalog';
+import { apiUrl } from '../lib/env';
 import { creditCount, usd } from '../lib/format';
+import {
+  catalogOffers,
+  publicOffersSource,
+  useOffers,
+  withPlanChoice,
+  type OfferPlan,
+  type OfferPrice,
+} from '../lib/offers';
+import { accessToken, DASHBOARD_PATH } from '../lib/supabase';
+import type { AuthState } from '../lib/useAuth';
 import { SectionHeading } from './SectionHeading';
 import { choiceFormat, CREATE_HASH } from './studio';
+
+/** Where a signed-out visitor's plan button leads: the sign-up form (`Landing.tsx`). */
+const SIGN_UP_HASH = '#signup';
+
+/** Where a signed-in visitor's plan button leads: the studio's Billing tab. */
+const BILLING_PATH = `${DASHBOARD_PATH}?settings=billing`;
+
+/** The plans the build writes into the page, before the live offers arrive. */
+const BUILT_OFFERS = catalogOffers(catalog.plans, new Date(0).toISOString());
 
 /** What every plan includes, the same on each card. */
 const INCLUDED = [
@@ -85,12 +112,65 @@ const SPENDS: readonly Note[] = [
   },
 ];
 
+/** Props of {@link Pricing}. */
+interface PricingProps {
+  /** Where the visitor's sign-in stands, which chooses where a plan's button leads. */
+  auth: AuthState['status'];
+}
+
+/**
+ * Says what a plan's button does on the pricing page.
+ *
+ * A signed-out visitor's button opens the sign-up with the plan and interval in the address, and
+ * an account without a plan goes to the studio with them, which opens that plan's checkout offer
+ * (`withPlanChoice`); an account with a plan changes it in Billing.
+ *
+ * @param plan The plan.
+ * @param price Its price on the interval shown.
+ * @param signedIn Whether the offers were read for a signed-in account (they carry `account`), which
+ *   is what marks a plan current and says when a switch applies.
+ * @param billing Whether payments are switched on.
+ * @returns The button.
+ */
+function landingAction(plan: OfferPlan, price: OfferPrice, signedIn: boolean, billing: boolean): OfferAction {
+  if (!billing) {
+    return { label: 'Get started', href: CREATE_HASH, ariaLabel: `Get started with ${plan.name}` };
+  }
+  const choice = { plan: plan.id, interval: price.interval };
+  if (!signedIn) {
+    return { label: `Get ${plan.name}`, href: withPlanChoice(SIGN_UP_HASH, choice) };
+  }
+  if (price.current === true) {
+    return { label: 'Manage in Billing', href: BILLING_PATH, ariaLabel: `${plan.name} is your plan: manage it in Billing` };
+  }
+  if (plan.current === true) {
+    const other = price.interval === 'year' ? 'annual' : 'monthly';
+    return { label: `Switch to ${other}`, href: BILLING_PATH, ariaLabel: `Switch ${plan.name} to ${other} billing in Billing` };
+  }
+  if (price.switch === 'now' || price.switch === 'period_end') {
+    return { label: `Switch to ${plan.name}`, href: BILLING_PATH };
+  }
+  return { label: `Get ${plan.name}`, href: withPlanChoice(DASHBOARD_PATH, choice) };
+}
+
 /**
  * Renders the pricing section.
  *
+ * @param props The component's props.
  * @returns The section.
  */
-export function Pricing() {
+export function Pricing({ auth }: PricingProps) {
+  const signedIn = auth === 'signed-in';
+  // The live offers are read once the sign-in is known, so a signed-in visitor's are read once, with their token.
+  const source = useMemo(
+    () =>
+      auth === 'loading'
+        ? null
+        : publicOffersSource(apiUrl, import.meta.env.DEV, () => (signedIn ? accessToken() : Promise.resolve(null))),
+    [auth, signedIn],
+  );
+  const live = useOffers(source);
+  const offers = live.offers ?? BUILT_OFFERS;
   return (
     <section id="pricing" className="section" aria-labelledby="pricing-title">
       <div className="shell">
@@ -98,16 +178,25 @@ export function Pricing() {
           id="pricing-title"
           eyebrow="Pricing"
           title="Start free. Pick a plan when you need more."
-          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures. Engines and video come with a monthly plan, which adds credits each month. One balance pays for everything.`}
+          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures. Engines and video come with a plan, which adds credits every month. One balance pays for everything.`}
         />
 
-        <ul className="mt-12 grid gap-5 md:grid-cols-3">
-          {catalog.plans.map((plan) => (
-            <li key={plan.id} className="flex">
-              <PlanCard plan={plan} />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-12">
+          <OfferPlans
+            offers={offers}
+            serverNow={live.serverNow}
+            refresh={live.refresh}
+            size="page"
+            heading="h3"
+            included={INCLUDED}
+            actionFor={(plan, price) => landingAction(plan, price, offers.account !== undefined, offers.billing)}
+          />
+          {live.offers === null && live.error !== null ? (
+            <p className="mt-4 text-center text-sm text-muted">
+              Today’s offers could not be loaded, so these are the regular monthly prices.
+            </p>
+          ) : null}
+        </div>
 
         <ul className="glass mt-5 grid divide-line max-md:divide-y md:grid-cols-3 md:divide-x">
           {FACTS.map((fact) => (
@@ -127,62 +216,6 @@ export function Pricing() {
         </ul>
       </div>
     </section>
-  );
-}
-
-/** Props of {@link PlanCard}. */
-interface PlanCardProps {
-  /** The plan the card shows. */
-  plan: Plan;
-}
-
-/**
- * Renders one plan: its name, price a month, credits a month, blurb, what every plan includes, and
- * its button.
- *
- * The featured plan carries a small label, a brighter border, and the lit button; the others a
- * quiet one, so the row has one primary action.
- *
- * @param props The component's props.
- * @returns The card.
- */
-function PlanCard({ plan }: PlanCardProps) {
-  const featured = plan.featured === true;
-  const titleId = `plan-${plan.id}`;
-  return (
-    <article
-      aria-labelledby={titleId}
-      className={cx('glass glass-hover flex w-full flex-col p-7', featured && 'plan-featured')}
-    >
-      <div className="flex min-h-7 items-center justify-between gap-3">
-        <h3 id={titleId} className="text-lg font-semibold tracking-tight">
-          {plan.name}
-        </h3>
-        {featured ? <span className="pill text-muted">Recommended</span> : null}
-      </div>
-      <p className="mt-6 flex items-baseline gap-1.5">
-        <span className="display text-[2.75rem]">{usd(plan.usd)}</span>
-        <span className="text-sm text-muted">a month</span>
-      </p>
-      <p className="mt-1.5 text-sm font-medium">{creditCount(plan.credits)} credits a month</p>
-      <p className="lede mt-4 text-sm">{plan.blurb}</p>
-      <a
-        href={CREATE_HASH}
-        className={cx('btn mt-6 w-full', featured ? 'btn-primary' : 'btn-ghost')}
-        aria-label={`Get started with ${plan.name}`}
-      >
-        Get started
-        <ArrowRight className="size-4" aria-hidden="true" />
-      </a>
-      <ul className="mt-6 grid flex-1 content-start gap-2.5 border-t border-line pt-6 text-sm text-soft">
-        {INCLUDED.map((line) => (
-          <li key={line} className="flex gap-2.5">
-            <Check className="mt-0.5 size-4 flex-none text-fg" aria-hidden="true" />
-            {line}
-          </li>
-        ))}
-      </ul>
-    </article>
   );
 }
 

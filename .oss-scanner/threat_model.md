@@ -448,6 +448,31 @@
   what runs), checked in the service and the agent before anything is started or charged; browser-tab engines and the
   in-browser game are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
   speak of money.
+- Moody's offers (`moody/control/offers.py`, `moody/control/billing.py`,
+  `moody/supabase/migrations/20261224000000_offers.sql`): `GET /v1/offers` is public and answers only what is on
+  sale, the same to every visitor but for a signed-in viewer's own eligibility. Plans, their append-only versions
+  (a trigger refuses any change to a version's money), promotions, perks, and the showcase are written only through
+  `/v1/admin/plans`, `/v1/admin/promotions`, `/v1/admin/perks`, and `/v1/admin/offers/*`, behind the admin password.
+  A checkout's Price and Coupon are chosen by the server from the plan, interval, and the promotion live at that
+  moment; the client names none of them, promotion codes are off, and a checkout whose terms moved since the page
+  was read is refused with a 412 rather than charged at terms the person did not see. Credits follow what an invoice
+  actually charged for Moody's lines (`moody_plan_invoice`), an annual plan's months are granted once each as they
+  come due (keyed by invoice and month), and a full refund or a dispute closed lost voids the months not yet granted
+  (`payment_reversals` keeps an invoice reversed before it was planned from ever being planned); a partial refund
+  or an open dispute voids nothing. A promotion's Coupon applies only to the Products of the interval it was made
+  for (each plan has a monthly and an annual Product), a Coupon counts as paid only where `promotion_coupons`
+  recorded it for a promotion covering that line's plan and interval, and a promotion's redemption limit is held
+  to the database's exact count before Stripe is asked and to Stripe's own count after, a spent Coupon never being
+  replaced. A perk makes free only a call of its own endpoints, by an account it covers, within its caps: every
+  spending tool, `fal_run` and the generation tools among them, holds room in the database before the call runs
+  (`moody_perk_hold`, under the account's profile lock, so calls of every turn, session, and container take room
+  one after another), by the units its whole input asks for or its cost over the perk's standard unit cost,
+  whichever is more, so one account can cost Moody at most `period_cap * unit_usd` per claim; a call the room
+  covers in part is refused unless the balance can pay the rest, and the charge (`moody_perk_charge`) spends the
+  hold and charges what it does not cover. Where the offers cannot be read, a generation fails before it runs or
+  is charged in full, never run free. Every offer table has row level security on
+  and no policy, and its functions are executable by `service_role` alone. A deployment without the migration, or
+  with empty offer tables, sells the catalog's plans on their existing Prices and lookup keys.
 - Moody's new Unreal game (`moody/control/agent.py`, `Agent.tool_unreal_new`): a tool that runs a machine command
   built from model-chosen values, `selkies-modal-unreal-tool new TEMPLATE NAME [--play]` (`--play` only where the
   engine streams the editor's picture), on the project's own Unreal engine, from the project's folder. Both values
@@ -719,7 +744,8 @@ project carries (a `numpy.py`) is never imported in place of a library.
   another's ad accounts, or reaching Pipeboard as another project's user; a campaign, budget, or bid change, or any
   spend, made through `ads` without the person's approval of that call; the control plane opening an address a person
   or the model chose through `brand_kit` (any request to a host but treg's and the provider's media host), or keeping
-  a brand file that runs script where its link is opened.
+  a brand file that runs script where its link is opened; a Moody checkout charged at a price or promotion the server
+  did not choose, or a perk or annual grant paying out past its stated cap or the period that was paid for.
 - Medium: another local account reaching the session through shared sockets or directories; a `headless_*` tool of
   Moody's Unreal plugin reading a file outside the session's workspace or writing a package outside `/Game/`, or a
   `.glb` that makes its reader crash, hang, or read out of bounds; resource exhaustion

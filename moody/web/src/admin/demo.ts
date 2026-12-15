@@ -26,6 +26,10 @@
  * hand are kept for the visit too: they add to the person's balance and are listed with the
  * moment they were granted.
  *
+ * The pricing strategy (plans and their versions, promotions, perks, the showcase, and the Stripe
+ * sync) is `demoOffers.ts`'s, kept for the visit and refused by the control plane's bounds; its
+ * cost floor follows the margins set here.
+ *
  * The password is {@link DEMO_PASSWORD}. Any other is refused as the control plane refuses one,
  * and the fifth wrong one in a row locks the demo out for a minute, so the page's refusals can be
  * seen too.
@@ -54,6 +58,7 @@ import {
   type TurnRow,
   type UserRow,
 } from './api';
+import { createOffersDemo, type OffersDemo } from './demoOffers';
 
 /** The demo's password. */
 export const DEMO_PASSWORD = 'demo';
@@ -781,6 +786,15 @@ function grantOf(user: string, credits: number, reference: string): GrantMade {
   return { balance: person.credits, grant: entry.grant, grants: grantsOf(user) };
 }
 
+/** The pricing strategy, kept for the visit. */
+const OFFERS: OffersDemo = createOffersDemo({
+  now: NOW,
+  creditUsd: catalog.credit_usd,
+  marginOf,
+  items: MARGIN_ITEMS.map((item) => item.id),
+  periodStart,
+});
+
 /** The demo's count of wrong passwords in a row, and until when it is locked out. */
 const guesses = { wrong: 0, lockedUntil: 0 };
 
@@ -833,6 +847,18 @@ export function createDemoClient(password: string): AdminClient {
     throw new AdminError(401, 'That password is not right.');
   };
 
+  /**
+   * Answers a route after the demo's latency, once the password is checked.
+   *
+   * @param answer What the route answers.
+   * @returns The answer, a moment later.
+   */
+  const answered = <T,>(answer: () => T): Promise<T> =>
+    later(() => {
+      check();
+      return answer();
+    });
+
   return {
     overview: (days) =>
       later(() => {
@@ -876,5 +902,24 @@ export function createDemoClient(password: string): AdminClient {
         check();
         return grantsOf(user);
       }),
+    offers: (days) => answered(() => OFFERS.offers(days)),
+    createPlan: (body) => answered(() => OFFERS.createPlan(body)),
+    updatePlan: (id, body) => answered(() => OFFERS.updatePlan(id, body)),
+    createVersion: (id, body) => answered(() => OFFERS.createVersion(id, body)),
+    setAnnual: (id, version, body) => answered(() => OFFERS.setAnnual(id, version, body)),
+    deleteVersion: async (id, version) => {
+      await answered(() => {
+        OFFERS.deleteVersion(id, version);
+        return null;
+      });
+    },
+    createPromotion: (body) => answered(() => OFFERS.createPromotion(body)),
+    updatePromotion: (id, body) => answered(() => OFFERS.updatePromotion(id, body)),
+    endPromotion: (id) => answered(() => OFFERS.endPromotion(id)),
+    createPerk: (body) => answered(() => OFFERS.createPerk(body)),
+    updatePerk: (id, body) => answered(() => OFFERS.updatePerk(id, body)),
+    endPerk: (id) => answered(() => OFFERS.endPerk(id)),
+    saveOfferSettings: (body) => answered(() => OFFERS.saveOfferSettings(body)),
+    syncStripe: () => answered(() => OFFERS.syncStripe()),
   };
 }

@@ -96,6 +96,7 @@ from typing import Any, Callable
 
 import httpx
 
+import offers
 from service import Catalog, Refused, Store, is_id
 from turn import STOPPED
 
@@ -921,7 +922,7 @@ class Reports:
         is the minutes the period charged (each row's credits over its
         session's rate a minute) at the tier's `cost_usd_hour`. Each tier: what
         it costs, and its price at the margin of `compute`, in credits and in
-        dollars an hour. Each plan with its subscribers, each credit pack, and
+        dollars an hour. Each plan on sale at its current version (`plans`) with its subscribers, each credit pack, and
         the credits the period granted by plan, purchase, and sign-up.
         """
         period = self.period(days)
@@ -972,13 +973,24 @@ class Reports:
             "credit_usd": credit_usd,
             "items": items,
             "tiers": tiers,
-            "plans": [
-                {"id": plan["id"], "name": plan["name"], "usd": plan["usd"], "credits": plan["credits"], "subscribers": held[plan["id"]]}
-                for plan in self.catalog.data.get("plans", [])
-            ],
+            "plans": self.plans(held),
             "packs": [{"id": pack["id"], "usd": pack["usd"], "credits": pack["credits"]} for pack in self.catalog.data["credit_packs"]],
             "granted": granted,
         }
+
+    def plans(self, held: Counter[str]) -> list[dict[str, Any]]:
+        """The plans on sale at their current version's monthly price and credits, each with its subscribers (`offers.read_book`).
+
+        A plan whose first version takes effect later is listed at that version.
+        """
+        book, now = offers.read_book(self.store, self.catalog), utc_now()
+        listed = []
+        for plan in book.on_sale():
+            version = book.current(plan["id"], now) or next(iter(book.versions.get(plan["id"], [])), None)
+            if version is not None:
+                listed.append({"id": plan["id"], "name": plan["name"], "usd": version.monthly_cents / 100, "credits": version.credits,
+                               "subscribers": held[plan["id"]]})
+        return listed
 
     def set_margin(self, item: str, percent: float) -> dict[str, Any]:
         """Set the percent a margin item is charged at; the item as the pricing report names it.

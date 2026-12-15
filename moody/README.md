@@ -147,7 +147,14 @@ ones,
 [`20261220000000_catalog.sql`](supabase/migrations/20261220000000_catalog.sql)
 adds the ready-made catalog: its packs and pieces (`catalog_packs`,
 `catalog_assets`), read only by the control plane, their full-text search, and
-the public Storage bucket `catalog` their files are served from. Apply both before
+the public Storage bucket `catalog` their files are served from, and
+[`20261224000000_offers.sql`](supabase/migrations/20261224000000_offers.sql)
+adds what is on offer: plans and their append-only price versions (seeded with
+today's three plans at version 1, on the lookup keys their Stripe Prices
+already carry), promotions and the Coupons made for them, perks, annual plans'
+monthly grants (`plan_grants`), and the offer settings. A control plane
+deployed before it runs sells exactly what it sold before, from `catalog.json`,
+and its admin's offer writes answer 503 until it is applied. Apply both before
 deploying the control plane that reads them: without the first, every new
 account starts with no credits. A project that already ran the earlier ones runs
 only those it has not. `github_app` deletes the GitHub connections an OAuth
@@ -194,6 +201,7 @@ and set:
 | `MOODY_SITE_URL` | The site's address, which a finished payment returns to; without it no payment is taken, as without Stripe's keys |
 | `MOODY_PIN_REGIONS` | `false` to let Modal place every session; unset, a session whose user picked a region is pinned to it, which Modal bills at a higher rate, and one left on automatic is not |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe's secret key and the signing secret of the webhook endpoint made in the same mode (test or live), to sell plans and top-ups (below); without both, or without `MOODY_SITE_URL`, every billing route answers 503 |
+| `MOODY_CHECKOUT_TERMS` | `1` to have a plan's Checkout ask the buyer to accept the terms of service; set a terms of service URL in Stripe's public details first, since Stripe refuses the request without one. Off unless set; the offer's terms are linked on the Checkout page either way |
 | `ANTHROPIC_API_KEY` | The Anthropic API key the Studio's agent runs on; without it a message to the agent is refused with 503. Its default model, Claude Fable 5.2, needs the key's organization to keep 30-day data retention (not zero data retention) |
 | `MOODY_AGENT_MODEL` | The agent's model, `claude-fable-5-2` unless set; another must be one the Claude Agent SDK's program knows, since it prices a turn's budget from its own table |
 | `MOODY_AGENT_MODEL_BALANCED`, `MOODY_AGENT_MODEL_LIGHT` | The models a subagent runs on when its definition says `model: balanced` or `light`, `claude-sonnet-5-5` and `claude-haiku-5-5` unless set; `inherit` is the agent's own |
@@ -446,17 +454,34 @@ worker makes with it the small pictures the agent looks at what it generated
 or at the library by (`control/looking.py`). A worker without ffmpeg still
 runs; a look then says no picture could be made.
 
-**Stripe.** Moody sells the catalog's monthly `plans` as subscriptions and its
-`credit_packs` as top-ups, which only an account with an active plan may buy.
+**Stripe.** Moody sells its plans as subscriptions, by the month or the year,
+at the current version of each plan's price (`control/offers.py`; the admin's
+Offers page writes them, and with an empty or not-yet-migrated `plans` table
+the catalog's `plans` at version 1), and its `credit_packs` as top-ups, which
+only an account with an active plan may buy.
 Nothing is set up in Stripe's dashboard but three things: the secret key, as
 `STRIPE_SECRET_KEY` in the Modal Secret `moody`, a webhook endpoint, and one
 Checkout setting. The
-control plane makes each plan's Product and Price and the customer portal's
-configuration through the API the first time it needs them, and finds them
-again after (`control/billing.py`). In Workbench, Webhooks, create an event
-destination for your account, with snapshot events (of any API version: only
-an event's type and its object's id are read), at `<api>/v1/billing/webhook`,
-sending these events:
+control plane makes each plan's Product, each version's monthly and annual
+Price, each running promotion's Coupon, and the customer portal's configuration
+through the API the first time it needs them, and finds them again after
+(`control/billing.py`); the admin's Offers page has a button that makes them all
+at once and reports any Stripe refuses, which is where a restricted key missing
+a permission shows; it also reads the account's webhook endpoints and reports
+any event below the endpoint at `<api>/v1/billing/webhook` does not send. Each
+plan has a Product per interval: `moody-plan-<id>` for its monthly Prices (the
+one today's subscribers' Prices are on) and `moody-annual-<id>` for its annual
+ones, so a promotion's Coupon applies to the Prices of the interval it was made
+for and no other, and the portal lists both, ten Products at most, which the
+Offers page keeps the plans within. A restricted key needs write access to
+Products, Prices, Coupons, Customers, Checkout Sessions, and Customer portal
+(billing portal configurations and sessions), and read access to
+Subscriptions, Subscription Schedules, Invoices (which covers invoice
+payments), Charges, Disputes, and Webhook Endpoints. In Workbench, Webhooks,
+create an event destination for your account, with snapshot events (of any API
+version: only an event's type and its object's id are read), at
+`<api>/v1/billing/webhook`, sending exactly these events, the list
+`billing.EVENT_OBJECTS` holds:
 
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
@@ -464,6 +489,15 @@ sending these events:
 - `customer.subscription.created`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
+- `charge.refunded`
+- `charge.dispute.created`
+- `charge.dispute.closed`
+
+A refund in full voids an annual invoice's months not yet granted; a partial
+refund voids nothing and is logged as a WARNING for you to settle by hand. A
+dispute voids them only once it closes lost; one opened is logged as a WARNING.
+A refund or a lost dispute that arrives before its invoice was settled leaves
+that invoice nothing to grant.
 
 Make it in the same mode as the secret key, a sandbox's for a test key
 (`sk_test_`, `rk_test_`) and live mode's for a live one (`sk_live_`,
@@ -486,14 +520,32 @@ checkout, invoice, or subscription from Stripe in the one API version it pins
 (`2026-11-18.endive`) and settles it as the page's return from Stripe does
 (`POST /v1/billing/sync`), so a plan shows before its webhook arrives and an
 event delivered twice grants nothing twice. Credits follow the money an
-invoice collected: each paid invoice of a plan grants the plan's credits in the
-proportion of what it collected to the plan's monthly price, never more, so a
-renewal paid from a Stripe balance grants nothing. A switch up takes effect at
-once with its proration invoiced, and a switch down at the end of the period.
-A top-up grants its pack's credits once, when its payment succeeds (later, for
-a bank debit). A canceled plan ends the plan and keeps the credits. A refund or
-a dispute made in Stripe takes no credits back; adjust the account's balance
-yourself.
+invoice collected, line by line at each line's own Price: a line earns its
+version's credits for its period in the proportion of what it bills before tax
+to the Price, a Moody promotion counting as paid and a coupon you apply by hand
+in Stripe reducing the credits as it reduces the money, and never more than one
+period of the dearest line; balance a renewal is paid from counts as unpaid. A
+monthly invoice grants its month at once; an annual one grants its first month
+at once and each later month when it comes due (a scheduled job every ten
+minutes, and each sync), and a switch or an ended subscription folds or voids
+the months not yet granted. A switch up takes effect at once with its
+proration invoiced, and a switch down, or to a shorter interval, at the end of
+the period. A promotion's Coupon is chosen by the control plane, never the
+page, carries the offer's sentence and a link to its terms on the Checkout
+page, and stops being redeemable an hour after the promotion ends. To have
+Checkout also ask the buyer to accept the terms, set a terms of service URL in
+Stripe's public details first, then `MOODY_CHECKOUT_TERMS=1` (Stripe refuses
+the request without the URL). A top-up grants its pack's credits once, when its
+payment succeeds (later, for a bank debit). A canceled plan ends the plan and
+keeps the credits. A full refund or a lost dispute voids an annual invoice's
+months not yet granted and logs a WARNING with what was granted; it takes no
+granted credits back, so adjust the account's balance yourself. A subscriber
+who switches a promoted plan to the other interval, or to a plan the promotion
+does not cover, pays that Price in full: the Coupon stays on the subscription
+but applies only to the Products it was made for, and discounts them again
+within its months if they switch back. A promotion with a redemption limit
+stops at its count of redemptions: Checkout refuses it at the limit before
+asking Stripe, and a Coupon Stripe holds spent is never replaced.
 
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's

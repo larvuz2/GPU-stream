@@ -1010,7 +1010,42 @@ POST /v1/admin/users/{id}/credits
 GET /v1/admin/users/{id}/grants
                                {grants: [{credits, at}]}: the credits granted to the account by hand,
                                 newest first
+GET /v1/admin/offers?days=     {days, now, migrated, credit_usd, cost_floor_usd_per_credit, plans, promotions,
+                                perks, settings, models, annual, preview}: every plan with its versions and
+                                subscribers, every promotion with its Coupons and redemptions, every perk
+                                with its claims, uses, and cost to Moody over the period (`offers.admin_offers`)
+POST /v1/admin/plans           {id, name, blurb?, featured?, sort?, monthly_cents, annual_cents?, credits,
+                                accept_below_cost?} -> the plan as listed
+PATCH /v1/admin/plans/{id}     {name?, blurb?, featured?, sort?, on_sale?} -> the plan; a new name renames
+                                its Stripe Product
+POST /v1/admin/plans/{id}/versions
+                               {monthly_cents, annual_cents?, credits, effective_at?, accept_below_cost?} ->
+                                the plan: the next version, effective now or within 90 days
+PUT /v1/admin/plans/{id}/versions/{n}/annual
+                               {annual_cents, accept_below_cost?} -> the plan: an annual price set once on a
+                                version that has none
+DELETE /v1/admin/plans/{id}/versions/{n}
+                               -> 204: only a version not yet in effect
+POST /v1/admin/promotions      {name, headline, percent_off, intervals, months?, plan_ids?,
+                                new_subscribers_only?, max_redemptions?, starts_at, ends_at,
+                                accept_below_cost?} -> the promotion
+PATCH /v1/admin/promotions/{id}
+                               {name?, headline?, starts_at?, ends_at?} -> the promotion; a running one can
+                                only end sooner
+POST /v1/admin/promotions/{id}/end
+                               -> the promotion, ended now
+POST /v1/admin/perks           {name, headline, model, plan_ids, new_subscribers_only?, days, day_cap,
+                                period_cap, starts_at, ends_at} -> the perk; 400 for a model the cost study
+                                has no cost for
+PATCH /v1/admin/perks/{id}     {name?, headline?, starts_at?, ends_at?} -> the perk
+POST /v1/admin/perks/{id}/end  -> the perk; claims made run their days, and no new one is made
+PUT /v1/admin/offers/settings  {showcase, default_interval} -> the settings
+POST /v1/admin/offers/stripe   -> {objects: [{kind, key, id, ok, error}]}: every current Product, Price,
+                                Coupon, and the portal's configuration made or found in Stripe
 ```
+
+Every offer write is bounded by `offers.py` before anything is written, and answers 503 until the pricing
+migration is applied.
 
 Every charge is what a thing cost Moody plus the margin of its item
 (`catalog.json`, `margins`: the agent, images, videos, sound, connectors, and
@@ -2139,23 +2174,30 @@ project's `Game`) is shown and named as it is, and only plays no game.
   (`profiles.name`) is at most eighty characters, and `null` clears it. A
   change that is refused in any part changes nothing.
 - **Plans and top-ups are paid through Stripe.** An account starts on the
-  catalog's sign-up credits; after that it takes one of the catalog's monthly
-  `plans`, each with its credits a month, and an account with an active plan
-  may buy `credit_packs` as top-ups, which leave the monthly price as it is.
+  catalog's sign-up credits; after that it takes a plan, by the month or the
+  year, each with its credits a month, and an account with an active plan
+  may buy `credit_packs` as top-ups, which leave the plan's price as it is.
   Credits are one balance whatever granted them, and stay when a plan ends.
-  The control plane makes each plan's Product and monthly Price in Stripe the
-  first time it needs them and finds them again by a lookup key that names the
-  plan and its amount, so a price the catalog changes is a new Price and a
-  subscriber on the old one keeps it; the customer portal runs on a
-  configuration the control plane makes the same way (`billing.py`). Credits
-  follow the money an invoice collected: each paid invoice of a plan, once,
-  grants the plan's credits in the proportion of what it collected to the
-  plan's monthly price, never more than the plan's, so a first invoice or a
-  renewal paid in full grants them all, an upgrade's proration its share, and
-  an invoice paid from a Stripe balance or by a full discount nothing. A
-  switch up takes effect at once with its proration invoiced; a switch down
-  takes effect at the end of the period. A refund or a dispute made in Stripe
-  takes no credits back; the operator adjusts the balance. The control plane
+  What is on offer is `offers.py`'s: plans whose prices are append-only
+  versions (a subscriber stays on the version it bought), promotions an
+  operator runs for a bounded window, and perks that make a model's
+  generations free within daily and period caps; with the offer tables empty
+  or not yet migrated, the catalog's plans at version 1. The control plane
+  makes each plan's Product and each version's Prices in Stripe the first
+  time it needs them and finds them again by their lookup keys (version 1
+  monthly keeps the key today's Prices carry), each running promotion's
+  Coupon, chosen by the server and never named by the page, and the customer
+  portal's configuration (`billing.py`). Credits follow the money an invoice
+  collected, line by line at each line's own Price: a line earns its
+  version's credits for its period in the proportion of what it bills before
+  tax to the Price, a Moody promotion counting as paid and any other discount
+  as unpaid, capped at one period of the dearest line, with balance a renewal
+  is paid from counted as unpaid. A month is granted at once; a year grants
+  its first month at once and the rest as they come due (`plan_grants`). A
+  switch up takes effect at once with its proration invoiced; a switch down,
+  or to a shorter interval, takes effect at the end of the period. A refund or
+  a dispute voids an annual invoice's months not yet granted and takes no
+  granted credits back; the operator adjusts the balance. The control plane
   makes the account's one Stripe customer before its first checkout, and every
   checkout is on it; before a checkout opens, the customer's subscriptions are
   read from Stripe, so a second plan or a top-up is decided on what Stripe
@@ -2163,30 +2205,48 @@ project's `Game`) is shown and named as it is, and only plays no game.
   code, which reads every object from Stripe's API rather than from the event,
   so neither waits on the other and an event reported twice grants nothing
   twice. The profile keeps the plan as the subscription stands
-  (`profiles.plan`, `plan_status`, `plan_renews_at`, `plan_ends`) and the
+  (`profiles.plan`, `plan_status`, `plan_renews_at`, `plan_ends`, and
+  `plan_version`, `plan_interval`, `plan_price`, `plan_change`) and the
   account's Stripe customer.
 
 ```text
-GET    /v1/me                              also {plan: {id, status, renews_at, ends} | null}: null without a
+GET    /v1/offers                          no credential needed -> what is on offer now: every plan on sale at
+                                           its current version, each interval's price with its saving and the
+                                           promotion that applies, examples of what a month's credits make, the
+                                           open perks, and the banner (`offers.public_offers`). Without a bearer
+                                           it may be stored 15 s (`Cache-Control: public, max-age=15`); with
+                                           one it also says the account's plan, eligibility, perks, and when a
+                                           switch to each price takes effect, and is never stored
+GET    /v1/me                              also {plan: {id, status, renews_at, ends, interval, version,
+                                           credits_per_month, next_credits_at, change} | null}: null without a
                                            subscription that is active, trialing, or past due; and {has_plan}:
                                            a plan, or an exempt account (`Sessions.has_plan`); and
                                            {unreal_license: {version, url, accepted}}: Epic's license's current
-                                           version and address, and whether this account agreed to that version
+                                           version and address, and whether this account agreed to that version;
+                                           and {perks: [...]}: the account's live perk claims and the open perks
+                                           its plan may claim
 POST   /v1/me/licenses/unreal              {version} -> {version, url, accepted: true}: records the person's
                                            agreement to Epic's license, of the version their page showed;
                                            agreeing again changes nothing. 409 for a version that is not the
                                            current one, which records nothing. Only the person's own request
                                            reaches it; no tool of the agent's does
-POST   /v1/billing/checkout                {plan} or {pack}, one of them -> {url}: Stripe Checkout, a
-                                           subscription for a plan, a payment on the account's customer for
-                                           a pack; it returns to /app/?billing=plan|topup&session_id=...
-                                           400 for neither, both, or one not on offer; 409 for a second plan
+POST   /v1/billing/checkout                {plan, interval?, version?, promotion?} or {pack}, one of them ->
+                                           {url}: Stripe Checkout, a subscription for a plan at its current
+                                           version on the interval (month unless said), with the promotion
+                                           that applies now as its Coupon, or a payment on the account's
+                                           customer for a pack; it returns to
+                                           /app/?billing=plan|topup&session_id=... 400 for neither, both, one
+                                           not on offer, or an interval the plan is not sold on; 412 where the
+                                           version or promotion the page showed is not the one that applies
+                                           now, which opens nothing; 409 for a second plan
                                            (a subscription active, trialing, past due, incomplete, or unpaid),
                                            or a pack without an active or trialing plan
-POST   /v1/billing/change                  {plan} -> {url}: Stripe's portal, on confirming the switch (up at
-                                           once with the proration invoiced, down at the period's end), which
-                                           returns to /app/?billing=changed; 409 without a plan, 400 for the
-                                           plan the account has
+POST   /v1/billing/change                  {plan, interval?} -> {url, scheduled}: Stripe's portal, on
+                                           confirming the switch (up at once with the proration invoiced,
+                                           down or to a shorter interval at the period's end), which returns
+                                           to /app/?billing=changed; with a change already scheduled, the
+                                           plain portal and scheduled: true; 409 without a plan, 400 for the
+                                           plan and interval the account has
 POST   /v1/billing/portal                  -> {url}: Stripe's portal (payment method, invoices, canceling at
                                            the period's end), returning to /app/?settings=billing; 409 without
                                            a Stripe customer
@@ -2196,7 +2256,8 @@ POST   /v1/billing/sync                    {session_id?} -> as GET /v1/me, once 
 POST   /v1/billing/webhook                 Stripe's signature, no credential, a body of at most 1 MB (else
                                            413); the endpoint sends checkout.session.completed,
                                            checkout.session.async_payment_succeeded, invoice.paid,
-                                           customer.subscription.created, .updated, and .deleted
+                                           customer.subscription.created, .updated, and .deleted,
+                                           charge.refunded, and charge.dispute.created
 ```
 
   Every billing route answers 503 where the deployment has no Stripe keys,

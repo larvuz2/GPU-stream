@@ -4,3 +4,5 @@ dist
 dist-ssr
 # The apps' browser builds, fetched by scripts/engines.ts
 public/engines
+# The build's snapshot of the control plane's offers, written by scripts/offers.ts
+src/lib/offers.snapshot.json

@@ -784,10 +784,10 @@ export const hubPages: readonly ContentPage[] = [
     cluster: 'hub',
     keyword: 'moody pricing',
     title: 'Moody Pricing: AI Creative Studio Plans and Credits',
-    description: `Moody pricing: ${SIGNUP} free credits for first pictures; engines and video come with a plan, from ${FROM_PRICE} a month. One credit balance pays for the AI agent, generation, and cloud GPU time.`,
+    description: `Moody pricing: ${SIGNUP} free credits to start, then a monthly or annual plan from ${FROM_PRICE} a month. One credit balance pays for the AI agent, generation, and GPU time.`,
     eyebrow: 'Pricing',
     h1: 'Moody pricing: plans, credits, and what they pay for',
-    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits for its first pictures and no card, one credit is worth ${CREDIT_VALUE}, and engines and video come with a monthly plan, from ${FROM_PRICE} a month. One balance pays for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
+    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits for its first pictures and no card, one credit is worth ${CREDIT_VALUE}, and engines and video come with a plan, billed monthly or yearly, from ${FROM_PRICE} a month. One balance pays for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
     start: {
       discipline: 'design',
       format: 'Poster',
@@ -803,14 +803,14 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Moody plans and prices',
         paragraphs: [
-          'Each plan is a monthly subscription that adds credits to your balance every month, to spend on anything Moody’s [creative AI](/creative-ai/) does for you. Every plan includes the same things: one balance for everything, unused credits that carry over, top-ups at any time, and changing or canceling at any time. Moving to a bigger plan takes effect at once, with the difference prorated; moving to a smaller one takes effect at the end of the period. A canceled plan ends, and the credits on your balance stay.',
+          'Each plan is a subscription, billed monthly or once a year for less, that adds credits to your balance every month, to spend on anything Moody’s [creative AI](/creative-ai/) does for you. Every plan includes the same things: one balance for everything, unused credits that carry over, top-ups at any time, and changing or canceling at any time. Moving to a bigger plan takes effect at once, with the difference prorated; moving to a smaller one takes effect at the end of the period. A canceled plan ends, and the credits on your balance stay.',
         ],
         bullets: catalog.plans.map(planLine),
       },
       {
         heading: 'Credit packs and top-ups',
         paragraphs: [
-          `On a plan you can add credits whenever you like, without changing your monthly fee: ${PACKS}.${PACKS_AT_BASE_RATE ? ` Every pack is priced at the base rate of ${CREDITS_PER_DOLLAR} credits a dollar.` : ''} Packs are sold only to accounts with an active plan, and a pack’s credits arrive once its payment succeeds. Plans and packs are paid through Stripe.`,
+          `On a plan you can add credits whenever you like, without changing your plan: ${PACKS}.${PACKS_AT_BASE_RATE ? ` Every pack is priced at the base rate of ${CREDITS_PER_DOLLAR} credits a dollar.` : ''} Packs are sold only to accounts with an active plan, and a pack’s credits arrive once its payment succeeds. Plans and packs are paid through Stripe.`,
         ],
       },
       {

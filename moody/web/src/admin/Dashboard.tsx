@@ -16,7 +16,11 @@
  * what is typed, on the page. A refusal of the password after it opened the page (it was changed
  * in the Secret, or the client was locked out) closes the page and says why on the password screen.
  *
- * Everything is read-only but a margin in the pricing section and credits granted from the users
+ * The pricing strategy (`OffersSection.tsx`) reads beside the rest, over the same period and
+ * refresh, and keeps its own reading and its own writes, so a control plane without its routes
+ * leaves the rest of the page as it is.
+ *
+ * Everything else is read-only but a margin in the pricing section and credits granted from the users
  * table. A saved margin is taken into the figures at once, and the pricing is then read again
  * quietly, without dimming the page, since the machines' prices follow the machines margin and only
  * the control plane works them out. A grant's balance is taken into its user's row at once.
@@ -44,6 +48,7 @@ import {
 } from './api';
 import { DailyCharts } from './DailyChart';
 import { GrantDialog } from './GrantDialog';
+import { OffersSection } from './OffersSection';
 import { OverviewBreakdowns, OverviewTiles } from './OverviewTiles';
 import { dayText, PERIOD_NAMES, personName } from './present';
 import { PricingSection } from './PricingSection';
@@ -422,6 +427,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
         />
         <OverviewBreakdowns overview={overview} phrase={phrase} />
         <PricingSection pricing={pricing} phrase={phrase} onSaveMargin={saveMargin} />
+        <OffersSection client={client} period={period} phrase={phrase} readKey={mainRead} onPasswordRefused={failed} />
 
         <section className="admin-card admin-tables" aria-label="Tables">
           <div className="admin-toolbar">

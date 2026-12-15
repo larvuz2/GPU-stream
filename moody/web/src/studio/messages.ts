@@ -26,6 +26,12 @@ export const OUT_OF_CREDITS = PAYMENT_REQUIRED;
 export const NOT_CONFIGURED = 503;
 
 /**
+ * The status of a checkout whose offer (the plan's version or the promotion the page showed) is no
+ * longer the one on sale: the page reads the offers again and shows the new one.
+ */
+export const OFFER_CHANGED = 412;
+
+/**
  * Words a failed request for the person looking at the studio.
  *
  * @param error What the request rejected with.

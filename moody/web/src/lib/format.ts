@@ -38,6 +38,95 @@ export function usd(amount: number): string {
 }
 
 /**
+ * Writes an amount given in US cents, the unit every price of the offers comes in, without cents
+ * when there are none.
+ *
+ * @param cents The amount, in whole cents.
+ * @returns Text such as `$100`, `$48.50`, or `$9.60`.
+ */
+export function centsUsd(cents: number): string {
+  return cents % 100 === 0 ? wholeDollars.format(cents / 100) : dollars.format(cents / 100);
+}
+
+/** How a price's interval is written after it: "/month" or "/year". */
+const PER_INTERVAL: Readonly<Record<'month' | 'year', string>> = { month: '/month', year: '/year' };
+
+/**
+ * Writes a price an interval, as it reads after "then" or under a card.
+ *
+ * @param cents The price, in whole cents.
+ * @param interval Whether it is charged each month or each year; a month where left out.
+ * @returns Text such as `$100/month` or `$600/year`.
+ */
+export function perMonthText(cents: number, interval: 'month' | 'year' = 'month'): string {
+  return `${centsUsd(cents)}${PER_INTERVAL[interval]}`;
+}
+
+/** A span of time split as a countdown shows it. */
+export interface CountdownParts {
+  /** Whole days. */
+  days: number;
+  /** Hours after the days, 0 to 23. */
+  hours: number;
+  /** Minutes after the hours, 0 to 59. */
+  minutes: number;
+  /** Seconds after the minutes, 0 to 59. */
+  seconds: number;
+}
+
+/**
+ * Splits a span into the days, hours, minutes, and seconds a countdown shows, rounding down to the
+ * second so it reads zero only once the span is over.
+ *
+ * @param milliseconds The span; a negative one reads as zero.
+ * @returns The parts.
+ */
+export function countdownParts(milliseconds: number): CountdownParts {
+  const total = Math.max(0, Math.floor(milliseconds / 1000));
+  return {
+    days: Math.floor(total / 86_400),
+    hours: Math.floor((total % 86_400) / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+    seconds: total % 60,
+  };
+}
+
+const andList = new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' });
+
+/**
+ * Writes a list as a sentence names it, with the serial comma.
+ *
+ * @param items The items, in order.
+ * @returns Text such as `Plus and Ultra` or `Lite, Plus, and Ultra`.
+ */
+export function listText(items: readonly string[]): string {
+  return andList.format(items);
+}
+
+/**
+ * Writes a number of whole things with the thing's name, singular for one.
+ *
+ * @param amount How many, written with thousands separators.
+ * @param one The name of one.
+ * @param many The name of several; the name of one with an `s` where left out.
+ * @returns Text such as `1 month`, `3 months`, or `1,900 images`.
+ */
+export function countOf(amount: number, one: string, many = `${one}s`): string {
+  return `${count.format(amount)} ${amount === 1 ? one : many}`;
+}
+
+/**
+ * Writes an amount in a perk's unit.
+ *
+ * @param amount How many.
+ * @param unit The perk's unit (`OfferPerk.unit`).
+ * @returns Text such as `200 images` or `600 seconds`.
+ */
+export function unitText(amount: number, unit: 'image' | 'second'): string {
+  return countOf(amount, unit);
+}
+
+/**
  * Writes a catalog name, such as a format, as it reads inside a sentence: its first letter lowered
  * where its first word is an ordinary one, so "Concept art" is "concept art". A name that opens on a
  * proper name or is written in title case stays as written: "3D object", "Three.js game",
@@ -265,7 +354,6 @@ export function dayText(iso: string): string {
   const at = Date.parse(iso);
   return Number.isNaN(at) ? '—' : monthDay.format(at);
 }
-
 /**
  * Writes one of a library entry's details.
  *

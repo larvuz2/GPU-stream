@@ -115,6 +115,8 @@ REPO = HERE.parent.parent
 # skills, those it takes from upstream with their lock and overlays (`definitions.read_upstream_skills`), and the
 # subagents
 DEFINITIONS = ("skills", "skills-upstream", "agents")
+# The fal cost study (`moody/catalog/fal_costs.py`), carried beside the modules where it exists
+COST_STUDY = HERE.parent / "catalog" / "fal_costs.json"
 MODULES = (
     "service.py",
     "made_with.py",
@@ -125,6 +127,7 @@ MODULES = (
     "voice_prepare.py",
     "pipeboard.py",
     "billing.py",
+    "offers.py",
     "api.py",
     "admin.py",
     "agent.py",
@@ -258,6 +261,10 @@ def carried(base: modal.Image) -> modal.Image:
     made = made.add_local_file(HERE.parent / "game.json", "/root/game.json")
     for module in MODULES:
         made = made.add_local_file(HERE / module, f"/root/{module}")
+    # The fal cost study the offers' examples and perks read (`offers.cost_models`), where it has been made; without
+    # it the offers show no examples
+    if COST_STUDY.exists():
+        made = made.add_local_file(COST_STUDY, "/root/fal_costs.json")
     # The pre-built Unreal templates (`agent.unreal_templates`), read from their one home beside the machine command
     # that copies them, never kept a second time in this folder
     made = made.add_local_file(REPO / "addons" / "modal" / "unreal" / "templates.json", "/root/unreal_templates.json")
@@ -324,7 +331,7 @@ def config() -> Any:
             guest_day_cap="MOODY_GUEST_DAY_CAP",
             signup_grants_per_network="MOODY_SIGNUP_GRANTS_PER_NETWORK",
         ),
-        **given(switch, agent_thinking="MOODY_AGENT_THINKING"),
+        **given(switch, agent_thinking="MOODY_AGENT_THINKING", checkout_terms="MOODY_CHECKOUT_TERMS"),
         **given(listed, loop_env="MOODY_LOOP_ENV", agent_loops="MOODY_AGENT_LOOPS"),
         supabase_url=os.environ.get("SUPABASE_URL", ""),
         supabase_key=os.environ.get("SUPABASE_SECRET_KEY", ""),
@@ -635,6 +642,17 @@ def reconcile() -> None:
     did = service.reconcile()
     if any(did.values()):
         print(f"reconcile: {did}")
+
+
+@app.function(image=image, secrets=[secret], schedule=modal.Period(minutes=10), timeout=300)
+def grant_plans() -> None:
+    """Grant the annual plans' monthly credits that have come due, logged where it granted any (`Sessions.grant_due`)."""
+    service = sessions()
+    if service is None:
+        return
+    granted = service.grant_due()
+    if granted:
+        print(f"grant_plans: granted {granted} months of annual plan credits")
 
 
 @app.function(image=image, secrets=[secret], timeout=900)

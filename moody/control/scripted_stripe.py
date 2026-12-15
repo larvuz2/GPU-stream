@@ -39,6 +39,40 @@ one there, and anything else is invoiced at once with its proration),
 webhook event that reports an object, in test mode as `KEY` is unless said
 otherwise, signed by `signature`. Every request is
 kept (`requests`), each with its form (`form`).
+
+Plans are billed by the month or the year, as their Price recurs. A Checkout
+may carry a Coupon (`discounts[0][coupon]`), which its subscription keeps as
+Stripe documents a coupon's duration
+(https://docs.stripe.com/billing/subscriptions/coupons.md#coupon-duration):
+`once` discounts the next invoice; `repeating` discounts every invoice made
+within its months of the moment it was applied, whatever Price the
+subscription is on by then, so a yearly Price that renews inside the window is
+discounted for its whole year; `forever` discounts every one. On each invoice
+it takes its percent off every line of a Product in its `applies_to`, and off
+no other (https://docs.stripe.com/billing/subscriptions/coupons.md: "If you
+configure a coupon to apply to specific products and a subscription doesn't
+have any applicable products, no discount is applied"), which is the only
+thing that keeps a discount on the Prices it was made for. A Checkout asking for terms of service consent is
+refused unless the account has a terms URL (`terms_of_service`), as Stripe
+refuses it. An invoice's lines carry `subtotal`, `period`, `discount_amounts`,
+and `discounts`, a tax at `tax_percent` on top, and its discounts and its
+lines' are ids unless the request expands them (`expand[]`). A Price or a
+Coupon made with an `Idempotency-Key` is made once for that key. `switch`
+follows both of the portal's conditions (`decreasing_item_amount`, by the
+Prices' amounts over a year, and `shortening_interval`), a scheduled switch
+holding a subscription schedule until the renewal carries it out, and a switch
+of interval starts a new period at once. `refund` refunds an invoice's
+payment in full, or the amount given, which leaves the Charge's `refunded`
+false and says what was returned in `amount_refunded`, as a partial refund
+does (https://docs.stripe.com/api/charges/object.md: `refunded` is "Whether the
+charge has been fully refunded. If the charge is only partially refunded, this
+attribute will still be false"); `dispute` opens a Dispute in
+`needs_response`, and `close_dispute` closes it `won` or `lost`, the statuses
+`charge.dispute.closed` reports (https://docs.stripe.com/api/disputes/object.md);
+each is read back through the invoice's payments. The account's webhook
+endpoints are listed with the events each sends (`webhook_events`, every event
+Moody settles unless a test says otherwise), as
+https://docs.stripe.com/api/webhook_endpoints/list.md lists them.
 """
 
 from __future__ import annotations
@@ -54,13 +88,15 @@ from urllib.parse import parse_qsl
 
 import httpx
 
-from billing import STRIPE_VERSION
+from billing import EVENT_OBJECTS, STRIPE_VERSION
 
 KEY = "sk_test_scripted"
 WEBHOOK_SECRET = "whsec_scripted"
 # When the first period of every subscription starts, and how long a period is
 START = 1_796_083_200
 MONTH = 30 * 24 * 3600
+YEAR = 365 * 24 * 3600
+PERIODS = {"month": MONTH, "year": YEAR}
 # How soon and how late a Checkout Session may expire, from when it is made
 CHECKOUT_SHORTEST = 30 * 60
 CHECKOUT_LONGEST = 24 * 3600
@@ -106,8 +142,24 @@ class ScriptedStripe:
         self.invoices: dict[str, dict[str, Any]] = {}
         self.configurations: dict[str, dict[str, Any]] = {}
         self.portal_sessions: list[dict[str, Any]] = []
+        self.coupons: dict[str, dict[str, Any]] = {}
+        self.schedules: dict[str, dict[str, Any]] = {}
+        self.charges: dict[str, dict[str, Any]] = {}
+        self.disputes: dict[str, dict[str, Any]] = {}
         # The customer each `Idempotency-Key` made
         self.idempotent: dict[str, str] = {}
+        # Each subscription's discount, and how many more invoices it takes (`None` for every one)
+        self.discounts: dict[str, dict[str, Any]] = {}
+        # The invoice each PaymentIntent paid
+        self.payments: dict[str, str] = {}
+        # The Price or Coupon each `Idempotency-Key` made
+        self.made: dict[str, dict[str, Any]] = {}
+        # Whether the account has a terms of service URL, without which Checkout takes no consent to terms
+        self.terms_of_service = False
+        # A tax on every invoice, in percent of what is left after discounts
+        self.tax_percent = 0
+        # The events the account's webhook endpoint sends, to Moody's webhook route
+        self.webhook_events: list[str] = list(EVENT_OBJECTS)
         self.ids = itertools.count(1)
         self.transport = httpx.MockTransport(self.answer)
 
@@ -147,6 +199,13 @@ class ScriptedStripe:
             ("POST", "products"): self.create_product,
             ("GET", "prices"): self.get_prices,
             ("POST", "prices"): self.create_price,
+            ("GET", "coupons"): self.get_coupon,
+            ("POST", "coupons"): self.create_coupon,
+            ("GET", "subscription_schedules"): self.get_schedule,
+            ("GET", "charges"): self.get_charge,
+            ("GET", "disputes"): self.get_dispute,
+            ("GET", "invoice_payments"): self.get_invoice_payments,
+            ("GET", "webhook_endpoints"): self.get_webhook_endpoints,
             ("POST", "checkout/sessions"): self.create_checkout,
             ("GET", "checkout/sessions"): self.get_checkout,
             ("POST", "checkout/sessions/expire"): self.expire_checkout,
@@ -159,6 +218,16 @@ class ScriptedStripe:
         handler = handlers.get(route)
         if route == ("POST", "customers"):
             return self.create_customer(sent, request.headers.get("idempotency-key"))
+        if route == ("POST", "products") and found_id is not None:
+            handler = self.update_product
+        key = request.headers.get("idempotency-key")
+        if route in (("POST", "prices"), ("POST", "coupons")) and key:
+            if key in self.made:
+                return httpx.Response(200, json=self.made[key])
+            response = handler(found_id, sent) if handler else refusal(404, "resource_missing", "No such route.")
+            if response.status_code == 200:
+                self.made[key] = response.json()
+            return response
         if handler is None:
             return refusal(
                 404,
@@ -213,6 +282,15 @@ class ScriptedStripe:
         }
         return httpx.Response(200, json=self.products[product_id])
 
+    def update_product(
+        self, found_id: str | None, sent: dict[str, Any]
+    ) -> httpx.Response:
+        if found_id not in self.products:
+            return refusal(404, "resource_missing", f"No such product: '{found_id}'")
+        if "name" in sent:
+            self.products[found_id]["name"] = sent["name"]
+        return httpx.Response(200, json=self.products[found_id])
+
     def get_prices(self, found_id: str | None, sent: dict[str, Any]) -> httpx.Response:
         if found_id is not None:
             return self.one(self.prices, found_id, "price")
@@ -229,6 +307,8 @@ class ScriptedStripe:
     ) -> httpx.Response:
         if sent.get("product") not in self.products:
             return refusal(400, "resource_missing", "No such product.")
+        if sent.get("recurring[interval]") not in PERIODS:
+            return refusal(400, "parameter_invalid", "A plan's price recurs by the month or the year.")
         if sent.get("currency") != "usd" or not sent.get("unit_amount", "").isdigit():
             return refusal(
                 400, "parameter_invalid", "A price has a currency and an amount."
@@ -263,6 +343,55 @@ class ScriptedStripe:
             "unit_amount": int(sent["unit_amount"]),
         }
         return httpx.Response(200, json=self.prices[price_id])
+
+    # Coupons
+
+    def get_coupon(self, found_id: str | None, sent: dict[str, Any]) -> httpx.Response:
+        return self.one(self.coupons, found_id, "coupon")
+
+    def create_coupon(
+        self, found_id: str | None, sent: dict[str, Any]
+    ) -> httpx.Response:
+        """A Coupon, refused as Stripe refuses one: an id taken, a percent out of range, or a duration without its months."""
+        coupon_id = sent.get("id") or self.new_id("co")
+        if coupon_id in self.coupons:
+            return refusal(400, "resource_already_exists", "Coupon already exists.", param="id")
+        try:
+            percent = float(sent.get("percent_off", ""))
+        except ValueError:
+            return refusal(400, "parameter_missing", "A coupon has a percent or an amount off.")
+        duration = sent.get("duration", "once")
+        if not 0 < percent <= 100 or duration not in ("once", "repeating", "forever"):
+            return refusal(400, "parameter_invalid", "Invalid coupon.")
+        months = sent.get("duration_in_months")
+        if len(sent.get("name", "")) > 40:
+            return refusal(400, "parameter_invalid", "A coupon's name is at most 40 characters.", param="name")
+        if (duration == "repeating") != (months is not None):
+            return refusal(400, "parameter_invalid", "duration_in_months goes with a repeating duration.", param="duration_in_months")
+        self.coupons[coupon_id] = {
+            "id": coupon_id,
+            "object": "coupon",
+            "percent_off": percent,
+            "amount_off": None,
+            "duration": duration,
+            "duration_in_months": int(months) if months else None,
+            "applies_to": {"products": sent.get("applies_to[products][]", [])},
+            "redeem_by": int(sent["redeem_by"]) if sent.get("redeem_by") else None,
+            "max_redemptions": int(sent["max_redemptions"]) if sent.get("max_redemptions") else None,
+            "times_redeemed": 0,
+            "valid": True,
+            "name": sent.get("name"),
+            "metadata": {
+                name[9:-1]: value
+                for name, value in sent.items()
+                if name.startswith("metadata[")
+            },
+        }
+        return httpx.Response(200, json=self.coupons[coupon_id])
+
+    def delete_coupon(self, coupon_id: str) -> None:
+        """The operator deletes a Coupon in Stripe's dashboard: it is no longer found, and no new checkout can carry it."""
+        del self.coupons[coupon_id]
 
     # Customers
 
@@ -330,6 +459,24 @@ class ScriptedStripe:
             and not sent.get("line_items[0][price_data][unit_amount]", "").isdigit()
         ):
             return refusal(400, "parameter_missing", "A payment's line has a price.")
+        coupon_id = sent.get("discounts[0][coupon]")
+        if coupon_id is not None:
+            coupon = self.coupons.get(coupon_id)
+            if coupon is None:
+                return refusal(400, "resource_missing", f"No such coupon: '{coupon_id}'", param="discounts[0][coupon]")
+            if not coupon["valid"]:
+                return refusal(400, "coupon_expired", "This coupon is no longer valid.", param="discounts[0][coupon]")
+            if sent.get("allow_promotion_codes") == "true":
+                return refusal(400, "parameter_invalid", "You may only specify one of these parameters: allow_promotion_codes, discounts.")
+        if "consent_collection[terms_of_service]" in sent and not self.terms_of_service:
+            return refusal(
+                400,
+                "parameter_invalid",
+                "You cannot collect consent to your terms of service unless a URL is set in the Stripe Dashboard.",
+                param="consent_collection[terms_of_service]",
+            )
+        if len(sent.get("custom_text[submit][message]", "")) > 1200:
+            return refusal(400, "parameter_invalid", "Custom text is at most 1200 characters.")
         now = int(time.time())
         expires_at = int(sent.get("expires_at") or now + CHECKOUT_LONGEST)
         if not now + CHECKOUT_SHORTEST <= expires_at <= now + CHECKOUT_LONGEST:
@@ -352,6 +499,7 @@ class ScriptedStripe:
             "customer_email": sent.get("customer_email"),
             "subscription": None,
             "invoice": None,
+            "total_details": {"amount_discount": 0, "amount_shipping": 0, "amount_tax": 0},
             "metadata": {
                 name[9:-1]: value
                 for name, value in sent.items()
@@ -429,15 +577,54 @@ class ScriptedStripe:
     def get_invoices(
         self, found_id: str | None, sent: dict[str, Any]
     ) -> httpx.Response:
+        expand = set(sent.get("expand[]", []))
         if found_id is not None:
-            return self.one(self.invoices, found_id, "invoice")
+            if found_id not in self.invoices:
+                return refusal(404, "resource_missing", f"No such invoice: '{found_id}'")
+            return httpx.Response(200, json=self.shown(self.invoices[found_id], expand))
+        listed = {name[5:] for name in expand if name.startswith("data.")}
         rows = [
-            one
+            self.shown(one, listed)
             for one in reversed(self.invoices.values())
             if one["customer"] == sent.get("customer")
             and (sent.get("status") in (None, one["status"]))
         ]
         return self.listing(rows, sent.get("limit"))
+
+    def get_invoice_payments(
+        self, found_id: str | None, sent: dict[str, Any]
+    ) -> httpx.Response:
+        """An invoice's payments, listed by the PaymentIntent that made one."""
+        intent = sent.get("payment[payment_intent]")
+        rows = [
+            {
+                "id": f"inpay_{pi}",
+                "object": "invoice_payment",
+                "invoice": invoice_id,
+                "status": "paid",
+                "payment": {"type": "payment_intent", "payment_intent": pi},
+            }
+            for pi, invoice_id in self.payments.items()
+            if pi == intent
+        ]
+        return self.listing(rows, sent.get("limit"))
+
+    def get_schedule(self, found_id: str | None, sent: dict[str, Any]) -> httpx.Response:
+        return self.one(self.schedules, found_id, "subscription_schedule")
+
+    def get_charge(self, found_id: str | None, sent: dict[str, Any]) -> httpx.Response:
+        return self.one(self.charges, found_id, "charge")
+
+    def get_dispute(self, found_id: str | None, sent: dict[str, Any]) -> httpx.Response:
+        return self.one(self.disputes, found_id, "dispute")
+
+    def get_webhook_endpoints(self, found_id: str | None, sent: dict[str, Any]) -> httpx.Response:
+        """The account's one webhook endpoint, at Moody's route, with the events it sends."""
+        endpoint = {
+            "id": "we_scripted", "object": "webhook_endpoint", "status": "enabled", "livemode": False,
+            "url": "https://api.moody.example/v1/billing/webhook", "enabled_events": list(self.webhook_events),
+        }
+        return self.listing([endpoint], sent.get("limit"))
 
     # The customer portal
 
@@ -475,6 +662,8 @@ class ScriptedStripe:
                     "Each product's prices are prices of that product.",
                 )
             products.append({"product": product, "prices": prices})
+        if len(products) > 10:
+            return refusal(400, "parameter_invalid", "A portal configuration offers at most 10 products.")
         update = sent.get("features[subscription_update][proration_behavior]", "none")
         if update not in ("none", "create_prorations", "always_invoice"):
             return refusal(400, "parameter_invalid", "Invalid proration_behavior.")
@@ -578,6 +767,8 @@ class ScriptedStripe:
     def pay(self, checkout_id: str, delayed: bool = False) -> dict[str, Any]:
         """The person pays a Checkout: its customer is made where it named none, and a plan's subscription starts paid.
 
+        A plan's subscription keeps the Checkout's Coupon, and its first
+        invoice's discount is the Checkout's `total_details.amount_discount`.
         A top-up paid by a delayed method (`delayed`), a bank debit, completes
         unpaid, and is paid once the payment clears (`payment_clears`).
 
@@ -601,6 +792,7 @@ class ScriptedStripe:
             sent = checkout["sent"]
             subscription_id = self.new_id("sub")
             price = self.prices[sent["line_items[0][price]"]]
+            length = PERIODS[price["recurring"]["interval"]]
             self.subscriptions[subscription_id] = {
                 "id": subscription_id,
                 "object": "subscription",
@@ -609,6 +801,8 @@ class ScriptedStripe:
                 "cancel_at_period_end": False,
                 "cancel_at": None,
                 "latest_invoice": None,
+                "schedule": None,
+                "discounts": [],
                 "metadata": {
                     name[27:-1]: value
                     for name, value in sent.items()
@@ -622,16 +816,23 @@ class ScriptedStripe:
                             "object": "subscription_item",
                             "price": price,
                             "current_period_start": START,
-                            "current_period_end": START + MONTH,
+                            "current_period_end": START + length,
                         }
                     ],
                 },
             }
+            coupon_id = sent.get("discounts[0][coupon]")
+            if coupon_id is not None:
+                self.apply_coupon(subscription_id, coupon_id)
             checkout["subscription"] = subscription_id
-            self.invoice(
+            first = self.invoice(
                 subscription_id,
                 "subscription_create",
-                [(price["id"], price["unit_amount"])],
+                [self.line(price["id"], price["unit_amount"], START, START + length)],
+            )
+            checkout["invoice"] = first["id"]
+            checkout["total_details"]["amount_discount"] = sum(
+                one["amount"] for one in first["total_discount_amounts"]
             )
         return checkout
 
@@ -641,40 +842,134 @@ class ScriptedStripe:
         checkout["payment_status"] = "paid"
         return checkout
 
+    def apply_coupon(self, subscription_id: str, coupon_id: str) -> None:
+        """A subscription takes a Coupon: once on its next invoice, on every invoice within its months, or forever.
+
+        A `repeating` Coupon's months run from the start of the period it
+        was applied in, and an invoice is inside them by when its first line
+        starts, whatever Price that line is of.
+        """
+        coupon = self.coupons[coupon_id]
+        coupon["times_redeemed"] += 1
+        if coupon["max_redemptions"] is not None and coupon["times_redeemed"] >= coupon["max_redemptions"]:
+            coupon["valid"] = False
+        subscription = self.subscriptions[subscription_id]
+        applied = subscription["items"]["data"][0]["current_period_start"]
+        discount = {
+            "id": self.new_id("di"),
+            "object": "discount",
+            "subscription": subscription_id,
+            "source": {"type": "coupon", "coupon": coupon_id},
+        }
+        left = 1 if coupon["duration"] == "once" else None
+        until = applied + MONTH * (coupon["duration_in_months"] or 1) if coupon["duration"] == "repeating" else None
+        subscription["discounts"] = [discount["id"]]
+        # A Coupon deleted later still discounts the subscriptions that took it
+        self.discounts[subscription_id] = {"discount": discount, "coupon": dict(coupon), "left": left, "until": until}
+
+    def line(
+        self, price_id: str, amount: int, start: int, end: int, proration: bool = False
+    ) -> dict[str, Any]:
+        """An invoice line of a Price before its discounts, over its period, a proration's or not."""
+        return {
+            "price": price_id,
+            "amount": amount,
+            "period": {"start": start, "end": end},
+            "proration": proration,
+        }
+
     def invoice(
         self,
         subscription_id: str,
         reason: str,
-        lines: list[tuple[str, int]],
+        lines: list[dict[str, Any]],
         status: str = "paid",
     ) -> dict[str, Any]:
-        """A subscription's invoice of these lines, paid unless said otherwise, which becomes its latest.
+        """A subscription's invoice of these lines (`line`), paid unless said otherwise, which becomes its latest.
 
-        A paid invoice is paid from the customer's balance first: a total
-        below nothing is added to the balance, and a positive one takes what
-        the balance holds before anything is collected.
+        The subscription's Coupon, while it lasts, takes its percent off each
+        line of a Product it applies to (a credit line's too), and a creation
+        or a renewal spends one of its invoices; the tax is added on what is
+        left of each positive line. A paid invoice is paid from the
+        customer's balance first: a total below nothing is added to the
+        balance, and a positive one takes what the balance holds before
+        anything is collected, by a payment the invoice's payments name.
         """
         subscription = self.subscriptions[subscription_id]
         customer = self.customers[subscription["customer"]]
         invoice_id = self.new_id("in")
-        total = sum(amount for _, amount in lines)
+        held = self.discounts.get(subscription_id)
+        moment = lines[0]["period"]["start"] if lines else START
+        active = held is not None and (held["left"] is None or held["left"] > 0) and (
+            held["until"] is None or moment < held["until"]
+        )
+        coupon = held["coupon"] if active and held else None
+        rows = []
+        for one in lines:
+            product = self.prices[one["price"]]["product"]
+            off = 0
+            if coupon is not None and (
+                not coupon["applies_to"]["products"] or product in coupon["applies_to"]["products"]
+            ):
+                off = round(one["amount"] * coupon["percent_off"] / 100)
+            tax = round(max(one["amount"] - off, 0) * self.tax_percent / 100)
+            rows.append(
+                {
+                    "id": self.new_id("il"),
+                    "object": "line_item",
+                    "amount": one["amount"],
+                    "subtotal": one["amount"],
+                    "period": dict(one["period"]),
+                    "discount_amounts": [{"amount": off, "discount": held["discount"]["id"]}] if off and held else [],
+                    "discounts": [held["discount"]] if off and held else [],
+                    "taxes": [{"amount": tax, "type": "tax_rate_details"}] if tax else [],
+                    "parent": {
+                        "type": "subscription_item_details",
+                        "subscription_item_details": {
+                            "subscription": subscription_id,
+                            "subscription_item": subscription["items"]["data"][0]["id"],
+                            "proration": one["proration"],
+                        },
+                    },
+                    "pricing": {
+                        "type": "price_details",
+                        "price_details": {"price": one["price"], "product": product},
+                    },
+                }
+            )
+        if active and held and held["left"] is not None and reason in ("subscription_create", "subscription_cycle"):
+            held["left"] -= 1
+        subtotal = sum(row["subtotal"] for row in rows)
+        discounted = sum(applied["amount"] for row in rows for applied in row["discount_amounts"])
+        taxes = sum(tax["amount"] for row in rows for tax in row["taxes"])
+        total = subtotal - discounted + taxes
         starting = customer["balance"]
         due = max(total + starting, 0) if total > 0 else 0
         if status == "paid":
             customer["balance"] = (
                 starting + total if total <= 0 else min(starting + total, 0)
             )
+            if due > 0:
+                self.payments[self.new_id("pi")] = invoice_id
         self.invoices[invoice_id] = {
             "id": invoice_id,
             "object": "invoice",
             "customer": subscription["customer"],
             "status": status,
             "billing_reason": reason,
+            "subtotal": subtotal,
             "total": total,
+            "total_taxes": [{"amount": taxes, "type": "tax_rate_details"}] if taxes else [],
+            "total_discount_amounts": [
+                {"amount": discounted, "discount": held["discount"]["id"]}
+            ] if discounted and held else [],
+            "discounts": [held["discount"]] if discounted and held else [],
             "starting_balance": starting,
             "ending_balance": customer["balance"] if status == "paid" else starting,
             "amount_due": due,
             "amount_paid": due if status == "paid" else 0,
+            "period_start": rows[0]["period"]["start"] if rows else START,
+            "period_end": rows[0]["period"]["end"] if rows else START,
             "parent": {
                 "type": "subscription_details",
                 "quote_details": None,
@@ -683,45 +978,48 @@ class ScriptedStripe:
                     "metadata": dict(subscription["metadata"]),
                 },
             },
-            "lines": {
-                "object": "list",
-                "has_more": False,
-                "data": [
-                    {
-                        "id": self.new_id("il"),
-                        "object": "line_item",
-                        "amount": amount,
-                        "pricing": {
-                            "type": "price_details",
-                            "price_details": {
-                                "price": price,
-                                "product": self.prices[price]["product"],
-                            },
-                        },
-                    }
-                    for price, amount in lines
-                ],
-            },
+            "lines": {"object": "list", "has_more": False, "data": rows},
         }
         subscription["latest_invoice"] = invoice_id
-        return self.invoices[invoice_id]
+        return self.shown(self.invoices[invoice_id], set())
+
+    @staticmethod
+    def shown(invoice: dict[str, Any], expand: set[str]) -> dict[str, Any]:
+        """An invoice as Stripe answers it: its discounts and its lines' as ids, unless `expand` names them."""
+        found = json.loads(json.dumps(invoice))
+        if "discounts" not in expand:
+            found["discounts"] = [one["id"] for one in found["discounts"]]
+        if "lines.data.discounts" not in expand:
+            for row in found["lines"]["data"]:
+                row["discounts"] = [one["id"] for one in row["discounts"]]
+        return found
 
     def renew(self, subscription_id: str) -> dict[str, Any]:
-        """The subscription starts its next period, on the price a switch scheduled for it where one did, and its invoice is paid."""
+        """The subscription starts its next period, on the Price its schedule holds next where it has one, and its invoice is paid.
+
+        A schedule that carried out its switch is released, as one made by the
+        portal is, and the subscription no longer names it.
+        """
         subscription = self.subscriptions[subscription_id]
         item = subscription["items"]["data"][0]
-        scheduled = subscription.pop("scheduled_price", None)
-        if scheduled is not None:
-            item["price"] = self.prices[scheduled]
-        item["current_period_start"], item["current_period_end"] = (
-            item["current_period_end"],
-            item["current_period_end"] + MONTH,
-        )
+        schedule = self.schedules.get(subscription.get("schedule") or "")
+        if schedule is not None:
+            item["price"] = self.prices[schedule["phases"][-1]["items"][0]["price"]]
+            schedule["status"] = "released"
+            subscription["schedule"] = None
+        start = item["current_period_end"]
+        end = start + PERIODS[item["price"]["recurring"]["interval"]]
+        item["current_period_start"], item["current_period_end"] = start, end
         return self.invoice(
             subscription_id,
             "subscription_cycle",
-            [(item["price"]["id"], item["price"]["unit_amount"])],
+            [self.line(item["price"]["id"], item["price"]["unit_amount"], start, end)],
         )
+
+    @staticmethod
+    def yearly(price: dict[str, Any]) -> int:
+        """What a Price bills over a year, which is how a switch between intervals is told to be a decrease."""
+        return price["unit_amount"] * (12 if price["recurring"]["interval"] == "month" else 1)
 
     def switch(
         self,
@@ -733,16 +1031,22 @@ class ScriptedStripe:
         """The subscription moves to another price `used` of the way through its period: its invoice, or `None` for none yet.
 
         Where `at_once` is `None` the move is the portal's, under the
-        configuration of the customer's latest portal session: a decrease that
-        configuration schedules at the period's end waits for the next renewal
-        (`renew`) and is invoiced nothing now. Otherwise, and always with
-        `at_once` true (a change made in Stripe's dashboard), the price changes
-        now and the proration is invoiced at once.
+        configuration of the customer's latest portal session: a decrease
+        (`decreasing_item_amount`, by what each Price bills over a year) or a
+        shorter interval (`shortening_interval`) that configuration schedules
+        at the period's end is held by a subscription schedule until the next
+        renewal (`renew`) and is invoiced nothing now. Otherwise, and always
+        with `at_once` true (a change made in Stripe's dashboard), the price
+        changes now and the proration is invoiced at once: the unused part of
+        the old Price is credited, and the new one is charged for what is left
+        of the period, or for a whole new period where the interval changes.
         """
         subscription = self.subscriptions[subscription_id]
         item = subscription["items"]["data"][0]
         old, new = item["price"], self.prices[price_id]
-        if at_once is None and new["unit_amount"] < old["unit_amount"]:
+        old_length = PERIODS[old["recurring"]["interval"]]
+        new_length = PERIODS[new["recurring"]["interval"]]
+        if at_once is None:
             configuration = next(
                 (
                     self.configurations[session["configuration"]]
@@ -758,19 +1062,83 @@ class ScriptedStripe:
                 if configuration
                 else []
             )
-            if {"type": "decreasing_item_amount"} in conditions:
-                subscription["scheduled_price"] = price_id
+            if (
+                {"type": "decreasing_item_amount"} in conditions
+                and self.yearly(new) < self.yearly(old)
+            ) or (
+                {"type": "shortening_interval"} in conditions
+                and new_length < old_length
+            ):
+                end = item["current_period_end"]
+                schedule_id = self.new_id("sub_sched")
+                self.schedules[schedule_id] = {
+                    "id": schedule_id,
+                    "object": "subscription_schedule",
+                    "subscription": subscription_id,
+                    "status": "active",
+                    "end_behavior": "release",
+                    "phases": [
+                        {
+                            "start_date": item["current_period_start"],
+                            "end_date": end,
+                            "items": [{"price": old["id"], "quantity": 1}],
+                        },
+                        {
+                            "start_date": end,
+                            "end_date": end + new_length,
+                            "items": [{"price": new["id"], "quantity": 1}],
+                        },
+                    ],
+                }
+                subscription["schedule"] = schedule_id
                 return None
-        item["price"] = new
+        now = item["current_period_start"] + round(old_length * used)
         left = 1 - used
+        item["price"] = new
+        if new_length != old_length:
+            item["current_period_start"], item["current_period_end"] = now, now + new_length
+            charged = self.line(new["id"], new["unit_amount"], now, now + new_length, proration=True)
+        else:
+            charged = self.line(new["id"], round(new["unit_amount"] * left), now, item["current_period_end"], proration=True)
         return self.invoice(
             subscription_id,
             "subscription_update",
             [
-                (old["id"], -round(old["unit_amount"] * left)),
-                (new["id"], round(new["unit_amount"] * left)),
+                self.line(old["id"], -round(old["unit_amount"] * left), now, item["current_period_end"], proration=True),
+                charged,
             ],
         )
+
+    def refund(self, invoice_id: str, amount: int | None = None) -> dict[str, Any]:
+        """The operator refunds an invoice's payment, in full or `amount` cents of it: the Charge, naming its PaymentIntent."""
+        paid = self.invoices[invoice_id]["amount_paid"]
+        returned = paid if amount is None else min(amount, paid)
+        return self.reverse(invoice_id, "ch", "charge", {"refunded": returned == paid, "amount_refunded": returned})
+
+    def dispute(self, invoice_id: str) -> dict[str, Any]:
+        """The person's bank disputes an invoice's payment: the Dispute, open and awaiting evidence, naming its PaymentIntent."""
+        return self.reverse(invoice_id, "dp", "dispute", {"status": "needs_response", "reason": "fraudulent"})
+
+    def close_dispute(self, dispute_id: str, status: str) -> dict[str, Any]:
+        """The bank decides a Dispute, `won` or `lost`, as `charge.dispute.closed` reports it."""
+        if status not in ("won", "lost"):
+            raise ValueError(f"A dispute closes won or lost, not {status}")
+        self.disputes[dispute_id]["status"] = status
+        return self.disputes[dispute_id]
+
+    def reverse(self, invoice_id: str, prefix: str, kind: str, fields: dict[str, Any]) -> dict[str, Any]:
+        intent = next((pi for pi, paid in self.payments.items() if paid == invoice_id), None)
+        if intent is None:
+            raise ValueError(f"Invoice {invoice_id} collected no payment")
+        found = {
+            "id": self.new_id(prefix),
+            "object": kind,
+            "payment_intent": intent,
+            "amount": self.invoices[invoice_id]["amount_paid"],
+            **fields,
+        }
+        (self.charges if kind == "charge" else self.disputes)[found["id"]] = found
+        return found
 
     def cancel_at_period_end(self, subscription_id: str) -> None:
         """The person cancels in the portal: the subscription ends with its period."""
