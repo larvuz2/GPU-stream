@@ -204,11 +204,16 @@ class AnnualPrice(Strict):
 
 
 class NewPromotion(Strict):
-    """What `POST /v1/admin/promotions` takes (`offers.create_promotion`)."""
+    """What `POST /v1/admin/promotions` takes (`offers.create_promotion`): a percent off, or a monthly price on each plan.
+
+    Exactly one of `percent_off` and `prices` is given; `prices` is checked
+    there, so a value that is not whole cents is the rules' 400, not a 422.
+    """
 
     name: str
     headline: str
-    percent_off: float
+    percent_off: float | None = None
+    prices: dict[str, Any] | None = None
     intervals: list[str]
     months: int | None = None
     plan_ids: list[str] | None = None

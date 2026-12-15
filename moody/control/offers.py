@@ -37,10 +37,24 @@ stops being redeemable an hour after it ends. A reference that is not above
 the price shown is no saving, and nothing is crossed out. Every saving, every "months free", and the
 banner's "up to N%" are computed here, never typed by the operator.
 
+Percent and fixed prices. A promotion is a percent off each plan it covers,
+or a fixed monthly price on each (`Promotion.prices`: "Lite $20, Plus $100
+for the first three months"), which discounts the first `months` of monthly
+billing alone and covers exactly the plans it prices. A fixed price's saving
+is its plan's list price less the price, so it moves with the list price: a
+plan whose current list price is not above its promotional price is not
+discounted at all (`Promotion.discounts`), never by nothing or less, and its
+Stripe Coupon, one per plan, is that difference off, made again whenever the
+difference changes (`Sessions.promotion_coupon`). A Coupon made before such a
+change is still Moody's own for the invoices it discounts (`OfferBook.promoted`).
+A database without the fixed-price migration reads as one holding percent
+promotions alone, and a fixed price written to it is the 503 that asks for the
+migration (`write`).
+
 Bounded operator writes. Every admin write is range-checked here before
 anything is written (`create_plan` and the rest): at most `MOST_PERCENT_OFF`
-off, a promotion or a perk window of at most `MOST_DAYS`, perks with mandatory
-caps, a version of at most `CREDITS_PER_DOLLAR_MOST` times the base credits a
+off, as a percent or as a fixed price below the list price, a promotion
+or a perk window of at most `MOST_DAYS`, perks with mandatory caps, a version of at most `CREDITS_PER_DOLLAR_MOST` times the base credits a
 dollar buys, an offer below Moody's cost floor only with `accept_below_cost`,
 no overlapping promotions on a plan and interval, and none starting within
 `PROMOTION_GAP_DAYS` of the last one's end. A running promotion can only end
@@ -106,6 +120,8 @@ JOB_SECONDS = re.compile(r"(\d+(?:\.\d+)?)\s*s\b")
 SEED_EFFECTIVE = datetime(2026, 12, 7, tzinfo=timezone.utc)
 # PostgREST's codes for a table that does not exist: the database's own and the schema cache's
 MISSING_TABLE = ("42P01", "PGRST205")
+# PostgREST's codes for a column a table does not have: the schema cache's, and the database's own
+MISSING_COLUMN = ("PGRST204", "42703")
 NOT_MIGRATED = "Apply the pricing migration first."
 TERMS_URL = "/terms/#promotions"
 
@@ -197,12 +213,18 @@ class Version:
 
 @dataclass(frozen=True)
 class Promotion:
-    """A time-limited discount on new subscriptions through Checkout, as `promotions` holds it."""
+    """A time-limited discount on new subscriptions through Checkout, as `promotions` holds it.
+
+    Its discount is one of two: `percent_off` off each plan it covers, or
+    `prices`, the promotional monthly price of each plan it covers, whose
+    keys are then its `plan_ids` and whose interval is the month alone.
+    """
 
     id: str
     name: str
     headline: str
-    percent_off: float
+    # Percent off each plan it covers, or `None` for a fixed-price promotion
+    percent_off: float | None
     intervals: tuple[str, ...]
     # Discounted months of monthly billing, where monthly billing is covered
     months: int | None
@@ -214,6 +236,8 @@ class Promotion:
     ends_at: datetime
     ended_at: datetime | None
     accepted_below_cost: bool = False
+    # The promotional monthly price of each plan it covers, in cents by plan id, or `None` for a percent off
+    prices: dict[str, int] | None = None
 
     @property
     def end(self) -> datetime:
@@ -223,6 +247,18 @@ class Promotion:
     def running(self, at: datetime) -> bool:
         """Whether it is on at a moment."""
         return self.starts_at <= at < self.end
+
+    def discounts(self, plan_id: str, version: Version | None) -> bool:
+        """Whether it takes anything off a plan's version: always for a percent off, and for a fixed price only below the list price."""
+        if self.prices is None:
+            return True
+        return version is not None and plan_id in self.prices and self.prices[plan_id] < version.monthly_cents
+
+    def promoted_cents(self, plan_id: str, list_cents: int) -> float:
+        """What the first discounted invoice of a plan costs: its fixed price, or the list price less the percent."""
+        if self.prices is not None:
+            return self.prices[plan_id]
+        return list_cents * (1 - (self.percent_off or 0) / 100)
 
     def covers(self, plan_id: str, interval: str) -> bool:
         """Whether it discounts a plan on an interval."""
@@ -282,13 +318,28 @@ class CostModel:
     endpoints: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class CouponRecord:
+    """A Stripe Coupon Moody made for a promotion, as `promotion_coupons` holds it.
+
+    A percent promotion's Coupon covers its interval's Products of every plan
+    it covers, and names no plan; a fixed-price promotion's covers one plan's
+    monthly Product, with the cents it takes off (`amount_off`).
+    """
+
+    promotion_id: str
+    interval: str
+    plan_id: str | None = None
+    amount_off: int | None = None
+
+
 @dataclass
 class OfferBook:
     """Every offer table read at one moment, with the catalog's seed where the tables are empty or missing.
 
     `plans` are by id, each the row as stored; `versions` are by plan, in
-    version order; `coupons` maps each Stripe Coupon Moody made to its
-    promotion and interval; `redemptions` counts Checkouts per promotion
+    version order; `coupons` maps each Stripe Coupon Moody made to what it
+    was made for (`CouponRecord`); `redemptions` counts Checkouts per promotion
     that has a `max_redemptions`. `migrated` is false where the tables do not
     exist, which makes every admin write a 503.
     """
@@ -298,7 +349,7 @@ class OfferBook:
     promotions: list[Promotion] = field(default_factory=list)
     perks: list[Perk] = field(default_factory=list)
     settings: dict[str, Any] = field(default_factory=lambda: {"showcase": [], "default_interval": "month"})
-    coupons: dict[str, tuple[str, str]] = field(default_factory=dict)
+    coupons: dict[str, CouponRecord] = field(default_factory=dict)
     redemptions: Counter[str] = field(default_factory=Counter)
     migrated: bool = True
     seeded: bool = False
@@ -317,9 +368,17 @@ class OfferBook:
         return next((one for one in self.versions.get(plan_id, []) if one.version == number), None)
 
     def promotion_for(self, plan_id: str, interval: str, at: datetime) -> Promotion | None:
-        """The promotion running at `at` that covers a plan and interval and has redemptions left, or `None`."""
+        """The promotion running at `at` that discounts a plan and interval and has redemptions left, or `None`.
+
+        A fixed-price promotion discounts a plan only while the plan's current
+        list price is above its promotional price (`Promotion.discounts`):
+        a list price lowered to it or under leaves that plan without the
+        promotion rather than discounted by nothing or less.
+        """
         for promotion in self.promotions:
             if not (promotion.running(at) and promotion.covers(plan_id, interval)):
+                continue
+            if not promotion.discounts(plan_id, self.current(plan_id, at)):
                 continue
             if promotion.max_redemptions is not None and self.redemptions[promotion.id] >= promotion.max_redemptions:
                 continue
@@ -341,14 +400,27 @@ class OfferBook:
         """Whether a Stripe Coupon is a Moody promotion's for a plan on an interval.
 
         It is one recorded in `promotion_coupons` (an id under Moody's prefix
-        alone is anyone's to make in the dashboard), made for that interval,
-        of a promotion that covers that plan on it.
+        alone is anyone's to make in the dashboard), made for that interval
+        and, where it names a plan (a fixed price's), for that plan, of a
+        promotion that covers that plan on it. A fixed price's Coupon made
+        before its plan's list price changed is still one, so the invoices
+        it discounts keep counting as paid.
         """
         found = self.coupons.get(coupon)
-        if found is None or found[1] != interval:
+        if found is None or found.interval != interval or found.plan_id not in (None, plan_id):
             return False
-        promotion = next((one for one in self.promotions if one.id == found[0]), None)
+        promotion = next((one for one in self.promotions if one.id == found.promotion_id), None)
         return promotion is not None and promotion.covers(plan_id, interval)
+
+    def fixed_prices(self, promotion: Promotion, at: datetime) -> dict[str, int] | None:
+        """A fixed-price promotion's prices on the plans on sale it discounts at `at`; `None` for a percent off."""
+        if promotion.prices is None:
+            return None
+        on_sale = {plan["id"] for plan in self.on_sale()}
+        return {
+            plan_id: cents for plan_id, cents in promotion.prices.items()
+            if plan_id in on_sale and promotion.discounts(plan_id, self.current(plan_id, at))
+        }
 
     def left_to_redeem(self, promotion: Promotion) -> int | None:
         """How many more Checkouts a promotion may be redeemed in, by its limit and its recorded redemptions; `None` for no limit."""
@@ -359,11 +431,16 @@ class OfferBook:
 
 def missing_table(error: httpx.HTTPStatusError) -> bool:
     """Whether the Data API refused a request because its table does not exist (the migration has not run)."""
+    return refused_for(error, MISSING_TABLE)
+
+
+def refused_for(error: httpx.HTTPStatusError, codes: tuple[str, ...]) -> bool:
+    """Whether the Data API refused a request with one of `codes`."""
     try:
         body = error.response.json()
     except ValueError:
         return False
-    return isinstance(body, dict) and body.get("code") in MISSING_TABLE
+    return isinstance(body, dict) and body.get("code") in codes
 
 
 def seed_plans(catalog: Any) -> tuple[dict[str, dict[str, Any]], dict[str, list[Version]]]:
@@ -402,13 +479,21 @@ def version_of(row: dict[str, Any]) -> Version:
 def promotion_of(row: dict[str, Any]) -> Promotion:
     """A `promotions` row as a `Promotion`."""
     return Promotion(
-        id=str(row["id"]), name=row["name"], headline=row["headline"], percent_off=float(row["percent_off"]),
+        id=str(row["id"]), name=row["name"], headline=row["headline"],
+        percent_off=None if row.get("percent_off") is None else float(row["percent_off"]),
         intervals=tuple(row["intervals"]), months=row.get("months"),
         plan_ids=None if row.get("plan_ids") is None else tuple(row["plan_ids"]),
         new_subscribers_only=bool(row.get("new_subscribers_only")), max_redemptions=row.get("max_redemptions"),
         starts_at=utc(row["starts_at"]) or SEED_EFFECTIVE, ends_at=utc(row["ends_at"]) or SEED_EFFECTIVE,
         ended_at=utc(row.get("ended_at")), accepted_below_cost=bool(row.get("accepted_below_cost")),
+        prices=None if row.get("prices") is None else {plan_id: int(cents) for plan_id, cents in row["prices"].items()},
     )
+
+
+def coupon_of(row: dict[str, Any]) -> CouponRecord:
+    """A `promotion_coupons` row as a `CouponRecord`; a row from before fixed prices names no plan."""
+    amount = row.get("amount_off")
+    return CouponRecord(str(row["promotion_id"]), row["interval"], row.get("plan_id"), None if amount is None else int(amount))
 
 
 def perk_of(row: dict[str, Any]) -> Perk:
@@ -456,7 +541,7 @@ def read_book(store: Any, catalog: Any) -> OfferBook:
     book.perks = [perk_of(row) for row in store.rows("perks", ends_at=f"gte.{since}", order="starts_at.asc")]
     for row in store.rows("offer_settings", select="showcase,default_interval"):
         book.settings = {"showcase": list(row.get("showcase") or []), "default_interval": row.get("default_interval") or "month"}
-    book.coupons = {row["stripe_coupon"]: (str(row["promotion_id"]), row["interval"]) for row in store.rows("promotion_coupons")}
+    book.coupons = {row["stripe_coupon"]: coupon_of(row) for row in store.rows("promotion_coupons")}
     for promotion in book.promotions:
         if promotion.max_redemptions is not None:
             book.redemptions[promotion.id] = redemptions(store, promotion.id)
@@ -523,12 +608,19 @@ def job_units(row: dict[str, Any], category: str) -> float | None:
     return float(said.group(1)) if said else None
 
 
-def promotion_json(interval: str, promotion: Promotion, reference: int, eligible: bool | None) -> dict[str, Any]:
-    """A promotion as one price shows it (`OfferPromotion`), against the regular price that follows it (`reference`)."""
+def promotion_json(
+    interval: str, promotion: Promotion, reference: int, eligible: bool | None, prices: dict[str, int] | None
+) -> dict[str, Any]:
+    """A promotion as one price shows it (`OfferPromotion`), against the regular price that follows it (`reference`).
+
+    Exactly one of `percent_off` and `prices` is set: `prices` is a fixed
+    price's, on the plans it discounts now (`OfferBook.fixed_prices`).
+    """
     return {
         "id": promotion.id,
         "headline": promotion.headline,
-        "percent_off": number(promotion.percent_off),
+        "percent_off": None if promotion.percent_off is None else number(promotion.percent_off),
+        "prices": prices,
         "applies": "first_months" if interval == "month" else "first_year",
         "months": promotion.months if interval == "month" else None,
         "reference_cents": reference,
@@ -545,7 +637,10 @@ def quote(book: OfferBook, plan_id: str, interval: str, at: datetime, eligible: 
     `eligible` is the account's eligibility for a new-subscribers promotion,
     `None` for an anonymous reader, who is shown the promotion. Where it is
     false the promotion is listed, so the page can say why, and every figure
-    is computed without it.
+    is computed without it. A fixed-price promotion's figures are its price
+    for the plan, against the list price that follows it; its saving, as
+    every saving here, is the whole percent the price really saves, rounded
+    down.
     """
     version = book.current(plan_id, at)
     if version is None:
@@ -558,9 +653,9 @@ def quote(book: OfferBook, plan_id: str, interval: str, at: datetime, eligible: 
     promotion = book.promotion_for(plan_id, interval, at)
     applied = promotion is not None and (eligible is not False or not promotion.new_subscribers_only)
     shown_eligible = None if promotion is None else (eligible if promotion.new_subscribers_only else (None if eligible is None else True))
-    off = promotion.percent_off / 100 if applied and promotion else 0.0
-    display = round(list_cents * (1 - off) / months) if applied else per_month
-    pay_now = round(list_cents * (1 - off)) if applied else list_cents
+    promoted = promotion.promoted_cents(plan_id, list_cents) if applied and promotion else list_cents
+    display = round(promoted / months) if applied else per_month
+    pay_now = round(promoted)
     compare: dict[str, Any] | None = None
     if interval == "year":
         compare = {"cents": version.monthly_cents, "kind": "monthly_price"}
@@ -586,7 +681,9 @@ def quote(book: OfferBook, plan_id: str, interval: str, at: datetime, eligible: 
         "saving_percent": int(saving),
         "months_free": (12 * version.monthly_cents - list_cents) // version.monthly_cents if interval == "year" else None,
         "pay_now_cents": pay_now,
-        "promotion": None if promotion is None else promotion_json(interval, promotion, list_cents, shown_eligible),
+        "promotion": None if promotion is None else promotion_json(
+            interval, promotion, list_cents, shown_eligible, book.fixed_prices(promotion, at),
+        ),
         "then": then,
     }
 
@@ -753,15 +850,19 @@ def migrated(book: OfferBook) -> None:
 
 
 def write(action: Callable[[], Any]) -> Any:
-    """Run a write, turning a missing table into the 503 that asks for the migration.
+    """Run a write, turning a missing table or column into the 503 that asks for the migration.
+
+    A missing column is a write the later migration of the offers made
+    possible, a fixed-price promotion's `prices`, on a database that has
+    only the first.
 
     Raises:
-        OfferRefused: 503 where the Data API says the table does not exist.
+        OfferRefused: 503 where the Data API says the table, or a column the write names, does not exist.
     """
     try:
         return action()
     except httpx.HTTPStatusError as error:
-        if missing_table(error):
+        if missing_table(error) or refused_for(error, MISSING_COLUMN):
             raise refuse(503, NOT_MIGRATED) from error
         raise
 
@@ -1070,32 +1171,86 @@ def check_promotion_place(
             raise refuse(409, f"It starts less than {PROMOTION_GAP_DAYS} days after {other.name!r} ended on a plan and interval.")
 
 
+def fixed_prices(book: OfferBook, body: dict[str, Any], starts: datetime, now: datetime) -> dict[str, int]:
+    """A fixed-price promotion's `prices`, each checked against its plan's monthly list price when it starts.
+
+    Every key is a plan on sale, and every value a whole number of cents of
+    at least 100, below the plan's monthly price, and at most
+    `MOST_PERCENT_OFF` off it, the same ceiling a percent off has. The
+    prices are returned in the order the plans are listed.
+
+    Raises:
+        OfferRefused: 400 for prices naming no plan or another than one on sale, `plan_ids` naming other
+            plans than the prices, or a price out of those bounds.
+    """
+    prices = body.get("prices")
+    listed = [plan["id"] for plan in book.on_sale() if book.current(plan["id"], starts) or book.current(plan["id"], now)]
+    if not isinstance(prices, dict) or not prices or not all(isinstance(one, str) and one in listed for one in prices):
+        raise refuse(400, "prices names plans on sale, each with its price a month in cents.")
+    given = body.get("plan_ids")
+    if given is not None and (not isinstance(given, list) or set(given) != set(prices)):
+        raise refuse(400, "plan_ids, where given with prices, are exactly the plans prices names.")
+    fixed: dict[str, int] = {}
+    for plan_id in (one for one in listed if one in prices):
+        version = book.current(plan_id, starts) or book.current(plan_id, now)
+        assert version is not None
+        list_cents = version.monthly_cents
+        least = max(100, -(-list_cents * (100 - MOST_PERCENT_OFF) // 100))
+        cents = prices[plan_id]
+        if (
+            isinstance(cents, bool) or not isinstance(cents, (int, float)) or not float(cents).is_integer()
+            or not least <= cents <= list_cents - 1
+        ):
+            raise refuse(
+                400,
+                f"prices.{plan_id} is a whole number of cents from {least:,} to {list_cents - 1:,}: below its monthly price of "
+                f"{list_cents:,} and at most {MOST_PERCENT_OFF}% off it.",
+            )
+        fixed[plan_id] = int(cents)
+    return fixed
+
+
 def create_promotion(
     store: Any, catalog: Any, book: OfferBook, margins: dict[str, float], body: dict[str, Any], now: datetime
 ) -> str:
-    """Make a promotion; its id.
+    """Make a promotion, a percent off (`percent_off`) or a fixed monthly price on each plan (`prices`); its id.
+
+    A fixed-price promotion discounts the first `months` of monthly billing
+    alone (`intervals` is `["month"]`), covers exactly the plans its prices
+    name (`fixed_prices`), and is held to the cost floor at those prices. A
+    percent promotion's row names no `prices`, so it is written as before on
+    a database without them.
 
     Raises:
-        OfferRefused: 400 for a field out of bounds; 409 for an overlap, a gap too short, or below cost without
-            `accept_below_cost`; 503 before the migration.
+        OfferRefused: 400 for a field out of bounds, or neither or both of `percent_off` and `prices`; 409 for
+            an overlap, a gap too short, or below cost without `accept_below_cost`; 503 before the migration, or
+            for a fixed price before the fixed-price migration.
     """
     migrated(book)
     name = text_field(body, "name", 1, 80)
     headline = text_field(body, "headline", 1, 40)
     percent = body.get("percent_off")
-    if isinstance(percent, bool) or not isinstance(percent, (int, float)) or not 0 < percent <= MOST_PERCENT_OFF:
-        raise refuse(400, f"percent_off is above 0 and at most {MOST_PERCENT_OFF}.")
-    percent = round(float(percent), 2)
+    if (percent is None) == (body.get("prices") is None):
+        raise refuse(400, "A promotion has percent_off or prices, one of the two.")
+    if percent is not None:
+        if isinstance(percent, bool) or not isinstance(percent, (int, float)) or not 0 < percent <= MOST_PERCENT_OFF:
+            raise refuse(400, f"percent_off is above 0 and at most {MOST_PERCENT_OFF}.")
+        percent = round(float(percent), 2)
     intervals = body.get("intervals")
     if not isinstance(intervals, list) or not intervals or not set(intervals) <= set(INTERVALS) or len(set(intervals)) != len(intervals):
         raise refuse(400, "intervals is month, year, or both.")
     intervals_ = tuple(one for one in INTERVALS if one in intervals)
+    if percent is None and intervals_ != ("month",):
+        raise refuse(400, "intervals is month alone for a promotion with prices: a fixed price discounts monthly billing.")
     months = whole(body, "months", 1, 12, optional=True)
     if ("month" in intervals_) != (months is not None):
         raise refuse(400, "months, from 1 to 12, is given exactly when month is among the intervals.")
-    plan_ids = known_plans(book, body.get("plan_ids"), required=False)
+    plan_ids = known_plans(book, body.get("plan_ids"), required=False) if percent is not None else None
     most = whole(body, "max_redemptions", 1, 10_000_000, optional=True)
     starts, ends = window(body, now)
+    prices = None if percent is not None else fixed_prices(book, body, starts, now)
+    if prices is not None:
+        plan_ids = tuple(prices)
     check_promotion_place(book, plan_ids, intervals_, starts, ends, None)
     accept = bool(body.get("accept_below_cost"))
     floor = cost_floor(catalog, margins)
@@ -1104,17 +1259,19 @@ def create_promotion(
         cents = version.period_cents(interval) if version else None
         if version is None or cents is None or (plan_ids is None and not book.plans[plan_id].get("on_sale", True)):
             continue
-        per_month = cents * (1 - percent / 100) / MONTHS[interval]
+        per_month = (cents * (1 - percent / 100) if prices is None else prices[plan_id]) / MONTHS[interval]
         if below_cost(per_month, version.credits, floor) and not accept:
+            offer = f"{percent:g}% off" if prices is None else f"${prices[plan_id] / 100:,.2f} a month"
             raise refuse(
                 409,
-                f"Below cost: {plan_id} {interval}ly at {percent:g}% off is ${per_month / 100 / version.credits:.5f} a credit, "
+                f"Below cost: {plan_id} {interval}ly at {offer} is ${per_month / 100 / version.credits:.5f} a credit, "
                 f"under Moody's floor of ${floor:.5f}. Send accept_below_cost to sell it anyway.",
             )
     promotion_id = str(uuid.uuid4())
     seeded(store, catalog, book)
+    discount = {"percent_off": percent} if prices is None else {"percent_off": None, "prices": prices}
     write(lambda: store.insert("promotions", {
-        "id": promotion_id, "name": name, "headline": headline, "percent_off": percent, "intervals": list(intervals_),
+        "id": promotion_id, "name": name, "headline": headline, **discount, "intervals": list(intervals_),
         "months": months, "plan_ids": None if plan_ids is None else list(plan_ids),
         "new_subscribers_only": bool(body.get("new_subscribers_only")), "max_redemptions": most,
         "starts_at": starts.isoformat(), "ends_at": ends.isoformat(), "ended_at": None, "accepted_below_cost": accept,
@@ -1337,17 +1494,27 @@ def admin_plan(book: OfferBook, plan: dict[str, Any], held: Counter[tuple[str, i
 
 
 def admin_promotion(book: OfferBook, promotion: Promotion, redeemed: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
-    """A promotion with its coupons and its redemptions in the period, as the admin shows it (`AdminPromotion`)."""
+    """A promotion with its coupons and its redemptions in the period, as the admin shows it (`AdminPromotion`).
+
+    Exactly one of `percent_off` and `prices` is set; `prices` is every price
+    the operator gave, including a plan's that no longer discounts it. Each
+    Coupon names its plan and its `amount_off` where it is a fixed price's.
+    """
     mine = [row for row in redeemed if str(row["promotion_id"]) == promotion.id]
     return {
-        "id": promotion.id, "name": promotion.name, "headline": promotion.headline, "percent_off": number(promotion.percent_off),
+        "id": promotion.id, "name": promotion.name, "headline": promotion.headline,
+        "percent_off": None if promotion.percent_off is None else number(promotion.percent_off),
+        "prices": None if promotion.prices is None else dict(promotion.prices),
         "intervals": list(promotion.intervals), "months": promotion.months,
         "plan_ids": None if promotion.plan_ids is None else list(promotion.plan_ids),
         "new_subscribers_only": promotion.new_subscribers_only, "max_redemptions": promotion.max_redemptions,
         "starts_at": iso(promotion.starts_at), "ends_at": iso(promotion.ends_at),
         "ended_at": iso(promotion.ended_at) if promotion.ended_at else None, "accepted_below_cost": promotion.accepted_below_cost,
         "state": state_of(promotion, now),
-        "coupons": [{"interval": interval, "id": coupon} for coupon, (owner, interval) in book.coupons.items() if owner == promotion.id],
+        "coupons": [
+            {"interval": made.interval, "id": coupon, "plan_id": made.plan_id, "amount_off": made.amount_off}
+            for coupon, made in book.coupons.items() if made.promotion_id == promotion.id
+        ],
         "redemptions": len(mine),
         "discount_cents": sum(int(row.get("discount_cents") or 0) for row in mine),
     }

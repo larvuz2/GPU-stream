@@ -217,7 +217,7 @@ def test_the_contracts_example_quote_is_reproduced() -> None:
         "then": {"cents": 60000, "interval": "year", "after": "first_year", "months": None},
     }
     assert year["promotion"] == {
-        "id": sale.id, "headline": "Holiday sale", "percent_off": 20, "applies": "first_year", "months": None,
+        "id": sale.id, "headline": "Holiday sale", "percent_off": 20, "prices": None, "applies": "first_year", "months": None,
         "reference_cents": 60000, "starts_at": "2026-12-18T00:00:00Z", "ends_at": "2026-12-31T23:59:59Z",
         "new_subscribers_only": True, "eligible": None,
     }
@@ -376,6 +376,130 @@ def test_offers_for_an_account_mark_its_plan_and_list_its_perks() -> None:
     assert plus["prices"]["year"]["switch"] == "period_end" and not plus["prices"]["year"]["current"]
     assert answer["plans"][2]["prices"]["month"]["switch"] == "now"
     assert answer["account"] == {"plan": "plus", "interval": "month", "version": 1, "new_subscriber": False, "perks": []}
+
+
+# Fixed-price promotions
+
+# The list prices a fixed-price promotion is measured against, and the price it sets on each plan
+LISTED = {"lite": (3000, 2000), "plus": (14000, 10500), "ultra": (30000, 22000)}
+FIXED = {"lite": 2000, "plus": 10000, "ultra": 20000}
+
+
+def listed_book() -> OfferBook:
+    """The seed with each plan's version 2 at $30, $140, and $300 a month, effective a week ago."""
+    book = seed_book()
+    for plan_id, (cents, credits) in LISTED.items():
+        book.versions[plan_id].append(version(plan_id, 2, cents, credits, NOW - timedelta(days=7)))
+    return book
+
+
+def fixed_sale(**fields: Any) -> Promotion:
+    """A fixed-price promotion on every plan for its first three months, running now."""
+    return promotion(None, ("month",), NOW - timedelta(days=1), NOW + timedelta(days=5), plan_ids=tuple(FIXED), prices=dict(FIXED),
+                     **fields)
+
+
+def test_a_fixed_price_promotion_shows_each_plans_price_against_its_list_price_with_the_saving_it_really_makes() -> None:
+    book = listed_book()
+    sale = fixed_sale()
+    book.promotions.append(sale)
+    answer = offers.public_offers(book, NOW, price, [], None)
+    months = {plan["id"]: plan["prices"]["month"] for plan in answer["plans"]}
+    assert {plan_id: (one["list_cents"], one["display_per_month_cents"], one["pay_now_cents"], one["compare_at"], one["saving_percent"])
+            for plan_id, one in months.items()} == {
+        "lite": (3000, 2000, 2000, {"cents": 3000, "kind": "regular_price"}, 33),
+        "plus": (14000, 10000, 10000, {"cents": 14000, "kind": "regular_price"}, 28),
+        "ultra": (30000, 20000, 20000, {"cents": 30000, "kind": "regular_price"}, 33),
+    }
+    assert months["plus"]["then"] == {"cents": 14000, "interval": "month", "after": "months", "months": 3}
+    assert months["plus"]["promotion"] == {
+        "id": sale.id, "headline": "Holiday sale", "percent_off": None, "prices": FIXED, "applies": "first_months", "months": 3,
+        "reference_cents": 14000, "starts_at": offers.iso(sale.starts_at), "ends_at": offers.iso(sale.end),
+        "new_subscribers_only": False, "eligible": None,
+    }
+    assert answer["banner"]["up_to_percent"] == 33 and answer["max_saving_percent"]["month"] == 33
+    assert all(plan["prices"]["year"] is None for plan in answer["plans"])
+
+
+def test_a_plan_whose_list_price_falls_to_its_fixed_price_or_under_drops_out_of_the_promotion() -> None:
+    book = listed_book()
+    sale = fixed_sale()
+    book.promotions.append(sale)
+    book.versions["plus"].append(version("plus", 3, 10000, 10500, NOW - timedelta(hours=1)))
+    book.versions["ultra"].append(version("ultra", 3, 19000, 22000, NOW - timedelta(hours=1)))
+    book.versions["lite"].append(version("lite", 3, 3500, 2000, NOW - timedelta(hours=1)))
+    months = {plan["id"]: plan["prices"]["month"] for plan in offers.public_offers(book, NOW, price, [], None)["plans"]}
+    assert (months["plus"]["promotion"], months["plus"]["display_per_month_cents"], months["plus"]["compare_at"]) == (None, 10000, None)
+    assert (months["ultra"]["promotion"], months["ultra"]["display_per_month_cents"]) == (None, 19000)
+    assert (months["lite"]["display_per_month_cents"], months["lite"]["compare_at"]["cents"]) == (2000, 3500), "the saving follows the list price"
+    assert months["lite"]["promotion"]["prices"] == {"lite": 2000}, "the page is shown only the prices that discount a plan"
+    assert offers.applied_promotion(book, "plus", "month", NOW, True) is None
+    assert offers.applied_promotion(book, "lite", "month", NOW, True) is sale
+
+
+def test_a_fixed_price_coupon_counts_as_paid_only_on_its_own_plan_by_the_month() -> None:
+    book = listed_book()
+    sale = fixed_sale()
+    book.promotions.append(sale)
+    book.coupons = {
+        "moody-promo-x-lite-month": offers.CouponRecord(sale.id, "month", "lite", 1000),
+        "moody-promo-x-lite-month-2": offers.CouponRecord(sale.id, "month", "lite", 1500),
+    }
+    assert book.promoted("moody-promo-x-lite-month", "lite", "month") and book.promoted("moody-promo-x-lite-month-2", "lite", "month")
+    assert not book.promoted("moody-promo-x-lite-month", "plus", "month"), "Lite's Coupon does not pay for Plus"
+    assert not book.promoted("moody-promo-x-lite-month", "lite", "year")
+
+
+def test_admin_makes_a_fixed_price_promotion_only_of_whole_cents_below_each_plans_list_price() -> None:
+    store = TableStore()
+    book = offers.read_book(store, CATALOG)
+    for plan_id, (cents, credits) in LISTED.items():
+        offers.create_version(store, CATALOG, book, MARGINS, plan_id, {"monthly_cents": cents, "credits": credits}, NOW)
+        book = offers.read_book(store, CATALOG)
+    body = {
+        "name": "Launch", "headline": "Launch prices", "prices": dict(FIXED), "intervals": ["month"], "months": 3,
+        "starts_at": NOW.isoformat(), "ends_at": (NOW + timedelta(days=30)).isoformat(),
+    }
+    refusals = {
+        "A promotion has percent_off or prices, one of the two.": ({**body, "percent_off": 20}, {**body, "prices": None}),
+        "intervals is month alone for a promotion with prices: a fixed price discounts monthly billing.": (
+            {**body, "intervals": ["month", "year"]}, {**body, "intervals": ["year"], "months": None},
+        ),
+        "months, from 1 to 12, is given exactly when month is among the intervals.": ({**body, "months": None},),
+        "prices names plans on sale, each with its price a month in cents.": (
+            {**body, "prices": {}}, {**body, "prices": {**FIXED, "studio": 1000}}, {**body, "prices": [2000]},
+        ),
+        "plan_ids, where given with prices, are exactly the plans prices names.": ({**body, "plan_ids": ["lite"]},),
+        "prices.lite is a whole number of cents from 300 to 2,999: below its monthly price of 3,000 and at most 90% off it.": (
+            {**body, "prices": {**FIXED, "lite": 3000}}, {**body, "prices": {**FIXED, "lite": 299}},
+            {**body, "prices": {**FIXED, "lite": 2000.5}}, {**body, "prices": {**FIXED, "lite": "2000"}},
+            {**body, "prices": {**FIXED, "lite": True}},
+        ),
+    }
+    for message, bodies in refusals.items():
+        for refused_body in bodies:
+            with pytest.raises(OfferRefused) as refused:
+                offers.create_promotion(store, CATALOG, book, MARGINS, refused_body, NOW)
+            assert (refused.value.status, refused.value.message) == (400, message), refused_body
+    with pytest.raises(OfferRefused) as refused:
+        offers.create_promotion(store, CATALOG, book, MARGINS, {**body, "prices": {**FIXED, "lite": 1500}}, NOW)
+    assert refused.value.status == 409 and refused.value.message.startswith("Below cost: lite monthly at $15.00 a month")
+    made = offers.create_promotion(store, CATALOG, book, MARGINS, {**body, "plan_ids": ["ultra", "lite", "plus"]}, NOW)
+    stored = offers.read_book(store, CATALOG).promotions[0]
+    assert (stored.id, stored.percent_off, stored.prices, stored.plan_ids, stored.intervals, stored.months) == (
+        made, None, FIXED, ("lite", "plus", "ultra"), ("month",), 3,
+    )
+
+
+def test_a_percent_promotion_is_written_without_the_fixed_price_columns() -> None:
+    store = TableStore()
+    book = offers.read_book(store, CATALOG)
+    offers.create_promotion(store, CATALOG, book, MARGINS, {
+        "name": "Sale", "headline": "Sale", "percent_off": 10, "prices": None, "intervals": ["month"], "months": 2,
+        "plan_ids": ["lite"], "starts_at": NOW.isoformat(), "ends_at": (NOW + timedelta(days=10)).isoformat(),
+    }, NOW)
+    (row,) = store.tables["promotions"]
+    assert "prices" not in row and row["percent_off"] == 10
 
 
 # Admin bounds

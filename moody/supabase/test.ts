@@ -823,7 +823,17 @@ await upgraded.exec(migrations[migration("social_project")] ?? "");
 const moved = (await upgraded.query<Row>("select user_id, project_id, external_id from social_accounts order by external_id")).rows;
 check("moving socials to projects gives an account's to its most recently updated project, and drops one of an account with none",
   moved.length === 2 && moved.every((row) => row.user_id === A && row.project_id === linkedBefore.id), moved);
-for (const sql of migrations.slice(migration("social_project") + 1)) await upgraded.exec(sql);
+for (const sql of migrations.slice(migration("social_project") + 1, migration("fixed_price_promotions"))) await upgraded.exec(sql);
+// A percent promotion and its Coupon from before fixed prices: both read as they were, with no plan and no amount off.
+await upgraded.exec(`insert into promotions (id, name, headline, percent_off, intervals, months, starts_at, ends_at)
+    values ('00000000-0000-0000-0000-0000000000f0','w','w',25,'{month}',2,now(),now()+interval '1 day');
+  insert into promotion_coupons (stripe_coupon, promotion_id, interval) values ('moody-promo-w-month','00000000-0000-0000-0000-0000000000f0','month')`);
+await upgraded.exec(migrations[migration("fixed_price_promotions")] ?? "");
+for (const sql of migrations.slice(migration("fixed_price_promotions") + 1)) await upgraded.exec(sql);
+const percentBefore = (await upgraded.query<Row>(`select p.percent_off::int pct, p.prices, c.plan_id, c.amount_off
+  from promotions p join promotion_coupons c on c.promotion_id = p.id`)).rows[0] ?? {};
+check("a percent promotion and its Coupon from before fixed prices keep their percent, with no prices, plan, or amount off",
+  percentBefore.pct === 25 && percentBefore.prices === null && percentBefore.plan_id === null && percentBefore.amount_off === null, percentBefore);
 const decided = (await upgraded.query<Row>("select bool_and(signup_decided) ok, sum(credits)::int n from profiles")).rows[0] ?? {};
 check("every account from before the sign-up grant is decided already and keeps what it has", decided.ok === true && decided.n === 120, decided);
 const listedNow = (await upgraded.query<Row>("select github_repos, github_repo, github_branch from projects where id=$1", [linkedBefore.id])).rows[0] ?? {};
@@ -1086,6 +1096,40 @@ check("a promotion ends within 90 days and names its months exactly when it disc
   /check/.test(await refused("insert into promotions (name, headline, percent_off, intervals, months, starts_at, ends_at) values ('x','x',20,'{month}',null,now(),now()+interval '1 day')") ?? "")
   && /check/.test(await refused("insert into promotions (name, headline, percent_off, intervals, months, starts_at, ends_at) values ('x','x',20,'{year}',null,now(),now()+interval '91 days')") ?? "")
   && /check/.test(await refused("insert into promotions (name, headline, percent_off, intervals, months, starts_at, ends_at) values ('x','x',95,'{year}',null,now(),now()+interval '1 day')") ?? ""));
+/**
+ * Inserts a promotion with the discount given, on monthly billing for three months unless said otherwise.
+ * @param percent Its percent off, as SQL (`null` for none).
+ * @param prices Its prices, as SQL (`null` for none).
+ * @param plans Its plan ids, as SQL.
+ * @param intervals Its intervals, as SQL.
+ * @param months Its discounted months, as SQL.
+ * @returns The database's refusal, or `null` where the row was written.
+ */
+const promotionOf = (percent: string, prices: string, plans = "'{lite,plus}'", intervals = "'{month}'", months = "3") =>
+  refused(`insert into promotions (name, headline, percent_off, prices, plan_ids, intervals, months, starts_at, ends_at)
+    values ('f','f',${percent},${prices},${plans},${intervals},${months},now(),now()+interval '1 day')`);
+const fixedPrices = `'{"lite": 2000, "plus": 10000}'`;
+check("a promotion sets each plan's monthly price, exactly the plans it covers, in whole cents of at least a dollar",
+  (await promotionOf("null", fixedPrices)) === null
+  && (await promotionOf("null", fixedPrices, "'{plus,lite,lite}'")) === null
+  && /check/.test(await promotionOf("null", fixedPrices, "'{lite}'") ?? "")
+  && /check/.test(await promotionOf("null", fixedPrices, "null") ?? "")
+  && /check/.test(await promotionOf("null", `'{"lite": 2000.5, "plus": 10000}'`) ?? "")
+  && /check/.test(await promotionOf("null", `'{"lite": "2000", "plus": 10000}'`) ?? "")
+  && /check/.test(await promotionOf("null", `'{"lite": 99, "plus": 10000}'`) ?? "")
+  && /check/.test(await promotionOf("null", `'[2000, 10000]'`) ?? ""));
+check("a promotion has a percent off or prices, never both or neither",
+  /check/.test(await promotionOf("20", fixedPrices) ?? "") && /check/.test(await promotionOf("null", "null") ?? "")
+  && (await promotionOf("20", "null")) === null);
+check("a promotion with prices discounts the first months of monthly billing alone",
+  /check/.test(await promotionOf("null", fixedPrices, "'{lite,plus}'", "'{month,year}'") ?? "")
+  && /check/.test(await promotionOf("null", fixedPrices, "'{lite,plus}'", "'{year}'", "null") ?? ""));
+const fixedPromotion = (await one("select id from promotions where prices is not null limit 1")).id;
+check("a fixed-price promotion's Coupon names its plan and the amount it takes off, and a percent one's neither",
+  (await refused("insert into promotion_coupons (stripe_coupon, promotion_id, interval, plan_id, amount_off) values ('c-1',$1,'month','lite',1000)", [fixedPromotion])) === null
+  && /check/.test(await refused("insert into promotion_coupons (stripe_coupon, promotion_id, interval, plan_id) values ('c-2',$1,'month','lite')", [fixedPromotion]) ?? "")
+  && /check/.test(await refused("insert into promotion_coupons (stripe_coupon, promotion_id, interval, plan_id, amount_off) values ('c-3',$1,'month','lite',0)", [fixedPromotion]) ?? ""));
+await db.exec("delete from promotion_coupons; delete from promotions");
 const dues = "array[now(), now() + interval '1 month', now() + interval '2 months']::timestamptz[]";
 const planned = await one(`select moody_plan_invoice($1,'sub_o','in_o1',31500,10500,${dues},'plus',2) n`, [O]);
 check("an annual invoice grants its first month now and writes the rest as rows",
@@ -1195,6 +1239,8 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} cannot call the functions that keep a project's repositories`,
     (await one("select has_function_privilege(current_user, 'public.moody_keep_main_repo()', 'execute') ok")).ok === false
     && (await one("select has_function_privilege(current_user, 'public.moody_repos_valid(text[])', 'execute') ok")).ok === false);
+  check(`${role} cannot call the function that checks a promotion's prices`,
+    (await one("select has_function_privilege(current_user, 'public.moody_promotion_prices_valid(jsonb, text[])', 'execute') ok")).ok === false);
   check(`${role} cannot charge an account or set a margin`,
     /permission denied/.test(await refused("select moody_charge($1,1,'agent',0.01,null,null)", [A]) ?? "")
     && /row-level security/.test(await refused("insert into margins (item, percent) values ('agent', 0)") ?? ""));

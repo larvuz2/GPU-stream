@@ -3289,43 +3289,62 @@ class Sessions:
                     products.append((billing.plan_product(plan["id"], interval), [self.version_price(version, interval)["id"]]))
         return products[: offers.MOST_PORTAL_PRODUCTS]
 
-    def promotion_coupon(self, promotion: offers.Promotion, interval: str) -> str:
-        """The Stripe Coupon a checkout of a promotion on an interval carries: the one last recorded, else one made now.
+    def promotion_coupon(self, promotion: offers.Promotion, interval: str, plan_id: str | None = None) -> str:
+        """The Stripe Coupon a checkout of a promotion on a plan and interval carries: the one last recorded, else one made now.
 
         The Coupons Moody made are recorded in `promotion_coupons`, which is
         how settlement tells a promotion from a coupon an operator applied by
-        hand. A Coupon applies to the interval's Products of the plans the
-        promotion covers that are on sale now (`billing.plan_product`); one
+        hand. A percent promotion's Coupon applies to the interval's Products
+        of the plans the promotion covers that are on sale now
+        (`billing.plan_product`); a fixed-price promotion's, one per plan,
+        to that plan's monthly Product alone, with its current list price less
+        its promotional price off, recorded with its plan and that amount. One
         that applies to fewer (an every-plan promotion, and a plan put on sale
-        since), or that Stripe no longer has, is replaced under the next id
-        with the redemptions the promotion's limit leaves, recorded, and
-        logged at WARNING. One Stripe holds no longer valid is never replaced:
-        its limit is spent, and the checkout is refused.
+        since), that takes another amount off (the plan's list price changed),
+        or that Stripe no longer has, is replaced under the next id with the
+        redemptions the promotion's limit leaves, recorded, and logged at
+        WARNING. One Stripe holds no longer valid is never replaced: its limit
+        is spent, and the checkout is refused. A percent promotion's rows are
+        read and written without the fixed-price migration's columns, so they
+        are the same on a database without it.
 
         Raises:
             Refused: 409 for a promotion whose Coupon Stripe holds spent.
             billing.StripeError: Stripe did not read or make one.
+            ValueError: A fixed-price promotion without a plan, or one it does not discount now (`offers.Promotion.discounts`).
         """
         book = self.offers()
+        # A percent promotion's Coupon names no plan, so its rows are read and written as before fixed prices
+        mine: dict[str, Any] = {}
+        if promotion.prices is None:
+            covered, amount_off = [plan["id"] for plan in book.on_sale() if promotion.covers(plan["id"], interval)], None
+        else:
+            version = None if plan_id is None else book.current(plan_id, self.clock())
+            if plan_id is None or version is None or not promotion.discounts(plan_id, version):
+                raise ValueError(f"promotion {promotion.id} does not discount {plan_id} now")
+            covered, amount_off = [plan_id], version.monthly_cents - promotion.prices[plan_id]
+            mine = {"plan_id": plan_id, "amount_off": amount_off}
         known = self.store.rows(
             "promotion_coupons", promotion_id=f"eq.{promotion.id}", interval=f"eq.{interval}", order="created_at.desc", limit="1",
+            **({"plan_id": f"eq.{plan_id}"} if mine else {}),
         )
         recorded = known[0]["stripe_coupon"] if known else None
-        covered = [plan["id"] for plan in book.on_sale() if promotion.covers(plan["id"], interval)]
         products = [
-            self.stripe.plan_product(plan_id, book.plans.get(plan_id, {}).get("name", plan_id), self.brand(), interval) for plan_id in covered
+            self.stripe.plan_product(one, book.plans.get(one, {}).get("name", one), self.brand(), interval) for one in covered
         ]
         remaining = book.left_to_redeem(promotion)
         try:
-            coupon = self.stripe.promotion_coupon(promotion, interval, products, recorded, remaining)
+            coupon = self.stripe.promotion_coupon(
+                promotion, interval, products, recorded, remaining, plan_id if mine else None, amount_off,
+            )
         except billing.CouponSpent:
             log.warning("Stripe Coupon %s of promotion %s is no longer valid; its checkouts are refused", recorded, promotion.id)
             raise Refused(409, OFFER_SPENT) from None
         if coupon != recorded:
             if recorded is not None:
-                log.warning("Stripe Coupon %s of promotion %s is gone or covers fewer plans; checkouts now carry %s",
-                            recorded, promotion.id, coupon)
-            self.store.upsert("promotion_coupons", {"stripe_coupon": coupon, "promotion_id": promotion.id, "interval": interval},
+                log.warning("Stripe Coupon %s of promotion %s is gone, covers fewer plans, or takes another amount off; "
+                            "checkouts now carry %s", recorded, promotion.id, coupon)
+            self.store.upsert("promotion_coupons", {"stripe_coupon": coupon, "promotion_id": promotion.id, "interval": interval, **mine},
                               on_conflict="stripe_coupon")
             self.forget_offers()
         return coupon
@@ -3339,8 +3358,11 @@ class Sessions:
         if quoted["interval"] == "month":
             months = promotion.months or 1
             span = "month" if months == 1 else f"{months} months"
-            said = (f"{promotion.percent_off:g}% off your first {span}: {dollars(quoted['pay_now_cents'])} a month, "
-                    f"then {dollars(then['cents'])} a month.")
+            if promotion.percent_off is None:
+                said = f"{dollars(quoted['pay_now_cents'])} a month for your first {span}, then {dollars(then['cents'])} a month."
+            else:
+                said = (f"{promotion.percent_off:g}% off your first {span}: {dollars(quoted['pay_now_cents'])} a month, "
+                        f"then {dollars(then['cents'])} a month.")
         else:
             said = f"{promotion.percent_off:g}% off your first year: {dollars(quoted['pay_now_cents'])}, then {dollars(then['cents'])} a year."
         return f"{said} Offer terms: {self.config.site_url}{offers.TERMS_URL}."[:1200]
@@ -3434,7 +3456,7 @@ class Sessions:
                     book.redemptions[applied.id] = offers.redemptions(self.store, applied.id)
                     applied = offers.applied_promotion(book, plan_id, interval, now, eligible)
                 price = self.version_price(current, interval)
-                coupon = self.promotion_coupon(applied, interval) if applied else None
+                coupon = self.promotion_coupon(applied, interval, plan_id) if applied else None
                 self.expire_plan_checkouts(customer)
                 data |= {
                     "mode": "subscription",
@@ -4112,7 +4134,9 @@ class Sessions:
 
         Each plan's Product is made or renamed to its name; each plan on
         sale's current version gets its month and year Prices; each running
-        promotion its Coupon per interval; and the portal its configuration.
+        promotion its Coupon per interval, keyed `<promotion>:<interval>`, or
+        for a fixed price its Coupon per plan it discounts now, keyed
+        `<promotion>:<plan>:month`; and the portal its configuration.
         Every object is reported with whether it was made or found, and
         Stripe's reason where it was not, so the operator sees a missing
         permission of a restricted key before a person's checkout does. Last,
@@ -4161,10 +4185,16 @@ class Sessions:
                     attempt("price", version.lookup_key(interval),
                             lambda version=version, interval=interval: self.version_price(version, interval)["id"])
         for promotion in book.promotions:
-            if promotion.running(now):
-                for interval in promotion.intervals:
-                    attempt("coupon", f"{promotion.id}:{interval}",
-                            lambda promotion=promotion, interval=interval: self.promotion_coupon(promotion, interval))
+            if not promotion.running(now):
+                continue
+            if promotion.prices is not None:
+                for plan_id in book.fixed_prices(promotion, now) or {}:
+                    attempt("coupon", f"{promotion.id}:{plan_id}:month",
+                            lambda promotion=promotion, plan_id=plan_id: self.promotion_coupon(promotion, "month", plan_id))
+                continue
+            for interval in promotion.intervals:
+                attempt("coupon", f"{promotion.id}:{interval}",
+                        lambda promotion=promotion, interval=interval: self.promotion_coupon(promotion, interval))
         site = self.config.site_url
         attempt("portal", "configuration",
                 lambda: self.stripe.portal_configuration(self.portal_products(), f"{site}/app/?settings=billing"))
