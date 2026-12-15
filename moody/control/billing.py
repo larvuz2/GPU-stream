@@ -10,9 +10,8 @@ account's default version is and whatever version a webhook's event was
 rendered in. An event is never read for its contents: the service takes only
 the id of its object and retrieves that object here, in this version
 (`Sessions.stripe_event`), so the fields below are read where this version
-puts them: a subscription's period end on its items, an invoice's
-subscription under `parent.subscription_details`, and a line's price under
-`pricing.price_details`.
+puts them: a subscription's period end on its items, and when it began as
+its `start_date`.
 
 Nothing is set up by hand in Stripe's dashboard beyond the keys and the
 webhook endpoint:
@@ -39,12 +38,15 @@ webhook endpoint:
   feature changes. Each portal session names it explicitly, so the account's
   default portal settings are never what a person sees.
 
-Credits follow the money: a plan's invoice grants the plan's credits in the
-proportion of what it collected to the plan's price, and never more than the
-plan's (`invoice_credits`). An invoice paid from the customer's balance (the
-credit a switch down invoiced at once leaves there) or by a full discount
-collected nothing, and grants nothing. A refund or a dispute made in Stripe
-takes no credits back; the operator adjusts the balance.
+A plan gives its account credits by the week, not into the balance: its
+weekly allowance is its monthly credits times 12 over 52, rounded to a whole
+credit (`week_credits`), which the control plane writes on the profile while
+the subscription is under one of `PLAN_STATUSES` and the database spends
+before the balance (`Sessions.usage`). So a plan's invoice grants nothing, and
+no invoice is settled; only a top-up adds credits, once per checkout. The
+weeks are counted from when the subscription began (`plan_state`'s
+`plan_started_at`, Stripe's `start_date`). A refund or a dispute made in
+Stripe takes no credits back; the operator adjusts the balance.
 
 A webhook's signature is checked as Stripe documents it (`signed`): the `t`
 timestamp and every `v1` signature of the `Stripe-Signature` header, an
@@ -80,13 +82,15 @@ PLAN_STATUSES = ("active", "trialing", "past_due")
 TOP_UP_STATUSES = ("active", "trialing")
 # The subscription statuses under which an account may not check out another plan: its plan, or one awaiting payment
 HELD_STATUSES = (*PLAN_STATUSES, "incomplete", "unpaid")
-# The invoices of a plan that grant credits, each in proportion to what it collected: the first, a renewal, and a switch
-GRANTING_REASONS = ("subscription_create", "subscription_cycle", "subscription_update")
+# The weeks of a year and the months they are counted against, which a plan's weekly allowance is its monthly credits over
+MONTHS_PER_YEAR = 12
+WEEKS_PER_YEAR = 52
+# The days of an allowance's week, which the database counts its weeks in as well (`moody_week_start`)
+WEEK_DAYS = 7
 # What the webhook settles, each by the path its object is retrieved from; Stripe's endpoint sends these and no others
 EVENT_OBJECTS = {
     "checkout.session.completed": "/v1/checkout/sessions",
     "checkout.session.async_payment_succeeded": "/v1/checkout/sessions",
-    "invoice.paid": "/v1/invoices",
     "customer.subscription.created": "/v1/subscriptions",
     "customer.subscription.updated": "/v1/subscriptions",
     "customer.subscription.deleted": "/v1/subscriptions",
@@ -198,12 +202,26 @@ def stamp(seconds: int | None) -> str | None:
     )
 
 
+def week_credits(plan: dict[str, Any]) -> int:
+    """The credits a plan gives each week: its monthly credits times 12 over 52, to the nearest whole credit.
+
+    This is the one place the allowance is derived. The catalog carries the
+    result on each plan as `week_credits` for the site, which imports the
+    catalog at its build and never derives it a second time; a test holds
+    that copy to this rule. The product of whole credits and 12 is never an
+    odd multiple of 26, so the rounding never meets a half.
+    """
+    return round(plan["credits"] * MONTHS_PER_YEAR / WEEKS_PER_YEAR)
+
+
 def plan_state(subscription: dict[str, Any]) -> dict[str, Any]:
-    """What a profile keeps of a subscription: its plan's id, status, period end, and whether it ends there.
+    """What a profile keeps of a subscription: its plan's id, status, period end, whether it ends there, and when it began.
 
     The plan is the one its first item's price names in its metadata. A
     subscription whose status is not one under which the account has its plan
-    clears all of it, as does one on a price that names no plan.
+    clears all of it, as does one on a price that names no plan. When it
+    began is Stripe's `start_date`, which a switch of plans keeps, so the
+    account's weeks reset at the same moment whichever plan it is on.
     """
     items = subscription.get("items", {}).get("data", [])
     plan = (
@@ -215,6 +233,7 @@ def plan_state(subscription: dict[str, Any]) -> dict[str, Any]:
             "plan_status": None,
             "plan_renews_at": None,
             "plan_ends": False,
+            "plan_started_at": None,
         }
     ends = [
         item["current_period_end"] for item in items if item.get("current_period_end")
@@ -226,46 +245,8 @@ def plan_state(subscription: dict[str, Any]) -> dict[str, Any]:
         "plan_ends": bool(
             subscription.get("cancel_at_period_end") or subscription.get("cancel_at")
         ),
+        "plan_started_at": stamp(subscription.get("start_date")),
     }
-
-
-def invoice_subscription(invoice: dict[str, Any]) -> str | None:
-    """The id of the subscription that made an invoice, or `None` for one no subscription made."""
-    details = (invoice.get("parent") or {}).get("subscription_details") or {}
-    subscription = details.get("subscription")
-    return subscription.get("id") if isinstance(subscription, dict) else subscription
-
-
-def invoice_price(invoice: dict[str, Any]) -> str | None:
-    """The price an invoice charges for: that of its largest line.
-
-    An upgrade's invoice credits the unused time of the old price and charges
-    the rest of the period on the new one, so its largest line is the new
-    price; a first invoice or a renewal has the one line.
-    """
-    best: tuple[int, str] | None = None
-    for line in invoice.get("lines", {}).get("data", []):
-        price = ((line.get("pricing") or {}).get("price_details") or {}).get("price")
-        price_id = price.get("id") if isinstance(price, dict) else price
-        if price_id and (best is None or line.get("amount", 0) > best[0]):
-            best = (line.get("amount", 0), price_id)
-    return best[1] if best else None
-
-
-def invoice_credits(plan: dict[str, Any], invoice: dict[str, Any]) -> int:
-    """The credits a paid invoice of a plan grants: the plan's, in the proportion of what it collected to the plan's price.
-
-    One rule for every invoice among `GRANTING_REASONS`: a first invoice or a
-    renewal paid in full grants the plan's credits, an upgrade's proration its
-    share, and an invoice paid from the customer's balance or by a full
-    discount nothing, since `amount_paid` is what Stripe collected beyond
-    both. The grant is never more than the plan's credits. Any other invoice
-    grants none.
-    """
-    if invoice.get("billing_reason") not in GRANTING_REASONS:
-        return 0
-    paid = max(int(invoice.get("amount_paid") or 0), 0)
-    return min(int(plan["credits"]), round(plan["credits"] * paid / plan_cents(plan)))
 
 
 def portal_mark(data: dict[str, Any]) -> str:
@@ -283,8 +264,8 @@ class Stripe:
     """Stripe's API, each request in the pinned version and bounded by the timeout.
 
     `transport` stands in for the network in a test (`scripted_stripe.py`).
-    What it learns that does not change (a plan's Price, the plan a Price
-    names, the portal's configuration) it keeps for the life of the process.
+    What it learns that does not change (a plan's Price and the portal's
+    configuration) it keeps for the life of the process.
     """
 
     def __init__(self, key: str, transport: httpx.BaseTransport | None = None) -> None:
@@ -296,7 +277,6 @@ class Stripe:
             transport=transport,
         )
         self._prices: dict[str, dict[str, Any]] = {}
-        self._price_plans: dict[str, str | None] = {}
         self._portal: dict[str, str] = {}
 
     def request(
@@ -348,13 +328,6 @@ class Stripe:
     ) -> dict[str, Any]:
         """Create or change an object, once however often it is sent where an `idempotency_key` is given."""
         return self.request("POST", path, data, idempotency_key)
-
-    def price_plan(self, price_id: str) -> str | None:
-        """The plan a Price names in its metadata, or `None` for one that names none, read once per process."""
-        if price_id not in self._price_plans:
-            metadata = self.get(f"/v1/prices/{price_id}").get("metadata") or {}
-            self._price_plans[price_id] = metadata.get("plan")
-        return self._price_plans[price_id]
 
     def plan_price(self, plan: dict[str, Any], brand: str) -> dict[str, Any]:
         """A plan's monthly Price at its current amount, found by its lookup key or made with its Product."""

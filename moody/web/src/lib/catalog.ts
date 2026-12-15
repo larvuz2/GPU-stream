@@ -253,7 +253,10 @@ export interface CreditPack {
   usd: number;
 }
 
-/** A monthly plan: its price, and the credits it adds to the balance each month. */
+/**
+ * A plan: paid by the month, giving a weekly allowance of credits that resets each week and does
+ * not carry over. Top-ups are extra credits, spent once the week's allowance is.
+ */
 export interface Plan {
   /** The identifier the checkout takes, and the account's `plan.id`. */
   id: string;
@@ -261,8 +264,17 @@ export interface Plan {
   name: string;
   /** Its price a month, in US dollars. */
   usd: number;
-  /** Credits it adds each month. */
+  /**
+   * The credits a month its price buys, which its weekly allowance is worked out from; never shown
+   * as such, since no credits are added by the month.
+   */
   credits: number;
+  /**
+   * The credits its allowance gives each week. The control plane holds this equal to its
+   * `billing.week_credits` (the credits a month, times 12 over 52, to a whole credit), so every page
+   * names the weekly figure from here and none works it out.
+   */
+  week_credits: number;
   /** Who it suits, in a line. */
   blurb: string;
   /** Whether it is the one offered first, quietly marked. */
@@ -475,7 +487,7 @@ export interface Catalog {
   regions: Region[];
   /** Every top-up, smallest first; sold only to an account with a plan. */
   credit_packs: CreditPack[];
-  /** The monthly plans, smallest first. */
+  /** The plans, smallest first, each with its weekly allowance. */
   plans: Plan[];
   /** What is charged at cost plus a margin, with each default margin. */
   margins: MarginItem[];

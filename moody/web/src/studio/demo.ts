@@ -92,7 +92,9 @@
  * ({@link X_POST_ID}). `export`, `exports`, and `exports-many` are the film with a last turn that
  * kept files to take away, one, three, and six of them (`demoExport.ts`), and `shapes` the film
  * with a last turn that cut the teaser as a vertical, a wide, a square, and an ultra-wide video
- * (`demoShapes.ts`). `decide` is the film
+ * (`demoShapes.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
+ * does, and `usage` is the film on Plus at the share of it its `usage` parameter picks, or with no
+ * plan (`demoUsage.ts`). `decide` is the film
  * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
  * work beside it, and a question at its end that goes ahead on its recommendation after a minute
  * unless the person acts first, then a card that does the same, playing the teaser as cut above its
@@ -288,6 +290,7 @@ import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
 import { EXPORT_SCENES, exportedAssets, exportTurn } from './demoExport';
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
+import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
 import {
   STYLE_START_PROJECT,
   styleStartOpening,
@@ -2970,7 +2973,9 @@ export function createDemoControlPlane(
     max: MAX_LIMITS,
   });
   /** The name the account gave itself, empty until it gives one. */
-  let name = '';
+  let name = scene === USAGE_SCENE ? USAGE_NAME : '';
+  // How much of the week's allowance the account has used, which the `usage` scene sets.
+  const percentUsed = weekPercent(scene);
   /** The catalog's settings the account changed, by id. */
   let chosen: Record<string, SettingValue> = {};
   /**
@@ -3019,6 +3024,7 @@ export function createDemoControlPlane(
             catalog.settings.map((setting) => [setting.id, chosen[setting.id] ?? setting.default]),
           ),
           unreal_license: unrealLicense(),
+          usage: demoUsage(money.plan(), money.credits(), percentUsed, opened),
         }),
   });
   /** What the agent can run on here. */
@@ -3819,7 +3825,7 @@ export function createDemoControlPlane(
 
   return {
     health: () => Promise.resolve(health),
-    me: () => Promise.resolve(me()),
+    me: () => (usageLoading(scene) ? new Promise<Me>(() => undefined) : Promise.resolve(me())),
     acceptUnrealLicense: (version) =>
       legacy
         ? missing()

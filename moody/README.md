@@ -31,11 +31,12 @@ kind: `opening`, and each kind's line, icon, and first library sections under
    access token.
 2. The studio asks the control plane for a session, with that token. The
    control plane asks Supabase who the token belongs to, then records the
-   session through a database function that checks the user's credits (a first
-   minute of every machine the account has open, the new one with them) and
-   whether there is room, in one transaction. An account runs as many machines
-   as its credits cover, in one project or many, unless an operator capped it
-   (`profiles.max_sessions`, empty for none).
+   session through a database function that checks the user's credits, what is
+   left of their plan's weekly allowance and their extra credits together (a
+   first minute of every machine the account has open, the new one with them),
+   and whether there is room, in one transaction. An account runs as many
+   machines as its credits cover, in one project or many, unless an operator
+   capped it (`profiles.max_sessions`, empty for none).
 3. A job starts a Modal Sandbox for it, with only that user's directory of the
    workspace Volume mounted, and marks the session running when Selkies
    answers. A session beyond the deployment's capacity waits in a queue and
@@ -50,7 +51,9 @@ kind: `opening`, and each kind's line, icon, and first library sections under
    of `compute`, and each minute is charged a sixtieth of it; credits are kept
    to three decimals, so the charge is exact. The agent's turns on Moody's key
    and its calls that spend (generation, treg, connectors, and a machine's
-   relayed calls) are charged as they end at the margin of their item.
+   relayed calls) are charged as they end at the margin of their item. Every
+   charge takes what is left of the week's allowance of the account's plan
+   first and its extra credits after (below, Stripe).
 
 An agent does the same over MCP with an API key the user made in the
 studio (Connect Claude), and has two tools more: running Python in the session's Blender,
@@ -149,7 +152,12 @@ adds the ready-made catalog: its packs and pieces (`catalog_packs`,
 `catalog_assets`), read only by the control plane, their full-text search, and
 the public Storage bucket `catalog` their files are served from. Apply both before
 deploying the control plane that reads them: without the first, every new
-account starts with no credits. A project that already ran the earlier ones runs
+account starts with no credits.
+[`20261224000000_weekly_allowance.sql`](supabase/migrations/20261224000000_weekly_allowance.sql)
+turns a plan's credits into a weekly allowance spent before the balance (below,
+Stripe); apply it before deploying the control plane that calls its functions
+(`moody_week`, `moody_refund`) and reads its columns. It rewrites no row, so
+every balance stays as it is, now as extra credits. A project that already ran the earlier ones runs
 only those it has not. `github_app` deletes the GitHub connections an OAuth
 App made before, whose users connect again. `agent_loop` drops
 `agent_messages`, the conversation the agent replayed to the model before it
@@ -460,7 +468,6 @@ sending these events:
 
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
-- `invoice.paid`
 - `customer.subscription.created`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
@@ -482,18 +489,27 @@ call that fails a request or an event is logged as a WARNING with its status,
 Stripe's reason, and its request id, which finds it in Stripe's request log.
 
 An event only tells the control plane what to read: it retrieves the
-checkout, invoice, or subscription from Stripe in the one API version it pins
+checkout or subscription from Stripe in the one API version it pins
 (`2026-11-18.endive`) and settles it as the page's return from Stripe does
 (`POST /v1/billing/sync`), so a plan shows before its webhook arrives and an
-event delivered twice grants nothing twice. Credits follow the money an
-invoice collected: each paid invoice of a plan grants the plan's credits in the
-proportion of what it collected to the plan's monthly price, never more, so a
-renewal paid from a Stripe balance grants nothing. A switch up takes effect at
-once with its proration invoiced, and a switch down at the end of the period.
-A top-up grants its pack's credits once, when its payment succeeds (later, for
-a bank debit). A canceled plan ends the plan and keeps the credits. A refund or
-a dispute made in Stripe takes no credits back; adjust the account's balance
-yourself.
+event delivered twice grants nothing twice. Any other event, `invoice.paid`
+from an endpoint made before, is taken and left.
+
+A plan is a weekly allowance, not credits into the balance: each week it gives
+its monthly credits times 12 over 52, rounded to a whole credit (Lite 462,
+Plus 2,423, Ultra 5,077 with the catalog's 2,000, 10,500, and 22,000), counted
+in seven-day weeks from when the subscription began, so the reset comes at the
+same moment every week. A charge takes what is left of the week's allowance
+first and the extra credits (the balance: top-ups, your grants, and sign-up and
+invite credits) after, and the ledger keeps which part came from where; an
+allowance unused at the end of its week is gone. The page shows the week as a
+percent used and when it resets (`GET /v1/me`'s `usage`). An allowance holds
+while the subscription is active, trialing, or past due, and a switch up gives
+the new plan's at once with its proration invoiced, a switch down at the end
+of the period. No invoice grants credits. A top-up grants its pack's credits
+once, when its payment succeeds (later, for a bank debit). A canceled plan
+ends the allowance and keeps the extra credits. A refund or a dispute made in
+Stripe takes no credits back; adjust the account's balance yourself.
 
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's

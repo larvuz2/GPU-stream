@@ -34,7 +34,7 @@ tag sends the entry's newest media, so a variant is always an entry of its own.
   holds across sessions:
 
 ```text
-set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Key frames", "Chunks", "Music", "Frames", "Archive"])
+set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Storyboards", "Key frames", "Chunks", "Music", "Frames", "Archive"])
 ```
 
 | Entry | Section | Tag |
@@ -46,11 +46,12 @@ set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Key fram
 | A voice | Voices | `@mara-voice` |
 | A prop | Props | `@locket` |
 | A location plate | Locations | `@kitchen-night` |
-| A chunk's key frame | Key frames | `@p1-c03-key` |
-| A chunk's storyboard, one panel of it, where it has one | Key frames | `@p1-c03-board`, `@p1-c03-board-4` |
+| A chunk's storyboard, one panel of it | Storyboards | `@p1-c03-board`, `@p1-c03-board-4` |
+| A chunk's key frame, where it has no storyboard | Key frames | `@p1-c03-key` |
 | A chunk | Chunks | `@p1-c03` |
 | The score | Music | `@p1-score` |
 | The last frame of a chunk another continues | Frames | `@p1-c03-end` |
+| The last frame of an episode the next one begins from | Frames | `@p1-end` |
 
 `p1` is the movie and `c03` the chunk, in order. A chunk inserted later takes the next free
 number; tags are never renumbered.
@@ -108,30 +109,32 @@ library_keep(engine_id="workspace", path="minifilm/slice/refs/cook.png",
   "description": "a broad man of 55 with olive skin, a shaved head, heavy brows, a gray apron over a white T-shirt; a pale burn scar across the back of his left wrist, a chipped front tooth"})
 ```
 
-## A movie: a portrait and a sheet a character
+## A movie: a face the person locks, and a sheet a character
 
 The movie skill's library reference has the long form; here it is in short. Every portrait,
-plate, prop, and voice clip goes out in one message; every sheet in the next, with the key
-frames.
+plate, prop, and voice clip goes out in one message; the cast card follows when the portraits
+land; every sheet goes out once the faces are locked, and the storyboards after them.
 
 1. **Describe** in one sentence and make the entry: `library_upsert(section="Cast", name="Mara",
    tag="@mara", description="Mara, 34, close-cropped black hair, a small scar through the left
    eyebrow, a red knee-length raincoat", metadata={"approved": false})`.
-2. **The look.** One photographic portrait, head and shoulders, at `aspect_ratio: "3:4"`
-   (realistic, plain gray ground), saved as `@mara-face` with `look: true`: it is her face in
-   every close shot. Where the person asks to choose, three that differ within the sentence,
-   saved to Archive as `@mara-look-a`, `-b`, `-c`, and picked on a card (below); the pick's tag
-   then stands wherever these recipes say `@mara-face`.
+2. **The look.** Three portraits, head and shoulders, at `aspect_ratio: "3:4"`, in the film's
+   look line (photographic where the person brought no style), on a plain gray ground, that
+   differ within the sentence, saved to Archive as `@mara-look-a`, `-b`, `-c` with `look: true`,
+   and put on the cast card (below), one pick a character, where the person locks one. The
+   locked tag then stands wherever these recipes say `@mara-face`: it is her face in every close
+   shot. Where the person left the cast to you, make one, saved as `@mara-face`.
 3. **The sheet**: with the portrait as the only reference, a turnaround of front, three-quarter,
    profile, and back, full body, same clothes in every view, plain mid-gray, even light, 16:9,
    saved into `@mara` with `look: true` to check every view is there.
-4. **Approval**: your own look, or the person's pick where they asked to choose. Then
-   `metadata: {"approved": true}` on both, `status: "rejected"` on any other candidates.
+4. **Approval**: the person's lock on the card, or your own look where they left it to you.
+   Then `metadata: {"approved": true}` on both, `status: "rejected"` on any other candidates.
 5. **Each other age or costume** the story uses: from `@mara`, change one thing and say what
    stays ("the same woman, same face and hair, now in a black evening gown"), as its own entry.
 
-The pick card, with a line before it saying which you recommend and why; the notes say what
-differs in plain words, never in camera terms:
+The cast card, with a line before it saying which you recommend for each and why; the notes
+say what differs in plain words, never in camera terms. Each character is one card like this one,
+sent together, and a face the person picks is locked:
 
 ```json
 {
@@ -160,7 +163,7 @@ metadata which wall is frame left and which frame right: STAGING reads it.
 generate_image(prompt="Empty small apartment kitchen at night, third floor, photographed as a film set. One amber
   pendant lamp over a worn wooden counter is the key light, from above; cold blue light from a rain-streaked window
   on the right; a back door on the left wall. Wide establishing view from the doorway at eye level, 24mm, deep
-  focus. Realistic, cinematic, no people, no text.",
+  focus. [The film's look line; with no style brought: realistic, cinematic.] No people, no text.",
   aspect_ratio="21:9", save_to={"section": "Locations", "name": "Kitchen, night", "tag": "@kitchen-night"})
 ```
 
@@ -234,6 +237,7 @@ With a repository linked, `github_save` it too.
 
 Premise: a woman waits all night for the brother who left; he comes back for the one thing she kept.
 Frame: vertical, 9:16, 720p. Movie: P1, edit `key`, 1:30.
+Look: photoreal, 35mm film, fine grain, real skin, warm lamplight against cold window light.
 
 ## Cast
 | Tag | What it is | Take this, ignore that | Voice | Side |
@@ -262,6 +266,11 @@ every prompt's REFERENCES. "Side" is the side of the frame the character keeps i
 they share with another (prompt.md, STAGING).
 
 ## The person's own pictures
+
+A picture posted as the art style sets the film's look: the look line in `cast.md` says its
+medium, palette, and light in words (its reading, which arrives with the message, names them),
+and the picture is a reference of every portrait, plate, and storyboard for its style only,
+saved as `@style` in Archive. It is never a cast or place reference.
 
 A photograph of a real person, place, or thing becomes a reference like a generated one, through
 a card with an `upload`. Before a real person's likeness, ask whose it is and whether they

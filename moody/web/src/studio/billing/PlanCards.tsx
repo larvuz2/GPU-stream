@@ -8,7 +8,7 @@
  * The plans and the top-ups as cards, the same in Billing and in the dialog that opens when
  * credits run out.
  *
- * A plan's card gives its name, its price a month, the credits it adds a month, and who it suits,
+ * A plan's card gives its name, its price a month, the credits it gives a week, and who it suits,
  * over one button; the catalog's featured plan is marked with a small tag and its button is the
  * lime one, so a choice of three reads at a glance without anything shouting. A top-up is one card
  * that is itself the button: its price and the credits it adds. Every figure is the catalog's.
@@ -64,7 +64,7 @@ export function PlanCards({ busy, disabled, current = null, verb, heading: Headi
               <span className="display text-[1.75rem] sm:text-3xl">{usd(plan.usd)}</span>
               <span className="text-sm text-muted">a month</span>
             </p>
-            <p className="mt-1 text-sm font-medium tabular-nums">{creditCount(plan.credits)} credits a month</p>
+            <p className="mt-1 text-sm font-medium tabular-nums">{creditCount(plan.week_credits)} credits a week</p>
             <p className="lede mt-2 mb-4 text-[0.8125rem]">{plan.blurb}</p>
             <button
               type="button"

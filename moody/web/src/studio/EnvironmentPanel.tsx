@@ -111,7 +111,7 @@ import {
 import { cx } from '../lib/cx';
 import { unrealFork } from '../lib/unreal';
 import { clock, creditCount, minutesText, sizeText, timestamp } from '../lib/format';
-import { useCreditsWay } from './billing/credits';
+import { spendable, useCreditsWay } from './billing/credits';
 import { FoldSection } from './FoldSection';
 import { useNow } from './hooks';
 import type { LocalEngine } from './useBrowserEngine';
@@ -420,7 +420,7 @@ function AddEngineItems({ project, health, me, epic, machines, onPick, onEpic }:
   const [unfolded, setUnfolded] = useState<string | null>(null);
   const [others, setOthers] = useState(first.length === 0);
   const openTiers = health?.tiers ?? null;
-  const broke = me !== null && me.credits <= 0 && creditsWay !== null;
+  const broke = me !== null && spendable(me) <= 0 && creditsWay !== null;
   const capped = me !== null && me.max_sessions !== null && machines >= me.max_sessions;
 
   /**
@@ -435,7 +435,7 @@ function AddEngineItems({ project, health, me, epic, machines, onPick, onEpic }:
     );
     const machinesOf = tiers.map((tier): Place => {
       const rate = health?.rates?.[tier.id];
-      const minutes = me === null || rate === undefined ? null : minutesOn(me.credits, rate);
+      const minutes = me === null || rate === undefined ? null : minutesOn(spendable(me), rate);
       return {
         id: tier.id,
         name: tier.name,

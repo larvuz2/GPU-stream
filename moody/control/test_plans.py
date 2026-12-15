@@ -21,6 +21,7 @@ from scripted_treg import PICTURE
 from service import OUT_OF_CREDITS_CALL, PLAN_NEEDED, PLAN_NEEDED_CALL
 from test_api import (
     ALICE, STRIPE_KEY, WEBHOOK_SECRET, Tab, auth, events, fal_catalog, message, new_project, reply, say, studio, tool_results, treg_catalog, turn_state, use,
+    week_spent,
 )
 
 # The backends a test runs on, which pytest finds by name in this module
@@ -130,6 +131,7 @@ def test_the_no_plan_and_out_of_credits_results_carry_no_money_wording_for_the_a
     assert told[engine["id"]]["content"] == PLAN_NEEDED_CALL and told[picture["id"]]["content"] == OUT_OF_CREDITS_CALL
 
     store.profiles[ALICE.id].update(plan="lite", plan_status="active")
+    week_spent(store, ALICE, "lite")
     model.script(reply(engine), reply(say("That waits on you.")))
     assert message(client, film["id"], "Open Blender").status_code == 202
     assert tool_results(model.requests[3])[engine["id"]]["content"] == OUT_OF_CREDITS_CALL, (

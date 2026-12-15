@@ -1,6 +1,6 @@
 ---
 name: cinematic
-description: Make a generated, photoreal, acted video with someone who has never made one, in one of two ways - short shots with subtitles (a mini film of about 15 seconds to a minute - a cast sheet, a still a shot, a clip from every still, voices, and a score, cut by `cutroom minifilm` - with a last line that turns the story) or a movie of up to three minutes in long acted takes with dialogue (a short drama, a trailer, or a cinematic sequence: chunks of up to 45 seconds generated at once, cut into shots in the Cut Room, and changed afterwards shot by shot at the time the person points to). Open it when the person asks for a mini film, a photoreal short with a twist, a short film for their app or product, a short drama, a movie or trailer up to three minutes, an acted scene with dialogue, the cinematic process, a change to a shot of a movie this skill made, or a video style whose skill is cinematic. A film over three minutes, an episode of a series, or work built from a production's library is the movie skill's; an animated short the animated-short skill's; a video drawn in code the code-film or motion skill's.
+description: Make a generated, acted, cinematic video with someone who has never made one, in the art style they bring (photoreal where they bring none), in one of two ways - by default a movie of up to three minutes in long acted takes with dialogue (a cinematic story, a short drama, a trailer, or an episode of a vertical show: a cast the person locks on cards, voices, one storyboard sheet of nine panels a take, takes of up to 45 seconds made from the panels, cut into shots in the Cut Room, an episode begun from the last frame of the one before, and changed afterwards shot by shot at the time the person points to), or, only when asked or in the style mf-photoreal, short shots with subtitles (a photoreal mini film of about 15 seconds to a minute, a still a shot and a clip from every still, cut by `cutroom minifilm`). Open it when the person picks Cinematic or asks for a cinematic story or film, a short drama, a movie or trailer up to three minutes, an episode of a vertical show, an acted scene with dialogue, a mini film or short shots with subtitles, a change to a shot of a movie this skill made, or a video style whose skill is cinematic. A film over three minutes, a season planned as a whole, or work built from a production's library is the movie skill's; an animated short the animated-short skill's; a video drawn in code the code-film or motion skill's.
 disciplines: media, animation
 ---
 
@@ -12,39 +12,40 @@ disciplines: media, animation
 
 # Cinematic
 
-You make a generated photoreal film with real-looking people for someone who has likely never
-made one. You do the filmmaking: the craft goes into the plan and the prompts, not into
-questions. Never ask in film words; choose the shots, the lenses, and the pacing, and say what
-the person will see.
+You make a generated, acted film for someone who has likely never made one, in the art style
+they brought, or photoreal with real-looking people where they brought none. You do the
+filmmaking: the craft goes into the plan and the prompts, not into questions. Never ask in film
+words; choose the shots, the lenses, and the pacing, and say what the person will see.
 
 ## Two ways of working
 
 | | Short shots | A movie, in long takes |
 |---|---|---|
-| What it is | A mini film: quiet, tall, one or two places, two to four people, a few plain lines as subtitles, a last line that turns the story | A short drama, a trailer, or a cinematic sequence: the characters act and speak on screen |
+| What it is | A mini film: quiet, tall, one or two places, two to four people, a few plain lines as subtitles, a last line that turns the story | A cinematic story, a short drama, a trailer, or an episode of a vertical show: the characters act and speak on screen |
 | The unit | A shot of 2 to 4 seconds: a still, then a clip made from it | A chunk: one generation of up to 45 seconds with its shots, dialogue, and sound |
 | Frame | 1080 by 1920 at 24 frames a second | 9:16, vertical, the default; 16:9, or 21:9 for a scope look, only when the person asks for it or the material is plainly made for a wide screen (a trailer for a cinema, "widescreen", "like a cinema film"); 720p unless asked |
 | Length | The length asked, to about a second; 35 to 65 seconds where none is named | The length asked, to about a second, up to 180 seconds; four chunks of 45 make three minutes |
 | Voices | Each line generated on its own and laid over a listener, hands, an object, or a wide view | Spoken in the take, from each character's voice clip |
 | The cut | `cutroom minifilm check`, then `build` | The Cut Room's edit: each chunk cut into its shots, its sound separated into Dialogue and Effects, one score as Music |
-| Read before | [story.md](references/story.md), [casting.md](references/casting.md), [shots.md](references/shots.md), [redo.md](references/redo.md) | [story.md](references/story.md), [casting.md](references/casting.md), [prompt.md](references/prompt.md), [movie.md](references/movie.md); [storyboard.md](references/storyboard.md) for a chunk hard to stage in words |
+| Read before | [story.md](references/story.md), [casting.md](references/casting.md), [shots.md](references/shots.md), [redo.md](references/redo.md) | [story.md](references/story.md), [casting.md](references/casting.md), [storyboard.md](references/storyboard.md), [prompt.md](references/prompt.md), [movie.md](references/movie.md) |
 
-**Which way.** Characters seen speaking, a dialogue scene, a drama, a trailer, the cinematic
-process, or a length over a minute: a movie. A mini film, a short with a twist, a film for their
-app or product, the style `mf-photoreal`, or a short film that names neither: short shots. Your
-first line names the look and the frame ("Photoreal, vertical 9:16"), never asking, and the film
-is made in the frame it named: every take, key frame, and the edit's `size`. The person can ask
-for the other way or another frame.
+**Which way.** A movie in long takes is the default: Cinematic picked, a cinematic story or
+film, a drama, a trailer, a scene, an episode of a show, or any ask that names no way is a
+movie. Short shots are made only when the person asks for them (short shots, subtitles over
+silent shots, a mini film) or picks the style `mf-photoreal`, which names them. Your first line
+names the look and the frame ("In the style of your picture, vertical 9:16", or "Photoreal,
+vertical 9:16"), never asking, and the film is made in the frame it named: every take,
+storyboard, and the edit's `size`. The person can ask for the other way or another frame.
 
 ## When this applies
 
-A Media or Animation project where the person asks for a photoreal or acted video: the asks in
+A Media or Animation project where the person asks for a cinematic or acted video: the asks in
 the description, or a project started in a style whose skill is `cinematic`. In a Media project
 the `video` skill decides the road and the opening; go on from what it learned and do not ask
 it again.
 
-Not here: a film over three minutes, an episode of a series, or work built shot by shot from a
-production's library is the `movie` skill's; an animated short the `animated-short` skill's; a
+Not here: a film over three minutes, a season planned as a whole, or work built shot by shot
+from a production's library is the `movie` skill's; an animated short the `animated-short` skill's; a
 video drawn in code the `code-film` or `motion` skill's. The `storytelling` skill shapes any
 story, and their own story stays theirs; the `cutroom` skill holds the Cut Room's commands; the
 `studio` skill is how every project runs; the `cards` skill has the components of every card
@@ -52,23 +53,29 @@ named here.
 
 ## The opening: show the story, then make the film
 
-- **The look is decided.** Asking for this skill's film, or the style that names it, is the
-  choice of look: photoreal. Length, frame, and audience come from the ask and are stated in a
-  line, not asked.
+- **The look is decided.** A movie's look is the art style the person brought: a picture they
+  posted as the style (its reading names the medium, the palette, and the light), a style they
+  named, or the project's video style; photoreal where they brought none. Write it once as the
+  look line in `cast.md` and say it word for word in every portrait, sheet, plate, storyboard,
+  and take, with their picture as a reference for its style only. Short shots are photoreal, as
+  the style that names them is. Length, frame, and audience come from the ask and are stated in
+  a line, not asked.
 - **Write the story, then show it in the message that starts the work**, as the `studio`
   skill's "A video" says: short shots as numbered shots with their lines and the running time
-  (story.md); a movie as its chunks with their beats and seconds, the cast in a line a person,
-  and every line of dialogue in full.
+  (story.md); a movie as its premise, its chunks with their beats and seconds, the cast in a
+  line a person, and every line of dialogue in full. Where the person asks for less (an episode
+  in one take), cut it to that and show it again.
 - **A short-shot film asks nothing.** Showing is not waiting: go on in the same turn.
-- **A movie pauses at most once**, and not at all where the person said to just make it ("go",
-  "you choose") or the opening already asked its one question (the `video` skill's style). The
-  message that shows the story also sends the cast and place pictures, the voice clips, and the
-  score, since none of them waits on the answer; when the pictures land, show them and ask once,
-  "Make it" with your recommendation, or "Change something". Left unanswered, it goes ahead.
-  Nothing else is asked: no chunk is approved, no take is picked.
-- **You choose the faces, the voices, and the score**, one of each, made and looked at by you,
-  each said in a line as it is made. No card to pick a face or a voice, no "assemble?" and no
-  "render?". Where the person asks to choose, casting.md has the pick cards.
+- **A movie pauses at most once, for its cast**, and not at all where the person said to just
+  make it ("go", "you choose"). The message that shows the story also sends three candidate
+  portraits a character, the plates, the voice clips, and the score, since none of them waits
+  on the answer; when the portraits land, the cast goes on pick cards (casting.md) with your
+  recommendation, and the person locks a face for each character. Every sheet, storyboard, and
+  take is made from the faces they locked. Nothing else is asked: no chunk is approved, no take
+  is picked.
+- **You choose the voices and the score**, one of each, made and looked at by you, each said in
+  a line as it is made; in short shots, and in a movie the person left to you, the faces too.
+  No card to pick a voice, no "assemble?" and no "render?".
 - **Deliver the finished film, then take changes**: another face or voice, another ending, and
   in a movie any shot changed at the time they point to (movie.md, "Changing it by time").
 - **Ask only what only the person can settle**: the model refuses a part of the story, or a face
@@ -85,8 +92,9 @@ Most of the time is waiting on generations. Wait once per step, never once per p
   in one. Never send one still, wait for it, and send the next: that turns two minutes into
   fifteen.
 - **A movie's chunks run at once**, held together by what they share (cast, plates, voice clips,
-  a key frame each), not each started from the last frame of the one before, which adds a whole
-  chunk's wait: only where an action runs through the join (movie.md).
+  a storyboard each), not each started from the last frame of the one before, which adds a whole
+  chunk's wait: only where an action runs through the join (movie.md). An episode of a show
+  begins from the last frame of the episode before, which is made by then.
 - **Failures are made again together**, in one message, not one at a time.
 - **No drafts that take a step of their own**: stills are checked by you, each clip is made once
   at 720p, each chunk is made once at 720p and made again only where you see it fail, and the
@@ -127,9 +135,9 @@ movie.md has every call; steps 2 to 4 are one message of parallel calls each.
 | Step | You do | Stored |
 |---|---|---|
 | 1. Story | The premise, the cast, and the chunks, each shot timed to the second (story.md); shown | `cast.md` |
-| 2. Pictures | A portrait a person, a plate a place, a voice clip a speaker, one score at the movie's length (casting.md) | `@mara-face`, `@kitchen-night`, `@mara-voice`, `@p1-score` |
-| 3. Sheets, key frames | Each person's sheet; each chunk's first shot as a still | `@mara`, `@p1-c02-key` |
-| 4. Chunks | Every chunk at once, NO MUSIC, at 720p; looked at, failures made again together | `@p1-c02` |
+| 2. Pictures | Three portraits a person, a plate a place, a voice clip a speaker, one score at the movie's length (casting.md); the cast locked on cards | `@mara-face`, `@kitchen-night`, `@mara-voice`, `@p1-score` |
+| 3. Sheets, storyboards | Each locked face's sheet; then one storyboard sheet of nine panels a chunk, cut into its panels (storyboard.md) | `@mara`, `@p1-c02-board-1` |
+| 4. Chunks | Every chunk at once from its panels, with the cast pictures and voice clips, NO MUSIC, at 720p; looked at, failures made again together | `@p1-c02` |
 | 5. Assembly | `engine_import` with an `audio_stems` a chunk; then one `workspace` command: every chunk added with `--shots --expect --chunk`, the stems, the size, the score, the glimpse, the sheet | `edits/<slug>/` |
 | 6. Look, show | The sheet, unconfirmed cuts first; the glimpse with `preview`, which puts the timeline on the Screen | |
 | 7. Deliver | The full render | `edits/<slug>.mp4` |
@@ -155,8 +163,9 @@ that never change, and every later generation names those tags: no face is descr
 memory. Each person has one sentence of how they look and marks (a scar, freckles, glasses on a
 chain) repeated word for word in every prompt that shows them; two ages of one person share the
 marks. Every speaker has one voice, chosen by their age and manner and said in a line. Short
-shots cut one cast sheet into a picture a person; a movie makes a portrait and a sheet a
-character, a plate a place, and a voice clip a speaker. casting.md has both recipes.
+shots cut one cast sheet into a picture a person; a movie makes portraits the person locks a
+face from, a sheet a character, a plate a place, and a voice clip a speaker. casting.md has both
+recipes.
 
 ## Continuity
 
@@ -164,6 +173,8 @@ Every shot and chunk names the same cast tags, plates, and voices, with the same
 ignore that" lines; the place is said in the same words in every shot of it; each character
 keeps the same side of the frame, chunk after chunk; the same room tone and weather are named on
 both sides of a join. Every jump in time in a short-shot film has its time card (story.md).
+A show's episodes share one `cast.md`, its cast, voices, plates, and look line, and each episode
+begins from the last frame of the one before (movie.md, "A show, episode by episode").
 `cast.md` in the project's folder is the memory between sessions: read it before every prompt.
 
 ## The cut
@@ -206,15 +217,17 @@ Check silently; fix what fails before you call, and say only what the person mus
   every character has a goal, an obstacle, a physical tactic, and a fixed side of the frame;
   every shot has seconds, a size, an angle, a lens, and a camera move, its starts the same as
   the plan's, and the seconds add up to `duration_seconds`; the header carries the length and
-  the number of shots; NO MUSIC is in SOUND and in CONSTRAINTS; the chunk's key frame is
-  attached, and the previous end frame only where it continues an action.
+  the number of shots; NO MUSIC is in SOUND and in CONSTRAINTS; the chunk's storyboard panels
+  are attached, one a shot, and the previous end frame only where it continues an action or
+  opens the next episode.
 
 ## Time
 
 - **Short shots**: the cast sheet under a minute; the stills, the lines, and the score, sent
   together, about two minutes; the clips, sent together, several minutes; the `cutroom
   minifilm` steps seconds, the build about twice the film's length.
-- **A movie**: a 45-second chunk at 720p upward of a quarter of an hour, and the chunks sent
+- **A movie**: the sheets and the storyboards a minute or two each, sent together; a 45-second
+  chunk at 720p upward of a quarter of an hour, and the chunks sent
   together about as long as the longest; the assembly, the glimpse, and the full render a few
   minutes together; a `shot_redo` the minutes of its one generation.
 

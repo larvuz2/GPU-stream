@@ -15,13 +15,14 @@
  *
  * Only what this tab can show happened is celebrated. Before leaving, the tab remembered the
  * balance and the plan (`credits.ts`); a return finds that, once, and compares. A plan has arrived
- * once the account has one and its balance rose, a top-up once the balance rose, and a change once
- * the account's plan is another than the one remembered. A return this tab did not leave for (a
+ * once the account has one (a plan adds nothing to the balance: it gives a weekly allowance), a
+ * top-up once the balance rose, and a change once the account's plan is another than the one
+ * remembered. A return this tab did not leave for (a
  * shared link, another tab, a reload after the first) finds nothing remembered: it settles the
  * account and shows nothing.
  *
- * A checkout's credits can reach the account after the page is back. Then the outcome says the
- * payment was received and the credits are on their way ({@link CheckoutOutcome}'s `arrived` is
+ * A checkout's plan or credits can reach the account after the page is back. Then the outcome says
+ * the payment was received and they are on their way ({@link CheckoutOutcome}'s `arrived` is
  * `false`), and the account is settled again after waits that grow ({@link SETTLE_AGAIN_MS}), each
  * newer account handed to the page, until the payment shows; the outcome then turns into what is
  * celebrated. A change that does not show was not confirmed, as when the person left the change's
@@ -92,8 +93,7 @@ function hasArrived(kind: CheckoutKind, before: RememberedAccount, me: Me): bool
   if (kind === 'changed') {
     return plan !== null && plan !== before.plan;
   }
-  const rose = me.credits > before.credits;
-  return kind === 'topup' ? rose : rose && plan !== null;
+  return kind === 'topup' ? me.credits > before.credits : plan !== null;
 }
 
 /**

@@ -95,7 +95,7 @@ export function softwareApplication(origin: string, description: string, pricing
     offers: catalog.plans.map((plan) => ({
       '@type': 'Offer',
       name: plan.name,
-      description: `${creditCount(plan.credits)} credits a month. ${plan.blurb}`,
+      description: `${creditCount(plan.week_credits)} credits a week. ${plan.blurb}`,
       price: plan.usd,
       priceCurrency: 'USD',
       priceSpecification: {

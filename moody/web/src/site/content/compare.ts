@@ -24,9 +24,9 @@ const LIST = new Intl.ListFormat('en-US', { type: 'conjunction' });
 /** The credits a new account starts with ("500"). */
 const STARTING_CREDITS = creditCount(catalog.signup_credits);
 
-/** The monthly plans as a sentence's list ("Lite at $20 a month for 2,000 credits, ..."). */
+/** The plans as a sentence's list ("Lite at $20 a month for 462 credits a week, ..."). */
 const PLANS = LIST.format(
-  catalog.plans.map((plan) => `${plan.name} at ${usd(plan.usd)} a month for ${creditCount(plan.credits)} credits`),
+  catalog.plans.map((plan) => `${plan.name} at ${usd(plan.usd)} a month for ${creditCount(plan.week_credits)} credits a week`),
 );
 
 /** The machine tiers as a sentence's list ("Starter (CPU only), Studio (NVIDIA T4, 16 GB), ..."). */
@@ -122,7 +122,7 @@ export const comparePages: readonly ContentPage[] = [
       {
         heading: 'Pricing and free credits compared',
         paragraphs: [
-          `Moody bills in credits, ${CREDIT_VALUE} each, from one balance that pays for the agent’s work, its generations, and the cloud machines its apps run on, by the minute while they run. A new account starts with ${STARTING_CREDITS} free credits and no card, and after that the monthly plans are ${PLANS}. Unused credits carry over, and on a plan you can top up at any time. An app idle for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down. [Moody’s pricing](/pricing/) has the details.`,
+          `Moody bills in credits, ${CREDIT_VALUE} each, from one balance that pays for the agent’s work, its generations, and the cloud machines its apps run on, by the minute while they run. A new account starts with ${STARTING_CREDITS} free credits and no card, and after that the plans are ${PLANS}. On a plan you can top up at any time with extra credits, used after the week’s allowance. An app idle for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down. [Moody’s pricing](/pricing/) has the details.`,
           `Runway also bills in credits. As listed on [its pricing page](https://runway.com/pricing) on ${READ_ON}, its Free plan gives 125 one-time credits, and its paid plans are Standard at $15 a month ($12 a month billed yearly) with 625 credits a month, Pro at $35 ($28) with 2,250, and Max at $95 ($76) with 9,500; Gen-4.5 uses 12 credits per second of video, and monthly credits roll over only on Max, for one month. The two services’ credits are different units, so compare what your project would use rather than the counts.`,
         ],
       },
@@ -250,7 +250,7 @@ export const comparePages: readonly ContentPage[] = [
         heading: 'Pricing: a cloud PC by the minute, or credits',
         paragraphs: [
           `As listed on [Vagon’s pricing page](https://vagon.io/cloud-computer/pricing) on ${READ_ON}, a cloud computer starts with a $0.99 trial (one hour on the Planet performance, an NVIDIA T4, plus seven days of storage). After that it is billed by the minute, at Windows rates from $0.25 an hour for the smallest CPU-only machine and $0.99 an hour for Planet, and its disk is kept for a $7.99 monthly storage fee for 75 GB. Rates vary by region, and data sent out past 10 GB a month is charged.`,
-          `Moody bills in credits, ${CREDIT_VALUE} each. A new account starts with ${STARTING_CREDITS} free credits and no card, and the monthly plans are ${PLANS}. One balance pays for the agent, what it generates, and the machines, which are charged by the minute while they run, and unused credits carry over. [Moody’s pricing](/pricing/) has the details.`,
+          `Moody bills in credits, ${CREDIT_VALUE} each. A new account starts with ${STARTING_CREDITS} free credits and no card, and the plans are ${PLANS}. Credits pay for the agent, what it generates, and the machines, which are charged by the minute while they run. [Moody’s pricing](/pricing/) has the details.`,
         ],
       },
     ],
@@ -375,7 +375,7 @@ export const comparePages: readonly ContentPage[] = [
         heading: 'Pricing and free plans',
         paragraphs: [
           `As listed on [LTX Studio’s pricing page](https://ltx.io/studio/pricing) on ${READ_ON}, its Free plan costs nothing and includes 800 one-time credits, its paid Lite, Standard, and Pro plans add credits each month, and Enterprise has custom billing and credit volumes. The page lists a personal-use license and a commercial-use license among its plan features, so check which plan your work needs.`,
-          `Moody gives a new account ${STARTING_CREDITS} free credits with no card. Its monthly plans are ${PLANS}. One balance pays for the agent, every generation, and the machines apps run on by the minute, and unused credits carry over. Since the agent states a shot’s price before generating it, you can test at low resolution first and spend on full shots once the look holds. [Moody’s pricing](/pricing/) has the details.`,
+          `Moody gives a new account ${STARTING_CREDITS} free credits with no card. Its plans are ${PLANS}. Credits pay for the agent, every generation, and the machines apps run on by the minute. Since the agent states a shot’s price before generating it, you can test at low resolution first and spend on full shots once the look holds. [Moody’s pricing](/pricing/) has the details.`,
         ],
       },
     ],
@@ -400,7 +400,7 @@ export const comparePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free alternative to LTX Studio?',
-        answer: `Moody starts you with free credits: a new account gets ${STARTING_CREDITS} credits with no card, and plans add credits each month after that. LTX Studio itself lists a free plan with 800 one-time credits, and [LTX Desktop](https://ltx.io/ltx-desktop) is free and open source if you have supported hardware to run it.`,
+        answer: `Moody starts you with free credits: a new account gets ${STARTING_CREDITS} credits with no card, and plans give credits every week after that. LTX Studio itself lists a free plan with 800 one-time credits, and [LTX Desktop](https://ltx.io/ltx-desktop) is free and open source if you have supported hardware to run it.`,
       },
       {
         question: 'Can Moody turn a script into a storyboard?',

@@ -213,6 +213,17 @@ carries its files the same way when the loop hands it over
 opens it, since what a picture costs is paid again on every later request of
 the conversation.
 
+Every picture a person posts is also read once, before the turn's first step,
+by one request that follows the `seeing` skill (`seeing.py`,
+`Agent.read_pictures`): the first `seeing.READ_PICTURES` images a message
+attaches, and the images added to the library since the agent's last turn,
+which `Sessions.add_media` marks `unread`. Each reading is kept in the file's
+item of the library (`reading`), so a later message, `library_read`, or
+`library_look` hands the kept one instead of making it again, and it reaches
+the agent inside the message, marked as the description of a file, never in
+the system prompt. A reading that fails or runs late leaves the turn to run,
+and the message says there is none.
+
 Sound is generated like pictures (`generate_audio`): a song or an
 instrumental, a sound effect, or a spoken line, by `kind`, each on the model
 `generation.py` names for it. A call of those models makes one file, so
@@ -364,6 +375,7 @@ from definitions import (
     matching,
     opening_card,
     operators,
+    prose,
     read_agents,
     skills_for,
 )
@@ -432,6 +444,7 @@ import made_with
 import movie
 import reading
 import replying
+import seeing
 import shader_inputs
 import shaders
 import styles
@@ -443,7 +456,7 @@ from models import ANTHROPIC, CLAUDE_SDK, OPENROUTER, Model
 from own_loop import OwnSettings, OwnTurn
 from provider_anthropic import AnthropicProvider
 from provider_openrouter import OpenRouterProvider
-from providers import Provider
+from providers import Provider, priced
 from service import (
     BROWSER_FILES,
     BUILD_STOPPED,
@@ -3924,8 +3937,8 @@ class Turn:
         # limits and settings as the turn began
         self.limits: dict[str, Any] = profile["limits"]
         self.settings: dict[str, Any] = profile["settings"]
-        # The person's credits as the turn began, which bound what its model may cost on Moody's key (`Agent.work`)
-        self.credits = float(profile["credits"])
+        # What the person could spend as the turn began, which bounds what its model may cost on Moody's key (`Agent.work`)
+        self.credits = sessions.spendable(profile["usage"])
         # The person's own Anthropic key as the turn began, or none (`Sessions.own_key`), and whether the turn's model
         # requests run on it, which they do where its model is Anthropic's (`Agent.work`)
         self.own_key = sessions.own_key(project["user_id"])
@@ -4576,7 +4589,7 @@ class Agent:
                 line = f"[The person locked in the card {title} (ui_id {locked['ui_id']}) with these values: {json.dumps(locked.get('value'))}]"
             words = "\n\n".join(filter(None, (words, line)))
         words = "\n\n".join(filter(None, (words, timeline.screen_line(said.get("screen")))))
-        blocks = self.message_blocks(turn, words, said.get("attachments") or [])
+        blocks = self.message_blocks(turn, words, said.get("attachments") or [], uploads=True)
         state = self.state(turn, history if resume else list)
         if not resume:
             earlier = self.recapped(turn)
@@ -4689,19 +4702,25 @@ class Agent:
         brand = self.sessions.catalog.data["brand"]
         return anyio.run(replying.reply, self.providers(model, None), model, brand, said, running, words) or None
 
-    def message_blocks(self, turn: Turn, words: str, attachments: list[str]) -> list[dict[str, Any]]:
+    def message_blocks(
+        self, turn: Turn, words: str, attachments: list[str], uploads: bool = False
+    ) -> list[dict[str, Any]]:
         """The person's words as the model reads them, with the files they attach (`attached`), as blocks.
 
         This is the turn's first message without the project's state, and the
         whole of a message the person queued while the turn works
         (`turn.BaseTurn.content`), so a file reaches the model the same way
-        whenever it was sent.
+        whenever it was sent. The turn's first message also carries the
+        pictures the person added to the library since the last turn
+        (`uploads`).
         """
-        listed, pictures = self.attached(turn, attachments)
+        listed, pictures = self.attached(turn, attachments, words, uploads)
         return [{"type": "text", "text": "\n\n".join(filter(None, (words, listed)))}, *pictures]
 
-    def attached(self, turn: Turn, attachments: list[str]) -> tuple[str, list[dict[str, Any]]]:
-        """What a message says of the files it attaches: a line for each, and the first few images' pictures.
+    def attached(
+        self, turn: Turn, attachments: list[str], words: str = "", uploads: bool = False
+    ) -> tuple[str, list[dict[str, Any]]]:
+        """What a message says of the files it attaches: a line for each, the first few images' pictures, and their readings.
 
         Each line names the entry's tag and its file, what the file is
         (`reading.by_name`), what the library keeps of it (its size, a PDF's
@@ -4710,16 +4729,24 @@ class Agent:
         that names it and made small the way `library_look` makes it
         (`picture_of`); an image past those, or one no picture could be made
         of, is listed for `library_look`. An entry deleted since the message
-        was sent is said to be gone.
+        was sent is said to be gone. With `uploads`, the images the person
+        added to the library since are listed after them (`uploaded`). Every
+        image listed is read before the agent's first step, and the readings
+        follow the list (`read_pictures`).
         """
-        if not attachments:
+        posted = self.uploaded(turn) if uploads else []
+        if not attachments and not posted:
             return "", []
         rows = {row["id"]: row for row in self.sessions.project_assets(turn.project)}
-        lines = [
-            f"The person attached {len(attachments)} file{'s' if len(attachments) != 1 else ''} to this message, "
-            "each an entry of the library:"
-        ]
+        lines = []
+        if attachments:
+            lines.append(
+                f"The person attached {len(attachments)} file{'s' if len(attachments) != 1 else ''} to this message, "
+                "each an entry of the library:"
+            )
         pictures: list[dict[str, Any]] = []
+        images: list[tuple[str, dict[str, Any], dict[str, Any], bool]] = []
+        held: dict[str, bytes] = {}
         shown = 0
         for entry in attachments:
             row = rows.get(entry)
@@ -4737,16 +4764,167 @@ class Agent:
                 facts.append(readable_size(item["size"]))
             named = f"{row['tag'] or row['name']}: {item['name']}"
             how = OPENED_WITH[kind]
-            if kind == "image" and shown < ATTACHED_PICTURES:
-                try:
-                    picture = picture_of(self.store.download(LIBRARY_BUCKET, item["path"], LOOK_SOURCE_BYTES), "image")
-                    pictures += [{"type": "text", "text": named}, self.picture_block(picture)]
-                    shown += 1
-                    how = "Its picture follows."
-                except (NoPicture, ValueError) as reason:
-                    how = f"No picture of it could be made here ({reason}). {how}"
+            if kind == "image":
+                images.append((named, row, item, True))
+                if shown < ATTACHED_PICTURES:
+                    try:
+                        picture = picture_of(self.held_file(item, held), "image")
+                        pictures += [{"type": "text", "text": named}, self.picture_block(picture)]
+                        shown += 1
+                        how = "Its picture follows."
+                    except (NoPicture, ValueError) as reason:
+                        how = f"No picture of it could be made here ({reason}). {how}"
             lines.append(f"- {named} ({', '.join(facts)}). {how}")
-        return "\n".join(lines), pictures
+        if posted:
+            lines.append(
+                f"The person added {len(posted)} picture{'s' if len(posted) != 1 else ''} to the library since your last turn:"
+            )
+            for row, item in posted:
+                named = f"{row['tag'] or row['name']}: {item['name']}"
+                images.append((named, row, item, False))
+                size = f", {readable_size(item['size'])}" if "size" in item else ""
+                lines.append(f"- {named} (an image{size}). {OPENED_WITH['image']}")
+        read = self.read_pictures(turn, images, words, held)
+        return "\n".join(filter(None, (*lines, read))), pictures
+
+    def held_file(self, item: dict[str, Any], held: dict[str, bytes]) -> bytes:
+        """A library file's bytes, fetched once for everything one message makes of it.
+
+        Raises:
+            ValueError: It is larger than `LOOK_SOURCE_BYTES`.
+        """
+        if item["path"] not in held:
+            held[item["path"]] = self.store.download(LIBRARY_BUCKET, item["path"], LOOK_SOURCE_BYTES)
+        return held[item["path"]]
+
+    def uploaded(self, turn: Turn) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+        """The images the person added to the library that no turn has read yet, each with its entry, oldest entry first.
+
+        The library's own upload marks such an image `unread`
+        (`Sessions.add_media`), and its first reading takes the mark off
+        whether it gave a reading or not (`keep_reading`), so each is read at
+        the first turn after it was added and never again.
+        """
+        return [
+            (row, item)
+            for row in self.sessions.project_assets(turn.project)
+            for item in row["media"]
+            if item.get("unread") and item["kind"] == "image"
+        ]
+
+    def read_pictures(
+        self, turn: Turn, images: list[tuple[str, dict[str, Any], dict[str, Any], bool]], words: str, held: dict[str, bytes]
+    ) -> str:
+        """The readings of a message's pictures, made before the agent's first step where none is kept (`seeing.py`).
+
+        Each image is its label, its entry, its media item, and whether the
+        message attached it. The first `seeing.READ_PICTURES` are read and
+        the rest named as not read. A reading kept with its file is handed
+        over again and none is made; the others are asked of the reading
+        model at once, under one step row of the conversation, and each made
+        is kept with its file (`keep_reading`) and charged as the turn's model
+        is (`Turn.charged`, item `agent`), unless the turn runs on the
+        person's own key. A picture with no reading is named with why, so the
+        agent knows to look for itself.
+        """
+        if not images:
+            return ""
+        chosen, past = images[: seeing.READ_PICTURES], images[seeing.READ_PICTURES :]
+        readings: dict[str, seeing.Reading] = {}
+        fresh: list[tuple[seeing.Posted, dict[str, Any], dict[str, Any]]] = []
+        for named, row, item, attached in chosen:
+            if item.get("reading"):
+                readings[named] = seeing.Reading(item["reading"])
+                continue
+            try:
+                picture = picture_of(self.held_file(item, held), "image", seeing.READING_WIDTH)
+            except (NoPicture, ValueError) as reason:
+                readings[named] = seeing.Reading(None, f"no picture of it could be made here ({reason})")
+                self.keep_reading(row, item, None)
+                continue
+            fresh.append((seeing.Posted(named, picture, attached), row, item))
+        if fresh:
+            made = self.made_readings(turn, [posted for posted, _, _ in fresh], words)
+            for (posted, row, item), found in zip(fresh, made):
+                readings[posted.label] = found
+                self.keep_reading(row, item, found.text)
+        parts = [seeing.NOTE] if any(found.text for found in readings.values()) else []
+        for named, _, _, _ in chosen:
+            found = readings[named]
+            if found.text:
+                parts.append(seeing.handed(named, found.text))
+            else:
+                parts.append(f"No reading of {named}: {found.why}. Look at it with library_look where the work needs it.")
+        if past:
+            labels = ", ".join(named.split(":")[0] for named, _, _, _ in past)
+            parts.append(
+                f"Not read, past the {seeing.READ_PICTURES} pictures a message has read: {labels}. Look at them with "
+                "library_look where the work needs it."
+            )
+        return "\n\n".join(parts)
+
+    def made_readings(self, turn: Turn, pictures: list[seeing.Posted], words: str) -> list[seeing.Reading]:
+        """Ask the reading model for each picture's reading at once, under one step row, and charge what they used.
+
+        The model is the tier the reader's definition names (`seeing.READER`)
+        under the turn's model, and the turn's model where that tier reads no
+        pictures; its system prompt is the reader's skill (`seeing.system`).
+        Where there is no reader, no provider, or no model that reads
+        pictures, every picture is answered with why, and nothing is asked.
+        """
+        reader = next((agent for agent in self.agents if agent.name == seeing.READER), None)
+        skill = next((skill for skill in self.skills if reader is not None and skill.name in reader.skills), None)
+        if reader is None or skill is None or self.providers is None:
+            return [seeing.Reading(None, "this deployment has no picture reader")] * len(pictures)
+        try:
+            _, chosen = self.chosen(turn)
+        except ValueError:
+            return [seeing.Reading(None, "no model is on offer to read it")] * len(pictures)
+        model = next(
+            (one for one in (self.sessions.models.tier(chosen, reader.model), chosen) if "images" in one.can), None
+        )
+        if model is None:
+            return [seeing.Reading(None, "the model this turn runs on reads no pictures")] * len(pictures)
+        own_key = turn.own_key if model.provider == ANTHROPIC else None
+        providers = self.providers
+        call_id = f"reading-{uuid.uuid4().hex[:12]}"
+        turn.event(
+            "tool_start",
+            {"call_id": call_id, "tool": seeing.STEP_TOOL, "title": seeing.title([one.label for one in pictures]), "activity": "analyzing"},
+        )
+        made = seeing.read_all(lambda: providers(model, own_key), model, seeing.system(prose(skill.body)), pictures, words)
+        for place, found in enumerate(made):
+            if not own_key:
+                turn.charged("agent", priced(model, found.usage), f"reading:{turn.turn_id}:{call_id}:{place}")
+        read = sum(1 for found in made if found.text)
+        summary = f"Read {read} picture{'s' if read != 1 else ''}" if read else "No reading could be made"
+        turn.event("tool_end", {"call_id": call_id, "ok": bool(read), "summary": summary})
+        return made
+
+    def keep_reading(self, row: dict[str, Any], item: dict[str, Any], text: str | None) -> None:
+        """Keep a picture's reading with its file in the entry's media, and take off its `unread` mark either way.
+
+        The entry is read again and written under its lock, as
+        `Sessions.store_media` writes it, so a file added meanwhile is kept.
+        A write that fails is logged: the reading reached the agent all the
+        same, and a later turn meets the file without one.
+        """
+        if text is None and not item.get("unread"):
+            return
+        try:
+            with self.sessions.library_lock(f"entry:{row['id']}"):
+                current = self.store.rows("assets", id=f"eq.{row['id']}")
+                if not current:
+                    return
+                media = [
+                    {**{key: value for key, value in kept.items() if key != "unread"}, **({"reading": text} if text else {})}
+                    if kept["path"] == item["path"]
+                    else kept
+                    for kept in current[0]["media"]
+                ]
+                self.store.update("assets", {"media": media}, id=f"eq.{row['id']}")
+        except Exception:
+            log.warning("the reading of %s could not be kept", item["path"], exc_info=True)
 
     def subagents(self, project: dict[str, Any], offered: list[Skill], loop: str = CLAUDE_SDK) -> list[Subagent]:
         """The subagents a project is offered, as the loop the turn runs on takes them.
@@ -5879,9 +6057,10 @@ class Agent:
             "no_media": empty,
             "note": "The pictures above are yours to judge by, each after the line that names it. The person was shown nothing.",
         }
+        kept = [seeing.handed(label, item["reading"]) for label, item in chosen if item.get("reading")]
         seen = len(files) - len(missing)
         return Result(
-            [*pictures, {"type": "text", "text": json.dumps(answer)}],
+            [*pictures, {"type": "text", "text": "\n\n".join([json.dumps(answer), *([seeing.NOTE, *kept] if kept else [])])}],
             f"Looked at {seen} file{'s' if seen != 1 else ''}" if seen else "Nothing could be looked at",
             ok=bool(seen),
         )
@@ -5943,7 +6122,10 @@ class Agent:
         if known and not path:
             played = f" of {chosen['seconds']:.1f} seconds" if "seconds" in chosen else ""
             how = OPENED_WITH[chosen["kind"]]
-            return Result(f"{label} ({reading.NAMED[chosen['kind']]}{played}{size}). {how}", "Said how to look at it")
+            said = f"{label} ({reading.NAMED[chosen['kind']]}{played}{size}). {how}"
+            if chosen.get("reading"):
+                return Result(f"{said}\n\n{seeing.NOTE}\n\n{seeing.handed(label, chosen['reading'])}", "Read its kept reading")
+            return Result(said, "Said how to look at it")
         try:
             data = self.store.download(LIBRARY_BUCKET, chosen["path"], LOOK_SOURCE_BYTES)
         except ValueError:
@@ -8514,7 +8696,7 @@ class Agent:
         sizes the work to it. A charge is a step's `tool_end` or a turn's
         `usage` that carries its `credits`, as the page shows them.
         """
-        balance = math.floor(self.sessions.me(turn.user)["credits"])
+        balance = math.floor(self.sessions.spendable(self.sessions.me(turn.user)["usage"]))
         rows = self.store.rows(
             "project_events", project_id=f"eq.{turn.project_id}", kind="in.(tool_end,usage)", order="id.desc", limit=str(CHARGES_READ)
         )

@@ -7,9 +7,13 @@
 /**
  * The Billing tab of Settings: the balance, the plan, top-ups, and what credits pay for.
  *
+ * Where the control plane reports the account's usage, the tab opens on it instead of on the
+ * balance (`YourUsage.tsx`): the plan, the pace, the week's bar, and the extra credits, which are
+ * the balance under the name they have beside a weekly allowance.
+ *
  * Everything turns on the plan. An account without one sees the three plans as cards and a line
- * saying top-ups come with a plan. An account with one sees it as a single row (its price, its
- * credits a month, and when it renews or ends), a way to change it, a link to the page where the
+ * saying top-ups come with a plan. An account with one sees it as a single row (its price a month,
+ * its credits a week, and when it renews or ends), a way to change it, a link to the page where the
  * payment method, the invoices, and canceling are, and the top-ups. A plan whose last payment was
  * refused says so plainly, with the way to fix it, and offers no top-up until it is.
  *
@@ -33,6 +37,7 @@ import { needsPlan, useCheckout } from '../billing/useCheckout';
 import { NOT_CONFIGURED } from '../messages';
 import { ErrorNotice, Notice } from '../Notice';
 import { Block, TabHeading } from './parts';
+import { YourUsage } from './YourUsage';
 
 /** Props of {@link BillingTab}. */
 interface BillingTabProps {
@@ -66,13 +71,17 @@ export function BillingTab({ me, health, client, onStale }: BillingTabProps) {
   return (
     <>
       <TabHeading title="Billing">Your plan, your credits, and what they pay for.</TabHeading>
-      <Block label="Balance">
-        <p className="flex items-baseline gap-2.5">
-          <Coins className="size-5 self-center text-fg" aria-hidden="true" />
-          <span className="display text-4xl tabular-nums">{balance === null ? '—' : creditCount(balance)}</span>
-          <span className="text-sm text-muted">credits</span>
-        </p>
-      </Block>
+      {me?.usage === undefined ? (
+        <Block label="Balance">
+          <p className="flex items-baseline gap-2.5">
+            <Coins className="size-5 self-center text-fg" aria-hidden="true" />
+            <span className="display text-4xl tabular-nums">{balance === null ? '—' : creditCount(balance)}</span>
+            <span className="text-sm text-muted">credits</span>
+          </p>
+        </Block>
+      ) : (
+        <YourUsage me={me} />
+      )}
 
       <Block label="Plan">
         {paymentsOff ? (
@@ -102,7 +111,7 @@ export function BillingTab({ me, health, client, onStale }: BillingTabProps) {
               <div className="min-w-0 flex-1">
                 <p className="text-base font-semibold">{plan?.name ?? account.id}</p>
                 <p className="mt-0.5 text-sm text-muted tabular-nums">
-                  {plan === undefined ? '—' : `${usd(plan.usd)} a month · ${creditCount(plan.credits)} credits a month`}
+                  {plan === undefined ? '—' : `${usd(plan.usd)} a month · ${creditCount(plan.week_credits)} credits a week`}
                 </p>
                 {account.renews_at === null ? null : (
                   <p className="mt-0.5 text-[0.8125rem] text-faint">

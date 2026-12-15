@@ -6,7 +6,8 @@
 
 /**
  * The studio's left sidebar: the brand, "New project", the **Create** shortcuts, the **Pinned** and
- * **Recent** projects, and the account at the foot, whose short menu opens Settings.
+ * **Recent** projects, and the account at the foot, whose short menu opens Settings, with a small
+ * ring beside it for the week's use of the plan's allowance (`billing/UsageMeter.tsx`).
  *
  * "New project" opens a new conversation at once, with nothing asked and nothing made until the
  * person writes or picks a kind there (`NewChat.tsx`). Create lists the catalog's shortcuts
@@ -64,7 +65,8 @@ import type { Health, Me, Project } from '../lib/api';
 import { brand, catalog, shortcutDiscipline, type Shortcut } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { creditCount } from '../lib/format';
-import { isLow, useCreditsWay } from './billing/credits';
+import { isLow, isOut, useCreditsWay } from './billing/credits';
+import { UsageButton } from './billing/UsageMeter';
 import { useCountedCredits } from './billing/countUp';
 import { useNow } from './hooks';
 import { Menu } from './Menu';
@@ -937,8 +939,8 @@ interface LowBalanceProps {
 }
 
 /**
- * Renders a quiet line over the account while its balance is low: that it is, and the way to more
- * credits. Nothing is drawn otherwise, and nothing about it is red: a low balance is news, not a
+ * Renders a quiet line over the account while what it can spend (the week's allowance left and
+ * its credits) is low: that it is, and the way to more credits. Nothing is drawn otherwise, and nothing about it is red: a low balance is news, not a
  * fault.
  *
  * @param props The component's props.
@@ -953,7 +955,7 @@ function LowBalance({ me, health }: LowBalanceProps) {
     <div className="mb-1 flex items-center justify-between gap-2 px-2 py-1 text-xs text-muted">
       <span className="flex items-center gap-1.5">
         <span className="size-1.5 flex-none bg-muted" aria-hidden="true" />
-        {me.credits < 1 ? 'Out of credits' : 'Low on credits'}
+        {isOut(me) ? 'Out of credits' : 'Low on credits'}
       </span>
       <button type="button" className="low-balance-action" onClick={way.open}>
         {way.label}
@@ -969,18 +971,67 @@ interface AccountMenuProps extends SidebarProps {
 }
 
 /**
- * Renders the account button at the sidebar's foot and the short menu it opens: Settings, the
- * credit balance (which opens Settings on Billing), the way to more credits while the balance is
- * low, and signing out. Everything else that is the person's to set is in Settings. The balance
- * counts up with the celebration after a payment (`billing/countUp.ts`).
+ * Renders the account's row at the sidebar's foot: the account button and the short menu it opens,
+ * and beside it the usage ring (`billing/UsageMeter.tsx`).
+ *
+ * The menu holds Settings, the credit balance (which opens Settings on Billing), the way to more
+ * credits while what the account can spend is low, and signing out. Everything else that is the
+ * person's to set is in Settings. The balance counts up with the celebration after a payment
+ * (`billing/countUp.ts`).
  *
  * The button names the person by the name they gave themselves, or by their email address where
- * they gave none.
+ * they gave none, followed by their plan's name where they have one. The week's use is the ring's
+ * to show, so no number stands beside the name. A control plane without weekly allowances reports
+ * no usage, and there the row shows the balance under the name instead, with no ring. Until the
+ * account has loaded the ring stands as an empty track.
  *
  * @param props The component's props.
- * @returns The account button and its menu.
+ * @returns The account's row.
  */
-function AccountMenu({ me, health, email, compact, onSettings, onSignOut }: AccountMenuProps) {
+function AccountMenu(props: AccountMenuProps) {
+  const { me, health, compact, onSettings } = props;
+  const metered = me === null || me.usage !== undefined;
+  const ring = metered ? (
+    <UsageButton
+      me={me}
+      health={health}
+      compact={compact}
+      onSeeAll={() => {
+        onSettings(BILLING.id);
+      }}
+    />
+  ) : null;
+  if (compact) {
+    return (
+      <div className="flex flex-col items-center gap-1">
+        {ring}
+        <AccountButton {...props} metered={metered} />
+      </div>
+    );
+  }
+  return (
+    <div className="relative flex items-center gap-1">
+      <div className="min-w-0 flex-1">
+        <AccountButton {...props} metered={metered} />
+      </div>
+      {ring}
+    </div>
+  );
+}
+
+/** Props of {@link AccountButton}. */
+interface AccountButtonProps extends AccountMenuProps {
+  /** Whether the control plane reports usage, which the ring beside the button shows. */
+  metered: boolean;
+}
+
+/**
+ * Renders the account button and its menu.
+ *
+ * @param props The component's props.
+ * @returns The button and its menu.
+ */
+function AccountButton({ me, health, email, compact, metered, onSettings, onSignOut }: AccountButtonProps) {
   const name = me?.name ?? '';
   const shown = name === '' ? email : name;
   const initial = shown.charAt(0) || '?';
@@ -988,6 +1039,7 @@ function AccountMenu({ me, health, email, compact, onSettings, onSignOut }: Acco
   const way = useCreditsWay();
   const low = isLow(me, health) && way !== null;
   const balance = counted !== null ? creditCount(counted) : me === null ? '—' : creditCount(me.credits);
+  const planName = me?.usage?.plan?.name ?? null;
   const avatar = (
     <span className="grid size-8 flex-none place-items-center rounded-md border border-line-strong bg-ink-700 text-[0.8125rem] font-semibold uppercase">
       {initial}
@@ -1008,15 +1060,27 @@ function AccountMenu({ me, health, email, compact, onSettings, onSignOut }: Acco
         ) : (
           <>
             {avatar}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium" title={email}>
-                {shown || 'Your account'}
+            {metered ? (
+              <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm" title={email}>
+                <span className="truncate font-medium">{shown || 'Your account'}</span>
+                {planName === null ? null : (
+                  <span className="flex-none text-muted">
+                    <span aria-hidden="true">· </span>
+                    {planName}
+                  </span>
+                )}
               </span>
-              <span className="flex items-center gap-1 text-xs text-muted">
-                <Coins className="size-3 text-fg" aria-hidden="true" />
-                <span className="tabular-nums">{balance}</span> credits
+            ) : (
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium" title={email}>
+                  {shown || 'Your account'}
+                </span>
+                <span className="flex items-center gap-1 text-xs text-muted">
+                  <Coins className="size-3 text-fg" aria-hidden="true" />
+                  <span className="tabular-nums">{balance}</span> credits
+                </span>
               </span>
-            </span>
+            )}
           </>
         )
       }

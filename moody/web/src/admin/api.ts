@@ -319,8 +319,10 @@ export interface PricingPlan {
   name: string;
   /** Its price a month, in US dollars. */
   usd: number;
-  /** The credits it grants a month. */
+  /** The credits a month its price buys, which its weekly allowance is worked out from. */
   credits: number;
+  /** The credits its allowance gives each week (`billing.week_credits`). */
+  week_credits: number;
   /** Accounts on it now. */
   subscribers: number;
 }
@@ -635,6 +637,7 @@ const isPricingPlan: Guard<PricingPlan> = (value): value is PricingPlan =>
   isString(value.name) &&
   isNumber(value.usd) &&
   isNumber(value.credits) &&
+  isNumber(value.week_credits) &&
   isNumber(value.subscribers);
 
 /** Checks a value into a {@link PricingPack}. */

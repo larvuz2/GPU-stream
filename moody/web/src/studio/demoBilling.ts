@@ -21,11 +21,12 @@
  * tab or the payment provider) is what the page's next request finds.
  *
  * The rules are the control plane's: a plan for an account that has one, or a top-up for one
- * without, is refused with 409 in its words; a plan's credits are granted when it is paid, an
- * upgrade's share of the new plan's credits when it changes, a top-up's when it is paid. The
+ * without, is refused with 409 in its words; a plan adds nothing to the balance, which holds the
+ * extra credits alone, since it gives a weekly allowance instead (`demoUsage.ts`); a top-up's
+ * credits are added when it is paid. The
  * balance starts small and with no plan (`plans` path), at nothing in the `broke` scene, at the
  * free credits of a new account in the `guest` scenes, and on a
- * plan with a full balance in `subscribed`. In the `slow` scene a payment's credits are held back
+ * plan with a full balance in `subscribed`, and as its state picks in `usage` (`demoUsage.ts`). In the `slow` scene a payment's credits are held back
  * for {@link SLOW_PAYMENT_MS} after the checkout, as when the payment provider is slow to confirm
  * it, so the return finds the payment not yet on the account and has to settle it again. Machine
  * rates are the catalog's costs under its default compute margin, rounded to whole credits an
@@ -35,6 +36,7 @@
 import { ApiError, type AccountPlan, type CheckoutOrder, type OwnKey } from '../lib/api';
 import { catalog, findPlan } from '../lib/catalog';
 import { isNumber, isRecord, isString } from '../lib/narrow';
+import { USAGE_SCENE, usageStart, usageState } from './demoUsage';
 
 /** What the demo's account holds. */
 interface DemoMoney {
@@ -123,6 +125,10 @@ function isDemoMoney(value: unknown): value is DemoMoney {
  * @returns The state.
  */
 function startingMoney(scene: string | null): DemoMoney {
+  if (scene === USAGE_SCENE) {
+    const { credits, plan } = usageStart(usageState(), Date.now());
+    return { credits, plan, key: null, pending: null, checkouts: 0 };
+  }
   if (scene === 'subscribed') {
     return {
       credits: 7843.25,
@@ -172,7 +178,9 @@ export interface DemoBilling {
  * @returns The money and its operations.
  */
 export function demoBilling(scene: string | null): DemoBilling {
-  const storageKey = `moody.demo-billing.${scene === null || scene === '' ? 'film' : scene}`;
+  // Each state of the `usage` scene keeps its own money, so a tab that moves between them starts each afresh.
+  const kept = scene === USAGE_SCENE ? `${scene}-${usageState()}` : scene;
+  const storageKey = `moody.demo-billing.${kept === null || kept === '' ? 'film' : kept}`;
   let money = startingMoney(scene);
 
   /**
@@ -251,10 +259,6 @@ export function demoBilling(scene: string | null): DemoBilling {
       if (next === undefined || next.id === current.id) {
         throw new ApiError(400, 'That is already your plan.');
       }
-      // An upgrade pays the difference now, which grants the same share of the new plan's credits.
-      if (next.usd > current.usd) {
-        money.credits += Math.round((next.credits * (next.usd - current.usd)) / next.usd);
-      }
       money.plan = { ...money.plan, id: next.id };
       keep();
       return back({ billing: 'changed' });
@@ -266,7 +270,6 @@ export function demoBilling(scene: string | null): DemoBilling {
         return;
       }
       if ('plan' in order) {
-        money.credits += findPlan(order.plan)?.credits ?? 0;
         money.plan = { id: order.plan, status: 'active', renews_at: nextMonth(), ends: false };
       } else {
         money.credits += catalog.credit_packs.find((pack) => pack.id === order.pack)?.credits ?? 0;

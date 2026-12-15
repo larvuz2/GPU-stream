@@ -6,7 +6,10 @@
 The model is told a file's facts, not shown it, since pixels cost tokens on
 every later request of a conversation. Where it has to judge a result itself
 it asks to look, and gets one small JPEG of the file (`look_arguments`): a
-picture itself, four frames of a video on one sheet, a sound's waveform.
+picture itself, four frames of a video on one sheet, a sound's waveform. A
+picture is at most `LOOK_WIDTH` pixels wide; the width is a parameter because
+the reading of a posted picture (`seeing.py`) asks for a wider one, wide
+enough that the words in it can be read.
 
 For a file in an engine's folder the engine makes that picture, with its own
 ffmpeg (`Agent.prepared`). A file that is in no engine (an image or a video
@@ -46,6 +49,8 @@ RESULT_PICTURE_BYTES = 8 * 1024 * 1024
 LOOK_BYTES = PICTURE_BYTES * 3 // 4
 # How long the worker's ffmpeg may take over one file
 LOOK_SECONDS = 60
+# The widest picture of an image `look` hands the model, in pixels
+LOOK_WIDTH = 1280
 # The account the worker's ffmpeg runs as where the worker is root
 LOOK_USER = "nobody"
 SOURCE, PICTURE = "source", "look.jpg"
@@ -55,10 +60,12 @@ class NoPicture(Exception):
     """Why no picture could be made of a file, in words for the model."""
 
 
-def look_arguments(kind: str, seconds: float) -> list[str]:
+def look_arguments(kind: str, seconds: float, width: int = LOOK_WIDTH) -> list[str]:
     """ffmpeg's arguments, between input and output, for the one small JPEG `look` hands the model of a file.
 
-    A picture is itself, no wider than 1280 pixels. A video is four frames
+    A picture is itself, no wider than `width` pixels: `LOOK_WIDTH` for a
+    look, wider where its words have to be read (`seeing.READING_WIDTH`). A
+    video is four frames
     spread over its length on one sheet, since one frame says nothing of
     motion or of a cut; its first frame where its length is not known. Sound is
     its waveform over its whole length, which shows level, dynamics, silence,
@@ -80,7 +87,7 @@ def look_arguments(kind: str, seconds: float) -> list[str]:
             "-q:v",
             "4",
         ]
-    return ["-frames:v", "1", "-vf", "scale=min(1280\\,iw):-2", "-q:v", "4"]
+    return ["-frames:v", "1", "-vf", f"scale=min({width}\\,iw):-2", "-q:v", "4"]
 
 
 def unprivileged() -> dict[str, Any]:
@@ -166,8 +173,10 @@ def length(folder: Path) -> float:
         return 0.0
 
 
-def picture_of(data: bytes, kind: str) -> bytes:
+def picture_of(data: bytes, kind: str, width: int = LOOK_WIDTH) -> bytes:
     """The small JPEG `look` hands the model of a file this worker holds: an image, a video, or a sound.
+
+    `width` is the widest an image's picture is (`look_arguments`).
 
     Raises:
         NoPicture: The worker has no ffmpeg, or ffmpeg made no picture of the file.
@@ -189,7 +198,7 @@ def picture_of(data: bytes, kind: str) -> bytes:
                 "-y",
                 "-i",
                 SOURCE,
-                *look_arguments(kind, seconds),
+                *look_arguments(kind, seconds, width),
                 PICTURE,
             ],
         )

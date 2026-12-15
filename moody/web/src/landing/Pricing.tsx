@@ -5,10 +5,10 @@
  */
 
 /**
- * The landing page's pricing: three monthly plans side by side, three facts under them (the free
+ * The landing page's pricing: three plans side by side, three facts under them (the free
  * start, top-ups on a plan, and an own Claude key), and what credits pay for.
  *
- * Every figure comes from the catalog: each plan's price and monthly credits, the starting credits,
+ * Every figure comes from the catalog: each plan's price a month and credits a week, the starting credits,
  * and the top-up packs. The cards share one list of what a plan includes, so they differ only in
  * price and credits and read side by side at a glance; the featured plan is told apart by a
  * gradient border (`.plan-featured` in `landing.css`), a small label, and the
@@ -28,8 +28,8 @@ import { choiceFormat, CREATE_HASH } from './studio';
 
 /** What every plan includes, the same on each card. */
 const INCLUDED = [
-  'One balance for everything',
-  'Unused credits carry over',
+  'A fresh allowance every week',
+  'Top-ups carry over',
   'Top up any time',
   'Change or cancel any time',
 ] as const;
@@ -57,7 +57,7 @@ const FACTS: readonly Note[] = [
   {
     icon: Plus,
     title: 'Top up any time',
-    body: `On a plan, add credits whenever you like: ${TOP_UPS}. Your monthly fee stays the same.`,
+    body: `On a plan, add extra credits whenever you like: ${TOP_UPS}. They’re used after the week’s allowance.`,
   },
   {
     icon: KeyRound,
@@ -98,7 +98,7 @@ export function Pricing() {
           id="pricing-title"
           eyebrow="Pricing"
           title="Start free. Pick a plan when you need more."
-          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures. Engines and video come with a monthly plan, which adds credits each month. One balance pays for everything.`}
+          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures. Engines and video come with a plan, which gives you credits every week.`}
         />
 
         <ul className="mt-12 grid gap-5 md:grid-cols-3">
@@ -137,7 +137,7 @@ interface PlanCardProps {
 }
 
 /**
- * Renders one plan: its name, price a month, credits a month, blurb, what every plan includes, and
+ * Renders one plan: its name, price a month, credits a week, blurb, what every plan includes, and
  * its button.
  *
  * The featured plan carries a small label, a brighter border, and the lit button; the others a
@@ -164,7 +164,7 @@ function PlanCard({ plan }: PlanCardProps) {
         <span className="display text-[2.75rem]">{usd(plan.usd)}</span>
         <span className="text-sm text-muted">a month</span>
       </p>
-      <p className="mt-1.5 text-sm font-medium">{creditCount(plan.credits)} credits a month</p>
+      <p className="mt-1.5 text-sm font-medium">{creditCount(plan.week_credits)} credits a week</p>
       <p className="lede mt-4 text-sm">{plan.blurb}</p>
       <a
         href={CREATE_HASH}

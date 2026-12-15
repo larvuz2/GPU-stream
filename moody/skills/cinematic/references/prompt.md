@@ -14,8 +14,8 @@ purpose: a model given a vague minute invents one.
 
 ```text
 generate_video(model="cinematic", prompt="<the prompt below>",
-  references=["@mara", "@mara-face", "@jonas", "@locket", "@kitchen-night", "@p1-c02-key",
-              "@mara-voice", "@jonas-voice"],
+  references=["@mara", "@mara-face", "@jonas", "@locket", "@kitchen-night", "@p1-c02-board-1",
+              "@p1-c02-board-2", "@p1-c02-board-3", "@mara-voice", "@jonas-voice"],
   duration_seconds=45, aspect_ratio="9:16",
   save_to={"section": "Chunks", "name": "P1 C02", "tag": "@p1-c02"})
 ```
@@ -23,9 +23,10 @@ generate_video(model="cinematic", prompt="<the prompt below>",
 Write each reference's tag in the prompt where it is named, and list `references` in the order
 the tags first appear. The control plane sends each tag's newest image, video, or sound and
 writes it into the prompt in the form the model reads; you write tags, never positions. The
-key frame (`@p1-c02-key`) is the chunk's first shot as a still (movie.md); a chunk that
-continues an action from the one before also takes that chunk's last lit frame
-(`@p1-c01-end`, taken with `video_frame`). Video
+storyboard's panels (`@p1-c02-board-1`, ...) are the chunk's shots as stills, the first its key
+frame (storyboard.md); a chunk that continues an action from the one before also takes that
+chunk's last lit frame (`@p1-c01-end`, taken with `video_frame`), and an episode's first chunk
+the last frame of the episode before (`@p1-end`). Video
 references are 2 to 45 seconds each and 45 in all; all voices together are at most 45 seconds. `duration_seconds` is the chunk's length, which the SHOTS add up to: always give it,
 since left out the take is 5 seconds. Leave `audio` out (on): the take's own sound carries the
 dialogue and the room. Before the call, the person reads the chunk's beats, not this prompt: one
@@ -43,9 +44,10 @@ REFERENCES
 @[character]-face - [Name]'s face. Facial features only, for the close shots. Ignore the light and background.
 @[prop] - [Prop]. Shape and material only.
 @[location] - [Place, light]. Environment, layout, and light only; never copy its framing.
-@[piece]-[chunk]-key - The first frame of this chunk: its framing, positions, and light.
+@[board]-[n] - Storyboard panel [n], one a shot. The framing and staging of shot [n] only; ignore its number and edges.
+@[piece]-[chunk]-key - Only where the chunk has no storyboard: the first frame of this chunk, its framing, positions, and light.
 @[piece]-[chunk-before]-end - Only where an action runs on from the chunk before: its last frame. Continue from it: the same positions, light, and costume.
-@[board]-[n] - Only where the chunk has a grid: storyboard panel [n]. The framing and staging of shot [n] only; ignore its number and edges.
+@[piece]-end - Only in an episode's first chunk: the last frame of the episode before. Begin from it: the same positions, light, and costume.
 @[character]-voice - [Name]'s voice. Voice, pitch, and manner only; ignore its words.
 
 STAGING

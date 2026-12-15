@@ -30,11 +30,11 @@ const FIRST_PLAN = catalog.plans.reduce<Plan | undefined>(
   undefined,
 );
 
-/** Where the monthly plans start, as a clause that ends a sentence: `plans start at $20 a month for 2,000 credits`. */
+/** Where the plans start, as a clause that ends a sentence: `plans start at $20 a month for 462 credits a week`. */
 const PLANS_FROM =
   FIRST_PLAN === undefined
-    ? 'a monthly plan adds more'
-    : `plans start at ${usd(FIRST_PLAN.usd)} a month for ${creditCount(FIRST_PLAN.credits)} credits`;
+    ? 'a plan gives more every week'
+    : `plans start at ${usd(FIRST_PLAN.usd)} a month for ${creditCount(FIRST_PLAN.week_credits)} credits a week`;
 
 /** Joins a list of alternatives the way a sentence does: `T4, L4, or A10`. */
 const choiceFormat = new Intl.ListFormat('en-US', { type: 'disjunction' });

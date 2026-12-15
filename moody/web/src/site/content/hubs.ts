@@ -47,9 +47,9 @@ const CREDITS_PER_DOLLAR = creditCount(Math.round(1 / catalog.credit_usd));
 /** The cheapest plan's price a month. */
 const FROM_PRICE = usd(Math.min(...catalog.plans.map((plan) => plan.usd)));
 
-/** The plans in one phrase: "Lite at $20 a month for 2,000 credits, …, and …". */
+/** The plans in one phrase: "Lite at $20 a month for 462 credits a week, …, and …". */
 const PLANS = allOf.format(
-  catalog.plans.map((plan) => `${plan.name} at ${usd(plan.usd)} a month for ${creditCount(plan.credits)} credits`),
+  catalog.plans.map((plan) => `${plan.name} at ${usd(plan.usd)} a month for ${creditCount(plan.week_credits)} credits a week`),
 );
 
 /** The top-ups in one phrase: "1,000 credits for $10, …, or …". */
@@ -186,8 +186,8 @@ const TIERS = allOf.format(
 );
 
 /**
- * A plan as one line of the pricing page: its price, its credits, what it gives beyond its price
- * at the base rate where it gives more, and who it suits.
+ * A plan as one line of the pricing page: its price a month, its credits a week, what its weeks give
+ * beyond its price at the base rate where they give more, and who it suits.
  *
  * @param plan The plan.
  * @returns The line.
@@ -196,7 +196,7 @@ function planLine(plan: Plan): string {
   const bonus = Math.round(((plan.credits * catalog.credit_usd) / plan.usd - 1) * 100);
   const extra = bonus > 0 ? `, ${bonus}% more than ${usd(plan.usd)} buys at the base rate` : '';
   const mark = plan.featured === true ? ' (the recommended plan)' : '';
-  return `${plan.name}${mark}: ${usd(plan.usd)} a month for ${creditCount(plan.credits)} credits${extra}. ${plan.blurb}`;
+  return `${plan.name}${mark}: ${usd(plan.usd)} a month for ${creditCount(plan.week_credits)} credits a week${extra}. ${plan.blurb}`;
 }
 
 /**
@@ -276,7 +276,7 @@ export const hubPages: readonly ContentPage[] = [
         heading: 'What creative AI costs in Moody',
         paragraphs: [
           `Moody runs on credits, and every new account starts with ${SIGNUP} free credits for its first pictures and no card; engines and video come with a plan. One credit is worth ${CREDIT_VALUE}. The same balance pays for the agent’s work, for what it generates, and for cloud machines by the minute while they run. A machine with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not keep spending, and apps that run inside your tab use no machine time.`,
-          `When the starting credits run out, a monthly plan adds credits each month: ${PLANS}. Unused credits carry over, and on a plan you can top up at any time. The [Moody pricing](/pricing/) page has every figure, and the models page explains how a generation is charged.`,
+          `When the starting credits run out, a plan gives credits every week: ${PLANS}. On a plan you can top up at any time with extra credits, used after the week’s allowance. The [Moody pricing](/pricing/) page has every figure, and the models page explains how a generation is charged.`,
         ],
       },
       {
@@ -784,7 +784,7 @@ export const hubPages: readonly ContentPage[] = [
     cluster: 'hub',
     keyword: 'moody pricing',
     title: 'Moody Pricing: AI Creative Studio Plans and Credits',
-    description: `Moody pricing: ${SIGNUP} free credits for first pictures; engines and video come with a plan, from ${FROM_PRICE} a month. One credit balance pays for the AI agent, generation, and cloud GPU time.`,
+    description: `Moody pricing: ${SIGNUP} free credits for first pictures. Plans from ${FROM_PRICE} a month give weekly credits for the AI agent, generation, and cloud GPU time.`,
     eyebrow: 'Pricing',
     h1: 'Moody pricing: plans, credits, and what they pay for',
     lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits for its first pictures and no card, one credit is worth ${CREDIT_VALUE}, and engines and video come with a monthly plan, from ${FROM_PRICE} a month. One balance pays for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
@@ -803,14 +803,14 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Moody plans and prices',
         paragraphs: [
-          'Each plan is a monthly subscription that adds credits to your balance every month, to spend on anything Moody’s [creative AI](/creative-ai/) does for you. Every plan includes the same things: one balance for everything, unused credits that carry over, top-ups at any time, and changing or canceling at any time. Moving to a bigger plan takes effect at once, with the difference prorated; moving to a smaller one takes effect at the end of the period. A canceled plan ends, and the credits on your balance stay.',
+          'Each plan is a monthly subscription that gives you an allowance of credits every week, to spend on anything Moody’s [creative AI](/creative-ai/) does for you. The allowance resets each week and does not carry over. Every plan includes the same things: a fresh allowance every week, top-ups at any time, and changing or canceling at any time. Moving to a bigger plan takes effect at once, with the difference prorated; moving to a smaller one takes effect at the end of the period. A canceled plan ends, and the extra credits on your balance stay.',
         ],
         bullets: catalog.plans.map(planLine),
       },
       {
         heading: 'Credit packs and top-ups',
         paragraphs: [
-          `On a plan you can add credits whenever you like, without changing your monthly fee: ${PACKS}.${PACKS_AT_BASE_RATE ? ` Every pack is priced at the base rate of ${CREDITS_PER_DOLLAR} credits a dollar.` : ''} Packs are sold only to accounts with an active plan, and a pack’s credits arrive once its payment succeeds. Plans and packs are paid through Stripe.`,
+          `On a plan you can add extra credits whenever you like, used after the week’s allowance: ${PACKS}.${PACKS_AT_BASE_RATE ? ` Every pack is priced at the base rate of ${CREDITS_PER_DOLLAR} credits a dollar.` : ''} Packs are sold only to accounts with an active plan, and a pack’s credits arrive once its payment succeeds. Plans and packs are paid through Stripe.`,
         ],
       },
       {
@@ -852,8 +852,8 @@ export const hubPages: readonly ContentPage[] = [
         title: 'Make something',
         body: 'Describe a project; approvals show prices before the costly steps, and each result shows what it cost.',
       },
-      { title: 'Choose a plan', body: 'When the starting credits run out, pick the plan that fits how much you make each month.' },
-      { title: 'Top up as needed', body: 'On a plan, add a credit pack whenever a month runs short.' },
+      { title: 'Choose a plan', body: 'When the starting credits run out, pick the plan that fits how much you make each week.' },
+      { title: 'Top up as needed', body: 'On a plan, add a credit pack whenever a week runs short.' },
     ],
     faq: [
       {
@@ -863,11 +863,11 @@ export const hubPages: readonly ContentPage[] = [
       {
         question: 'Do unused credits roll over?',
         answer:
-          'Yes. Unused credits carry over from month to month, and if you cancel, the credits already on your balance stay.',
+          'A plan’s weekly allowance does not: it resets each week. Extra credits from top-ups carry over, and if you cancel, they stay on your balance.',
       },
       {
         question: 'Can I buy credits without a subscription?',
-        answer: `No. Credit packs are sold only to accounts with an active plan. Beyond the ${SIGNUP} starting credits, a plan is the way to add credits.`,
+        answer: `No. Credit packs are sold only to accounts with an active plan. Beyond the ${SIGNUP} starting credits, a plan is the way to get credits.`,
       },
       {
         question: 'How much does an AI video cost in Moody?',
@@ -877,12 +877,12 @@ export const hubPages: readonly ContentPage[] = [
       {
         question: 'What happens when I run out of credits?',
         answer:
-          'Running machines stop and save their work into the project, and new paid steps are refused until you top up or your plan renews. Your projects, library, and files stay.',
+          'Running machines stop and save their work into the project, and new paid steps are refused until you top up or your weekly allowance resets. Your projects, library, and files stay.',
       },
       {
         question: 'Is GPU time included in a plan?',
         answer:
-          'Plans add credits, and GPU time is paid from them by the minute at the tier’s rate, so your credits go to whatever mix of machines, generation, and agent work your projects need.',
+          'Plans give credits every week, and GPU time is paid from them by the minute at the tier’s rate, so your credits go to whatever mix of machines, generation, and agent work your projects need.',
       },
     ],
     related: [
@@ -959,7 +959,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Moody AI pricing in brief',
         paragraphs: [
-          `Every account starts with ${SIGNUP} free credits for its first pictures and no card. One credit is worth ${CREDIT_VALUE}. Engines and video come with a monthly plan: ${PLANS}. On a plan, a credit pack adds ${PACKS}. Credits pay for the agent, for generation, and for cloud machines by the minute, and a machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. Unused credits carry over. The [pricing page](/pricing/) has the rest.`,
+          `Every account starts with ${SIGNUP} free credits for its first pictures and no card. One credit is worth ${CREDIT_VALUE}. Engines and video come with a plan: ${PLANS}. On a plan, a credit pack adds extra credits, used after the week’s allowance: ${PACKS}. Credits pay for the agent, for generation, and for cloud machines by the minute, and a machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The [pricing page](/pricing/) has the rest.`,
         ],
       },
       {

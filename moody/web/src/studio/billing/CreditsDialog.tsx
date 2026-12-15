@@ -22,7 +22,7 @@ import { Dialog } from '../../components/Dialog';
 import { creditCount } from '../../lib/format';
 import { NOT_CONFIGURED } from '../messages';
 import { ErrorNotice, Notice } from '../Notice';
-import type { CreditsOffer } from './credits';
+import { isOut, type CreditsOffer } from './credits';
 import { PackCards, PlanCards } from './PlanCards';
 import { needsPlan, useCheckout } from './useCheckout';
 
@@ -81,7 +81,7 @@ function CreditsChoice({ offer, client, me, health, onStale }: CreditsChoiceProp
   const pay = useCheckout(client, me, onStale);
   const refused = pay.error instanceof ApiError && pay.error.status === NOT_CONFIGURED;
   const paymentsOff = health?.billing === false || refused;
-  const spent = me !== null && me.credits < 1;
+  const spent = isOut(me);
   const balance = me === null ? '—' : creditCount(me.credits);
   const plans = shown === 'plans';
   return (
@@ -92,8 +92,8 @@ function CreditsChoice({ offer, client, me, health, onStale }: CreditsChoiceProp
       </h2>
       <p className="lede mt-2 max-w-lg text-sm">
         {plans
-          ? 'A plan adds credits every month. Credits you don’t use stay with you.'
-          : 'Add credits to your balance. Your plan stays as it is.'}
+          ? 'A plan gives you credits every week. The allowance resets each week.'
+          : 'Extra credits, used after the week’s allowance. Your plan stays as it is.'}
       </p>
       {paymentsOff ? (
         <div className="mt-5">

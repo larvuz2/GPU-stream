@@ -44,7 +44,7 @@ const FREE_CREDITS = creditCount(catalog.signup_credits);
 const CREDIT_VALUE = usd(catalog.credit_usd);
 
 /** Where the monthly plans start, as a clause. */
-const PLANS_FROM = `monthly plans start at ${usd(FIRST_PLAN.usd)} for ${creditCount(FIRST_PLAN.credits)} credits`;
+const PLANS_FROM = `plans start at ${usd(FIRST_PLAN.usd)} a month for ${creditCount(FIRST_PLAN.week_credits)} credits a week`;
 
 /** The voices of the speech preset (`SPEECH_VOICES` in `moody/control/generation.py`), in its order. */
 const SPEECH_VOICES = [
@@ -190,7 +190,7 @@ export const generatePages: readonly ContentPage[] = [
     faq: [
       {
         question: `Is ${brand} a free AI image generator?`,
-        answer: `It is paid in credits, with free credits to start: a new account gets ${FREE_CREDITS} of them, and no card is asked for. Every image’s result says what it cost, so you can see what the credits buy before you spend more. After that, ${PLANS_FROM}, and unused credits carry over.`,
+        answer: `It is paid in credits, with free credits to start: a new account gets ${FREE_CREDITS} of them, and no card is asked for. Every image’s result says what it cost, so you can see what the credits buy before you spend more. After that, ${PLANS_FROM}.`,
       },
       {
         question: `Which AI image model does ${brand} use?`,

@@ -27,11 +27,11 @@ and never ask it. Nothing about the kind is a question.
 | The ask | The road | Skill |
 |---|---|---|
 | "Explain X", how something works, a lesson, a tip, facts or numbers, a map, a quote; any short video with no people acting | Drawn in code in a look from the style catalog. Motion graphics where words, maps, charts, a whiteboard, or paper puppets carry it; a 3D film drawn in code in one of 630 looks where a subject is shown | `motion`; `code-film` |
-| A mini film, a photoreal short with a twist, a short film for their app or product | Generated photoreal, short shots with subtitles | `cinematic` |
-| A short drama, a trailer, an acted scene with dialogue: a generated, acted movie of up to three minutes | Generated photoreal, long acted takes, vertical unless asked | `cinematic` |
+| Cinematic picked, a cinematic story or film, a short drama, a trailer, an acted scene with dialogue, an episode of a vertical show: a generated, acted movie of up to three minutes | Generated in long acted takes, in the art style they brought or photoreal, vertical unless asked: the default way of `cinematic` | `cinematic` |
+| Short shots or subtitles asked for, a mini film, or the style `mf-photoreal` | Generated photoreal, short shots with subtitles | `cinematic` |
 | An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | `animated-short` |
 | Footage, a recording, or photos they attach or say they have | Their material edited by code | the engine's skill ([A video edited by code](#a-video-edited-by-code)) |
-| Longer work: over three minutes, an episode or a series, a commercial with a brand library, a music video | Generated shot by shot from a library, with the person as director | `movie` |
+| Longer work: over three minutes, a series planned as a whole, a commercial with a brand library, a music video | Generated shot by shot from a library, with the person as director | `movie` |
 
 A short video never goes to `movie`. Nor does an acted film of up to three minutes. An explainer defaults to the drawn road. Open the road's
 skill and follow it: the `motion` or `code-film` skill, the `cinematic` skill, or the
@@ -47,7 +47,8 @@ The `studio` skill's "A video" holds for every video; for a short one in a Media
 comes to this. The person says what they want, and your first reply does one of two things:
 
 1. **A style is settled: start.** The state's "Video style: <id>" line, a style they named, an
-   ask whose road is its look (a mini film, a short drama: photoreal), footage they brought, or
+   ask whose road is its look (a cinematic story: the art style they brought, else photoreal; a
+   mini film: photoreal), footage they brought, or
    "just make it", "go", "you choose". Say in one line what you are making (the look, the road,
    the length, the frame, who it is for), show the words, and begin. The look and the frame are
    named even where you chose them, so the person knows what they are about to see, and the video
@@ -84,7 +85,7 @@ the work goes past the opening.
 |---|---|---|---|---|
 | Film & TV | A story told in scenes | `cinematic` up to three minutes, or `animated-short` | A film over three minutes, a pilot, an episode: `movie` | [references/film-tv.md](references/film-tv.md) |
 | Social Media | Posts made to stop a scroll | Drawn, `cinematic`, `animated-short`, or their footage cut by code | A page that posts every week | [references/social-media.md](references/social-media.md) |
-| Vertical Shows | A serial drama in vertical episodes | One episode as long takes: `cinematic` | A season: `movie`, or `cinematic` where it is acted in long takes | [references/vertical-shows.md](references/vertical-shows.md) |
+| Vertical Shows | A serial drama in vertical episodes | Episode by episode in long takes, each from the last frame of the one before: `cinematic` | A season planned as a whole: `movie` | [references/vertical-shows.md](references/vertical-shows.md) |
 | Commercials | An ad for a product, a brand, or an event, its length to the second | The road its look takes; a Parable ([references/parable.md](references/parable.md)) | A campaign with a brand library: `movie` | [references/commercials.md](references/commercials.md) |
 | Music Videos | Pictures cut to one track | | `movie`, on the track | [references/music-videos.md](references/music-videos.md) |
 | Education | An explainer, a tutorial, a dev diary: one idea, shown and narrated | Drawn in code (`motion`, `code-film`); their recording cut by code | A series with a set opening | [references/education.md](references/education.md) |
