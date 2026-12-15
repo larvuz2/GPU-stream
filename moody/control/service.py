@@ -262,6 +262,10 @@ START_LIMIT_SECONDS = 300
 MARGIN_SECONDS = 30
 # What a checkout says where the page named a version or a promotion that no longer applies (412)
 OFFER_CHANGED = "This offer changed. Look at the plans again."
+# How many due annual months `grant_due` reads at a time, and so the most account ids one read of profiles names
+GRANT_PAGE = 100
+# What a checkout says where Stripe holds the promotion's Coupon spent, which is never replaced by a fresh one (409)
+OFFER_SPENT = "That offer has run out. Look at the plans again."
 
 
 class Missing:
@@ -1251,6 +1255,12 @@ class Store:
         response.raise_for_status()
         return response.json()
 
+    def count(self, table: str, **query: str) -> int:
+        """How many rows a filter selects, counted by the database (`Prefer: count=exact`), with no row read."""
+        response = self.read("HEAD", f"/rest/v1/{table}", params=query, headers={"Prefer": "count=exact"})
+        response.raise_for_status()
+        return int(response.headers.get("content-range", "*/0").rsplit("/", 1)[-1])
+
     def insert(self, table: str, row: dict[str, Any]) -> dict[str, Any]:
         """Insert a row and return it as stored.
 
@@ -2077,7 +2087,9 @@ class Sessions:
         if not claims:
             return []
         since = min(offers.utc(row["started_at"]) for row in claims)
-        used = self.store.rows("perk_usage", user_id=f"eq.{user_id}", created_at=f"gte.{since.isoformat()}", select="perk_id,units,created_at")
+        used = self.store.every(
+            "perk_usage", user_id=f"eq.{user_id}", created_at=f"gte.{since.isoformat()}", select="perk_id,units,created_at", order="id.asc",
+        )
         today = now.replace(hour=0, minute=0, second=0, microsecond=0)
         found = []
         for claim in claims:
@@ -2733,17 +2745,33 @@ class Sessions:
 
         The book is kept, not an answer: every answer is computed from it at
         the time it is asked (`public_offers`), so a promotion ends on the
-        second it ends in every container whatever was read when.
+        second it ends in every container whatever was read when. Where the
+        tables cannot be read again, the book read before stands, with a
+        WARNING; with none read yet, the failure is raised to the caller, which
+        on the path of a generation fails it before it runs (`perk_hold`) or
+        charges it in full (`charge_generation`).
         """
         until, book = self._offers
         if book is not None and until > time.monotonic():
             return book
-        book = offers.read_book(self.store, self.catalog)
-        self._offers = (time.monotonic() + offers.OFFERS_SECONDS, book)
-        return book
+        try:
+            fresh = offers.read_book(self.store, self.catalog)
+        except Exception:
+            if book is None:
+                raise
+            # The book last read stands until the tables answer again; it is at most a few refreshes old
+            log.warning("the offer tables could not be read again; the offers read before stand", exc_info=True)
+            self._offers = (time.monotonic() + offers.OFFERS_SECONDS, book)
+            return book
+        self._offers = (time.monotonic() + offers.OFFERS_SECONDS, fresh)
+        return fresh
 
     def forget_offers(self) -> None:
-        """Read the offer tables afresh at their next use: this container's operator just changed one."""
+        """Read the offer tables afresh at their next use: this container's operator just changed one.
+
+        The book is dropped, not kept as a fallback: a read that follows a
+        change must show the change or fail.
+        """
         self._offers = (0.0, None)
 
     def cost_models(self) -> list[offers.CostModel]:
@@ -2776,69 +2804,103 @@ class Sessions:
         return offers.public_offers(book, now, self.price, self.cost_models(), account, billing=self.config.billing)
 
     def perk_room(self, user_id: str, endpoint: str) -> tuple[str, str, float] | None:
-        """The first perk covering an endpoint that an account may generate under free now: its id, its unit, and its room.
+        """The perk covering an endpoint that an account may generate under free now: its id, its unit, and its room.
 
-        The room is the database's word (`moody_perk_room`), the least of
-        what the day's and the claim's caps leave, and is none where the
-        account's plan does not qualify or the perk is not claimable.
+        The room is the database's word, read in one call for every perk of
+        the endpoint (`moody_perk_room`): the first with room, else the first
+        that applies with none, less what the account's calls in flight hold
+        of it (`perk_hold`). None where no perk covers the endpoint for the
+        account, and no call at all where the offers name none for it.
         """
         book = self.offers()
-        if not book.migrated:
+        if not book.migrated or not book.perk_covering(endpoint, self.clock()):
             return None
-        for perk in book.perk_covering(endpoint, self.clock()):
-            room = self.store.rpc("moody_perk_room", p_user=user_id, p_perk=perk.id)
-            if room is not None:
-                return perk.id, perk.unit, float(room)
-        return None
+        found = self.store.rpc("moody_perk_room", p_user=user_id, p_endpoint=endpoint)
+        if not found:
+            return None
+        return str(found["perk"]), str(found["unit"]), float(found["room"])
 
-    def any_perk_room(self, user_id: str) -> bool:
-        """Whether some perk would make a call free for an account now: what lets a spending call past a balance of nothing.
+    def perks_in_reach(self) -> bool:
+        """Whether any perk may make a call free now, read from the offers alone: what lets a perk's tools past a balance of nothing.
 
-        It is read only at a balance of nothing; the call's own endpoint is
-        then held to its perk's room where it reserves (`perk_room`).
+        The call is then held to its own endpoint's room for its account
+        where it reserves (`perk_hold`), which refuses it at a balance of
+        nothing where the room does not cover it.
         """
         book = self.offers()
-        if not book.migrated:
-            return False
-        for endpoint in {endpoint for perk in book.perks for endpoint in perk.endpoints}:
-            room = self.perk_room(user_id, endpoint)
-            if room is not None and room[2] > 0:
-                return True
-        return False
+        now = self.clock()
+        return book.migrated and any(perk.starts_at <= now < perk.end + timedelta(days=perk.days) for perk in book.perks)
+
+    def perk_hold(
+        self, user_id: str, endpoint: str, units: dict[str, float], cost_usd: float | None, reference: str,
+    ) -> dict[str, Any] | None:
+        """Hold perk room for a call before it runs, under the reference it will be charged under; what was held, or `None`.
+
+        The database takes the room in one transaction under the account's
+        profile lock (`moody_perk_hold`), so the calls of every turn and every
+        container of an account hold room one after another and together never
+        pass a cap. A call takes room by `units` in the perk's unit, or by
+        `cost_usd` over the perk's standard unit cost where that is more. The
+        hold lasts until the call is charged (`moody_perk_charge` takes it) or
+        released (`perk_release`), or three hours at most. The answer's
+        `wanted` is the room the call takes and `held` what it got. No call is
+        made where the offers name no perk for the endpoint.
+
+        Raises:
+            Exception: The offers or the database could not be read; the call fails before it runs.
+        """
+        book = self.offers()
+        if not book.migrated or not book.perk_covering(endpoint, self.clock()):
+            return None
+        held = self.store.rpc(
+            "moody_perk_hold", p_user=user_id, p_endpoint=endpoint, p_units=units, p_cost_usd=cost_usd, p_reference=reference,
+        )
+        return held or None
+
+    def perk_release(self, reference: str) -> None:
+        """Give back the perk room a call held and was not charged for (`moody_perk_release`); a failure is logged, as the hold lapses."""
+        try:
+            self.store.rpc("moody_perk_release", p_reference=reference)
+        except Exception:
+            log.warning("the perk room held under %s could not be released; it lapses in three hours", reference, exc_info=True)
 
     def charge_generation(
         self, user_id: str, item: str, cost_usd: float, *, endpoint: str, units: dict[str, float],
         project_id: str | None = None, reference: str | None = None,
     ) -> tuple[float, float | None, str | None]:
-        """Charge a generation, free under a perk that covers its endpoint as far as the perk's caps allow.
+        """Charge a generation, free under a perk that covers its endpoint as far as the perk's room allows.
 
-        Where a perk covers the endpoint, counts what the call made in its
-        unit, and has room for the account, the database charges the call in
-        one transaction (`moody_perk_charge`): the units within the room are
-        free and recorded with what they cost Moody, a first covered call in
-        the perk's window starts the account's claim, and the rest is charged
-        at its share of the price under the same reference. Otherwise it is
-        charged as anything else is (`charge`).
+        Where the offers name a perk covering the endpoint, the database
+        charges the call in one transaction (`moody_perk_charge`): the room
+        the call held under its reference (`perk_hold`), else the room of the
+        first perk covering it with any, is spent by the room the call takes
+        (its `units` in the perk's unit, or its cost over the perk's standard
+        unit cost where that is more), within the room free and recorded with
+        what it cost Moody, a first covered call in the perk's window starting
+        the account's claim; the rest is charged at its share of the price
+        under the same reference. Otherwise, and wherever the offers cannot be
+        read, it is charged in full as anything else is (`charge`), so a call
+        is never left uncharged for a failed read.
 
         Returns:
-            The credits charged (the price, where no perk took part), the credits left where read, and the perk
-            whose free units the call used.
+            The credits charged (the database's count where a perk took part, never past the balance), the
+            credits left where read, and the perk whose room the call used.
         """
         if not cost_usd > 0:
             return 0.0, None, None
         credits = self.price(item, cost_usd)
-        book = self.offers()
-        if book.migrated:
-            for perk in book.perk_covering(endpoint, self.clock()):
-                count = float(units.get(perk.unit) or 0)
-                if count <= 0 or self.store.rpc("moody_perk_room", p_user=user_id, p_perk=perk.id) is None:
-                    continue
-                answer = self.store.rpc(
-                    "moody_perk_charge", p_user=user_id, p_perk=perk.id, p_endpoint=endpoint, p_units=count, p_credits=credits,
-                    p_reason=item, p_cost_usd=cost_usd, p_project=project_id, p_reference=reference,
-                )
-                used = answer.get("perk")
-                return float(answer["charged"]), float(answer["left"]), None if used is None else str(used)
+        try:
+            book: offers.OfferBook | None = self.offers()
+        except Exception:
+            log.warning("the offers could not be read to charge %s for %s; it is charged in full", user_id, reference, exc_info=True)
+            book = None
+        if book is not None and book.migrated and book.perk_covering(endpoint, self.clock()):
+            answer = self.store.rpc(
+                "moody_perk_charge", p_user=user_id, p_endpoint=endpoint, p_units=units, p_credits=credits, p_reason=item,
+                p_cost_usd=cost_usd, p_project=project_id, p_reference=reference,
+            )
+            used = answer.get("perk")
+            return round(float(answer["charged"]), 3), float(answer["left"]), None if used is None else str(used)
         left = self.charge(user_id, item, cost_usd, project_id=project_id, reference=reference)
         return credits, left, None
 
@@ -3210,27 +3272,38 @@ class Sessions:
         return found
 
     def portal_products(self) -> list[tuple[str, list[str]]]:
-        """What the portal lets a person switch between: each plan on sale's Product with its current month and year Prices."""
+        """What the portal lets a person switch between: each plan on sale's monthly Product with its current monthly Price, and its annual Product with its annual Price where it is sold so.
+
+        The admin keeps the plans within the ten Products the portal lists
+        (`offers.check_portal`); past them, the plans sorted last are left
+        out rather than the configuration refused.
+        """
         book, now = self.offers(), self.clock()
         products = []
-        for plan in book.on_sale()[: offers.MOST_PLANS_ON_SALE]:
+        for plan in book.on_sale():
             version = book.current(plan["id"], now)
             if version is None:
                 continue
-            prices = [self.version_price(version, interval)["id"] for interval in billing.INTERVALS if version.period_cents(interval) is not None]
-            products.append((billing.plan_product(plan["id"]), prices))
-        return products
+            for interval in billing.INTERVALS:
+                if version.period_cents(interval) is not None:
+                    products.append((billing.plan_product(plan["id"], interval), [self.version_price(version, interval)["id"]]))
+        return products[: offers.MOST_PORTAL_PRODUCTS]
 
     def promotion_coupon(self, promotion: offers.Promotion, interval: str) -> str:
         """The Stripe Coupon a checkout of a promotion on an interval carries: the one last recorded, else one made now.
 
         The Coupons Moody made are recorded in `promotion_coupons`, which is
         how settlement tells a promotion from a coupon an operator applied by
-        hand. One deleted or no longer valid in Stripe is replaced under the
-        next id, recorded, and logged at WARNING; the checkout still carries
-        the offer.
+        hand. A Coupon applies to the interval's Products of the plans the
+        promotion covers that are on sale now (`billing.plan_product`); one
+        that applies to fewer (an every-plan promotion, and a plan put on sale
+        since), or that Stripe no longer has, is replaced under the next id
+        with the redemptions the promotion's limit leaves, recorded, and
+        logged at WARNING. One Stripe holds no longer valid is never replaced:
+        its limit is spent, and the checkout is refused.
 
         Raises:
+            Refused: 409 for a promotion whose Coupon Stripe holds spent.
             billing.StripeError: Stripe did not read or make one.
         """
         book = self.offers()
@@ -3238,12 +3311,20 @@ class Sessions:
             "promotion_coupons", promotion_id=f"eq.{promotion.id}", interval=f"eq.{interval}", order="created_at.desc", limit="1",
         )
         recorded = known[0]["stripe_coupon"] if known else None
-        covered = promotion.plan_ids or tuple(book.plans)
-        products = [self.stripe.plan_product(plan_id, book.plans.get(plan_id, {}).get("name", plan_id), self.brand()) for plan_id in covered]
-        coupon = self.stripe.promotion_coupon(promotion, interval, products, recorded)
+        covered = [plan["id"] for plan in book.on_sale() if promotion.covers(plan["id"], interval)]
+        products = [
+            self.stripe.plan_product(plan_id, book.plans.get(plan_id, {}).get("name", plan_id), self.brand(), interval) for plan_id in covered
+        ]
+        remaining = book.left_to_redeem(promotion)
+        try:
+            coupon = self.stripe.promotion_coupon(promotion, interval, products, recorded, remaining)
+        except billing.CouponSpent:
+            log.warning("Stripe Coupon %s of promotion %s is no longer valid; its checkouts are refused", recorded, promotion.id)
+            raise Refused(409, OFFER_SPENT) from None
         if coupon != recorded:
             if recorded is not None:
-                log.warning("Stripe Coupon %s of promotion %s is gone or no longer valid; checkouts now carry %s", recorded, promotion.id, coupon)
+                log.warning("Stripe Coupon %s of promotion %s is gone or covers fewer plans; checkouts now carry %s",
+                            recorded, promotion.id, coupon)
             self.store.upsert("promotion_coupons", {"stripe_coupon": coupon, "promotion_id": promotion.id, "interval": interval},
                               on_conflict="stripe_coupon")
             self.forget_offers()
@@ -3294,13 +3375,18 @@ class Sessions:
         account that never had a plan's credits or a subscription), carried as
         its Coupon (`promotion_coupon`), never one the page names. The page
         sends the `version` and `promotion` it showed; where either is not what
-        applies now, nothing is opened and the page is told the offer changed.
-        A `promotion` left out means whatever applies.
+        applies now, read once more, nothing is opened and the page is told the
+        offer changed. Eligibility is `new_subscriber`, the test `/v1/offers`
+        shows, so the two never disagree. A promotion named with a redemption
+        limit is held to the database's exact count of its redemptions before
+        Stripe is asked for anything. A `promotion` left out means whatever
+        applies.
 
         Raises:
             Refused: 503 without Stripe keys; 400 for neither or both of a plan and a pack, one not on offer, or an
                 interval the plan is not sold on; 412 for a version or a promotion that is not the one that applies
-                now; 409 for a second plan, or a top-up without an active plan; 502 where Stripe fails.
+                now or one whose redemption limit is reached; 409 for a second plan, a top-up without an active plan,
+                or a promotion whose Coupon Stripe holds spent (`promotion_coupon`); 502 where Stripe fails.
         """
         self.billing_on()
         if (plan_id is None) == (pack_id is None):
@@ -3323,15 +3409,30 @@ class Sessions:
                 raise Refused(400, "That plan is not sold annually.")
             if version is not None and version != current.version:
                 raise Refused(412, OFFER_CHANGED)
+            named = next((one for one in book.promotions if promotion is not MISSING and one.id == promotion), None)
+            if named is not None and named.max_redemptions is not None:
+                # A limit is held to the database's exact count before Stripe is asked for anything
+                book.redemptions[named.id] = offers.redemptions(self.store, named.id)
+                if not book.left_to_redeem(named):
+                    raise Refused(412, OFFER_CHANGED)
             with self.stripe_refusal():
                 customer = self.billing_customer(user, profile)
                 subscriptions = self.current_subscriptions(user.id, customer)
                 if any(one.get("status") in billing.HELD_STATUSES for one in subscriptions):
                     raise Refused(409, "You already have a plan. Change it from Billing.")
-                eligible = not subscriptions and self.new_subscriber(self.profile(user))
+                # The one test of eligibility `/v1/offers` shows, so a page never offers what Checkout then refuses
+                eligible = self.new_subscriber(self.profile(user))
                 applied = offers.applied_promotion(book, plan_id, interval, now, eligible)
                 if promotion is not MISSING and promotion != (applied.id if applied else None):
-                    raise Refused(412, OFFER_CHANGED)
+                    # The book may be a refresh behind the page: read the offers once more before telling it they changed
+                    self.forget_offers()
+                    book = self.offers()
+                    applied = offers.applied_promotion(book, plan_id, interval, now, eligible)
+                    if promotion != (applied.id if applied else None):
+                        raise Refused(412, OFFER_CHANGED)
+                if applied is not None and applied.max_redemptions is not None and promotion is MISSING:
+                    book.redemptions[applied.id] = offers.redemptions(self.store, applied.id)
+                    applied = offers.applied_promotion(book, plan_id, interval, now, eligible)
                 price = self.version_price(current, interval)
                 coupon = self.promotion_coupon(applied, interval) if applied else None
                 self.expire_plan_checkouts(customer)
@@ -3551,8 +3652,8 @@ class Sessions:
         what it names is retrieved from Stripe and settled as it stands there,
         through what `sync` uses, by the kind of object it is; a checkout
         paid by a delayed method is settled again when its payment succeeds,
-        and a refunded charge or a disputed one voids what its invoice had not
-        granted yet (`settle_payment_reversal`). An event not among `billing.EVENT_OBJECTS` is taken and left, and so
+        and a charge refunded in full or a dispute closed lost voids what its
+        invoice had not granted yet (`settle_payment_reversal`). An event not among `billing.EVENT_OBJECTS` is taken and left, and so
         is one naming an object Stripe does not find, with a WARNING.
 
         An event whose `livemode` is not the secret key's mode
@@ -3863,22 +3964,35 @@ class Sessions:
         once per invoice under the profile's lock). An invoice that is not
         paid, that no subscription made, or whose Prices name no plan grants
         nothing. Before the pricing migration the credits are granted at once,
-        as they were.
+        as they were, once the offers are read again to be sure of it; an
+        annual invoice there, which only a book read before the migration ran
+        could meet, grants one month, with a WARNING. A Moody coupon counts as
+        paid only on a line of a plan and interval its promotion covers
+        (`offers.OfferBook.promoted`).
         """
         if invoice.get("status") != "paid" or billing.invoice_subscription(invoice) is None:
             return
         if not billing.expanded(invoice) and STRIPE_ID.fullmatch(invoice.get("id") or ""):
             invoice = self.stripe.invoice(invoice["id"])
         book = self.offers()
-        earned = billing.invoice_credits(invoice, self.price_offer, book.moody_coupon)
+        if not book.migrated:
+            # A book read before the migration ran would grant an annual invoice's year at once: read it again
+            self.forget_offers()
+            book = self.offers()
+        earned = billing.invoice_credits(invoice, self.price_offer, lambda coupon, offer: book.promoted(coupon, offer.plan, offer.interval))
         details = (invoice.get("parent") or {}).get("subscription_details") or {}
         profile = self.billing_profile(invoice, invoice.get("customer"), (details.get("metadata") or {}).get("user_id"))
         if earned is None or profile is None:
             return
         offer = earned.offer
         if not book.migrated:
-            if earned.credits > 0:
-                self.store.rpc("moody_add_credits", p_user=profile["id"], p_delta=earned.credits, p_reason="plan", p_reference=invoice["id"])
+            granted = earned.credits
+            if offer.interval == "year":
+                granted = min(granted, float(offer.monthly_credits))
+                log.warning("annual invoice %s of account %s is settled without the offer tables; one month of its credits "
+                            "is granted, and the rest is left for the operator", invoice["id"], profile["id"])
+            if granted > 0:
+                self.store.rpc("moody_add_credits", p_user=profile["id"], p_delta=granted, p_reason="plan", p_reference=invoice["id"])
             return
         dues = (
             billing.month_dues(earned.period_start, earned.period_end)
@@ -3891,66 +4005,105 @@ class Sessions:
         )
 
     def grant_due(self, user_id: str | None = None, limit: int = 500) -> int:
-        """Grant the annual plans' months that have come due, every account's or one's, oldest first; how many were granted.
+        """Grant the annual plans' months that have come due, every account's or one's; how many were granted, at most `limit`.
 
         Each row is granted by the database once however often this runs, in
-        however many containers (`moody_grant_plan_row`, under the row's lock
-        and the ledger's unique reference `<invoice>:<month>`). A row whose
-        account no longer follows its subscription is left pending and
-        logged at WARNING, for the operator; a subscription that ended voided
-        its rows already (`settle_subscription`).
+        however many containers (`moody_grant_plan_row`, under the account's
+        profile lock and the ledger's unique reference `<invoice>:<month>`).
+        The due rows are read a page at a time in id order, each page after
+        the last id read (`GRANT_PAGE`), so a row left pending never holds
+        back the rows behind it; the accounts of a page are read in one call
+        of at most `GRANT_PAGE` ids. A row whose account no longer follows its
+        subscription is left pending and logged at WARNING, for the operator;
+        a subscription that ended voided its rows already
+        (`settle_subscription`).
         """
         if not self.offers().migrated:
             return 0
-        query = {"granted_at": "is.null", "voided_at": "is.null", "due_at": f"lte.{self.clock().isoformat()}", "order": "due_at.asc",
-                 "limit": str(limit)}
+        query = {"granted_at": "is.null", "voided_at": "is.null", "due_at": f"lte.{self.clock().isoformat()}", "order": "id.asc",
+                 "limit": str(GRANT_PAGE)}
         if user_id is not None:
             query["user_id"] = f"eq.{user_id}"
-        rows = self.store.rows("plan_grants", **query)
-        if not rows:
-            return 0
-        accounts = sorted({row["user_id"] for row in rows})
-        follows = {
-            one["id"]: one.get("stripe_subscription")
-            for one in self.store.rows("profiles", id=f"in.({','.join(accounts)})", select="id,stripe_subscription")
-        }
-        granted = 0
-        for row in rows:
-            if follows.get(row["user_id"]) != row["subscription"]:
-                log.warning("plan month %s of invoice %s is due to account %s, which no longer follows subscription %s; it is left pending",
-                            row["month"], row["invoice"], row["user_id"], row["subscription"])
-                continue
-            if float(self.store.rpc("moody_grant_plan_row", p_row=row["id"]) or 0) > 0:
-                granted += 1
+        granted, after = 0, None
+        while granted < limit:
+            rows = self.store.rows("plan_grants", **query, **({} if after is None else {"id": f"gt.{after}"}))
+            if not rows:
+                return granted
+            after = rows[-1]["id"]
+            accounts = sorted({row["user_id"] for row in rows})
+            follows = {
+                one["id"]: one.get("stripe_subscription")
+                for one in self.store.rows("profiles", id=f"in.({','.join(accounts)})", select="id,stripe_subscription")
+            }
+            for row in rows:
+                if granted >= limit:
+                    break
+                if follows.get(row["user_id"]) != row["subscription"]:
+                    log.warning("plan month %s of invoice %s is due to account %s, which no longer follows subscription %s; it is left pending",
+                                row["month"], row["invoice"], row["user_id"], row["subscription"])
+                    continue
+                if float(self.store.rpc("moody_grant_plan_row", p_row=row["id"]) or 0) > 0:
+                    granted += 1
+            if len(rows) < GRANT_PAGE:
+                return granted
         return granted
 
     def settle_payment_reversal(self, found: dict[str, Any]) -> None:
-        """Void what a refunded or disputed invoice had not granted yet, and log what it had.
+        """Void what an invoice had not granted yet once its payment is lost to a full refund or a lost dispute, and log the rest.
 
-        The charge or dispute names its PaymentIntent, whose invoice is found
-        through the invoice's payments (`billing.Stripe.invoice_of_payment_intent`).
-        That invoice's annual months not yet granted are voided; the credits
-        already granted are not taken back, and a WARNING names the account,
-        the invoice, and both amounts for the operator. A payment no invoice
-        made (a top-up) is left as it is.
+        A Charge voids only where it is refunded in full (`refunded`, which
+        Stripe leaves false for a partial refund,
+        https://docs.stripe.com/api/charges/object.md); a partial refund voids
+        nothing and is logged at WARNING with what was returned, for the
+        operator to settle by hand. A Dispute voids only once it is closed
+        `lost` (`charge.dispute.closed`); one opened or under review, or won,
+        voids nothing, and one still open is logged at WARNING. The payment's
+        invoice is found through the invoice's payments
+        (`billing.Stripe.invoice_of_payment_intent`), from the object's
+        PaymentIntent, else its Charge's. The reversal is recorded on the
+        invoice (`payment_reversals`) before anything is voided, so an invoice
+        whose payment was reversed before it was ever settled plans nothing
+        when it is (`moody_plan_invoice`); its annual months not yet granted
+        are voided, the credits already granted are not taken back, and a
+        WARNING names the account, the invoice, and both amounts. A payment no
+        invoice made (a top-up) is left as it is.
         """
+        kind = found.get("object")
+        if kind == "charge" and found.get("refunded") is not True:
+            log.warning("Stripe charge %s was refunded in part (%s of %s cents); no plan credits are voided, so settle it by hand",
+                        found.get("id"), found.get("amount_refunded"), found.get("amount"))
+            return
+        if kind == "dispute" and found.get("status") != "lost":
+            if found.get("status") not in ("won", "warning_closed", "prevented"):
+                log.warning("Stripe dispute %s of charge %s is %s; plan credits are voided only if it closes lost",
+                            found.get("id"), found.get("charge"), found.get("status"))
+            return
+        if not self.offers().migrated:
+            return
         intent = found.get("payment_intent")
         intent = intent.get("id") if isinstance(intent, dict) else intent
-        if not intent or not STRIPE_ID.fullmatch(intent) or not self.offers().migrated:
+        charge = found.get("charge")
+        charge = charge.get("id") if isinstance(charge, dict) else charge
+        if not intent and kind == "dispute" and isinstance(charge, str) and STRIPE_ID.fullmatch(charge):
+            intent = self.stripe.get(f"/v1/charges/{charge}").get("payment_intent")
+            intent = intent.get("id") if isinstance(intent, dict) else intent
+        if not intent or not STRIPE_ID.fullmatch(intent):
             return
         invoice_id = self.stripe.invoice_of_payment_intent(intent)
         if not invoice_id:
             return
+        try:
+            self.store.insert("payment_reversals", {"invoice": invoice_id, "source": str(found.get("id")), "kind": "refund" if kind == "charge" else "dispute"})
+        except Taken:
+            pass
         voided = self.store.update("plan_grants", {"voided_at": now()}, invoice=f"eq.{invoice_id}", granted_at="is.null", voided_at="is.null")
         rows = self.store.rows("plan_grants", invoice=f"eq.{invoice_id}", select="user_id,credits,granted_at")
         first = self.store.rows("credit_ledger", reference=f"eq.{invoice_id}", select="user_id,delta")
         users = {row["user_id"] for row in [*rows, *first]}
-        if not users:
-            return
         granted = sum(float(row["delta"]) for row in first) + sum(float(row["credits"]) for row in rows if row.get("granted_at"))
         log.warning(
             "Stripe %s %s reverses invoice %s of account %s; %s pending plan credits voided, %s granted stay",
-            found.get("object"), found.get("id"), invoice_id, ", ".join(sorted(users)),
+            kind, found.get("id"), invoice_id, ", ".join(sorted(users)) or "none yet",
             offers.number(round(sum(float(row["credits"]) for row in voided), 3)), offers.number(round(granted, 3)),
         )
 
@@ -3962,7 +4115,12 @@ class Sessions:
         promotion its Coupon per interval; and the portal its configuration.
         Every object is reported with whether it was made or found, and
         Stripe's reason where it was not, so the operator sees a missing
-        permission of a restricted key before a person's checkout does.
+        permission of a restricted key before a person's checkout does. Last,
+        the account's webhook endpoints are read (`billing.Stripe.webhook_endpoints`)
+        and reported as kind `webhook`, key `events`: ok where an enabled
+        endpoint to Moody's route sends every event the webhook settles
+        (`billing.EVENT_OBJECTS`), else the events missing, or why they could
+        not be read.
         """
         self.billing_on()
         book, now = self.offers(), self.clock()
@@ -3973,18 +4131,32 @@ class Sessions:
                 report.append({"kind": kind, "key": key, "id": action(), "ok": True, "error": None})
             except (billing.StripeError, ValueError, httpx.HTTPStatusError) as failed:
                 log.warning("Stripe sync of %s %s failed: %s", kind, key, failed)
-                detail = getattr(failed, "detail", None) or getattr(failed, "code", None) or type(failed).__name__
+                detail = (
+                    str(failed) if type(failed) is ValueError
+                    else getattr(failed, "detail", None) or getattr(failed, "code", None) or type(failed).__name__
+                )
                 report.append({"kind": kind, "key": key, "id": None, "ok": False, "error": str(detail)})
 
-        def product(plan: dict[str, Any]) -> str:
-            made = self.stripe.plan_product(plan["id"], plan["name"], self.brand())
-            self.stripe.rename_product(plan["id"], plan["name"], self.brand())
+        def product(plan: dict[str, Any], interval: str) -> str:
+            made = self.stripe.plan_product(plan["id"], plan["name"], self.brand(), interval)
+            self.stripe.rename_product(plan["id"], plan["name"], self.brand(), interval)
             return made
 
+        def webhook() -> str:
+            endpoints = self.stripe.webhook_endpoints()
+            if not endpoints:
+                raise ValueError(f"no enabled webhook endpoint sends to {billing.WEBHOOK_PATH}")
+            sent = {event for one in endpoints for event in one.get("enabled_events") or []}
+            missing = [] if "*" in sent else [event for event in billing.EVENT_OBJECTS if event not in sent]
+            if missing:
+                raise ValueError(f"missing: {', '.join(missing)}")
+            return ",".join(str(one.get("id")) for one in endpoints)
+
         for plan in book.on_sale():
-            attempt("product", billing.plan_product(plan["id"]), lambda plan=plan: product(plan))
             version = book.current(plan["id"], now)
             for interval in billing.INTERVALS:
+                if interval == "month" or (version is not None and version.period_cents(interval) is not None):
+                    attempt("product", billing.plan_product(plan["id"], interval), lambda plan=plan, interval=interval: product(plan, interval))
                 if version is not None and version.period_cents(interval) is not None:
                     attempt("price", version.lookup_key(interval),
                             lambda version=version, interval=interval: self.version_price(version, interval)["id"])
@@ -3996,6 +4168,7 @@ class Sessions:
         site = self.config.site_url
         attempt("portal", "configuration",
                 lambda: self.stripe.portal_configuration(self.portal_products(), f"{site}/app/?settings=billing"))
+        attempt("webhook", "events", webhook)
         self.forget_offers()
         return {"objects": report}
 

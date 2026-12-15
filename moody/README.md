@@ -467,13 +467,21 @@ Price, each running promotion's Coupon, and the customer portal's configuration
 through the API the first time it needs them, and finds them again after
 (`control/billing.py`); the admin's Offers page has a button that makes them all
 at once and reports any Stripe refuses, which is where a restricted key missing
-a permission shows. A restricted key needs write access to Products, Prices,
-Coupons, Customers, Checkout Sessions, and the customer portal, and read access
-to Subscriptions, Subscription Schedules, Invoices, Charges, and Disputes. In
-Workbench, Webhooks, create an event
-destination for your account, with snapshot events (of any API version: only
-an event's type and its object's id are read), at `<api>/v1/billing/webhook`,
-sending these events:
+a permission shows; it also reads the account's webhook endpoints and reports
+any event below the endpoint at `<api>/v1/billing/webhook` does not send. Each
+plan has a Product per interval: `moody-plan-<id>` for its monthly Prices (the
+one today's subscribers' Prices are on) and `moody-annual-<id>` for its annual
+ones, so a promotion's Coupon applies to the Prices of the interval it was made
+for and no other, and the portal lists both, ten Products at most, which the
+Offers page keeps the plans within. A restricted key needs write access to
+Products, Prices, Coupons, Customers, Checkout Sessions, and Customer portal
+(billing portal configurations and sessions), and read access to
+Subscriptions, Subscription Schedules, Invoices (which covers invoice
+payments), Charges, Disputes, and Webhook Endpoints. In Workbench, Webhooks,
+create an event destination for your account, with snapshot events (of any API
+version: only an event's type and its object's id are read), at
+`<api>/v1/billing/webhook`, sending exactly these events, the list
+`billing.EVENT_OBJECTS` holds:
 
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
@@ -483,6 +491,13 @@ sending these events:
 - `customer.subscription.deleted`
 - `charge.refunded`
 - `charge.dispute.created`
+- `charge.dispute.closed`
+
+A refund in full voids an annual invoice's months not yet granted; a partial
+refund voids nothing and is logged as a WARNING for you to settle by hand. A
+dispute voids them only once it closes lost; one opened is logged as a WARNING.
+A refund or a lost dispute that arrives before its invoice was settled leaves
+that invoice nothing to grant.
 
 Make it in the same mode as the secret key, a sandbox's for a test key
 (`sk_test_`, `rk_test_`) and live mode's for a live one (`sk_live_`,
@@ -522,9 +537,15 @@ Checkout also ask the buyer to accept the terms, set a terms of service URL in
 Stripe's public details first, then `MOODY_CHECKOUT_TERMS=1` (Stripe refuses
 the request without the URL). A top-up grants its pack's credits once, when its
 payment succeeds (later, for a bank debit). A canceled plan ends the plan and
-keeps the credits. A refund or a dispute voids an annual invoice's months not
-yet granted and logs a WARNING with what was granted; it takes no granted
-credits back, so adjust the account's balance yourself.
+keeps the credits. A full refund or a lost dispute voids an annual invoice's
+months not yet granted and logs a WARNING with what was granted; it takes no
+granted credits back, so adjust the account's balance yourself. A subscriber
+who switches a promoted plan to the other interval, or to a plan the promotion
+does not cover, pays that Price in full: the Coupon stays on the subscription
+but applies only to the Products it was made for, and discounts them again
+within its months if they switch back. A promotion with a redemption limit
+stops at its count of redemptions: Checkout refuses it at the limit before
+asking Stripe, and a Coupon Stripe holds spent is never replaced.
 
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's

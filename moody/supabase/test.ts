@@ -1103,26 +1103,58 @@ check("a due row is granted once, under the invoice and its month",
   && (await one("select count(*)::int n from credit_ledger where reference='in_o2:1'")).n === 1);
 check("a row not yet due is not granted",
   (await one("select moody_grant_plan_row(id) n from plan_grants where invoice='in_o2' and month=2")).n === 0);
-const perk = (await one(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at)
-  values ('p','p','m','M','{fal-ai/m}','image','{plus}',30,2,3,now()-interval '1 minute',now()+interval '1 day') returning id`)).id;
-const planless = (await one("select moody_perk_room($1,$2) n", [O, perk])).n;
+const perk = (await one(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at, unit_usd)
+  values ('p','p','m','M','{fal-ai/m}','image','{plus}',30,2,3,now()-interval '1 minute',now()+interval '1 day',0.1) returning id`)).id;
+const roomOf = async (endpoint: string) => (await one("select moody_perk_room($1,$2) r", [O, endpoint])).r as Row | null;
+const planless = await roomOf("fal-ai/m");
 await db.exec(`update profiles set plan='lite', plan_status='active' where id='${O}'`);
-check("a perk gives no room to an account without a plan, or on another plan",
-  planless === null && (await one("select moody_perk_room($1,$2) n", [O, perk])).n === null, planless);
+check("a perk gives no room to an account without a plan, or on another plan", planless === null && (await roomOf("fal-ai/m")) === null, planless);
 await db.exec(`update profiles set plan='plus', plan_status='active' where id='${O}'`);
+check("an endpoint's room is read in one call, with its perk and unit",
+  JSON.stringify(await roomOf("fal-ai/m")) === JSON.stringify({ perk, room: 2, unit: "image" }) && (await roomOf("fal-ai/other")) === null,
+  await roomOf("fal-ai/m"));
+const hold = async (units: string, cost: number, reference: string) =>
+  (await one("select moody_perk_hold($1,'fal-ai/m',$2::jsonb,$3,$4) r", [O, units, cost, reference])).r as Row | null;
+const firstHold = await hold('{"image": 2}', 0.2, "h-1");
+const secondHold = await hold('{"image": 1}', 0.1, "h-2");
+check("a call holds room before it runs, and a second call meanwhile finds none left",
+  firstHold?.held === 2 && firstHold?.wanted === 2 && secondHold?.held === 0 && (await roomOf("fal-ai/m"))?.room === 0
+  && (await one("select count(*)::int n from perk_holds")).n === 1, [firstHold, secondHold]);
+await one("select moody_perk_release('h-1') r");
+check("a call that ends uncharged gives its room back", (await roomOf("fal-ai/m"))?.room === 2);
+check("a call takes room by its cost over the perk's unit cost where that is more",
+  (await hold('{"image": 1}', 0.25, "h-3"))?.wanted === 2.5 && (await one("select moody_perk_release('h-3') r")) !== null);
 const perkBefore = (await one("select credits from profiles where id=$1", [O])).credits as number;
-const freeCharge = await one("select moody_perk_charge($1,$2,'fal-ai/m',1,14,'images',0.1,null,'g-1') r", [O, perk]);
-check("a covered generation within the room is free and recorded with what it cost",
-  (freeCharge.r as Row).charged === 0 && (freeCharge.r as Row).free_units === 1
-  && (await one("select cost_usd, credits from perk_usage where reference='g-1'")).credits === 14);
-const split = await one("select moody_perk_charge($1,$2,'fal-ai/m',3,42,'images',0.3,null,'g-2') r", [O, perk]);
+await hold('{"image": 1}', 0.1, "g-1");
+const freeCharge = await one(`select moody_perk_charge($1,'fal-ai/m','{"image": 1}'::jsonb,14,'images',0.1,null,'g-1') r`, [O]);
+check("a covered generation within the room is free, recorded with what it cost, and takes its hold",
+  (freeCharge.r as Row).charged === 0 && (freeCharge.r as Row).free_units === 1 && (freeCharge.r as Row).perk === perk
+  && (await one("select credits from perk_usage where reference='g-1'")).credits === 14
+  && (await one("select count(*)::int n from perk_holds")).n === 0, freeCharge);
+const split = await one(`select moody_perk_charge($1,'fal-ai/m','{"image": 3}'::jsonb,42,'images',0.3,null,'g-2') r`, [O]);
 check("past the day's cap the rest of the call is charged at its share",
   (split.r as Row).free_units === 1 && (split.r as Row).charged === 28
   && (await one("select credits from profiles where id=$1", [O])).credits === perkBefore - 28, split);
 check("a charge retried under its reference is taken once",
-  ((await one("select moody_perk_charge($1,$2,'fal-ai/m',3,42,'images',0.3,null,'g-2') r", [O, perk])).r as Row).charged === 0
+  ((await one(`select moody_perk_charge($1,'fal-ai/m','{"image": 3}'::jsonb,42,'images',0.3,null,'g-2') r`, [O])).r as Row).charged === 0
   && (await one("select credits from profiles where id=$1", [O])).credits === perkBefore - 28);
-check("another endpoint is never free", ((await one("select moody_perk_charge($1,$2,'fal-ai/other',1,14,'images',0.1,null,'g-3') r", [O, perk])).r as Row).charged === 14);
+check("another endpoint is never free",
+  ((await one(`select moody_perk_charge($1,'fal-ai/other','{"image": 1}'::jsonb,14,'images',0.1,null,'g-3') r`, [O])).r as Row).charged === 14);
+await db.exec(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at, unit_usd)
+  values ('q','q','n','N','{fal-ai/n}','image','{plus}',30,3,3,now()-interval '1 minute',now()+interval '1 day',0.1)`);
+const dear = (await one(`select moody_perk_charge($1,'fal-ai/n','{"image": 1}'::jsonb,56,'images',0.4,null,'g-4') r`, [O])).r as Row;
+check("one image costing four of the perk's units spends three free and charges a quarter", dear.free_units === 3 && dear.charged === 14, dear);
+check("no perk can be made without its unit cost",
+  /null value|check/.test(await refused(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at)
+    values ('r','r','m','M','{fal-ai/m}','image','{plus}',30,2,3,now(),now()+interval '1 day')`) ?? ""));
+await db.exec("insert into payment_reversals (invoice, source, kind) values ('in_o3', 'ch_o3', 'refund')");
+check("an invoice whose payment was reversed before it was settled plans nothing",
+  (await one(`select moody_plan_invoice($1,'sub_o','in_o3',31500,10500,${dues},'plus',2) n`, [O])).n === 0
+  && (await one("select count(*)::int n from plan_grants where invoice='in_o3'")).n === 0
+  && (await one("select count(*)::int n from credit_ledger where reference='in_o3'")).n === 0);
+const indexes = (await db.query<Row>("select indexname from pg_indexes where indexname in ('perk_claims_by_user','perk_usage_by_user','plan_grants_by_user') order by indexname")).rows;
+check("an account's claims, perk use, and annual months are indexed by the account",
+  JSON.stringify(indexes.map((row) => row.indexname)) === '["perk_claims_by_user","perk_usage_by_user","plan_grants_by_user"]', indexes);
 
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
@@ -1141,7 +1173,7 @@ for (const role of ["anon", "authenticated"]) {
     "connector_usage", "connector_daily", "connector_resources", "connector_orphans", "margins", "credit_ledger", "fal_prices", "social_accounts",
     "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
-    "plan_grants", "offer_settings"]) {
+    "plan_grants", "offer_settings", "perk_holds", "payment_reversals"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -1182,8 +1214,11 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} cannot plan or grant a plan's credits, or spend a perk`,
     /permission denied/.test(await refused("select moody_plan_invoice($1,'s','i',1,1,array[now()]::timestamptz[],'plus',1)", [A]) ?? "")
     && /permission denied/.test(await refused("select moody_grant_plan_row(1)") ?? "")
-    && /permission denied/.test(await refused("select moody_perk_room($1,$1)", [A]) ?? "")
-    && /permission denied/.test(await refused("select moody_perk_charge($1,$1,'e',1,1,'images',0,null,'r')", [A]) ?? ""));
+    && /permission denied/.test(await refused("select moody_perk_room($1,'e')", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_perk_hold($1,'e','{}'::jsonb,0,'r')", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_perk_release('r')") ?? "")
+    && /permission denied/.test(await refused("select moody_perk_left($1,$1,null)", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_perk_charge($1,'e','{}'::jsonb,1,'images',0,null,'r')", [A]) ?? ""));
   check(`${role} cannot insert a profile`, /row-level security/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "") || /duplicate/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "x") === false);
   await db.exec("reset role");
 }
@@ -1192,7 +1227,10 @@ check("the service role may call the functions", (await refused("select moody_qu
   && (await refused("select moody_turn_alive($1,$2)", [pa.id, A])) === null
   && (await refused("select moody_append_transcript($1,'-work','s-1','','[]')", [pa.id])) === null
   && (await refused("select moody_resolve_approval($1,'ap-2','once')", [pa.id])) === null
-  && (await one("select has_function_privilege('public.moody_note_attention()', 'execute') ok")).ok === true);
+  && (await one("select has_function_privilege('public.moody_note_attention()', 'execute') ok")).ok === true
+  && (await refused("select moody_perk_room($1,'e')", [A])) === null
+  && (await refused("select moody_perk_release('r')")) === null
+  && (await one("select has_function_privilege('public.moody_perk_left(uuid, uuid, text)', 'execute') ok")).ok === false);
 await db.exec("reset role");
 
 console.log(failures === 0 ? "\nall checks passed" : `\n${failures} FAILED`);

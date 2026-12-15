@@ -78,8 +78,13 @@ PROMOTION_GAP_DAYS = 7
 MOST_PERCENT_OFF = 90
 # The longest a promotion's or a perk's window runs, and a perk's days
 MOST_DAYS = 90
-# The customer portal lists at most ten products, one per plan on sale
+# How long past its end a promotion is still read: its Coupon, taken on its last day, discounts invoices for up to 12
+# months (a promotion's most), and its lines count as paid for as long (`OfferBook.promoted`)
+PROMOTION_REACH = timedelta(days=13 * 31)
+# The customer portal lists at most ten products: each plan on sale's monthly Product, and its annual one apart where
+# it is sold by the year (`billing.plan_product`)
 MOST_PLANS_ON_SALE = 10
+MOST_PORTAL_PRODUCTS = 10
 # The most credits a version may give a month, in multiples of what its monthly price buys at `credit_usd`
 CREDITS_PER_DOLLAR_MOST = 2.0
 # How far in the past a promotion or a perk may be said to start, for a page's clock and the request's time
@@ -243,6 +248,14 @@ class Perk:
     starts_at: datetime
     ends_at: datetime
     ended_at: datetime | None
+    # What one unit of the model's standard job costs Moody, in dollars: a call takes room by its units, or by its
+    # cost over this where that is more, so a dearer call of a covered endpoint spends the caps faster
+    unit_usd: float = 0.0
+
+    @property
+    def worst_case_usd(self) -> float:
+        """The most the perk can cost Moody for one account: its period's cap at the standard unit cost (`unit_usd`)."""
+        return round(self.period_cap * self.unit_usd, 6)
 
     @property
     def end(self) -> datetime:
@@ -324,9 +337,24 @@ class OfferBook:
             if endpoint in perk.endpoints and perk.starts_at <= at < perk.end + timedelta(days=perk.days)
         ]
 
-    def moody_coupon(self, coupon: str) -> bool:
-        """Whether a Stripe Coupon is one of Moody's promotions': one it recorded, or one under its id prefix."""
-        return coupon in self.coupons or coupon.startswith("moody-promo-")
+    def promoted(self, coupon: str, plan_id: str, interval: str) -> bool:
+        """Whether a Stripe Coupon is a Moody promotion's for a plan on an interval.
+
+        It is one recorded in `promotion_coupons` (an id under Moody's prefix
+        alone is anyone's to make in the dashboard), made for that interval,
+        of a promotion that covers that plan on it.
+        """
+        found = self.coupons.get(coupon)
+        if found is None or found[1] != interval:
+            return False
+        promotion = next((one for one in self.promotions if one.id == found[0]), None)
+        return promotion is not None and promotion.covers(plan_id, interval)
+
+    def left_to_redeem(self, promotion: Promotion) -> int | None:
+        """How many more Checkouts a promotion may be redeemed in, by its limit and its recorded redemptions; `None` for no limit."""
+        if promotion.max_redemptions is None:
+            return None
+        return max(promotion.max_redemptions - self.redemptions[promotion.id], 0)
 
 
 def missing_table(error: httpx.HTTPStatusError) -> bool:
@@ -391,16 +419,20 @@ def perk_of(row: dict[str, Any]) -> Perk:
         new_subscribers_only=bool(row.get("new_subscribers_only")), days=int(row["days"]), day_cap=float(row["day_cap"]),
         period_cap=float(row["period_cap"]), starts_at=utc(row["starts_at"]) or SEED_EFFECTIVE,
         ends_at=utc(row["ends_at"]) or SEED_EFFECTIVE, ended_at=utc(row.get("ended_at")),
+        unit_usd=float(row.get("unit_usd") or 0),
     )
 
 
 def read_book(store: Any, catalog: Any) -> OfferBook:
     """Every offer table, read now: the catalog's seed where `plans` is empty, and `migrated=False` where it is missing.
 
-    Promotions and perks that ended more than their longest reach ago are
-    not read: a promotion's coupon is still recognized by its recorded id
-    (`promotion_coupons` is read whole, as it is small), and a perk's claims
-    run at most `MOST_DAYS` past its window.
+    Promotions that ended more than `PROMOTION_REACH` ago are not read: a
+    repeating Coupon discounts a subscription's invoices for up to its
+    months, and a promotion's line counts as paid (`OfferBook.promoted`)
+    only while the promotion is read. Perks that ended more than twice their
+    longest reach ago are not read, as a perk's claims run at most
+    `MOST_DAYS` past its window. Redemptions are counted exactly, by the
+    Data API's count (`count`), never by a page of rows.
     """
     try:
         plan_rows = store.rows("plans", order="id.asc")
@@ -417,16 +449,23 @@ def read_book(store: Any, catalog: Any) -> OfferBook:
         for row in store.rows("plan_versions", order="version.asc"):
             versions.setdefault(row["plan_id"], []).append(version_of(row))
         book = OfferBook({row["id"]: row for row in plan_rows}, versions)
-    since = iso(datetime.now(timezone.utc) - timedelta(days=2 * MOST_DAYS))
-    book.promotions = [promotion_of(row) for row in store.rows("promotions", ends_at=f"gte.{since}", order="starts_at.asc")]
+    now = datetime.now(timezone.utc)
+    since = iso(now - timedelta(days=2 * MOST_DAYS))
+    reach = iso(now - PROMOTION_REACH)
+    book.promotions = [promotion_of(row) for row in store.rows("promotions", ends_at=f"gte.{reach}", order="starts_at.asc")]
     book.perks = [perk_of(row) for row in store.rows("perks", ends_at=f"gte.{since}", order="starts_at.asc")]
     for row in store.rows("offer_settings", select="showcase,default_interval"):
         book.settings = {"showcase": list(row.get("showcase") or []), "default_interval": row.get("default_interval") or "month"}
     book.coupons = {row["stripe_coupon"]: (str(row["promotion_id"]), row["interval"]) for row in store.rows("promotion_coupons")}
     for promotion in book.promotions:
         if promotion.max_redemptions is not None:
-            book.redemptions[promotion.id] = len(store.rows("promotion_redemptions", promotion_id=f"eq.{promotion.id}", select="checkout"))
+            book.redemptions[promotion.id] = redemptions(store, promotion.id)
     return book
+
+
+def redemptions(store: Any, promotion_id: str) -> int:
+    """How many Checkouts have redeemed a promotion, counted by the database."""
+    return store.count("promotion_redemptions", promotion_id=f"eq.{promotion_id}")
 
 
 def cost_models(path: Path | None = None) -> list[CostModel]:
@@ -842,12 +881,35 @@ def known_plans(book: OfferBook, ids: Any, required: bool) -> tuple[str, ...] | 
     return tuple(dict.fromkeys(ids))
 
 
+def sold_annually(book: OfferBook, plan_id: str, now: datetime) -> bool:
+    """Whether a plan's current version, or one that takes effect later, is sold by the year: its annual Product is in the portal."""
+    current = book.current(plan_id, now)
+    floor = current.version if current is not None else 0
+    return any(one.annual_cents is not None for one in book.versions.get(plan_id, []) if one.version >= floor)
+
+
+def check_portal(book: OfferBook, now: datetime, selling: set[str], annual: set[str]) -> None:
+    """Refuse a change that would leave the portal more Products than it lists: a plan on sale, and its annual one apart.
+
+    `selling` and `annual` are the plans that would be on sale and sold
+    annually after the change, where it adds to what the book holds.
+
+    Raises:
+        OfferRefused: 409 past `MOST_PORTAL_PRODUCTS`.
+    """
+    on_sale = {plan["id"] for plan in book.on_sale()} | selling
+    yearly = {plan_id for plan_id in on_sale if plan_id in annual or sold_annually(book, plan_id, now)}
+    if len(on_sale) + len(yearly) > MOST_PORTAL_PRODUCTS:
+        raise refuse(409, f"Stripe's billing portal lists at most {MOST_PORTAL_PRODUCTS} products: each plan on sale, and its "
+                          "annual billing apart. Take a plan off sale, or sell one by the month alone.")
+
+
 def create_plan(store: Any, catalog: Any, book: OfferBook, margins: dict[str, float], body: dict[str, Any], now: datetime) -> str:
     """Add a plan with its version 1, effective now; its id.
 
     Raises:
-        OfferRefused: 400 for a field out of bounds, 409 for an id taken, a price below cost, or an eleventh plan
-            on sale; 503 before the migration.
+        OfferRefused: 400 for a field out of bounds, 409 for an id taken, a price below cost, an eleventh plan
+            on sale, or more Products than the portal lists (`check_portal`); 503 before the migration.
     """
     migrated(book)
     plan_id = body.get("id")
@@ -867,6 +929,7 @@ def create_plan(store: Any, catalog: Any, book: OfferBook, margins: dict[str, fl
     check_money(catalog, margins, monthly, annual, credits, bool(body.get("accept_below_cost")))
     if len(book.on_sale()) >= MOST_PLANS_ON_SALE:
         raise refuse(409, f"At most {MOST_PLANS_ON_SALE} plans are on sale at once; take one off sale first.")
+    check_portal(book, now, {plan_id}, {plan_id} if annual is not None else set())
     seeded(store, catalog, book)
     write(lambda: store.insert("plans", {
         "id": plan_id, "name": name, "blurb": blurb, "featured": bool(body.get("featured")), "sort": sort, "on_sale": True,
@@ -880,8 +943,8 @@ def update_plan(store: Any, catalog: Any, book: OfferBook, plan_id: str, body: d
     """Change a plan's face: its name, line, order, whether it is featured or on sale; never its money.
 
     Raises:
-        OfferRefused: 404 for no such plan; 400 for a field out of bounds; 409 for an eleventh plan on sale or the
-            last one taken off; 503 before the migration.
+        OfferRefused: 404 for no such plan; 400 for a field out of bounds; 409 for an eleventh plan on sale, more
+            Products than the portal lists (`check_portal`), or the last one taken off; 503 before the migration.
     """
     migrated(book)
     if plan_id not in book.plans:
@@ -901,6 +964,8 @@ def update_plan(store: Any, catalog: Any, book: OfferBook, plan_id: str, body: d
         selling = [plan["id"] for plan in book.on_sale()]
         if body["on_sale"] and plan_id not in selling and len(selling) >= MOST_PLANS_ON_SALE:
             raise refuse(409, f"At most {MOST_PLANS_ON_SALE} plans are on sale at once; take one off sale first.")
+        if body["on_sale"] and plan_id not in selling:
+            check_portal(book, now, {plan_id}, set())
         if not body["on_sale"] and selling == [plan_id]:
             raise refuse(409, "One plan at least stays on sale.")
         changes["on_sale"] = bool(body["on_sale"])
@@ -917,7 +982,8 @@ def create_version(
 
     Raises:
         OfferRefused: 404 for no such plan; 400 for money or a time out of bounds; 409 below cost without
-            `accept_below_cost`; 503 before the migration.
+            `accept_below_cost`, or for an annual price that would give the portal more Products than it lists
+            (`check_portal`); 503 before the migration.
     """
     migrated(book)
     if plan_id not in book.plans:
@@ -931,6 +997,8 @@ def create_version(
     if not now - START_SLACK <= effective <= now + timedelta(days=MOST_DAYS):
         raise refuse(400, f"effective_at is from now to {MOST_DAYS} days ahead.")
     effective = max(effective, now)
+    if annual is not None:
+        check_portal(book, now, set(), {plan_id})
     seeded(store, catalog, book)
     number_ = max((one.version for one in book.versions.get(plan_id, [])), default=0) + 1
     one = Version(plan_id, number_, monthly, annual, credits, effective, lookup_key(plan_id, number_, "month", monthly),
@@ -945,8 +1013,8 @@ def set_annual(
     """Sell a version annually: set its annual price, once, where it has none.
 
     Raises:
-        OfferRefused: 404 for no such version; 409 for one that has an annual price or below cost; 400 for a price
-            out of bounds; 503 before the migration.
+        OfferRefused: 404 for no such version; 409 for one that has an annual price, below cost, or past the
+            portal's Products (`check_portal`); 400 for a price out of bounds; 503 before the migration.
     """
     migrated(book)
     one = book.version(plan_id, number_)
@@ -956,6 +1024,7 @@ def set_annual(
         raise refuse(409, "That version's annual price is set; make a new version to change it.")
     annual = whole(body, "annual_cents", 100, 12_000_000)
     check_money(catalog, margins, one.monthly_cents, annual, one.credits, bool(body.get("accept_below_cost")))
+    check_portal(book, datetime.now(timezone.utc), set(), {plan_id})
     seeded(store, catalog, book)
     write(lambda: store.update("plan_versions", {"annual_cents": annual}, plan_id=f"eq.{plan_id}", version=f"eq.{number_}",
                                annual_cents="is.null"))
@@ -1134,7 +1203,11 @@ def create_perk(store: Any, catalog: Any, book: OfferBook, models: list[CostMode
     """Make a perk on a cost-study model, with its caps; its id.
 
     The model's endpoints, unit, and label come from the cost study and are
-    frozen on the row.
+    frozen on the row, with what a unit of its standard job costs Moody
+    (`unit_usd`), which keeps the caps cost-aware: a call takes room by its
+    units or its cost over that, whichever is more, so the most one account
+    can cost is the period's cap at the standard unit cost
+    (`Perk.worst_case_usd`).
 
     Raises:
         OfferRefused: 400 for a model with no cost data or a field out of bounds; 503 before the migration.
@@ -1164,6 +1237,7 @@ def create_perk(store: Any, catalog: Any, book: OfferBook, models: list[CostMode
         "endpoints": list(model.endpoints)[:20], "unit": model.unit, "plan_ids": list(plan_ids or ()),
         "new_subscribers_only": bool(body.get("new_subscribers_only")), "days": days, "day_cap": caps[0], "period_cap": caps[1],
         "starts_at": starts.isoformat(), "ends_at": ends.isoformat(), "ended_at": None,
+        "unit_usd": max(round(model.standard_job_usd / model.standard_job_units, 6), 0.000001),
     }))
     return perk_id
 
@@ -1284,7 +1358,8 @@ def admin_perk(perk: Perk, used: list[dict[str, Any]], claims: Counter[str], now
 
     An account counts as capped where its free units in one UTC day of the
     period reached the day's cap, or its free units in the period reached
-    the period's.
+    the period's. `worst_case_usd_per_account` is the most one account's
+    claim can cost Moody (`Perk.worst_case_usd`).
     """
     mine = [row for row in used if str(row["perk_id"]) == perk.id]
     by_day: Counter[tuple[str, str]] = Counter()
@@ -1304,7 +1379,8 @@ def admin_perk(perk: Perk, used: list[dict[str, Any]], claims: Counter[str], now
         "claims": claims[perk.id], "uses": len(mine), "units": number(round(sum(by_user.values()), 3)),
         "cost_usd": round(sum(float(row.get("cost_usd") or 0) for row in mine), 6),
         "credits_waived": number(round(sum(float(row.get("credits") or 0) for row in mine), 3)),
-        "capped_accounts": len(capped),
+        "capped_accounts": len(capped), "unit_usd": perk.unit_usd,
+        "worst_case_usd_per_account": perk.worst_case_usd,
     }
 
 

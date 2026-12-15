@@ -25,12 +25,22 @@
 -- the Stripe Coupons that mirror one, by interval, newest last;
 -- `promotion_redemptions` is one row per Checkout that took one. `perks` are
 -- "unlimited model for D days" offers with mandatory caps a day and a period;
--- `perk_claims` is when an account's perk started, and `perk_usage` every free
--- unit with what it cost Moody and the credits it waived. `plan_grants` holds an
--- annual plan's months 1 to 11, each granted once when due
--- (`moody_grant_plan_row`); month 0 is granted with the invoice itself
--- (`moody_plan_invoice`). `offer_settings` is the one row of the operator's
--- showcase models and the pricing page's default interval.
+-- `perk_claims` is when an account's perk started, `perk_holds` the room each
+-- call in flight took of it before it ran, and `perk_usage` every unit of room
+-- a call used with what it cost Moody and the credits it waived. A cap counts
+-- room, not calls: a call takes the larger of the units it makes and its cost
+-- over the perk's standard unit cost (`unit_usd`, the cost study's standard
+-- job over its units, frozen at creation), so the most one account can make
+-- free under a perk is `period_cap * unit_usd` dollars whatever model options
+-- it chooses. `plan_grants` holds an annual plan's months 1 to 11, each granted
+-- once when due (`moody_grant_plan_row`); month 0 is granted with the invoice
+-- itself (`moody_plan_invoice`). `payment_reversals` names each invoice whose
+-- payment was fully refunded or lost in a dispute, so an invoice reversed before
+-- it was planned is never planned. `offer_settings` is the one row of the
+-- operator's showcase models and the pricing page's default interval.
+--
+-- Every function that moves an account's credits or room locks its profile
+-- first, so two of them on one account wait on one row in one order.
 --
 -- `profiles` gains what the subscription is on: the version and interval of
 -- its Price, the Price itself, and a change Stripe has scheduled for the
@@ -175,6 +185,9 @@ create table public.perks (
     model_label text not null check (char_length(model_label) between 1 and 60),
     endpoints text[] not null check (cardinality(endpoints) between 1 and 20),
     unit text not null check (unit in ('image', 'second')),
+    -- What one unit of the perk's model costs Moody at its standard job, in US dollars: a call takes room of at least
+    -- its cost over this, so the caps bound the dollars as well as the units
+    unit_usd numeric(12, 6) not null check (unit_usd > 0),
     plan_ids text[] not null check (cardinality(plan_ids) >= 1),
     new_subscribers_only boolean not null default false,
     days integer not null check (days between 1 and 90),
@@ -197,14 +210,28 @@ create table public.perk_claims (
     ends_at timestamptz not null,
     primary key (perk_id, user_id)
 );
+create index perk_claims_by_user on public.perk_claims (user_id);
+
+-- The room a call in flight took of a perk before it ran, by the reference it will be charged under; a hold older
+-- than three hours (longer than any call runs) counts for nothing and is cleared by the account's next hold
+create table public.perk_holds (
+    reference text primary key,
+    perk_id uuid not null references public.perks (id),
+    user_id uuid not null references public.profiles (id) on delete cascade,
+    units numeric(12, 3) not null check (units > 0),
+    created_at timestamptz not null default now()
+);
+create index perk_holds_by_claim on public.perk_holds (perk_id, user_id, created_at);
+create index perk_holds_by_user on public.perk_holds (user_id);
 
 create table public.perk_usage (
     id bigint generated always as identity primary key,
     perk_id uuid not null references public.perks (id),
     user_id uuid not null references public.profiles (id) on delete cascade,
     endpoint text not null,
+    -- The room the call used: the larger of its units and its cost over the perk's `unit_usd`, as far as the room went
     units numeric(12, 3) not null check (units > 0),
-    -- What fal billed Moody for the free units, and the credits the person would have paid for them
+    -- What fal billed Moody for the free share of the call, and the credits the person would have paid for it
     cost_usd numeric(12, 6) not null default 0,
     credits numeric(14, 3) not null default 0,
     project_id uuid references public.projects (id) on delete set null,
@@ -212,6 +239,7 @@ create table public.perk_usage (
     created_at timestamptz not null default now()
 );
 create index perk_usage_by_claim on public.perk_usage (perk_id, user_id, created_at);
+create index perk_usage_by_user on public.perk_usage (user_id, created_at);
 
 create table public.plan_grants (
     id bigint generated always as identity primary key,
@@ -231,6 +259,17 @@ create table public.plan_grants (
 );
 create index plan_grants_due on public.plan_grants (due_at) where granted_at is null and voided_at is null;
 create index plan_grants_pending on public.plan_grants (subscription) where granted_at is null and voided_at is null;
+create index plan_grants_by_user on public.plan_grants (user_id);
+
+-- An invoice whose payment was refunded in full or lost in a dispute: its months not yet granted are voided, and an
+-- invoice reversed before it was planned is never planned (`moody_plan_invoice`)
+create table public.payment_reversals (
+    invoice text primary key,
+    -- The Charge refunded or the Dispute lost
+    source text not null,
+    kind text not null check (kind in ('refund', 'dispute')),
+    created_at timestamptz not null default now()
+);
 
 create table public.offer_settings (
     id boolean primary key default true check (id),
@@ -248,14 +287,17 @@ alter table public.promotion_coupons enable row level security;
 alter table public.promotion_redemptions enable row level security;
 alter table public.perks enable row level security;
 alter table public.perk_claims enable row level security;
+alter table public.perk_holds enable row level security;
 alter table public.perk_usage enable row level security;
 alter table public.plan_grants enable row level security;
+alter table public.payment_reversals enable row level security;
 alter table public.offer_settings enable row level security;
 
 -- Plans an invoice's credits under the profile's lock, once per invoice: voids the subscription's pending rows into
 -- the pool, grants month 0 now under the invoice's id (a row of 0 included, which marks the invoice planned), and
 -- writes months 1.. as rows due on p_due[2..]. No month exceeds p_monthly; a shortfall comes off the earliest months.
--- Returns the credits granted now, or null where the invoice was planned before.
+-- An invoice whose payment was reversed (`payment_reversals`) plans and grants nothing.
+-- Returns the credits granted now, 0 for a reversed invoice, or null where the invoice was planned before.
 create function public.moody_plan_invoice(
     p_user uuid, p_subscription text, p_invoice text, p_credits numeric, p_monthly numeric,
     p_due timestamptz[], p_plan text, p_version integer
@@ -284,6 +326,9 @@ begin
         or exists (select 1 from plan_grants where invoice = p_invoice) then
         return null;
     end if;
+    if exists (select 1 from payment_reversals where invoice = p_invoice) then
+        return 0;
+    end if;
     with gone as (
         update plan_grants set voided_at = now()
         where subscription = p_subscription and granted_at is null and voided_at is null
@@ -307,6 +352,7 @@ end;
 $$;
 
 -- Grants one due row once: nothing for a row not yet due, granted, or voided. Returns the credits granted.
+-- The account's profile is locked before the row, the order `moody_plan_invoice` takes them in.
 create function public.moody_grant_plan_row(p_row bigint)
 returns numeric
 language plpgsql
@@ -315,7 +361,13 @@ set search_path = public
 as $$
 declare
     due public.plan_grants;
+    owner uuid;
 begin
+    select user_id into owner from plan_grants where id = p_row;
+    if not found then
+        return 0;
+    end if;
+    perform 1 from profiles where id = owner for update;
     select * into due from plan_grants where id = p_row for update;
     if not found or due.granted_at is not null or due.voided_at is not null or due.due_at > now() then
         return 0;
@@ -326,9 +378,10 @@ begin
 end;
 $$;
 
--- What an account may still generate free under a perk now, in the perk's unit: null where the perk does not apply
--- (no live claim and no claim to be made, no plan, or a plan the perk does not cover). Makes no claim.
-create function public.moody_perk_room(p_user uuid, p_perk uuid)
+-- The room an account has under one perk now, in the perk's unit, less what the holds of its calls in flight take
+-- (all but `p_except`'s): null where the perk does not apply (no live claim and no claim to be made, no plan, or a
+-- plan the perk does not cover). Makes no claim. Called by the perk functions alone, under the profile's lock.
+create function public.moody_perk_left(p_user uuid, p_perk uuid, p_except text)
 returns numeric
 language plpgsql
 stable
@@ -339,8 +392,9 @@ declare
     profile public.profiles;
     perk public.perks;
     claim public.perk_claims;
-    used_day numeric;
-    used_period numeric;
+    used_day numeric := 0;
+    used_period numeric := 0;
+    held numeric;
 begin
     select * into profile from profiles where id = p_user;
     select * into perk from perks where id = p_perk;
@@ -357,25 +411,132 @@ begin
                 select 1 from credit_ledger where user_id = p_user and reason = 'plan' and created_at < perk.starts_at)) then
             return null;
         end if;
-        return perk.day_cap;
-    end if;
-    if now() >= claim.ends_at then
+    elsif now() >= claim.ends_at then
         return null;
+    else
+        select coalesce(sum(units) filter (where created_at >= date_trunc('day', now(), 'UTC')), 0), coalesce(sum(units), 0)
+        into used_day, used_period
+        from perk_usage where perk_id = p_perk and user_id = p_user and created_at >= claim.started_at;
     end if;
-    select coalesce(sum(units) filter (where created_at >= date_trunc('day', now(), 'UTC')), 0), coalesce(sum(units), 0)
-    into used_day, used_period
-    from perk_usage where perk_id = p_perk and user_id = p_user and created_at >= claim.started_at;
-    return greatest(least(perk.day_cap - used_day, perk.period_cap - used_period), 0);
+    select coalesce(sum(units), 0) into held from perk_holds
+    where perk_id = p_perk and user_id = p_user and created_at > now() - interval '3 hours'
+        and reference is distinct from p_except;
+    return greatest(least(perk.day_cap - used_day, perk.period_cap - used_period) - held, 0);
 end;
 $$;
 
--- Charges a generation under a perk: the units the perk's room covers are free and recorded in perk_usage, the rest
--- is charged by moody_charge at its share of p_credits, under the one reference. A claim is made on the first covered
--- generation in the perk's window. A reference already in perk_usage charges nothing again.
--- Returns {"charged": credits taken, "left": balance after, "free_units": n, "perk": id or null}.
+-- The room a call takes of a perk: the larger of the units it makes in the perk's unit and its cost over the perk's
+-- standard unit cost, rounded up to the thousandth the tables keep
+create function public.moody_perk_units(p_unit text, p_unit_usd numeric, p_units jsonb, p_cost_usd numeric)
+returns numeric
+language sql
+immutable
+set search_path = public
+as $$
+    select ceil(greatest(
+        coalesce((p_units ->> p_unit)::numeric, 0),
+        coalesce(p_cost_usd / nullif(p_unit_usd, 0), 0)
+    ) * 1000) / 1000;
+$$;
+
+-- What an account may still generate free on an endpoint now: {"perk", "unit", "room"} of the first perk covering it
+-- with room, else of the first that applies with none, else null. One call reads every perk of the endpoint.
+create function public.moody_perk_room(p_user uuid, p_endpoint text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+    perk public.perks;
+    room numeric;
+    first jsonb;
+begin
+    for perk in
+        select * from perks where p_endpoint = any (endpoints) and starts_at <= now()
+            and least(ends_at, coalesce(ended_at, ends_at)) + make_interval(days => days) > now()
+        order by starts_at, id
+    loop
+        room := moody_perk_left(p_user, perk.id, null);
+        if room is null then
+            continue;
+        end if;
+        if room > 0 then
+            return jsonb_build_object('perk', perk.id, 'unit', perk.unit, 'room', room);
+        end if;
+        first := coalesce(first, jsonb_build_object('perk', perk.id, 'unit', perk.unit, 'room', 0));
+    end loop;
+    return first;
+end;
+$$;
+
+-- Holds room for a call before it runs, under the reference it will be charged under, on the first perk covering
+-- its endpoint that has room: the least of what the call takes (`moody_perk_units`, from the units it asks for and
+-- its estimated cost) and the room left. Holding again under a reference replaces its hold. The profile's lock makes
+-- holds of one account, in any turn or container, take room one after another, so together they never pass a cap.
+-- Returns {"perk", "unit", "wanted", "held"}, held 0 where a perk applies with no room, or null where none applies.
+create function public.moody_perk_hold(p_user uuid, p_endpoint text, p_units jsonb, p_cost_usd numeric, p_reference text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    perk public.perks;
+    room numeric;
+    wanted numeric;
+    held numeric;
+    first jsonb;
+begin
+    perform 1 from profiles where id = p_user for update;
+    if not found then
+        raise exception 'no_profile' using errcode = 'P0001';
+    end if;
+    delete from perk_holds where user_id = p_user and created_at <= now() - interval '3 hours';
+    for perk in
+        select * from perks where p_endpoint = any (endpoints) and starts_at <= now()
+            and least(ends_at, coalesce(ended_at, ends_at)) + make_interval(days => days) > now()
+        order by starts_at, id
+    loop
+        room := moody_perk_left(p_user, perk.id, p_reference);
+        wanted := moody_perk_units(perk.unit, perk.unit_usd, p_units, p_cost_usd);
+        if room is null or wanted <= 0 then
+            continue;
+        end if;
+        held := least(room, wanted);
+        if held > 0 then
+            insert into perk_holds (reference, perk_id, user_id, units) values (p_reference, perk.id, p_user, held)
+            on conflict (reference) do update
+                set perk_id = excluded.perk_id, user_id = excluded.user_id, units = excluded.units, created_at = now();
+            return jsonb_build_object('perk', perk.id, 'unit', perk.unit, 'wanted', wanted, 'held', held);
+        end if;
+        first := coalesce(first, jsonb_build_object('perk', perk.id, 'unit', perk.unit, 'wanted', wanted, 'held', 0));
+    end loop;
+    delete from perk_holds where reference = p_reference;
+    return first;
+end;
+$$;
+
+-- Gives back the room a call held and did not use: it failed, was stopped, or was refused for what it would cost.
+create function public.moody_perk_release(p_reference text)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+    delete from perk_holds where reference = p_reference;
+$$;
+
+-- Charges a generation, free as far as perk room covers it: the room the call held under its reference, else the
+-- room of the first perk covering its endpoint, as `moody_perk_hold` would hold it now. The call takes room by
+-- `moody_perk_units` of what it made and cost; the free share is recorded in perk_usage and the rest charged by
+-- moody_charge at its share of p_credits, under the one reference, never past the balance. A claim is made on the
+-- first covered generation. A reference already charged charges nothing again.
+-- Returns {"charged": credits taken, "left": balance after, "free_units": room used, "perk": id or null}.
 create function public.moody_perk_charge(
-    p_user uuid, p_perk uuid, p_endpoint text, p_units numeric, p_credits numeric, p_reason text,
-    p_cost_usd numeric, p_project uuid, p_reference text
+    p_user uuid, p_endpoint text, p_units jsonb, p_credits numeric, p_reason text, p_cost_usd numeric, p_project uuid,
+    p_reference text
 )
 returns jsonb
 language plpgsql
@@ -384,40 +545,56 @@ set search_path = public
 as $$
 declare
     before numeric;
-    room numeric;
-    free numeric := 0;
-    share numeric;
-    left_over numeric;
+    hold public.perk_holds;
     perk public.perks;
+    room numeric;
+    used numeric := 0;
+    free numeric := 0;
+    share numeric := 1;
+    left_over numeric;
+    covered uuid;
 begin
     select credits into before from profiles where id = p_user for update;
     if not found then
         raise exception 'no_profile' using errcode = 'P0001';
     end if;
-    if exists (select 1 from perk_usage where reference = p_reference) then
-        return jsonb_build_object('charged', 0, 'left', before, 'free_units', 0, 'perk', p_perk);
+    if exists (select 1 from perk_usage where reference = p_reference)
+        or exists (select 1 from credit_ledger where reference = p_reference) then
+        delete from perk_holds where reference = p_reference;
+        return jsonb_build_object('charged', 0, 'left', before, 'free_units', 0, 'perk', null);
     end if;
-    select * into perk from perks where id = p_perk;
-    if perk.id is not null and p_endpoint = any (perk.endpoints) and p_units > 0 then
-        room := moody_perk_room(p_user, p_perk);
-        if room is not null then
+    select * into hold from perk_holds where reference = p_reference and user_id = p_user
+        and created_at > now() - interval '3 hours';
+    if hold.reference is not null then
+        select * into perk from perks where id = hold.perk_id and p_endpoint = any (endpoints);
+        room := hold.units;
+    else
+        for perk in
+            select * from perks where p_endpoint = any (endpoints) and starts_at <= now()
+                and least(ends_at, coalesce(ended_at, ends_at)) + make_interval(days => days) > now()
+            order by starts_at, id
+        loop
+            room := moody_perk_left(p_user, perk.id, p_reference);
+            exit when room > 0;
+        end loop;
+    end if;
+    if perk.id is not null and coalesce(room, 0) > 0 then
+        used := moody_perk_units(perk.unit, perk.unit_usd, p_units, p_cost_usd);
+        if used > 0 then
+            free := least(used, room);
             insert into perk_claims (perk_id, user_id, started_at, ends_at)
-            values (p_perk, p_user, now(), now() + make_interval(days => perk.days))
+            values (perk.id, p_user, now(), now() + make_interval(days => perk.days))
             on conflict (perk_id, user_id) do nothing;
-            free := least(p_units, room);
+            insert into perk_usage (perk_id, user_id, endpoint, units, cost_usd, credits, project_id, reference)
+            values (perk.id, p_user, p_endpoint, free, round(p_cost_usd * free / used, 6),
+                    round(p_credits * free / used, 3), p_project, p_reference);
+            share := (used - free) / used;
+            covered := perk.id;
         end if;
     end if;
-    if free > 0 then
-        insert into perk_usage (perk_id, user_id, endpoint, units, cost_usd, credits, project_id, reference)
-        values (p_perk, p_user, p_endpoint, free, round(p_cost_usd * free / p_units, 6),
-                round(p_credits * free / p_units, 3), p_project, p_reference);
-    end if;
-    share := case when p_units > 0 then (p_units - free) / p_units else 1 end;
+    delete from perk_holds where reference = p_reference;
     left_over := moody_charge(p_user, round(p_credits * share, 3), p_reason, round(p_cost_usd * share, 6), p_project, p_reference);
-    return jsonb_build_object(
-        'charged', before - left_over, 'left', left_over, 'free_units', free,
-        'perk', case when free > 0 then p_perk end
-    );
+    return jsonb_build_object('charged', before - left_over, 'left', left_over, 'free_units', free, 'perk', covered);
 end;
 $$;
 
@@ -427,10 +604,16 @@ grant execute on function public.moody_plan_invoice(uuid, text, text, numeric, n
     to service_role;
 revoke execute on function public.moody_grant_plan_row(bigint) from public, anon, authenticated;
 grant execute on function public.moody_grant_plan_row(bigint) to service_role;
-revoke execute on function public.moody_perk_room(uuid, uuid) from public, anon, authenticated;
-grant execute on function public.moody_perk_room(uuid, uuid) to service_role;
-revoke execute on function public.moody_perk_charge(uuid, uuid, text, numeric, numeric, text, numeric, uuid, text)
+revoke execute on function public.moody_perk_left(uuid, uuid, text) from public, anon, authenticated, service_role;
+revoke execute on function public.moody_perk_units(text, numeric, jsonb, numeric) from public, anon, authenticated;
+revoke execute on function public.moody_perk_room(uuid, text) from public, anon, authenticated;
+grant execute on function public.moody_perk_room(uuid, text) to service_role;
+revoke execute on function public.moody_perk_hold(uuid, text, jsonb, numeric, text) from public, anon, authenticated;
+grant execute on function public.moody_perk_hold(uuid, text, jsonb, numeric, text) to service_role;
+revoke execute on function public.moody_perk_release(text) from public, anon, authenticated;
+grant execute on function public.moody_perk_release(text) to service_role;
+revoke execute on function public.moody_perk_charge(uuid, text, jsonb, numeric, text, numeric, uuid, text)
     from public, anon, authenticated;
-grant execute on function public.moody_perk_charge(uuid, uuid, text, numeric, numeric, text, numeric, uuid, text)
+grant execute on function public.moody_perk_charge(uuid, text, jsonb, numeric, text, numeric, uuid, text)
     to service_role;
 revoke execute on function public.moody_plan_version_frozen() from public, anon, authenticated;

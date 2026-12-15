@@ -17,19 +17,31 @@ subscription under `parent.subscription_details`, and a line's price under
 Nothing is set up by hand in Stripe's dashboard beyond the keys and the
 webhook endpoint:
 
-- Each plan is a Product of its own, with the fixed id `moody-plan-<id>`
-  (`plan_product`), made the first time it is needed and retrieved after.
+- Each plan is a Product per interval, with the fixed ids `moody-plan-<id>`
+  for its monthly Prices and `moody-annual-<id>` for its annual ones
+  (`plan_product`), made the first time each is needed and retrieved after.
   Each version of its money (`offers.Version`) is a Price per interval it is
-  sold on, found by its lookup key (`Version.lookup_key`: the legacy
-  `moody-plan-<id>-<cents>-usd-month` for version 1 monthly, so today's
-  subscribers' Prices are the ones found, `moody-plan-<id>-v<n>-<interval>`
-  for every other) and made on first use (`version_price`). A Price carries
-  `plan`, `plan_version`, and `interval` in its metadata, and is never
-  archived, so a subscriber keeps the price they signed up at.
+  sold on, on that interval's Product, found by its lookup key
+  (`Version.lookup_key`: the legacy `moody-plan-<id>-<cents>-usd-month` for
+  version 1 monthly, so today's subscribers' Prices and Products are the
+  ones found, `moody-plan-<id>-v<n>-<interval>` for every other) and made on
+  first use (`version_price`). A Price carries `plan`, `plan_version`, and
+  `interval` in its metadata, which is what identifies it, never its
+  Product, and is never archived, so a subscriber keeps the price they signed
+  up at.
 - A promotion is a Coupon per interval (`promotion_coupon`), made the first
   time a checkout needs it under an id that names it (`coupon_id`) and
   attached to that Checkout by the server alone; promotion codes are never
-  allowed.
+  allowed. A Coupon applies to its interval's Products alone
+  (`applies_to[products]`). That is what keeps a monthly promotion off an
+  annual Price: Stripe keeps a subscription's discount across a switch of
+  Price and, for a `repeating` Coupon, applies it to every invoice made
+  within its months, "the entire year if the subscription renews within the
+  window" (https://docs.stripe.com/billing/subscriptions/coupons.md), but only
+  to lines of the Products it applies to. A subscriber who switches to the
+  other interval, or to a plan the promotion does not cover, is billed that
+  Price in full, and the discount resumes only on a covered Price within its
+  months.
 - Each account's Stripe customer is made by the server before its first
   checkout (`Sessions.billing_customer`), with an `Idempotency-Key` named for
   the account, so two first checkouts at once make one customer.
@@ -52,8 +64,10 @@ amount, so a promoted invoice earns in full, tax earns nothing, a renewal on
 an old Price earns that Price's credits, and a proration nets the old line
 against the new. Balance a switch down left on the customer counts as
 unpaid. An annual Price's year is granted month by month (`month_dues`,
-`Sessions.settle_invoice`). A refund or a dispute voids the months of its
-invoice not yet granted and takes no granted credits back.
+`Sessions.settle_invoice`). A full refund, or a dispute closed `lost`, voids
+the months of its invoice not yet granted and takes no granted credits back;
+a partial refund and a dispute still open void nothing and are logged for the
+operator (`Sessions.settle_payment_reversal`).
 
 A webhook's signature is checked as Stripe documents it (`signed`): the `t`
 timestamp and every `v1` signature of the `Stripe-Signature` header, an
@@ -77,6 +91,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -102,7 +117,8 @@ INTERVALS = ("month", "year")
 MOODY_COUPON_PREFIX = "moody-promo-"
 # How long past a promotion's end its Coupon may still be redeemed: longer than a Checkout opened before the end lasts
 COUPON_GRACE_SECONDS = 3600
-# What the webhook settles, each by the path its object is retrieved from; Stripe's endpoint sends these and no others
+# What the webhook settles, each by the path its object is retrieved from: the events Stripe's endpoint must send, which
+# the admin sync checks against the account's endpoints (`Sessions.sync_stripe_offers`), and the README lists
 EVENT_OBJECTS = {
     "checkout.session.completed": "/v1/checkout/sessions",
     "checkout.session.async_payment_succeeded": "/v1/checkout/sessions",
@@ -112,7 +128,10 @@ EVENT_OBJECTS = {
     "customer.subscription.deleted": "/v1/subscriptions",
     "charge.refunded": "/v1/charges",
     "charge.dispute.created": "/v1/disputes",
+    "charge.dispute.closed": "/v1/disputes",
 }
+# The path of Moody's webhook route, by which the sync knows its endpoint among the account's
+WEBHOOK_PATH = "/v1/billing/webhook"
 # The metadata key of the portal configuration Moody made, whose value fingerprints everything it was made with
 PORTAL_MARK = "moody_plans"
 # The largest webhook body taken; an event Stripe sends is a few kilobytes
@@ -125,6 +144,10 @@ LIVE_KEY_PREFIXES = ("sk_live_", "rk_live_")
 TEST_KEY_PREFIXES = ("sk_test_", "rk_test_")
 # Anything shaped like an email address in Stripe's error message, which can echo the customer's
 EMAIL_SHAPED = re.compile(r"[^\s'\"<>]+@[^\s'\"<>]+")
+
+
+class CouponSpent(Exception):
+    """A promotion's Coupon that Stripe no longer holds valid: its redemption limit or its `redeem_by` is spent."""
 
 
 def key_livemode(key: str) -> bool | None:
@@ -174,9 +197,14 @@ class StripeError(Exception):
         )
 
 
-def plan_product(plan_id: str) -> str:
-    """The id of a plan's Product, the same in every container and every deploy."""
-    return f"moody-plan-{plan_id}"
+def plan_product(plan_id: str, interval: str = "month") -> str:
+    """The id of a plan's Product for an interval, the same in every container and every deploy.
+
+    The monthly one keeps the id the Prices before versions are on, so they
+    are never moved; the annual one is apart from it, so a Coupon can name
+    one interval's Products alone (`Stripe.promotion_coupon`).
+    """
+    return f"moody-plan-{plan_id}" if interval == "month" else f"moody-annual-{plan_id}"
 
 
 def signed(payload: bytes, header: str, secret: str, now: float | None = None) -> bool:
@@ -313,21 +341,24 @@ def expanded(invoice: dict[str, Any]) -> bool:
 def invoice_credits(
     invoice: dict[str, Any],
     offer_of: Callable[[str], PriceOffer | None],
-    moody: Callable[[str], bool],
+    promoted: Callable[[str, PriceOffer], bool],
 ) -> InvoiceCredits | None:
     """The credits a paid plan invoice earns: each line's, at the line's own Price.
 
     One rule for every invoice among `GRANTING_REASONS`. A line whose Price
     resolves to a plan version (`offer_of`) earns that Price's period credits
     in the proportion of its `subtotal` (before discounts and taxes, so tax
-    never earns credits) less its discounts that are not Moody's promotions
-    (`moody` of the discount's coupon) to the Price's `unit_amount`. A Moody
-    promotion counts as paid, so a promoted first invoice earns the plan's
-    full credits; a coupon an operator applied by hand reduces them as it
-    reduces the money; a discount whose coupon cannot be read counts as not
-    Moody's. A proration's credit line has a negative subtotal and earns
+    never earns credits) less its discounts that are not a Moody promotion of
+    that line's plan and interval (`promoted` of the discount's coupon and
+    the line's offer) to the Price's `unit_amount`. Such a promotion counts
+    as paid, so a promoted first invoice earns the plan's full credits; any
+    other discount reduces them as it reduces the money: a coupon an operator
+    applied by hand, a Moody coupon on a line its promotion was not made for,
+    and a discount whose coupon cannot be read. A proration's credit line has a negative subtotal and earns
     negative credits at the old Price's rate, so an upgrade earns the
-    difference. The sum is capped at the period credits of the largest
+    difference: Plus ($100, 10,500 credits) to Ultra ($200, 22,000) at half
+    the month is -5,250 + 11,000 = 5,750 for the $50 paid, each half month
+    earning its own plan's rate. The sum is capped at the period credits of the largest
     positive line, whose Price and period are the invoice's.
 
     Customer balance applied to the invoice counts as unpaid: a credit a
@@ -356,7 +387,7 @@ def invoice_credits(
             discount = applied.get("discount")
             discount_id = discount.get("id") if isinstance(discount, dict) else discount
             coupon = coupons.get(discount_id or "")
-            if coupon is None or not moody(coupon):
+            if coupon is None or not promoted(coupon, offer):
                 other += int(applied.get("amount") or 0)
         total += offer.period_credits * (subtotal - other) / offer.unit_amount
         if subtotal > 0 and (best is None or subtotal > best[0]):
@@ -404,6 +435,11 @@ def portal_mark(data: dict[str, Any]) -> str:
     """
     fields = {name: value for name, value in data.items() if not name.startswith("metadata[")}
     return hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()[:32]
+
+
+def product_name(name: str, brand: str, interval: str) -> str:
+    """What a plan's Product for an interval is called in Checkout, on invoices, and in the portal."""
+    return f"{brand} {name}" if interval == "month" else f"{brand} {name} (annual)"
 
 
 def coupon_id(promotion_id: str, interval: str, attempt: int) -> str:
@@ -518,7 +554,7 @@ class Stripe:
             raise ValueError(f"{version.plan_id} v{version.version} is not sold by the {interval}")
         found = self.get("/v1/prices", **{"lookup_keys[]": [key], "limit": 1})["data"]
         if not found:
-            product = self.plan_product(version.plan_id, plan_name, brand)
+            product = self.plan_product(version.plan_id, plan_name, brand, interval)
             data = {
                 "product": product,
                 "currency": "usd",
@@ -540,51 +576,65 @@ class Stripe:
         self._prices[key] = found[0]
         return found[0]
 
-    def plan_product(self, plan_id: str, name: str, brand: str) -> str:
-        """The id of a plan's Product, made with that id where Stripe has none yet."""
-        product = plan_product(plan_id)
+    def plan_product(self, plan_id: str, name: str, brand: str, interval: str = "month") -> str:
+        """The id of a plan's Product for an interval (`plan_product`), made with that id where Stripe has none yet."""
+        product = plan_product(plan_id, interval)
         try:
             return self.get(f"/v1/products/{product}")["id"]
         except StripeError as missing:
             if missing.status != 404:
                 raise
+        data = {"id": product, "name": product_name(name, brand, interval), "metadata[plan]": plan_id}
+        if interval != "month":
+            data["metadata[interval]"] = interval
         try:
-            return self.post(
-                "/v1/products",
-                {"id": product, "name": f"{brand} {name}", "metadata[plan]": plan_id},
-            )["id"]
+            return self.post("/v1/products", data)["id"]
         except StripeError:
             # Another container made it between the two calls
             return self.get(f"/v1/products/{product}")["id"]
 
-    def rename_product(self, plan_id: str, name: str, brand: str) -> None:
-        """Rename a plan's Product to the plan's name, as Checkout, invoices, and the portal show it."""
-        self.post(f"/v1/products/{plan_product(plan_id)}", {"name": f"{brand} {name}"})
+    def rename_product(self, plan_id: str, name: str, brand: str, interval: str = "month") -> None:
+        """Rename a plan's Product for an interval to the plan's name, as Checkout, invoices, and the portal show it."""
+        self.post(f"/v1/products/{plan_product(plan_id, interval)}", {"name": product_name(name, brand, interval)})
 
-    def promotion_coupon(self, promotion: Promotion, interval: str, products: list[str], known: str | None) -> str:
-        """The id of a valid Coupon for a promotion on an interval: the one last made, else a new one.
+    def promotion_coupon(
+        self, promotion: Promotion, interval: str, products: list[str], known: str | None, remaining: int | None,
+    ) -> str:
+        """The id of a Coupon for a promotion on an interval: the one last made, else a new one.
 
-        Where `known` is given and Stripe holds it valid, it is the answer.
-        Otherwise a Coupon is made under the next id (`coupon_id`) with the
-        promotion's percent, its duration (its months of monthly billing, or
-        the first annual invoice), the plans' Products, `redeem_by` an hour
-        past the promotion's end (`COUPON_GRACE_SECONDS`, longer than an open
-        Checkout lasts), and its redemption limit. The create carries
-        `Idempotency-Key: moody-coupon-<coupon id>`; an id already taken is
-        read, used where valid, and passed over otherwise.
+        Where `known` is given, Stripe holds it valid, and it applies to every
+        Product in `products`, it is the answer. One Stripe no longer holds
+        valid is never replaced: its redemption limit or its `redeem_by` is
+        spent, and a new Coupon would start a fresh limit, so `CouponSpent`
+        is raised instead. A new Coupon is made where Stripe has no `known`
+        (404: deleted in the dashboard), or where it applies to fewer Products
+        than the promotion now covers (a plan put on sale since), under the
+        next id (`coupon_id`), with the promotion's percent, its duration (its
+        months of monthly billing, or the first annual invoice), `products`,
+        `redeem_by` an hour past the promotion's end (`COUPON_GRACE_SECONDS`,
+        longer than an open Checkout lasts), and `remaining` as its redemption
+        limit: what the promotion's limit leaves after the redemptions
+        recorded so far. The create carries `Idempotency-Key:
+        moody-coupon-<coupon id>`; an id already taken is read, used where it
+        is valid and covers `products`, and passed over otherwise.
 
         Raises:
+            CouponSpent: Stripe holds `known` and it is no longer valid.
             StripeError: Stripe did not read or make one.
         """
         attempt = 1
+        wanted = set(products)
         if known:
             try:
                 found = self.get(f"/v1/coupons/{known}")
-                if found.get("valid"):
-                    return known
             except StripeError as missing:
                 if missing.status != 404:
                     raise
+            else:
+                if not found.get("valid"):
+                    raise CouponSpent(known)
+                if wanted <= set((found.get("applies_to") or {}).get("products") or []):
+                    return known
             attempt = coupon_attempt(known) + 1
         last: StripeError | None = None
         for tried in range(attempt, attempt + 5):
@@ -602,8 +652,8 @@ class Stripe:
                 data |= {"duration": "repeating", "duration_in_months": str(promotion.months or 1)}
             else:
                 data["duration"] = "once"
-            if promotion.max_redemptions is not None:
-                data["max_redemptions"] = str(promotion.max_redemptions)
+            if remaining is not None:
+                data["max_redemptions"] = str(max(remaining, 1))
             try:
                 return self.post("/v1/coupons", data, idempotency_key=f"moody-coupon-{made_id}")["id"]
             except StripeError as failed:
@@ -612,16 +662,36 @@ class Stripe:
                     found = self.get(f"/v1/coupons/{made_id}")
                 except StripeError:
                     raise failed from None
-                if found.get("valid"):
+                if found.get("valid") and wanted <= set((found.get("applies_to") or {}).get("products") or []):
                     return made_id
         assert last is not None
         raise last
 
+    def webhook_endpoints(self) -> list[dict[str, Any]]:
+        """The account's enabled webhook endpoints that send to Moody's route (`WEBHOOK_PATH`), each as Stripe lists it.
+
+        Stripe lists an account's endpoints with the events each sends
+        (`enabled_events`, `*` for every event) and whether it is `enabled`
+        (https://docs.stripe.com/api/webhook_endpoints/list.md); the first
+        hundred are read, more than an account keeps.
+
+        Raises:
+            StripeError: Stripe did not list them, as for a restricted key without the webhook endpoints' read.
+        """
+        listed = self.get("/v1/webhook_endpoints", limit=100)["data"]
+        return [
+            one for one in listed
+            if one.get("status") == "enabled" and urlsplit(str(one.get("url") or "")).path.rstrip("/") == WEBHOOK_PATH
+        ]
+
     def portal_configuration(self, products: list[tuple[str, list[str]]], return_url: str) -> str:
         """The id of the portal configuration Moody uses for these plans' Prices, found by its fingerprint or made.
 
-        Each product lists its current version's month and year Prices, at
-        most ten products as the portal allows. A switch to a cheaper Price,
+        Each plan on sale is listed by its monthly Product with its current
+        monthly Price and, where it is sold annually, its annual Product with
+        its current annual Price: at most ten products, as the portal allows,
+        which the offers' admin keeps the plans within
+        (`offers.MOST_PORTAL_PRODUCTS`). A switch to a cheaper Price,
         including a longer interval that costs less in the long term
         (`decreasing_item_amount`), or to a shorter interval
         (`shortening_interval`), waits for the end of the period, so a

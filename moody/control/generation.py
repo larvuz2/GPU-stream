@@ -1440,6 +1440,62 @@ def made_units(result: Any, files: list[Made]) -> dict[str, float]:
     return units
 
 
+# The pixels of fal's named image sizes (`image_size`), by which a call asks for megapixels before it runs
+SIZE_PIXELS = {
+    "square_hd": 1024 * 1024, "square": 512 * 512, "portrait_4_3": 768 * 1024, "portrait_16_9": 576 * 1024,
+    "landscape_4_3": 1024 * 768, "landscape_16_9": 1024 * 576,
+}
+
+
+def asked_number(value: Any) -> float | None:
+    """A count or a length as an input states it: a number, or a string that starts with one (`"5"`, `"5s"`)."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        found = re.match(r"\s*(\d+(?:\.\d+)?)", value)
+        return float(found.group(1)) if found else None
+    return None
+
+
+def asked_units(arguments: dict[str, Any], made: str) -> dict[str, float]:
+    """What a call asks an endpoint to make, in the units fal prices endpoints by, read from its whole input before it runs.
+
+    This is what a call reserves and holds perk room by (`agent.Agent.reserve`),
+    so it reads the input the endpoint is sent, the agent's own fields merged
+    in, never one argument beside it: a count is the first of `COUNT_FIELDS`
+    given (one where none is), times `batch_size` where given; a length the
+    first of `DURATION_FIELDS`, in seconds (a field in milliseconds divided);
+    megapixels the count times the pixels of `image_size`, a preset's or its
+    width and height. `made` is what the endpoint makes (`image`, `video`);
+    any other kind counts its length alone.
+    """
+    count = next((asked_number(arguments[name]) for name in COUNT_FIELDS if name in arguments), None) or 1.0
+    batch = asked_number(arguments.get("batch_size"))
+    if batch and batch > 0:
+        count *= batch
+    units: dict[str, float] = {}
+    if made == "image":
+        units = {"image": count, "unit": count}
+        size = arguments.get("image_size")
+        pixels = SIZE_PIXELS.get(size) if isinstance(size, str) else None
+        if isinstance(size, dict):
+            width, height = asked_number(size.get("width")), asked_number(size.get("height"))
+            pixels = int(width * height) if width and height else None
+        if pixels:
+            units["megapixel"] = count * pixels / 1_000_000
+    elif made == "video":
+        units = {"video": count}
+    for name in DURATION_FIELDS:
+        seconds = asked_number(arguments.get(name))
+        if seconds is not None and seconds > 0:
+            seconds = seconds / 1000 if name.endswith("_ms") else seconds
+            units |= {"second": seconds * (count if made == "video" else 1), "minute": seconds / 60}
+            break
+    return units
+
+
 class PriceBook(Protocol):
     """Where the prices fal gave are kept, beyond one client, for `Fal.prices`."""
 

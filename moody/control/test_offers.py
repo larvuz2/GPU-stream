@@ -132,6 +132,9 @@ class TableStore:
     def every(self, table: str, **query: str) -> list[dict[str, Any]]:
         return self.rows(table, **query)
 
+    def count(self, table: str, **query: str) -> int:
+        return len(self.selected(table, query))
+
     def insert(self, table: str, row: dict[str, Any]) -> dict[str, Any]:
         self.refuse(table)
         self.tables[table].append(copy.deepcopy(row))

@@ -457,9 +457,20 @@
   moment; the client names none of them, promotion codes are off, and a checkout whose terms moved since the page
   was read is refused with a 412 rather than charged at terms the person did not see. Credits follow what an invoice
   actually charged for Moody's lines (`moody_plan_invoice`), an annual plan's months are granted once each as they
-  come due (keyed by invoice and month), and a refund or dispute voids the months not yet granted. A perk's free
-  allowance is checked and charged in one statement under the database's lock (`moody_perk_room`,
-  `moody_perk_charge`), so concurrent generations cannot pass its cap. Every offer table has row level security on
+  come due (keyed by invoice and month), and a full refund or a dispute closed lost voids the months not yet granted
+  (`payment_reversals` keeps an invoice reversed before it was planned from ever being planned); a partial refund
+  or an open dispute voids nothing. A promotion's Coupon applies only to the Products of the interval it was made
+  for (each plan has a monthly and an annual Product), a Coupon counts as paid only where `promotion_coupons`
+  recorded it for a promotion covering that line's plan and interval, and a promotion's redemption limit is held
+  to the database's exact count before Stripe is asked and to Stripe's own count after, a spent Coupon never being
+  replaced. A perk makes free only a call of its own endpoints, by an account it covers, within its caps: every
+  spending tool, `fal_run` and the generation tools among them, holds room in the database before the call runs
+  (`moody_perk_hold`, under the account's profile lock, so calls of every turn, session, and container take room
+  one after another), by the units its whole input asks for or its cost over the perk's standard unit cost,
+  whichever is more, so one account can cost Moody at most `period_cap * unit_usd` per claim; a call the room
+  covers in part is refused unless the balance can pay the rest, and the charge (`moody_perk_charge`) spends the
+  hold and charges what it does not cover. Where the offers cannot be read, a generation fails before it runs or
+  is charged in full, never run free. Every offer table has row level security on
   and no policy, and its functions are executable by `service_role` alone. A deployment without the migration, or
   with empty offer tables, sells the catalog's plans on their existing Prices and lookup keys.
 - Moody's new Unreal game (`moody/control/agent.py`, `Agent.tool_unreal_new`): a tool that runs a machine command

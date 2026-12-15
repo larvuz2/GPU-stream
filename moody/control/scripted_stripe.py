@@ -41,9 +41,18 @@ otherwise, signed by `signature`. Every request is
 kept (`requests`), each with its form (`form`).
 
 Plans are billed by the month or the year, as their Price recurs. A Checkout
-may carry a Coupon (`discounts[0][coupon]`), which its subscription keeps for
-the Coupon's duration (`once`, or `repeating` for its months) on the lines of
-the Products it applies to; a Checkout asking for terms of service consent is
+may carry a Coupon (`discounts[0][coupon]`), which its subscription keeps as
+Stripe documents a coupon's duration
+(https://docs.stripe.com/billing/subscriptions/coupons.md#coupon-duration):
+`once` discounts the next invoice; `repeating` discounts every invoice made
+within its months of the moment it was applied, whatever Price the
+subscription is on by then, so a yearly Price that renews inside the window is
+discounted for its whole year; `forever` discounts every one. On each invoice
+it takes its percent off every line of a Product in its `applies_to`, and off
+no other (https://docs.stripe.com/billing/subscriptions/coupons.md: "If you
+configure a coupon to apply to specific products and a subscription doesn't
+have any applicable products, no discount is applied"), which is the only
+thing that keeps a discount on the Prices it was made for. A Checkout asking for terms of service consent is
 refused unless the account has a terms URL (`terms_of_service`), as Stripe
 refuses it. An invoice's lines carry `subtotal`, `period`, `discount_amounts`,
 and `discounts`, a tax at `tax_percent` on top, and its discounts and its
@@ -52,8 +61,18 @@ Coupon made with an `Idempotency-Key` is made once for that key. `switch`
 follows both of the portal's conditions (`decreasing_item_amount`, by the
 Prices' amounts over a year, and `shortening_interval`), a scheduled switch
 holding a subscription schedule until the renewal carries it out, and a switch
-of interval starts a new period at once. `refund` and `dispute` reverse an
-invoice's payment, read back through the invoice's payments.
+of interval starts a new period at once. `refund` refunds an invoice's
+payment in full, or the amount given, which leaves the Charge's `refunded`
+false and says what was returned in `amount_refunded`, as a partial refund
+does (https://docs.stripe.com/api/charges/object.md: `refunded` is "Whether the
+charge has been fully refunded. If the charge is only partially refunded, this
+attribute will still be false"); `dispute` opens a Dispute in
+`needs_response`, and `close_dispute` closes it `won` or `lost`, the statuses
+`charge.dispute.closed` reports (https://docs.stripe.com/api/disputes/object.md);
+each is read back through the invoice's payments. The account's webhook
+endpoints are listed with the events each sends (`webhook_events`, every event
+Moody settles unless a test says otherwise), as
+https://docs.stripe.com/api/webhook_endpoints/list.md lists them.
 """
 
 from __future__ import annotations
@@ -69,7 +88,7 @@ from urllib.parse import parse_qsl
 
 import httpx
 
-from billing import STRIPE_VERSION
+from billing import EVENT_OBJECTS, STRIPE_VERSION
 
 KEY = "sk_test_scripted"
 WEBHOOK_SECRET = "whsec_scripted"
@@ -139,6 +158,8 @@ class ScriptedStripe:
         self.terms_of_service = False
         # A tax on every invoice, in percent of what is left after discounts
         self.tax_percent = 0
+        # The events the account's webhook endpoint sends, to Moody's webhook route
+        self.webhook_events: list[str] = list(EVENT_OBJECTS)
         self.ids = itertools.count(1)
         self.transport = httpx.MockTransport(self.answer)
 
@@ -184,6 +205,7 @@ class ScriptedStripe:
             ("GET", "charges"): self.get_charge,
             ("GET", "disputes"): self.get_dispute,
             ("GET", "invoice_payments"): self.get_invoice_payments,
+            ("GET", "webhook_endpoints"): self.get_webhook_endpoints,
             ("POST", "checkout/sessions"): self.create_checkout,
             ("GET", "checkout/sessions"): self.get_checkout,
             ("POST", "checkout/sessions/expire"): self.expire_checkout,
@@ -596,6 +618,14 @@ class ScriptedStripe:
     def get_dispute(self, found_id: str | None, sent: dict[str, Any]) -> httpx.Response:
         return self.one(self.disputes, found_id, "dispute")
 
+    def get_webhook_endpoints(self, found_id: str | None, sent: dict[str, Any]) -> httpx.Response:
+        """The account's one webhook endpoint, at Moody's route, with the events it sends."""
+        endpoint = {
+            "id": "we_scripted", "object": "webhook_endpoint", "status": "enabled", "livemode": False,
+            "url": "https://api.moody.example/v1/billing/webhook", "enabled_events": list(self.webhook_events),
+        }
+        return self.listing([endpoint], sent.get("limit"))
+
     # The customer portal
 
     def get_configurations(
@@ -813,23 +843,29 @@ class ScriptedStripe:
         return checkout
 
     def apply_coupon(self, subscription_id: str, coupon_id: str) -> None:
-        """A subscription takes a Coupon: once on its next invoice, for its months of a monthly Price, or forever."""
+        """A subscription takes a Coupon: once on its next invoice, on every invoice within its months, or forever.
+
+        A `repeating` Coupon's months run from the start of the period it
+        was applied in, and an invoice is inside them by when its first line
+        starts, whatever Price that line is of.
+        """
         coupon = self.coupons[coupon_id]
         coupon["times_redeemed"] += 1
         if coupon["max_redemptions"] is not None and coupon["times_redeemed"] >= coupon["max_redemptions"]:
             coupon["valid"] = False
         subscription = self.subscriptions[subscription_id]
-        monthly = subscription["items"]["data"][0]["price"]["recurring"]["interval"] == "month"
+        applied = subscription["items"]["data"][0]["current_period_start"]
         discount = {
             "id": self.new_id("di"),
             "object": "discount",
             "subscription": subscription_id,
             "source": {"type": "coupon", "coupon": coupon_id},
         }
-        left = {"once": 1, "repeating": (coupon["duration_in_months"] or 1) if monthly else 1, "forever": None}[coupon["duration"]]
+        left = 1 if coupon["duration"] == "once" else None
+        until = applied + MONTH * (coupon["duration_in_months"] or 1) if coupon["duration"] == "repeating" else None
         subscription["discounts"] = [discount["id"]]
         # A Coupon deleted later still discounts the subscriptions that took it
-        self.discounts[subscription_id] = {"discount": discount, "coupon": dict(coupon), "left": left}
+        self.discounts[subscription_id] = {"discount": discount, "coupon": dict(coupon), "left": left, "until": until}
 
     def line(
         self, price_id: str, amount: int, start: int, end: int, proration: bool = False
@@ -863,7 +899,10 @@ class ScriptedStripe:
         customer = self.customers[subscription["customer"]]
         invoice_id = self.new_id("in")
         held = self.discounts.get(subscription_id)
-        active = held is not None and (held["left"] is None or held["left"] > 0)
+        moment = lines[0]["period"]["start"] if lines else START
+        active = held is not None and (held["left"] is None or held["left"] > 0) and (
+            held["until"] is None or moment < held["until"]
+        )
         coupon = held["coupon"] if active and held else None
         rows = []
         for one in lines:
@@ -1070,13 +1109,22 @@ class ScriptedStripe:
             ],
         )
 
-    def refund(self, invoice_id: str) -> dict[str, Any]:
-        """The operator refunds an invoice's payment in full: the Charge, refunded, naming its PaymentIntent."""
-        return self.reverse(invoice_id, "ch", "charge", {"refunded": True})
+    def refund(self, invoice_id: str, amount: int | None = None) -> dict[str, Any]:
+        """The operator refunds an invoice's payment, in full or `amount` cents of it: the Charge, naming its PaymentIntent."""
+        paid = self.invoices[invoice_id]["amount_paid"]
+        returned = paid if amount is None else min(amount, paid)
+        return self.reverse(invoice_id, "ch", "charge", {"refunded": returned == paid, "amount_refunded": returned})
 
     def dispute(self, invoice_id: str) -> dict[str, Any]:
-        """The person's bank disputes an invoice's payment: the Dispute, naming its PaymentIntent."""
+        """The person's bank disputes an invoice's payment: the Dispute, open and awaiting evidence, naming its PaymentIntent."""
         return self.reverse(invoice_id, "dp", "dispute", {"status": "needs_response", "reason": "fraudulent"})
+
+    def close_dispute(self, dispute_id: str, status: str) -> dict[str, Any]:
+        """The bank decides a Dispute, `won` or `lost`, as `charge.dispute.closed` reports it."""
+        if status not in ("won", "lost"):
+            raise ValueError(f"A dispute closes won or lost, not {status}")
+        self.disputes[dispute_id]["status"] = status
+        return self.disputes[dispute_id]
 
     def reverse(self, invoice_id: str, prefix: str, kind: str, fields: dict[str, Any]) -> dict[str, Any]:
         intent = next((pi for pi, paid in self.payments.items() if paid == invoice_id), None)
