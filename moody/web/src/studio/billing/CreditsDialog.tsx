@@ -8,8 +8,9 @@
  * The dialog that opens when credits run out, or are about to: the plans for an account without
  * one, the top-ups for an account with one.
  *
- * It holds only the choice, the same cards as Billing (`PlanCards.tsx`), under a heading and a
- * line on what the choice does, so the way on is one tap from wherever the person was. It opens
+ * It holds only the choice, the same offers as Billing and the public pricing page (`PlanCards.tsx`:
+ * the promotion, the monthly and annual switch, and the plans), under a heading and a line on what
+ * the choice does, so the way on is one tap from wherever the person was. It opens
  * with focus on its title, so a stray Enter starts no checkout. A top-up refused because the
  * account has no plan (409) turns the dialog to the plans, and any 409 reads the account again,
  * so every way on the page follows the plan the account really has. Where payments are not
@@ -23,8 +24,9 @@ import { creditCount } from '../../lib/format';
 import { NOT_CONFIGURED } from '../messages';
 import { ErrorNotice, Notice } from '../Notice';
 import type { CreditsOffer } from './credits';
-import { PackCards, PlanCards } from './PlanCards';
-import { needsPlan, useCheckout } from './useCheckout';
+import { PackCards, PlanOffers } from './PlanCards';
+import { useStudioOffers } from './useStudioOffers';
+import { needsPlan, offerChanged, useCheckout } from './useCheckout';
 
 /** Props of {@link CreditsDialog}. */
 interface CreditsDialogProps {
@@ -79,8 +81,9 @@ interface CreditsChoiceProps {
 function CreditsChoice({ offer, client, me, health, onStale }: CreditsChoiceProps) {
   const [shown, setShown] = useState<CreditsOffer>(offer);
   const pay = useCheckout(client, me, onStale);
+  const live = useStudioOffers(client);
   const refused = pay.error instanceof ApiError && pay.error.status === NOT_CONFIGURED;
-  const paymentsOff = health?.billing === false || refused;
+  const paymentsOff = health?.billing === false || live.offers?.billing === false || refused;
   const spent = me !== null && me.credits < 1;
   const balance = me === null ? '—' : creditCount(me.credits);
   const plans = shown === 'plans';
@@ -104,14 +107,7 @@ function CreditsChoice({ offer, client, me, health, onStale }: CreditsChoiceProp
       ) : null}
       <div className="mt-6">
         {plans ? (
-          <PlanCards
-            heading="h3"
-            busy={pay.busy}
-            disabled={pay.busy !== null || paymentsOff}
-            onChoose={(plan) => {
-              void pay.checkout({ plan: plan.id });
-            }}
-          />
+          <PlanOffers live={live} pay={pay} me={me} heading="h3" disabled={pay.busy !== null || paymentsOff} />
         ) : (
           <PackCards
             busy={pay.busy}
@@ -127,13 +123,13 @@ function CreditsChoice({ offer, client, me, health, onStale }: CreditsChoiceProp
           />
         )}
       </div>
-      {refused || pay.error === null ? null : (
+      {refused || pay.error === null || offerChanged(pay.error) ? null : (
         <div className="mt-4">
           <ErrorNotice error={pay.error} />
         </div>
       )}
       <p className="mt-5 text-xs text-faint">
-        {plans ? 'Billed monthly. Cancel anytime in Billing.' : 'A single payment. Credits don’t expire.'}
+        {plans ? 'Prices before any tax. Cancel anytime in Billing.' : 'A single payment. Credits don’t expire.'}
       </p>
     </>
   );

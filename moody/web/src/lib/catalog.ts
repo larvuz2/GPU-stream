@@ -7,6 +7,10 @@
 /**
  * The product catalog, the one source of every app, tier, region, price, and the brand name.
  *
+ * The plans are the exception: they are on sale at run time (the control plane's offers), so the
+ * catalog's plans are the build's snapshot of them where the build could read one, and
+ * `catalog.json`'s seed otherwise ({@link catalog}).
+ *
  * `catalog.json` sits beside this package and the control plane reads the same file, so nothing
  * here or in a component repeats a value from it: a plan's or a pack's price is the catalog's, and
  * the brand is `catalog.brand`. A machine's price in credits is not in the file: it is the tier's
@@ -18,6 +22,7 @@
  * @module
  */
 import raw from '../../../catalog.json';
+import { isOffers } from './offers';
 
 /**
  * The license a person brings for an app of status `byol`, and how they link it.
@@ -490,8 +495,55 @@ export interface Catalog {
   icons: Record<string, string[]>;
 }
 
-/** The catalog. */
-export const catalog: Catalog = raw;
+/**
+ * Reads the build's snapshot of the offers, `offers.snapshot.json` beside this module, which
+ * `scripts/offers.ts` writes from the control plane's `GET /v1/offers` before the site is built and
+ * which git ignores.
+ *
+ * A glob rather than an import, so a checkout that never ran the script still builds. Vite replaces
+ * the call with the file's contents at build time; a bundle Vite did not make (the checks that run
+ * under Node, such as `format.test.ts`) has no `import.meta.glob`, so the call throws there and the
+ * catalog keeps `catalog.json`'s plans.
+ *
+ * @returns The snapshot's contents by path: one entry, or none where the build had no snapshot.
+ */
+function readSnapshots(): Record<string, unknown> {
+  try {
+    return import.meta.glob<unknown>('./offers.snapshot.json', { eager: true, import: 'default' });
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The plans on sale as the build's snapshot of the offers lists them: each at its monthly list
+ * price and monthly credits, the facts the prerendered pages state in prose. A promotion is time
+ * limited and never written into a page, so the snapshot's are left out, and so is the annual price,
+ * which the pricing page shows once the live offers have arrived.
+ *
+ * @returns The plans, or `null` where the build has no snapshot or it is not the offers' shape.
+ */
+function snapshotPlans(): Plan[] | null {
+  const snapshot = Object.values(readSnapshots())[0];
+  if (!isOffers(snapshot) || snapshot.plans.length === 0) {
+    return null;
+  }
+  return snapshot.plans.map((plan) => ({
+    id: plan.id,
+    name: plan.name,
+    usd: plan.prices.month.list_cents / 100,
+    credits: plan.credits_per_month,
+    blurb: plan.blurb,
+    ...(plan.featured ? { featured: true } : {}),
+  }));
+}
+
+/**
+ * The catalog: `catalog.json`, whose plans are replaced by the build's snapshot of the plans on sale
+ * where the build had one ({@link snapshotPlans}), so every page that quotes a plan's price quotes
+ * the one the control plane sold when the site was built.
+ */
+export const catalog: Catalog = { ...raw, plans: snapshotPlans() ?? raw.plans };
 
 /** The product's name. */
 export const brand: string = catalog.brand;

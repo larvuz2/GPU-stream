@@ -7,6 +7,12 @@
 /**
  * Leaving for a payment page: a plan, a top-up, a change of plan, or the page that manages a plan.
  *
+ * A plan's checkout names the offer the page showed (`PlanOrder`: the plan, the interval, the
+ * version, and the promotion), and a control plane whose offer has changed since refuses it with 412
+ * ({@link offerChanged}), which the page answers by reading the offers again. A change of plan whose
+ * account already has a change scheduled is sent to the page that manages the plan instead, where
+ * the scheduled one can be seen and canceled.
+ *
  * Each asks the control plane for the page's address and sends the browser there. A checkout and a
  * change of plan first keep the account in this tab ({@link rememberBeforeCheckout}), which is what
  * lets the return tell that something was paid and count up from the balance before; the page
@@ -24,6 +30,8 @@
  */
 import { useEffect, useState } from 'react';
 import { ApiError, type CheckoutOrder, type ControlPlane, type Me } from '../../lib/api';
+import type { BillingInterval } from '../../lib/offers';
+import { OFFER_CHANGED } from '../messages';
 import { connected } from '../useAccount';
 import { rememberBeforeCheckout } from './credits';
 
@@ -37,14 +45,25 @@ export interface Checkout {
   clear: () => void;
   /** Opens the checkout of a plan or a top-up; resolves with the refusal, or never once the browser leaves. */
   checkout: (order: CheckoutOrder) => Promise<unknown>;
-  /** Opens the page that confirms a change to another plan. */
-  change: (plan: string) => Promise<unknown>;
+  /** Opens the page that confirms a change to another plan or interval, or the page that manages a change already scheduled. */
+  change: (plan: string, interval: BillingInterval) => Promise<unknown>;
   /** Opens the page that manages the plan. */
   manage: () => Promise<unknown>;
 }
 
 /** The status of a checkout the account's plan does not allow: a plan it already has, or a top-up without one. */
 const PLAN_CONFLICT = 409;
+
+/**
+ * Whether a refusal says the offer the page showed is no longer the one on sale (412): the page
+ * reads the offers again and shows the new one.
+ *
+ * @param error What the checkout rejected with.
+ * @returns `true` for a 412.
+ */
+export function offerChanged(error: unknown): boolean {
+  return error instanceof ApiError && error.status === OFFER_CHANGED;
+}
 
 /**
  * Whether a refusal says the account's plan does not allow what was asked.
@@ -120,7 +139,8 @@ export function useCheckout(client: ControlPlane | null, me: Me | null, onConfli
       setError(null);
     },
     checkout: (order) => leave('plan' in order ? order.plan : order.pack, (plane) => plane.checkout(order), true),
-    change: (plan) => leave(plan, (plane) => plane.changePlan(plan), true),
+    change: (plan, interval) =>
+      leave(plan, async (plane) => (await plane.changePlan(plan, interval)).url, true),
     manage: () => leave('manage', (plane) => plane.billingPortal(), false),
   };
 }

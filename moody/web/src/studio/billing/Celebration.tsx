@@ -80,7 +80,9 @@ function wording(outcome: CheckoutOutcome): { eyebrow: string; detail: string } 
   }
   return {
     eyebrow: outcome.kind === 'plan' ? `Welcome to ${plan.name}` : `You’re on ${plan.name}`,
-    detail: [`${creditCount(plan.credits)} credits a month`, renews].filter((part) => part !== null).join(' · '),
+    detail: [`${creditCount(me.plan?.credits_per_month ?? plan.credits)} credits a month`, renews]
+      .filter((part) => part !== null)
+      .join(' · '),
   };
 }
 

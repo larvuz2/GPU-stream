@@ -8,79 +8,183 @@
  * The plans and the top-ups as cards, the same in Billing and in the dialog that opens when
  * credits run out.
  *
- * A plan's card gives its name, its price a month, the credits it adds a month, and who it suits,
- * over one button; the catalog's featured plan is marked with a small tag and its button is the
- * lime one, so a choice of three reads at a glance without anything shouting. A top-up is one card
- * that is itself the button: its price and the credits it adds. Every figure is the catalog's.
+ * The plans are the offers block the public pricing page shows (`components/offers/OfferPlans.tsx`),
+ * read from the control plane with the account's fields (`useStudioOffers.ts`): the promotion
+ * and its countdown, the monthly and annual switch, each plan's price and what it is compared with,
+ * the perks, the plan the account is on, and when a switch takes effect. A plan's button opens its
+ * checkout naming the offer shown, or, on an account with a plan, the change to it; a checkout
+ * refused because the offer changed (412) reads the offers again and says so over the new cards.
+ * While the offers load the cards' outlines rest in place; a read that fails says so with a way to
+ * try again.
+ *
+ * A top-up is one card that is itself the button: its price and the credits it adds. Every figure
+ * is the offers' or the catalog's.
  * @module
  */
-import { ArrowRight } from 'lucide-react';
-import { catalog, type CreditPack, type Plan } from '../../lib/catalog';
-import { cx } from '../../lib/cx';
+import { ArrowRight, RotateCw } from 'lucide-react';
+import { useState } from 'react';
+import { OfferPlans } from '../../components/offers/OfferPlans';
+import type { OfferAction } from '../../components/offers/OfferCard';
+import type { Me } from '../../lib/api';
+import { catalog, type CreditPack } from '../../lib/catalog';
 import { creditCount, usd } from '../../lib/format';
+import { orderOf, type OfferPlan, type OfferPrice, type OffersState } from '../../lib/offers';
+import { describeError } from '../messages';
+import { Notice } from '../Notice';
+import { offerChanged, type Checkout } from './useCheckout';
 
-/** Props of {@link PlanCards}. */
-interface PlanCardsProps {
-  /** The plan being opened, whose button says so, or `null`. */
-  busy: string | null;
+/** Props of {@link PlanOffers}. */
+interface PlanOffersProps {
+  /** The offers, as `useStudioOffers` reads them. */
+  live: OffersState;
+  /** The payment pages' actions, whose `busy` names the plan being opened. */
+  pay: Checkout;
+  /** The account, or `null` while it loads. */
+  me: Me | null;
   /** Whether every button is off: payments not switched on, or another one pressed. */
   disabled: boolean;
-  /** The plan the account is on, which its card says instead of offering it; `null` for none. */
-  current?: string | null;
-  /** What a plan's button is labeled; "Choose" and the plan's name when left out. */
-  verb?: (plan: Plan) => string;
   /** The heading each plan's name is, one level under the heading the cards sit under. */
-  heading: 'h3' | 'h5';
-  /** Chooses a plan. */
-  onChoose: (plan: Plan) => void;
+  heading: 'h3' | 'h4' | 'h5';
 }
 
 /**
- * Renders the three plans side by side, or one over another on a phone.
+ * Says what a plan's button does in the studio: a checkout for an account without a plan, a change
+ * for one with a plan, nothing for the plan and interval it is on.
+ *
+ * @param plan The plan.
+ * @param price Its price on the interval shown.
+ * @param me The account.
+ * @param pay The payment pages' actions.
+ * @param disabled Whether every button is off.
+ * @param onChanged Called when a checkout is refused because the offer changed.
+ * @returns The button.
+ */
+function studioAction(
+  plan: OfferPlan,
+  price: OfferPrice,
+  me: Me | null,
+  pay: Checkout,
+  disabled: boolean,
+  onChanged: () => void,
+): OfferAction {
+  const held = me?.plan ?? null;
+  const current = price.current ?? (held !== null && held.id === plan.id && (held.interval ?? 'month') === price.interval);
+  const busy = pay.busy === plan.id;
+  if (current) {
+    return { label: 'Current plan', ariaLabel: `${plan.name} is your plan`, disabled: true };
+  }
+  if (held === null) {
+    return {
+      label: busy ? 'Opening…' : `Choose ${plan.name}`,
+      disabled,
+      onClick: () => {
+        void pay.checkout(orderOf(plan, price)).then((failure) => {
+          if (offerChanged(failure)) {
+            onChanged();
+          }
+        });
+      },
+    };
+  }
+  const sameplan = held.id === plan.id;
+  const label = sameplan
+    ? `Switch to ${price.interval === 'year' ? 'annual' : 'monthly'}`
+    : price.switch === 'period_end'
+      ? `Switch at renewal`
+      : `Switch now`;
+  return {
+    label: busy ? 'Opening…' : label,
+    ariaLabel: busy ? undefined : `${label}: ${plan.name}, ${price.interval === 'year' ? 'annual' : 'monthly'}`,
+    disabled,
+    onClick: () => {
+      void pay.change(plan.id, price.interval);
+    },
+  };
+}
+
+/**
+ * Renders the plans as on offer to the account.
  *
  * @param props The component's props.
- * @returns The list.
+ * @returns The offers block, its outlines while it loads, or why it could not.
  */
-export function PlanCards({ busy, disabled, current = null, verb, heading: Heading, onChoose }: PlanCardsProps) {
+export function PlanOffers({ live, pay, me, disabled, heading }: PlanOffersProps) {
+  const [changed, setChanged] = useState(false);
+  if (live.offers === null) {
+    if (live.error !== null && !live.loading) {
+      return (
+        <OffersFailure
+          error={live.error}
+          onRetry={() => {
+            live.refresh();
+          }}
+        />
+      );
+    }
+    return (
+      <ul className="grid gap-3 md:grid-cols-3" aria-busy="true" aria-label="Loading the plans">
+        {[0, 1, 2].map((slot) => (
+          <li key={slot} className="offer-skeleton" />
+        ))}
+      </ul>
+    );
+  }
   return (
-    <ul className="grid gap-3 md:grid-cols-3">
-      {catalog.plans.map((plan) => {
-        const featured = plan.featured === true;
-        const theirs = plan.id === current;
-        return (
-          <li key={plan.id} className={cx('offer-card glass', featured && 'offer-card-featured')}>
-            <div className="flex h-6 items-center justify-between gap-2">
-              <Heading className="text-sm font-semibold">{plan.name}</Heading>
-              {theirs ? (
-                <span className="pill h-6 text-[0.6875rem] text-muted">Your plan</span>
-              ) : featured ? (
-                <span className="pill h-6 text-[0.6875rem] text-fg">
-                  <span className="size-1.5 bg-lime" aria-hidden="true" />
-                  Recommended
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-3 flex items-baseline gap-1">
-              <span className="display text-[1.75rem] sm:text-3xl">{usd(plan.usd)}</span>
-              <span className="text-sm text-muted">a month</span>
-            </p>
-            <p className="mt-1 text-sm font-medium tabular-nums">{creditCount(plan.credits)} credits a month</p>
-            <p className="lede mt-2 mb-4 text-[0.8125rem]">{plan.blurb}</p>
-            <button
-              type="button"
-              className={cx('btn btn-sm mt-auto w-full', featured && !theirs ? 'btn-primary' : 'btn-ghost')}
-              disabled={disabled || theirs}
-              aria-label={theirs ? `${plan.name} is your plan` : undefined}
-              onClick={() => {
-                onChoose(plan);
-              }}
-            >
-              {busy === plan.id ? 'Opening…' : theirs ? 'Current plan' : (verb?.(plan) ?? `Choose ${plan.name}`)}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {changed ? (
+        <div className="mb-3">
+          <Notice tone="info" title="This offer changed." announce>
+            The plans below show what is on offer now.
+          </Notice>
+        </div>
+      ) : null}
+      <OfferPlans
+        offers={live.offers}
+        serverNow={live.serverNow}
+        refresh={live.refresh}
+        size="compact"
+        heading={heading}
+        renewsAt={me?.plan?.renews_at ?? null}
+        actionFor={(plan, price) =>
+          studioAction(plan, price, me, pay, disabled || !(live.offers?.billing ?? true), () => {
+            pay.clear();
+            setChanged(true);
+            live.refresh();
+          })
+        }
+      />
+    </>
+  );
+}
+
+/** Props of {@link OffersFailure}. */
+interface OffersFailureProps {
+  /** Why the offers could not be read. */
+  error: unknown;
+  /** Reads them again. */
+  onRetry: () => void;
+}
+
+/**
+ * Renders why the offers could not be read, with a way to try again.
+ *
+ * @param props The component's props.
+ * @returns The notice.
+ */
+function OffersFailure({ error, onRetry }: OffersFailureProps) {
+  return (
+    <Notice
+      tone="bad"
+      title="The plans could not be loaded."
+      action={
+        <button type="button" className="btn btn-ghost btn-sm -my-1 flex-none" onClick={onRetry}>
+          <RotateCw className="size-3.5" aria-hidden="true" />
+          Try again
+        </button>
+      }
+    >
+      {describeError(error)}
+    </Notice>
   );
 }
 

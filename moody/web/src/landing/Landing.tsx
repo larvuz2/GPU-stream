@@ -107,7 +107,7 @@ export function Landing({ site }: LandingProps) {
         <Video />
         <Studios />
         <Styles />
-        <Pricing />
+        <Pricing auth={auth.status} />
         <Explore directory={site.directory} />
         <Faq />
         <FinalCta links={links} />

@@ -48,7 +48,7 @@ export interface LegalDocument {
 }
 
 /** When the legal pages last changed in substance, as `YYYY-MM-DD`: both pages show it and the sitemap's `lastmod` names it. */
-export const LEGAL_UPDATED = '2026-12-11';
+export const LEGAL_UPDATED = '2026-12-15';
 
 /**
  * The address the legal pages give for questions, requests, and notices.
