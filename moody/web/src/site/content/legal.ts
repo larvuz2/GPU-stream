@@ -221,7 +221,7 @@ export const termsOfService: LegalDocument = {
     {
       heading: 'Reference prices',
       paragraphs: [
-        'A crossed-out price next to a plan\'s price is one of two things: the plan\'s current monthly-billing price, where an annual price is shown per month, or, during a promotion, the plan's regular price for that billing interval, which is the price charged once the promotion's discounted period ends. A saving shown as a percentage is worked out against that price.',
+        'A crossed-out price next to a plan\'s price is one of two things: the plan\'s current monthly-billing price, where an annual price is shown per month, or, during a promotion, the plan\'s regular price for that billing interval, which is the price charged once the promotion\'s discounted period ends. A saving shown as a percentage is worked out against that price.',
       ],
     },
     {
