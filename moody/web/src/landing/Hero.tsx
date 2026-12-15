@@ -7,17 +7,23 @@
 /**
  * One scene can be the starting point for several kinds of work. Its pins load a brief into
  * the same composer as a visitor's own idea, leaving the final wording and submission to them.
- * The first landscape and form are included in the prerendered page.
+ * The studio gallery and form are prerendered. The landscape selector is available at `/?hero=worlds`.
  * @module
  */
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { Box, Clapperboard, Gamepad2, Image, Music2, Pause, PenTool, Play, type LucideIcon } from 'lucide-react';
 import { catalog } from '../lib/catalog';
 import { creditCount } from '../lib/format';
+import StudioStage from './StudioStage';
 import { WorldMotion } from './WorldMotion';
 import { WORLDS } from './media';
 import { Picture } from './Picture';
 import { PromptBox, type PromptHandle } from './PromptBox';
+
+/** The hero choice is fixed for the lifetime of the document. */
+function subscribeHero() {
+  return () => undefined;
+}
 
 /** A project suggested by one detail in a scene. */
 interface Idea {
@@ -94,8 +100,15 @@ const SCENES: World[] = [
   },
 ];
 
+const PORTFOLIO_IDEAS = SCENES.flatMap((world) => world.ideas);
+
 /** Renders the interactive scene, its project composer, and the scene selector. */
 export function Hero() {
+  const studio = useSyncExternalStore(
+    subscribeHero,
+    () => new URLSearchParams(window.location.search).get('hero') !== 'worlds',
+    () => true,
+  );
   const [scene, setScene] = useState(FRONTIER);
   const [paused, setPaused] = useState(false);
   const composer = useRef<PromptHandle>(null);
@@ -112,16 +125,17 @@ export function Hero() {
   };
 
   const inspire = (): void => {
-    const idea = scene.ideas[nextIdea.current];
+    const ideas = studio ? PORTFOLIO_IDEAS : scene.ideas;
+    const idea = ideas[nextIdea.current];
     if (idea !== undefined) {
       composer.current?.fill(idea);
     }
-    nextIdea.current = (nextIdea.current + 1) % scene.ideas.length;
+    nextIdea.current = (nextIdea.current + 1) % ideas.length;
   };
 
   return (
     <section
-      className="world-hero"
+      className={studio ? 'world-hero studio-hero' : 'world-hero'}
       aria-labelledby="hero-title"
       onPointerMove={move}
       onPointerLeave={({ currentTarget }) => {
@@ -129,51 +143,57 @@ export function Hero() {
         currentTarget.style.removeProperty('--py');
       }}
     >
-      <div className="world-stage" aria-hidden="true">
-        {SCENES.map((world) => (
-          <div key={world.name} className="world-image" data-active={scene === world}>
-            <Picture file={WORLDS[world.key]} alt="" priority={world === FRONTIER} />
-            <WorldMotion world={world.key} active={scene === world} paused={paused} />
-          </div>
-        ))}
-      </div>
       <div className="world-copy">
         <h1 id="hero-title">Your creative <em>agent</em></h1>
         <p className="world-lede">Describe a film, game, song, or 3D world. Moody builds it with you.</p>
         <PromptBox ref={composer} onInspire={inspire} />
         <p className="world-credits">Start free with {creditCount(catalog.signup_credits)} credits. No card needed.</p>
       </div>
-      <div className="world-pins" role="group" aria-label="Try a prompt from this scene">
-        {scene.ideas.map((idea) => (
-          <button
-            key={idea.label}
-            type="button"
-            className="world-pin"
-            aria-label={`Try a prompt for ${idea.label.toLowerCase()}`}
-            onClick={() => composer.current?.fill(idea)}
-          >
-            <span className="world-point" />
-            <span className="world-caption"><idea.icon size={15} aria-hidden="true" />{idea.label}</span>
-          </button>
-        ))}
-      </div>
-      <div className="world-switch" role="group" aria-label="Change the scene">
-        {SCENES.map((world) => (
-          <button
-            key={world.name}
-            type="button"
-            aria-pressed={scene === world}
-            onClick={() => {
-              setScene(world);
-              composer.current?.suggestFormat(world.ideas[0]);
-              nextIdea.current = 0;
-            }}
-          >
-            <Picture file={WORLDS[world.key]} alt="" />
-            {world.name}
-          </button>
-        ))}
-      </div>
+      {studio ? (
+        <StudioStage paused={paused} />
+      ) : (
+        <>
+          <div className="world-stage" aria-hidden="true">
+            {SCENES.map((world) => (
+              <div key={world.name} className="world-image" data-active={scene === world}>
+                <Picture file={WORLDS[world.key]} alt="" priority={world === FRONTIER} />
+                <WorldMotion world={world.key} active={scene === world} paused={paused} />
+              </div>
+            ))}
+          </div>
+          <div className="world-pins" role="group" aria-label="Try a prompt from this scene">
+            {scene.ideas.map((idea) => (
+              <button
+                key={idea.label}
+                type="button"
+                className="world-pin"
+                aria-label={`Try a prompt for ${idea.label.toLowerCase()}`}
+                onClick={() => composer.current?.fill(idea)}
+              >
+                <span className="world-point" />
+                <span className="world-caption"><idea.icon size={15} aria-hidden="true" />{idea.label}</span>
+              </button>
+            ))}
+          </div>
+          <div className="world-switch" role="group" aria-label="Change the scene">
+            {SCENES.map((world) => (
+              <button
+                key={world.name}
+                type="button"
+                aria-pressed={scene === world}
+                onClick={() => {
+                  setScene(world);
+                  composer.current?.suggestFormat(world.ideas[0]);
+                  nextIdea.current = 0;
+                }}
+              >
+                <Picture file={WORLDS[world.key]} alt="" />
+                {world.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <button
         type="button"
         className="world-playback"
