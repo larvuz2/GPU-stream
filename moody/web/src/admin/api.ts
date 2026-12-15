@@ -660,7 +660,7 @@ export interface AdminOffers {
 /** One Stripe object a sync made or found, and how it went. */
 export interface StripeSyncObject {
   /** What it is. */
-  kind: 'product' | 'price' | 'coupon' | 'portal';
+  kind: 'product' | 'price' | 'coupon' | 'portal' | 'webhook';
   /** What Moody knows it by: a plan, a lookup key, or a promotion and interval. */
   key: string;
   /** Stripe's id, or `null` where it could not be made. */
@@ -1353,7 +1353,7 @@ const isAdminOffers: Guard<AdminOffers> = (value): value is AdminOffers =>
 /** Checks a value into a {@link StripeSyncObject}. */
 const isSyncObject: Guard<StripeSyncObject> = (value): value is StripeSyncObject =>
   isRecord(value) &&
-  oneOf(['product', 'price', 'coupon', 'portal'] as const)(value.kind) &&
+  oneOf(['product', 'price', 'coupon', 'portal', 'webhook'] as const)(value.kind) &&
   isString(value.key) &&
   isNullableString(value.id) &&
   isBoolean(value.ok) &&
