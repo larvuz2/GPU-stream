@@ -16,8 +16,12 @@ model, a price only fal's API gives).
 A call is charged as the control plane charges it (`service.Sessions.price`):
 `cost_usd * (1 + percent / 100) / credit_usd` credits, the percent being the
 margin item's (the catalog's default here; the operator's overrides live in the
-database, so `--margin images=50` stands in for one). A plan's or a pack's
-credits cost the person `usd / credits` each, so a job earns Moody
+database, so `--margin images=50` stands in for one). A pack's credits cost
+the person `usd / credits` each. A plan gives credits a week (`week_credits`,
+an allowance spent before any extra credits) for a monthly price, so its
+credits cost `usd` over a month of them, a year's weeks over its months
+(`month_credits`, the control plane's `offers.month_credits`), and what it
+buys of a model is counted in a week. A job earns Moody
 `1 - job_usd / (credits * usd_per_credit)` of what the person paid for the
 credits it took, before card fees and before credits that are never spent.
 
@@ -68,11 +72,22 @@ PRICES_PER_REQUEST = 10
 # The longest one wait for fal's pricing API is honored, and the most waits before a refresh gives up
 RETRY_SECONDS = 30.0
 RETRIES = 6
+WEEKS_PER_YEAR = 52
+MONTHS_PER_YEAR = 12
+
+
+def month_credits(week_credits: float) -> float:
+    """A week's credits as a month's: a year's weeks of them over its months, as the control plane reckons a plan."""
+    return week_credits * WEEKS_PER_YEAR / MONTHS_PER_YEAR
 
 
 @dataclass(frozen=True)
 class Offer:
-    """A plan or a credit pack: what the person pays for it, in dollars, and the credits it grants."""
+    """A plan or a credit pack: what the person pays for it, in dollars, and the credits it gives.
+
+    A pack's `credits` are what it grants once for its `usd`; a plan's are
+    its credits a week, for `usd` a month.
+    """
 
     id: str
     name: str
@@ -82,13 +97,13 @@ class Offer:
 
     @property
     def usd_per_credit(self) -> float:
-        """What one of its credits costs the person."""
-        return self.usd / self.credits
+        """What one of its credits costs the person: a pack's price over its credits, a plan's over a month of its weeks."""
+        return self.usd / (month_credits(self.credits) if self.kind == "plan" else self.credits)
 
 
 def offers(catalog: dict[str, Any]) -> list[Offer]:
-    """The catalog's plans, then its credit packs, each as an `Offer`."""
-    plans = [Offer(plan["id"], plan["name"], float(plan["usd"]), float(plan["credits"]), "plan") for plan in catalog["plans"]]
+    """The catalog's plans, with their credits a week, then its credit packs, each as an `Offer`."""
+    plans = [Offer(plan["id"], plan["name"], float(plan["usd"]), float(plan["week_credits"]), "plan") for plan in catalog["plans"]]
     packs = [
         Offer(pack["id"], f"{pack['credits']:,} credits", float(pack["usd"]), float(pack["credits"]), "pack")
         for pack in catalog["credit_packs"]
@@ -162,13 +177,17 @@ def text(result: dict[str, Any]) -> str:
     """The report as plain text: the offers, what each pays per dollar of fal cost, and each model's jobs and margin."""
     sold = result["offers"]
     lines = [f"fal prices checked {result['checked']}; a credit is ${result['credit_usd']} at list", ""]
-    lines.append("Offers: " + "; ".join(f"{o['name']} ${o['usd']:g} = {o['credits']:,.0f} credits (${o['usd_per_credit']:.5f} each)" for o in sold))
+    lines.append("Offers: " + "; ".join(
+        f"{o['name']} ${o['usd']:g}{' a month' if o['kind'] == 'plan' else ''} = {o['credits']:,.0f} credits"
+        f"{' a week' if o['kind'] == 'plan' else ''} (${o['usd_per_credit']:.5f} each)"
+        for o in sold
+    ))
     lines += ["", "Paid per $1 of fal cost, and Moody's gross margin, by margin item:"]
     lines.append(f"{'item':<11}{'%':>5}  " + "".join(f"{o['id']:>16}" for o in sold))
     for item, by_offer in result["per_dollar_of_cost"].items():
         cells = "".join(f"{'$%.3f %4.1f%%' % (by_offer[o['id']]['usd_paid'], 100 * by_offer[o['id']]['margin']):>16}" for o in sold)
         lines.append(f"{item:<11}{result['margins'][item]:>5g}  {cells}")
-    lines += ["", "Jobs each offer's credits buy (margin on plans); * = cost derived, not read from fal:"]
+    lines += ["", "Jobs each offer's credits buy, a plan's in a week (margin on plans); * = cost derived, not read from fal:"]
     plans = [o for o in sold if o["kind"] == "plan"]
     header = f"{'model':<48}{'job $':>8}{'credits':>9}" + "".join(f"{o['id']:>11}" for o in sold)
     header += "".join(f"{'m ' + o['id']:>9}" for o in plans)

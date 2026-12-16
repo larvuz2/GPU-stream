@@ -21,7 +21,7 @@
  * A signed-out visitor's button opens sign-up, where the free start begins and a plan is one step
  * on in Billing; a signed-in visitor's leads to Billing, where the same cards buy, and marks the
  * plan they are on. No machine or model is priced here beyond what the offers' examples say a
- * month's credits make: those prices are live on the server.
+ * week's credits make: those prices are live on the server.
  * @module
  */
 import { Bot, Gift, KeyRound, MonitorPlay, Plus, Sparkles, type LucideIcon } from 'lucide-react';
@@ -55,8 +55,8 @@ const BUILT_OFFERS = catalogOffers(catalog.plans, new Date(0).toISOString());
 
 /** What every plan includes, the same on each card. */
 const INCLUDED = [
-  'One balance for everything',
-  'Unused credits carry over',
+  'A fresh allowance every week',
+  'Top-ups carry over',
   'Top up any time',
   'Change or cancel any time',
 ] as const;
@@ -84,7 +84,7 @@ const FACTS: readonly Note[] = [
   {
     icon: Plus,
     title: 'Top up any time',
-    body: `On a plan, add credits whenever you like: ${TOP_UPS}. Your monthly fee stays the same.`,
+    body: `On a plan, add extra credits whenever you like: ${TOP_UPS}. They’re used after the week’s allowance.`,
   },
   {
     icon: KeyRound,
@@ -178,7 +178,7 @@ export function Pricing({ auth }: PricingProps) {
           id="pricing-title"
           eyebrow="Pricing"
           title="Start free. Pick a plan when you need more."
-          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures. Engines and video come with a plan, which adds credits every month. One balance pays for everything.`}
+          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures. Engines and video come with a plan, which gives you credits every week.`}
         />
 
         <div className="mt-12">

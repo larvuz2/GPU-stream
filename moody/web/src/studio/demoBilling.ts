@@ -23,12 +23,13 @@
  * The rules are the control plane's: a plan for an account that has one, or a top-up for one
  * without, is refused with 409 in its words; a plan's checkout names the offer the page showed, and
  * one whose version or promotion is no longer the demo's offer (`lib/demoOffers.ts`) is refused with
- * 412; a plan's credits a month are granted when it is paid, on either interval, an upgrade's share
- * of the new plan's credits when it changes now, and a switch the offers time for the period's end
- * is scheduled rather than made; a top-up's credits are granted when it is paid. The
+ * 412; a plan adds nothing to the balance, which holds the extra credits alone, since it gives a
+ * weekly allowance instead (`demoUsage.ts`), the same on either interval; a change the offers time
+ * for now is made at once and one they time for the period's end is scheduled rather than made; a
+ * top-up's credits are added when it is paid. The
  * balance starts small and with no plan (`plans` path), at nothing in the `broke` scene, at the
  * free credits of a new account in the `guest` scenes, and on a
- * plan with a full balance in `subscribed`. In the `slow` scene a payment's credits are held back
+ * plan with a full balance in `subscribed`, and as its state picks in `usage` (`demoUsage.ts`). In the `slow` scene a payment's credits are held back
  * for {@link SLOW_PAYMENT_MS} after the checkout, as when the payment provider is slow to confirm
  * it, so the return finds the payment not yet on the account and has to settle it again. Machine
  * rates are the catalog's costs under its default compute margin, rounded to whole credits an
@@ -36,9 +37,10 @@
  * @module
  */
 import { ApiError, type AccountPerk, type AccountPlan, type CheckoutOrder, type OwnKey, type PlanChangeAnswer } from '../lib/api';
-import { catalog } from '../lib/catalog';
+import { catalog, findPlan } from '../lib/catalog';
 import { demoOffers, type DemoOfferAccount } from '../lib/demoOffers';
 import { isNumber, isRecord, isString } from '../lib/narrow';
+import { USAGE_SCENE, usageStart, usageState } from './demoUsage';
 import { isBillingInterval, orderOf, priceOn, type BillingInterval, type Offers } from '../lib/offers';
 import { OFFER_CHANGED } from './messages';
 
@@ -134,6 +136,10 @@ function isDemoMoney(value: unknown): value is DemoMoney {
  * @returns The state.
  */
 function startingMoney(scene: string | null): DemoMoney {
+  if (scene === USAGE_SCENE) {
+    const { credits, plan } = usageStart(usageState(), Date.now());
+    return { credits, plan, key: null, pending: null, checkouts: 0 };
+  }
   if (scene === 'subscribed') {
     return {
       credits: 7843.25,
@@ -144,8 +150,7 @@ function startingMoney(scene: string | null): DemoMoney {
         ends: false,
         interval: 'month',
         version: 1,
-        credits_per_month: 10_500,
-        next_credits_at: null,
+        credits_per_week: findPlan('plus')?.week_credits,
         change: null,
       },
       key: null,
@@ -197,7 +202,9 @@ export interface DemoBilling {
  * @returns The money and its operations.
  */
 export function demoBilling(scene: string | null): DemoBilling {
-  const storageKey = `moody.demo-billing.${scene === null || scene === '' ? 'film' : scene}`;
+  // Each state of the `usage` scene keeps its own money, so a tab that moves between them starts each afresh.
+  const kept = scene === USAGE_SCENE ? `${scene}-${usageState()}` : scene;
+  const storageKey = `moody.demo-billing.${kept === null || kept === '' ? 'film' : kept}`;
   let money = startingMoney(scene);
 
   /**
@@ -343,22 +350,13 @@ export function demoBilling(scene: string | null): DemoBilling {
         keep();
         return { url: back({ billing: 'changed' }), scheduled: false };
       }
-      // A change made now pays the difference, which grants the same share of the new plan's credits.
-      const was = priceOn(from, held.interval ?? 'month');
-      const yearly = (cents: number, of: BillingInterval): number => (of === 'year' ? cents : cents * 12);
-      const before = yearly(was.list_cents, was.interval);
-      const after = yearly(target.list_cents, target.interval);
-      if (after > before) {
-        money.credits += Math.round((next.credits_per_month * (after - before)) / after);
-      }
       money.plan = {
         ...held,
         id,
         interval,
         version: next.version,
-        credits_per_month: next.credits_per_month,
+        credits_per_week: next.credits_per_week,
         renews_at: new Date(Date.now() + (interval === 'year' ? YEAR_MS : MONTH_MS)).toISOString(),
-        next_credits_at: interval === 'year' ? nextMonth() : null,
       };
       keep();
       return { url: back({ billing: 'changed' }), scheduled: false };
@@ -372,7 +370,6 @@ export function demoBilling(scene: string | null): DemoBilling {
       if ('plan' in order) {
         const plan = offersNow().plans.find((offered) => offered.id === order.plan);
         const annual = order.interval === 'year';
-        money.credits += plan?.credits_per_month ?? 0;
         money.plan = {
           id: order.plan,
           status: 'active',
@@ -380,8 +377,7 @@ export function demoBilling(scene: string | null): DemoBilling {
           ends: false,
           interval: order.interval,
           version: plan?.version ?? 1,
-          credits_per_month: plan?.credits_per_month ?? 0,
-          next_credits_at: annual ? nextMonth() : null,
+          credits_per_week: plan?.credits_per_week,
           change: null,
         };
       } else {

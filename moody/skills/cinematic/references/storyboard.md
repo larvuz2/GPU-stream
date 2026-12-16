@@ -6,13 +6,13 @@
 
 # The storyboard grid
 
-Where a chunk's staging is hard to say in words (many people, a fight, a chase), it is seen
-first as one picture: a grid of its shots as real frames of the film, with the real cast in the
-real location. It is quick to make, it shows in a glance what the take would get wrong, and once
-it holds it is both the plan of the take and a reference the take follows. Its first panel is
-the chunk's key frame (movie.md).
+Every chunk of a movie is seen first as one picture: a storyboard sheet of nine panels, its
+shots as real frames of the film in the film's look, with the locked cast in the real location.
+It is quick to make, it shows in a glance what the take would get wrong, and once it holds it is
+cut into its panels, which are both the plan of the take and the references the take follows.
+Its first panel is the chunk's key frame (movie.md).
 
-## Why a grid of photographs, not drawings
+## Why a grid of the film's frames, not drawings
 
 A sketch shows the order of shots and hides everything the take will get wrong: whether the two
 faces sit in one room, whether the light agrees, whether the close-up reads. A grid made with
@@ -23,16 +23,17 @@ a minute. Fix it here, not in a take.
 
 A grid of equal panels in the film's own aspect has the same aspect as each panel when it is
 three by three or two by two, so the whole grid is generated in the film's aspect ratio and every
-panel is a true frame of the film.
+panel is a true frame of the film. A chunk's sheet is nine panels, three by three; four, two by
+two, only for a chunk of up to four shots and under 15 seconds.
 
 | The film | Shots in the chunk | Grid | `aspect_ratio` |
 |---|---|---|---|
-| Vertical, 9:16 | 1 to 4 | 2 across, 2 down | `9:16` |
-| Vertical, 9:16 | 5 to 9 | 3 across, 3 down | `9:16` |
-| Horizontal, 16:9 | 1 to 4 | 2 across, 2 down | `16:9` |
-| Horizontal, 16:9 | 5 to 9 | 3 across, 3 down | `16:9` |
-| Horizontal, 21:9 | 1 to 4 | 2 across, 2 down | `21:9` |
-| Horizontal, 21:9 | 5 to 9 | 3 across, 3 down | `21:9` |
+| Vertical, 9:16 | Any, up to 9 | 3 across, 3 down | `9:16` |
+| Vertical, 9:16 | 1 to 4, under 15 seconds | 2 across, 2 down | `9:16` |
+| Horizontal, 16:9 | Any, up to 9 | 3 across, 3 down | `16:9` |
+| Horizontal, 16:9 | 1 to 4, under 15 seconds | 2 across, 2 down | `16:9` |
+| Horizontal, 21:9 | Any, up to 9 | 3 across, 3 down | `21:9` |
+| Horizontal, 21:9 | 1 to 4, under 15 seconds | 2 across, 2 down | `21:9` |
 
 Panels read left to right, top to bottom. Where there are fewer shots than panels, give a shot
 with a camera move two panels, its start and its end, and the last panel the chunk's final
@@ -53,8 +54,10 @@ generate_image(model="storyboard", prompt="<the grid prompt>",
 
 - References: the sheets of every character in the chunk in the costume they wear in it, a face
   entry for anyone in close-up, the props that matter, and the location plate. Where the chunk
-  continues an action from the one before, add that chunk's end frame (`@p1-c01-end`, taken
-  with `video_frame` as movie.md shows) so the first panel picks up where it left off.
+  continues an action from the one before, or opens an episode after the one before, add that
+  chunk's or episode's end frame (`@p1-c01-end`, taken with `video_frame` as movie.md shows) so
+  the first panel picks up where it left off. A picture the person brought as the art style is
+  a reference too, for its style only.
 - References are pictures only; the tool names each for the model, and you write tags.
 - `look: true`: check the panel count, the order, the faces against the sheets, and that no
   text but the numbers appeared, before you show it. Compare each panel's shot size with the
@@ -69,9 +72,10 @@ at that instant.
 
 ```text
 A cinematic storyboard sheet: a grid of [3 across and 3 down | 2 across and 2 down] equal panels separated by thin
-black lines, each panel a [9:16 vertical | 16:9 | 21:9] film frame. Every panel is a photorealistic still from a live
-action film, shot on a cinema camera, natural skin texture, the same color grade in every panel. Not a drawing, not
-a sketch, not a comic.
+black lines, each panel a [9:16 vertical | 16:9 | 21:9] film frame. Every panel is a still from the finished film in
+[the look line from cast.md; with no style brought: photorealistic, a live action film shot on a cinema camera,
+natural skin texture], the same grade in every panel. Not a sketch, not a comic page.
+[@style, where the person brought a picture as the style: its medium, palette, and light only; ignore its subject and framing.]
 
 The same people and place in every panel:
 @mara is [her one-sentence description]: keep her face, hair, build, and costume exactly; ignore the reference's
@@ -107,9 +111,9 @@ then the grid.
 
 ## The grid as a reference for the take
 
-A grid that holds is cut into its panels, one entry each: a panel per shot steers that shot's
-timing and framing more closely than the whole grid does. The whole grid as one reference also
-works, and does not make a split-screen video. On your `workspace`:
+A grid that holds is always cut into its panels, one entry each: a panel per shot steers that
+shot's timing and framing more closely than the whole grid does, and the take is made from the
+panels, the cast pictures, and the voice clips. On your `workspace`:
 
 ```text
 engine_import(engine_id="workspace", tags=["@p1-c02-board"])

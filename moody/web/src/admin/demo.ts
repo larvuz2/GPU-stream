@@ -615,11 +615,11 @@ function usersOf(days: Period): UserRow[] {
 }
 
 /** The plans, as the control plane lists them. */
-const PLANS: readonly Omit<PricingPlan, 'subscribers'>[] = catalog.plans.map(({ id, name, usd, credits }) => ({
+const PLANS: readonly Omit<PricingPlan, 'subscribers'>[] = catalog.plans.map(({ id, name, usd, week_credits }) => ({
   id,
   name,
   usd,
-  credits,
+  week_credits,
 }));
 
 /** The top-up packs. */
@@ -703,18 +703,8 @@ function pricingOf(days: Period): Pricing {
     plans: PLANS.map((plan) => ({ ...plan, subscribers: PLAN_OF.filter((id) => id === plan.id).length })),
     packs: [...PACKS],
     granted: {
-      // A plan grants its credits on the day it renews, every 30 days from a day of its own
-      plan: PEOPLE.reduce((sum, person, index) => {
-        const plan = PLANS.find((candidate) => candidate.id === PLAN_OF[index]);
-        if (plan === undefined) {
-          return sum;
-        }
-        let renewals = 0;
-        for (let ago = (index * 11) % 30; ago <= person.joined; ago += 30) {
-          renewals += inPeriod(ago, days) ? 1 : 0;
-        }
-        return sum + renewals * plan.credits;
-      }, 0),
+      // A plan gives a weekly allowance and adds nothing to a balance, as the control plane grants none for it.
+      plan: 0,
       purchase: TOP_UPS.filter((top) => inPeriod(top.ago, days)).reduce(
         (sum, top) => sum + (PACKS.find((pack) => pack.id === top.pack)?.credits ?? 0),
         0,

@@ -137,7 +137,7 @@ def package(
     if missing:
         blocked.append("Choose approved look stills for the missing roles before submitting a draft.")
     pinned_elsewhere = model not in (None, "cinematic", HAPPY_WAN)
-    endpoint = VIDEO_MODELS.get(model, model) if pinned_elsewhere else HAPPY_WAN
+    endpoint = (VIDEO_MODELS[model][1] if model in VIDEO_MODELS else model) if pinned_elsewhere else HAPPY_WAN
     preflight = {"tool": "fal_model", "arguments": {"endpoint": endpoint}} if is_endpoint(endpoint) else {
         "tool": "fal_models", "arguments": {"query": model},
     }

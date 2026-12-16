@@ -87,6 +87,7 @@ from test_api import (
     tools_shown,
     use,
     waited,
+    week_spent,
     with_config,
     write_definitions,
 )
@@ -1044,6 +1045,7 @@ def test_a_message_at_no_credits_is_refused_with_the_way_on_unless_it_runs_on_th
     refused = message(client, film["id"], "Hello")
     assert refused.status_code == 402 and refused.json()["detail"] == "You are out of credits. Choose a plan to keep going."
     store.profiles[ALICE.id].update(plan="plus", plan_status="active")
+    week_spent(store, ALICE, "plus")
     refused = message(client, film["id"], "Hello")
     assert refused.status_code == 402 and refused.json()["detail"] == "You are out of credits. Top up to keep going."
     assert not provider.requests, "no turn began"

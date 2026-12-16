@@ -87,6 +87,15 @@ def test_a_record_shows_what_was_sent_after_the_presets_defaults_and_both_prompt
     assert (same["model"], same["call"], same["settings"]) == ("Mesh Maker", "image-to-3d", {"seed": 4})
 
 
+def test_the_quick_image_preset_is_recorded_and_read_by_its_name_whatever_an_older_call_or_record_named_it():
+    endpoint, arguments = image_arguments("quick", "a hill", [], "9:16", 1)
+    for named in ("quick", "cheap", None):
+        given = {"prompt": "a hill"} | ({"model": named} if named else {})
+        assert made_with.record("generate_image", endpoint, arguments, given, {})["preset"] == "quick", named
+    stored = made_with.record("generate_image", endpoint, arguments, {"prompt": "a hill", "model": "quick"}, {}) | {"preset": "cheap"}
+    assert made_with.shown(stored, {})["preset"] == "quick", "a record kept under the older name reads as the preset is named now"
+
+
 def test_a_record_is_held_to_its_bounds_and_says_it_was_cut():
     arguments = {
         "prompt": "word " * 5000,

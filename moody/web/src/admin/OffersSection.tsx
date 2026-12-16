@@ -472,7 +472,7 @@ function Strategy({ offers, phrase, write, onPlan, onPromotion, onPerk, onConfir
       render: (plan) => (
         <span className="admin-stack">
           <span className="font-semibold">{plan.name}</span>
-          <span className="admin-sub">{`v${String(plan.version)} · ${creditCount(plan.credits_per_month)} credits/mo`}</span>
+          <span className="admin-sub">{`v${String(plan.version)} · ${creditCount(plan.credits_per_week)} credits/wk`}</span>
         </span>
       ),
     },
@@ -613,11 +613,11 @@ function Strategy({ offers, phrase, write, onPlan, onPromotion, onPerk, onConfir
     },
     {
       id: 'credits',
-      label: 'Credits/mo',
+      label: 'Credits/wk',
       numeric: true,
       render: (plan) => {
         const current = versionAt(plan, now);
-        return current === undefined ? '—' : creditCount(current.credits);
+        return current === undefined ? '—' : creditCount(current.week_credits);
       },
     },
     {
@@ -629,8 +629,8 @@ function Strategy({ offers, phrase, write, onPlan, onPromotion, onPerk, onConfir
         if (current === undefined) {
           return '—';
         }
-        const monthly = perCredit(current.monthly_cents, current.credits);
-        const annual = current.annual_cents === null ? null : perCredit(current.annual_cents / 12, current.credits);
+        const monthly = perCredit(current.monthly_cents, current.week_credits);
+        const annual = current.annual_cents === null ? null : perCredit(current.annual_cents / 12, current.week_credits);
         return (
           <span className="admin-stack">
             <span data-below={monthly < floor}>{`${perCreditText(monthly)} mo`}</span>
@@ -711,7 +711,7 @@ function Strategy({ offers, phrase, write, onPlan, onPromotion, onPerk, onConfir
               Annual
             </th>
             <th scope="col" className="num">
-              Credits/mo
+              Credits/wk
             </th>
             <th scope="col" className="num">
               Subscribers
@@ -739,7 +739,7 @@ function Strategy({ offers, phrase, write, onPlan, onPromotion, onPerk, onConfir
                   </td>
                   <td className="num">{cents(version.monthly_cents)}</td>
                   <td className="num">{version.annual_cents === null ? '—' : cents(version.annual_cents)}</td>
-                  <td className="num">{creditCount(version.credits)}</td>
+                  <td className="num">{creditCount(version.week_credits)}</td>
                   <td className="num">{version.subscribers.toLocaleString('en-US')}</td>
                   <td className="admin-sub">
                     {[version.stripe.month, version.stripe.year].every((id) => id === null)
@@ -947,15 +947,13 @@ function Strategy({ offers, phrase, write, onPlan, onPromotion, onPerk, onConfir
 
   const redemptions = offers.promotions.reduce((sum, promotion) => sum + promotion.redemptions, 0);
   const discounts = offers.promotions.reduce((sum, promotion) => sum + promotion.discount_cents, 0);
-  const report: { name: string; value: string; total?: boolean }[] = [
+  const report: { name: string; value: string }[] = [
     { name: 'Promotion redemptions', value: redemptions.toLocaleString('en-US') },
     { name: 'Discounts given', value: cents(discounts) },
     { name: 'Free perk uses', value: offers.perks.reduce((sum, perk) => sum + perk.uses, 0).toLocaleString('en-US') },
     { name: `Perk cost to ${brand}`, value: price(offers.perks.reduce((sum, perk) => sum + perk.cost_usd, 0)) },
     { name: 'Credits waived by perks', value: creditCount(offers.perks.reduce((sum, perk) => sum + perk.credits_waived, 0)) },
     { name: 'Accounts at a perk cap', value: offers.perks.reduce((sum, perk) => sum + perk.capped_accounts, 0).toLocaleString('en-US') },
-    { name: 'Annual credits granted', value: creditCount(offers.annual.granted_credits) },
-    { name: 'Annual credits pending', value: creditCount(offers.annual.pending_credits), total: true },
   ];
 
   const banner = preview.banner;
@@ -1023,15 +1021,12 @@ function Strategy({ offers, phrase, write, onPlan, onPromotion, onPerk, onConfir
         <Part title={`Report ${phrase}`}>
           <ul className="admin-counts admin-pricing-credits">
             {report.map((row) => (
-              <li key={row.name} data-total={row.total === true}>
+              <li key={row.name}>
                 <span>{row.name}</span>
                 <span>{row.value}</span>
               </li>
             ))}
           </ul>
-          <p className="admin-note admin-pricing-foot">
-            Pending annual credits are the monthly grants still to come on paid annual years.
-          </p>
         </Part>
         <Part title="Stripe">
           <StripeSync write={write} />

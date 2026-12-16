@@ -57,6 +57,8 @@
  * `?demo=unreal-templates` a new Unreal game whose agent offers its templates to start from,
  * `?demo=streaming` the film with answers written in snapshots a few times a second, as the agent writes them,
  * `?demo=x-post` the film with an answer that links to a post on X, which shows as the post,
+ * `?demo=shapes` the film with a teaser cut as a vertical, a wide, a square, and an ultra-wide video,
+ * `?demo=usage` the film on an account with a weekly allowance, used as far as `&usage=` says,
  * and `?demo=catalog` a new Three.js game with the ready-made shelf to add pieces from.
  *
  * GitHub's callback returns here with `?github=` and what happened (`connected`, `installed` for

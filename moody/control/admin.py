@@ -73,10 +73,20 @@ page's `browser_state` events say when it was ready and when it closed or
 failed, and it costs no credits. Credits spent on engines in a period are
 the ledger's `compute` rows of that period (`moody_charge_session`).
 
+A charge draws on two things, and the ledger keeps both parts of it: what it
+took from the week's allowance of the account's plan (a row's `allowance`)
+and what it took from the extra credits, the balance (a row's `delta`, as
+every row's always was). Every figure of credits charged here is the two
+together (`charged`), and the pricing report gives each item's split beside
+it. An account's `credits` is its extra credits alone, and an operator's
+grant adds to those.
+
 What Moody charges is the pricing report (`Reports.pricing`): each margin
 item's percent, the operator's or the catalog's, beside what the ledger
 charged under it in the period, the price of each machine tier at the margin
-of `compute`, and the plans, their subscribers, and the credits granted.
+of `compute`, and the plans, their weekly allowances, their subscribers, and
+the credits granted into balances, where a `plan` row is one granted before
+plans gave a weekly allowance instead.
 """
 
 from __future__ import annotations
@@ -204,6 +214,11 @@ def stamp(value: datetime | None) -> str | None:
 def money(amount: float) -> float:
     """Dollars as an answer carries them: to a hundredth of a cent, so sums of them still add up to the cent."""
     return round(amount, 4)
+
+
+def charged(row: dict[str, Any]) -> float:
+    """The credits a ledger row of a charge took: from the week's allowance and from the extra credits together."""
+    return float(row.get("allowance") or 0) - float(row["delta"])
 
 
 def grant_row(row: dict[str, Any]) -> dict[str, Any]:
@@ -432,7 +447,7 @@ class Period:
 
     @cached_property
     def profiles(self) -> dict[str, dict[str, Any]]:
-        """Every account, by its id: who it is, when it signed up, and the credits it has left."""
+        """Every account, by its id: who it is, when it signed up, and the extra credits it has left."""
         rows = self.store.every("profiles", select="id,email,name,credits,created_at", order="id.asc")
         return {row["id"]: row for row in rows}
 
@@ -557,7 +572,7 @@ class Period:
         return self.store.every(
             "credit_ledger",
             created_at=f"gte.{self.since.isoformat()}",
-            select="user_id,delta,reason,cost_usd,session_id",
+            select="user_id,delta,allowance,reason,cost_usd,session_id",
             order="id.asc",
         )
 
@@ -567,7 +582,7 @@ class Period:
         spent: dict[str, float] = {}
         for row in self.ledger:
             if row["reason"] == COMPUTE:
-                spent[row["user_id"]] = round(spent.get(row["user_id"], 0.0) - float(row["delta"]), 3)
+                spent[row["user_id"]] = round(spent.get(row["user_id"], 0.0) + charged(row), 3)
         return spent
 
     def person(self, user_id: str) -> dict[str, Any]:
@@ -740,7 +755,8 @@ class Reports:
         Who it is and since when, when it was last active (the latest of a
         turn it began in the last 30 days, a change to one of its projects,
         which beginning a turn also is, and an engine it started in the
-        period), the credits it has left, its projects, whether the invite list
+        period), the extra credits it has left (its balance, beside any
+        plan's weekly allowance), its projects, whether the invite list
         names it, and, for the period: its turns, their tokens and costs, its
         tool calls, its engines and their minutes and credits. The loop and the
         model are those of its latest turn of the last 30 days that reported
@@ -916,14 +932,20 @@ class Reports:
         """What Moody charges, and what that brought in over the period.
 
         Each margin item: its percent and default, and the ledger's charges
-        under it in the period, with the credits they took, what those sell
-        for (`revenue_usd`, at `credit_usd`), and what the things charged for
-        cost Moody. A machine's minutes carry no cost of their own, so theirs
-        is the minutes the period charged (each row's credits over its
-        session's rate a minute) at the tier's `cost_usd_hour`. Each tier: what
-        it costs, and its price at the margin of `compute`, in credits and in
-        dollars an hour. Each plan on sale at its current version (`plans`) with its subscribers, each credit pack, and
-        the credits the period granted by plan, purchase, and sign-up.
+        under it in the period, with the credits they took (`charged`), how
+        many of those came from plans' weekly allowances (`from_allowance`)
+        and how many from extra credits (`from_extra`), what all of them sell
+        for at the credit's price (`revenue_usd`, at `credit_usd`; a plan's
+        allowance is paid for by its subscription, not by the credit), and
+        what the things charged for cost Moody. A machine's minutes carry no
+        cost of their own, so theirs is the minutes the period charged (each
+        row's credits over its session's rate a minute) at the tier's
+        `cost_usd_hour`. Each tier: what it costs, and its price at the margin
+        of `compute`, in credits and in dollars an hour. Each plan on sale at
+        its current version (`plans`) with its weekly allowance and its
+        subscribers, each credit pack, and the credits the period granted into
+        balances by plan (rows from before plans gave an allowance), purchase,
+        and sign-up.
         """
         period = self.period(days)
         percents = self.margins()
@@ -932,22 +954,25 @@ class Reports:
         credit_usd = self.catalog.credit_usd
         items = []
         for item, percent in percents.items():
-            charged = [row for row in rows if row["reason"] == item]
-            credits = round(sum(-float(row["delta"]) for row in charged), 3)
+            under = [row for row in rows if row["reason"] == item]
+            credits = round(sum(charged(row) for row in under), 3)
+            from_allowance = round(sum(float(row.get("allowance") or 0) for row in under), 3)
             if item == COMPUTE:
                 cost = 0.0
-                for row in charged:
+                for row in under:
                     tier, rate = rates.get(row.get("session_id") or "", ("", 0.0))
                     if rate > 0 and tier in self.catalog.tiers:
-                        cost += -float(row["delta"]) / rate * self.catalog.tiers[tier]["cost_usd_hour"] / 60
+                        cost += charged(row) / rate * self.catalog.tiers[tier]["cost_usd_hour"] / 60
             else:
-                cost = sum(float(row.get("cost_usd") or 0) for row in charged)
+                cost = sum(float(row.get("cost_usd") or 0) for row in under)
             items.append(
                 {
                     **self.margin_item(item, percent),
-                    "charges": len(charged),
+                    "charges": len(under),
                     "cost_usd": money(cost),
                     "credits": credits,
+                    "from_allowance": from_allowance,
+                    "from_extra": round(credits - from_allowance, 3),
                     "revenue_usd": money(credits * credit_usd),
                 }
             )
@@ -979,17 +1004,22 @@ class Reports:
         }
 
     def plans(self, held: Counter[str]) -> list[dict[str, Any]]:
-        """The plans on sale at their current version's monthly price and credits, each with its subscribers (`offers.read_book`).
+        """The plans on sale at their current version's monthly price and credits a week, each with its subscribers (`offers.read_book`).
 
-        A plan whose first version takes effect later is listed at that version.
+        A plan whose first version takes effect later is listed at that
+        version. `month_credits` is the week's credits as a month's
+        (`offers.month_credits`), to three decimals, the figure the monthly
+        price is weighed against.
         """
         book, now = offers.read_book(self.store, self.catalog), utc_now()
         listed = []
         for plan in book.on_sale():
             version = book.current(plan["id"], now) or next(iter(book.versions.get(plan["id"], [])), None)
             if version is not None:
-                listed.append({"id": plan["id"], "name": plan["name"], "usd": version.monthly_cents / 100, "credits": version.credits,
-                               "subscribers": held[plan["id"]]})
+                listed.append({
+                    "id": plan["id"], "name": plan["name"], "usd": version.monthly_cents / 100, "week_credits": version.week_credits,
+                    "month_credits": round(offers.month_credits(version.week_credits), 3), "subscribers": held[plan["id"]],
+                })
         return listed
 
     def set_margin(self, item: str, percent: float) -> dict[str, Any]:
@@ -1012,7 +1042,7 @@ class Reports:
         return self.margin_item(item, kept)
 
     def grant_credits(self, user_id: str, credits: float, reference: str) -> dict[str, Any]:
-        """Add credits to an account by hand, once per reference: its balance after, the grant as recorded, and its grants.
+        """Add extra credits to an account by hand, once per reference: its balance after, the grant as recorded, and its grants.
 
         The credits go through `moody_add_credits` with the reason `grant` and
         the reference `grant:<account>:<reference>`, which the ledger holds

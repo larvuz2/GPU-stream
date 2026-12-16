@@ -53,6 +53,10 @@
  * no button. Nothing autoplays, a video starts with its sound on, and there is no loading
  * animation while it buffers.
  *
+ * A caller that sizes the box to the clip's shape is told it (`onShape`, `videoShape.ts`): first
+ * from the poster's own size, read from the picture as soon as it has loaded and before the film's
+ * metadata, then from the video's own size once that has loaded.
+ *
  * The file plays from an address kept live ({@link useLiveSource}): one about to lapse is signed
  * afresh before the element is given it, as the pointer or keyboard focus reaches the player, and
  * when a play starts or waits for data on one, so a press of play on a conversation open for hours
@@ -60,12 +64,13 @@
  * left them.
  * @module
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { clock } from '../lib/format';
 import { cx } from '../lib/cx';
 import { useLiveSource, usePoster } from './freshAddress';
 import { videoAddress } from './present';
+import { aspectOf } from './videoShape';
 import './video-player.css';
 
 /** How long the bar stays up after the pointer last moved or the picture was tapped, in milliseconds. */
@@ -94,6 +99,8 @@ interface VideoPlayerProps {
   label: string;
   /** Classes for the frame, which sizes and places the player. */
   className?: string;
+  /** Style for the frame, such as the clip's shape its box takes (`videoShape.ts`). */
+  style?: CSSProperties;
   /** Classes for the picture: its size within the frame and its fit. */
   pictureClassName?: string;
   /** Style for the picture, such as a look's filter. */
@@ -106,6 +113,8 @@ interface VideoPlayerProps {
   onPlayer?: (player: HTMLVideoElement | null) => void;
   /** Is told when the file fails to load. */
   onError?: () => void;
+  /** Is told the clip's shape, width over height: the poster's once it has loaded, then the video's own. */
+  onShape?: (aspect: number) => void;
   /** Drawn over the picture until it first plays, such as a badge with its length. */
   badge?: ReactNode;
   /** Layers drawn over the picture at all times, under the controls, such as a look's grain. */
@@ -123,12 +132,14 @@ export function VideoPlayer({
   poster,
   label,
   className,
+  style,
   pictureClassName,
   pictureStyle,
   loop = false,
   timed = true,
   onPlayer,
   onError,
+  onShape,
   badge,
   children,
 }: VideoPlayerProps) {
@@ -146,6 +157,29 @@ export function VideoPlayer({
   const [full, setFull] = useState(false);
   const picture = usePoster(src, poster);
   const live = useLiveSource(src === undefined ? undefined : videoAddress(src, poster));
+  const shaped = onShape !== undefined;
+  // Set once the video's own size is known, so a poster that loads after it does not overrule it.
+  const sized = useRef(false);
+  const reportShape = useEffectEvent((aspect: number): void => {
+    onShape?.(aspect);
+  });
+
+  useEffect(() => {
+    if (picture === undefined || !shaped) {
+      return;
+    }
+    const still = new Image();
+    still.onload = () => {
+      const aspect = aspectOf(still.naturalWidth, still.naturalHeight);
+      if (aspect !== undefined && !sized.current) {
+        reportShape(aspect);
+      }
+    };
+    still.src = picture;
+    return () => {
+      still.onload = null;
+    };
+  }, [picture, shaped]);
 
   const attach = useCallback(
     (video: HTMLVideoElement | null): void => {
@@ -258,6 +292,7 @@ export function VideoPlayer({
     <div
       ref={frame}
       className={cx('video-player', className)}
+      style={style}
       data-playing={!paused || undefined}
       data-bar={barShown ? 'shown' : 'hidden'}
       onPointerDownCapture={(event: PointerEvent) => {
@@ -306,6 +341,11 @@ export function VideoPlayer({
         }}
         onLoadedMetadata={(event) => {
           const video = event.currentTarget;
+          const aspect = aspectOf(video.videoWidth, video.videoHeight);
+          if (aspect !== undefined) {
+            sized.current = true;
+            onShape?.(aspect);
+          }
           live.resume(video)?.catch(() => {
             setPaused(video.paused);
           });
@@ -321,6 +361,7 @@ export function VideoPlayer({
           if (live.renewing()) {
             return;
           }
+          sized.current = false;
           setStarted(false);
           setPaused(true);
           setTime(0);

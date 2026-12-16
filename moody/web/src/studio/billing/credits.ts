@@ -15,9 +15,11 @@
  * for want of credits, and the sidebar's balance all offer the same thing without it being handed
  * down to each of them.
  *
- * A balance is low once it would not keep the cheapest machine running for an hour at the live
- * rates, or, before the rates are known, once it is spent; the sidebar then shows the way on
- * quietly beside it. Before leaving for a checkout or a change of plan the page remembers the
+ * What an account can still spend ({@link spendable}) is its extra credits plus what is left of
+ * the week's allowance, where its plan gives one: the allowance is spent first, then the credits.
+ * That is low once it would not keep the cheapest machine running for an hour at the live rates,
+ * or, before the rates are known, once it is spent; the sidebar then shows the way on quietly
+ * beside it. Before leaving for a checkout or a change of plan the page remembers the
  * balance and the plan in this tab's session storage ({@link rememberBeforeCheckout}), so the page
  * that comes back can tell what changed since, and counts up from it. Nothing else does: a return
  * this tab did not leave for finds nothing remembered, and celebrates nothing.
@@ -80,7 +82,19 @@ export function wayFor(me: Me | null): Omit<CreditsWay, 'open'> {
 }
 
 /**
- * Whether a balance is low enough for the way on to show beside it.
+ * What an account can still spend: its credits, plus what is left of the week's allowance where it
+ * has one. A control plane without weekly allowances reports none, which leaves the credits alone.
+ *
+ * @param me The account.
+ * @returns Credits, to a thousandth.
+ */
+export function spendable(me: Me): number {
+  const week = me.usage?.week ?? null;
+  return me.credits + (week === null ? 0 : Math.max(0, week.limit - week.used));
+}
+
+/**
+ * Whether what an account can spend is low enough for the way on to show beside it.
  *
  * @param me The account, or `null` while it loads, which is never low.
  * @param health The control plane's health, whose rates price an hour of the cheapest machine.
@@ -92,7 +106,18 @@ export function isLow(me: Me | null, health: Health | null): boolean {
   }
   const rates = Object.values(health?.rates ?? {}).filter((rate) => rate > 0);
   const hour = rates.length === 0 ? 0 : Math.min(...rates);
-  return me.credits <= 0 || me.credits < hour;
+  const left = spendable(me);
+  return left <= 0 || left < hour;
+}
+
+/**
+ * Whether an account has nothing left to spend, the allowance and its credits both gone.
+ *
+ * @param me The account, or `null` while it loads, which is never out.
+ * @returns `true` under one credit.
+ */
+export function isOut(me: Me | null): boolean {
+  return me !== null && spendable(me) < 1;
 }
 
 /** What the account was as the browser left for a checkout, as remembered in this tab. */

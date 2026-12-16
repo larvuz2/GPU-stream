@@ -89,11 +89,11 @@ export interface OfferPlan {
   featured: boolean;
   /** The offer version a checkout would buy. */
   version: number;
-  /** Credits added each month, on either interval. */
-  credits_per_month: number;
+  /** The credits its allowance gives each week, the same on either interval. */
+  credits_per_week: number;
   /** The price on each interval; `year` is `null` where annual billing is not sold. */
   prices: { month: OfferPrice; year: OfferPrice | null };
-  /** What a month's credits make with the showcase models. */
+  /** What a week's credits make with the showcase models. */
   examples: OfferExample[];
   /** The ids of the perks this plan qualifies for. */
   perks: string[];
@@ -185,7 +185,7 @@ export interface OfferThen {
   months: number | null;
 }
 
-/** What a month's credits make with one model, at today's prices. */
+/** What a week's credits make with one model, at today's prices. */
 export interface OfferExample {
   /** The model's id in the cost study. */
   model: string;
@@ -371,7 +371,7 @@ const isOfferPlan: Guard<OfferPlan> = (value): value is OfferPlan =>
   isString(value.blurb) &&
   isBoolean(value.featured) &&
   isNumber(value.version) &&
-  isNumber(value.credits_per_month) &&
+  isNumber(value.credits_per_week) &&
   isRecord(value.prices) &&
   isOfferPrice(value.prices.month) &&
   value.prices.month.interval === 'month' &&
@@ -506,12 +506,12 @@ export async function fetchOffers(baseUrl: string, token: string | null = null):
  * the offers where it had one), each price is its list price, and the answer says payments are on
  * and has no banner, so the page renders the same cards it hydrates into.
  *
- * @param plans The build's plans: id, name, blurb, featured, monthly price in dollars, credits a month.
+ * @param plans The build's plans: id, name, blurb, featured, monthly price in dollars, credits a week.
  * @param now The time to stamp the answer with, an ISO 8601 timestamp.
  * @returns The offers.
  */
 export function catalogOffers(
-  plans: readonly { id: string; name: string; blurb: string; featured?: boolean; usd: number; credits: number }[],
+  plans: readonly { id: string; name: string; blurb: string; featured?: boolean; usd: number; week_credits: number }[],
   now: string,
 ): Offers {
   return {
@@ -529,7 +529,7 @@ export function catalogOffers(
         blurb: plan.blurb,
         featured: plan.featured === true,
         version: 0,
-        credits_per_month: plan.credits,
+        credits_per_week: plan.week_credits,
         prices: {
           month: {
             interval: 'month',

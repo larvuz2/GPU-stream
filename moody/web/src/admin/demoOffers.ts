@@ -71,6 +71,7 @@ import {
   versionAt,
   versionProblem,
   type Refusal,
+  type VersionMoney,
 } from './strategy';
 
 /** What the offers demo needs from the rest of the demo. */
@@ -151,7 +152,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
    * @param version Its number.
    * @param monthly Its monthly price, in cents.
    * @param annual Its annual price, in cents, or `null`.
-   * @param credits Its credits a month.
+   * @param weekCredits Its credits a week.
    * @param ago How many days ago it took over; negative for one scheduled.
    * @param subscribers Accounts on it.
    * @returns The version.
@@ -160,14 +161,14 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
     version: number,
     monthly: number,
     annual: number | null,
-    credits: number,
+    weekCredits: number,
     ago: number,
     subscribers: number,
   ): AdminPlanVersion => ({
     version,
     monthly_cents: monthly,
     annual_cents: annual,
-    credits,
+    week_credits: weekCredits,
     effective_at: at(-ago),
     stripe: { month: ago > 0 ? `price_demo_${String(version)}m${String(monthly)}` : null, year: ago > 0 && annual !== null ? `price_demo_${String(version)}y${String(annual)}` : null },
     subscribers,
@@ -182,7 +183,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       sort: 10,
       on_sale: true,
       current_version: 2,
-      versions: [seedVersion(1, 2000, null, 2000, 60, 4), seedVersion(2, 3000, 30600, 2000, 7, 3)],
+      versions: [seedVersion(1, 2000, null, 462, 60, 4), seedVersion(2, 3000, 30600, 462, 7, 3)],
       subscribers: { month: 6, year: 1 },
     },
     {
@@ -193,7 +194,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       sort: 20,
       on_sale: true,
       current_version: 2,
-      versions: [seedVersion(1, 10000, null, 10500, 60, 2), seedVersion(2, 14000, 142800, 10500, 7, 3)],
+      versions: [seedVersion(1, 10000, null, 2423, 60, 2), seedVersion(2, 14000, 142800, 2423, 7, 3)],
       subscribers: { month: 4, year: 1 },
     },
     {
@@ -205,9 +206,9 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
       on_sale: true,
       current_version: 2,
       versions: [
-        seedVersion(1, 20000, null, 22000, 60, 1),
-        seedVersion(2, 30000, 306000, 22000, 7, 0),
-        seedVersion(3, 32500, 331500, 22000, -10, 0),
+        seedVersion(1, 20000, null, 5077, 60, 1),
+        seedVersion(2, 30000, 306000, 5077, 7, 0),
+        seedVersion(3, 32500, 331500, 5077, -10, 0),
       ],
       subscribers: { month: 0, year: 1 },
     },
@@ -602,7 +603,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
             id: plan.id,
             name: plan.name,
             version: version.version,
-            credits_per_month: version.credits,
+            credits_per_week: version.week_credits,
             prices: { month, year: quote(plan, version, 'year', now) },
             examples: settings.showcase.flatMap((id) => {
               const model = models.find((candidate) => candidate.id === id);
@@ -611,7 +612,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
               }
               const margin = context.marginOf(model.category === 'image' ? 'images' : 'videos');
               const perUnit = ((model.standard_job_usd / model.standard_job_units) * (1 + margin / 100)) / creditUsd;
-              const count = Math.floor(version.credits / perUnit);
+              const count = Math.floor(version.week_credits / perUnit);
               const scale = 10 ** Math.max(0, String(count).length - 2);
               return [{ model: id, label: model.name, unit: model.unit, about: Math.floor(count / scale) * scale }];
             }),
@@ -658,7 +659,7 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
   const checkVersion = (
     plan: { name: string },
     number: number,
-    money: { monthly_cents: number; annual_cents: number | null; credits: number },
+    money: VersionMoney,
     accepted: boolean | undefined,
   ): void => {
     refuse(versionProblem(money, creditUsd));
@@ -672,12 +673,12 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
    * @param money The version's money.
    * @param effective When it takes over.
    */
-  const addVersion = (plan: AdminPlan, money: { monthly_cents: number; annual_cents: number | null; credits: number }, effective: number): void => {
+  const addVersion = (plan: AdminPlan, money: VersionMoney, effective: number): void => {
     plan.versions.push({
       version: Math.max(0, ...plan.versions.map((version) => version.version)) + 1,
       monthly_cents: money.monthly_cents,
       annual_cents: money.annual_cents,
-      credits: money.credits,
+      week_credits: money.week_credits,
       effective_at: new Date(effective).toISOString(),
       stripe: { month: null, year: null },
       subscribers: 0,
@@ -688,9 +689,6 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
     offers: (days) => {
       const now = Date.now();
       const since = context.periodStart(days);
-      const annualRows = plans.flatMap((plan) =>
-        plan.versions.filter((version) => version.annual_cents !== null).map((version) => ({ plan, version })),
-      );
       return {
         days,
         now: new Date(now).toISOString(),
@@ -702,14 +700,6 @@ export function createOffersDemo(context: OffersDemoContext): OffersDemo {
         perks: perks.map((kept) => perkAnswer(kept, since)),
         settings: structuredClone(settings),
         models: structuredClone(models),
-        annual: {
-          // Each annual subscriber is a few months into the year, with the rest of its months to come
-          pending_credits: annualRows.reduce((sum, { version }) => sum + version.subscribers * version.credits * 8, 0),
-          granted_credits: annualRows.reduce(
-            (sum, { version }) => sum + version.subscribers * version.credits * Math.ceil((now - since) / (30 * DAY_MS)),
-            0,
-          ),
-        },
         preview: preview(now),
       };
     },

@@ -91,8 +91,9 @@ def test_incompatible_delivery_and_model_constraints_disqualify_the_default():
     assert resolve("music", seconds=301)["next"] == "fal_models"
     assert resolve("image", resolution="8K")["next"] == "fal_models"
     assert resolve("image", model="best")["model"] == "best"
+    assert resolve("image", model="cheap") == resolve("image", model="quick")
     assert resolve("clip", model="fast", resolution="4k")["route"] == "check_pin"
-    assert candidates("clip", {}, 6, "4k") == {VIDEO_MODELS["standard"]: "standard"}
+    assert candidates("clip", {}, 6, "4k") == {VIDEO_MODELS["standard"][0]: "standard"}
 
 
 def test_agent_validates_project_assets_without_spending_or_logging_private_material(studio):

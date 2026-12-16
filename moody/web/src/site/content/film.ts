@@ -30,8 +30,10 @@ const CREDIT_PRICE = usd(catalog.credit_usd);
 /** The price of the cheapest monthly plan, the step after the starting credits. */
 const CHEAPEST_PLAN = usd(Math.min(...catalog.plans.map((plan) => plan.usd)));
 
-/** The monthly plans as one phrase: each plan's price and the credits it adds each month. */
-const PLANS = listFormat.format(catalog.plans.map((plan) => `${usd(plan.usd)} for ${creditCount(plan.credits)} credits`));
+/** The plans as one phrase: each plan's price a month and the credits it gives a week. */
+const PLANS = listFormat.format(
+  catalog.plans.map((plan) => `${usd(plan.usd)} a month for ${creditCount(plan.week_credits)} credits a week`),
+);
 
 /** The cluster's pages, in the order its hub and the footer list them. */
 export const filmPages: readonly ContentPage[] = [
@@ -470,7 +472,7 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'What the studio costs to run',
         paragraphs: [
           `A real studio costs most while it sits idle. Moody charges an app by the minute only while its machine runs, starts none until the work needs it, and stops one after ${IDLE_SHUTDOWN_MINUTES} minutes unused, so a forgotten tab does not run all night. FilmCraft can also run in your own browser tab, with no machine and no credits. Generation is charged per result at the model’s price, quoted before it runs.`,
-          `One balance pays for all of it: the agent, the generations, and the machines. Accounts start with ${START_CREDITS} free credits, and monthly plans add ${PLANS}. With your own Anthropic key in Settings, Anthropic bills you for the agent’s model instead.`,
+          `Credits pay for all of it: the agent, the generations, and the machines. Accounts start with ${START_CREDITS} free credits, and plans give ${PLANS}. With your own Anthropic key in Settings, Anthropic bills you for the agent’s model instead.`,
         ],
       },
       {

@@ -52,7 +52,18 @@ def test_a_plans_bonus_credits_come_out_of_its_margin():
     lite, plus, ultra = fal_costs.offers(CATALOG)[:3]
     margins = [fal_costs.gross_margin(1.0, fal_costs.job_credits(1.0, 15, 0.01), offer) for offer in (lite, plus, ultra)]
     assert margins == sorted(margins, reverse=True)
-    assert margins[0] == pytest.approx(1 - 1 / 1.15)
+    assert margins[0] == pytest.approx(1 - 1 / 1.15, abs=0.002), "the smallest plan sells its credits at about the list price"
+
+
+def test_a_plans_credits_are_a_week_and_its_price_a_month_of_them_as_the_control_plane_reckons():
+    plus = next(offer for offer in fal_costs.offers(CATALOG) if offer.id == "plus")
+    assert plus.credits == 2423 and plus.usd_per_credit == pytest.approx(100 / (2423 * 52 / 12))
+    jobs = fal_costs.report(TABLE, CATALOG, fal_costs.margins(CATALOG, {}), every=False)["models"][0]
+    assert jobs["offers"]["plus"]["jobs"] == int(2423 // jobs["credits"]), "what a plan buys is counted in a week"
+    pytest.importorskip("httpx")
+    sys.path.insert(0, str(fal_costs.HERE.parent / "control"))
+    offers = pytest.importorskip("offers")
+    assert all(fal_costs.month_credits(week) == offers.month_credits(week) for week in (1, 462, 2423, 5077))
 
 
 def test_the_report_lists_the_headline_models_unless_asked_for_all():

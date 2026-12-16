@@ -152,6 +152,7 @@ MODULES = (
     "shaders.py",
     "shader_inputs.py",
     "reading.py",
+    "seeing.py",
     "edits.py",
     "timeline.py",
     "movie.py",
@@ -654,17 +655,6 @@ def reconcile() -> None:
     did = service.reconcile()
     if any(did.values()):
         print(f"reconcile: {did}")
-
-
-@app.function(image=image, secrets=[secret], schedule=modal.Period(minutes=10), timeout=300)
-def grant_plans() -> None:
-    """Grant the annual plans' monthly credits that have come due, logged where it granted any (`Sessions.grant_due`)."""
-    service = sessions()
-    if service is None:
-        return
-    granted = service.grant_due()
-    if granted:
-        print(f"grant_plans: granted {granted} months of annual plan credits")
 
 
 @app.function(image=image, secrets=[secret], timeout=900)

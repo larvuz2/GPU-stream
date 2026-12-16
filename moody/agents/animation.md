@@ -87,7 +87,7 @@ library_upsert(section="Tests", name="Test: Mara in the kitchen", tag="@test-mar
   `save_to` is shown and lost to the project. For a take, add `scene`, `shot`, and `take` to the
   metadata.
 - **A still first, when the brief asks for one** or when the entries have never been in one
-  picture: `generate_image` with the same references and `model: "cheap"`, saved to Tests. If
+  picture: `generate_image` with the same references and `model: "quick"`, saved to Tests. If
   they do not hold together as a still, report that instead of generating the video.
 - **One take of each shot**, then stop, unless the brief allows retakes. A retake changes one
   thing in the prompt and is a new entry with the next take number.

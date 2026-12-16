@@ -48,6 +48,8 @@ class QueueError(RuntimeError):
         self.action = action
         self.status = status
         self.retry_seconds = retry_seconds
+        # The provider's own account of refused inputs or a failed request, never part of the message here
+        self.detail: Any = None
         super().__init__(message)
 
     @property
@@ -159,8 +161,10 @@ def rejected(status: int, body: dict[str, Any] | None, stage: str) -> QueueError
     if any(word in types for word in ("moderation", "content_policy", "content policy", "nsfw", "safety")):
         return QueueError("moderation", "failed", "revise_content", "fal refused the content under its moderation rules.", status)
     if stage != "status" and status in (400, 422):
-        return QueueError("input", "rejected" if stage == "submit" else "failed", "revise_input",
-                          "fal refused these inputs. Review the endpoint's current schema before changing the request.", status)
+        refused = QueueError("input", "rejected" if stage == "submit" else "failed", "revise_input",
+                             "fal refused these inputs. Review the endpoint's current schema before changing the request.", status)
+        refused.detail = detail
+        return refused
     if stage == "submit" and status == 429:
         return QueueError("rate_limited", "rejected", "wait_for_capacity", "fal rate-limited submission. Wait before trying again.", status)
     if stage == "submit" and (transient(status) or status in (0, 409) or status < 400):
@@ -171,7 +175,9 @@ def rejected(status: int, body: dict[str, Any] | None, stage: str) -> QueueError
     if stage == "terminal":
         category = "canceled" if "cancel" in types else "provider_failure"
         message = "fal reported that the request was canceled." if category == "canceled" else "fal reported that the request failed."
-        return QueueError(category, "failed", "review_failure", message)
+        failed = QueueError(category, "failed", "review_failure", message)
+        failed.detail = detail or (body.get("error") if isinstance(body.get("error"), (str, list, dict)) else None)
+        return failed
     category = "rate_limited" if status == 429 else "queue_unavailable"
     return QueueError(
         category, state, "resume_existing",

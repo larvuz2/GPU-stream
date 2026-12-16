@@ -819,6 +819,7 @@ class ScriptedStripe:
                 "object": "subscription",
                 "customer": customer,
                 "status": "active",
+                "start_date": START,
                 "cancel_at_period_end": False,
                 "cancel_at": None,
                 "latest_invoice": None,

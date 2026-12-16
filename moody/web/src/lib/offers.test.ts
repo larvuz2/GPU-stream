@@ -9,8 +9,8 @@
  * the pricing cards write with (`format.ts`), which run under Node with no page.
  *
  * They hold what a plausible change could break unseen: every demo scene's answer, after a trip
- * through JSON, still passes the guard a real `GET /v1/offers` answer passes, and a malformed one
- * does not; an annual price is compared with the monthly-billing price, and a monthly introductory
+ * through JSON, still passes the guard a real `GET /v1/offers` answer passes, and a malformed one,
+ * or one that states a plan's credits a month in place of a week, does not; an annual price is compared with the monthly-billing price, and a monthly introductory
  * price with the regular price that follows it; a promotion that sets a price on each plan charges
  * that price and shows each card's own saving, and a control plane that predates such prices still
  * passes the guard; the banner's sentence names a percent or each plan's price; a promotion the
@@ -61,7 +61,7 @@ for (const scene of SCENES) {
 expect(isOffers(wire(demoOffers('', { plan: 'lite', interval: 'year', version: 2 }))), 'a signed-in answer passes the guard');
 expect(isOffers(wire(demoOffers('offer-changed', undefined, { stale: true }))), 'a stale answer passes the guard');
 expect(
-  isOffers(wire(catalogOffers([{ id: 'lite', name: 'Lite', blurb: 'b', usd: 16, credits: 1500 }], '2026-12-15T00:00:00Z'))),
+  isOffers(wire(catalogOffers([{ id: 'lite', name: 'Lite', blurb: 'b', usd: 16, week_credits: 346 }], '2026-12-15T00:00:00Z'))),
   'the build-time offers pass the guard',
 );
 
@@ -70,6 +70,15 @@ expect(typeof broken === 'object' && broken !== null, 'the wire answer is an obj
 expect(!isOffers({ ...broken, terms_url: 42 }), 'an answer without its terms link is refused');
 expect(!isOffers({ ...broken, default_interval: 'week' }), 'an answer with an unknown interval is refused');
 expect(!isOffers({ ...broken, plans: [{ id: 'lite' }] }), 'an answer with a partial plan is refused');
+const weekly = wire(demoOffers(''));
+expect(
+  isOffers(weekly) &&
+    !isOffers({
+      ...weekly,
+      plans: weekly.plans.map(({ credits_per_week: credits, ...plan }) => ({ ...plan, credits_per_month: credits })),
+    }),
+  'a plan that states its credits a month in place of a week is refused',
+);
 
 /**
  * Rewrites every promotion a wire answer's prices carry.

@@ -31,11 +31,12 @@ kind: `opening`, and each kind's line, icon, and first library sections under
    access token.
 2. The studio asks the control plane for a session, with that token. The
    control plane asks Supabase who the token belongs to, then records the
-   session through a database function that checks the user's credits (a first
-   minute of every machine the account has open, the new one with them) and
-   whether there is room, in one transaction. An account runs as many machines
-   as its credits cover, in one project or many, unless an operator capped it
-   (`profiles.max_sessions`, empty for none).
+   session through a database function that checks the user's credits, what is
+   left of their plan's weekly allowance and their extra credits together (a
+   first minute of every machine the account has open, the new one with them),
+   and whether there is room, in one transaction. An account runs as many
+   machines as its credits cover, in one project or many, unless an operator
+   capped it (`profiles.max_sessions`, empty for none).
 3. A job starts a Modal Sandbox for it, with only that user's directory of the
    workspace Volume mounted, and marks the session running when Selkies
    answers. A session beyond the deployment's capacity waits in a queue and
@@ -50,7 +51,9 @@ kind: `opening`, and each kind's line, icon, and first library sections under
    of `compute`, and each minute is charged a sixtieth of it; credits are kept
    to three decimals, so the charge is exact. The agent's turns on Moody's key
    and its calls that spend (generation, treg, connectors, and a machine's
-   relayed calls) are charged as they end at the margin of their item.
+   relayed calls) are charged as they end at the margin of their item. Every
+   charge takes what is left of the week's allowance of the account's plan
+   first and its extra credits after (below, Stripe).
 
 An agent does the same over MCP with an API key the user made in the
 studio (Connect Claude), and has two tools more: running Python in the session's Blender,
@@ -151,12 +154,20 @@ the public Storage bucket `catalog` their files are served from, and
 [`20261224000000_offers.sql`](supabase/migrations/20261224000000_offers.sql)
 adds what is on offer: plans and their append-only price versions (seeded with
 today's three plans at version 1, on the lookup keys their Stripe Prices
-already carry), promotions and the Coupons made for them, perks, annual plans'
-monthly grants (`plan_grants`), and the offer settings. A control plane
+already carry), promotions and the Coupons made for them, perks, and the
+offer settings. A control plane
 deployed before it runs sells exactly what it sold before, from `catalog.json`,
 and its admin's offer writes answer 503 until it is applied. Apply both before
 deploying the control plane that reads them: without the first, every new
-account starts with no credits. A project that already ran the earlier ones runs
+account starts with no credits.
+[`20261229000000_weekly_allowance.sql`](supabase/migrations/20261229000000_weekly_allowance.sql)
+turns a plan into a weekly allowance spent before the balance (below, Stripe):
+each price version gets its `week_credits`, filled in for the versions already
+there from their monthly credits times 12 over 52; apply it before deploying the
+control plane that calls its functions (`moody_week`, `moody_refund`) and
+reads its columns. It is safe under the control plane deployed before it, and
+it rewrites no balance, so every balance stays as it is, now as extra
+credits. A project that already ran the earlier ones runs
 only those it has not. `github_app` deletes the GitHub connections an OAuth
 App made before, whose users connect again. `agent_loop` drops
 `agent_messages`, the conversation the agent replayed to the model before it
@@ -485,7 +496,6 @@ version: only an event's type and its object's id are read), at
 
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
-- `invoice.paid`
 - `customer.subscription.created`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
@@ -493,11 +503,11 @@ version: only an event's type and its object's id are read), at
 - `charge.dispute.created`
 - `charge.dispute.closed`
 
-A refund in full voids an annual invoice's months not yet granted; a partial
-refund voids nothing and is logged as a WARNING for you to settle by hand. A
-dispute voids them only once it closes lost; one opened is logged as a WARNING.
-A refund or a lost dispute that arrives before its invoice was settled leaves
-that invoice nothing to grant.
+A refund or a dispute made in Stripe moves no credits and no allowance: a
+refund in full or a dispute closed lost is recorded against its invoice
+(`payment_reversals`) and logged as a WARNING naming it, and a partial refund
+or a dispute just opened is logged as a WARNING alone, for you to adjust the
+account by hand.
 
 Make it in the same mode as the secret key, a sandbox's for a test key
 (`sk_test_`, `rk_test_`) and live mode's for a live one (`sk_live_`,
@@ -516,48 +526,54 @@ call that fails a request or an event is logged as a WARNING with its status,
 Stripe's reason, and its request id, which finds it in Stripe's request log.
 
 An event only tells the control plane what to read: it retrieves the
-checkout, invoice, or subscription from Stripe in the one API version it pins
+checkout or subscription from Stripe in the one API version it pins
 (`2026-11-18.endive`) and settles it as the page's return from Stripe does
 (`POST /v1/billing/sync`), so a plan shows before its webhook arrives and an
-event delivered twice grants nothing twice. Credits follow the money an
-invoice collected, line by line at each line's own Price: a line earns its
-version's credits for its period in the proportion of what it bills before tax
-to the Price, a Moody promotion counting as paid and a coupon you apply by hand
-in Stripe reducing the credits as it reduces the money, and never more than one
-period of the dearest line; balance a renewal is paid from counts as unpaid. A
-monthly invoice grants its month at once; an annual one grants its first month
-at once and each later month when it comes due (a scheduled job every ten
-minutes, and each sync), and a switch or an ended subscription folds or voids
-the months not yet granted. A switch up takes effect at once with its
-proration invoiced, and a switch down, or to a shorter interval, at the end of
-the period. A promotion's Coupon is chosen by the control plane, never the
-page, carries the offer's sentence and a link to its terms on the Checkout
-page, and stops being redeemable an hour after the promotion ends. To have
-Checkout also ask the buyer to accept the terms, set a terms of service URL in
-Stripe's public details first, then `MOODY_CHECKOUT_TERMS=1` (Stripe refuses
-the request without the URL). A top-up grants its pack's credits once, when its
-payment succeeds (later, for a bank debit). A canceled plan ends the plan and
-keeps the credits. A full refund or a lost dispute voids an annual invoice's
-months not yet granted and logs a WARNING with what was granted; it takes no
-granted credits back, so adjust the account's balance yourself. A subscriber
-who switches a promoted plan to the other interval, or to a plan the promotion
-does not cover, pays that Price in full: the Coupon stays on the subscription
-but applies only to the Products it was made for, and discounts them again
-within its months if they switch back. A promotion with a redemption limit
-stops at its count of redemptions: Checkout refuses it at the limit before
-asking Stripe, and a Coupon Stripe holds spent is never replaced.
+event delivered twice grants nothing twice. Any other event, `invoice.paid`
+from an endpoint made before, is taken and left.
+
+A plan is a weekly allowance, not credits into the balance: each week it gives
+its version's `week_credits` (Lite 462, Plus 2,423, Ultra 5,077 in the
+catalog), counted in seven-day weeks from when the subscription began
+(Stripe's `start_date`), so the reset comes at the same moment every week. A
+charge takes what is left of the week's allowance first and the extra credits
+(the balance: top-ups, your grants, and sign-up and invite credits) after, and
+the ledger keeps which part came from where; an allowance unused at the end of
+its week is gone. A perk's free room comes before both, and what it covers
+never counts against the week. The page shows the week as a percent used and
+when it resets (`GET /v1/me`'s `usage`). An allowance holds while the
+subscription is active, trialing, or past due, and is the same for a monthly
+and an annual subscription. A switch up takes effect at once with its
+proration invoiced and gives the new version's allowance at once, keeping what
+the week already used; a switch down, or to a shorter interval, waits for the
+end of the period. No invoice grants credits, promoted or not. A top-up grants
+its pack's credits once, when its payment succeeds (later, for a bank debit).
+A canceled plan ends the allowance and keeps the extra credits.
+
+A promotion's Coupon is chosen by the control plane, never the page, carries
+the offer's sentence and a link to its terms on the Checkout page, and stops
+being redeemable an hour after the promotion ends. To have Checkout also ask
+the buyer to accept the terms, set a terms of service URL in Stripe's public
+details first, then `MOODY_CHECKOUT_TERMS=1` (Stripe refuses the request
+without the URL). A subscriber who switches a promoted plan to the other
+interval, or to a plan the promotion does not cover, pays that Price in full:
+the Coupon stays on the subscription but applies only to the Products it was
+made for, and discounts them again within its months if they switch back. A
+promotion with a redemption limit stops at its count of redemptions: Checkout
+refuses it at the limit before asking Stripe, and a Coupon Stripe holds spent
+is never replaced.
 
 A promotion takes either a percent off every plan it covers or a fixed monthly
 price for each plan (`$20` for a plan listed at `$30`, for its first months).
 A fixed-price promotion is monthly alone and has a Coupon per plan, taking a
 fixed amount off that plan's monthly Product: the list price less the promotion's
 price. When a plan's list price changes, the next checkout makes that plan a new
-Coupon for the new difference, and subscribers already on the old one keep it
-and their promotion counts as paid as before; a plan whose list price falls to
-its promotion's price or under drops out of the promotion and is sold at its
-list price. A fixed-price promotion needs the migration
-`20261225000000_fixed_price_promotions.sql`; the control plane refuses to make
-one before it is applied and serves percent promotions either way.
+Coupon for the new difference, and subscribers already on the old one keep it;
+a plan whose list price falls to its promotion's price or under drops out of
+the promotion and is sold at its list price. A fixed-price promotion needs the
+migration `20261225000000_fixed_price_promotions.sql`; the control plane
+refuses to make one before it is applied and serves percent promotions either
+way.
 
 [`20261228000000_chatgpt_plan.sql`](supabase/migrations/20261228000000_chatgpt_plan.sql)
 adds a person's own ChatGPT plan (`STUDIO.md`): one connection per account

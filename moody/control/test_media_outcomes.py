@@ -166,7 +166,7 @@ def test_resolver_recommends_a_measured_choice_without_submitting_and_keeps_the_
     project_id = new_project(client)["id"]
     for _ in range(outcomes.MIN_SAMPLES):
         add(store, project_id, IMAGE_MODELS["best"][0], decision="reject", task="image", references=())
-        add(store, project_id, IMAGE_MODELS["cheap"][0], decision="approve", task="image", references=())
+        add(store, project_id, IMAGE_MODELS["quick"][0], decision="approve", task="image", references=())
 
     def plan(**brief: Any) -> dict[str, Any]:
         call = use("media_route", intent="image", **brief)
@@ -177,10 +177,10 @@ def test_resolver_recommends_a_measured_choice_without_submitting_and_keeps_the_
     assert plan()["model"] == "best"
     trace = next(e["media_route"] for e in ended(client, project_id) if "media_route" in e)
     assert trace["ranking"]["pilot"] is False
-    assert trace["ranking"]["recommended"] == IMAGE_MODELS["cheap"][0]
+    assert trace["ranking"]["recommended"] == IMAGE_MODELS["quick"][0]
     studio.sessions.config = replace(studio.sessions.config, media_ranking_percent=100)
     measured = plan()
-    assert (measured["model"], measured["selection"]) == ("cheap", "measured_quality")
+    assert (measured["model"], measured["selection"]) == ("quick", "measured_quality")
     assert plan(model="best")["model"] == "best"
     assert studio.fal.calls == []
 

@@ -6,8 +6,8 @@
 
 /**
  * The pricing section (`GET /v1/admin/pricing`): each priced item's margin and what it earned in
- * the period, the machine tiers at the live machines margin, and the plans with the credits the
- * period granted.
+ * the period, the machine tiers at the live machines margin, the plans with each one's price a
+ * month and allowance a week, and the credits the period granted.
  *
  * A price is an item's cost plus its margin, so the margin is the one thing here the operator
  * changes: a margin is typed and saved on
@@ -258,8 +258,8 @@ export function PricingSection({ pricing, phrase, onSaveMargin }: PricingSection
 
   const planColumns: Column<PricingPlan>[] = [
     { id: 'name', label: 'Plan', render: (plan) => plan.name },
-    { id: 'price', label: 'Price', numeric: true, render: (plan) => usd(plan.usd) },
-    { id: 'credits', label: 'Credits', numeric: true, render: (plan) => creditCount(plan.credits) },
+    { id: 'price', label: 'A month', numeric: true, render: (plan) => usd(plan.usd) },
+    { id: 'week', label: 'Credits a week', numeric: true, render: (plan) => creditCount(plan.week_credits) },
     { id: 'subscribers', label: 'Subscribers', numeric: true, render: (plan) => plan.subscribers.toLocaleString('en-US') },
   ];
 
@@ -310,7 +310,7 @@ export function PricingSection({ pricing, phrase, onSaveMargin }: PricingSection
           <p className="admin-note admin-pricing-foot">The price follows the Machines margin.</p>
         </Block>
 
-        <Block title="Plans, a month" ready={pricing !== null}>
+        <Block title="Plans" ready={pricing !== null}>
           <Table
             label="Plans"
             columns={planColumns}

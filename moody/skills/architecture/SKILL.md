@@ -149,7 +149,7 @@ minutes to start and to work.
 
   ```text
   generate_image(prompt="<what it is and its size, in plain words>. <the form>. <the main materials>. <the site or the room, the season>. <the light and the time of day>. <the view>. Architectural photograph, realistic materials and construction.",
-    aspect_ratio="3:2", model="cheap",
+    aspect_ratio="3:2", model="quick",
     save_to={"section": "Concepts", "name": "<Two or three words>", "tag": "@idea-<short-name>",
       "description": "<the idea in one sentence>"})
   ```
@@ -164,7 +164,7 @@ minutes to start and to work.
 - **No names of living architects, designers, studios, or of other people's buildings and
   products.** Describe the qualities instead: "board-marked concrete, deep window reveals", not
   a name.
-- `model: "cheap"` for directions, which are explorations. The default model for the chosen
+- `model: "quick"` for directions, which are explorations. The default model for the chosen
   direction's hero picture, and for views that have to match it: pass the chosen entry's tag in
   `references` and name the tag in the prompt.
 - **Show the three on one card** to pick from, with a way out. The kind's reference has the

@@ -37,7 +37,8 @@
  * data; both are read into {@link EventEnvelope.agent_id}.
  *
  * Money is credits. A balance is kept to a thousandth of a credit (`Me.credits` may read `499.731`),
- * which pages show whole and rounded down. An account has at most one monthly plan (`Me.plan`), and
+ * which pages show whole and rounded down. An account has at most one plan (`Me.plan`), billed
+ * monthly or annually, which gives a weekly allowance spent before the balance (`Me.usage`), and
  * paying for one, a change of plan, or a top-up happens on pages hosted elsewhere: a billing call
  * returns that page's address, the browser goes there, and it comes back to the studio with
  * `?billing=` in the address, where {@link ControlPlane.syncBilling} settles what was paid without
@@ -242,10 +243,8 @@ export interface AccountPlan {
   interval?: BillingInterval;
   /** The offer version the subscription's price belongs to; absent from a control plane before versions. */
   version?: number;
-  /** Credits it adds each month, those of its version; absent from a control plane before versions. */
-  credits_per_month?: number;
-  /** When an annual plan's next month of credits is added, or `null` on monthly billing or with none left. */
-  next_credits_at?: string | null;
+  /** Credits its allowance gives each week, those of its version; absent from a control plane before weekly allowances. */
+  credits_per_week?: number;
   /** A change the payment provider has scheduled for the period's end, or `null` for none. */
   change?: PlanChange | null;
 }
@@ -351,6 +350,43 @@ export interface Me {
    * plane that asks for no agreement, where nothing is asked.
    */
   unreal_license?: UnrealLicense;
+  /** How much of the week's allowance is used and what credits are left beside it; absent from a control plane without weekly allowances. */
+  usage?: AccountUsage;
+}
+
+/** The plan an account's weekly allowance comes from, by the name it is shown under. */
+export interface UsagePlan {
+  /** The plan, by the catalog's identifier. */
+  id: string;
+  /** The plan's name as shown. */
+  name: string;
+}
+
+/** The week's allowance: what is used of it, and the week it is for. */
+export interface UsageWeek {
+  /** The credits used this week. */
+  used: number;
+  /** The credits the week allows. */
+  limit: number;
+  /** How much of the allowance is used, a whole number from 0 to 100. */
+  percent: number;
+  /** When the week started, as an ISO 8601 timestamp. */
+  starts_at: string;
+  /** When the allowance resets, as an ISO 8601 timestamp. */
+  resets_at: string;
+}
+
+/**
+ * How an account stands with its plan's weekly allowance, and the extra credits it spends once
+ * that allowance is gone.
+ */
+export interface AccountUsage {
+  /** The plan, or `null` without one that is paid up. */
+  plan: UsagePlan | null;
+  /** This week's allowance, or `null` without a plan that is paid up. */
+  week: UsageWeek | null;
+  /** The credits beyond the allowance, which equal {@link Me.credits}. */
+  extra: { credits: number };
 }
 
 /** What a setting of the catalog holds: on or off for a toggle, one of its options' values for a choice. */
@@ -3166,8 +3202,7 @@ const isAccountPlan: Guard<AccountPlan> = (value): value is AccountPlan =>
   isBoolean(value.ends) &&
   optional(isBillingInterval)(value.interval) &&
   optional(isNumber)(value.version) &&
-  optional(isNumber)(value.credits_per_month) &&
-  optional(isNullableString)(value.next_credits_at) &&
+  optional(isNumber)(value.credits_per_week) &&
   optional(nullable(isPlanChange))(value.change);
 
 /** Checks a value into an {@link AccountPerk}. */
@@ -3199,10 +3234,38 @@ const isChatGPTPlan: Guard<ChatGPTPlan> = (value): value is ChatGPTPlan =>
 const isUnrealLicense: Guard<UnrealLicense> = (value): value is UnrealLicense =>
   isRecord(value) && isString(value.version) && isWebUrl(value.url) && isBoolean(value.accepted);
 
+/** Checks a value into a {@link UsagePlan}. */
+const isUsagePlan: Guard<UsagePlan> = (value): value is UsagePlan =>
+  isRecord(value) && isString(value.id) && isString(value.name);
+
+/**
+ * Checks a value into a {@link UsageWeek}, whose two times must parse. The percent is only checked
+ * to be a number: what shows it keeps it within 0 to 100, so a rounding past either end on the
+ * control plane costs nothing but that.
+ */
+const isUsageWeek: Guard<UsageWeek> = (value): value is UsageWeek =>
+  isRecord(value) &&
+  isNumber(value.used) &&
+  isNumber(value.limit) &&
+  isNumber(value.percent) &&
+  isString(value.starts_at) &&
+  isString(value.resets_at) &&
+  !Number.isNaN(Date.parse(value.starts_at)) &&
+  !Number.isNaN(Date.parse(value.resets_at));
+
+/** Checks a value into an {@link AccountUsage}. */
+const isAccountUsage: Guard<AccountUsage> = (value): value is AccountUsage =>
+  isRecord(value) &&
+  nullable(isUsagePlan)(value.plan) &&
+  nullable(isUsageWeek)(value.week) &&
+  isRecord(value.extra) &&
+  isNumber(value.extra.credits);
+
 /** Checks a value into a {@link Me}. */
 export const isMe: Guard<Me> = (value): value is Me =>
   isRecord(value) &&
   optional(isUnrealLicense)(value.unreal_license) &&
+  optional(isAccountUsage)(value.usage) &&
   isString(value.id) &&
   isString(value.email) &&
   isNumber(value.credits) &&

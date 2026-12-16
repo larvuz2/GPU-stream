@@ -24,7 +24,10 @@ Everything a person spends is credits, which the database keeps to three
 decimals. What Moody pays for on their behalf is charged at its cost plus the
 margin of its item (`charge`), and a machine at its tier's price in whole
 credits an hour (`hour_credits`), its cost plus the margin of `compute`,
-charged by the minute at a sixtieth of that. An item's margin is the
+charged by the minute at a sixtieth of that. A charge takes what is left of
+the week's allowance of the account's plan first and its extra credits (the
+balance) after (`usage`), and every gate on what an account may spend reads
+the two together (`balance`). An item's margin is the
 catalog's default unless the operator set another in the admin page, which
 reaches every container within `MARGIN_SECONDS` (`margin`).
 
@@ -185,20 +188,17 @@ the plan's current version and the Coupon of the promotion live then, both
 chosen here (`offers.py`); switches it and manages its payment method and
 invoices in Stripe's customer portal (`change_plan`, `portal`); and buys
 top-ups only beside a plan. What Stripe holds is settled into the account by
-one path (`settle_checkout`, `settle_subscription`, `settle_invoice`), which
-both Stripe's webhook (`stripe_event`) and the page's return from Stripe
-(`sync`) take: an event is a hint that names an object, which is read from
-Stripe again. A paid plan invoice earns credits by line, each in the
-proportion of its Price that it charged, a discount of Moody's own promotions
-not counted against it (`billing.invoice_credits`), and is planned once by its
-id (`moody_plan_invoice`): a monthly invoice's credits are granted at once, an
-annual one's month by month as each comes due (`grant_due`), and a top-up's
-once per checkout once it is paid, by the ledger's unique reference, however
-often either is reported. Every checkout is on the account's one Stripe
-customer, made before its first (`billing_customer`), and is allowed or
-refused on the subscriptions Stripe holds for it then. A refund or a dispute
-made in Stripe voids an annual plan's months not yet granted
-(`settle_payment_reversal`) and takes back none already granted.
+one path (`settle_checkout`, `settle_subscription`), which both Stripe's
+webhook (`stripe_event`) and the page's return from Stripe (`sync`) take: an
+event is a hint that names an object, which is read from Stripe again. A plan
+gives a weekly allowance while its subscription holds it, its version's
+credits a week (`week_credits`), never credits into the balance, so no
+invoice is settled; a top-up's credits are granted once per checkout once it
+is paid, by the ledger's unique reference, however often it is reported.
+Every checkout is on the account's one Stripe customer, made before its first
+(`billing_customer`), and is allowed or refused on the subscriptions Stripe
+holds for it then. A refund or a dispute made in Stripe moves no credits: it
+is recorded and logged for the operator (`settle_payment_reversal`).
 """
 
 from __future__ import annotations
@@ -270,8 +270,6 @@ START_LIMIT_SECONDS = 300
 MARGIN_SECONDS = 30
 # What a checkout says where the page named a version or a promotion that no longer applies (412)
 OFFER_CHANGED = "This offer changed. Look at the plans again."
-# How many due annual months `grant_due` reads at a time, and so the most account ids one read of profiles names
-GRANT_PAGE = 100
 # What a checkout says where Stripe holds the promotion's Coupon spent, which is never replaced by a fresh one (409)
 OFFER_SPENT = "That offer has run out. Look at the plans again."
 
@@ -2054,7 +2052,9 @@ class Sessions:
         `chatgpt` is the person's own ChatGPT plan as the page shows it
         (`chatgpt_status`), never a token of it.
         `unreal_license` is Epic's license and whether the account agreed to
-        its current version (`unreal_license`).
+        its current version (`unreal_license`). `credits` is the balance, the
+        extra credits; `usage` is the plan's week and those extra credits as
+        the page shows them (`usage`).
         """
         profile = self.profile(user)
         key = self.opened_key(profile)
@@ -2063,6 +2063,7 @@ class Sessions:
             "email": profile["email"],
             "name": profile.get("name") or "",
             "credits": float(profile["credits"]),
+            "usage": self.usage(profile),
             "max_sessions": profile["max_sessions"],
             "limits": self.limits(profile),
             "settings": self.settings(profile),
@@ -2086,40 +2087,104 @@ class Sessions:
 
         Beside the subscription's state it says which version and interval of
         the plan the subscription is on (version 1 monthly for a profile
-        settled before versions existed), that version's credits a month,
-        when an annual plan's next month of credits comes due (`plan_grants`),
-        and the change Stripe has scheduled for the period's end, if any.
+        settled before versions existed), that version's credits a week
+        (`plan_version`), and the change Stripe has scheduled for the
+        period's end, if any.
         """
         plan_id = self.held_plan(profile)
         if plan_id is None:
             return None
-        book = self.offers()
-        number = int(profile.get("plan_version") or 1)
-        interval = profile.get("plan_interval") or "month"
-        version = book.version(plan_id, number) or book.current(plan_id, self.clock())
-        legacy = self.catalog.plans.get(plan_id) or {}
-        next_credits = None
-        if interval == "year" and book.migrated:
-            due = self.store.rows(
-                "plan_grants", user_id=f"eq.{profile['id']}", granted_at="is.null", voided_at="is.null",
-                select="due_at", order="due_at.asc", limit="1",
-            )
-            next_credits = offers.iso(offers.utc(due[0]["due_at"])) if due else None
+        version = self.plan_version(profile)
         change = profile.get("plan_change") if isinstance(profile.get("plan_change"), dict) else None
         return {
             "id": plan_id,
             "status": profile["plan_status"],
             "renews_at": profile.get("plan_renews_at"),
             "ends": bool(profile.get("plan_ends")),
-            "interval": interval,
-            "version": number,
-            "credits_per_month": version.credits if version else legacy.get("credits"),
-            "next_credits_at": next_credits,
+            "interval": profile.get("plan_interval") or "month",
+            "version": int(profile.get("plan_version") or 1),
+            "credits_per_week": version.week_credits if version else 0,
             "change": None if change is None else {key: change.get(key) for key in ("plan", "interval", "at")},
         }
 
+    def plan_version(self, profile: dict[str, Any]) -> offers.Version | None:
+        """The version of its plan an account's subscription is on now, or `None` where its subscription gives it no plan.
+
+        It is the version the subscription's Price belongs to (`plan_version`,
+        version 1 for a profile settled before versions existed), read
+        through the offers book, which is the catalog's plans at version 1
+        where the plans table is empty or not migrated; a version the book
+        no longer holds reads as the plan's current one.
+        """
+        plan_id = self.held_plan(profile)
+        if plan_id is None:
+            return None
+        book = self.offers()
+        return book.version(plan_id, int(profile.get("plan_version") or 1)) or book.current(plan_id, self.clock())
+
+    def week_credits(self, profile: dict[str, Any]) -> int:
+        """The credits an account's plan gives each week: its version's `week_credits`, or none without a plan.
+
+        An account has its plan's allowance while its subscription is under
+        one of `billing.PLAN_STATUSES` (active, trialing, or past due),
+        monthly or annual alike, and none otherwise; an account exempt from
+        the plan (`plan_free`, a team address) has no allowance, only its
+        extra credits. The version is the subscription's (`plan_version`), so
+        a switch of plans changes the allowance at once, and the database
+        keeps what the week already used (`moody_week`).
+        """
+        version = self.plan_version(profile)
+        return version.week_credits if version is not None else 0
+
+    def usage(self, profile: dict[str, Any]) -> dict[str, Any]:
+        """The account's credits as a plan's usage: its plan, its week of the plan's allowance, and its extra credits.
+
+        `plan` names the plan as the offers book does, and `week` says
+        what of its allowance this week used (`used`, never more than
+        `limit`), as a whole percent that reaches 100 only once it is spent,
+        and when the week began and resets, in UTC; both are `None` without
+        an allowance. The database works the week out (`moody_week`): seven
+        days counted from when the subscription began, else from when the
+        account was made, and what of it is used is the ledger's sum. `extra`
+        holds the extra credits, the balance, spent once the week's
+        allowance is.
+        """
+        extra = float(profile["credits"])
+        plan = self.public_plan(profile)
+        if plan is None or not float(profile.get("week_credits") or 0) > 0:
+            return {"plan": None, "week": None, "extra": {"credits": extra}}
+        week = self.store.rpc("moody_week", p_user=profile["id"])
+        limit = float(week["limit"])
+        if not week.get("starts_at") or not limit > 0:
+            return {"plan": None, "week": None, "extra": {"credits": float(week["extra"])}}
+        used = round(min(max(float(week["used"]), 0.0), limit), 3)
+        starts = datetime.fromisoformat(week["starts_at"]).astimezone(timezone.utc)
+        named = self.offers().plans.get(plan["id"]) or {}
+        return {
+            "plan": {"id": plan["id"], "name": named.get("name", plan["id"])},
+            "week": {
+                "used": used,
+                "limit": int(limit) if limit.is_integer() else limit,
+                "percent": 100 if used >= limit else math.floor(used * 100 / limit),
+                "starts_at": starts.isoformat(),
+                "resets_at": (starts + timedelta(days=billing.WEEK_DAYS)).isoformat(),
+            },
+            "extra": {"credits": float(week["extra"])},
+        }
+
+    @staticmethod
+    def spendable(usage: dict[str, Any]) -> float:
+        """What an account may spend now, from its `usage`: what is left of the week's allowance and its extra credits."""
+        week = usage["week"]
+        return usage["extra"]["credits"] + (week["limit"] - week["used"] if week else 0.0)
     def new_subscriber(self, profile: dict[str, Any]) -> bool:
-        """Whether an account counts as new for a new-subscribers promotion: no plan's credits ever, and no subscription."""
+        """Whether an account counts as new for a new-subscribers promotion: no subscription ever, and no plan's credits.
+
+        Every subscription is kept on the profile once settled, ended or not,
+        so `stripe_subscription` is the sign; a `plan` row of the ledger is
+        that of an account from before it was kept, whose invoices granted
+        credits.
+        """
         if profile.get("stripe_subscription"):
             return False
         return not self.store.rows("credit_ledger", user_id=f"eq.{profile['id']}", reason="eq.plan", select="id", limit="1")
@@ -3339,17 +3404,19 @@ class Sessions:
         unit cost where that is more), within the room free and recorded with
         what it cost Moody, a first covered call in the perk's window starting
         the account's claim; the rest is charged at its share of the price
-        under the same reference. Otherwise, and wherever the offers cannot be
-        read, it is charged in full as anything else is (`charge`), so a call
-        is never left uncharged for a failed read.
+        under the same reference, from the week's allowance first and then
+        the extra credits, as `charge` takes them, so what a perk covered
+        never counts against the week. Otherwise, and wherever the offers
+        cannot be read, it is charged in full as anything else is (`charge`),
+        so a call is never left uncharged for a failed read.
         A durable fal job checks both settlement paths under the account's
         lock, so an earlier perk settlement also protects a replay after
         the perk ends.
 
         Returns:
-            The credits charged (the database's count where a perk took part, never past the balance), the
-            credits left where read, and the perk whose room the call used. A durable replay already settled
-            returns no new charge.
+            The credits charged (the database's count where a perk took part, never past what the allowance left
+            and the extra credits hold), what is left to spend where read, and the perk whose room the call used.
+            A durable replay already settled returns no new charge.
         """
         if not cost_usd > 0:
             return 0.0, None, None
@@ -3388,20 +3455,21 @@ class Sessions:
     def charge(
         self, user_id: str, item: str, cost_usd: float, *, project_id: str | None = None, reference: str | None = None
     ) -> float | None:
-        """Charge an account what something cost Moody plus its item's margin; the credits left.
+        """Charge an account what something cost Moody plus its item's margin; what it has left to spend.
 
         The credits are `cost_usd * (1 + percent / 100) / credit_usd`, to three
         decimals, at the item's margin now (`margin`). The database takes them
         (`moody_charge`) in one transaction with the ledger's row, which keeps
-        the item as its reason, the cost, and the project where one is named:
-        never more than the balance holds, since what could not be paid is not
-        owed and the next spend is refused instead, and nothing where
-        `reference` is already in the ledger, so a charge retried after a lost
-        answer is taken once.
+        the item as its reason, the cost, the project where one is named, and
+        which part came from the week's allowance and which from the extra
+        credits (`usage`): the allowance first, and never more than the two
+        hold, since what could not be paid is not owed and the next spend is
+        refused instead, and nothing where `reference` is already in the
+        ledger, so a charge retried after a lost answer is taken once.
 
         Returns:
-            The credits the account has left, or nothing where the cost is not positive and so nothing was
-            charged or read.
+            What the account has left to spend (`balance`), or nothing where the cost is not positive and so
+            nothing was charged or read.
 
         Raises:
             KeyError: For an item the catalog does not have.
@@ -3433,24 +3501,29 @@ class Sessions:
         return round(cost_usd * (1 + self.margin(item) / 100) / self.catalog.credit_usd, 3)
 
     def balance(self, user_id: str) -> float:
-        """The credits an account has now, read afresh, as a spend about to be made is checked against them."""
-        rows = self.store.rows("profiles", id=f"eq.{user_id}", select="credits")
-        return float(rows[0]["credits"]) if rows else 0.0
+        """What an account may spend now, read afresh, as a spend about to be made is checked against it.
+
+        It is what is left of the week's allowance and the extra credits
+        together (`moody_week`), as a charge takes them; nothing for an
+        account there is no profile of.
+        """
+        week = self.store.rpc("moody_week", p_user=user_id)
+        return float(week["left"]) + float(week["extra"]) if week else 0.0
 
     def refund(self, user_id: str, reference: str) -> float:
         """Give back what the charge of a reference took, once, with the reason `refund`; the credits given back.
 
         What is given back is what the ledger's row of that charge says was
-        taken, which is less than its price where the balance could not pay
-        all of it, so a refund never grants what was not paid. The refund's own
-        reference is the charge's under `refund:`, so a refund made again
-        gives nothing twice.
+        taken (`moody_refund`), which is less than its price where the account
+        could not pay all of it, so a refund never grants what was not paid:
+        the part taken from the extra credits to the balance, and the part
+        taken from the week's allowance to the allowance, where the week it
+        was charged in is still running; a week gone is not given back, as
+        an allowance unused is not carried over. The refund's own reference
+        is the charge's under `refund:`, so a refund made again gives nothing
+        twice.
         """
-        rows = self.store.rows("credit_ledger", reference=f"eq.{reference}", select="delta")
-        taken = -sum(float(row["delta"]) for row in rows)
-        if taken > 0:
-            self.store.rpc("moody_add_credits", p_user=user_id, p_delta=taken, p_reason="refund", p_reference=f"refund:{reference}")
-        return max(taken, 0.0)
+        return float(self.store.rpc("moody_refund", p_user=user_id, p_reference=reference) or 0)
 
     def out_of_credits(self, profile: dict[str, Any], then: str) -> Refused:
         """The refusal of an account at a balance of nothing, with its way on: a plan where it has none, else a top-up.
@@ -3691,10 +3764,24 @@ class Sessions:
         all the same. The decision is made once, so every later reading costs
         nothing more. A reading with no address (a job's, an API key's) leaves
         the network out of it.
+
+        The weekly allowance the database spends (`profiles.week_credits`) is
+        brought in line with the plan here as well (`week_credits`), where it
+        differs: an account that was on a plan before the allowance was kept
+        has it from its next reading on. A database without the allowance's
+        migration has no such column, and nothing is written.
         """
         profile = self.store.rpc("moody_ensure_profile", p_user=user.id, p_email=user.email, p_signup_credits=0)
-        if profile.get("signup_decided", True):
-            return profile
+        if not profile.get("signup_decided", True):
+            profile = self.signup_grant(user, profile)
+        week = self.week_credits(profile)
+        if "week_credits" in profile and float(profile["week_credits"] or 0) != week:
+            self.store.update("profiles", {"week_credits": week}, id=f"eq.{user.id}")
+            profile = {**profile, "week_credits": week}
+        return profile
+
+    def signup_grant(self, user: User, profile: dict[str, Any]) -> dict[str, Any]:
+        """Decide a new profile's sign-up credits once (`moody_signup_grant`, `profile`); the profile as it then stands."""
         secret = self.config.secret_key
         return self.store.rpc(
             "moody_signup_grant",
@@ -4038,14 +4125,15 @@ class Sessions:
         The switch is the portal's own (`subscription_update_confirm`), on
         Moody's portal configuration (`billing.Stripe.portal_configuration`),
         to the current version's Price of the plan and interval: a switch up
-        is made at once with its proration invoiced, whose paid invoice grants
-        the new plan's share (`settle_invoice`), and a switch down or to a
-        shorter interval waits for the end of the period, whose renewal is then
-        the new plan's (`offers.switch_timing` says which to the page). The
-        portal sends the person back to the app once they confirm. A
-        subscription that already has a change scheduled cannot take a second
-        in that flow, so the plain portal opens instead, where the person sees
-        and can cancel the one scheduled, and `scheduled` says so.
+        is made at once with its proration invoiced, and the new version's
+        weekly allowance holds from the switch, what the week used kept
+        (`settle_subscription`); a switch down or to a shorter interval waits
+        for the end of the period, whose renewal is then the new plan's
+        (`offers.switch_timing` says which to the page). The portal sends the
+        person back to the app once they confirm. A subscription that already
+        has a change scheduled cannot take a second in that flow, so the plain
+        portal opens instead, where the person sees and can cancel the one
+        scheduled, and `scheduled` says so.
 
         Raises:
             Refused: 503 without Stripe keys; 400 for a plan not on offer, an interval it is not sold on, or the plan
@@ -4110,10 +4198,10 @@ class Sessions:
 
         This is the page's way back from Stripe, so it does not wait on a
         webhook: a checkout it names is settled where it is this user's own,
-        and then the account's subscription and its paid invoices are, which is
-        how a plan changed in the portal shows without one. Everything it
-        settles is settled the way a webhook settles it, once however often.
-        Each call asks Stripe for a list or two, so an account may call it
+        and then the account's subscription is, which is how a plan changed in
+        the portal shows without one. Everything it settles is settled the way
+        a webhook settles it, once however often. Each call asks Stripe for a
+        list or two, so an account may call it
         `SYNCS_PER_MINUTE` times a minute (`syncs`), well above the few retries
         the page makes after a payment.
 
@@ -4149,9 +4237,10 @@ class Sessions:
         what it names is retrieved from Stripe and settled as it stands there,
         through what `sync` uses, by the kind of object it is; a checkout
         paid by a delayed method is settled again when its payment succeeds,
-        and a charge refunded in full or a dispute closed lost voids what its
-        invoice had not granted yet (`settle_payment_reversal`). An event not among `billing.EVENT_OBJECTS` is taken and left, and so
-        is one naming an object Stripe does not find, with a WARNING.
+        and a refund or a dispute is recorded and logged for the operator,
+        moving no credits (`settle_payment_reversal`). An event not among
+        `billing.EVENT_OBJECTS` is taken and left, and so is one naming an
+        object Stripe does not find, with a WARNING.
 
         An event whose `livemode` is not the secret key's mode
         (`billing.key_livemode`) comes from an endpoint whose signing secret
@@ -4197,7 +4286,6 @@ class Sessions:
                 raise
             settle = {
                 "checkout.session": self.settle_checkout,
-                "invoice": self.settle_invoice,
                 "subscription": self.settle_subscription,
                 "charge": self.settle_payment_reversal,
                 "dispute": self.settle_payment_reversal,
@@ -4253,35 +4341,14 @@ class Sessions:
         return subscriptions
 
     def settle_account(self, user_id: str) -> None:
-        """Settle an account's subscription and its paid invoices from Stripe, then grant its annual months that came due.
-
-        The subscription is settled by `current_subscriptions`. The invoices
-        are the customer's newest paid ones, their discounts expanded
-        (`billing.Stripe.paid_invoices`), each granted once; one the ledger
-        already holds as a reference was granted and is skipped, read in one
-        call for all of them, so a sync of an account whose invoices are all
-        granted asks Stripe for nothing more than the two lists.
-        """
+        """Settle an account's subscription from Stripe (`current_subscriptions`), where it has a Stripe customer."""
         rows = self.store.rows("profiles", id=f"eq.{user_id}", select="stripe_customer")
         customer = rows[0].get("stripe_customer") if rows else None
-        if not customer:
-            return
-        self.current_subscriptions(user_id, customer)
-        invoices = [invoice for invoice in self.stripe.paid_invoices(customer) if STRIPE_ID.fullmatch(invoice.get("id") or "")]
-        if invoices:
-            granted = {
-                row["reference"]
-                for row in self.store.rows(
-                    "credit_ledger", reference=f"in.({','.join(invoice['id'] for invoice in invoices)})", select="reference"
-                )
-            }
-            for invoice in invoices:
-                if invoice["id"] not in granted:
-                    self.settle_invoice(invoice)
-        self.grant_due(user_id)
+        if customer:
+            self.current_subscriptions(user_id, customer)
 
     def settle_checkout(self, checkout: dict[str, Any]) -> None:
-        """Settle a completed Checkout: a plan's subscription and its first invoice, or a top-up's credits.
+        """Settle a completed Checkout: a plan's subscription, or a top-up's credits.
 
         A top-up grants its pack's credits once per checkout, by the checkout's
         id, once it is paid: a delayed method (a bank debit) completes the
@@ -4315,10 +4382,7 @@ class Sessions:
                     profile["id"], ", ".join(others), checkout["id"], checkout["subscription"],
                 )
             self.record_redemption(checkout, profile["id"])
-            subscription = self.stripe.get(f"/v1/subscriptions/{checkout['subscription']}")
-            self.settle_subscription(subscription)
-            if subscription.get("latest_invoice"):
-                self.settle_invoice(self.stripe.invoice(subscription["latest_invoice"]))
+            self.settle_subscription(self.stripe.get(f"/v1/subscriptions/{checkout['subscription']}"))
         elif checkout.get("mode") == "payment" and checkout.get("payment_status") == "paid":
             credits = (checkout.get("metadata") or {}).get("credits", "")
             if credits.isdigit():
@@ -4367,7 +4431,7 @@ class Sessions:
             found = book.version(metadata["plan"], int(number) if number.isdigit() else 1)
         if found is None:
             return None
-        return billing.PriceOffer(found.plan_id, found.version, interval, amount, found.credits)
+        return billing.PriceOffer(found.plan_id, found.version, interval, amount)
 
     def price_offer(self, price_id: str) -> billing.PriceOffer | None:
         """What a Price, by id, is among the offers (`offer_of_price`), read from Stripe once per process where its id is not kept."""
@@ -4377,7 +4441,7 @@ class Sessions:
             for one in versions:
                 for interval in billing.INTERVALS:
                     if one.stripe_price(interval) == price_id and one.period_cents(interval) is not None:
-                        return billing.PriceOffer(one.plan_id, one.version, interval, one.period_cents(interval) or 0, one.credits)
+                        return billing.PriceOffer(one.plan_id, one.version, interval, one.period_cents(interval) or 0)
         return self.offer_of_price(self.stripe.price_offer(price_id))
 
     def scheduled_change(self, subscription: dict[str, Any]) -> dict[str, Any] | None:
@@ -4403,17 +4467,20 @@ class Sessions:
         return None
 
     def settle_subscription(self, subscription: dict[str, Any]) -> None:
-        """Bring an account's plan in line with its subscription (`billing.plan_state`).
+        """Bring an account's plan and its weekly allowance in line with its subscription (`billing.plan_state`).
 
         The plan is the version and interval of the subscription's Price
         (`offer_of_price`), and the change Stripe has scheduled for its
-        period's end is kept beside it (`scheduled_change`). A subscription
-        that ends clears the plan only where it is the one the profile
-        follows, so an old subscription's last event does not clear a newer
-        one's plan; ending it voids its annual months not yet granted, while
-        the credits already granted stay. A price that names a plan the offers
-        do not have gives no plan. Before the pricing migration the profile has
-        none of the version's columns, and only what it had before is written.
+        period's end is kept beside it (`scheduled_change`). The allowance is
+        that version's (`week_credits`), and none once the plan is cleared;
+        the extra credits stay, and a switch of plans keeps what the week
+        used, since the database counts the week from when the subscription
+        began (`plan_started_at`), which a switch keeps. A subscription that
+        ends clears the plan only where it is the one the profile follows, so
+        an old subscription's last event does not clear a newer one's plan. A
+        price that names a plan the offers do not have gives no plan. Before
+        the pricing migration the profile has none of the version's or the
+        week's columns, and only what it had before is written.
         """
         profile = self.billing_profile(
             subscription, subscription.get("customer"), (subscription.get("metadata") or {}).get("user_id")
@@ -4436,146 +4503,42 @@ class Sessions:
             }, id=f"eq.{profile['id']}")
             return
         change = self.scheduled_change(subscription) if state["plan"] is not None else None
-        self.store.update("profiles", {
+        settled = {
             **state, "plan_version": offer.version if offer and state["plan"] else None, "plan_change": change,
             "stripe_subscription": subscription["id"],
-        }, id=f"eq.{profile['id']}")
-        if state["plan"] is None:
-            voided = self.store.update(
-                "plan_grants", {"voided_at": now()}, subscription=f"eq.{subscription['id']}", granted_at="is.null", voided_at="is.null",
-            )
-            if voided:
-                log.info("Stripe subscription %s of account %s ended; %s months of plan credits not yet due are voided",
-                         subscription["id"], profile["id"], len(voided))
+        }
+        settled["week_credits"] = self.week_credits(settled)
+        self.store.update("profiles", settled, id=f"eq.{profile['id']}")
 
-    def settle_invoice(self, invoice: dict[str, Any]) -> None:
-        """Grant a plan's paid invoice its credits, once per invoice, by its lines (`billing.invoice_credits`).
-
-        The invoice is read again with its discounts expanded where they are
-        not, so a Moody promotion is told from a coupon applied by hand. A
-        monthly Price's credits are granted at once; an annual Price's year is
-        planned month by month from its line's period (`billing.month_dues`),
-        the first month granted now and each later one when it comes due
-        (`grant_due`), and any months of the subscription not yet granted are
-        voided into the new plan (`moody_plan_invoice`, which does all of it
-        once per invoice under the profile's lock). An invoice that is not
-        paid, that no subscription made, or whose Prices name no plan grants
-        nothing. Before the pricing migration the credits are granted at once,
-        as they were, once the offers are read again to be sure of it; an
-        annual invoice there, which only a book read before the migration ran
-        could meet, grants one month, with a WARNING. A Moody coupon counts as
-        paid only on a line of a plan and interval its promotion covers
-        (`offers.OfferBook.promoted`).
-        """
-        if invoice.get("status") != "paid" or billing.invoice_subscription(invoice) is None:
-            return
-        if not billing.expanded(invoice) and STRIPE_ID.fullmatch(invoice.get("id") or ""):
-            invoice = self.stripe.invoice(invoice["id"])
-        book = self.offers()
-        if not book.migrated:
-            # A book read before the migration ran would grant an annual invoice's year at once: read it again
-            self.forget_offers()
-            book = self.offers()
-        earned = billing.invoice_credits(invoice, self.price_offer, lambda coupon, offer: book.promoted(coupon, offer.plan, offer.interval))
-        details = (invoice.get("parent") or {}).get("subscription_details") or {}
-        profile = self.billing_profile(invoice, invoice.get("customer"), (details.get("metadata") or {}).get("user_id"))
-        if earned is None or profile is None:
-            return
-        offer = earned.offer
-        if not book.migrated:
-            granted = earned.credits
-            if offer.interval == "year":
-                granted = min(granted, float(offer.monthly_credits))
-                log.warning("annual invoice %s of account %s is settled without the offer tables; one month of its credits "
-                            "is granted, and the rest is left for the operator", invoice["id"], profile["id"])
-            if granted > 0:
-                self.store.rpc("moody_add_credits", p_user=profile["id"], p_delta=granted, p_reason="plan", p_reference=invoice["id"])
-            return
-        dues = (
-            billing.month_dues(earned.period_start, earned.period_end)
-            if offer.interval == "year" else [datetime.fromtimestamp(earned.period_start, timezone.utc)]
-        )
-        self.store.rpc(
-            "moody_plan_invoice", p_user=profile["id"], p_subscription=billing.invoice_subscription(invoice), p_invoice=invoice["id"],
-            p_credits=earned.credits, p_monthly=offer.monthly_credits, p_due=[due.isoformat() for due in dues], p_plan=offer.plan,
-            p_version=offer.version,
-        )
-
-    def grant_due(self, user_id: str | None = None, limit: int = 500) -> int:
-        """Grant the annual plans' months that have come due, every account's or one's; how many were granted, at most `limit`.
-
-        Each row is granted by the database once however often this runs, in
-        however many containers (`moody_grant_plan_row`, under the account's
-        profile lock and the ledger's unique reference `<invoice>:<month>`).
-        The due rows are read a page at a time in id order, each page after
-        the last id read (`GRANT_PAGE`), so a row left pending never holds
-        back the rows behind it; the accounts of a page are read in one call
-        of at most `GRANT_PAGE` ids. A row whose account no longer follows its
-        subscription is left pending and logged at WARNING, for the operator;
-        a subscription that ended voided its rows already
-        (`settle_subscription`).
-        """
-        if not self.offers().migrated:
-            return 0
-        query = {"granted_at": "is.null", "voided_at": "is.null", "due_at": f"lte.{self.clock().isoformat()}", "order": "id.asc",
-                 "limit": str(GRANT_PAGE)}
-        if user_id is not None:
-            query["user_id"] = f"eq.{user_id}"
-        granted, after = 0, None
-        while granted < limit:
-            rows = self.store.rows("plan_grants", **query, **({} if after is None else {"id": f"gt.{after}"}))
-            if not rows:
-                return granted
-            after = rows[-1]["id"]
-            accounts = sorted({row["user_id"] for row in rows})
-            follows = {
-                one["id"]: one.get("stripe_subscription")
-                for one in self.store.rows("profiles", id=f"in.({','.join(accounts)})", select="id,stripe_subscription")
-            }
-            for row in rows:
-                if granted >= limit:
-                    break
-                if follows.get(row["user_id"]) != row["subscription"]:
-                    log.warning("plan month %s of invoice %s is due to account %s, which no longer follows subscription %s; it is left pending",
-                                row["month"], row["invoice"], row["user_id"], row["subscription"])
-                    continue
-                if float(self.store.rpc("moody_grant_plan_row", p_row=row["id"]) or 0) > 0:
-                    granted += 1
-            if len(rows) < GRANT_PAGE:
-                return granted
-        return granted
 
     def settle_payment_reversal(self, found: dict[str, Any]) -> None:
-        """Void what an invoice had not granted yet once its payment is lost to a full refund or a lost dispute, and log the rest.
+        """Log a refund or a dispute for the operator, and record a plan invoice's payment once it is lost; no credits move.
 
-        A Charge voids only where it is refunded in full (`refunded`, which
-        Stripe leaves false for a partial refund,
-        https://docs.stripe.com/api/charges/object.md); a partial refund voids
-        nothing and is logged at WARNING with what was returned, for the
-        operator to settle by hand. A Dispute voids only once it is closed
-        `lost` (`charge.dispute.closed`); one opened or under review, or won,
-        voids nothing, and one still open is logged at WARNING. The payment's
-        invoice is found through the invoice's payments
+        No credits are taken back or given: a plan's invoice granted none (its
+        allowance is weekly, `week_credits`), and a top-up's credits stay
+        until the operator adjusts the balance by hand. A Charge counts as
+        lost only where it is refunded in full (`refunded`, which Stripe
+        leaves false for a partial refund,
+        https://docs.stripe.com/api/charges/object.md); a partial refund is
+        logged at WARNING with what was returned. A Dispute counts once it is
+        closed `lost` (`charge.dispute.closed`); one still open is logged at
+        WARNING, and one won is not logged. A lost payment's invoice is found
+        through the invoice's payments
         (`billing.Stripe.invoice_of_payment_intent`), from the object's
-        PaymentIntent, else its Charge's. The reversal is recorded on the
-        invoice (`payment_reversals`) before anything is voided, so an invoice
-        whose payment was reversed before it was ever settled plans nothing
-        when it is (`moody_plan_invoice`); its annual months not yet granted
-        are voided, the credits already granted are not taken back, and a
-        WARNING names the account, the invoice, and both amounts. A payment no
-        invoice made (a top-up) is left as it is.
+        PaymentIntent, else its Charge's, and is recorded once in
+        `payment_reversals`, where the pricing migration has made it; a
+        WARNING names the payment and its invoice, or says no invoice made it
+        (a top-up).
         """
         kind = found.get("object")
         if kind == "charge" and found.get("refunded") is not True:
-            log.warning("Stripe charge %s was refunded in part (%s of %s cents); no plan credits are voided, so settle it by hand",
+            log.warning("Stripe charge %s was refunded in part (%s of %s cents); no credits move, so adjust the account by hand",
                         found.get("id"), found.get("amount_refunded"), found.get("amount"))
             return
         if kind == "dispute" and found.get("status") != "lost":
             if found.get("status") not in ("won", "warning_closed", "prevented"):
-                log.warning("Stripe dispute %s of charge %s is %s; plan credits are voided only if it closes lost",
+                log.warning("Stripe dispute %s of charge %s is %s; no credits move, so adjust the account by hand if it is lost",
                             found.get("id"), found.get("charge"), found.get("status"))
-            return
-        if not self.offers().migrated:
             return
         intent = found.get("payment_intent")
         intent = intent.get("id") if isinstance(intent, dict) else intent
@@ -4584,25 +4547,16 @@ class Sessions:
         if not intent and kind == "dispute" and isinstance(charge, str) and STRIPE_ID.fullmatch(charge):
             intent = self.stripe.get(f"/v1/charges/{charge}").get("payment_intent")
             intent = intent.get("id") if isinstance(intent, dict) else intent
-        if not intent or not STRIPE_ID.fullmatch(intent):
-            return
-        invoice_id = self.stripe.invoice_of_payment_intent(intent)
-        if not invoice_id:
-            return
-        try:
-            self.store.insert("payment_reversals", {"invoice": invoice_id, "source": str(found.get("id")), "kind": "refund" if kind == "charge" else "dispute"})
-        except Taken:
-            pass
-        voided = self.store.update("plan_grants", {"voided_at": now()}, invoice=f"eq.{invoice_id}", granted_at="is.null", voided_at="is.null")
-        rows = self.store.rows("plan_grants", invoice=f"eq.{invoice_id}", select="user_id,credits,granted_at")
-        first = self.store.rows("credit_ledger", reference=f"eq.{invoice_id}", select="user_id,delta")
-        users = {row["user_id"] for row in [*rows, *first]}
-        granted = sum(float(row["delta"]) for row in first) + sum(float(row["credits"]) for row in rows if row.get("granted_at"))
-        log.warning(
-            "Stripe %s %s reverses invoice %s of account %s; %s pending plan credits voided, %s granted stay",
-            kind, found.get("id"), invoice_id, ", ".join(sorted(users)) or "none yet",
-            offers.number(round(sum(float(row["credits"]) for row in voided), 3)), offers.number(round(granted, 3)),
-        )
+        invoice_id = self.stripe.invoice_of_payment_intent(intent) if intent and STRIPE_ID.fullmatch(intent) else None
+        if invoice_id and self.offers().migrated:
+            try:
+                self.store.insert(
+                    "payment_reversals", {"invoice": invoice_id, "source": str(found.get("id")), "kind": "refund" if kind == "charge" else "dispute"},
+                )
+            except Taken:
+                pass
+        log.warning("Stripe %s %s reverses %s; no credits move, so adjust the account by hand", kind, found.get("id"),
+                    f"invoice {invoice_id}" if invoice_id else "a payment no invoice made")
 
     def sync_stripe_offers(self) -> dict[str, Any]:
         """Make in Stripe everything the offers sell now, and report each: Products, Prices, Coupons, and the portal.
@@ -6808,6 +6762,10 @@ class Sessions:
     ) -> dict[str, Any]:
         """Add a file the user uploaded to an entry of their project's library.
 
+        An image is marked `unread`, so the next turn reads it before the
+        agent's first step as it reads a picture a message attaches
+        (`Agent.uploaded`).
+
         Raises:
             Refused: 400 for an empty file, 413 for one over `MEDIA_LIMIT_BYTES`.
         """
@@ -6817,7 +6775,8 @@ class Sessions:
             raise Refused(400, "That file is empty.")
         if len(data) > MEDIA_LIMIT_BYTES:
             raise Refused(413, f"A library file can be up to {MEDIA_LIMIT_BYTES // (1024 * 1024)} MB.")
-        return self.shown_assets([self.store_media(project, row, data, content_type, filename)])[0]
+        unread = {"unread": True} if media_kind(content_type) == "image" else None
+        return self.shown_assets([self.store_media(project, row, data, content_type, filename, unread)])[0]
 
     def library_lock(self, key: str) -> threading.Lock:
         """The lock under which this process reads and writes one part of the library: an entry by its id, a project's by its own.
@@ -7272,7 +7231,7 @@ class Sessions:
             raise Refused(400, str(wrong)) from None
         project = self.owned_project(user, project_id)
         profile = self.profile(user)
-        if float(profile["credits"]) <= 0 and not self.runs_on_own_key(profile):
+        if self.spendable(self.usage(profile)) <= 0 and not self.runs_on_own_key(profile):
             raise self.out_of_credits(profile, "keep going")
         attached = self.attached(project, attachments or [])
         locked, card = self.locked_card(project, ui) if ui is not None else (None, {})
@@ -9429,8 +9388,9 @@ class Sessions:
         same project in its place, which reopens that work (`successor`).
         Anything else is a crash, which is not charged for its last minute.
         A machine that costs nothing a minute is not stopped when its
-        account's credits run out; every other is, the agent's workspace
-        among them. Each pool's queue fills its own free places
+        account's credits run out (what is left of the week's allowance and
+        the extra credits, which `moody_charge_session` returns); every other
+        is, the agent's workspace among them. Each pool's queue fills its own free places
         (`moody_claim_queued`). Guest replies past their hour, and their
         admissions past the day they count in, are deleted (`moody_guest_purge`,
         `guest.py`). The voices of accounts deleted since are deleted at their

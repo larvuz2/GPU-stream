@@ -122,9 +122,9 @@ const CREDIT_VALUE = usd(catalog.credit_usd);
 /** What the starting credits are worth. */
 const START_VALUE = usd(Math.round(catalog.signup_credits * catalog.credit_usd * 100) / 100);
 
-/** The monthly plans, as choices: "Lite, 2,000 credits for $20 a month, ...". */
+/** The plans, as choices: "Lite, 462 credits a week for $20 a month, ...". */
 const PLAN_LIST = or.format(
-  catalog.plans.map((plan) => `${plan.name}, ${creditCount(plan.credits)} credits for ${usd(plan.usd)} a month`),
+  catalog.plans.map((plan) => `${plan.name}, ${creditCount(plan.week_credits)} credits a week for ${usd(plan.usd)} a month`),
 );
 
 /** The top-ups a plan can add, as choices: "1,000 credits for $10, ...". */
@@ -207,7 +207,7 @@ export const enginePages: readonly ContentPage[] = [
         heading: 'Is Blender online free? What it costs',
         paragraphs: [
           `Blender is free, and a new ${brand} account starts with ${START_CREDITS} free credits and no card, worth ${START_VALUE} at ${CREDIT_VALUE} a credit, for its first pictures; machines come with a [plan](/pricing/). A machine draws on credits by the minute while it runs, at its size’s rate: the menu that starts Blender shows each size’s credits an hour and about how long your balance lasts there, before anything starts. A GPU machine takes about two minutes to be ready, and nothing is billed until it runs.`,
-          `A machine that sees no keyboard or pointer input and runs no command for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops itself, so a forgotten tab does not spend all night. After the starting credits, a monthly plan adds more: ${PLAN_LIST}. The [pricing page](/pricing/) has the rest.`,
+          `A machine that sees no keyboard or pointer input and runs no command for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops itself, so a forgotten tab does not spend all night. After the starting credits, a plan gives more every week: ${PLAN_LIST}. The [pricing page](/pricing/) has the rest.`,
         ],
       },
       {
@@ -352,7 +352,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'What Blender on iPad costs',
         paragraphs: [
-          `There is no app to buy. Cloud machines come with a [monthly plan](/pricing/) and spend its credits by the minute while it runs; the studio shows each machine size’s rate before you start it. A machine with no input for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops, so locking the iPad does not leave one running all night, unless a render is still going, which finishes first. More credits come with a [monthly plan](/pricing/).`,
+          `There is no app to buy. Cloud machines come with a [plan](/pricing/) and spend its credits by the minute while they run; the studio shows each machine size’s rate before you start it. A machine with no input for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops, so locking the iPad does not leave one running all night, unless a render is still going, which finishes first. A plan’s credits come back every week.`,
         ],
       },
     ],
@@ -517,7 +517,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'Is Blender on Chromebook free?',
-        answer: `Blender is free. Running it on a ${brand} cloud machine comes with a plan, which adds credits each month.`,
+        answer: `Blender is free. Running it on a ${brand} cloud machine comes with a plan, which gives credits every week.`,
       },
       {
         question: 'Will a cheap Chromebook be fast enough?',
@@ -728,7 +728,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'What a cloud render costs',
         paragraphs: [
-          `A render costs the machine’s minutes, nothing per frame. The studio shows each size’s rate in credits an hour before a machine starts, and the glimpse gives the full render’s minutes, so you can work out the cost before saying yes. Credits are worth ${CREDIT_VALUE} each; new accounts start with ${START_CREDITS} free, and plans add more each month. Stop the machine once the frames are in the library. Details are on [pricing](/pricing/), and [cloud Blender](/cloud-blender/) covers the machines themselves.`,
+          `A render costs the machine’s minutes, nothing per frame. The studio shows each size’s rate in credits an hour before a machine starts, and the glimpse gives the full render’s minutes, so you can work out the cost before saying yes. Credits are worth ${CREDIT_VALUE} each; new accounts start with ${START_CREDITS} free, and plans give more every week. Stop the machine once the frames are in the library. Details are on [pricing](/pricing/), and [cloud Blender](/cloud-blender/) covers the machines themselves.`,
         ],
       },
     ],
@@ -1324,7 +1324,7 @@ export const enginePages: readonly ContentPage[] = [
         heading: 'Billing by the minute, stopping by itself',
         paragraphs: [
           `A running machine spends credits each minute at its size’s rate, which the studio shows in credits an hour, with about how long your balance lasts, before it starts. A GPU machine takes about two minutes to be ready and is not billed until it runs. A machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without input or a running job, when your credits run out, or after eight hours at a stretch; your account can run as many at once as its credits cover.`,
-          `A credit is ${CREDIT_VALUE}. New accounts start with ${START_CREDITS} free credits; then a monthly plan adds more, ${PLAN_LIST}, and on a plan you can top up ${TOP_UPS}. Unused credits carry over. See [pricing](/pricing/).`,
+          `A credit is ${CREDIT_VALUE}. New accounts start with ${START_CREDITS} free credits; then a plan gives more every week, ${PLAN_LIST}, and on a plan you can top up ${TOP_UPS}, extra credits used after the week’s allowance. See [pricing](/pricing/).`,
         ],
       },
       {

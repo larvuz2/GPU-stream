@@ -62,6 +62,7 @@ tools, model tier, and disciplines it has.
 | `animation` | Animation tests, and the takes of one scene's shots | Slow generations, one job per test set or scene, several at once |
 | `sound` | Versions of a song, takes of a sound effect, one line in several voices, the lines of a narration | Several generations whose result is a choice the person makes by ear, made while the pictures are designed |
 | `review` | Work checked against its brief and a standard, findings by severity | A reader that did not make the work finds what its maker missed |
+| `picture-reader` | A deeper look at pictures, or a comparison of several, in the `seeing` skill's form | A careful reading of many pictures, of which the agent needs only the description; the first reading of a posted picture is made before the turn, not by this subagent |
 
 What is deliberately absent: a subagent that plans the project or talks to the person (that is
 the agent itself), one that writes hooks, captions, or the words of a post (a few lines the

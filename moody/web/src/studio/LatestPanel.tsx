@@ -17,6 +17,9 @@
  * until the person chooses again or a newer version arrives.
  *
  * A video plays in the studio's quiet player and a sound in the browser's own ({@link MediaView}).
+ * A video's frame takes the clip's shape (`videoShape.ts`), its height kept to the smaller of 60%
+ * of the window and 26rem so a vertical clip stands in the panel's middle rather than filling its
+ * width.
  * A document the agent named a version shows a preview in the player's place
  * ({@link DocumentPreview}).
  *
@@ -40,12 +43,14 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Media } from '../lib/api';
+import { cx } from '../lib/cx';
 import { FileLink } from './FileLink';
 import { MadeWithButton } from './MadeWith';
 import { MediaView } from './MediaView';
 import { Menu } from './Menu';
 import { Prose } from './Prose';
 import { versionName, type Version } from './transcript';
+import { useVideoShape } from './videoShape';
 
 /** The icon that says what kind of file a version is. */
 const KIND_ICONS: Readonly<Record<Media['kind'], LucideIcon>> = {
@@ -84,16 +89,25 @@ export function LatestBody({ versions, onShow }: LatestBodyProps) {
   // The version chosen in the menu shows until a newer one arrives, which the newest's key tells.
   const [picked, setPicked] = useState<{ key: string; newest: string } | null>(null);
   const newest = versions[0];
-  if (newest === undefined) {
+  const playing =
+    newest === undefined
+      ? undefined
+      : ((picked?.newest === newest.key ? versions.find((version) => version.key === picked.key) : undefined) ?? newest);
+  const shape = useVideoShape(playing?.key ?? '', playing?.aspect ?? undefined);
+  if (newest === undefined || playing === undefined) {
     return null;
   }
-  const playing =
-    (picked?.newest === newest.key ? versions.find((version) => version.key === picked.key) : undefined) ?? newest;
   const name = versionName(playing);
+  const video = playing.media.kind === 'video';
 
   return (
     <div className="grid grid-cols-1 gap-2">
-      <div ref={frame} className="latest-frame" data-kind={playing.media.kind}>
+      <div
+        ref={frame}
+        className={cx('latest-frame', video && 'video-fit mx-auto [--video-tall:min(60dvh,26rem)]')}
+        style={video ? shape.style : undefined}
+        data-kind={playing.media.kind}
+      >
         <p className="latest-name text-2xl font-semibold tracking-tight">{name}</p>
         {playing.media.kind === 'file' ? (
           <DocumentPreview key={playing.key} media={playing.media} name={name} />
@@ -102,7 +116,8 @@ export function LatestBody({ versions, onShow }: LatestBodyProps) {
             key={playing.key}
             media={playing.media}
             label={name}
-            className={playing.media.kind === 'audio' ? 'border-0 bg-transparent [&>span]:hidden' : 'aspect-video w-full'}
+            className={playing.media.kind === 'audio' ? 'border-0 bg-transparent [&>span]:hidden' : video ? 'video-shape' : 'aspect-video w-full'}
+            onShape={shape.onShape}
           />
         )}
       </div>

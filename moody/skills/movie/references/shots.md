@@ -41,7 +41,7 @@ question is whether the look holds when it moves; a pretty test is not the goal.
 
    ```text
    generate_image(prompt="@mara standing at the counter of @kitchen-night, medium shot, ...",
-     references=["@mara", "@kitchen-night"], aspect_ratio="9:16", model="cheap",
+     references=["@mara", "@kitchen-night"], aspect_ratio="9:16", model="quick",
      save_to={"section": "Tests", "name": "Still test: Mara in the kitchen", "tag": "@test-mara-kitchen-still"})
    ```
 

@@ -10,9 +10,8 @@ account's default version is and whatever version a webhook's event was
 rendered in. An event is never read for its contents: the service takes only
 the id of its object and retrieves that object here, in this version
 (`Sessions.stripe_event`), so the fields below are read where this version
-puts them: a subscription's period end on its items, an invoice's
-subscription under `parent.subscription_details`, and a line's price under
-`pricing.price_details`.
+puts them: a subscription's period end on its items, and when it began as
+its `start_date`.
 
 Nothing is set up by hand in Stripe's dashboard beyond the keys and the
 webhook endpoint:
@@ -59,17 +58,18 @@ webhook endpoint:
   changes. Each portal session names it explicitly, so the account's default
   portal settings are never what a person sees.
 
-Credits are earned by line, at each line's own Price (`invoice_credits`): a
-line earns its version's credits for its period in the proportion of its
-subtotal, less any discount that is not a Moody promotion, to its Price's
-amount, so a promoted invoice earns in full, tax earns nothing, a renewal on
-an old Price earns that Price's credits, and a proration nets the old line
-against the new. Balance a switch down left on the customer counts as
-unpaid. An annual Price's year is granted month by month (`month_dues`,
-`Sessions.settle_invoice`). A full refund, or a dispute closed `lost`, voids
-the months of its invoice not yet granted and takes no granted credits back;
-a partial refund and a dispute still open void nothing and are logged for the
-operator (`Sessions.settle_payment_reversal`).
+A plan gives its account credits by the week, never into the balance: the
+version of the plan its subscription's Price belongs to says how many
+(`offers.Version.week_credits`), which the control plane writes on the
+profile while the subscription is under one of `PLAN_STATUSES`
+(`Sessions.week_credits`) and the database spends before the balance. So no
+invoice grants credits, a monthly and an annual subscription of one version
+get the same allowance, and a switch of plans changes it at once, the week's
+use kept; only a top-up adds credits, once per checkout. The weeks are
+counted from when the subscription began (`plan_state`'s `plan_started_at`,
+Stripe's `start_date`). A refund or a dispute made in Stripe moves no credits:
+it is recorded and logged for the operator, who adjusts the balance by hand
+(`Sessions.settle_payment_reversal`).
 
 A webhook's signature is checked as Stripe documents it (`signed`): the `t`
 timestamp and every `v1` signature of the `Stripe-Signature` header, an
@@ -83,13 +83,11 @@ against.
 
 from __future__ import annotations
 
-import calendar
 import hashlib
 import hmac
 import json
 import re
 import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -111,11 +109,11 @@ PLAN_STATUSES = ("active", "trialing", "past_due")
 TOP_UP_STATUSES = ("active", "trialing")
 # The subscription statuses under which an account may not check out another plan: its plan, or one awaiting payment
 HELD_STATUSES = (*PLAN_STATUSES, "incomplete", "unpaid")
-# The invoices of a plan that grant credits, each in proportion to what it collected: the first, a renewal, and a switch
-GRANTING_REASONS = ("subscription_create", "subscription_cycle", "subscription_update")
+# The days of an allowance's week, which the database counts its weeks in as well (`moody_week_start`)
+WEEK_DAYS = 7
 # The billing intervals a plan is sold on
 INTERVALS = ("month", "year")
-# The prefix of every Coupon Moody makes for a promotion (`coupon_id`), by which settlement knows one it has no row of
+# The prefix of every Coupon Moody makes for a promotion (`coupon_id`)
 MOODY_COUPON_PREFIX = "moody-promo-"
 # How long past a promotion's end its Coupon may still be redeemed: longer than a Checkout opened before the end lasts
 COUPON_GRACE_SECONDS = 3600
@@ -124,7 +122,6 @@ COUPON_GRACE_SECONDS = 3600
 EVENT_OBJECTS = {
     "checkout.session.completed": "/v1/checkout/sessions",
     "checkout.session.async_payment_succeeded": "/v1/checkout/sessions",
-    "invoice.paid": "/v1/invoices",
     "customer.subscription.created": "/v1/subscriptions",
     "customer.subscription.updated": "/v1/subscriptions",
     "customer.subscription.deleted": "/v1/subscriptions",
@@ -241,13 +238,15 @@ def stamp(seconds: int | None) -> str | None:
 
 
 def plan_state(subscription: dict[str, Any]) -> dict[str, Any]:
-    """What a profile keeps of a subscription: its plan's id, status, period end, whether it ends there, and its Price.
+    """What a profile keeps of a subscription: its plan's id, status, period end, whether it ends there, its Price, and when it began.
 
     The plan is the one its first item's price names in its metadata, and
     `plan_price` and `plan_interval` are that Price's id and billing
     interval; the service adds the version the Price belongs to. A
     subscription whose status is not one under which the account has its plan
-    clears all of it, as does one on a price that names no plan.
+    clears all of it, as does one on a price that names no plan. When it
+    began is Stripe's `start_date`, which a switch of plans keeps, so the
+    account's weeks reset at the same moment whichever plan it is on.
     """
     items = subscription.get("items", {}).get("data", [])
     price = (items[0].get("price") or {}) if items else {}
@@ -260,6 +259,7 @@ def plan_state(subscription: dict[str, Any]) -> dict[str, Any]:
             "plan_ends": False,
             "plan_price": None,
             "plan_interval": None,
+            "plan_started_at": None,
         }
     ends = [
         item["current_period_end"] for item in items if item.get("current_period_end")
@@ -274,158 +274,18 @@ def plan_state(subscription: dict[str, Any]) -> dict[str, Any]:
         ),
         "plan_price": price.get("id"),
         "plan_interval": interval if interval in INTERVALS else "month",
+        "plan_started_at": stamp(subscription.get("start_date")),
     }
-
-
-def invoice_subscription(invoice: dict[str, Any]) -> str | None:
-    """The id of the subscription that made an invoice, or `None` for one no subscription made."""
-    details = (invoice.get("parent") or {}).get("subscription_details") or {}
-    subscription = details.get("subscription")
-    return subscription.get("id") if isinstance(subscription, dict) else subscription
-
-
-def line_price(line: dict[str, Any]) -> str | None:
-    """The id of the Price an invoice line bills, where it bills one."""
-    price = ((line.get("pricing") or {}).get("price_details") or {}).get("price")
-    return price.get("id") if isinstance(price, dict) else price
 
 
 @dataclass(frozen=True)
 class PriceOffer:
-    """What a Stripe Price of a plan is: its plan, version, interval, amount, and the version's credits a month."""
+    """What a Stripe Price of a plan is: its plan, version, interval, and amount."""
 
     plan: str
     version: int
     interval: str
     unit_amount: int
-    monthly_credits: int
-
-    @property
-    def period_credits(self) -> int:
-        """The credits one paid period of this Price brings: a month's, or twelve for a year."""
-        return self.monthly_credits * (12 if self.interval == "year" else 1)
-
-
-@dataclass(frozen=True)
-class InvoiceCredits:
-    """What a paid plan invoice earns (`invoice_credits`).
-
-    `credits` is the signed sum of its lines' credits, capped at the period
-    credits of its largest positive line, whose Price is `offer` and whose
-    period is `period_start` to `period_end` (Unix times).
-    """
-
-    credits: float
-    offer: PriceOffer
-    period_start: int
-    period_end: int
-
-
-def discount_coupons(invoice: dict[str, Any]) -> dict[str, str | None]:
-    """Every discount an invoice and its lines carry, by id, to its coupon's id (`None` where not expanded or not a coupon)."""
-    found: dict[str, str | None] = {}
-    lines = invoice.get("lines", {}).get("data", [])
-    for discount in [*(invoice.get("discounts") or []), *(d for line in lines for d in line.get("discounts") or [])]:
-        if isinstance(discount, dict) and discount.get("id"):
-            source = discount.get("source") or {}
-            coupon = source.get("coupon") if source.get("type", "coupon") == "coupon" else None
-            found[discount["id"]] = coupon.get("id") if isinstance(coupon, dict) else coupon
-        elif isinstance(discount, str):
-            found.setdefault(discount, None)
-    return found
-
-
-def expanded(invoice: dict[str, Any]) -> bool:
-    """Whether every discount of an invoice and its lines is an object, so its coupon can be read."""
-    return all(coupon is not None for coupon in discount_coupons(invoice).values())
-
-
-def invoice_credits(
-    invoice: dict[str, Any],
-    offer_of: Callable[[str], PriceOffer | None],
-    promoted: Callable[[str, PriceOffer], bool],
-) -> InvoiceCredits | None:
-    """The credits a paid plan invoice earns: each line's, at the line's own Price.
-
-    One rule for every invoice among `GRANTING_REASONS`. A line whose Price
-    resolves to a plan version (`offer_of`) earns that Price's period credits
-    in the proportion of its `subtotal` (before discounts and taxes, so tax
-    never earns credits) less its discounts that are not a Moody promotion of
-    that line's plan and interval (`promoted` of the discount's coupon and
-    the line's offer) to the Price's `unit_amount`. Such a promotion counts
-    as paid, so a promoted first invoice earns the plan's full credits; any
-    other discount reduces them as it reduces the money: a coupon an operator
-    applied by hand, a Moody coupon on a line its promotion was not made for,
-    and a discount whose coupon cannot be read. A proration's credit line has a negative subtotal and earns
-    negative credits at the old Price's rate, so an upgrade earns the
-    difference: Plus ($100, 10,500 credits) to Ultra ($200, 22,000) at half
-    the month is -5,250 + 11,000 = 5,750 for the $50 paid, each half month
-    earning its own plan's rate. The sum is capped at the period credits of the largest
-    positive line, whose Price and period are the invoice's.
-
-    Customer balance applied to the invoice counts as unpaid: a credit a
-    switch down left on the balance is a negative invoice the line rule
-    floors at nothing, so the later invoices it pays would otherwise earn
-    credits a second time. The sum is scaled by what the invoice's total left
-    to collect beyond the balance it consumed (`starting_balance` to
-    `ending_balance`).
-
-    Returns:
-        `None` for an invoice of another reason, or with no line of a plan version.
-    """
-    if invoice.get("billing_reason") not in GRANTING_REASONS:
-        return None
-    coupons = discount_coupons(invoice)
-    total = 0.0
-    best: tuple[int, PriceOffer, dict[str, Any]] | None = None
-    for line in invoice.get("lines", {}).get("data", []):
-        price_id = line_price(line)
-        offer = offer_of(price_id) if price_id else None
-        if offer is None or offer.unit_amount <= 0:
-            continue
-        subtotal = int(line.get("subtotal", line.get("amount", 0)) or 0)
-        other = 0
-        for applied in line.get("discount_amounts") or []:
-            discount = applied.get("discount")
-            discount_id = discount.get("id") if isinstance(discount, dict) else discount
-            coupon = coupons.get(discount_id or "")
-            if coupon is None or not promoted(coupon, offer):
-                other += int(applied.get("amount") or 0)
-        total += offer.period_credits * (subtotal - other) / offer.unit_amount
-        if subtotal > 0 and (best is None or subtotal > best[0]):
-            best = (subtotal, offer, line)
-    if best is None:
-        return None
-    _, offer, line = best
-    credits = min(total, float(offer.period_credits))
-    starting, ending, invoice_total = invoice.get("starting_balance"), invoice.get("ending_balance"), invoice.get("total")
-    if credits > 0 and isinstance(starting, int) and isinstance(ending, int) and isinstance(invoice_total, int) and invoice_total > 0:
-        consumed = max(ending - starting, 0)
-        credits *= max(invoice_total - consumed, 0) / invoice_total
-    period = line.get("period") or {}
-    start = int(period.get("start") or invoice.get("period_start") or invoice.get("created") or time.time())
-    end = int(period.get("end") or start)
-    return InvoiceCredits(round(credits, 3), offer, start, end)
-
-
-def month_dues(start: int, end: int) -> list[datetime]:
-    """When each month of a paid period starts: `start` plus each whole calendar month, while before `end`.
-
-    The day of the month is kept where the month has it, else the month's
-    last day, so a year from January 31 has a due on February 28 and March
-    31. The first is `start` itself, and there is always one.
-    """
-    first = datetime.fromtimestamp(start, timezone.utc)
-    dues: list[datetime] = []
-    for k in range(12):
-        year, month = divmod(first.month - 1 + k, 12)
-        moved_year, moved_month = first.year + year, month + 1
-        day = min(first.day, calendar.monthrange(moved_year, moved_month)[1])
-        due = first.replace(year=moved_year, month=moved_month, day=day)
-        if dues and due.timestamp() >= end:
-            break
-        dues.append(due)
-    return dues
 
 
 def portal_mark(data: dict[str, Any]) -> str:
@@ -753,17 +613,6 @@ class Stripe:
         made = self.post("/v1/billing_portal/configurations", data)["id"]
         self._portal[mark] = made
         return made
-
-    def invoice(self, invoice_id: str) -> dict[str, Any]:
-        """An invoice with its discounts and its lines' discounts expanded, so each coupon can be read."""
-        return self.get(f"/v1/invoices/{invoice_id}", **{"expand[]": ["discounts", "lines.data.discounts"]})
-
-    def paid_invoices(self, customer: str) -> list[dict[str, Any]]:
-        """A customer's ten newest paid invoices, their discounts expanded as `invoice` expands one's."""
-        return self.get(
-            "/v1/invoices", customer=customer, status="paid", limit=10,
-            **{"expand[]": ["data.discounts", "data.lines.data.discounts"]},
-        )["data"]
 
     def invoice_of_payment_intent(self, payment_intent: str) -> str | None:
         """The invoice a PaymentIntent paid, through the invoice's payments, or `None` for a payment no invoice made."""

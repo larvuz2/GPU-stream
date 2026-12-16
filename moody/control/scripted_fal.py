@@ -7,7 +7,7 @@ A real `generation.Fal` is handed it as its transport (`ScriptedFal.transport`),
 so what is tested is the client's own reading of fal's answers, through the
 requests it makes of fal. The catalog (`ENDPOINTS`) holds GPT Image 2.5's
 Flare text-to-image and edit, its Sunburst edit, the two endpoints of catalog
-presets (`HAPPY_WAN`, cinematic's, and `STORYBOARD` with its edit, each with
+presets (`HAPPY_WAN`, cinematic's, with its words-only `HAPPY_WAN_WORDS`, and `STORYBOARD` with its edit, each with
 the inputs its real schema has that a call here can set, their limits, and
 their descriptions; the storyboard's priced as fal prices it, $1 a bare unit
 of cost, its edit billed the 0.0846 units a real 2K grid was), Tripo's text-to-3D and
@@ -71,6 +71,7 @@ QUICK = "someone/quick-picture"
 IDOL = "speridlabs/idol/max/turbo"
 PROP = "meshy/t2/image-to-3d"
 HAPPY_WAN = "alibaba/happy-wan/reference-to-video"
+HAPPY_WAN_WORDS = "alibaba/happy-wan/text-to-video"
 STORYBOARD = "google/nano-banana-3"
 STORYBOARD_EDIT = "google/nano-banana-3/edit"
 SIZE_CLASSES = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
@@ -244,6 +245,22 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
                 "reference_image_urls": {**REFERENCE_URLS, "maxItems": 50, "description": "Up to 50 reference image URLs. Image 1 is the first URL."},
                 "reference_video_urls": {**REFERENCE_URLS, "maxItems": 10, "description": "Up to 10 reference video URLs totaling at most 45 seconds."},
                 "reference_audio_urls": {**REFERENCE_URLS, "maxItems": 10, "description": "Up to 10 reference audio URLs (wav or mp3), each 2-45 seconds."},
+                "resolution": {"type": "string", "enum": ["480p", "720p", "1080p"], "default": "1080p"},
+                "aspect_ratio": {"type": "string", "enum": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], "default": "adaptive"},
+                "duration": {"anyOf": [{"type": "integer", "minimum": 2, "maximum": 45}, {"type": "null"}], "default": 5},
+                "audio": {"type": "boolean", "default": True, "description": "Include an audio track on the output video."},
+                "enable_safety_checker": {"type": "boolean", "default": True},
+            },
+            ["prompt"],
+            {"video": {"$ref": "#/components/schemas/File"}, "duration": {"type": "number"}},
+        ),
+    },
+    HAPPY_WAN_WORDS: {
+        "entry": ("Happy Wan Text to Video", "text-to-video", "Generate a video from a text prompt.", "active"),
+        "price": (0.10, "seconds"), "estimate": 0.5,
+        "schema": (
+            {
+                "prompt": {"type": "string", "pattern": "\\S", "minLength": 1, "maxLength": 25000, "description": "Text prompt for the generated video."},
                 "resolution": {"type": "string", "enum": ["480p", "720p", "1080p"], "default": "1080p"},
                 "aspect_ratio": {"type": "string", "enum": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], "default": "adaptive"},
                 "duration": {"anyOf": [{"type": "integer", "minimum": 2, "maximum": 45}, {"type": "null"}], "default": 5},
@@ -456,7 +473,7 @@ class ScriptedFal:
             return prop_answer(ran)
         if endpoint == VIDEO:
             return {"video": {"url": f"{FILES}/clip-{ran}.mp4", "content_type": "video/mp4"}}
-        if endpoint == HAPPY_WAN:
+        if endpoint in (HAPPY_WAN, HAPPY_WAN_WORDS):
             return {"video": {"url": f"{FILES}/take-{ran}.mp4", "content_type": "video/mp4"}, "duration": float(body.get("duration") or 5)}
         if "num_images" in body:
             return {"images": [{"url": f"{FILES}/picture-{ran}-{n}.png", "content_type": "image/png", "width": 1024, "height": 1024}

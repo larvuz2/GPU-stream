@@ -10,7 +10,7 @@
  * A paragraph that is nothing but pictures, or one link to a file, is an embed (`markdown.ts`).
  * Pictures sit in a row that wraps, each opening larger in a dialog; a video shows its first frame
  * and plays only when asked, in the studio's own player with its controls out of the picture
- * (`VideoPlayer.tsx`); sound gets the browser's own player; and anything else (a PDF, a
+ * (`VideoPlayer.tsx`), in a box of the clip's own shape (`videoShape.ts`); sound gets the browser's own player; and anything else (a PDF, a
  * spreadsheet, a deck) is a row naming the file that opens it in a new tab. Every address is the
  * agent's, so an element is only ever a picture, a player, or a link, which run nothing; a file
  * that does not load gives way to a quiet line naming it rather than a broken picture.
@@ -25,6 +25,7 @@ import { Dialog } from '../../components/Dialog';
 import type { Embed } from '../markdown';
 import { LiveAudio } from '../LiveAudio';
 import { VideoPlayer } from '../VideoPlayer';
+import { useVideoShape } from '../videoShape';
 
 /** Props of {@link Embeds}. */
 interface EmbedsProps {
@@ -122,6 +123,7 @@ function Picture({ item }: FileProps) {
  */
 function OtherFile({ item }: FileProps) {
   const [failed, setFailed] = useState(false);
+  const shape = useVideoShape(item.url);
   const fail = (): void => {
     setFailed(true);
   };
@@ -131,7 +133,15 @@ function OtherFile({ item }: FileProps) {
   switch (item.kind) {
     case 'video':
       return (
-        <VideoPlayer className="rich-video" pictureClassName="w-full object-contain" src={item.url} label={item.label} onError={fail} />
+        <VideoPlayer
+          className="rich-video video-fit video-shape max-w-[40rem]"
+          style={shape.style}
+          pictureClassName="w-full object-contain"
+          src={item.url}
+          label={item.label}
+          onError={fail}
+          onShape={shape.onShape}
+        />
       );
     case 'audio':
       return (

@@ -20,7 +20,7 @@ from media_edit import LIST_ROLES, OPERATIONS, ROLE_KINDS, TAG
 from generation import (
     AUDIO_MODELS, AUDIO_SECONDS, HAPPY_WAN, IMAGE_ASPECT_RATIOS, IMAGE_MODELS, IMAGE_REFERENCES, IMAGE_RESOLUTIONS,
     VIDEO_ASPECT_RATIOS, VIDEO_LONGEST, VIDEO_MODELS,
-    VIDEO_REFERENCES, VIDEO_RESOLUTIONS, VIDEO_SHORTEST, is_endpoint,
+    VIDEO_REFERENCES, VIDEO_RESOLUTIONS, VIDEO_SHORTEST, is_endpoint, preset_named,
 )
 from guide_plan import ASPECT_RATIOS, FPS, MAX_FRAMES, frame_count
 
@@ -115,7 +115,7 @@ def candidates(intent: str, media: dict[str, Any], seconds: float | None, resolu
         return {pair[bool(media)]: name for name, pair in IMAGE_MODELS.items()
                 if count <= IMAGE_REFERENCES[name] and (name == "best" or resolution is None)}
     if intent == "clip" and count <= VIDEO_REFERENCES:
-        return {VIDEO_MODELS[name]: name for name in ("standard", "fast")
+        return {VIDEO_MODELS[name][bool(media)]: name for name in ("standard", "fast")
                 if (seconds is None or VIDEO_SHORTEST <= seconds <= VIDEO_LONGEST[name] and int(seconds) == seconds)
                 and (resolution is None or resolution in VIDEO_RESOLUTIONS[name])}
     return {}
@@ -138,6 +138,7 @@ def resolve(
     if not isinstance(intent, str) or intent not in WORKFLOWS:
         raise ValueError("Choose an intent from media_route with intent=catalog.")
     media = {} if media is None else media
+    model = preset_named(model) if isinstance(model, str) else model
     bound = bindings(media)
     if seconds is not None and (type(seconds) not in (int, float) or not 0 < seconds < float("inf")):
         raise ValueError("The final duration must be positive and finite.")
@@ -240,7 +241,7 @@ def resolve(
                       handoff={key: constraints[key] for key in ("model", "audio") if key in constraints})
     if intent in ("film", "commercial"):
         if model in ("cinematic", *VIDEO_MODELS):
-            return choose("check_pin", "fal_model", endpoint=VIDEO_MODELS.get(model, HAPPY_WAN),
+            return choose("check_pin", "fal_model", endpoint=VIDEO_MODELS[model][bool(media)] if model in VIDEO_MODELS else HAPPY_WAN,
                           check="Plan cuts within the selected model's take limits. Verify all supplied roles and delivery constraints.")
         if model:
             return choose("check_pin" if is_endpoint(model) else "find_pin", "fal_model" if is_endpoint(model) else "fal_models",

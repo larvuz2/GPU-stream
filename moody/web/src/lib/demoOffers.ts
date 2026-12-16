@@ -12,7 +12,7 @@
  * This module stands in for the control plane, so it alone in the web package works out prices: it
  * follows the control plane's quote rules (the contract's section 2.1, with the reference price the
  * regular price charged after a promotion) over a fixed book: the catalog's three plans at a raised
- * second version (Lite $30, Plus $140, Ultra $300 a month, credits unchanged), each sold annually at
+ * second version (Lite $30, Plus $140, Ultra $300 a month, credits a week unchanged), each sold annually at
  * 15% off twelve monthly payments, one promotion, and one perk, every figure inside the cost floor
  * the fal cost study sets. The pages read its answer exactly as they read the server's, so nothing
  * they show is worked out by them.
@@ -326,10 +326,10 @@ export function demoOffers(
       blurb: plan.blurb,
       featured: plan.featured === true,
       version: options.stale === true ? CURRENT_VERSION - 1 : CURRENT_VERSION,
-      credits_per_month: plan.credits,
+      credits_per_week: plan.week_credits,
       prices: { month: mark(month), year: year === null ? null : mark(year) },
       examples: SHOWCASE.map(({ credits, ...model }) => {
-        const count = Math.floor(plan.credits / credits);
+        const count = Math.floor(plan.week_credits / credits);
         return { ...model, count, about: aboutOf(count) };
       }),
       perks: perk?.plans.includes(plan.id) === true ? [perk.id] : [],

@@ -12,9 +12,9 @@
  * /v1/admin/plans/{id}/versions`), effective now or at a time within 90 days, and subscribers stay
  * on the version they bought. An annual price may be added once to a version that has none (`PUT
  * .../annual`). The dialog says so, shows each bound under its field (the monthly price's range,
- * the annual price under twelve monthly ones, credits at most twice what the monthly price buys),
- * what the annual card will show against the monthly price, what a credit sells for against the
- * cost floor, and, for a new monthly price, how it moves the price a later promotion crosses out.
+ * the annual price under twelve monthly ones, credits a week whose month is at most twice what the
+ * monthly price buys), what the annual card will show against the monthly price, what a credit
+ * sells for against the cost floor (over the month the weekly credits come to, `strategy.ts`), and, for a new monthly price, how it moves the price a later promotion crosses out.
  * The control plane's refusal is shown as it is; a refusal for the cost floor is accepted with the
  * box beneath and sent again.
  * @module
@@ -33,7 +33,7 @@ import {
   localText,
   MOST_DAYS,
   monthsFreeText,
-  mostCredits,
+  mostWeekCredits,
   MONTHLY_CENTS,
   parseDollars,
   parseNumber,
@@ -102,7 +102,7 @@ interface FormProps {
  * @param typed The fields as typed.
  * @param typed.monthly The monthly price.
  * @param typed.annual The annual price, which may be empty.
- * @param typed.credits Credits a month.
+ * @param typed.credits Credits a week.
  * @returns The sentence, or `null`.
  */
 function unreadable(typed: { monthly: string; annual: string; credits: string }): string | null {
@@ -113,7 +113,7 @@ function unreadable(typed: { monthly: string; annual: string; credits: string })
     return 'Type the annual price in dollars, or leave it empty for no annual billing.';
   }
   if (parseNumber(typed.credits) === null) {
-    return 'Type the credits a month as a whole number.';
+    return 'Type the credits a week as a whole number.';
   }
   return null;
 }
@@ -137,7 +137,7 @@ function MoneyForm({ mode, titleId, offers, write, onClose }: FormProps & { mode
   const [sort, setSort] = useState(String(Math.max(0, ...offers.plans.map((each) => each.sort)) + 10));
   const [monthly, setMonthly] = useState(base === undefined ? '' : dollarsField(base.monthly_cents));
   const [annual, setAnnual] = useState(base === undefined || base.annual_cents === null ? '' : dollarsField(base.annual_cents));
-  const [credits, setCredits] = useState(base === undefined ? '' : String(base.credits));
+  const [credits, setCredits] = useState(base === undefined ? '' : String(base.week_credits));
   const [scheduled, setScheduled] = useState(false);
   const [effective, setEffective] = useState<number | null>(now + 7 * 86_400_000);
   const [accepted, setAccepted] = useState(false);
@@ -152,7 +152,7 @@ function MoneyForm({ mode, titleId, offers, write, onClose }: FormProps & { mode
   const money =
     monthlyCents === null || creditCountTyped === null || (annual.trim() !== '' && annualCents === null)
       ? null
-      : { monthly_cents: monthlyCents, annual_cents: annualCents, credits: creditCountTyped };
+      : { monthly_cents: monthlyCents, annual_cents: annualCents, week_credits: creditCountTyped };
   const label = plan === null ? name.trim() || 'The plan' : `${plan.name} v${String(mode.kind === 'annual' ? mode.version.version : Math.max(...plan.versions.map((each) => each.version)) + 1)}`;
   const lines = money === null ? [] : belowCost(label, money, offers.cost_floor_usd_per_credit);
   const problem =
@@ -215,7 +215,7 @@ function MoneyForm({ mode, titleId, offers, write, onClose }: FormProps & { mode
       : mode.kind === 'version'
         ? `New version of ${mode.plan.name}`
         : `Annual price for ${mode.plan.name} v${String(mode.version.version)}`;
-  const most = monthlyCents === null ? null : mostCredits(monthlyCents, offers.credit_usd);
+  const most = monthlyCents === null ? null : mostWeekCredits(monthlyCents, offers.credit_usd);
   const perMonth = monthlyCents !== null && annualCents !== null ? Math.round(annualCents / 12) : null;
   const moneyLocked = mode.kind === 'annual';
   const submitLabel = mode.kind === 'create' ? 'Create plan' : mode.kind === 'version' ? (scheduled ? 'Schedule version' : 'Publish version') : 'Add annual price';
@@ -228,7 +228,7 @@ function MoneyForm({ mode, titleId, offers, write, onClose }: FormProps & { mode
       <div className="admin-form-text">
         {mode.kind === 'annual' ? (
           <p>
-            {`Adds annual billing to v${String(mode.version.version)}, once: its monthly price and credits stay as they are. An annual subscriber gets the version's monthly credits every month of the paid year. The annual price cannot change afterwards; a different one is a new version.`}
+            {`Adds annual billing to v${String(mode.version.version)}, once: its monthly price and credits stay as they are. An annual subscriber gets the version's credits a week, as a monthly one does. The annual price cannot change afterwards; a different one is a new version.`}
           </p>
         ) : (
           <>
@@ -366,13 +366,13 @@ function MoneyForm({ mode, titleId, offers, write, onClose }: FormProps & { mode
           )}
         </Field>
         <Field
-          label="Credits a month"
+          label="Credits a week"
           hint={
             moneyLocked
               ? 'Stays as it is; the same on either interval.'
               : most === null
                 ? 'The same on either interval.'
-                : `1 to ${creditCount(most)}: at most twice what the monthly price buys at ${cents(offers.credit_usd * 100)} a credit.`
+                : `1 to ${creditCount(most)}: over a month, at most twice what the monthly price buys at ${cents(offers.credit_usd * 100)} a credit.`
           }
         >
           {(fieldId, hintId) => (
@@ -438,8 +438,8 @@ function MoneyForm({ mode, titleId, offers, write, onClose }: FormProps & { mode
             </li>
           )}
           <li>
-            {`A credit sells for ${perCreditText(perCredit(money.monthly_cents, money.credits))} monthly${
-              money.annual_cents === null ? '' : `, ${perCreditText(perCredit(money.annual_cents / 12, money.credits))} annually`
+            {`A credit sells for ${perCreditText(perCredit(money.monthly_cents, money.week_credits))} monthly${
+              money.annual_cents === null ? '' : `, ${perCreditText(perCredit(money.annual_cents / 12, money.week_credits))} annually`
             }; the cost floor is ${perCreditText(offers.cost_floor_usd_per_credit)}.`}
           </li>
           {mode.kind === 'version' && base !== undefined && money.monthly_cents > base.monthly_cents && (

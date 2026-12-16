@@ -10,7 +10,9 @@ so the public pricing page, the in-app billing, and Checkout read one source:
 Checkout recomputes the same quote (`quote`) and refuses one that changed.
 
 Plans and versions. A plan's money is an immutable version: a monthly price,
-an annual price or none, and its credits a month. The current version is the
+an annual price or none, and its credits a week (`week_credits`), the
+allowance its subscribers spend before their extra credits on either
+interval; no invoice grants credits (`Sessions.week_credits`). The current version is the
 newest whose `effective_at` has come; one scheduled later takes over at its
 time. Version 1 of each catalog plan keeps the legacy lookup key
 (`moody-plan-<id>-<cents>-usd-month`), every other key is
@@ -45,8 +47,7 @@ is its plan's list price less the price, so it moves with the list price: a
 plan whose current list price is not above its promotional price is not
 discounted at all (`Promotion.discounts`), never by nothing or less, and its
 Stripe Coupon, one per plan, is that difference off, made again whenever the
-difference changes (`Sessions.promotion_coupon`). A Coupon made before such a
-change is still Moody's own for the invoices it discounts (`OfferBook.promoted`).
+difference changes (`Sessions.promotion_coupon`).
 A database without the fixed-price migration reads as one holding percent
 promotions alone, and a fixed price written to it is the 503 that asks for the
 migration (`write`).
@@ -55,7 +56,8 @@ Bounded operator writes. Every admin write is range-checked here before
 anything is written (`create_plan` and the rest): at most `MOST_PERCENT_OFF`
 off, as a percent or as a fixed price below the list price, a promotion
 or a perk window of at most `MOST_DAYS`, perks with mandatory caps, a version of at most `CREDITS_PER_DOLLAR_MOST` times the base credits a
-dollar buys, an offer below Moody's cost floor only with `accept_below_cost`,
+dollar buys, an offer below Moody's cost floor only with `accept_below_cost`, both reckoned
+on a week's credits as a month's (`month_credits`),
 no overlapping promotions on a plan and interval, and none starting within
 `PROMOTION_GAP_DAYS` of the last one's end. A running promotion can only end
 sooner, and its money is never edited: it is ended and another made. Nothing
@@ -93,7 +95,7 @@ MOST_PERCENT_OFF = 90
 # The longest a promotion's or a perk's window runs, and a perk's days
 MOST_DAYS = 90
 # How long past its end a promotion is still read: its Coupon, taken on its last day, discounts invoices for up to 12
-# months (a promotion's most), and its lines count as paid for as long (`OfferBook.promoted`)
+# months (a promotion's most), and the admin lists its Coupons and redemptions for as long
 PROMOTION_REACH = timedelta(days=13 * 31)
 # The customer portal lists at most ten products: each plan on sale's monthly Product, and its annual one apart where
 # it is sold by the year (`billing.plan_product`)
@@ -101,6 +103,8 @@ MOST_PLANS_ON_SALE = 10
 MOST_PORTAL_PRODUCTS = 10
 # The most credits a version may give a month, in multiples of what its monthly price buys at `credit_usd`
 CREDITS_PER_DOLLAR_MOST = 2.0
+WEEKS_PER_YEAR = 52
+MONTHS_PER_YEAR = 12
 # How far in the past a promotion or a perk may be said to start, for a page's clock and the request's time
 START_SLACK = timedelta(minutes=5)
 INTERVALS = ("month", "year")
@@ -165,6 +169,17 @@ def two_figures(count: int) -> int:
     return count // scale * scale
 
 
+def month_credits(week_credits: float) -> float:
+    """A week's credits as a month's: a year's weeks of them over its months.
+
+    Every rule that weighs a version's credits against money reads them
+    through this one function (`check_money`, `create_promotion`, the admin's
+    pricing report), since prices are monthly or annual and the allowance is
+    weekly; a month is a year's twelfth, never four weeks.
+    """
+    return week_credits * WEEKS_PER_YEAR / MONTHS_PER_YEAR
+
+
 def lookup_key(plan_id: str, version: int, interval: str, monthly_cents: int) -> str:
     """The lookup key of a version's Price: the legacy key for version 1 monthly, else `moody-plan-<id>-v<n>-<interval>`."""
     if version == 1 and interval == "month":
@@ -181,8 +196,8 @@ class Version:
     monthly_cents: int
     # The price of a year billed annually, or `None` where annual billing is not sold
     annual_cents: int | None
-    # Credits a month, on either interval
-    credits: int
+    # Credits a week, on either interval: the allowance a subscriber spends before its extra credits
+    week_credits: int
     effective_at: datetime
     month_lookup_key: str
     year_lookup_key: str
@@ -192,10 +207,6 @@ class Version:
     def period_cents(self, interval: str) -> int | None:
         """What one invoice of an interval is without promotion: the monthly or the annual price, `None` where not sold."""
         return self.monthly_cents if interval == "month" else self.annual_cents
-
-    def period_credits(self, interval: str) -> int:
-        """The credits one paid period of an interval brings: a month's, or twelve months' for a year."""
-        return self.credits * MONTHS[interval]
 
     def lookup_key(self, interval: str) -> str:
         """The lookup key of this version's Price for an interval."""
@@ -339,7 +350,7 @@ class OfferBook:
 
     `plans` are by id, each the row as stored; `versions` are by plan, in
     version order; `coupons` maps each Stripe Coupon Moody made to what it
-    was made for (`CouponRecord`); `redemptions` counts Checkouts per promotion
+    was made for (`CouponRecord`), as the admin lists them; `redemptions` counts Checkouts per promotion
     that has a `max_redemptions`. `migrated` is false where the tables do not
     exist, which makes every admin write a 503.
     """
@@ -396,22 +407,6 @@ class OfferBook:
             if endpoint in perk.endpoints and perk.starts_at <= at < perk.end + timedelta(days=perk.days)
         ]
 
-    def promoted(self, coupon: str, plan_id: str, interval: str) -> bool:
-        """Whether a Stripe Coupon is a Moody promotion's for a plan on an interval.
-
-        It is one recorded in `promotion_coupons` (an id under Moody's prefix
-        alone is anyone's to make in the dashboard), made for that interval
-        and, where it names a plan (a fixed price's), for that plan, of a
-        promotion that covers that plan on it. A fixed price's Coupon made
-        before its plan's list price changed is still one, so the invoices
-        it discounts keep counting as paid.
-        """
-        found = self.coupons.get(coupon)
-        if found is None or found.interval != interval or found.plan_id not in (None, plan_id):
-            return False
-        promotion = next((one for one in self.promotions if one.id == found.promotion_id), None)
-        return promotion is not None and promotion.covers(plan_id, interval)
-
     def fixed_prices(self, promotion: Promotion, at: datetime) -> dict[str, int] | None:
         """A fixed-price promotion's prices on the plans on sale it discounts at `at`; `None` for a percent off."""
         if promotion.prices is None:
@@ -458,7 +453,7 @@ def seed_plans(catalog: Any) -> tuple[dict[str, dict[str, Any]], dict[str, list[
         }
         versions[plan["id"]] = [
             Version(
-                plan["id"], 1, cents, None, int(plan["credits"]), SEED_EFFECTIVE,
+                plan["id"], 1, cents, None, int(plan["week_credits"]), SEED_EFFECTIVE,
                 lookup_key(plan["id"], 1, "month", cents), lookup_key(plan["id"], 1, "year", cents),
             )
         ]
@@ -469,7 +464,7 @@ def version_of(row: dict[str, Any]) -> Version:
     """A `plan_versions` row as a `Version`."""
     return Version(
         plan_id=row["plan_id"], version=int(row["version"]), monthly_cents=int(row["monthly_cents"]),
-        annual_cents=None if row.get("annual_cents") is None else int(row["annual_cents"]), credits=int(row["credits"]),
+        annual_cents=None if row.get("annual_cents") is None else int(row["annual_cents"]), week_credits=int(row["week_credits"]),
         effective_at=utc(row["effective_at"]) or SEED_EFFECTIVE, month_lookup_key=row["month_lookup_key"],
         year_lookup_key=row["year_lookup_key"], stripe_price_month=row.get("stripe_price_month"),
         stripe_price_year=row.get("stripe_price_year"),
@@ -513,8 +508,7 @@ def read_book(store: Any, catalog: Any) -> OfferBook:
 
     Promotions that ended more than `PROMOTION_REACH` ago are not read: a
     repeating Coupon discounts a subscription's invoices for up to its
-    months, and a promotion's line counts as paid (`OfferBook.promoted`)
-    only while the promotion is read. Perks that ended more than twice their
+    months, and the admin lists a promotion's Coupons while it is read. Perks that ended more than twice their
     longest reach ago are not read, as a perk's claims run at most
     `MOST_DAYS` past its window. Redemptions are counted exactly, by the
     Data API's count (`count`), never by a page of rows.
@@ -711,9 +705,9 @@ def switch_timing(current: Version, current_interval: str, target: Version, targ
     return "now"
 
 
-def below_cost(cents_per_month: float, credits: int, floor: float) -> bool:
-    """Whether a price a month buys its credits below Moody's cost floor, in dollars a credit."""
-    return cents_per_month / 100 / credits < floor
+def below_cost(cents_per_month: float, week_credits: int, floor: float) -> bool:
+    """Whether a price a month buys a week's credits, taken as a month's (`month_credits`), below Moody's cost floor."""
+    return cents_per_month / 100 / month_credits(week_credits) < floor
 
 
 def perk_json(perk: Perk) -> dict[str, Any]:
@@ -736,7 +730,7 @@ def perk_json(perk: Perk) -> dict[str, Any]:
 
 
 def examples(book: OfferBook, credits: int, price: Callable[[str, float], float], models: list[CostModel]) -> list[dict[str, Any]]:
-    """What a month's credits make with each showcase model at the current margins, rounded down (`OfferExample`)."""
+    """What a week's credits make with each showcase model at the current margins, rounded down (`OfferExample`)."""
     by_id = {model.id: model for model in models}
     shown = []
     for model_id in book.settings.get("showcase", []):
@@ -799,8 +793,8 @@ def public_offers(
                           "ends_at": promoted["ends_at"]}
         shown = {
             "id": plan["id"], "name": plan["name"], "blurb": plan.get("blurb", ""), "featured": bool(plan.get("featured")),
-            "version": version.version, "credits_per_month": version.credits, "prices": prices,
-            "examples": examples(book, version.credits, price, models),
+            "version": version.version, "credits_per_week": version.week_credits, "prices": prices,
+            "examples": examples(book, version.week_credits, price, models),
             "perks": [perk.id for perk in book.perks_for(plan["id"], at)],
         }
         if account is not None:
@@ -879,10 +873,17 @@ def seeded(store: Any, catalog: Any, book: OfferBook) -> None:
 
 
 def version_row(one: Version) -> dict[str, Any]:
-    """A `Version` as the row `plan_versions` takes."""
+    """A `Version` as the row `plan_versions` takes.
+
+    `week_credits` is the version's allowance, and nothing here reads
+    `credits` back. That column is written, as the week's credits taken as a
+    month's (`month_credits`) and rounded, for one reason: the release before
+    the weekly allowance reads it, and may still be serving while this one
+    rolls out, so a version made meanwhile grants what it says there too.
+    """
     return {
         "plan_id": one.plan_id, "version": one.version, "monthly_cents": one.monthly_cents, "annual_cents": one.annual_cents,
-        "credits": one.credits, "effective_at": one.effective_at.isoformat(), "month_lookup_key": one.month_lookup_key,
+        "week_credits": one.week_credits, "credits": round(month_credits(one.week_credits)), "effective_at": one.effective_at.isoformat(), "month_lookup_key": one.month_lookup_key,
         "year_lookup_key": one.year_lookup_key,
     }
 
@@ -933,24 +934,28 @@ def cost_floor(catalog: Any, margins: dict[str, float]) -> float:
     return catalog.credit_usd / (1 + min(margins.values()) / 100)
 
 
-def check_money(catalog: Any, margins: dict[str, float], monthly: int, annual: int | None, credits: int, accept: bool) -> None:
+def check_money(catalog: Any, margins: dict[str, float], monthly: int, annual: int | None, week_credits: int, accept: bool) -> None:
     """Check a version's money: its credits bound, its annual price below twelve months, and its cost floor.
+
+    The bound and the floor weigh the week's credits as a month's
+    (`month_credits`) against the monthly price, and the cheapest month an
+    annual price makes.
 
     Raises:
         OfferRefused: 400 for credits above `CREDITS_PER_DOLLAR_MOST` times the base rate or an annual price
             not below twelve monthly ones; 409 for a price below the cost floor without `accept`.
     """
-    most = math.floor(CREDITS_PER_DOLLAR_MOST * monthly / 100 / catalog.credit_usd)
-    if not 1 <= credits <= most:
-        raise refuse(400, f"credits is a whole number from 1 to {most:,} for that monthly price.")
+    most = math.floor(CREDITS_PER_DOLLAR_MOST * monthly / 100 / catalog.credit_usd / month_credits(1))
+    if not 1 <= week_credits <= most:
+        raise refuse(400, f"week_credits is a whole number from 1 to {most:,} for that monthly price.")
     if annual is not None and not 100 <= annual <= 12 * monthly - 1:
         raise refuse(400, f"annual_cents is from 100 to {12 * monthly - 1:,}, below twelve monthly prices.")
     floor = cost_floor(catalog, margins)
     cheapest = min(monthly, annual / 12) if annual is not None else monthly
-    if below_cost(cheapest, credits, floor) and not accept:
+    if below_cost(cheapest, week_credits, floor) and not accept:
         raise refuse(
             409,
-            f"Below cost: ${cheapest / 100 / credits:.5f} a credit is under Moody's floor of ${floor:.5f}. "
+            f"Below cost: ${cheapest / 100 / month_credits(week_credits):.5f} a credit is under Moody's floor of ${floor:.5f}. "
             "Send accept_below_cost to sell it anyway.",
         )
 
@@ -1025,7 +1030,7 @@ def create_plan(store: Any, catalog: Any, book: OfferBook, margins: dict[str, fl
     sort = whole(body, "sort", 0, 1000, optional=True) or 0
     monthly = whole(body, "monthly_cents", 100, 1_000_000)
     annual = whole(body, "annual_cents", 100, 12_000_000, optional=True)
-    credits = whole(body, "credits", 1, 10_000_000)
+    credits = whole(body, "week_credits", 1, 10_000_000)
     assert monthly is not None and credits is not None
     check_money(catalog, margins, monthly, annual, credits, bool(body.get("accept_below_cost")))
     if len(book.on_sale()) >= MOST_PLANS_ON_SALE:
@@ -1091,7 +1096,7 @@ def create_version(
         raise refuse(404, "No such plan.")
     monthly = whole(body, "monthly_cents", 100, 1_000_000)
     annual = whole(body, "annual_cents", 100, 12_000_000, optional=True)
-    credits = whole(body, "credits", 1, 10_000_000)
+    credits = whole(body, "week_credits", 1, 10_000_000)
     assert monthly is not None and credits is not None
     check_money(catalog, margins, monthly, annual, credits, bool(body.get("accept_below_cost")))
     effective = now if body.get("effective_at") is None else moment_field(body, "effective_at")
@@ -1124,7 +1129,7 @@ def set_annual(
     if one.annual_cents is not None:
         raise refuse(409, "That version's annual price is set; make a new version to change it.")
     annual = whole(body, "annual_cents", 100, 12_000_000)
-    check_money(catalog, margins, one.monthly_cents, annual, one.credits, bool(body.get("accept_below_cost")))
+    check_money(catalog, margins, one.monthly_cents, annual, one.week_credits, bool(body.get("accept_below_cost")))
     check_portal(book, datetime.now(timezone.utc), set(), {plan_id})
     seeded(store, catalog, book)
     write(lambda: store.update("plan_versions", {"annual_cents": annual}, plan_id=f"eq.{plan_id}", version=f"eq.{number_}",
@@ -1260,11 +1265,11 @@ def create_promotion(
         if version is None or cents is None or (plan_ids is None and not book.plans[plan_id].get("on_sale", True)):
             continue
         per_month = (cents * (1 - percent / 100) if prices is None else prices[plan_id]) / MONTHS[interval]
-        if below_cost(per_month, version.credits, floor) and not accept:
+        if below_cost(per_month, version.week_credits, floor) and not accept:
             offer = f"{percent:g}% off" if prices is None else f"${prices[plan_id] / 100:,.2f} a month"
             raise refuse(
                 409,
-                f"Below cost: {plan_id} {interval}ly at {offer} is ${per_month / 100 / version.credits:.5f} a credit, "
+                f"Below cost: {plan_id} {interval}ly at {offer} is ${per_month / 100 / month_credits(version.week_credits):.5f} a credit, "
                 f"under Moody's floor of ${floor:.5f}. Send accept_below_cost to sell it anyway.",
             )
     promotion_id = str(uuid.uuid4())
@@ -1476,8 +1481,8 @@ def admin_plan(book: OfferBook, plan: dict[str, Any], held: Counter[tuple[str, i
     current = book.current(plan["id"], now)
     versions = [
         {
-            "version": one.version, "monthly_cents": one.monthly_cents, "annual_cents": one.annual_cents, "credits": one.credits,
-            "effective_at": iso(one.effective_at), "stripe": {"month": one.stripe_price_month, "year": one.stripe_price_year},
+            "version": one.version, "monthly_cents": one.monthly_cents, "annual_cents": one.annual_cents,
+            "week_credits": one.week_credits, "effective_at": iso(one.effective_at), "stripe": {"month": one.stripe_price_month, "year": one.stripe_price_year},
             "subscribers": held[(plan["id"], one.version, "month")] + held[(plan["id"], one.version, "year")],
         }
         for one in book.versions.get(plan["id"], [])
@@ -1576,13 +1581,6 @@ def admin_offers(
             raise
         claimed = []
     claims = Counter(str(row["perk_id"]) for row in claimed)
-    try:
-        pending = store.every("plan_grants", granted_at="is.null", voided_at="is.null", select="credits", order="id.asc")
-        granted = store.every("plan_grants", granted_at=f"gte.{since}", select="credits", order="id.asc")
-    except httpx.HTTPStatusError as error:
-        if not missing_table(error):
-            raise
-        pending, granted = [], []
     return {
         "days": days,
         "now": iso(now),
@@ -1598,9 +1596,5 @@ def admin_offers(
              "standard_job_usd": model.standard_job_usd, "standard_job_units": model.standard_job_units, "endpoints": list(model.endpoints)}
             for model in models
         ],
-        "annual": {
-            "pending_credits": number(round(sum(float(row["credits"]) for row in pending), 3)),
-            "granted_credits": number(round(sum(float(row["credits"]) for row in granted), 3)),
-        },
         "preview": preview,
     }

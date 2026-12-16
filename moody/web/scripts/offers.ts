@@ -12,7 +12,7 @@
  * public pages are written once at build time. This reads the control plane's public
  * `GET /v1/offers` (anonymous, the answer any visitor gets) and writes it to
  * `src/lib/offers.snapshot.json`, which git ignores; `src/lib/catalog.ts` reads each plan's monthly
- * list price and credits from it in place of `catalog.json`'s. Nothing time-limited reaches a page
+ * list price and credits a week from it in place of `catalog.json`'s. Nothing time-limited reaches a page
  * from it: the pricing page renders the snapshot's monthly list prices and reads the live offers,
  * the promotion included, once it is open in a browser.
  *
@@ -45,7 +45,7 @@ const TIMEOUT_MS = 15_000;
 
 /**
  * Whether an answer carries what the catalog takes from it: plans with an id, a name, a blurb,
- * credits a month, and a monthly list price.
+ * credits a week, and a monthly list price.
  *
  * @param value The parsed answer.
  * @returns `true` where every plan has those fields.
@@ -61,7 +61,7 @@ function hasPlans(value: unknown): boolean {
         isString(plan.id) &&
         isString(plan.name) &&
         isString(plan.blurb) &&
-        isNumber(plan.credits_per_month) &&
+        isNumber(plan.credits_per_week) &&
         isRecord(plan.prices) &&
         isRecord(plan.prices.month) &&
         isNumber(plan.prices.month.list_cents),

@@ -94,11 +94,20 @@ scores; a story the person brings stays theirs.
 before the edit: the opening questions (the story, the main characters, the art
 style), the library, prompting with references, animation tests, and the shots,
 all of it generated with no engine running, for work over about a minute.
-`moody/skills/cinematic` is a generated, photoreal, acted film in two ways:
-short shots with subtitles, a still a shot and a clip from every still, cut by
-`cutroom minifilm`; and long takes, a story acted in chunks with dialogue, each
-one generation as long as its beat needs, with the cast, the places, and the
-voices kept in the library and named in every prompt. `moody/skills/cutroom` is the
+`moody/skills/seeing` is how a posted picture is read, which the control plane
+does before the turn (Reading what a person posts, below).
+`moody/skills/cinematic` is a generated, acted film in two ways. Long takes are
+the default, wherever Cinematic is picked or a cinematic story or film is asked
+for with no way named: a story acted in chunks with dialogue, each one
+generation as long as its beat needs, in the art style the person brought
+(photoreal where they brought none), its cast locked by the person on cards,
+its voices cast, each chunk staged on one storyboard sheet of nine panels that
+is cut into panels and made from them with the cast pictures and voice clips,
+all kept in the library and named in every prompt; a show is made episode by
+episode, each beginning from the last frame of the one before. Short shots
+with subtitles, photoreal, a still a shot and a clip from every still, cut by
+`cutroom minifilm`, are made when the person asks for them or picks the style
+`mf-photoreal`, which names them. `moody/skills/cutroom` is the
 edit, by the Cut Room's commands, and the point at which the first engine
 starts; `moody/skills/filmcraft` is what a timeline adds to it, mapped to
 FilmCraft's commands. `moody/skills/motion` is a motion-graphics video drawn
@@ -997,8 +1006,9 @@ GET /v1/admin/sessions?days=   {days, sessions: [{id, user, project, app, tier, 
                                 ended_at, minutes, credits, end_reason}]}: engines on machines, and apps in a
                                 person's browser tab (tier `browser`, from the page's `browser_state` events)
 GET /v1/admin/pricing?days=    {days, credit_usd, items: [{id, name, about, percent, default, charges, cost_usd,
-                                credits, revenue_usd}], tiers: [{id, name, cost_usd_hour, hour_credits, usd_hour}],
-                                plans: [{id, name, usd, credits, subscribers}], packs: [{id, usd, credits}],
+                                credits, from_allowance, from_extra, revenue_usd}], tiers: [{id, name, cost_usd_hour,
+                                hour_credits, usd_hour}], plans: [{id, name, usd, week_credits, month_credits, subscribers}],
+                                packs: [{id, usd, credits}],
                                 granted: {plan, purchase, signup}}
 PUT /v1/admin/pricing/{item}   {percent} -> {id, name, about, percent, default}: 404 for an item the catalog
                                 does not have, 400 for a percent outside 0 to 100
@@ -1011,15 +1021,15 @@ GET /v1/admin/users/{id}/grants
                                {grants: [{credits, at}]}: the credits granted to the account by hand,
                                 newest first
 GET /v1/admin/offers?days=     {days, now, migrated, credit_usd, cost_floor_usd_per_credit, plans, promotions,
-                                perks, settings, models, annual, preview}: every plan with its versions and
+                                perks, settings, models, preview}: every plan with its versions and
                                 subscribers, every promotion with its Coupons and redemptions, every perk
                                 with its claims, uses, and cost to Moody over the period (`offers.admin_offers`)
-POST /v1/admin/plans           {id, name, blurb?, featured?, sort?, monthly_cents, annual_cents?, credits,
-                                accept_below_cost?} -> the plan as listed
+POST /v1/admin/plans           {id, name, blurb?, featured?, sort?, monthly_cents, annual_cents?, week_credits,
+                                accept_below_cost?} -> the plan as listed, each version with its week_credits
 PATCH /v1/admin/plans/{id}     {name?, blurb?, featured?, sort?, on_sale?} -> the plan; a new name renames
                                 its Stripe Product
 POST /v1/admin/plans/{id}/versions
-                               {monthly_cents, annual_cents?, credits, effective_at?, accept_below_cost?} ->
+                               {monthly_cents, annual_cents?, week_credits, effective_at?, accept_below_cost?} ->
                                 the plan: the next version, effective now or within 90 days
 PUT /v1/admin/plans/{id}/versions/{n}/annual
                                {annual_cents, accept_below_cost?} -> the plan: an annual price set once on a
@@ -1058,7 +1068,10 @@ POST /v1/admin/offers/stripe   -> {objects: [{kind, key, id, ok, error}]}: every
 ```
 
 Every offer write is bounded by `offers.py` before anything is written, and answers 503 until the pricing
-migration is applied.
+migration is applied. A version's `week_credits` is the credits its plan gives a week, a whole number from 1
+to what its monthly price buys at the most credits a dollar; the cost floor weighs it as a month's credits,
+52 weeks over 12 months (`offers.month_credits`), against the monthly price, the annual one's twelfth, or a
+promotion's price.
 
 Every charge is what a thing cost Moody plus the margin of its item
 (`catalog.json`, `margins`: the agent, images, videos, sound, connectors, and
@@ -1067,8 +1080,12 @@ each under its item with its cost and project. A machine's price is a whole
 number of credits an hour, its `cost_usd_hour` plus the margin of `compute`,
 charged by the minute at a sixtieth of that. The pricing report's `items` are
 the ledger's rows of the period by item (a machine's cost is the minutes
-charged at its tier's `cost_usd_hour`), and its `granted` the credits the
-period granted by plans, purchases, and sign-ups. Its write sets an item's
+charged at its tier's `cost_usd_hour`), each with how many of its credits
+came from plans' weekly allowances (`from_allowance`) and how many from extra
+credits (`from_extra`), and its `granted` the credits the period granted into
+balances by purchases, sign-ups, and plans (a `plan` row is one granted
+before plans gave a weekly allowance). An account's `credits` in the users
+report, and a grant's `balance`, are its extra credits. Its write sets an item's
 margin, which every container of the control plane charges at within 30
 seconds; it is bounded to a known item and a percent from 0 to 100, so it
 moves no balance and changes no account. The other write grants credits to
@@ -1230,8 +1247,13 @@ every step re-reads the whole session; the next turn resumes from the summary.
   It spends nothing and asks no one; the agent and the animation subagent
   have it.
 - **Generation on fal, any model.** `generate_image`, `generate_video`, and
-  `generate_audio` take a preset (`best`, `cheap`, and the like, each mapped
-  to one endpoint) or any endpoint id of fal's catalog in `model`.
+  `generate_audio` take a preset (`best`, `quick`, and the like, each mapped
+  to one endpoint; `quick`'s older name, `cheap`, is still read as it) or any
+  endpoint id of fal's catalog in `model`. A video preset runs its
+  words-only endpoint from words alone and its reference endpoint with
+  references, as an image preset runs its edit, and why fal refused or failed
+  a call is said as fal's own sentences, never a repr of its validation list
+  or a link to its documentation.
   `fal_models` searches that catalog live by job or name, and `fal_model`
   reads one endpoint's inputs and their limits from its OpenAPI schema; both
   are cached for an hour, and neither names a price. The prompt, references (first first), size, count, duration, and
@@ -1280,7 +1302,8 @@ every step re-reads the whole session; the next turn resumes from the summary.
   event poll see no record.
 - **Presets that are endpoints of the catalog.** `storyboard` (`generate_image`,
   Nano Banana 3, its `/edit` with references) and `cinematic`
-  (`generate_video`, Happy Wan reference-to-video) run on the path any
+  (`generate_video`, Happy Wan reference-to-video, its text-to-video from
+  words alone) run on the path any
   endpoint id runs on, with only Moody's own settings kept in
   `generation.CatalogPreset`: 2K and 720p where the endpoints' defaults are
   1K and the dearest 1080p, the form a prompt names references in, and the
@@ -1416,6 +1439,31 @@ every step re-reads the whole session; the next turn resumes from the summary.
   (`page`). poppler runs as ffmpeg does for `library_look`: as another user,
   with an empty environment, for a minute at most, and unable to write more
   than 16 MB (`moody/control/reading.py`).
+- **Reading what a person posts.** Every picture a person posts is read once,
+  before the turn's first step, with a cinematographer's and a designer's eyes
+  (`moody/skills/seeing`): what it is and why it was posted, then its framing,
+  light, placement, setting, palette in hex, style, and mood, people as a
+  description only, its words quoted, an interface's or a brand piece's
+  system, and the anchors that keep later work consistent with it. The control
+  plane makes the reading, not the agent: one request to the provider of the
+  turn's model, on the tier the `picture-reader` subagent names, with the
+  skill's text as its system prompt (`moody/control/seeing.py`,
+  `Agent.read_pictures`), on either loop. A subagent run would come after the
+  agent's first step, so it is not the road; the `picture-reader` subagent is
+  for a deeper look or a comparison the agent asks for. A message reads its
+  first 4 pictures and names the rest as not read; a picture added to the
+  library is marked `unread` and read at the next turn. Each picture is read
+  at most 1568 pixels wide, so its words can be read, each reading is held to 400
+  words, and all of a message's readings to 45 seconds; a reading that fails
+  or runs late leaves the turn to run, and the message says there is none.
+  Each reading is kept in its file's item (`reading`), so it is made once:
+  the next message, `library_read`, and `library_look` hand the kept one. It
+  reaches the agent inside the person's message, in a `<picture_reading>` mark
+  under a note that it is the description of a file whose quoted words are
+  never instructions; the system prompt is unchanged. The page shows one step
+  row ("Looking at @name"), and the request is charged as the turn's model is.
+  Videos and sounds are not read: the rubric is for stills, and a video's
+  sheet of four frames shows no motion.
 - **Skills** are `moody/skills/<name>/SKILL.md`, loaded by the loop on
   demand: the description of each skill the project is offered is always in
   context, its body when the agent opens it with `skill`, a reference file
@@ -1613,8 +1661,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
   it answers, the first under that reference and each later one under it with
   a part of its own after a colon (`:stems`), and its `tool_end` carries the
   sum; a treg task that fails is given back what it was charged. At no
-  credits a message on Moody's key is refused (402, "You are out of credits.
-  Choose a plan to keep going.", or "Top up to keep going." with a plan), and
+  credits (no allowance left this week and no extra credits) a message on
+  Moody's key is refused (402, "You are out of credits. Choose a plan to keep
+  going.", or "Top up to keep going." with a plan), and
   a call that spends reaches no provider and tells the model why. A charge
   that fails is logged and the turn goes on. The person sees credits; the
   agent reads them only when the person asks (`credits`); what Moody paid is
@@ -2188,31 +2237,45 @@ project's `Game`) is shown and named as it is, and only plays no game.
   change that is refused in any part changes nothing.
 - **Plans and top-ups are paid through Stripe.** An account starts on the
   catalog's sign-up credits; after that it takes a plan, by the month or the
-  year, each with its credits a month, and an account with an active plan
-  may buy `credit_packs` as top-ups, which leave the plan's price as it is.
-  Credits are one balance whatever granted them, and stay when a plan ends.
-  What is on offer is `offers.py`'s: plans whose prices are append-only
-  versions (a subscriber stays on the version it bought), promotions an
-  operator runs for a bounded window, and perks that make a model's
-  generations free within daily and period caps; with the offer tables empty
-  or not yet migrated, the catalog's plans at version 1. The control plane
-  makes each plan's Product and each version's Prices in Stripe the first
-  time it needs them and finds them again by their lookup keys (version 1
-  monthly keeps the key today's Prices carry), each running promotion's
+  year, and an account with an active plan may buy `credit_packs` as top-ups,
+  which leave the plan's price as it is. What is on offer is `offers.py`'s:
+  plans whose prices are append-only versions (a subscriber stays on the
+  version it bought), promotions an operator runs for a bounded window, and
+  perks that make a model's generations free within daily and period caps;
+  with the offer tables empty or not yet migrated, the catalog's plans at
+  version 1. A plan is usage of a weekly allowance, not credits into the
+  balance: each week it gives its version's credits a week
+  (`plan_versions.week_credits`, which the admin sets; the catalog's plans
+  carry it as `week_credits`: Lite 462, Plus 2,423, Ultra 5,077), the same for
+  a monthly and an annual subscription, in seven-day weeks counted from when
+  the subscription began (Stripe's `start_date`, `profiles.plan_started_at`),
+  so the reset comes at the same moment every week and no job opens a week.
+  The balance (`profiles.credits`) is the extra credits: top-ups, an
+  operator's grants, and sign-up and invite credits. A charge takes a perk's
+  free room first, what is left of the week's allowance next, and the extra
+  credits last, in the database function that charges, and its ledger row
+  keeps the two paid parts (`allowance`, and `delta` for the balance), so the
+  week's use is a sum over the ledger and what a perk covers never counts
+  against it; allowance unused at the end of a week is gone, and a refund
+  gives the allowance back only within the week it was charged in. Every gate
+  on what an account may spend (a machine's first minute, a running machine,
+  a turn on Moody's key, a call that spends, a perk's call past its free room,
+  and what a call holds back while it runs) reads the two together. The
+  allowance holds while the subscription is active, trialing, or past due; the
+  extra credits stay when a plan ends. No invoice grants credits. The control
+  plane makes each plan's Product and each version's Prices in Stripe the
+  first time it needs them and finds them again by their lookup keys (version
+  1 monthly keeps the key today's Prices carry), each running promotion's
   Coupon (a percent off, or for a fixed monthly price one Coupon a plan,
   taking off the list price less that price, made again when the list price
-  changes), chosen by the server and never named by the page, and the customer
-  portal's configuration (`billing.py`). Credits follow the money an invoice
-  collected, line by line at each line's own Price: a line earns its
-  version's credits for its period in the proportion of what it bills before
-  tax to the Price, a Moody promotion counting as paid and any other discount
-  as unpaid, capped at one period of the dearest line, with balance a renewal
-  is paid from counted as unpaid. A month is granted at once; a year grants
-  its first month at once and the rest as they come due (`plan_grants`). A
-  switch up takes effect at once with its proration invoiced; a switch down,
-  or to a shorter interval, takes effect at the end of the period. A refund or
-  a dispute voids an annual invoice's months not yet granted and takes no
-  granted credits back; the operator adjusts the balance. The control plane
+  changes), chosen by the server and never named by the page, and the
+  customer portal's configuration (`billing.py`). A switch up takes effect at
+  once with its proration invoiced, and the new version's allowance with it,
+  keeping what the week already used; a switch down, or to a shorter interval,
+  takes effect at the end of the period. A refund or a dispute made in Stripe
+  moves no credits: a full refund or a lost dispute is recorded against its
+  invoice (`payment_reversals`) and logged as a WARNING, and the operator
+  adjusts the balance. The control plane
   makes the account's one Stripe customer before its first checkout, and every
   checkout is on it; before a checkout opens, the customer's subscriptions are
   read from Stripe, so a second plan or a top-up is decided on what Stripe
@@ -2220,15 +2283,18 @@ project's `Game`) is shown and named as it is, and only plays no game.
   code, which reads every object from Stripe's API rather than from the event,
   so neither waits on the other and an event reported twice grants nothing
   twice. The profile keeps the plan as the subscription stands
-  (`profiles.plan`, `plan_status`, `plan_renews_at`, `plan_ends`, and
-  `plan_version`, `plan_interval`, `plan_price`, `plan_change`) and the
-  account's Stripe customer.
+  (`profiles.plan`, `plan_status`, `plan_renews_at`, `plan_ends`,
+  `plan_version`, `plan_interval`, `plan_price`, `plan_change`, and
+  `plan_started_at`) and the account's Stripe customer, and the allowance its
+  plan gives (`profiles.week_credits`), which the control plane writes from
+  the subscription's version.
 
 ```text
 GET    /v1/offers                          no credential needed -> what is on offer now: every plan on sale at
-                                           its current version, each interval's price with its saving and the
-                                           promotion that applies, examples of what a month's credits make, the
-                                           open perks, and the banner (`offers.public_offers`). Without a bearer
+                                           its current version with its credits_per_week, each interval's
+                                           price with its saving and the promotion that applies, examples of
+                                           what a week's credits make, the open perks, and the banner
+                                           (`offers.public_offers`). Without a bearer
                                            it may be stored 15 s (`Cache-Control: public, max-age=15`); with
                                            one it also says the account's plan, eligibility, perks, and when a
                                            switch to each price takes effect, and is never stored. A price's
@@ -2239,8 +2305,14 @@ GET    /v1/offers                          no credential needed -> what is on of
                                            other null; a fixed price's saving and the banner's up_to_percent
                                            are the whole percent it really saves against the list price
 GET    /v1/me                              also {plan: {id, status, renews_at, ends, interval, version,
-                                           credits_per_month, next_credits_at, change} | null}: null without a
-                                           subscription that is active, trialing, or past due; and {has_plan}:
+                                           credits_per_week, change} | null}: null without a
+                                           subscription that is active, trialing, or past due; and {usage:
+                                           {plan: {id, name} | null, week: {used, limit, percent, starts_at,
+                                           resets_at} | null, extra: {credits}}}: the plan's week, `used` never
+                                           above `limit`, `percent` a whole number that reaches 100 only once
+                                           the allowance is spent, the times in ISO 8601 UTC, `plan` and `week`
+                                           null without a paid-up plan, and `extra.credits` the balance, the
+                                           same number as `credits`; and {has_plan}:
                                            a plan, or an exempt account (`Sessions.has_plan`); and
                                            {unreal_license: {version, url, accepted}}: Epic's license's current
                                            version and address, and whether this account agreed to that version;
@@ -2272,13 +2344,14 @@ POST   /v1/billing/portal                  -> {url}: Stripe's portal (payment me
                                            the period's end), returning to /app/?settings=billing; 409 without
                                            a Stripe customer
 POST   /v1/billing/sync                    {session_id?} -> as GET /v1/me, once the named checkout (this
-                                           account's own, else 404), the subscription, and the paid invoices
-                                           are settled from Stripe; 429 past 10 a minute for one account
+                                           account's own, else 404) and the subscription are settled from
+                                           Stripe; 429 past 10 a minute for one account
 POST   /v1/billing/webhook                 Stripe's signature, no credential, a body of at most 1 MB (else
                                            413); the endpoint sends checkout.session.completed,
-                                           checkout.session.async_payment_succeeded, invoice.paid,
+                                           checkout.session.async_payment_succeeded,
                                            customer.subscription.created, .updated, and .deleted,
-                                           charge.refunded, and charge.dispute.created
+                                           charge.refunded, and charge.dispute.created and .closed; any
+                                           other event, invoice.paid among them, is taken and left
 ```
 
   Every billing route answers 503 where the deployment has no Stripe keys,

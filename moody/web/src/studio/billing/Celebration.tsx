@@ -8,9 +8,12 @@
  * What the studio shows once a payment has come back: a small card in the middle of the window
  * that names what happened, a burst of pixel confetti from it, and the balance counting up.
  *
- * The card says the plan the person is now on, or the credits a top-up added, over the balance as
- * it counts up from the one remembered before the checkout to the new one; the sidebar's balance
- * counts with it (`countUp.ts`). Moody's eyes sit on the card, pleased. The confetti leaves from
+ * After a top-up the card says the credits it added, over the balance as it counts up from the one
+ * remembered before the checkout to the new one; the sidebar's balance counts with it
+ * (`countUp.ts`). A plan adds nothing to the balance: it gives a weekly allowance, so after a plan
+ * or a change of plan the card names the plan over its allowance a week, and nothing counts.
+ * The allowance is the account's plan version's as the control plane reports it, else its week's
+ * (`Me.usage`), else the plan's in the catalog. Moody's eyes sit on the card, pleased. The confetti leaves from
  * the card's top edge (`components/PixelConfetti.tsx`) and is gone in about two seconds. A soft dim
  * comes over the window behind the card and the confetti, so both read clearly over the
  * conversation; it takes no pointer, so the page under it still scrolls and answers clicks. Nothing
@@ -22,9 +25,9 @@
  * what happened once, not every step of the count. The line is mounted empty and filled a moment
  * later, since some screen readers say nothing of a live region that arrives with its text.
  *
- * A payment whose credits have not reached the account yet (or whose settling failed) shows no
- * number, which would read as what was received: the card says calmly that the payment was
- * received and the credits will appear shortly, and stays while the account is settled again.
+ * A payment that has not reached the account yet (or whose settling failed) shows no number,
+ * which would read as what was received: the card says calmly that the payment was received and
+ * the plan or the credits will appear shortly, and stays while the account is settled again.
  * When they come, the same card turns into the celebration, count and confetti included. With
  * motion turned down there is no confetti and no count, the card shows the final numbers, and it
  * and its dim come and go at once.
@@ -55,16 +58,30 @@ interface CelebrationProps {
   onDone: () => void;
 }
 
+/** What the card says: a small line, the number under it and what it counts, and a line below. */
+interface Wording {
+  /** The small line over the number. */
+  eyebrow: string;
+  /** The line under the number. */
+  detail: string;
+  /** A plan's credits a week, which stand in place of the balance, or `null` to show the balance. */
+  week: number | null;
+}
+
 /**
  * Words what happened: a small line over the number and the line under it.
  *
  * @param outcome What the return found.
- * @returns The eyebrow and the detail.
+ * @returns The eyebrow, the detail, and the plan's allowance where a plan is celebrated.
  */
-function wording(outcome: CheckoutOutcome): { eyebrow: string; detail: string } {
+function wording(outcome: CheckoutOutcome): Wording {
   const { me } = outcome;
   if (!outcome.arrived || me === null) {
-    return { eyebrow: 'Payment received', detail: 'Your credits will appear shortly.' };
+    return {
+      eyebrow: 'Payment received',
+      detail: outcome.kind === 'topup' ? 'Your credits will appear shortly.' : 'Your plan will appear shortly.',
+      week: null,
+    };
   }
   const plan = me.plan === undefined || me.plan === null ? undefined : findPlan(me.plan.id);
   const renews =
@@ -76,13 +93,13 @@ function wording(outcome: CheckoutOutcome): { eyebrow: string; detail: string } 
     return {
       eyebrow: 'Credits added',
       detail: added < 1 ? 'Your balance is up to date.' : `+${creditCount(added)} credits`,
+      week: null,
     };
   }
   return {
     eyebrow: outcome.kind === 'plan' ? `Welcome to ${plan.name}` : `You’re on ${plan.name}`,
-    detail: [`${creditCount(me.plan?.credits_per_month ?? plan.credits)} credits a month`, renews]
-      .filter((part) => part !== null)
-      .join(' · '),
+    detail: ['Resets every week', renews].filter((part) => part !== null).join(' · '),
+    week: me.plan?.credits_per_week ?? me.usage?.week?.limit ?? plan.week_credits,
   };
 }
 
@@ -102,10 +119,10 @@ export function Celebration({ outcome, onDone }: CelebrationProps) {
   const [voiced, setVoiced] = useState(false);
   const counted = useCountedCredits();
   const { arrived, settling, before } = outcome;
-  const after = arrived ? (outcome.me?.credits ?? null) : null;
+  const { eyebrow, detail, week } = wording(outcome);
+  const after = arrived && week === null ? (outcome.me?.credits ?? null) : null;
   const festive = arrived && !reduced;
   const counts = festive && after !== null && after > before;
-  const { eyebrow, detail } = wording(outcome);
 
   const close = useCallback((): void => {
     setLeaving(true);
@@ -176,8 +193,9 @@ export function Celebration({ outcome, onDone }: CelebrationProps) {
   }, [close]);
 
   // Until the count's first frame the balance before stands, so the number never flashes the new one first.
-  const shown = after === null ? null : (counted ?? (counts && !landed ? before : after));
-  const spoken = [eyebrow, after === null ? null : `${creditCount(after)} credits`, detail]
+  const shown = week ?? (after === null ? null : (counted ?? (counts && !landed ? before : after)));
+  const unit = week === null ? 'credits' : 'credits a week';
+  const spoken = [eyebrow, shown === null ? null : `${creditCount(week ?? after ?? 0)} ${unit}`, detail]
     .filter((part) => part !== null)
     .join('. ');
   return (
@@ -210,7 +228,7 @@ export function Celebration({ outcome, onDone }: CelebrationProps) {
             {shown === null ? null : (
               <p className="mt-2 flex items-baseline justify-center gap-2">
                 <span className="display text-5xl tabular-nums">{creditCount(shown)}</span>
-                <span className="text-sm text-muted">credits</span>
+                <span className="text-sm text-muted">{unit}</span>
               </p>
             )}
             <p className="mt-2 text-sm text-muted tabular-nums">{detail}</p>

@@ -174,7 +174,8 @@ class NewPlan(Strict):
     sort: int = 0
     monthly_cents: int
     annual_cents: int | None = None
-    credits: int
+    # Credits a week, the allowance the version's subscribers spend before their extra credits
+    week_credits: int
     accept_below_cost: bool = False
 
 
@@ -193,7 +194,8 @@ class NewVersion(Strict):
 
     monthly_cents: int
     annual_cents: int | None = None
-    credits: int
+    # Credits a week, the allowance the version's subscribers spend before their extra credits
+    week_credits: int
     effective_at: str | None = None
     accept_below_cost: bool = False
 

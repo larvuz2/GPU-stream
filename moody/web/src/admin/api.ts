@@ -28,7 +28,10 @@
  * it, which answers 400 or 409 with a sentence the page shows as it is; an offer priced under the
  * cost floor is a 409 whose sentence begins `Below cost` ({@link isBelowCost}) until it is sent
  * again with `accept_below_cost`, and every write is a 503 until the pricing migration is applied.
- * Their answers carry money in integer US cents and times in ISO 8601 UTC.
+ * Their answers carry money in integer US cents and times in ISO 8601 UTC. A plan's credits are
+ * its version's `week_credits`, whole credits a week on either interval, in what the routes return
+ * and in what makes a version; a monthly figure, where the page compares one with a price, is
+ * worked out from it (`monthCredits` in `lib/catalog.ts`).
  *
  * {@link AdminClient} is what the page is written against; {@link createAdminClient} is its HTTP
  * implementation and the demo (`demo.ts`) its in-memory one.
@@ -328,8 +331,8 @@ export interface PricingPlan {
   name: string;
   /** Its price a month, in US dollars. */
   usd: number;
-  /** The credits it grants a month. */
-  credits: number;
+  /** The credits its allowance gives each week. */
+  week_credits: number;
   /** Accounts on it now. */
   subscribers: number;
 }
@@ -423,8 +426,8 @@ export interface AdminPlanVersion {
   monthly_cents: number;
   /** The price of a year billed annually, in cents, or `null` where annual billing is not sold. */
   annual_cents: number | null;
-  /** Credits a month, on either interval. */
-  credits: number;
+  /** Whole credits a week, on either interval. */
+  week_credits: number;
   /** When it takes over from the version before, for new subscribers. */
   effective_at: string;
   /** Its Stripe Price on each interval, once made. */
@@ -603,11 +606,11 @@ export interface PreviewPlan {
   name: string;
   /** The version a checkout buys. */
   version: number;
-  /** Credits a month. */
-  credits_per_month: number;
+  /** Credits a week. */
+  credits_per_week: number;
   /** Its price on each interval; `year` is `null` where it is not sold. */
   prices: { month: PreviewPrice; year: PreviewPrice | null };
-  /** What a month's credits make with the showcase models. */
+  /** What a week's credits make with the showcase models. */
   examples: { model: string; label: string; unit: PerkUnit; about: number }[];
   /** The perks it qualifies for. */
   perks: string[];
@@ -658,8 +661,6 @@ export interface AdminOffers {
   settings: OfferSettings;
   /** The cost study's models. */
   models: AdminModel[];
-  /** Annual plans' scheduled credits still to come, and those granted in the period. */
-  annual: { pending_credits: number; granted_credits: number };
   /** The public answer as it stands now. */
   preview: OffersPreview;
 }
@@ -694,8 +695,8 @@ export interface NewPlan {
   monthly_cents: number;
   /** The annual price, in cents, or `null` for none. */
   annual_cents: number | null;
-  /** Credits a month. */
-  credits: number;
+  /** Whole credits a week, at least 1. */
+  week_credits: number;
   /** Whether a price under the cost floor is meant. */
   accept_below_cost?: boolean;
 }
@@ -720,8 +721,8 @@ export interface NewVersion {
   monthly_cents: number;
   /** The annual price, in cents, or `null` for none. */
   annual_cents: number | null;
-  /** Credits a month. */
-  credits: number;
+  /** Whole credits a week, at least 1. */
+  week_credits: number;
   /** When it takes over, within 90 days; absent for now. */
   effective_at?: string;
   /** Whether a price under the cost floor is meant. */
@@ -1158,7 +1159,7 @@ const isPricingPlan: Guard<PricingPlan> = (value): value is PricingPlan =>
   isString(value.id) &&
   isString(value.name) &&
   isNumber(value.usd) &&
-  isNumber(value.credits) &&
+  isNumber(value.week_credits) &&
   isNumber(value.subscribers);
 
 /** Checks a value into a {@link PricingPack}. */
@@ -1202,7 +1203,7 @@ const isPlanVersion: Guard<AdminPlanVersion> = (value): value is AdminPlanVersio
   isNumber(value.version) &&
   isNumber(value.monthly_cents) &&
   isNullableNumber(value.annual_cents) &&
-  isNumber(value.credits) &&
+  isNumber(value.week_credits) &&
   isString(value.effective_at) &&
   isRecord(value.stripe) &&
   isNullableString(value.stripe.month) &&
@@ -1307,7 +1308,7 @@ const isPreviewPlan: Guard<PreviewPlan> = (value): value is PreviewPlan =>
   isString(value.id) &&
   isString(value.name) &&
   isNumber(value.version) &&
-  isNumber(value.credits_per_month) &&
+  isNumber(value.credits_per_week) &&
   isRecord(value.prices) &&
   isPreviewPrice(value.prices.month) &&
   nullable(isPreviewPrice)(value.prices.year) &&
@@ -1364,9 +1365,6 @@ const isAdminOffers: Guard<AdminOffers> = (value): value is AdminOffers =>
   arrayOf(isAdminPerk)(value.perks) &&
   isOfferSettings(value.settings) &&
   arrayOf(isAdminModel)(value.models) &&
-  isRecord(value.annual) &&
-  isNumber(value.annual.pending_credits) &&
-  isNumber(value.annual.granted_credits) &&
   isOffersPreview(value.preview);
 
 /** Checks a value into a {@link StripeSyncObject}. */

@@ -17,10 +17,15 @@
  * status the control plane answers it with (400 for a value out of bounds, 409 for a conflict with
  * what exists), or `null`.
  *
+ * A version's credits are whole credits a week. Every comparison with a price a month (what a credit
+ * sells for, the cost floor, the most a price may buy) reads the weekly figure over a month, times
+ * 52 over 12 ({@link monthCredits}), as the control plane reckons it.
+ *
  * Times are entered and shown in the operator's own time zone, and every one carries its UTC value
  * as well ({@link utcText}), since the control plane stores and enforces them in UTC.
  * @module
  */
+import { monthCredits } from '../lib/catalog';
 import { creditCount, usd } from '../lib/format';
 import type {
   AdminModel,
@@ -50,7 +55,7 @@ export const PROMOTION_GAP_DAYS = 7;
 /** The most plans on sale at once, the customer portal's product limit. */
 export const MOST_PLANS_ON_SALE = 10;
 
-/** The most credits a version may give per dollar of its monthly price, as a multiple of the base rate. */
+/** The most credits a month a version may give per dollar of its monthly price, as a multiple of the base rate. */
 export const CREDITS_PER_DOLLAR_MOST = 2;
 
 /** The most showcase models. */
@@ -127,15 +132,25 @@ export function perCreditText(usdPerCredit: number): string {
   return perCreditFormat.format(usdPerCredit);
 }
 
+/** A version's money: its prices and its credits a week. */
+export interface VersionMoney {
+  /** The monthly price, in cents. */
+  monthly_cents: number;
+  /** The annual price, in cents, or `null`. */
+  annual_cents: number | null;
+  /** Whole credits a week. */
+  week_credits: number;
+}
+
 /**
- * What a credit sells for at a monthly amount.
+ * What a credit sells for at a monthly amount, over the month the weekly credits come to.
  *
  * @param centsPerMonth What a month costs, in cents.
- * @param credits Credits a month.
+ * @param weekCredits Credits a week.
  * @returns US dollars per credit.
  */
-export function perCredit(centsPerMonth: number, credits: number): number {
-  return centsPerMonth / 100 / credits;
+export function perCredit(centsPerMonth: number, weekCredits: number): number {
+  return centsPerMonth / 100 / monthCredits({ week_credits: weekCredits });
 }
 
 /**
@@ -348,39 +363,34 @@ export function pairsOf(
  * The first bound a version's money breaks.
  *
  * @param money The version's money.
- * @param money.monthly_cents The monthly price, in cents.
- * @param money.annual_cents The annual price, in cents, or `null`.
- * @param money.credits Credits a month.
  * @param creditUsd What a credit is worth.
  * @returns The refusal, or `null`.
  */
-export function versionProblem(
-  money: { monthly_cents: number; annual_cents: number | null; credits: number },
-  creditUsd: number,
-): Refusal | null {
-  const { monthly_cents: monthly, annual_cents: annual, credits } = money;
+export function versionProblem(money: VersionMoney, creditUsd: number): Refusal | null {
+  const { monthly_cents: monthly, annual_cents: annual, week_credits: credits } = money;
   if (!Number.isInteger(monthly) || monthly < MONTHLY_CENTS.least || monthly > MONTHLY_CENTS.most) {
     return bad(`The monthly price is from ${cents(MONTHLY_CENTS.least)} to ${cents(MONTHLY_CENTS.most)}.`);
   }
   if (annual !== null && (!Number.isInteger(annual) || annual < 100 || annual > monthly * 12 - 1)) {
     return bad(`The annual price is from $1 to ${cents(monthly * 12 - 1)}: less than twelve monthly payments.`);
   }
-  const most = mostCredits(monthly, creditUsd);
+  const most = mostWeekCredits(monthly, creditUsd);
   if (!Number.isInteger(credits) || credits < 1 || credits > most) {
-    return bad(`Credits a month are from 1 to ${creditCount(most)}: at most twice what the monthly price buys.`);
+    return bad(`Credits a week are from 1 to ${creditCount(most)}: over a month, at most twice what the monthly price buys.`);
   }
   return null;
 }
 
 /**
- * The most credits a month a monthly price may give.
+ * The most credits a week a monthly price may give: the most whose month, times 52 over 12, stays
+ * within {@link CREDITS_PER_DOLLAR_MOST} times what the price buys at the base rate.
  *
  * @param monthlyCents The monthly price, in cents.
  * @param creditUsd What a credit is worth.
  * @returns Whole credits.
  */
-export function mostCredits(monthlyCents: number, creditUsd: number): number {
-  return Math.floor((CREDITS_PER_DOLLAR_MOST * monthlyCents) / 100 / creditUsd + 1e-9);
+export function mostWeekCredits(monthlyCents: number, creditUsd: number): number {
+  return Math.floor((CREDITS_PER_DOLLAR_MOST * monthlyCents) / 100 / creditUsd / monthCredits({ week_credits: 1 }));
 }
 
 /** One price under the cost floor: what it is, and what a credit sells for at it. */
@@ -396,9 +406,6 @@ export interface BelowCostLine {
  *
  * @param label What the version is called, such as `Plus v2`.
  * @param money The version's money.
- * @param money.monthly_cents The monthly price, in cents.
- * @param money.annual_cents The annual price, in cents, or `null`.
- * @param money.credits Credits a month.
  * @param floor The cost floor, in US dollars a credit.
  * @param discount The discount, in percent, and the intervals it applies to, or a promotional
  *   monthly price in cents, which is monthly billing alone; none for list prices.
@@ -406,22 +413,22 @@ export interface BelowCostLine {
  */
 export function belowCost(
   label: string,
-  money: { monthly_cents: number; annual_cents: number | null; credits: number },
+  money: VersionMoney,
   floor: number,
   discount: { percent: number; intervals: BillingInterval[] } | { cents: number } = { percent: 0, intervals: [] },
 ): BelowCostLine[] {
   if ('cents' in discount) {
-    const usdPerCredit = money.credits > 0 ? perCredit(discount.cents, money.credits) : Infinity;
+    const usdPerCredit = money.week_credits > 0 ? perCredit(discount.cents, money.week_credits) : Infinity;
     return usdPerCredit < floor ? [{ label: `${label} monthly at ${cents(discount.cents)}`, usdPerCredit }] : [];
   }
   const lines: BelowCostLine[] = [];
   for (const interval of discount.intervals.length > 0 ? discount.intervals : (['month', 'year'] as const)) {
     const list = interval === 'month' ? money.monthly_cents : money.annual_cents;
-    if (list === null || money.credits <= 0) {
+    if (list === null || money.week_credits <= 0) {
       continue;
     }
     const factor = 1 - discount.percent / 100;
-    const usdPerCredit = perCredit((list * factor) / (interval === 'year' ? 12 : 1), money.credits);
+    const usdPerCredit = perCredit((list * factor) / (interval === 'year' ? 12 : 1), money.week_credits);
     if (usdPerCredit < floor) {
       const off = discount.percent > 0 ? ` at ${String(discount.percent)}% off` : '';
       lines.push({ label: `${label} ${interval === 'month' ? 'monthly' : 'annual'}${off}`, usdPerCredit });

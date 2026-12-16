@@ -17,6 +17,13 @@
  * bar is hidden by opacity alone, so a keyboard can still reach its controls, and the player
  * brings it up when one does; while it is hidden nothing in it takes the pointer.
  *
+ * A box that takes its clip's shape (`videoShape.ts`) is two rules. `video-fit`, on the element
+ * that holds the player and what is drawn under it, is as wide as its column but no wider than the
+ * shape (`--video-aspect`) gives a box at the tallest a video stands (`--video-tall`: the smaller
+ * of 70% of the window's height and 30rem, so a vertical clip is a tall box that fits the window
+ * rather than one as wide as the column); `video-shape`, on the player, takes that width and the
+ * shape. Until the shape is known the box is a wide one (16:9).
+ *
  * The rules are in the `components` layer, as the site's are, so a utility in the markup still
  * overrides one; the layer order is stated here as well, since this sheet may load before the
  * site's.
@@ -35,6 +42,17 @@
     min-height: 0;
     overflow: hidden;
     background: var(--color-ink-800);
+  }
+
+  .video-fit {
+    --video-tall: min(70dvh, 30rem);
+    width: min(100%, calc(var(--video-tall) * var(--video-aspect, 16 / 9)));
+    max-width: 100%;
+  }
+
+  .video-shape {
+    width: 100%;
+    aspect-ratio: var(--video-aspect, 16 / 9);
   }
 
   .video-player-picture {

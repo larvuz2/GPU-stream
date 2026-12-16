@@ -12,7 +12,8 @@
  * studio's own player ({@link VideoPlayer}), whose controls stay out of the picture while it plays.
  *
  * A video always shows a picture before it plays and after it ends: its `thumb_url` as its poster
- * where the control plane made one, else what the player finds for it (`VideoPlayer.tsx`).
+ * where the control plane made one, else what the player finds for it (`VideoPlayer.tsx`). A
+ * caller whose box takes the clip's shape is told it (`onShape`, `videoShape.ts`).
  *
  * A document is a row whose link is stretched over all of it, so the whole row opens the file but
  * for a control the caller puts at its end.
@@ -44,6 +45,8 @@ interface MediaViewProps {
   aside?: ReactNode;
   /** Is told when the file fails to load and the placeholder takes its place. */
   onFail?: () => void;
+  /** Is told a video's shape, width over height, for a caller that sizes its box to it (`videoShape.ts`). */
+  onShape?: (aspect: number) => void;
 }
 
 /**
@@ -52,7 +55,7 @@ interface MediaViewProps {
  * @param props The component's props.
  * @returns The file's view.
  */
-export function MediaView({ media, label, className, cover = false, onPlayer, timed = true, aside, onFail }: MediaViewProps) {
+export function MediaView({ media, label, className, cover = false, onPlayer, timed = true, aside, onFail, onShape }: MediaViewProps) {
   const [failed, setFailed] = useState(false);
   const name = media.name ?? label ?? media.kind;
   const fail = (): void => {
@@ -91,6 +94,7 @@ export function MediaView({ media, label, className, cover = false, onPlayer, ti
           timed={timed}
           onPlayer={onPlayer}
           onError={fail}
+          onShape={onShape}
         />
       );
     case 'audio':

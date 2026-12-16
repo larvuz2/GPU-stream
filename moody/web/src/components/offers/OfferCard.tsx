@@ -11,8 +11,8 @@
  * From the top: the plan's name and blurb; the price charged per month, large, with the price it is
  * compared with crossed out beside it where the offers give one; what is charged today and after
  * (the first year then the yearly price, or the first months then the monthly price, or the price
- * billed each period); the action, carrying the saving badge; the credits a month and what they make
- * with the showcase models; the perks; and, on the pricing page, what every plan includes.
+ * billed each period); the action, carrying the saving badge; the credits a week, the same on either
+ * interval, and what they make with the showcase models; the perks; and, on the pricing page, what every plan includes.
  *
  * Every figure is the offers' own (`lib/offers.ts`): the card chooses which to show and words them,
  * and works none out. A crossed-out price is shown only where the price has `compare_at`, and is
@@ -247,7 +247,7 @@ export function OfferCard({
 
       <ul className="offer-facts">
         <li className="offer-credits">
-          <span className="tabular-nums">{creditCount(plan.credits_per_month)}</span> credits / month
+          <span className="tabular-nums">{creditCount(plan.credits_per_week)}</span> credits / week
         </li>
         {plan.examples.map((example) => (
           <li key={example.model} className="offer-example">

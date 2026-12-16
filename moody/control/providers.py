@@ -38,6 +38,8 @@ from email.utils import parsedate_to_datetime
 from time import time
 from typing import Any, AsyncIterator, Literal, NotRequired, Protocol, TypedDict
 
+import anyio
+
 from models import EFFORTS, Model
 
 # The tools a provider may run on its own side, by the name Moody gives each (`turn.BUILT_INS`)
@@ -305,13 +307,28 @@ async def answer(provider: Provider, request: Request) -> str:
     Raises:
         ProviderError: The provider did not answer.
     """
+    return (await answered(provider, request))[0]
+
+
+async def answered(provider: Provider, request: Request) -> tuple[str, Usage]:
+    """The words a model answers one request with and what the request used, the provider let go of after.
+
+    `answer`, for a question whose model use is charged: the reading of a
+    picture a person posts (`seeing.py`).
+
+    Raises:
+        ProviderError: The provider did not answer.
+    """
     try:
         async for step in provider.stream(request):
             if isinstance(step, Ended):
-                return "".join(part["text"] for part in step.message["parts"] if part["type"] == "text")
+                words = "".join(part["text"] for part in step.message["parts"] if part["type"] == "text")
+                return words, step.usage
     finally:
-        await provider.aclose()
-    return ""
+        # A request given up on (a reading past its time) still lets go of its connections
+        with anyio.CancelScope(shield=True):
+            await provider.aclose()
+    return "", Usage()
 
 
 def priced(model: Model, usage: Usage) -> float:

@@ -258,7 +258,10 @@ export interface CreditPack {
   usd: number;
 }
 
-/** A monthly plan: its price, and the credits it adds to the balance each month. */
+/**
+ * A plan: paid by the month, giving a weekly allowance of credits that resets each week and does
+ * not carry over. Top-ups are extra credits, spent once the week's allowance is.
+ */
 export interface Plan {
   /** The identifier the checkout takes, and the account's `plan.id`. */
   id: string;
@@ -266,8 +269,12 @@ export interface Plan {
   name: string;
   /** Its price a month, in US dollars. */
   usd: number;
-  /** Credits it adds each month. */
-  credits: number;
+  /**
+   * The credits its allowance gives each week, on either interval: the one figure a plan's credits
+   * are set by, as the plan version's `week_credits` is on the control plane. Where a monthly
+   * figure is needed, it is worked out from this one ({@link monthCredits}).
+   */
+  week_credits: number;
   /** Who it suits, in a line. */
   blurb: string;
   /** Whether it is the one offered first, quietly marked. */
@@ -480,7 +487,7 @@ export interface Catalog {
   regions: Region[];
   /** Every top-up, smallest first; sold only to an account with a plan. */
   credit_packs: CreditPack[];
-  /** The monthly plans, smallest first. */
+  /** The plans, smallest first, each with its weekly allowance. */
   plans: Plan[];
   /** What is charged at cost plus a margin, with each default margin. */
   margins: MarginItem[];
@@ -517,7 +524,7 @@ function readSnapshots(): Record<string, unknown> {
 
 /**
  * The plans on sale as the build's snapshot of the offers lists them: each at its monthly list
- * price and monthly credits, the facts the prerendered pages state in prose. A promotion is time
+ * price and its credits a week, the facts the prerendered pages state in prose. A promotion is time
  * limited and never written into a page, so the snapshot's are left out, and so is the annual price,
  * which the pricing page shows once the live offers have arrived.
  *
@@ -532,7 +539,7 @@ function snapshotPlans(): Plan[] | null {
     id: plan.id,
     name: plan.name,
     usd: plan.prices.month.list_cents / 100,
-    credits: plan.credits_per_month,
+    week_credits: plan.credits_per_week,
     blurb: plan.blurb,
     ...(plan.featured ? { featured: true } : {}),
   }));
@@ -654,6 +661,21 @@ export const namedRegions: Region[] = catalog.regions.filter((region) => region.
  */
 export function findPlan(id: string): Plan | undefined {
   return catalog.plans.find((plan) => plan.id === id);
+}
+
+/** Weeks in a year, over months in a year: what turns a weekly figure into a month's. */
+const WEEKS_A_MONTH = 52 / 12;
+
+/**
+ * What a plan's weekly allowance comes to over a month, as the control plane reckons it where it
+ * needs a monthly figure: its credits a week times 52 over 12. Nothing adds credits by the month,
+ * so this is a comparison with a price a month and never shown as credits a plan gives.
+ *
+ * @param plan The plan.
+ * @returns Credits, not rounded.
+ */
+export function monthCredits(plan: Pick<Plan, 'week_credits'>): number {
+  return plan.week_credits * WEEKS_A_MONTH;
 }
 
 /**

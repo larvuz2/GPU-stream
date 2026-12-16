@@ -91,6 +91,7 @@ import { leadOf, type Lead, type LibraryLeads } from './leads';
 import type { ProcessEntry } from './transcript';
 import type { ProjectData } from './useProject';
 import { VideoStill } from './VideoPlayer';
+import { useVideoShape } from './videoShape';
 
 /**
  * The height the library's body keeps through a press of a tab, so the column does not move.
@@ -995,7 +996,8 @@ interface FileViewProps {
  * loaded and then shown in one step, so the picture sharpens in place: the two have one shape and
  * the small one holds the frame's size, so nothing moves and nothing flickers. A document's first
  * page opens the document. A video, a sound, and a file without a small picture are drawn by
- * {@link MediaView}, which shows a video's small picture as its poster. Where either picture fails
+ * {@link MediaView}, which shows a video's small picture as its poster, a video in a box of the
+ * clip's own shape as tall as the frame may be (`videoShape.ts`). Where either picture fails
  * to load (an address signed for an hour has expired), the view gives way to {@link MediaView},
  * which says the file is no longer available here until a fresh reading brings new addresses.
  *
@@ -1005,6 +1007,7 @@ interface FileViewProps {
 function FileView({ media, label, large = false }: FileViewProps) {
   const [loaded, setLoaded] = useState(false);
   const [broken, setBroken] = useState(false);
+  const shape = useVideoShape(media.url);
   const name = media.name ?? label;
   const height = large ? 'max-h-[70dvh]' : 'max-h-80';
   const fail = (): void => {
@@ -1044,6 +1047,13 @@ function FileView({ media, label, large = false }: FileViewProps) {
           onError={fail}
         />
       </FileLink>
+    );
+  }
+  if (media.kind === 'video') {
+    return (
+      <div className={cx('video-fit mx-auto', large ? '[--video-tall:70dvh]' : '[--video-tall:20rem]')} style={shape.style}>
+        <MediaView media={media} label={label} className="video-shape" onShape={shape.onShape} />
+      </div>
     );
   }
   return <MediaView media={media} label={label} className={cx('w-full', height)} />;

@@ -137,7 +137,7 @@ function aboutMoody(): string {
   );
   // An app open to the team's own accounts alone (status `team`) is not offered to the public, so it is not named.
   const soon = catalog.apps.filter((app) => app.status === 'soon' || app.status === 'next').map((app) => app.name);
-  const plans = catalog.plans.map((plan) => `${plan.name}, ${usd(plan.usd)} a month for ${creditCount(plan.credits)} credits`);
+  const plans = catalog.plans.map((plan) => `${plan.name}, ${usd(plan.usd)} a month for ${creditCount(plan.week_credits)} credits a week`);
   const packs = catalog.credit_packs.map((pack) => `${creditCount(pack.credits)} credits for ${usd(pack.usd)}`);
   return [
     `${brand} pairs one creative agent with an entire production studio. A project starts from a sentence, in one of ${catalog.disciplines.length} disciplines: ${disciplines}. The agent plans the work with you, fills the project's library with references you approve, and opens the apps the work needs, on a cloud GPU streamed to your browser tab or in the tab itself. It works in them through the same commands their menus run while you watch, steer, or take the controls, and it asks you at every decision that is yours.`,
@@ -146,10 +146,10 @@ function aboutMoody(): string {
     '',
     'Pricing:',
     '',
-    `- A new account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures, with no card. Engines and video come with a monthly plan.`,
-    `- Monthly plans: ${plans.join('; ')}.`,
-    `- On a plan, credits can be topped up at any time: ${or.format(packs)}.`,
-    '- One balance of credits pays for the agent, what it generates, and the cloud machines apps run on, by the hour; with your own Claude key, Anthropic bills you for Claude instead.',
+    `- A new account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures, with no card. Engines and video come with a plan.`,
+    `- Plans: ${plans.join('; ')}. The weekly allowance resets each week and does not carry over.`,
+    `- On a plan, extra credits can be topped up at any time, used after the week's allowance: ${or.format(packs)}.`,
+    '- Credits pay for the agent, what it generates, and the cloud machines apps run on, by the hour; with your own Claude key, Anthropic bills you for Claude instead.',
   ].join('\n');
 }
 

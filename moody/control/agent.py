@@ -219,6 +219,17 @@ carries its files the same way when the loop hands it over
 opens it, since what a picture costs is paid again on every later request of
 the conversation.
 
+Every picture a person posts is also read once, before the turn's first step,
+by one request that follows the `seeing` skill (`seeing.py`,
+`Agent.read_pictures`): the first `seeing.READ_PICTURES` images a message
+attaches, and the images added to the library since the agent's last turn,
+which `Sessions.add_media` marks `unread`. Each reading is kept in the file's
+item of the library (`reading`), so a later message, `library_read`, or
+`library_look` hands the kept one instead of making it again, and it reaches
+the agent inside the message, marked as the description of a file, never in
+the system prompt. A reading that fails or runs late leaves the turn to run,
+and the message says there is none.
+
 Sound is generated like pictures (`generate_audio`): a song or an
 instrumental, a sound effect, or a spoken line, by `kind`, each on the model
 `generation.py` names for it. A call of those models makes one file, so
@@ -370,6 +381,7 @@ from definitions import (
     matching,
     opening_card,
     operators,
+    prose,
     read_agents,
     skills_for,
 )
@@ -424,6 +436,7 @@ from generation import (
     made_units,
     names_for,
     output_files,
+    preset_named,
     reference_name,
     reference_refusal,
     runnable,
@@ -447,6 +460,7 @@ import media_outcomes
 import movie
 import reading
 import replying
+import seeing
 import shader_inputs
 import shaders
 import styles
@@ -459,7 +473,7 @@ from own_loop import OwnSettings, OwnTurn
 from provider_anthropic import AnthropicProvider
 from provider_chatgpt import ChatGPTProvider
 from provider_openrouter import OpenRouterProvider
-from providers import Provider, ProviderError
+from providers import Provider, ProviderError, priced
 from service import (
     BROWSER_FILES,
     BUILD_STOPPED,
@@ -654,7 +668,7 @@ CHARGES_READ = 200
 CATEGORY_TOOLS = {category: f"generate_{made}" for made, categories in MADE_CATEGORIES.items() for category in categories}
 # What a refusal says when fal's catalog cannot be read: the presets need none of it
 PRESETS_STILL_WORK = (
-    "The presets still work: generate_image with model best or cheap, generate_video with standard, fast, or draft, "
+    "The presets still work: generate_image with model best or quick, generate_video with standard, fast, or draft, "
     "and generate_audio by its kind."
 )
 # The library media a reference of each kind of file field is taken from, the first kind its entry has
@@ -1145,13 +1159,13 @@ These hold over everything above.
 
 # Communicating clearly
 
-Write for an intelligent reader who sees your words and one short line per call, never the calls' results or
-your reasoning. Use plain words in full sentences and no term you made up, in their language, captions and plan
+Write for an intelligent reader who sees your words, your reasoning, and one short line per call, never the calls'
+results. Use plain words in full sentences and no term you made up, in their language, captions and plan
 titles too.
 
 - Speak of the craft, never the plumbing: in Unreal the level, actor, camera; in Blender the
-  object, modifier, material; in an edit the clip, cut, track. Name no machine, path, command, or tool unless
-  they ask.
+  object, modifier, material; in an edit the clip, cut, track. Name no machine, path, command, or tool, in words
+  or reasoning, unless they ask.
 - Never go silent. Before a stretch of work, say in one line what you are about to do, why, and how long it takes;
   not before every call. Before anything over a minute, first write what it makes: for a video, a timed beat
   list ("0-4 s hook: ..."), its references, and the usual wait; after, say what came back. When something you
@@ -1456,7 +1470,7 @@ TOOLS = [
     tool(
         "ask_user",
         "Ask the person for a decision only they can make that changes the direction of substantial work (a look to "
-        "choose, a long or costly step, the scope of a big piece), or for the next steps that close long work, with "
+        "choose, a long or large step, the scope of a big piece), or for the next steps that close long work, with "
         "options they can pick. Not for what you can decide yourself and say, not as a habit at a turn's end, not to "
         "offer changes to a short piece just delivered (one line offers those), and "
         "never in reply to a question they asked you: answer that in your reply's text, first. This ends your turn: "
@@ -1718,19 +1732,19 @@ TOOLS = [
             "references": {
                 **STRINGS,
                 "description": f"Library tags whose images to use, first first: at most {IMAGE_REFERENCES['best']} "
-                f"({IMAGE_REFERENCES['cheap']} with the cheap model; an endpoint's own limit otherwise). {SAME_STEP}",
+                f"({IMAGE_REFERENCES['quick']} with the quick model; an endpoint's own limit otherwise). {SAME_STEP}",
             },
             "aspect_ratio": {"type": "string", "enum": list(IMAGE_ASPECT_RATIOS)},
             "resolution": {
                 "type": "string",
                 "description": f"best: {', '.join(IMAGE_RESOLUTIONS)}. storyboard: 1K, 2K, 4K, or 8K. Left out: "
-                f"{IMAGE_RESOLUTION} on best and storyboard, the endpoint's own default otherwise. cheap takes none.",
+                f"{IMAGE_RESOLUTION} on best and storyboard, the endpoint's own default otherwise. quick takes none.",
             },
             "count": {"type": "integer", "minimum": 1, "maximum": 4, "description": "How many images, 1 to 4."},
             "model": {
                 "type": "string",
                 "description": f"best, the default: Nano Banana Pro ({IMAGE_MODELS['best'][0]}, its /edit with "
-                f"references). cheap: Seedream 5.5 ({IMAGE_MODELS['cheap'][0]}, its /edit with references), for drafts "
+                f"references). quick: Seedream 5.5 ({IMAGE_MODELS['quick'][0]}, its /edit with references), faster, for drafts "
                 f"and many variations. storyboard: Nano Banana 3 ({IMAGE_PRESETS['storyboard'].referenced} with "
                 f"references, {IMAGE_PRESETS['storyboard'].plain} without), for a realistic storyboard grid of a "
                 "scene's shots made from its cast's and places' pictures. Or any fal endpoint id of an image model, "
@@ -1790,8 +1804,9 @@ TOOLS = [
             },
             "model": {
                 "type": "string",
-                "description": f"standard, the default: Seedance 2.5 ({VIDEO_MODELS['standard']}). fast: Seedance 2.5 "
-                f"Flash ({VIDEO_MODELS['fast']}), quicker, 480p or 720p. draft: a 480p preview from Seedance "
+                "description": f"standard, the default: Seedance 2.5 ({VIDEO_MODELS['standard'][1]} with references, "
+                f"{VIDEO_MODELS['standard'][0]} without). fast: Seedance 2.5 Flash ({VIDEO_MODELS['fast'][1]}, its "
+                "text-to-video without), quicker, 480p or 720p. draft: a 480p preview from Seedance "
                 f"2.5. cinematic: Happy Wan ({VIDEO_PRESETS['cinematic'].referenced}), acted takes of up to 45 seconds "
                 "from pictures, clips, and voices of the cast. "
                 "Or any fal endpoint id of a video model, like kling/v4/text-to-video: the prompt, references by kind, "
@@ -2345,7 +2360,7 @@ TOOLS = [
             "tier": {
                 "type": "string",
                 "description": "The machine tier's id. Leave it out to start on the machine the app starts on unless "
-                "one is named: the cheapest it runs on, and for Unreal the Builder, which has no GPU and is where "
+                "one is named: the smallest it runs on, and for Unreal the Builder, which has no GPU and is where "
                 "Unreal work is done. Name a GPU tier only for work that needs the GPU itself, which for Unreal is the "
                 "editor's own picture (the person watching the viewport, a turntable, an animation sheet), never to "
                 f"read a repository or run a command; or {browser.TIER} for the person's own browser tab.",
@@ -2544,7 +2559,9 @@ TOOLS = [
         "original untouched. You get each file's facts (length, dimensions, size, and for sound its loudness and "
         "peak), not the picture or the sound; ask for those with look only when you must judge the result yourself. "
         "A preview is not kept in the library, and reads as work in progress: a finished video or piece is delivered "
-        "instead, on a card with nothing to choose (show_ui, the file from the engine), and kept with library_keep.",
+        "instead, on a card with nothing to choose (show_ui, the file from the engine), and kept with library_keep. A "
+        "file the person asked for to take away is not previewed: keep it with library_keep, which shows it with its "
+        "download, and end on one short line.",
         {
             "engine_id": ENGINE_OR_WORKSPACE,
             "path": {
@@ -3029,7 +3046,7 @@ TOOLS = [
             "action": {"type": "string", "enum": ["open", "close"]},
             "tier": {
                 "type": "string",
-                "description": "open only: the id of a tier with a GPU the person named. Left out, the cheapest.",
+                "description": "open only: the id of a tier with a GPU the person named. Left out, the smallest that fits.",
             },
         },
         ["action"],
@@ -4080,8 +4097,8 @@ class Turn:
         # limits and settings as the turn began
         self.limits: dict[str, Any] = profile["limits"]
         self.settings: dict[str, Any] = profile["settings"]
-        # The person's credits as the turn began, which bound what its model may cost on Moody's key (`Agent.work`)
-        self.credits = float(profile["credits"])
+        # What the person could spend as the turn began, which bounds what its model may cost on Moody's key (`Agent.work`)
+        self.credits = sessions.spendable(profile["usage"])
         # The person's own Anthropic key as the turn began, or none (`Sessions.own_key`), and whether the turn's model
         # requests run on what the person is billed for elsewhere: that key where its model is Anthropic's, or their own
         # ChatGPT plan where its model is the plan's (`Agent.work`)
@@ -4807,7 +4824,7 @@ class Agent:
                 line = f"[The person locked in the card {title} (ui_id {locked['ui_id']}) with these values: {json.dumps(locked.get('value'))}]"
             words = "\n\n".join(filter(None, (words, line)))
         words = "\n\n".join(filter(None, (words, timeline.screen_line(said.get("screen")))))
-        blocks = self.message_blocks(turn, words, said.get("attachments") or [])
+        blocks = self.message_blocks(turn, words, said.get("attachments") or [], uploads=True)
         state = self.state(turn, history if resume else list)
         if not resume:
             earlier = self.recapped(turn)
@@ -4920,19 +4937,25 @@ class Agent:
         brand = self.sessions.catalog.data["brand"]
         return anyio.run(replying.reply, self.providers(model, None), model, brand, said, running, words) or None
 
-    def message_blocks(self, turn: Turn, words: str, attachments: list[str]) -> list[dict[str, Any]]:
+    def message_blocks(
+        self, turn: Turn, words: str, attachments: list[str], uploads: bool = False
+    ) -> list[dict[str, Any]]:
         """The person's words as the model reads them, with the files they attach (`attached`), as blocks.
 
         This is the turn's first message without the project's state, and the
         whole of a message the person queued while the turn works
         (`turn.BaseTurn.content`), so a file reaches the model the same way
-        whenever it was sent.
+        whenever it was sent. The turn's first message also carries the
+        pictures the person added to the library since the last turn
+        (`uploads`).
         """
-        listed, pictures = self.attached(turn, attachments)
+        listed, pictures = self.attached(turn, attachments, words, uploads)
         return [{"type": "text", "text": "\n\n".join(filter(None, (words, listed)))}, *pictures]
 
-    def attached(self, turn: Turn, attachments: list[str]) -> tuple[str, list[dict[str, Any]]]:
-        """What a message says of the files it attaches: a line for each, and the first few images' pictures.
+    def attached(
+        self, turn: Turn, attachments: list[str], words: str = "", uploads: bool = False
+    ) -> tuple[str, list[dict[str, Any]]]:
+        """What a message says of the files it attaches: a line for each, the first few images' pictures, and their readings.
 
         Each line names the entry's tag and its file, what the file is
         (`reading.by_name`), what the library keeps of it (its size, a PDF's
@@ -4941,16 +4964,24 @@ class Agent:
         that names it and made small the way `library_look` makes it
         (`picture_of`); an image past those, or one no picture could be made
         of, is listed for `library_look`. An entry deleted since the message
-        was sent is said to be gone.
+        was sent is said to be gone. With `uploads`, the images the person
+        added to the library since are listed after them (`uploaded`). Every
+        image listed is read before the agent's first step, and the readings
+        follow the list (`read_pictures`).
         """
-        if not attachments:
+        posted = self.uploaded(turn) if uploads else []
+        if not attachments and not posted:
             return "", []
         rows = {row["id"]: row for row in self.sessions.project_assets(turn.project)}
-        lines = [
-            f"The person attached {len(attachments)} file{'s' if len(attachments) != 1 else ''} to this message, "
-            "each an entry of the library:"
-        ]
+        lines = []
+        if attachments:
+            lines.append(
+                f"The person attached {len(attachments)} file{'s' if len(attachments) != 1 else ''} to this message, "
+                "each an entry of the library:"
+            )
         pictures: list[dict[str, Any]] = []
+        images: list[tuple[str, dict[str, Any], dict[str, Any], bool]] = []
+        held: dict[str, bytes] = {}
         shown = 0
         for entry in attachments:
             row = rows.get(entry)
@@ -4968,16 +4999,167 @@ class Agent:
                 facts.append(readable_size(item["size"]))
             named = f"{row['tag'] or row['name']}: {item['name']}"
             how = OPENED_WITH[kind]
-            if kind == "image" and shown < ATTACHED_PICTURES:
-                try:
-                    picture = picture_of(self.store.download(LIBRARY_BUCKET, item["path"], LOOK_SOURCE_BYTES), "image")
-                    pictures += [{"type": "text", "text": named}, self.picture_block(picture)]
-                    shown += 1
-                    how = "Its picture follows."
-                except (NoPicture, ValueError) as reason:
-                    how = f"No picture of it could be made here ({reason}). {how}"
+            if kind == "image":
+                images.append((named, row, item, True))
+                if shown < ATTACHED_PICTURES:
+                    try:
+                        picture = picture_of(self.held_file(item, held), "image")
+                        pictures += [{"type": "text", "text": named}, self.picture_block(picture)]
+                        shown += 1
+                        how = "Its picture follows."
+                    except (NoPicture, ValueError) as reason:
+                        how = f"No picture of it could be made here ({reason}). {how}"
             lines.append(f"- {named} ({', '.join(facts)}). {how}")
-        return "\n".join(lines), pictures
+        if posted:
+            lines.append(
+                f"The person added {len(posted)} picture{'s' if len(posted) != 1 else ''} to the library since your last turn:"
+            )
+            for row, item in posted:
+                named = f"{row['tag'] or row['name']}: {item['name']}"
+                images.append((named, row, item, False))
+                size = f", {readable_size(item['size'])}" if "size" in item else ""
+                lines.append(f"- {named} (an image{size}). {OPENED_WITH['image']}")
+        read = self.read_pictures(turn, images, words, held)
+        return "\n".join(filter(None, (*lines, read))), pictures
+
+    def held_file(self, item: dict[str, Any], held: dict[str, bytes]) -> bytes:
+        """A library file's bytes, fetched once for everything one message makes of it.
+
+        Raises:
+            ValueError: It is larger than `LOOK_SOURCE_BYTES`.
+        """
+        if item["path"] not in held:
+            held[item["path"]] = self.store.download(LIBRARY_BUCKET, item["path"], LOOK_SOURCE_BYTES)
+        return held[item["path"]]
+
+    def uploaded(self, turn: Turn) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+        """The images the person added to the library that no turn has read yet, each with its entry, oldest entry first.
+
+        The library's own upload marks such an image `unread`
+        (`Sessions.add_media`), and its first reading takes the mark off
+        whether it gave a reading or not (`keep_reading`), so each is read at
+        the first turn after it was added and never again.
+        """
+        return [
+            (row, item)
+            for row in self.sessions.project_assets(turn.project)
+            for item in row["media"]
+            if item.get("unread") and item["kind"] == "image"
+        ]
+
+    def read_pictures(
+        self, turn: Turn, images: list[tuple[str, dict[str, Any], dict[str, Any], bool]], words: str, held: dict[str, bytes]
+    ) -> str:
+        """The readings of a message's pictures, made before the agent's first step where none is kept (`seeing.py`).
+
+        Each image is its label, its entry, its media item, and whether the
+        message attached it. The first `seeing.READ_PICTURES` are read and
+        the rest named as not read. A reading kept with its file is handed
+        over again and none is made; the others are asked of the reading
+        model at once, under one step row of the conversation, and each made
+        is kept with its file (`keep_reading`) and charged as the turn's model
+        is (`Turn.charged`, item `agent`), unless the turn runs on the
+        person's own key. A picture with no reading is named with why, so the
+        agent knows to look for itself.
+        """
+        if not images:
+            return ""
+        chosen, past = images[: seeing.READ_PICTURES], images[seeing.READ_PICTURES :]
+        readings: dict[str, seeing.Reading] = {}
+        fresh: list[tuple[seeing.Posted, dict[str, Any], dict[str, Any]]] = []
+        for named, row, item, attached in chosen:
+            if item.get("reading"):
+                readings[named] = seeing.Reading(item["reading"])
+                continue
+            try:
+                picture = picture_of(self.held_file(item, held), "image", seeing.READING_WIDTH)
+            except (NoPicture, ValueError) as reason:
+                readings[named] = seeing.Reading(None, f"no picture of it could be made here ({reason})")
+                self.keep_reading(row, item, None)
+                continue
+            fresh.append((seeing.Posted(named, picture, attached), row, item))
+        if fresh:
+            made = self.made_readings(turn, [posted for posted, _, _ in fresh], words)
+            for (posted, row, item), found in zip(fresh, made):
+                readings[posted.label] = found
+                self.keep_reading(row, item, found.text)
+        parts = [seeing.NOTE] if any(found.text for found in readings.values()) else []
+        for named, _, _, _ in chosen:
+            found = readings[named]
+            if found.text:
+                parts.append(seeing.handed(named, found.text))
+            else:
+                parts.append(f"No reading of {named}: {found.why}. Look at it with library_look where the work needs it.")
+        if past:
+            labels = ", ".join(named.split(":")[0] for named, _, _, _ in past)
+            parts.append(
+                f"Not read, past the {seeing.READ_PICTURES} pictures a message has read: {labels}. Look at them with "
+                "library_look where the work needs it."
+            )
+        return "\n\n".join(parts)
+
+    def made_readings(self, turn: Turn, pictures: list[seeing.Posted], words: str) -> list[seeing.Reading]:
+        """Ask the reading model for each picture's reading at once, under one step row, and charge what they used.
+
+        The model is the tier the reader's definition names (`seeing.READER`)
+        under the turn's model, and the turn's model where that tier reads no
+        pictures; its system prompt is the reader's skill (`seeing.system`).
+        Where there is no reader, no provider, or no model that reads
+        pictures, every picture is answered with why, and nothing is asked.
+        """
+        reader = next((agent for agent in self.agents if agent.name == seeing.READER), None)
+        skill = next((skill for skill in self.skills if reader is not None and skill.name in reader.skills), None)
+        if reader is None or skill is None or self.providers is None:
+            return [seeing.Reading(None, "this deployment has no picture reader")] * len(pictures)
+        try:
+            _, chosen = self.chosen(turn)
+        except ValueError:
+            return [seeing.Reading(None, "no model is on offer to read it")] * len(pictures)
+        model = next(
+            (one for one in (self.sessions.models.tier(chosen, reader.model), chosen) if "images" in one.can), None
+        )
+        if model is None:
+            return [seeing.Reading(None, "the model this turn runs on reads no pictures")] * len(pictures)
+        own_key = turn.own_key if model.provider == ANTHROPIC else None
+        providers = self.providers
+        call_id = f"reading-{uuid.uuid4().hex[:12]}"
+        turn.event(
+            "tool_start",
+            {"call_id": call_id, "tool": seeing.STEP_TOOL, "title": seeing.title([one.label for one in pictures]), "activity": "analyzing"},
+        )
+        made = seeing.read_all(lambda: providers(model, own_key), model, seeing.system(prose(skill.body)), pictures, words)
+        for place, found in enumerate(made):
+            if not own_key:
+                turn.charged("agent", priced(model, found.usage), f"reading:{turn.turn_id}:{call_id}:{place}")
+        read = sum(1 for found in made if found.text)
+        summary = f"Read {read} picture{'s' if read != 1 else ''}" if read else "No reading could be made"
+        turn.event("tool_end", {"call_id": call_id, "ok": bool(read), "summary": summary})
+        return made
+
+    def keep_reading(self, row: dict[str, Any], item: dict[str, Any], text: str | None) -> None:
+        """Keep a picture's reading with its file in the entry's media, and take off its `unread` mark either way.
+
+        The entry is read again and written under its lock, as
+        `Sessions.store_media` writes it, so a file added meanwhile is kept.
+        A write that fails is logged: the reading reached the agent all the
+        same, and a later turn meets the file without one.
+        """
+        if text is None and not item.get("unread"):
+            return
+        try:
+            with self.sessions.library_lock(f"entry:{row['id']}"):
+                current = self.store.rows("assets", id=f"eq.{row['id']}")
+                if not current:
+                    return
+                media = [
+                    {**{key: value for key, value in kept.items() if key != "unread"}, **({"reading": text} if text else {})}
+                    if kept["path"] == item["path"]
+                    else kept
+                    for kept in current[0]["media"]
+                ]
+                self.store.update("assets", {"media": media}, id=f"eq.{row['id']}")
+        except Exception:
+            log.warning("the reading of %s could not be kept", item["path"], exc_info=True)
 
     def subagents(self, project: dict[str, Any], offered: list[Skill], loop: str = CLAUDE_SDK) -> list[Subagent]:
         """The subagents a project is offered, as the loop the turn runs on takes them.
@@ -5693,7 +5875,7 @@ class Agent:
         sound = INSTRUMENTAL_NOUN if arguments.get("instrumental") else AUDIO_NOUNS.get(arguments.get("kind", ""), "sound")
         command = self.channel_command(arguments.get("method", ""), arguments.get("params"))
         model = arguments.get("model")
-        on = f" on {model}" if isinstance(model, str) and model not in (*IMAGE_MODELS, *VIDEO_MODELS, *IMAGE_PRESETS, *VIDEO_PRESETS) else ""
+        on = f" on {model}" if isinstance(model, str) and preset_named(model) not in (*IMAGE_MODELS, *VIDEO_MODELS, *IMAGE_PRESETS, *VIDEO_PRESETS) else ""
         linked = turn.project["github_repos"]
         posted_to = self.social_title(turn, str(arguments.get("social") or "")) if name == "social_post" else ""
         repo = str(arguments.get("repo") or (linked[0] if len(linked) > 1 else ""))
@@ -6159,9 +6341,10 @@ class Agent:
             "no_media": empty,
             "note": "The pictures above are yours to judge by, each after the line that names it. The person was shown nothing.",
         }
+        kept = [seeing.handed(label, item["reading"]) for label, item in chosen if item.get("reading")]
         seen = len(files) - len(missing)
         return Result(
-            [*pictures, {"type": "text", "text": json.dumps(answer)}],
+            [*pictures, {"type": "text", "text": "\n\n".join([json.dumps(answer), *([seeing.NOTE, *kept] if kept else [])])}],
             f"Looked at {seen} file{'s' if seen != 1 else ''}" if seen else "Nothing could be looked at",
             ok=bool(seen),
         )
@@ -6229,7 +6412,10 @@ class Agent:
         if known and not path:
             played = f" of {chosen['seconds']:.1f} seconds" if "seconds" in chosen else ""
             how = OPENED_WITH[chosen["kind"]]
-            return Result(f"{label} ({reading.NAMED[chosen['kind']]}{played}{size}). {how}", "Said how to look at it")
+            said = f"{label} ({reading.NAMED[chosen['kind']]}{played}{size}). {how}"
+            if chosen.get("reading"):
+                return Result(f"{said}\n\n{seeing.NOTE}\n\n{seeing.handed(label, chosen['reading'])}", "Read its kept reading")
+            return Result(said, "Said how to look at it")
         try:
             data = self.store.download(LIBRARY_BUCKET, chosen["path"], LOOK_SOURCE_BYTES)
         except ValueError:
@@ -6825,15 +7011,20 @@ class Agent:
     ) -> Result:
         """Generate images on a preset (`image_arguments`), on one that is an endpoint of fal's catalog, or on any fal endpoint that makes them (`endpoint_call`).
 
+        A preset named as it was called before (`preset_named`) runs as the
+        one it is called now, since an earlier project's conversation still
+        shows the agent calls that name it.
+
         Raises:
             Refused: 400 for more references than a preset takes, a resolution it does not make, or an `input`
                 given with one built here; and as `endpoint_call` and `save_target` do.
         """
         generator = self.require_generator()
+        model = preset_named(model)
         if model not in IMAGE_MODELS:
             given = {"count": count, "aspect_ratio": aspect_ratio, "resolution": resolution}
             endpoint, arguments, told, chosen = self.endpoint_call(
-                turn, "image", model, "best, cheap, or storyboard", prompt, references or [], ("image",), given, input,
+                turn, "image", model, "best, quick, or storyboard", prompt, references or [], ("image",), given, input,
                 IMAGE_PRESETS.get(model),
             )
             priced_first(generator, endpoint)
@@ -6845,8 +7036,8 @@ class Agent:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         if len(references or []) > IMAGE_REFERENCES[model]:
             raise Refused(400, f"That model takes at most {IMAGE_REFERENCES[model]} references.")
-        if model == "cheap" and resolution:
-            raise Refused(400, "The cheap model takes no resolution: its size follows the aspect ratio, so leave resolution out.")
+        if model == "quick" and resolution:
+            raise Refused(400, "The quick model takes no resolution: its size follows the aspect ratio, so leave resolution out.")
         if resolution and resolution.upper() not in IMAGE_RESOLUTIONS:
             raise Refused(400, f"The {model} model makes {', '.join(IMAGE_RESOLUTIONS)}; storyboard also makes 8K.")
         chosen = self.references(turn, references or [], ("image",))
@@ -9558,7 +9749,7 @@ class Agent:
         sizes the work to it. A charge is a step's `tool_end` or a turn's
         `usage` that carries its `credits`, as the page shows them.
         """
-        balance = math.floor(self.sessions.me(turn.user)["credits"])
+        balance = math.floor(self.sessions.spendable(self.sessions.me(turn.user)["usage"]))
         rows = self.store.rows(
             "project_events", project_id=f"eq.{turn.project_id}", kind="in.(tool_end,usage)", order="id.desc", limit=str(CHARGES_READ)
         )

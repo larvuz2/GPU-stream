@@ -23,6 +23,7 @@ import { useCard } from '../context';
 import { fill, items, number, text, type UiMedia } from '../tree';
 import type { ViewProps } from '../view';
 import { VideoStill } from '../../VideoPlayer';
+import { useVideoShape } from '../../videoShape';
 import { Adjusted, Missing } from './Adjusted';
 
 /** A look that changes nothing. */
@@ -104,7 +105,8 @@ export function Image({ node }: ViewProps) {
 }
 
 /**
- * Renders a video under its look.
+ * Renders a video under its look, in a frame of the clip's shape no taller than a card's picture
+ * (`videoShape.ts`).
  *
  * @param props The component's props.
  * @returns The player, or its placeholder where the card does not carry the file.
@@ -113,18 +115,20 @@ export function Video({ node }: ViewProps) {
   const card = useCard();
   const media = card.media(node.props.src);
   const caption = text(node, 'caption');
+  const shape = useVideoShape(media?.url ?? '');
   if (media === null) {
     return <Missing name={text(node, 'src') ?? 'A video'} />;
   }
   return (
     <Captioned caption={caption}>
-      <div className="ui-frame">
+      <div className="ui-frame video-fit [--video-tall:26rem]" style={shape.style}>
         <Adjusted
           media={media}
           look={lookOf(node.props.adjust, card.state)}
           alt={caption ?? media.name}
           loop={node.props.loop === true}
           className="ui-picture"
+          onShape={shape.onShape}
         />
       </div>
     </Captioned>

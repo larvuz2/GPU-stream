@@ -8,14 +8,18 @@
 
 A serial drama made for a phone held upright: episodes of one to two minutes, each opening on a
 hook and ending on a cliffhanger, watched one after another. A season is made the way a film is, by
-the `movie` skill, and this file says how it opens and where it differs; one episode on its
-own is a short drama, the `cinematic` skill's.
+the `movie` skill, and this file says how it opens and where it differs; a show made episode by
+episode in long takes is the `cinematic` skill's.
 
 ## The opening card
 
-One episode or a short drama of up to three minutes is the `cinematic` skill's movie, with no
-card: the look is photoreal, the story is shown as its chunks and lines, and the episode is made
-whole.
+A show asked for as a cinematic story, one episode, or a short drama of up to three minutes is
+the `cinematic` skill's movie in long takes, with no style card: the look is the art style the
+person brought (a picture they posted as the style), photoreal where they brought none. The
+premise is offered and the episode shown as its chunks and lines, cut to one take where the
+person asks; the cast is locked on cards, the voices cast, each take made from one storyboard
+sheet of nine panels cut into panels, and each next episode begins from the last frame of the
+one before.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
@@ -24,8 +28,8 @@ you are making and start, with the words shown. Otherwise one line and the `styl
 their subject; that is the one question. Length, frame, platform, and audience are decided from
 the ask and said, never asked.
 
-A season is longer work, made by the `movie` skill, or by the `cinematic` skill where it is acted
-in long takes; after the style its first question is where the show comes from, below.
+A season planned as a whole is longer work, made by the `movie` skill; after the style its first
+question is where the show comes from, below.
 
 ## Longer work: where the show comes from
 

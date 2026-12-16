@@ -38,6 +38,7 @@ import { SaveLink } from './FileLink';
 import { useNow } from './hooks';
 import { MadeWithButton } from './MadeWith';
 import { MediaView } from './MediaView';
+import { useVideoShape } from './videoShape';
 import { PictureDialog } from './PictureDialog';
 import { StepPictures } from './PreviewCard';
 import { noteHead, noteTail } from './present';
@@ -279,7 +280,8 @@ interface MediaTileProps {
 }
 
 /**
- * Renders one file a tool produced: an image opens larger in a dialog over the page ({@link PictureDialog}), a video plays inline.
+ * Renders one file a tool produced: an image opens larger in a dialog over the page ({@link PictureDialog}), a video plays inline,
+ * in a box of the clip's own shape that the icon under it follows (`videoShape.ts`).
  * While it shows, each can be kept by a faint icon ({@link SaveLink}): at the end of a sound's or
  * a document's row, and under the corner of a picture or a video.
  *
@@ -289,6 +291,7 @@ interface MediaTileProps {
 function MediaTile({ media, single }: MediaTileProps) {
   const [gone, setGone] = useState(false);
   const [large, setLarge] = useState(false);
+  const shape = useVideoShape(media.url);
   const name = media.name ?? media.kind;
   const fail = (): void => {
     setGone(true);
@@ -312,7 +315,10 @@ function MediaTile({ media, single }: MediaTileProps) {
     );
   }
   return (
-    <div className={cx('min-w-0', width)}>
+    <div
+      className={cx('min-w-0', width, media.kind === 'video' && 'video-fit')}
+      style={media.kind === 'video' ? shape.style : undefined}
+    >
       {media.kind === 'image' ? (
         <>
           <button
@@ -341,7 +347,7 @@ function MediaTile({ media, single }: MediaTileProps) {
         </>
       ) : (
         <div className={frame}>
-          <MediaView media={media} className="aspect-video w-full" onFail={fail} />
+          <MediaView media={media} className="video-shape" onFail={fail} onShape={shape.onShape} />
         </div>
       )}
       {gone ? null : (

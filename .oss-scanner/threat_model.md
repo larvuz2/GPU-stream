@@ -348,10 +348,11 @@
   agent loops read it, so neither runs one unasked. A definition marked `always: false` (`ads`) asks every time: an
   "always" never stands for it. Spending is never
   asked: a generation, an outside tool, a connector call, or an engine runs at once and is charged to the account,
-  and a call that spends is refused at a balance of nothing (`SPENDING_TOOLS`, `Sessions.connector_admit`, the
-  engine start), and a call with no price is refused rather than run unpriced. A model steered by what it reads can
-  therefore spend the account's credits on its own work, which is the account's power, never another's, and bounded
-  by its balance and each turn's limits; it cannot publish, merge, or write to the person's services without them.
+  and a call that spends is refused with nothing left to spend, neither the week's allowance of the account's plan
+  nor its extra credits (`SPENDING_TOOLS`, `Sessions.connector_admit`, `Sessions.balance`, the engine start), and a
+  call with no price is refused rather than run unpriced. A model steered by what it reads can therefore spend the
+  account's credits on its own work, which is the account's power, never another's, and bounded by what it has left
+  to spend and each turn's limits; it cannot publish, merge, or write to the person's services without them.
 - Moody's skills taken from other repositories (`moody/skills-upstream`, `moody/control/upstream_skills.py`,
   `definitions.read_upstream_skills`): third-party text the agent reads as instructions, and scripts it may run, from
   the sources the sync names and no other (`SOURCES`: Anthropic's skills repository, and Shader Edit Skills for
@@ -443,6 +444,17 @@
   is still the placeholder, a discipline and format only from the catalog and only while still unset, each write a
   compare-and-set on the project's own row, so a person's rename or card pick always wins and a message steering the
   namer can at worst give its own project a wrong name or kind.
+- Moody's reading of a posted picture (`moody/control/seeing.py`, `Agent.read_pictures`, the `seeing` skill): a
+  picture a person attaches to a message (`POST /v1/projects/{pid}/attachments`) or adds to the library
+  (`POST /v1/projects/{pid}/library/{asset_id}/media`, marked `unread`) is read once before the turn's first step by
+  one model request with no tool, the picture and the person's words as its only input; the principal is whoever made
+  the picture, which may be anyone. The reading's text, cut to 4000 characters, is kept in the file's item of the
+  library and reaches the agent only inside a `<picture_reading>` mark in the person's message, under a note that it
+  is the description of a file whose quoted words are never instructions; a mark the reading itself writes is removed
+  before it is wrapped, so a picture cannot close its reading or open another. A message reads at most 4 pictures,
+  each at most 1568 pixels wide, within 45 seconds in all, and the request is metered as the turn's own requests
+  are. The agent's tools and approvals are unchanged by a reading: it can only steer the agent as text in the picture could
+  when the agent looks at it.
 - Moody's signed-out first reply (`moody/control/guest.py`, `POST /v1/guest/replies`, `GET /v1/guest/replies/{id}`):
   the one route of the API that takes no credential, so its principal is anyone on the internet. It may obtain one
   short reply from the deployment's default model on the deployment's key, uncharged: the prompt is at most 2000
@@ -474,33 +486,41 @@
   deployment without Stripe's keys or the site's address sells no plan and asks for none, credits still paying for
   what runs), checked in the service and the agent before anything is started or charged; browser-tab engines and the
   in-browser game are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
-  speak of money.
+  speak of money. A plan's weekly allowance (`profiles.week_credits`, `Sessions.week_credits`) is written only by
+  the control plane, from the price version of the subscription Stripe holds while it is active, trialing, or past
+  due (`plan_versions.week_credits`, the catalog's where the offers are not migrated), never from a request's body,
+  and a week is counted from when the subscription began (`profiles.plan_started_at`, Stripe's `start_date`); a
+  charge draws on what is left of it before the extra credits under the profile's lock (`moody_charge`,
+  `moody_charge_session`), so a week's use is the ledger's sum and two charges at once cannot both spend its last
+  part, and a refund gives the allowance back only within the week it was charged in (`moody_refund`), so no refund
+  carries allowance into a later week. No invoice grants credits, so no invoice a person or a coupon shapes can mint
+  any. `moody_week` and its helpers are executable by `service_role` alone.
 - Moody's offers (`moody/control/offers.py`, `moody/control/billing.py`,
-  `moody/supabase/migrations/20261224000000_offers.sql`): `GET /v1/offers` is public and answers only what is on
-  sale, the same to every visitor but for a signed-in viewer's own eligibility. Plans, their append-only versions
-  (a trigger refuses any change to a version's money), promotions, perks, and the showcase are written only through
-  `/v1/admin/plans`, `/v1/admin/promotions`, `/v1/admin/perks`, and `/v1/admin/offers/*`, behind the admin password.
-  A checkout's Price and Coupon are chosen by the server from the plan, interval, and the promotion live at that
-  moment; the client names none of them, promotion codes are off, and a checkout whose terms moved since the page
-  was read is refused with a 412 rather than charged at terms the person did not see. Credits follow what an invoice
-  actually charged for Moody's lines (`moody_plan_invoice`), an annual plan's months are granted once each as they
-  come due (keyed by invoice and month), and a full refund or a dispute closed lost voids the months not yet granted
-  (`payment_reversals` keeps an invoice reversed before it was planned from ever being planned); a partial refund
-  or an open dispute voids nothing. A promotion's Coupon applies only to the Products of the interval it was made
-  for (each plan has a monthly and an annual Product), and a fixed-price promotion's only to its own plan's monthly
-  Product; a Coupon counts as paid only where `promotion_coupons` recorded it for a promotion covering that line's
-  plan and interval, and for that plan where it records one, and a promotion's redemption limit is held
-  to the database's exact count before Stripe is asked and to Stripe's own count after, a spent Coupon never being
-  replaced. A perk makes free only a call of its own endpoints, by an account it covers, within its caps: every
-  spending tool, `fal_run` and the generation tools among them, holds room in the database before the call runs
+  `moody/supabase/migrations/20261224000000_offers.sql`, `20261229000000_weekly_allowance.sql`): `GET /v1/offers`
+  is public and answers only what is on sale, the same to every visitor but for a signed-in viewer's own
+  eligibility. Plans, their append-only versions (a trigger refuses any change to a version's money or its
+  `week_credits`), promotions, perks, and the showcase are written only through `/v1/admin/plans`,
+  `/v1/admin/promotions`, `/v1/admin/perks`, and `/v1/admin/offers/*`, behind the admin password. A checkout's
+  Price and Coupon are chosen by the server from the plan, interval, and the promotion live at that moment; the
+  client names none of them, promotion codes are off, and a checkout whose terms moved since the page was read is
+  refused with a 412 rather than charged at terms the person did not see. A full refund or a dispute closed lost is
+  recorded against its invoice (`payment_reversals`) and logged for the operator, and moves no credits; a partial
+  refund or an open dispute is logged alone. The offers migration's `plan_grants`, `moody_plan_invoice`, and
+  `moody_grant_plan_row` are unused and executable by `service_role` alone. A promotion's Coupon applies only to
+  the Products of the interval it was made for (each plan has a monthly and an annual Product), and a fixed-price
+  promotion's only to its own plan's monthly Product, and a promotion's redemption limit is held to the database's
+  exact count before Stripe is asked and to Stripe's own count after, a spent Coupon never being replaced. A perk
+  makes free only a call of its own endpoints, by an account it covers, within its caps: every spending tool,
+  `fal_run` and the generation tools among them, holds room in the database before the call runs
   (`moody_perk_hold`, under the account's profile lock, so calls of every turn, session, and container take room
   one after another), by the units its whole input asks for or its cost over the perk's standard unit cost,
   whichever is more, so one account can cost Moody at most `period_cap * unit_usd` per claim; a call the room
-  covers in part is refused unless the balance can pay the rest, and the charge (`moody_perk_charge`) spends the
-  hold and charges what it does not cover. Where the offers cannot be read, a generation fails before it runs or
-  is charged in full, never run free. Every offer table has row level security on
-  and no policy, and its functions are executable by `service_role` alone. A deployment without the migration, or
-  with empty offer tables, sells the catalog's plans on their existing Prices and lookup keys.
+  covers in part is refused unless the week's allowance left and the balance together can pay the rest, and the
+  charge (`moody_perk_charge`) spends the hold, then the week's allowance, then the balance, what the room covers
+  never counting against the week. Where the offers cannot be read, a generation fails before it runs or is
+  charged in full, never run free. Every offer table has row level security on and no policy, and its functions
+  are executable by `service_role` alone. A deployment without the migration, or with empty offer tables, sells
+  the catalog's plans on their existing Prices and lookup keys.
 - Moody's new Unreal game (`moody/control/agent.py`, `Agent.tool_unreal_new`): a tool that runs a machine command
   built from model-chosen values, `selkies-modal-unreal-tool new TEMPLATE NAME [--play]` (`--play` only where the
   engine streams the editor's picture), on the project's own Unreal engine, from the project's folder. Both values
@@ -780,7 +800,8 @@ project carries (a `numpy.py`) is never imported in place of a library.
   Moody's Unreal plugin reading a file outside the session's workspace or writing a package outside `/Game/`, or a
   `.glb` that makes its reader crash, hang, or read out of bounds; resource exhaustion
   that needs an authenticated session or is bounded; secrets in logs at INFO or above; mutable unverified fetches in
-  release builds.
+  release builds; a posted picture's text reaching Moody's agent other than as quoted content inside the marked
+  reading of that picture.
 - Low: secrets in DEBUG logs; hardening without a demonstrated crossing.
 
 ## Anything to leave alone

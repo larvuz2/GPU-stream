@@ -210,7 +210,7 @@ retouching.md. The rules that decide most jobs:
   recipe, 34 calls, 67 s. A poster with the person deciding at each checkpoint is 20 to 40
   minutes of engine time.
 - **Generated pictures.** Say the count before each batch. Look development with
-  `model: "cheap"`, finals with the default.
+  `model: "quick"`, finals with the default.
 - **Do not hold the engine open through long thinking.** Agree the brief and generate the
   pictures before `engine_start`; stop the engine while the person is away deciding, after
   saving. It comes back to the same document.

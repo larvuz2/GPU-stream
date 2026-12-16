@@ -52,6 +52,7 @@ from generation import (
     STYLE_FIELDS,
     VIDEO_MODELS,
     VIDEO_PRESETS,
+    preset_named,
 )
 
 # The shape of a record, which a reader checks before it trusts the rest
@@ -107,14 +108,14 @@ PRESETS: dict[str, dict[str, str]] = {
         **{endpoint: name for name, preset in reversed(IMAGE_PRESETS.items()) for endpoint in (preset.plain, preset.referenced)},
     },
     "generate_video": {
-        **{endpoint: name for name, endpoint in reversed(VIDEO_MODELS.items())},
+        **{endpoint: name for name, pair in reversed(VIDEO_MODELS.items()) for endpoint in pair},
         **{endpoint: name for name, preset in reversed(VIDEO_PRESETS.items()) for endpoint in (preset.plain, preset.referenced)},
     },
 }
 # The makers' names of the models the tools choose between, by every endpoint each runs: without references and with
 MAKERS = {
     **MODEL_NAMES,
-    **{edit: MODEL_NAMES[plain] for plain, edit in IMAGE_MODELS.values() if plain in MODEL_NAMES},
+    **{edit: MODEL_NAMES[plain] for plain, edit in (*IMAGE_MODELS.values(), *VIDEO_MODELS.values()) if plain in MODEL_NAMES},
     **{preset.referenced: MODEL_NAMES[preset.plain] for preset in (*IMAGE_PRESETS.values(), *VIDEO_PRESETS.values()) if preset.plain in MODEL_NAMES},
 }
 
@@ -179,6 +180,8 @@ def record(
     preset = given.get("model")
     if preset is None:
         preset = presets.get(endpoint)
+    elif isinstance(preset, str):
+        preset = preset_named(preset)
     if isinstance(preset, str) and preset in presets.values():
         made["preset"] = preset
     if prompt is not None:
@@ -407,7 +410,8 @@ def shown(made: dict[str, Any], links: dict[str, str]) -> dict[str, Any]:
     removed once fal answered, has only its picture. A reference with
     neither is `gone`: its entry's file was replaced or removed, or a machine
     file had no picture. A URL from outside and inline data are text and
-    have neither.
+    have neither. A preset is named as it is called now (`preset_named`),
+    whatever the record was kept under.
     """
     references = []
     for reference in made.get("references", []):
@@ -423,7 +427,9 @@ def shown(made: dict[str, Any], links: dict[str, str]) -> dict[str, Any]:
             if not url and not thumb:
                 one["gone"] = True
         references.append(one)
-    return {**made, "references": references}
+    preset = made.get("preset")
+    named = {"preset": preset_named(preset)} if isinstance(preset, str) else {}
+    return {**made, **named, "references": references}
 
 
 def paths_of(made: dict[str, Any]) -> list[str]:

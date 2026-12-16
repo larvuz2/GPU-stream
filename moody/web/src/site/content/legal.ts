@@ -178,25 +178,25 @@ export const termsOfService: LegalDocument = {
       paragraphs: [
         `${brand} runs on credits. Using the agent, generating media, and running apps on cloud machines uses credits, and the studio shows what a task costs or has cost. Free credits may be granted once per person when you sign up. Some features, such as cloud apps and video generation, need a paid plan.`,
         'Plans are billed monthly or annually in advance through Stripe and renew automatically, at the regular price of the plan you are on, until you cancel. The price you pay stays the same until you change plan: a new list price applies to new subscriptions, and to yours only if you switch plan or after we tell you about it in advance.',
-        'Each plan includes a stated number of credits a month:',
+        'Each plan includes a stated number of credits a week, the same on monthly and annual billing:',
       ],
       bullets: [
-        'on monthly billing, they are added when each payment succeeds;',
-        'on annual billing, one month\'s credits are added when the annual payment succeeds, and the rest one month at a time, on the same day of each following month of the paid year; and',
-        'no credits are added for a period after a refund, a chargeback, or the end of the subscription.',
+        'each week of the subscription starts with that number, and credits left at the end of a week do not carry over;',
+        'a charge uses the week\'s credits first, then any other credits you have, such as those from credit packs; and',
+        'the weekly credits end when the subscription ends.',
       ],
     },
     {
       heading: 'Changing or canceling a plan',
       paragraphs: [
         'A switch to a more expensive plan applies at once, and you are charged the prorated difference for the rest of the current period. A switch to a cheaper plan, or from annual to monthly billing, applies at the end of the current period. A switch from monthly to annual billing at the same or a lower yearly price starts at your next renewal.',
-        'You can cancel at any time from your account. Canceling stops the next renewal: the plan and its monthly credits continue to the end of the period you paid for, including the rest of a paid year.',
+        'You can cancel at any time from your account. Canceling stops the next renewal: the plan and its weekly credits continue to the end of the period you paid for, including the rest of a paid year.',
       ],
     },
     {
       heading: 'Refunds',
       paragraphs: [
-        'An annual plan is paid for the year in advance. Except where the law requires it, such as a statutory right of withdrawal, or where we said otherwise when you bought, payments are not refundable, and annual payments are not refunded in part for the months left. Where we do give a refund, credits not yet added for the refunded period are not added.',
+        'An annual plan is paid for the year in advance. Except where the law requires it, such as a statutory right of withdrawal, or where we said otherwise when you bought, payments are not refundable, and annual payments are not refunded in part for the months left. Where we do give a refund, it neither adds nor removes credits.',
         'Credits have no cash value and cannot be transferred or exchanged, whether they come from a plan, a credit pack, or an offer.',
       ],
     },

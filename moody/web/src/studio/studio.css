@@ -3045,7 +3045,7 @@
   }
 
   .step-shot .preview-frame {
-    max-height: 13.5rem;
+    --preview-tall: 13.5rem;
     border: 0;
     border-radius: 0.6rem;
   }
@@ -3078,6 +3078,11 @@
   button.preview-frame {
     width: 100%;
     cursor: zoom-in;
+  }
+
+  /* A video's frame, and a compared pair's, is the shape of what it shows: one too tall for the card's width is narrower than the card. */
+  div.preview-frame {
+    width: min(100%, calc(var(--preview-tall) * (var(--preview-aspect, 16 / 9))));
   }
 
   /*
@@ -4482,6 +4487,65 @@
 
   .low-balance-action:hover {
     text-decoration-color: currentColor;
+  }
+
+  /* The sidebar's usage ring (`billing/UsageMeter.tsx`): a quiet square button around a 20 px ring. */
+  .usage-ring {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border-radius: 0.6rem;
+    transition: background-color 0.15s ease;
+  }
+
+  .usage-ring:hover,
+  .usage-ring[aria-expanded='true'] {
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  /* The ring's tooltip: two short lines, never wider than they need. */
+  .usage-tip {
+    position: absolute;
+    z-index: 41;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.6rem;
+    background: var(--color-ink-700);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: fade-in 0.12s ease;
+  }
+
+  /* The ring's popover, in the menu's look: as wide as the account's row, or a reading width beside the rail. */
+  .usage-pop {
+    padding: 0.85rem 0.95rem 0.95rem;
+  }
+
+  .usage-pop-beside {
+    width: 18rem;
+  }
+
+  .usage-pop:focus {
+    outline: none;
+  }
+
+  .usage-see-all {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 0.375rem;
+    color: var(--color-fg);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .usage-see-all:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   /*

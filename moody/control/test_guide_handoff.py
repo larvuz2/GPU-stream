@@ -96,7 +96,7 @@ def test_incompatible_format_and_a_different_model_pin_still_get_a_timed_prompt(
     assert pinned["preflight"] == {"tool": "fal_model", "arguments": {"endpoint": "vendor/requested"}}
     assert "provider_label" not in pinned["guide"]
     alias = package(plan, "@motion", {"station": "@station"}, model="fast")
-    assert alias["preflight"] == {"tool": "fal_model", "arguments": {"endpoint": VIDEO_MODELS["fast"]}}
+    assert alias["preflight"] == {"tool": "fal_model", "arguments": {"endpoint": VIDEO_MODELS["fast"][1]}}
     assert alias["model"] == "fast" and alias["draft"] is None
 
 
