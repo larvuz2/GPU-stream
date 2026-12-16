@@ -559,7 +559,7 @@ list price. A fixed-price promotion needs the migration
 `20261225000000_fixed_price_promotions.sql`; the control plane refuses to make
 one before it is applied and serves percent promotions either way.
 
-[`20261226000000_chatgpt_plan.sql`](supabase/migrations/20261226000000_chatgpt_plan.sql)
+[`20261228000000_chatgpt_plan.sql`](supabase/migrations/20261228000000_chatgpt_plan.sql)
 adds a person's own ChatGPT plan (`STUDIO.md`): one connection per account
 (`chatgpt_connections`), the lease its token's refresh runs under, and the mark
 by which an operator lets an account connect one (`profiles.chatgpt_plan`).
