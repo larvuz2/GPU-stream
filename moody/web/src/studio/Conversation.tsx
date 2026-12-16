@@ -158,6 +158,7 @@ import type { Attaching } from './useAttachments';
 import { UiCard } from './ui/UiCard';
 import {
   agentActivity,
+  firstDelivery,
   foldPreviews,
   openQuestion,
   sameAnswer,
@@ -477,6 +478,7 @@ interface ConversationProps {
 export function Conversation(props: ConversationProps) {
   const { project, data, items, reveal, onStale, canSend } = props;
   const question = openQuestion(items);
+  const delivery = useMemo(() => firstDelivery(data.events, data.firstLiveId), [data.events, data.firstLiveId]);
   // Only the newest question or card counts down to its recommendation.
   const deciding = items.findLast((item) => item.type === 'ask' || item.type === 'ui')?.key ?? null;
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set());
@@ -755,6 +757,7 @@ export function Conversation(props: ConversationProps) {
                   <Entry
                     key={item.key}
                     item={item}
+                    celebrate={item.key === delivery}
                     open={item.key === question?.key}
                     deciding={item.key === deciding}
                     {...props}
@@ -1130,6 +1133,8 @@ function Welcome({ project, canSend, onSuggest, onPlay }: WelcomeProps) {
 interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
   /** The entry. */
   item: TranscriptItem;
+  /** Whether this entry is the first live delivery. */
+  celebrate: boolean;
   /** Whether it is the question the person has yet to answer. */
   open: boolean;
   /** Whether it is the newest question or card, the one that may count down to its recommendation. */
@@ -1144,6 +1149,7 @@ interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
  */
 function Entry({
   item,
+  celebrate,
   project,
   open,
   deciding,
@@ -1215,7 +1221,7 @@ function Entry({
       const locked = item.locked ?? sent;
       const live = item.current && locked === null && canSend && !data.running;
       return (
-        <AgentRow first={item.first} entry={item.key} card>
+        <AgentRow first={item.first} celebrate={celebrate} entry={item.key} card>
           <UiEntry
             ui={item.ui}
             remember={`${project.id}:${item.ui.ui_id}`}
@@ -1231,7 +1237,7 @@ function Entry({
     }
     case 'artifact':
       return (
-        <AgentRow first={item.first} entry={item.key}>
+        <AgentRow first={item.first} celebrate={celebrate} entry={item.key}>
           <ArtifactCard artifact={item.artifact} onOpen={onOpenArtifact} />
         </AgentRow>
       );
@@ -1301,7 +1307,7 @@ function Entry({
       return <LibraryLine asset={item.asset} onOpenAsset={onOpenAsset} />;
     case 'files':
       return (
-        <AgentRow first={item.first} entry={item.key}>
+        <AgentRow first={item.first} celebrate={celebrate} entry={item.key}>
           <FileCards assets={item.assets} onOpenAsset={onOpenAsset} />
         </AgentRow>
       );
@@ -1485,6 +1491,8 @@ function PlanStop({ message }: { message: string }) {
 interface AgentRowProps {
   /** Whether it starts a run of the agent's entries, which shows its mark. */
   first: boolean;
+  /** Give the first finished delivery its own face even midway through a run. */
+  celebrate?: boolean;
   /** What stands in the gutter instead of the mark: the eyes, for an entry still under way. */
   mark?: ReactNode;
   /** The entry's key, for an entry another part of the page can lead to. */
@@ -1501,14 +1509,14 @@ interface AgentRowProps {
  * @param props The component's props.
  * @returns The list item.
  */
-export function AgentRow({ first, mark, entry, card = false, children }: AgentRowProps) {
+export function AgentRow({ first, celebrate = false, mark, entry, card = false, children }: AgentRowProps) {
   return (
     <li className={cx('flex gap-3', first && 'mt-5 first:mt-0')} data-entry={entry} data-card={card ? '' : undefined}>
       {mark === undefined ? (
         <span className="w-7 flex-none pt-0.5">
-          {first ? (
+          {first || celebrate ? (
             <span className="agent-mark" title="Agent">
-              <MoodyFace className="h-6" />
+              <MoodyFace className={celebrate ? 'h-6 w-6.5' : 'h-6'} celebrate={celebrate} />
             </span>
           ) : null}
         </span>

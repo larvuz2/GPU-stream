@@ -5,7 +5,7 @@
  */
 
 /**
- * The Moody motion library: the wordmark as pixels, the eight procedural animations that move
+ * The Moody motion library: the wordmark as pixels, the nine procedural animations that move
  * them, and the two ways a page plays them on a canvas.
  *
  * The wordmark is "moody" on a 26 by 8 grid ({@link RAW}), and its two o's are its eyes. Every
@@ -14,7 +14,7 @@
  * large. Indices 0 to 4 are facial expressions (the eyes stretch, squint, blink, and look, with
  * brows and a mouth fading in around them); 5 assembles the wordmark from scattered pixels; 6 drops
  * it in under gravity; 7 morphs it through the shapes of what the studio makes ({@link MORPH_SHAPES})
- * and back. Coordinates are in cells, relative to the wordmark's center, so a caller chooses what
+ * and back. Index 8 adds the tilted blush smile. Coordinates are in cells, relative to the wordmark's center, so a caller chooses what
  * part of that plane a canvas shows with a {@link View}.
  *
  * Drawing works in device pixels: the canvas's backing store follows its CSS size times the
@@ -35,8 +35,10 @@
  * @module
  */
 
-/** A pixel of a frame: its center in cells, its opacity, and its size in cells where not 1 by 1. */
-export type Point = readonly [x: number, y: number, opacity: number, width?: number, height?: number];
+import { blush, BLUSH_SECONDS } from './blush';
+
+/** A rectangle in cells, optionally rotated in radians about its center and given a fill. */
+export type Point = readonly [x: number, y: number, opacity: number, width?: number, height?: number, angle?: number, fill?: string];
 
 /** A cell of a grid, as column and row. */
 type Cell = readonly [x: number, y: number];
@@ -224,10 +226,11 @@ export const NAMES = [
   'Assembly',
   'Gravity',
   'Morph',
+  'Blush',
 ] as const;
 
 /** How long each animation runs, in seconds, by index. */
-export const DURATIONS: readonly number[] = [6, 6, 5.5, 6, 12, 4.6, 5.2, 16.85];
+export const DURATIONS: readonly number[] = [6, 6, 5.5, 6, 12, 4.6, 5.2, 16.85, BLUSH_SECONDS];
 
 /** The animations by name, so a caller does not write a bare index. */
 export const ANIMATION = {
@@ -239,13 +242,19 @@ export const ANIMATION = {
   assembly: 5,
   gravity: 6,
   morph: 7,
+  blush: 8,
 } as const;
 
-/** How many of the animations are facial expressions: indices 0 to 4. */
-export const EXPRESSION_COUNT = 5;
-
 /** The order a header's wordmark plays its expressions in. */
-export const HEADER_ORDER: readonly number[] = [2, 3, 4, 0, 1];
+export const HEADER_ORDER: readonly number[] = [
+  ANIMATION.blush, ANIMATION.lookAround, ANIMATION.happy, ANIMATION.blinkAndWink, ANIMATION.surprised, ANIMATION.angry,
+];
+
+/** The number of facial expressions, including the blush smile. */
+export const EXPRESSION_COUNT = HEADER_ORDER.length;
+
+/** The letters that stay still around the animated o's. */
+const LETTERS = LOGO.filter(([x]) => x < 7 - HALF_COLS || x > 15 - HALF_COLS);
 
 /** How long a header's wordmark rests before it plays an expression by itself, in seconds. */
 export const IDLE_SECONDS = 17;
@@ -254,7 +263,13 @@ export const IDLE_SECONDS = 17;
  * How far into each expression its first visible change is, in seconds. An expression a person
  * asked for (a click, a mood) starts there, so it answers at once; one played from idle runs whole.
  */
-const LEAD_IN: readonly number[] = [0.8, 0.8, 0, 0.8, 2.9];
+const LEAD_IN: Readonly<Record<number, number>> = {
+  [ANIMATION.surprised]: 0.8,
+  [ANIMATION.angry]: 0.8,
+  [ANIMATION.happy]: 0.8,
+  [ANIMATION.blinkAndWink]: 2.9,
+  [ANIMATION.blush]: 0.19 * BLUSH_SECONDS,
+};
 
 /** The seconds one shape of the morph takes: a hold, then the move to the next. */
 const MORPH_STEP = 1.75;
@@ -301,21 +316,25 @@ function pulse(seconds: number, start: number, width: number): number {
  * Whether an index names a facial expression.
  *
  * @param index The animation's index.
- * @returns `true` for 0 to 4.
+ * @returns `true` for 0 to 4 or 8.
  */
 export function isExpression(index: number): boolean {
-  return Number.isInteger(index) && index >= 0 && index < EXPRESSION_COUNT;
+  return HEADER_ORDER.includes(index);
 }
 
 /**
  * One frame of a facial expression.
  *
- * @param index The expression, 0 to 4.
+ * @param index The expression, 0 to 4 or 8.
  * @param seconds The time into it.
  * @param faceOnly Whether to leave out the letters that are not eyes.
  * @returns The frame's pixels.
  */
 function expression(index: number, seconds: number, faceOnly: boolean): Point[] {
+  if (index === ANIMATION.blush) {
+    const smile = blush(seconds);
+    return faceOnly ? smile : [...LETTERS, ...smile];
+  }
   let amount = ease((seconds - 0.9) / 0.6) * (1 - ease((seconds - 3.8) / 0.65));
   let blink = pulse(seconds, 4.8, 0.28);
   let wink = 0;
@@ -382,7 +401,7 @@ function expression(index: number, seconds: number, faceOnly: boolean): Point[] 
 /**
  * One frame of an animation.
  *
- * @param index The animation, 0 to 7 ({@link NAMES}).
+ * @param index The animation, 0 to 8 ({@link NAMES}).
  * @param seconds The time into it.
  * @returns The frame's pixels, in cells from the wordmark's center.
  */
@@ -435,7 +454,7 @@ export function points(index: number, seconds: number): Point[] {
  * expression adds, without the other letters. This is Moody's face where there is no room for
  * its name.
  *
- * @param index The expression, 0 to 4.
+ * @param index The expression, 0 to 4 or 8.
  * @param seconds The time into it.
  * @returns The frame's pixels, in cells from the wordmark's center.
  */
@@ -521,7 +540,8 @@ export function drawPoints(canvas: HTMLCanvasElement, frame: readonly Point[], v
   const seam = 0.03 * (window.devicePixelRatio || 1);
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, width, height);
-  context.fillStyle = color ?? getComputedStyle(canvas).color;
+  const ink = color ?? getComputedStyle(canvas).color;
+  context.fillStyle = ink;
   for (const point of frame) {
     const opacity = clamp(point[2]);
     if (opacity === 0) {
@@ -533,7 +553,16 @@ export function drawPoints(canvas: HTMLCanvasElement, frame: readonly Point[], v
     const y = originY + (point[1] - h / 2) * cell;
     const exact = isAligned(x) && isAligned(y) && isAligned(w * cell) && isAligned(h * cell);
     context.globalAlpha = opacity;
-    if (exact) {
+    const angle = point[5] ?? 0;
+    const fill = point[6];
+    if (angle !== 0 || fill !== undefined) {
+      context.save();
+      context.translate(x + w * cell / 2, y + h * cell / 2);
+      context.rotate(angle);
+      context.fillStyle = fill ?? ink;
+      context.fillRect(-w * cell / 2, -h * cell / 2, w * cell, h * cell);
+      context.restore();
+    } else if (exact) {
       context.fillRect(Math.round(x), Math.round(y), Math.round(w * cell), Math.round(h * cell));
     } else {
       context.fillRect(x, y, w * cell + seam, h * cell + seam);
@@ -582,6 +611,8 @@ function watchSize(canvas: HTMLCanvasElement, onChange: () => void): () => void 
 export interface LogoOptions {
   /** The seconds of rest before it plays an expression by itself; {@link IDLE_SECONDS} when left out. */
   idleSeconds?: number;
+  /** Optional shorter wait for the first greeting in the navigation. */
+  firstIdleSeconds?: number;
   /** The expressions it cycles through; {@link HEADER_ORDER} when left out. Anything else is skipped. */
   order?: readonly number[];
   /** Whether to draw the eyes alone instead of the whole wordmark. */
@@ -600,7 +631,7 @@ export interface LogoHandle {
   /**
    * Plays an expression now, from its first visible change.
    *
-   * @param index The expression, 0 to 4; any other index is ignored.
+   * @param index The expression, 0 to 4 or 8; any other index is ignored.
    */
   express: (index: number) => void;
   /** Stops everything and removes every listener, leaving the canvas as it is. */
@@ -696,7 +727,7 @@ export function mountLogo(canvas: HTMLCanvasElement, options: LogoOptions = {}):
       if (index !== undefined) {
         start(index, 0);
       }
-    }, idleSeconds * 1000);
+    }, (turn === 0 ? (options.firstIdleSeconds ?? idleSeconds) : idleSeconds) * 1000);
   };
 
   const begin = (): void => {

@@ -10,7 +10,7 @@
  * The order answers a visitor's questions in turn: what it is and where to type (the hero), what
  * it runs on (the models' row), whether people use it (the numbers), what it looks like (the
  * product), what makes it different (many agents on one project), what it makes (video, then the
- * studios, then the art styles), and what it costs (pricing), then the guides, the questions, and
+ * studios, then the art styles), the Moody mascots, and what it costs (pricing), then the guides, the questions, and
  * a last call to action. The sections' own look is in `landing.css`, which only this page loads.
  *
  * The build prerenders it into `index.html` and the browser hydrates that markup (`main.tsx`), so
@@ -35,6 +35,7 @@ import { useAuth } from '../lib/useAuth';
 import type { SiteData } from '../site/data';
 import { siteLinks } from '../site/links';
 import { Agents } from './Agents';
+import { MascotCrew } from './MascotCrew';
 import { Explore } from './Explore';
 import { Faq } from './Faq';
 import { FinalCta, Footer } from './Footer';
@@ -108,6 +109,7 @@ export function Landing({ site }: LandingProps) {
         <Video />
         <Studios />
         <Styles />
+        <MascotCrew />
         <Pricing auth={auth.status} />
         <Explore directory={site.directory} />
         <Faq />

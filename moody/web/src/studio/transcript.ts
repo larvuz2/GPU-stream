@@ -1194,23 +1194,39 @@ export function versionName(version: Version): string {
 /** The kinds of file a version is played by, the first a preview holds winning. */
 const PLAYED_BY: readonly Media['kind'][] = ['video', 'audio', 'image'];
 
-/**
- * The video a card delivers, where the card is a delivery: one with nothing to send back (no
- * lock-in label, not instant) and no input, which the control plane counts as delivering the
- * files it shows (`Agent.tool_show_ui`, the `delivered` call).
- *
- * @param ui The card.
- * @returns Its first video, or `null` for a card that asks something or shows no video.
- */
-function deliveredVideo(ui: UiData): Media | null {
-  if (ui.submit !== null || instantOf(ui) || ui.kind !== 'components') {
-    return null;
+/** A finished media card has files to show and asks for no further input. */
+function deliversMedia(ui: UiData): boolean {
+  if (ui.submit !== null || instantOf(ui) || ui.media.length === 0 || ui.kind !== 'components') {
+    return false;
   }
   const root = readTree(ui.spec);
-  const asks = root !== null && walk(root).some((node) => idOf(node) !== null && CATALOG.components[node.type]?.input !== undefined);
-  if (asks) {
-    return null;
+  return root === null || !walk(root).some((node) => idOf(node) !== null && CATALOG.components[node.type]?.input !== undefined);
+}
+
+/**
+ * Finds the first finished result in log order. An earlier result in history consumes the
+ * greeting too, so opening a project or filling older pages cannot replay a celebration.
+ *
+ * @param events The conversation's ordered log.
+ * @param firstLiveId The first event since catching up, or null while reading history.
+ * @returns The delivery row's key if it arrived live, otherwise null.
+ */
+export function firstDelivery(events: readonly StudioEvent[], firstLiveId: number | null): string | null {
+  if (firstLiveId === null) return null;
+  for (const event of events) {
+    if (event.kind === 'library' && 'asset' in event.data && takeAway(event.data.asset) !== undefined) {
+      return event.id >= firstLiveId ? `files:${String(event.id)}` : null;
+    }
+    if (event.kind === 'artifact' || (event.kind === 'ui' && deliversMedia(event.data))) {
+      return event.id >= firstLiveId ? String(event.id) : null;
+    }
   }
+  return null;
+}
+
+/** The first video on a finished media card, for the version list. */
+function deliveredVideo(ui: UiData): Media | null {
+  if (!deliversMedia(ui)) return null;
   return ui.media.flatMap((file) => cardMedia(file) ?? []).find((media) => media.kind === 'video') ?? null;
 }
 

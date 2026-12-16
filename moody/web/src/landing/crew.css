@@ -1,0 +1,104 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+.moody-crew {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  scroll-margin-top: 4.5rem;
+  text-align: center;
+  color: var(--color-fg);
+  background:
+    linear-gradient(transparent 72%, #50417d 90%, #201b35),
+    radial-gradient(ellipse 72% 59% at 52% 85%, #ffbcab 0%, #ba94e8 45%, transparent 100%),
+    linear-gradient(#080808, #151329 26%, #423976 56%, #abaaff);
+}
+
+.crew-intro {
+  position: relative;
+  z-index: 1;
+  padding: clamp(4rem, 6vw, 7rem) 1rem 0;
+  pointer-events: none;
+}
+
+.crew-intro h2 {
+  font-size: clamp(2.2rem, 6.8vw, 7.5rem);
+  letter-spacing: -0.058em;
+  color: #fff;
+}
+
+.crew-intro p {
+  margin: 1rem auto 1.6rem;
+  font-size: clamp(1rem, 1.55vw, 1.375rem);
+  letter-spacing: -0.025em;
+  color: #e1e0f4;
+  text-wrap: balance;
+}
+
+.crew-wave, .crew-pause {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 100px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.crew-wave {
+  background: #f5f3ff;
+  color: #1c1735;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  gap: 0.65rem;
+  padding: 0.8rem 1.4rem;
+  box-shadow: 0 4px #9d8dd6;
+  transition: transform 150ms, box-shadow 150ms;
+}
+
+.crew-wave svg { transform: rotate(-25deg); }
+.crew-wave:hover { background: #fff; transform: translateY(-2px); box-shadow: 0 6px #9d8dd6; }
+.crew-wave:active { transform: translateY(3px); box-shadow: 0 1px #9d8dd6; }
+
+.moody-crew canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+}
+
+.moody-crew::after {
+  content: '';
+  display: block;
+  height: clamp(24rem, 37vw, 43rem);
+  pointer-events: none;
+}
+
+.crew-pause {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 2;
+  width: 2.65rem;
+  height: 2.65rem;
+  color: white;
+  background: rgb(13 10 28 / 75%);
+  border: 1px solid rgb(255 255 255 / 40%);
+}
+
+.crew-pause:hover { background: #151329; }
+
+.crew-pose-label { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .crew-pose-label { display: inline; }
+  .crew-wave-label { display: none; }
+  .crew-wave { transition: none; }
+  .crew-wave:hover, .crew-wave:active { transform: none; }
+  .crew-pause { display: none; }
+}
