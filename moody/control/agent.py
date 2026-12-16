@@ -7126,6 +7126,7 @@ class Agent:
         """Keep guide revisions in the project workspace and publish review media to the conversation."""
         import guide_openai
 
+        connection = None
         writing = action in ("plan", "revise")
         if action not in ("plan", "revise", "review", "render", "handoff"):
             raise Refused(400, "Choose plan, revise, review, render, or handoff.")
@@ -7159,7 +7160,10 @@ class Agent:
                 direction = brief if action == "plan" else feedback or brief
                 if not direction or not direction.strip():
                     raise Refused(400, "Provide the brief or revision feedback, or supply a complete local plan.")
-                if not guide_openai.configured(self.sessions):
+                connection = guide_openai.connection_for(
+                    self.sessions, turn.user.id, self.providers or deployed_providers(self.sessions),
+                )
+                if connection is None:
                     raise Refused(409, "ChatGPT Astra is unavailable here. The person can opt into a local guide plan.")
 
         _, sandbox = self.engine_sandbox(turn, WORKSPACE_ID)
@@ -7181,7 +7185,7 @@ class Agent:
             if plan is None:
                 try:
                     plan = guide_openai.plan(
-                        self.sessions, turn.user.id, brief or "", seconds=seconds, aspect_ratio=aspect_ratio,
+                        connection, turn.user.id, brief or "", seconds=seconds, aspect_ratio=aspect_ratio,
                         previous=previous, feedback=feedback, shot=shot, alive=turn.alive,
                     )
                 except guide_openai.GuideError as error:

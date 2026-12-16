@@ -18,14 +18,14 @@ from contextlib import aclosing, suppress
 from typing import TYPE_CHECKING, Any
 
 import guide_plan
-from models import Model
+from models import CHATGPT, PLAN_PREFIX, Model
 from providers import Called, Ended, Grew, Provider, ProviderError, Request, ServerAnswered, ServerCalled
 
 if TYPE_CHECKING:
+    from agent import Providers
     from service import Sessions
 
-MODEL_ID = "gpt-6.3-astra"
-PROVIDER_NAME = "openai"
+MODEL_ID = PLAN_PREFIX + "gpt-6.3-astra"
 DEFAULT_SECONDS = 8
 DEFAULT_RATIO = "9:16"
 REQUEST_SECONDS = 120
@@ -76,14 +76,29 @@ class GuideError(ValueError):
     """A guide request that could not return a validated plan."""
 
 
-def configured(sessions: Sessions) -> bool:
-    """Check whether the worker has the ChatGPT account integration installed."""
-    return callable(sessions.guide_openai_connection)
+def connection_for(sessions: Sessions, user_id: str, providers: Providers) -> Connection | None:
+    """Check the account before starting a workspace. Create the client only when the request runs."""
+    if not user_id:
+        return None
+    if sessions.guide_openai_connection is not None:
+        return sessions.guide_openai_connection
+    model = sessions.fresh_plan_models(user_id).get(MODEL_ID)
+    if model is None or model.provider != CHATGPT or model.id != MODEL_ID:
+        return None
+
+    async def resolve(account: str, requested: str) -> tuple[Model, Provider] | None:
+        if account != user_id or requested != model.id:
+            return None
+        return model, providers(model, None, account)
+
+    return resolve
 
 
 def _failure(error: ProviderError) -> GuideError:
     """Translate typed provider failures without surfacing provider messages or credentials."""
-    if error.kind in ("auth", "billing"):
+    if error.kind == "billing":
+        return GuideError("Your ChatGPT plan has reached its usage limit. Try again when it resets or choose a local guide.")
+    if error.kind == "auth":
         return GuideError(UNAVAILABLE)
     if error.kind in ("rate_limit", "overloaded"):
         return GuideError("GPT-6.3 Astra is temporarily limited for this account. Try again later.")
@@ -99,13 +114,14 @@ async def _response(connect: Connection, user_id: str, instruction: str, text: s
         raise GuideError(UNAVAILABLE)
     model, provider = resolved
     try:
-        if model.id != MODEL_ID or model.provider != PROVIDER_NAME or provider.name != PROVIDER_NAME:
+        if model.id != MODEL_ID or model.provider != CHATGPT or provider.name != CHATGPT:
             raise GuideError(UNAVAILABLE)
         request = Request(
             model=model,
             system=instruction,
             messages=[{"id": uuid.uuid4().hex, "role": "user", "parts": [{"type": "text", "text": text}]}],
             effort="medium",
+            thinking=False,
             max_tokens=min(max_tokens, model.max_output) if model.max_output > 0 else max_tokens,
         )
         written = 0
@@ -205,7 +221,7 @@ def _note(value: str | None, field: str) -> str:
 
 
 def plan(
-    sessions: Sessions,
+    connect: Connection | None,
     user_id: str,
     brief: str | None,
     *,
@@ -221,7 +237,6 @@ def plan(
     A shot revision accepts just that shot from the provider and copies it
     into the prior plan. The prior shot's identity and timing are fixed.
     """
-    connect = sessions.guide_openai_connection
     if not callable(connect) or not user_id:
         raise GuideError(UNAVAILABLE)
     try:

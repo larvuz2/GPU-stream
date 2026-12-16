@@ -2548,11 +2548,10 @@ full revision is shown and confirmed before preparing appearance stills or packa
 the prompt and reference roles. FAL generation uses the ordinary provider preflight,
 pricing, and approval steps.
 
-The Astra planner expects a per-account OpenAI model connection through the
-[session integration hook](control/GUIDE_OPENAI.md). The account connection is
-separately developed. If the connection or its authorization for GPT-6.3 Astra
-is unavailable, planning reports that state and the person can explicitly choose
-to have the agent author the JSON plan locally. Signing in to Moody by itself grants no Astra access.
+The [Astra planner](control/GUIDE_OPENAI.md) uses the project owner's connected ChatGPT plan
+when its list includes `chatgpt:gpt-6.3-astra`. This leaves the conversation's model unchanged.
+If that account lacks access or has reached its usage limit, the person can opt into a local
+plan. Rendering an existing plan requires no ChatGPT connection.
 
 The [upstream reference archive](third-party/cpp-motion-guide/README.md) preserves
 the original licensed kit and prompts for reproducibility. The app and engine

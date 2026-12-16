@@ -10,19 +10,19 @@ import json
 from collections.abc import AsyncIterator
 from copy import deepcopy
 from dataclasses import replace
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 import guide_openai
 import guide_plan
-from models import MOODY, Model, Price
+from agent import deployed_providers
+from models import CHATGPT, MOODY, Model, Price
 from providers import Began, Called, Ended, Grew, Opened, ProviderError, Request, Step, Usage
 from service import Sessions
 from test_api import CATALOG, FakeLauncher, FakeStore, InlineJobs, config
 
-ASTRA = Model(guide_openai.MODEL_ID, guide_openai.PROVIDER_NAME, "Astra", 256_000, 32_000, Price(0, 0), frozenset(), None, frozenset({MOODY}))
+ASTRA = Model(guide_openai.MODEL_ID, CHATGPT, "Astra", 256_000, 32_000, Price(0, 0), frozenset(), None, frozenset({MOODY}))
 
 
 @pytest.fixture
@@ -60,7 +60,7 @@ def scene() -> dict[str, Any]:
 class Stream:
     """Script a provider stream for this account alone."""
 
-    name = guide_openai.PROVIDER_NAME
+    name = CHATGPT
 
     def __init__(self, value: Any, *, stop: str = "end") -> None:
         self.text = value if isinstance(value, str) else json.dumps(value)
@@ -87,11 +87,11 @@ class Stream:
         self.closed = True
 
 
-def connected(provider: Stream, model: Model = ASTRA) -> SimpleNamespace:
+def connected(provider: Stream, model: Model = ASTRA) -> guide_openai.Connection:
     async def resolve(_: str, __: str) -> tuple[Model, Stream]:
         return model, provider
 
-    return SimpleNamespace(guide_openai_connection=resolve)
+    return resolve
 
 
 def test_validate_loads_the_shared_scene_and_checks_requested_duration(scene: dict[str, Any]) -> None:
@@ -160,12 +160,13 @@ def test_stream_uses_only_the_account_connection_with_live_model_access(scene: d
         return (ASTRA, streams[user]) if user in streams else None
 
     sessions = Sessions(config(), CATALOG, FakeStore(), FakeLauncher(), InlineJobs(), guide_openai_connection=resolve)
-    assert guide_openai.configured(sessions)
-    assert guide_openai.plan(sessions, "alice", "Quiet train", seconds=2) == scene
-    assert guide_openai.plan(sessions, "bob", "Other train", seconds=2) == bob_scene
+    connection = guide_openai.connection_for(sessions, "alice", deployed_providers(sessions))
+    assert connection is resolve
+    assert guide_openai.plan(connection, "alice", "Quiet train", seconds=2) == scene
+    assert guide_openai.plan(connection, "bob", "Other train", seconds=2) == bob_scene
     with pytest.raises(guide_openai.GuideError, match="authorized ChatGPT"):
-        guide_openai.plan(sessions, "carol", "A train", seconds=2)
-    assert looked_up == [(user, "gpt-6.3-astra") for user in ("alice", "bob", "carol")]
+        guide_openai.plan(connection, "carol", "A train", seconds=2)
+    assert looked_up == [(user, "chatgpt:gpt-6.3-astra") for user in ("alice", "bob", "carol")]
     one, two = alice.requests[0], bob.requests[0]
     assert one.model == two.model == ASTRA
     assert one.tools == [] and one.server_tools == frozenset()
@@ -177,9 +178,10 @@ def test_stream_uses_only_the_account_connection_with_live_model_access(scene: d
 
 def test_unavailable_guide_does_not_call_a_fallback(scene: dict[str, Any]) -> None:
     sessions = Sessions(config(), CATALOG, FakeStore(), FakeLauncher(), InlineJobs())
-    assert not guide_openai.configured(sessions)
+    connection = guide_openai.connection_for(sessions, "owner", deployed_providers(sessions))
+    assert connection is None
     with pytest.raises(guide_openai.GuideError, match="authorized ChatGPT"):
-        guide_openai.plan(sessions, "owner", "A train")
+        guide_openai.plan(connection, "owner", "A train")
     for model in (replace(ASTRA, id="gpt-other"), replace(ASTRA, provider="openrouter")):
         stream = Stream(scene)
         with pytest.raises(guide_openai.GuideError, match="authorized ChatGPT"):

@@ -13,14 +13,22 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from httpx import AsyncClient, MockTransport
 
+import provider_chatgpt
 from agent import Shown
+from chatgpt_plan import Listed
 from generation import HAPPY_WAN
+from provider_chatgpt import FORBIDDEN
 from scripted_fal import ScriptedFal
-from test_api import ALICE, ended, events, fal_catalog, message, new_project, picture_entry, reply, say, studio, tool_results, use
+from test_api import (
+    ALICE, BOB, connect_plan, ended, events, expiring, fal_catalog, mark_bob, message, new_project, picture_entry, plan,
+    plan_tokens, reply, say, studio, tool_results, use,
+)
 from test_guide_openai import ASTRA, Stream
+from test_provider_chatgpt import ChatGPT, coded, completed, created, message_item
 
-__all__ = ["fal_catalog", "studio"]
+__all__ = ["fal_catalog", "studio", "plan"]
 
 
 def scene() -> dict[str, Any]:
@@ -197,3 +205,54 @@ def test_handoff_refuses_a_video_changed_after_preview(studio: SimpleNamespace, 
     denied = run(studio, project, "Approve the guide", action="handoff", revision=planned["revision"], approved=True)
     assert "changed since it was shown" in denied["content"]
     assert not studio.fal.calls
+
+
+def test_connected_plan_streams_the_owners_astra_guide(plan, workspace, monkeypatch):
+    """Use the normal Settings, model-list, refresh and Responses paths with only the network replaced."""
+    project = new_project(plan.client)["id"]
+    plan.chatgpt.listing.append(Listed("gpt-6.3-astra", "GPT-6.3 Astra", 0, True, ("medium",)))
+    assert connect_plan(plan).status_code == 200
+    before = plan_tokens(plan)
+    expiring(plan)
+    replies = ChatGPT(
+        [*created(), *message_item(0, json.dumps(scene())), *completed()],
+        coded(429, "subscription_sharing_usage_limit_exceeded", "private details"),
+    )
+    clients = []
+
+    def client(**kwargs):
+        clients.append(AsyncClient(transport=MockTransport(replies), **kwargs))
+        return clients[-1]
+
+    monkeypatch.setattr(provider_chatgpt.httpx, "AsyncClient", client)
+    result = run(plan, project, "Plan it.", action="plan", brief="A traveler waits.", seconds=4)
+    assert not result.get("is_error"), result["content"]
+    assert json.loads(result["content"])["shots"][0]["id"] == "s01"
+    sent, = replies.requests
+    assert str(sent.url) == "https://api.openai.com/v1/responses"
+    assert plan.chatgpt.refreshes == [before["refresh"]]
+    assert sent.headers["Authorization"] == f"Bearer {plan_tokens(plan)['access']}"
+    body, = replies.bodies
+    assert body["model"] == "gpt-6.3-astra" and body["store"] is False
+    assert not (body.keys() & (FORBIDDEN | {"tools"}))
+    assert "A traveler waits." in json.dumps(body["input"])
+    assert clients[0].is_closed and not plan.fal.calls
+    assert plan.sessions.guide_openai_connection is None
+
+    revision = json.loads(result["content"])["revision"]
+    limited = run(plan, project, "Move closer.", action="revise", shot="s01", revision=revision, feedback="Move closer.")
+    assert limited["is_error"] and "usage limit" in limited["content"] and "private details" not in limited["content"]
+    assert workspace.current["train"] == revision and not plan.fal.calls
+    assert len(replies.requests) == 2 and all(client.is_closed for client in clients)
+
+
+def test_another_accounts_astra_model_cannot_be_used_for_a_guide(plan, workspace):
+    project = new_project(plan.client)["id"]
+    assert connect_plan(plan).status_code == 200
+    mark_bob(plan)
+    plan.chatgpt.listing.append(Listed("gpt-6.3-astra", "GPT-6.3 Astra", 0, True, ()))
+    assert connect_plan(plan, "bob-token", "mallory").status_code == 200
+    assert "chatgpt:gpt-6.3-astra" in plan.sessions.plan_models(BOB.id)
+    result = run(plan, project, "Plan it.", action="plan", brief="A traveler waits.")
+    assert "ChatGPT Astra is unavailable" in result["content"]
+    assert not workspace.called and not plan.launcher.started and not plan.fal.calls
