@@ -81,7 +81,7 @@ import { NewChat } from './NewChat';
 import { ErrorNotice, Notice } from './Notice';
 import { Placeholder } from './Placeholder';
 import { SettingsDialog } from './settings/SettingsDialog';
-import { AGENT, BILLING, CONNECTIONS, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
+import { AGENT, BILLING, CONNECTIONS, MEMORY, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
 import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
@@ -661,6 +661,9 @@ export function Studio({
                 onFirstMessageTaken={takeFirstMessage}
                 onConnections={() => {
                   setSettings({ tab: CONNECTIONS.id });
+                }}
+                onMemory={() => {
+                  setSettings({ tab: MEMORY.id });
                 }}
                 onLimits={
                   account.me?.limits === undefined

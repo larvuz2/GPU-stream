@@ -234,6 +234,7 @@ from turn import (
     Job,
     Queued,
     ToolSpec,
+    Unmarked,
     engines_note,
     fetchable,
     inside,
@@ -530,12 +531,16 @@ class Workspace:
         in the agent's workspace (`definitions.WORKSPACE_SKILLS`) and the
         Read tool cannot show. A vendored skill's `SKILL.md` is written as
         the model reads it, its overlay's text before upstream's
-        (`definitions.skill_document`).
+        (`definitions.skill_document`), and so is a skill of the person's
+        account, which has no directory to copy (`definitions.account_skill`).
         """
         for skill in skills:
             copy = self.skills / skill.name
-            shutil.copytree(skill.directory, copy, ignore=shutil.ignore_patterns(*SCRIPT_FILES))
-            if skill.upstream:
+            if skill.account:
+                copy.mkdir()
+            else:
+                shutil.copytree(skill.directory, copy, ignore=shutil.ignore_patterns(*SCRIPT_FILES))
+            if skill.upstream or skill.account:
                 (copy / "SKILL.md").write_text(skill_document(skill))
 
     def launcher(self, cli: str, names: list[str]) -> str:
@@ -1153,8 +1158,13 @@ class TurnLoop(BaseTurn):
     async def admitted(self, given: Any, call_id: str | None) -> dict[str, Any]:
         """Refuse what the agent may not do, and write the call's `tool_start`: nothing for a call that runs.
 
-        A read is of a skill's file or it is refused, and a fetch is of a
-        public address. The start is written once the block that makes the
+        A read is of a skill's file or it is refused, a subagent's never of
+        one of the person's own skills, which are the agent's alone
+        (`memory.py`), and a fetch is of a public address. A web search or
+        fetch has the project marked as having taken in outside content
+        before it runs, and is refused where the mark cannot be written
+        (`agent.Turn.took_in`), so what it reads never reaches the model
+        unmarked. The start is written once the block that makes the
         call has been reported, so it follows the words the model wrote before
         the call; a call of the subagent tool has no start of its own, since
         its subagent's card is what the page shows. A call of Moody's tools
@@ -1187,8 +1197,19 @@ class TurnLoop(BaseTurn):
             return self.refusal(
                 "Only the files of a skill can be read: the paths its text gives, under its base directory."
             )
+        if tool == "read" and agent_id is not None and any(
+            inside(str(arguments.get("file_path", "")), workspace.skills / skill.name, workspace.directory)
+            for skill in self.brief.skills
+            if skill.account
+        ):
+            return self.refusal("Only the files of a skill can be read: the paths its text gives, under its base directory.")
         if tool == "web_fetch" and not fetchable(str(arguments.get("url", ""))):
             return self.refusal("Only public web addresses can be fetched.")
+        if tool in BUILT_INS and BUILT_INS[tool].outside:
+            try:
+                await anyio.to_thread.run_sync(self.turn.took_in, tool)
+            except Unmarked as unmarked:
+                return self.refusal(str(unmarked))
         call = self.call(call_id or f"call_{uuid.uuid4().hex[:24]}")
         call.agent_id = agent_id
         with anyio.move_on_after(SEEN_SECONDS):

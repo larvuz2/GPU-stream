@@ -63,7 +63,13 @@
  * has, that an account's acceptance of a license is kept once per version, of a license Moody asks for and a dated
  * version, which not even the service role changes or removes, while removing the account takes them with it, and
  * that the ready-made catalog is found by its words and their starts and listed by pack without them, its files in a
- * public bucket, that a guest reply and a project keep the video style chosen for them as a catalog id, and that the keys a browser holds reach no row and no function. The migrations also
+ * public bucket, that a guest reply and a project keep the video style chosen for them as a catalog id, that an
+ * account's memory starts on and empty, its notes and skills held to their kinds, shapes, and sizes and to 200 notes
+ * and 30 skills by the functions that write them, a change answering what it replaced, a note whose text the account
+ * keeps answering that note rather than adding one, a project's outside-content mark kept once set, a note outliving
+ * its project and both going with the account, and that the keys a browser holds reach no row and no function. Two writes of one account
+ * at once are not run here (PGlite has one connection); the profile's row lock the functions take is what holds the caps
+ * there. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
  * to the agent's loop keeps a project's events while its replayed conversation
@@ -455,7 +461,7 @@ const locked = ((await turnEvents(t4))[0] ?? {}).data as Row;
 check("a turn's message keeps the card it locks in", locked.text === "this one" && JSON.stringify(locked.ui) === '{"ui_id":"card-1","value":{"pick":2}}', locked);
 check("every kind of event the agent writes is taken", (await refused(
   `insert into project_events (project_id,turn_id,kind) select '${pa.id}','${String(t4)}',kind from unnest(array[
-    'thinking','screen','preview','agent','ui','usage','message_read','artifact','game','unreal_handover']) kind`)) === null);
+    'thinking','screen','preview','agent','ui','usage','message_read','artifact','game','unreal_handover','memory']) kind`)) === null);
 check("a kind nothing writes is refused", /project_events_kind_check/.test(await refused(
   `insert into project_events (project_id,turn_id,kind) values ('${pa.id}','${String(t4)}','note')`) ?? ""));
 
@@ -1338,6 +1344,108 @@ check("a lease that ran out is claimed again", (await one("select moody_chatgpt_
 check("another account's row is never claimed", (await one("select moody_chatgpt_claim($1, 3, 60) ok", [B])).ok === false);
 check("an account has one connection", /duplicate key/.test(await refused(`insert into chatgpt_connections (user_id, host_id) values ('${A}', 'urn:uuid:other')`) ?? ""));
 
+// An account's memory: its switches, its notes and skills within their bounds and caps, and both going with the account.
+{
+  const prof = await one("select memory_on, preferences from profiles where id=$1", [A]);
+  check("an account starts with memory on and no preferences", prof.memory_on === true && prof.preferences === "", prof);
+  check("a project starts using memory", (await one("select memory from projects where id=$1", [pa.id])).memory === true);
+  const marks = await one("select outside_content, memory_block, memory_block_at from projects where id=$1", [pa.id]);
+  check("a project starts with no outside content and no memory block sent",
+    marks.outside_content === false && marks.memory_block === null && marks.memory_block_at === null, marks);
+  /**
+   * The id of a session's last compaction, as a turn reads it to know whether its memory block may be gone.
+   * @param session The session.
+   * @returns The id, or 0 where the session has none.
+   */
+  const compacted = async (session: string): Promise<number> =>
+    Number((await one("select moody_transcript_compacted($1,'-work',$2,'') n", [pa.id, session])).n);
+  await one("select moody_append_transcript($1,'-work','s-mem','',$2)", [pa.id, [{ uuid: "m-1", type: "user" }]]);
+  check("a session never compacted has no compaction", await compacted("s-mem") === 0);
+  await one("select moody_append_transcript($1,'-work','s-mem','',$2)", [pa.id, [{ uuid: "m-2", type: "compaction", summary: "s" }]]);
+  const first = await compacted("s-mem");
+  await one("select moody_append_transcript($1,'-work','s-mem','',$2)", [pa.id, [{ uuid: "m-3", type: "user" }]]);
+  check("the Moody loop's compaction is found, and a message after it changes nothing", first > 0 && await compacted("s-mem") === first);
+  await one("select moody_append_transcript($1,'-work','s-mem','',$2)", [pa.id, [{ uuid: "m-4", type: "system", subtype: "compact_boundary" }]]);
+  check("Claude Code's compaction after it is found as a later one", await compacted("s-mem") > first);
+  await one("select moody_append_transcript($1,'-work','s-mem','subagents/agent-1',$2)", [pa.id, [{ uuid: "m-5", type: "compaction" }]]);
+  check("a subagent's compaction and another session's are not the session's", await compacted("s-mem") > first
+    && Number((await one("select moody_transcript_compacted($1,'-work','s-mem','subagents/agent-1') n", [pa.id])).n) > await compacted("s-mem")
+    && await compacted("s-1") === 0);
+  await db.exec(`update projects set outside_content = true where id='${pa.id}'`);
+  await db.exec(`update projects set outside_content = false where id='${pa.id}'`);
+  check("a project that took in outside content keeps the mark",
+    (await one("select outside_content from projects where id=$1", [pa.id])).outside_content === true);
+  check("a memory block is kept as its sha-256 hash",
+    /check/.test(await refused(`update projects set memory_block = 'short' where id='${pa.id}'`) ?? "")
+    && (await refused(`update projects set memory_block = repeat('a', 64) where id='${pa.id}'`)) === null);
+  await db.exec(`update projects set memory_block = null where id='${pa.id}'`);
+  check("preferences stop at 4000 characters",
+    /check/.test(await refused(`update profiles set preferences = repeat('x', 4001) where id='${A}'`) ?? "")
+    && (await refused(`update profiles set preferences = repeat('x', 4000) where id='${A}'`)) === null);
+  await db.exec(`update profiles set preferences = '' where id='${A}'`);
+  const save = async (user: string, id: string | null, kind: string, text: string, project: string | null = null): Promise<Row> =>
+    (await one("select moody_save_memory($1,$2,$3,$4,'agent',$5) r", [user, id, kind, text, project])).r as Row;
+  const kept = await save(A, null, "preference", "No stock music.", pa.id as string);
+  const note = kept.memory as Row;
+  check("a new note is kept with its project and no previous", note.kind === "preference" && note.project_id === pa.id && kept.previous === null, kept);
+  const changed = await save(A, note.id as string, "correction", "No stock music, ever.");
+  check("a change answers the note and what it was", (changed.memory as Row).text === "No stock music, ever."
+    && JSON.stringify(changed.previous) === '{"kind":"preference","text":"No stock music."}', changed);
+  check("another account's note is no note of this one", (await refused("select moody_save_memory($1,$2,'fact','Mine.','agent',null)", [B, note.id])) === "no_memory");
+  check("a project that is not the account's is not recorded", ((await save(A, null, "fact", "Elsewhere.", pb.id as string)).memory as Row).project_id === null);
+  for (const [why, kind, text] of [["a kind it knows", "wish", "A wish."], ["some text", "fact", ""], ["text that is not blank", "fact", "   "],
+    ["at most 500 characters", "fact", "x".repeat(501)]]) {
+    check(`a note has ${why}`, /check/.test(await refused("select moody_save_memory($1,null,$2,$3,'agent',null)", [A, kind, text]) ?? ""));
+  }
+  const before = (await one("select count(*)::int n from account_memories where user_id=$1", [A])).n;
+  const again = await save(A, null, "fact", "  no STOCK   music,\never. ");
+  check("a new note whose text the account keeps answers the kept one and adds no row",
+    again.existing === true && (again.memory as Row).id === note.id && (again.memory as Row).kind === "correction"
+    && (await one("select count(*)::int n from account_memories where user_id=$1", [A])).n === before, again);
+  for (const [how, text] of [["without its closing period", "No stock music, ever"], ["with a no-break space", "No stock\u00a0music, ever."],
+    ["with a zero-width space", "No stock mu\u200bsic, ever."], ["closed another way", "No stock music, ever!"]]) {
+    const same = await save(A, null, "decision", text);
+    check(`the kept text ${how} is the kept note`, same.existing === true && (same.memory as Row).id === note.id, same);
+  }
+  check("a note new to the account says it is new", (await save(A, null, "fact", "A new fact.")).existing === false);
+  await db.exec(`delete from account_memories where user_id='${A}' and text='A new fact.'`);
+  check("the same text is each account's own", (await save(B, null, "fact", "No stock music, ever.")).existing === false);
+  await db.exec(`delete from account_memories where user_id='${B}'`);
+  check("a note's origin is the agent or the person", /check/.test(await refused("select moody_save_memory($1,null,'fact','A fact.','page',null)", [A]) ?? ""));
+  await db.exec(`insert into account_memories (user_id, kind, text, origin) select '${A}', 'fact', 'Note ' || n, 'person' from generate_series(1, 198) n`);
+  check("an account keeps 200 notes and no more", (await refused("select moody_save_memory($1,null,'fact','One more.','agent',null)", [A])) === "memory_cap"
+    && (await one("select count(*)::int n from account_memories where user_id=$1", [A])).n === 200);
+  check("a change at the cap goes through", (await refused("select moody_save_memory($1,$2,'fact','Changed.','agent',null)", [A, note.id])) === null);
+  check("the cap is each account's", (await refused("select moody_save_memory($1,null,'fact','Bob''s.','agent',null)", [B])) === null);
+  check("no profile, no note", (await refused("select moody_save_memory($1,null,'fact','A fact.','agent',null)", ["00000000-0000-0000-0000-0000000000ff"])) === "no_profile");
+
+  const skill = (await one("select moody_save_skill($1,'weekly-reel','Cut a reel.','1. Gather.',false,'person') r", [A])).r as Row;
+  check("a skill is kept with its switch", skill.name === "weekly-reel" && skill.enabled === false, skill);
+  const replaced = (await one("select moody_save_skill($1,'weekly-reel','Cut the reel.','2. Cut.',null,'agent') r", [A])).r as Row;
+  check("a skill of the same name is replaced in place, its switch kept", replaced.id === skill.id && replaced.body === "2. Cut." && replaced.enabled === false, replaced);
+  check("an account names a skill once", /duplicate key/.test(await refused(`insert into account_skills (user_id, name, description, body, origin) values ('${A}', 'weekly-reel', 'd', 'b', 'person')`) ?? ""));
+  for (const [why, name, description, body] of [["a name of its shape", "Weekly", "d", "b"], ["a name of two characters or more", "a", "d", "b"],
+    ["a name of 40 at most", "a".repeat(41), "d", "b"], ["a description", "s-one", "", "b"], ["a description of 300 at most", "s-two", "x".repeat(301), "b"],
+    ["a body", "s-three", "d", ""], ["a body of 20000 at most", "s-four", "d", "x".repeat(20001)]]) {
+    check(`a skill has ${why}`, /check/.test(await refused("select moody_save_skill($1,$2,$3,$4,null,'person')", [A, name, description, body]) ?? ""));
+  }
+  await db.exec(`insert into account_skills (user_id, name, description, body, origin) select '${A}', 'skill-' || n, 'd', 'b', 'person' from generate_series(1, 29) n`);
+  check("an account keeps 30 skills and no more", (await refused("select moody_save_skill($1,'one-more','d','b',null,'agent')", [A])) === "skill_cap");
+  check("a replacement at the cap goes through", (await refused("select moody_save_skill($1,'skill-1','d2','b',null,'agent')", [A])) === null);
+
+  const E = "00000000-0000-0000-0000-00000000000e";
+  await db.exec(`insert into auth.users values ('${E}','e@x.test')`);
+  await one("select * from moody_ensure_profile($1,$2,$3)", [E, "e@x.test", 0]);
+  const pe = await one("insert into projects (user_id,name,discipline) values ($1,'Gone','media') returning *", [E]);
+  await save(E, null, "fact", "Kept past its project.", pe.id as string);
+  await db.exec(`delete from projects where id='${pe.id}'`);
+  check("a note outlives the project it was written in", (await one("select project_id from account_memories where user_id=$1", [E])).project_id === null);
+  await one("select moody_save_skill($1,'gone','d','b',null,'person')", [E]);
+  await db.exec(`delete from auth.users where id='${E}'`);
+  check("an account's notes and skills go with it", (await one("select count(*)::int n from account_memories where user_id=$1", [E])).n === 0
+    && (await one("select count(*)::int n from account_skills where user_id=$1", [E])).n === 0);
+}
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -1355,7 +1463,7 @@ for (const role of ["anon", "authenticated"]) {
     "connector_usage", "connector_daily", "connector_resources", "connector_orphans", "margins", "credit_ledger", "fal_prices", "social_accounts",
     "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
-    "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections"]) {
+    "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections", "account_memories", "account_skills"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -1395,6 +1503,10 @@ for (const role of ["anon", "authenticated"]) {
     (await one("select count(*)::int n from video_styles")).n === 0
     && /permission denied/.test(await refused("select moody_video_styles_search('rain')") ?? ""));
   check(`${role} cannot claim a ChatGPT plan's refresh`, /permission denied/.test(await refused("select moody_chatgpt_claim($1, 0, 60)", [A]) ?? ""));
+  check(`${role} cannot keep a memory or a skill`,
+    /permission denied/.test(await refused("select moody_save_memory($1,null,'fact','A fact.','agent',null)", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_save_skill($1,'mine','d','b',null,'agent')", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_transcript_compacted($1,'-work','s-mem','')", [pa.id]) ?? ""));
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
   check(`${role} cannot plan or grant a plan's credits, or spend a perk`,
     /permission denied/.test(await refused("select moody_plan_invoice($1,'s','i',1,1,array[now()]::timestamptz[],'plus',1)", [A]) ?? "")
@@ -1422,6 +1534,7 @@ check("the service role may call the functions", (await refused("select moody_qu
   && (await refused("select moody_perk_room($1,'e')", [A])) === null
   && (await refused("select moody_perk_release('r')")) === null
   && (await refused("select moody_week($1)", [A])) === null
+  && (await refused("select moody_save_skill($1,'skill-2','d','b',null,'agent')", [A])) === null
   && (await one("select has_function_privilege('public.moody_perk_left(uuid, uuid, text)', 'execute') ok")).ok === false);
 await db.exec("reset role");
 
