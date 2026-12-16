@@ -28,8 +28,9 @@ back into calls of this module.
   open ended, why it stopped where that is not the answer itself, in the same
   words on either loop, and what it cost, with the loop and the model that
   answered. A turn whose model requests ran on the person's own Anthropic key
-  (`BaseTurn.own_key`) says so in its `usage` (`own_key`), and where Anthropic
-  refused that key, its error says the key is theirs and where to change it.
+  or their own ChatGPT plan (`BaseTurn.own_key`) says so in its `usage`
+  (`own_key`), and where Anthropic refused that key, or OpenAI that plan, its
+  error says it is theirs and what to do (`BaseTurn.failed`).
   Any other turn is charged what its model cost plus the margin of `agent`
   as it closes, however it closes, and its `usage` says the credits
   (`credits`); one stopped by the balance rather than by the person's limit
@@ -152,6 +153,18 @@ OWN_KEY_REFUSED = (
     "Anthropic refused your own API key, so this turn stopped. It may be wrong, revoked, or out of credit. "
     "You can change or remove it in Settings."
 )
+# What the person is told where OpenAI did not take their own ChatGPT plan for a request (`auth`), and where the plan's
+# usage limit is reached (`billing`, the plan provider's name for it), named in `limit` so the page offers a link to
+# ChatGPT's usage settings
+PLAN_REFUSED = (
+    "OpenAI did not accept your ChatGPT plan for this request, so this turn stopped. Connect it again in Settings, "
+    "or choose another model."
+)
+PLAN_LIMITED = {
+    "message": "Your ChatGPT plan's usage limit is reached, so this turn stopped. You can review it in ChatGPT's usage "
+    "settings, or choose another model in Settings.",
+    "limit": "chatgpt_plan",
+}
 # What the person is told of a turn that ended some other way than the agent finishing
 DECLINED = "The model declined to go on with this. Try asking another way."
 BROKE = "Something went wrong on our side, and this turn stopped."
@@ -685,8 +698,10 @@ class BaseTurn:
     what the turn's model may cost before it stops (`service.Sessions.turn_cap`):
     `limit_usd`, the person's own spending limit, which a turn that reaches it
     names, or what the balance pays for where `by_credits` says the balance is
-    the lesser. `own_key` is whether the turn's model requests run on the
-    person's own Anthropic key rather than Moody's.
+    the lesser. `own_key` is whether the turn's model requests run on what
+    the person is billed for elsewhere rather than on Moody's key, so no
+    credits are charged for them: their own Anthropic key, or, where `plan`
+    says so, their own ChatGPT plan.
     """
 
     loop = ""
@@ -702,6 +717,7 @@ class BaseTurn:
         own_key: bool = False,
         limit_usd: float | None = None,
         by_credits: bool = False,
+        plan: bool = False,
     ) -> None:
         self.host = host
         self.turn = turn
@@ -712,6 +728,7 @@ class BaseTurn:
         self.limit_usd = budget_usd if limit_usd is None else limit_usd
         self.by_credits = by_credits
         self.own_key = own_key
+        self.plan = plan
         self.blocks = Blocks(self.emit, forget=self.forget_drafts)
         self.cards = Cards(
             self.emit, {subagent.name: subagent.title for subagent in subagents}
@@ -1056,8 +1073,15 @@ class BaseTurn:
 
         A key refused on a turn that runs on the person's own key is theirs
         to fix (`OWN_KEY_REFUSED`), so it is said so in place of the
-        deployment's word that the model is not available.
+        deployment's word that the model is not available. On their own
+        ChatGPT plan, a grant OpenAI did not take (`auth`) is theirs to
+        connect again (`PLAN_REFUSED`), and a usage limit reached (`billing`)
+        theirs to review at ChatGPT (`PLAN_LIMITED`).
         """
+        if self.plan and kind == "auth":
+            return {"message": PLAN_REFUSED}
+        if self.plan and kind == "billing":
+            return dict(PLAN_LIMITED)
         if self.own_key and kind in KEY_REFUSED:
             return {"message": OWN_KEY_REFUSED}
         return {"message": API_FAILURES.get(kind, API_FAILURE)}
@@ -1085,7 +1109,8 @@ class BaseTurn:
         and as their sum, `input_tokens`, which the admin page and the page's
         footer read. `model` is the id of the model that answered the agent.
         `own_key` is there, and true, only where the turn's model requests ran
-        on the person's own Anthropic key, which Anthropic bills to them. Any
+        on the person's own Anthropic key or ChatGPT plan, which Anthropic or
+        OpenAI bills to them; the page tells the two apart by `model`. Any
         other turn is charged its cost here, once under the turn's id
         (`agent.Turn.charged`), and `credits` says what it was charged; a
         turn that cost nothing has none.

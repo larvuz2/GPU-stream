@@ -114,7 +114,7 @@ import jsonschema
 
 from definitions import prose
 from history import History, calls_of, rendered, results, text_part, user, words
-from models import MOODY, Model
+from models import CHATGPT, MOODY, Model
 from providers import (
     SERVER_TOOLS,
     Began,
@@ -215,8 +215,9 @@ class OwnSettings:
     turn_limit: int
     # The most input tokens one request may read before the conversation is summarized (`Config.agent_context_tokens`)
     context_tokens: int
-    # Whether the provider asks the model on the person's own Anthropic key, for the agent, its subagents, and its
-    # summaries alike, since they are all asked through the one provider
+    # Whether the provider asks the model on what the person is billed for elsewhere, their own Anthropic key or their
+    # own ChatGPT plan, for the agent, its subagents, and its summaries alike, since they are all asked through the one
+    # provider; which of the two is the model's provider (`turn.BaseTurn.plan`)
     own_key: bool = False
     # The person's own spending limit, which `budget_usd` is where their credits do not pay for less, and whether they do
     # (`turn.BaseTurn`)
@@ -431,7 +432,7 @@ class OwnTurn(BaseTurn):
     ) -> None:
         super().__init__(
             host, turn, job.subagents, activities, settings.turn_limit, settings.budget_usd, settings.own_key,
-            settings.limit_usd, settings.by_credits,
+            settings.limit_usd, settings.by_credits, plan=settings.model.provider == CHATGPT,
         )
         self.job = job
         self.settings = settings

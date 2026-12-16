@@ -91,7 +91,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.background import BackgroundTask
 
 from admin import DEFAULT_PERIOD, TURN_ROWS, Gate, Reports
@@ -109,6 +109,8 @@ from service import MEDIA_LIMIT_BYTES, MISSING, Catalog, Config, Refused, Sessio
 from turn import PRIORITIES
 
 START_WAIT_SECONDS = 150
+# The longest address a person pastes back from signing in with ChatGPT: OpenAI's loopback return, with its code
+PASTED_CHARACTERS = 4096
 # The routes of the operator's admin page, whose answers show other people's data and are never stored
 ADMIN_PATH = "/v1/admin/"
 
@@ -363,6 +365,15 @@ class OwnKey(BaseModel):
     """What `PUT /v1/me/anthropic-key` takes: the person's own Anthropic API key, which no answer ever repeats."""
 
     key: Any = None
+
+
+class PlanReturn(BaseModel):
+    """What `POST /v1/me/chatgpt/callback` takes: the address the person's browser landed on after signing in with ChatGPT.
+
+    It carries a single-use code and is never repeated in an answer.
+    """
+
+    url: str = Field(max_length=PASTED_CHARACTERS)
 
 
 class LicenseAcceptance(BaseModel):
@@ -886,6 +897,26 @@ def create_app(
     @app.delete("/v1/me/anthropic-key", status_code=204)
     def remove_own_key(who: Who) -> Response:
         service().remove_own_key(who)
+        return Response(status_code=204)
+
+    @app.post("/v1/me/chatgpt/sign-in")
+    def chatgpt_sign_in(who: Who) -> dict[str, Any]:
+        """Begin a sign-in with ChatGPT for the person's own plan, answered with OpenAI's address (`Sessions.chatgpt_sign_in`)."""
+        return service().chatgpt_sign_in(who)
+
+    @app.post("/v1/me/chatgpt/callback")
+    def chatgpt_finish(body: PlanReturn, who: Who) -> dict[str, Any]:
+        """Finish the sign-in with the address the person pasted, answered as `GET /v1/me`'s `chatgpt` (`Sessions.chatgpt_finish`).
+
+        The exchange waits on OpenAI, so like every route that blocks it is a
+        plain function, which the server runs on a thread.
+        """
+        return service().chatgpt_finish(who, body.url)
+
+    @app.delete("/v1/me/chatgpt", status_code=204)
+    def chatgpt_disconnect(who: Who) -> Response:
+        """Revoke the person's ChatGPT plan at OpenAI and forget it (`Sessions.chatgpt_disconnect`); it blocks on OpenAI."""
+        service().chatgpt_disconnect(who)
         return Response(status_code=204)
 
     # The account's secrets, which its agents use by name (`account_secrets.py`)

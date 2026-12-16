@@ -258,7 +258,10 @@ export type TranscriptItem =
       type: 'error';
       key: string;
       message: string;
-      /** What the turn stopped at (a limit of the person's, credits run out, a plan, or Epic's license), or `null` for any other error. */
+      /**
+       * What the turn stopped at (a limit of the person's, credits run out, a plan, Epic's license,
+       * its time, or their ChatGPT plan's usage limit), or `null` for any other error.
+       */
       limit: StopLimit | null;
     };
 

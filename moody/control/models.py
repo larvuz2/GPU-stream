@@ -9,9 +9,12 @@ it costs (`Price`), and the loops that can run it (`LOOPS`). The loops
 and the service's settings read these types, and every one of them comes from
 the registry, `Models`.
 
-Two providers serve models, and a provider's models are offered only where
-the deployment holds its key (`Config.anthropic_key`, `Config.openrouter_key`),
-so a model the page lists is one a turn can reach.
+Two providers serve the deployment's models, and a provider's models are
+offered only where the deployment holds its key (`Config.anthropic_key`,
+`Config.openrouter_key`), so a model the page lists is one a turn can reach. A
+third serves models per account rather than per deployment: a person's own
+ChatGPT plan (`chatgpt_plan.py`), whose models exist only for the account that
+connected it (`service.Sessions.plan_models`) and are never this registry's.
 
 - Anthropic's models are the catalog's (`catalog.json`, `agent.models`): a
   few, each described and priced there, since Anthropic's own list of models
@@ -27,6 +30,12 @@ so a model the page lists is one a turn can reach.
   request waits on it at most once a minute (`FETCH_SECONDS`), and no model a
   person chose disappears. Until a first copy is had, OpenRouter's models are
   the catalog's own entries for it.
+- A ChatGPT plan's are the plan's own list, read with the account's token and
+  kept on its connection (`planned`). A plan model's Moody id is `chatgpt:` and
+  OpenAI's slug (`PLAN_PREFIX`), which no Anthropic id has and no OpenRouter
+  id can (those name their maker before a slash), so the form of an id alone
+  says whether to look for it on an account's connection. Only the Moody loop
+  runs them, and the plan bills nothing per request, so their price is zero.
 
 What is kept of OpenRouter's list (`listed`): models that call tools, since the
 agent works through them; not the `:batch` variants, which answer hours
@@ -63,6 +72,7 @@ from typing import TYPE_CHECKING, Any, Callable
 import httpx
 
 if TYPE_CHECKING:
+    from chatgpt_plan import Listed
     from service import Config
 
 # The loops a turn can run on, by the values of the `agent_loop` setting
@@ -98,7 +108,8 @@ class Model:
     """One model the agent can run on.
 
     `id` is the model as its provider names it (`claude-sonnet-5-5` at
-    Anthropic, `openai/gpt-5.6` at OpenRouter). `context` and `max_output` are
+    Anthropic, `openai/gpt-5.6` at OpenRouter), or, for a ChatGPT plan's,
+    `PLAN_PREFIX` and OpenAI's slug (`chatgpt:gpt-5.5`). `context` and `max_output` are
     in tokens. `efforts` is the reasoning efforts the model accepts, highest
     first, or `None` where it names none. `loops` holds the loops that can
     run it (`LOOPS`): the Claude Agent SDK runs Claude models alone.
@@ -121,6 +132,11 @@ class Model:
 # The providers, by the ids the catalog's `agent.providers` and their adapters' `name` give them
 ANTHROPIC = "anthropic"
 OPENROUTER = "openrouter"
+CHATGPT = "chatgpt"
+# What a ChatGPT plan's model's Moody id starts with, before OpenAI's slug
+PLAN_PREFIX = f"{CHATGPT}:"
+# What a plan's model reasons at where the plan's list names no efforts
+PLAN_EFFORTS = ("high", "medium", "low")
 # The tiers a subagent's definition names its model by (`definitions.py`); `inherit` is its parent's
 TIERS = ("inherit", "balanced", "light")
 # Reasoning efforts in the order a model's `efforts` keeps them, highest first. OpenRouter's `none` turns reasoning
@@ -295,6 +311,37 @@ def listed(entry: dict[str, Any], featured: frozenset[str]) -> Model | None:
     )
 
 
+def planned_id(model_id: str) -> bool:
+    """Whether a model id is of a ChatGPT plan's form (`PLAN_PREFIX`), which only an account's connection holds."""
+    return model_id.startswith(PLAN_PREFIX)
+
+
+def planned(entry: Listed) -> Model:
+    """A model of a ChatGPT plan's list as the agent takes it, under its Moody id.
+
+    The plan bills nothing per request, so its price is zero, which the page
+    shows. Only the Moody loop runs it. It calls tools, several at once,
+    thinks, reads a cached prefix, and has OpenAI search the web for it, and
+    reads pictures unless the list says it takes none; OpenAI fetches no page
+    for it and compacts nothing on its side. Its context is the list's, else
+    `DEFAULT_CONTEXT`, and its efforts the list's, else `PLAN_EFFORTS`.
+    """
+    can = {"tools", "parallel_tools", "thinking", "caching", "search"}
+    if entry.images is not False:
+        can.add("images")
+    return Model(
+        id=PLAN_PREFIX + entry.slug,
+        provider=CHATGPT,
+        label=entry.label or entry.slug,
+        context=entry.context or DEFAULT_CONTEXT,
+        max_output=DEFAULT_MAX_OUTPUT,
+        price=Price(0.0, 0.0),
+        can=frozenset(can),
+        efforts=tuple(entry.efforts) or PLAN_EFFORTS,
+        loops=frozenset({MOODY}),
+    )
+
+
 class Models:
     """The models the deployment's keys reach, from the catalog and OpenRouter's live list.
 
@@ -356,9 +403,10 @@ class Models:
 
         An id the catalog gives Anthropic is never looked for on OpenRouter,
         so only an id that could be OpenRouter's reads its list, and that once
-        an hour.
+        an hour. An id of a ChatGPT plan's form is never the deployment's
+        (`planned_id`) and reads nothing.
         """
-        if not isinstance(model_id, str) or not model_id:
+        if not isinstance(model_id, str) or not model_id or planned_id(model_id):
             return None
         if model_id in self.anthropic:
             return self.anthropic[model_id] if self.keyed(ANTHROPIC) else None

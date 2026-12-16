@@ -22,7 +22,25 @@ from typing import Any
 
 import pytest
 
-from models import CLAUDE_SDK, LIST_SECONDS, MOODY, RETRY_SECONDS, Model, Models, Price, named_once
+import chatgpt_plan
+import provider_chatgpt
+from chatgpt_plan import Listed
+from models import (
+    CHATGPT,
+    CLAUDE_SDK,
+    DEFAULT_CONTEXT,
+    LIST_SECONDS,
+    MOODY,
+    PLAN_EFFORTS,
+    PLAN_PREFIX,
+    RETRY_SECONDS,
+    Model,
+    Models,
+    Price,
+    named_once,
+    planned,
+    planned_id,
+)
 from service import Catalog, Config
 
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
@@ -344,3 +362,36 @@ def test_a_listed_name_that_repeats_its_maker_shows_it_once_and_one_that_does_no
     assert named_once("DeepSeek: DeepSeek V4.1 Flash") == "DeepSeek V4.1 Flash"
     assert named_once("OpenAI: GPT-6.2 Astra") == "OpenAI: GPT-6.2 Astra", "the maker is said nowhere else"
     assert (named_once("Plain"), named_once(None)) == ("Plain", "")
+
+
+def test_the_plans_provider_and_its_id_prefix_are_one_name_in_each_module_that_says_it():
+    assert CHATGPT == chatgpt_plan.NAME == provider_chatgpt.NAME
+    assert PLAN_PREFIX == provider_chatgpt.PREFIX == f"{CHATGPT}:"
+    assert planned_id("chatgpt:gpt-5.5") and not planned_id("openai/gpt-5.5") and not planned_id("claude-big")
+
+
+def test_a_plans_model_costs_nothing_runs_only_on_moodys_loop_and_reads_pictures_unless_its_list_says_not():
+    told = planned(Listed(slug="gpt-5.5", label="GPT-5.5", context=400_000, images=True, efforts=("high", "low")))
+    assert told.id == "chatgpt:gpt-5.5" and told.provider == CHATGPT and told.label == "GPT-5.5"
+    assert told.price == Price(0.0, 0.0) and told.loops == frozenset({MOODY})
+    assert told.context == 400_000 and told.efforts == ("high", "low") and "images" in told.can and "tools" in told.can
+    assert not told.featured
+
+    silent = planned(Listed(slug="gpt-5.5-mini", label="", context=0, images=None, efforts=()))
+    assert silent.label == "gpt-5.5-mini" and silent.context == DEFAULT_CONTEXT and silent.efforts == PLAN_EFFORTS
+    assert "images" in silent.can, "a list that does not say takes pictures"
+    assert "images" not in planned(Listed(slug="text", label="Text", context=0, images=False, efforts=())).can
+
+
+def test_the_registry_never_answers_for_a_plans_model_nor_reads_the_list_to_look_for_one():
+    listing = Listing()
+    models = registry(listing)
+    assert models.get("chatgpt:gpt-5.5") is None
+    assert listing.reads == []
+
+
+def test_a_subagent_of_a_plans_model_runs_on_that_model():
+    models = Models(CATALOG.data, config(openrouter_key=""))
+    plan = planned(Listed(slug="gpt-5.5", label="GPT-5.5", context=0, images=None, efforts=()))
+    assert models.tier(plan, "balanced") is plan and models.tier(plan, "light") is plan
+    assert models.provider(CHATGPT)["token_url"].startswith("https://auth.openai.com/")

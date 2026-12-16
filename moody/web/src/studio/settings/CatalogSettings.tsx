@@ -19,7 +19,9 @@
  * control of its own ({@link OWN_CONTROLS}) that offers only the loops the control plane returns,
  * and the model's list holds only the models that engine runs (`AgentEngine.tsx`). The model
  * follows the engine as the person changes it, before the control plane has taken the change,
- * which is why every control is handed the values of the whole tab as they are shown.
+ * which is why every control is handed the values of the whole tab as they are shown. A control
+ * may also save other settings with its own in one change (`onChangeSettings`), as choosing a
+ * model the engine does not run saves an engine that runs it.
  *
  * A change is saved at once, with no button: the control shows the new value while the control
  * plane takes it, and goes back to the value that applies where it refuses, with its refusal
@@ -44,6 +46,11 @@ export interface ControlProps {
   busy: boolean;
   /** Saves a new value. */
   onChange: (value: SettingValue) => void;
+  /**
+   * Saves new values of this setting and of others of the tab, by id, in one change; the refusal
+   * of it is shown under this setting.
+   */
+  onChangeSettings: (values: Readonly<Record<string, SettingValue>>) => void;
   /**
    * The value shown of every setting of the tab, by id, for a control whose offer depends on
    * another setting's value, as the model's does on the engine's.
@@ -157,14 +164,14 @@ function controlOf(setting: Setting): ComponentType<ControlProps> | undefined {
 }
 
 /**
- * Leaves one setting out of a record kept by setting.
+ * Leaves some settings out of a record kept by setting.
  *
  * @param record The record.
- * @param id The setting.
- * @returns A copy without it.
+ * @param ids The settings.
+ * @returns A copy without them.
  */
-function without<T>(record: Readonly<Record<string, T>>, id: string): Record<string, T> {
-  return Object.fromEntries(Object.entries(record).filter(([key]) => key !== id));
+function without<T>(record: Readonly<Record<string, T>>, ids: readonly string[]): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).filter(([key]) => !ids.includes(key)));
 }
 
 /** Props of {@link CatalogSettings}. */
@@ -173,8 +180,11 @@ interface CatalogSettingsProps {
   settings: readonly Setting[];
   /** The values that apply, by setting; `undefined` until the account has loaded. */
   values: Readonly<Record<string, SettingValue>> | undefined;
-  /** Saves a setting's new value. Rejects with an `ApiError`, 400 for one the control plane refuses. */
-  onChange: (id: string, value: SettingValue) => Promise<void>;
+  /**
+   * Saves new values of settings, by id, in one change. Rejects with an `ApiError`, 400 for one the
+   * control plane refuses, in which case none of them changed.
+   */
+  onChange: (values: Readonly<Record<string, SettingValue>>) => Promise<void>;
   /** What the control plane offers the agent to run on, on the tab that chooses it. */
   agent?: AgentChoices | null;
 }
@@ -199,20 +209,21 @@ export function CatalogSettings({ settings, values, onChange, agent = null }: Ca
   };
 
   /**
-   * Saves a setting's new value.
+   * Saves new values of settings in one change.
    *
-   * @param id The setting.
-   * @param next The value.
+   * @param id The setting whose control made the change, under which a refusal is shown.
+   * @param next The values, by setting.
    */
-  async function change(id: string, next: SettingValue): Promise<void> {
-    setSaving((previous) => ({ ...previous, [id]: next }));
-    setErrors((previous) => without(previous, id));
+  async function change(id: string, next: Readonly<Record<string, SettingValue>>): Promise<void> {
+    const ids = Object.keys(next);
+    setSaving((previous) => ({ ...previous, ...next }));
+    setErrors((previous) => without(previous, [id, ...ids]));
     try {
-      await onChange(id, next);
+      await onChange(next);
     } catch (failure) {
       setErrors((previous) => ({ ...previous, [id]: failure }));
     } finally {
-      setSaving((previous) => without(previous, id));
+      setSaving((previous) => without(previous, ids));
     }
   }
 
@@ -228,6 +239,9 @@ export function CatalogSettings({ settings, values, onChange, agent = null }: Ca
               value={shown[setting.id] ?? setting.default}
               busy={Object.hasOwn(saving, setting.id)}
               onChange={(next) => {
+                void change(setting.id, { [setting.id]: next });
+              }}
+              onChangeSettings={(next) => {
                 void change(setting.id, next);
               }}
               shown={shown}
