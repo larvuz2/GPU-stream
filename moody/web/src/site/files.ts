@@ -149,7 +149,7 @@ function aboutMoody(): string {
     `- A new account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures, with no card. Engines and video come with a plan.`,
     `- Plans: ${plans.join('; ')}. The weekly allowance resets each week and does not carry over.`,
     `- On a plan, extra credits can be topped up at any time, used after the week's allowance: ${or.format(packs)}.`,
-    '- One balance of credits pays for the agent, what it generates, and the cloud machines apps run on, by the hour; with your own Claude key, Anthropic bills you for Claude instead.',
+    '- Credits pay for the agent, what it generates, and the cloud machines apps run on, by the hour; with your own Claude key, Anthropic bills you for Claude instead.',
   ].join('\n');
 }
 

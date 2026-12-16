@@ -5,21 +5,23 @@
  */
 
 /**
- * The usage block at the top of Billing: the plan, a sentence on the pace, the week's bar, the
- * reset, and the extra credits.
+ * The usage block at the top of Billing: a sentence on the pace, the week's bar, the reset, the
+ * extra credits, and the top-ups.
  *
  * The bar carries a small marker at where in the week now is, captioned with the day ("Day 5 of
  * 7"), so the share used reads against the share of the week gone, which is what the sentence above
  * it says in words (`billing/usage.ts`). The extra credits are the account's balance, which count up
- * with the celebration after a payment; they are spent once the week's allowance is, and the way to
- * more is the studio's own (`billing/credits.ts`). An account without a plan has no allowance, so
- * the block says that and shows its credits alone; the plans to choose from are in the block below.
+ * with the celebration after a payment; they are spent once the week's allowance is. The top-ups
+ * Billing sells sit under them, so the tab has one place for extra credits. The plan is named by the block below, which
+ * prices and changes it, so this one does not repeat it. An account without a plan has no
+ * allowance, so the block says that and shows its credits alone; the plans to choose from are in
+ * the block below.
  * @module
  */
 import { Coins } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { Me } from '../../lib/api';
 import { creditCount } from '../../lib/format';
-import { useCreditsWay } from '../billing/credits';
 import { useCountedCredits } from '../billing/countUp';
 import { UsageBar } from '../billing/UsageMeter';
 import { paceText, resetText, shownPercent, weekPlace } from '../billing/usage';
@@ -32,6 +34,8 @@ const MINUTE_MS = 60 * 1000;
 interface YourUsageProps {
   /** The account, whose usage the control plane reported. */
   me: Me;
+  /** The top-ups to show under the extra credits, or `null` for an account that cannot buy them. */
+  topUp: ReactNode;
 }
 
 /**
@@ -40,29 +44,21 @@ interface YourUsageProps {
  * @param props The component's props.
  * @returns The block.
  */
-export function YourUsage({ me }: YourUsageProps) {
+export function YourUsage({ me, topUp }: YourUsageProps) {
   const now = useNow(true, MINUTE_MS);
   const counted = useCountedCredits();
-  const way = useCreditsWay();
   const usage = me.usage;
   if (usage === undefined) {
     return null;
   }
-  const { plan, week } = usage;
+  const { week } = usage;
   const credits = counted ?? me.credits;
   const pace =
-    week === null
-      ? me.plan?.status === 'past_due'
-        ? 'Your weekly allowance comes back once your payment goes through.'
-        : 'Without a plan, there’s no weekly allowance. You’re using your credits.'
-      : paceText(week, credits, now);
+    week === null ? 'Without a plan, there’s no weekly allowance. You’re using your credits.' : paceText(week, credits, now);
 
   return (
     <section className="settings-block">
-      <h4 className="mb-3 flex items-baseline gap-2">
-        <span className="section-label">Your usage</span>
-        {plan === null ? null : <span className="text-sm text-muted">{plan.name}</span>}
-      </h4>
+      <h4 className="section-label mb-3">Your usage</h4>
       <p className="text-base">{pace}</p>
 
       {week === null ? null : <WeekRow me={me} now={now} />}
@@ -75,16 +71,8 @@ export function YourUsage({ me }: YourUsageProps) {
             <span className="display text-2xl tabular-nums">{creditCount(credits)}</span>
           </p>
         </div>
-        {week === null ? null : (
-          <>
-            <p className="mt-1 text-[0.8125rem] text-muted">Used once this week’s allowance is spent.</p>
-            {way?.offer !== 'packs' ? null : (
-              <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={way.open}>
-                {way.label}
-              </button>
-            )}
-          </>
-        )}
+        {week === null ? null : <p className="mt-1 text-[0.8125rem] text-muted">Used once this week’s allowance is spent.</p>}
+        {topUp === null ? null : <div className="mt-4">{topUp}</div>}
       </div>
     </section>
   );
@@ -115,10 +103,10 @@ function WeekRow({ me, now }: WeekRowProps) {
   // The caption keeps inside the bar's ends: centered on the marker, or held at the end it is near.
   const shift = place.gone < 0.12 ? '0' : place.gone > 0.88 ? '-100%' : '-50%';
   return (
-    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-3 sm:grid-cols-[9.5rem_minmax(0,1fr)_auto]">
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-3 sm:grid-cols-[11rem_minmax(0,1fr)_auto]">
       <div className="min-w-0">
         <p className="text-sm font-medium">This week</p>
-        <p className="mt-0.5 text-[0.8125rem] text-muted">{resetText(week.resets_at, now)}</p>
+        <p className="mt-0.5 text-[0.8125rem] whitespace-nowrap text-muted">{resetText(week.resets_at, now)}</p>
       </div>
       <p className="text-sm tabular-nums sm:order-last">{percent}% used</p>
       <div className="col-span-2 pt-1.5 pb-5 sm:col-span-1">

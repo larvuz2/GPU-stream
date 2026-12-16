@@ -2985,6 +2985,8 @@ export function createDemoControlPlane(
    * @returns The account.
    */
   const money = demoBilling(scene);
+  // How many times the offers were read, which the `offer-changed` scene answers its first read by.
+  let offerReads = 0;
   const secrets = demoSecrets(scene);
   // Whether the account agreed to Epic's license, which only the `unreal-license` scene has yet to.
   let unrealAgreed = scene !== 'unreal-license';
@@ -3017,6 +3019,7 @@ export function createDemoControlPlane(
       ? {}
       : {
           plan: money.plan(),
+          perks: money.perks(),
           own_key: money.ownKey(),
           name,
           limits: limits(),
@@ -3921,8 +3924,14 @@ export function createDemoControlPlane(
       soon(() => {
         keys = keys.filter((key) => key.id !== id);
       }),
+    offers: () =>
+      soon(() => {
+        offerReads += 1;
+        // The `offer-changed` scene's first read is a page's from before a version change.
+        return money.offers({ stale: scene === 'offer-changed' && offerReads === 1 });
+      }, 450),
     checkout: (order) => (offline ? Promise.reject(new ApiError(NOT_CONFIGURED, 'Payments are not switched on.')) : soon(() => money.checkout(order), 500)),
-    changePlan: (plan) => soon(() => money.change(plan), 500),
+    changePlan: (plan, interval) => soon(() => money.change(plan, interval), 500),
     billingPortal: () =>
       soon(() => {
         if (money.plan() === null) {

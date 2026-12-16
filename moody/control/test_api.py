@@ -133,6 +133,8 @@ from models import CLAUDE_SDK, LOOPS, MOODY, Models
 from service import MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key, moody_capabilities, spending_item
 import admin
 import billing
+import offers
+import scripted_stripe
 import browser
 import reading
 import service as service_module
@@ -194,7 +196,20 @@ PLAY = "https://play.example.test"
 APP_CLIENT, EPIC_CLIENT = "gh-app-client", "epic-client"
 SECRETS = {APP_CLIENT: "gh-app-secret", EPIC_CLIENT: "epic-secret", "": ""}
 SLUG = "moody-studio"
-SERIAL_TABLES = ("project_events", "agent_transcripts", "credit_ledger")
+SERIAL_TABLES = ("project_events", "agent_transcripts", "credit_ledger", "plan_versions", "perk_usage", "plan_grants")
+# The pricing migration's tables (`20261224000000_offers.sql`), and the columns it adds to profiles
+OFFER_TABLES = (
+    "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
+    "plan_grants", "offer_settings", "perk_holds", "payment_reversals",
+)
+OFFER_PROFILE_COLUMNS = {"plan_version": None, "plan_interval": None, "plan_price": None, "plan_change": None}
+# The columns the weekly allowance's migration adds to profiles (`20261226000000_weekly_allowance.sql`), which sits on the
+# pricing migration's, so a database without that one has neither
+WEEK_PROFILE_COLUMNS = {"plan_started_at": None, "week_credits": 0}
+# The columns the fixed-price migration adds (`20261225000000_fixed_price_promotions.sql`), by table
+FIXED_PRICE_COLUMNS = {"promotions": ("prices",), "promotion_coupons": ("plan_id", "amount_off")}
+# What each offer table keys its rows by, where that is not an `id`
+OFFER_KEYS = {"promotion_coupons": "stripe_coupon", "promotion_redemptions": "checkout", "perk_holds": "reference", "payment_reversals": "invoice"}
 # The most JSON one read of a table answers: past it, the statement overruns the Data API's statement timeout
 STATEMENT_BYTES = 8 * 1024 * 1024
 # The kinds of event the database keeps one of per request of a project (its unique indexes)
@@ -229,7 +244,23 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "catalog_packs": {"theme": "", "source_url": "", "author": "", "fetched": None},
     "catalog_assets": {"tags": [], "triangles": None, "size": None},
     "generation_inputs": {"turn_id": None},
+    "plans": {"blurb": "", "featured": False, "sort": 0, "on_sale": True},
+    "plan_versions": {"annual_cents": None, "stripe_price_month": None, "stripe_price_year": None},
+    "promotions": {"months": None, "plan_ids": None, "new_subscribers_only": False, "max_redemptions": None, "ended_at": None,
+                   "accepted_below_cost": False, "prices": None},
+    "promotion_coupons": {"plan_id": None, "amount_off": None},
+    "promotion_redemptions": {"subscription": None, "discount_cents": 0},
+    "perks": {"new_subscribers_only": False, "ended_at": None},
+    "perk_holds": {},
+    "payment_reversals": {},
+    "perk_claims": {},
+    "perk_usage": {"cost_usd": 0, "credits": 0, "project_id": None},
+    "plan_grants": {"granted_at": None, "voided_at": None},
+    "offer_settings": {"showcase": [], "default_interval": "month"},
 }
+# The columns of a version the migration's trigger keeps from changing once set (`moody_plan_version_frozen`)
+FROZEN = ("plan_id", "version", "monthly_cents", "credits", "week_credits", "effective_at", "month_lookup_key", "year_lookup_key")
+FROZEN_ONCE_SET = ("annual_cents", "stripe_price_month", "stripe_price_year")
 
 
 def text(value: Any) -> str:
@@ -266,17 +297,33 @@ def passes(row: dict[str, Any], column: str, condition: str) -> bool:
         return text(row.get(column)) in listed
     if operator == "is":
         return row.get(column) is None
-    if operator == "gt":
-        return row[column] > int(value)
-    if operator == "lt":
-        # A count, or a time before, which is what a catalog's publish removes its stale pieces by
+    if operator in ("gt", "lt", "gte", "lte"):
+        # A count, or a time: what a catalog's publish removes its stale pieces by, the admin reports filter by, and
+        # the annual plans' months come due by. SQL compares a null with nothing.
+        if row.get(column) is None:
+            return False
         if isinstance(row[column], str):
-            return datetime.fromisoformat(row[column]) < datetime.fromisoformat(value)
-        return row[column] < int(value)
-    if operator == "gte":
-        # A time from on, which is what the admin reports filter by
-        return datetime.fromisoformat(row[column]) >= datetime.fromisoformat(value)
+            found, given = datetime.fromisoformat(row[column]), datetime.fromisoformat(value)
+        else:
+            found, given = row[column], float(value)
+        return {"gt": found > given, "lt": found < given, "gte": found >= given, "lte": found <= given}[operator]
     raise AssertionError(f"no such filter: {condition}")
+
+
+def missing_table(table: str) -> httpx.HTTPStatusError:
+    """The Data API's answer for a table that does not exist: a deployment before the pricing migration."""
+    return httpx.HTTPStatusError(
+        f"Could not find the table 'public.{table}' in the schema cache", request=httpx.Request("GET", f"/rest/v1/{table}"),
+        response=httpx.Response(404, json={"code": "PGRST205", "message": f"Could not find the table 'public.{table}' in the schema cache"}),
+    )
+
+
+def missing_column(table: str, column: str) -> httpx.HTTPStatusError:
+    """The Data API's answer for a write naming a column the table does not have."""
+    return httpx.HTTPStatusError(
+        f"Could not find the '{column}' column of '{table}'", request=httpx.Request("PATCH", f"/rest/v1/{table}"),
+        response=httpx.Response(400, json={"code": "PGRST204", "message": f"Could not find the '{column}' column of '{table}'"}),
+    )
 
 
 class FakeStore:
@@ -300,10 +347,16 @@ class FakeStore:
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
                     "credit_ledger", "margins", "fal_prices", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
-                    "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs",
+                    "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", *OFFER_TABLES,
                 )
             },
         }
+        # The one settings row the migration inserts
+        self.tables["offer_settings"][True] = {"id": True, **copy.deepcopy(DEFAULTS["offer_settings"]), "updated_at": "2026-12-07T00:00:00+00:00"}
+        # Whether the pricing migration has not run: its tables are missing, and profiles have none of its columns
+        self.unmigrated = False
+        # The columns a later migration adds that this database does not have yet, by table (`FIXED_PRICE_COLUMNS`)
+        self.lacking: dict[str, tuple[str, ...]] = {}
         # The guest replies' admissions and the sign-up grants, which outlive what they count (`guest.py`)
         self.guest_admissions: dict[str, dict[str, Any]] = {}
         self.signup_grants: dict[str, dict[str, Any]] = {}
@@ -321,6 +374,8 @@ class FakeStore:
         self.serial = Counter()
         self.clock = Counter()
         self.asking = RowLock()
+        # How many times the perks' room was read (`moody_perk_room`), one call per generation's check
+        self.perk_reads = 0
         # Called with each event of a project's log once it is stored: a browser tab open on the project (`Tab`)
         self.watching: list[Callable[[dict[str, Any]], None]] = []
 
@@ -332,7 +387,31 @@ class FakeStore:
         return TOKENS.get(token)
 
     def rpc(self, function: str, **a: Any) -> Any:
+        if self.unmigrated and function in (
+            "moody_perk_room", "moody_perk_hold", "moody_perk_release", "moody_perk_charge",
+        ):
+            raise httpx.HTTPStatusError(
+                f"Could not find the function public.{function}", request=httpx.Request("POST", f"/rest/v1/rpc/{function}"),
+                response=httpx.Response(404, json={"code": "PGRST202"}),
+            )
         return getattr(self, function)(**a)
+
+    def reachable(self, table: str, changes: dict[str, Any] | None = None) -> None:
+        """Refuse, as the Data API does before the pricing migration, a pricing table or a profile column it adds.
+
+        A write naming a column of `lacking` is refused the same way, as one the database does not have yet.
+        """
+        for column in changes or {}:
+            if column in self.lacking.get(table, ()):
+                raise missing_column(table, column)
+        if not self.unmigrated:
+            return
+        if table in OFFER_TABLES:
+            raise missing_table(table)
+        if table == "profiles":
+            for column in changes or {}:
+                if column in OFFER_PROFILE_COLUMNS or column in WEEK_PROFILE_COLUMNS:
+                    raise missing_column(table, column)
 
     # The database's functions
 
@@ -348,8 +427,8 @@ class FakeStore:
             {"id": p_user, "email": p_email, "credits": p_signup_credits if granted is None else granted, "max_sessions": None,
              "turn_budget_usd": None, "turn_limit": None, "name": "", "settings": {}, "plan": None, "plan_status": None,
              "plan_renews_at": None, "plan_ends": False, "stripe_customer": None, "stripe_subscription": None,
-             "signup_decided": False, "plan_free": self.plan_free, "plan_started_at": None, "week_credits": 0,
-             "created_at": self.stamp()},
+             "signup_decided": False, "plan_free": self.plan_free, "created_at": self.stamp(),
+             **({} if self.unmigrated else {**OFFER_PROFILE_COLUMNS, **WEEK_PROFILE_COLUMNS})},
         )
 
     def moody_signup_grant(self, p_user: str, p_inbox: str | None, p_network: str | None, p_credits: float,
@@ -639,6 +718,147 @@ class FakeStore:
             self.profiles[p_user]["credits"] += p_delta
         return self.profiles[p_user]["credits"]
 
+    def covering(self, p_endpoint: str) -> list[dict[str, Any]]:
+        """The perks that may make a call of an endpoint free now, in the migration's order: open, or with claims still running."""
+        now = moment()
+        found = [
+            perk for perk in self.tables["perks"].values()
+            if p_endpoint in perk["endpoints"] and datetime.fromisoformat(perk["starts_at"]) <= now
+            and min(datetime.fromisoformat(perk["ends_at"]), datetime.fromisoformat(perk["ended_at"] or perk["ends_at"]))
+            + timedelta(days=perk["days"]) > now
+        ]
+        return sorted(found, key=lambda perk: (perk["starts_at"], perk["id"]))
+
+    def perk_left(self, p_user: str, p_perk: str, p_except: str | None) -> float | None:
+        """The migration's `moody_perk_left`: an account's room under a perk now, less the live holds but `p_except`'s, or None."""
+        profile, perk = self.profiles.get(p_user), self.tables["perks"].get(p_perk)
+        if (
+            profile is None or perk is None or profile.get("plan") not in perk["plan_ids"]
+            or profile.get("plan_status") not in ("active", "trialing")
+        ):
+            return None
+        now = moment()
+        claim = self.tables["perk_claims"].get((p_perk, p_user))
+        used_day = used_period = 0.0
+        if claim is None:
+            end = min(datetime.fromisoformat(perk["ends_at"]), datetime.fromisoformat(perk["ended_at"] or perk["ends_at"]))
+            starts = datetime.fromisoformat(perk["starts_at"])
+            began = profile.get("plan_started_at")
+            if now < starts or now >= end or (perk["new_subscribers_only"] and (
+                (began is not None and datetime.fromisoformat(began) < starts) or any(
+                    row["user_id"] == p_user and (row["reason"] == "plan" or float(row.get("allowance") or 0) != 0)
+                    and datetime.fromisoformat(row["created_at"]) < starts
+                    for row in self.tables["credit_ledger"].values()
+                )
+            )):
+                return None
+        elif now >= datetime.fromisoformat(claim["ends_at"]):
+            return None
+        else:
+            today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+            used = [
+                row for row in self.tables["perk_usage"].values()
+                if row["perk_id"] == p_perk and row["user_id"] == p_user
+                and datetime.fromisoformat(row["created_at"]) >= datetime.fromisoformat(claim["started_at"])
+            ]
+            used_day = sum(float(row["units"]) for row in used if datetime.fromisoformat(row["created_at"]) >= today)
+            used_period = sum(float(row["units"]) for row in used)
+        held = sum(
+            float(row["units"]) for row in self.tables["perk_holds"].values()
+            if row["perk_id"] == p_perk and row["user_id"] == p_user and row["reference"] != p_except
+            and datetime.fromisoformat(row["created_at"]) > now - timedelta(hours=3)
+        )
+        return max(min(float(perk["day_cap"]) - used_day, float(perk["period_cap"]) - used_period) - held, 0)
+
+    @staticmethod
+    def perk_units(perk: dict[str, Any], p_units: dict[str, float], p_cost_usd: float | None) -> float:
+        """The migration's `moody_perk_units`: the larger of a call's units in the perk's unit and its cost over the unit's, to the thousandth up."""
+        by_cost = (p_cost_usd or 0) / float(perk["unit_usd"]) if float(perk["unit_usd"]) > 0 else 0
+        return math.ceil(round(max(float(p_units.get(perk["unit"]) or 0), by_cost) * 1000, 6)) / 1000
+
+    def moody_perk_room(self, p_user: str, p_endpoint: str) -> dict[str, Any] | None:
+        """The migration's `moody_perk_room`: the first covering perk with room, else the first that applies with none."""
+        self.perk_reads += 1
+        first = None
+        for perk in self.covering(p_endpoint):
+            room = self.perk_left(p_user, perk["id"], None)
+            if room is None:
+                continue
+            if room > 0:
+                return {"perk": perk["id"], "unit": perk["unit"], "room": room}
+            first = first or {"perk": perk["id"], "unit": perk["unit"], "room": 0}
+        return first
+
+    def moody_perk_hold(
+        self, p_user: str, p_endpoint: str, p_units: dict[str, float], p_cost_usd: float | None, p_reference: str,
+    ) -> dict[str, Any] | None:
+        """The migration's `moody_perk_hold`: room held under the call's reference, on the first covering perk with any, under the profile's lock."""
+        with self.asking:
+            holds = self.tables["perk_holds"]
+            first = None
+            for perk in self.covering(p_endpoint):
+                room = self.perk_left(p_user, perk["id"], p_reference)
+                wanted = self.perk_units(perk, p_units, p_cost_usd)
+                if room is None or wanted <= 0:
+                    continue
+                held = min(room, wanted)
+                if held > 0:
+                    holds[p_reference] = {"reference": p_reference, "perk_id": perk["id"], "user_id": p_user, "units": held, "created_at": self.stamp()}
+                    return {"perk": perk["id"], "unit": perk["unit"], "wanted": wanted, "held": held}
+                first = first or {"perk": perk["id"], "unit": perk["unit"], "wanted": wanted, "held": 0}
+            holds.pop(p_reference, None)
+            return first
+
+    def moody_perk_release(self, p_reference: str) -> None:
+        self.tables["perk_holds"].pop(p_reference, None)
+
+    def moody_perk_charge(
+        self, p_user: str, p_endpoint: str, p_units: dict[str, float], p_credits: float, p_reason: str, p_cost_usd: float,
+        p_project: str | None, p_reference: str,
+    ) -> dict[str, Any]:
+        """The migration's `moody_perk_charge`: the room the call held, else the first covering perk's, spent free, the rest charged."""
+        with self.asking:
+            profile = self.profiles[p_user]
+            before = round(profile["credits"] + self.week_left(profile), 3)
+            holds = self.tables["perk_holds"]
+            if any(row["reference"] == p_reference for row in self.tables["perk_usage"].values()) or any(
+                row["reference"] == p_reference for row in self.tables["credit_ledger"].values()
+            ):
+                holds.pop(p_reference, None)
+                return {"charged": 0, "left": before, "free_units": 0, "perk": None}
+            hold = holds.get(p_reference)
+            perk, room = None, 0.0
+            if hold is not None and hold["user_id"] == p_user:
+                perk = self.tables["perks"].get(hold["perk_id"])
+                perk = perk if perk is not None and p_endpoint in perk["endpoints"] else None
+                room = float(hold["units"])
+            else:
+                for one in self.covering(p_endpoint):
+                    left = self.perk_left(p_user, one["id"], p_reference)
+                    if left is not None and left > 0:
+                        perk, room = one, left
+                        break
+            free, share, covered = 0.0, 1.0, None
+            if perk is not None and room > 0:
+                used = self.perk_units(perk, p_units, p_cost_usd)
+                if used > 0:
+                    free = min(used, room)
+                    if (perk["id"], p_user) not in self.tables["perk_claims"]:
+                        now = moment()
+                        self.insert("perk_claims", {
+                            "perk_id": perk["id"], "user_id": p_user, "started_at": now.isoformat(),
+                            "ends_at": (now + timedelta(days=perk["days"])).isoformat(),
+                        })
+                    self.insert("perk_usage", {
+                        "perk_id": perk["id"], "user_id": p_user, "endpoint": p_endpoint, "units": free,
+                        "cost_usd": round(p_cost_usd * free / used, 6), "credits": round(p_credits * free / used, 3),
+                        "project_id": p_project, "reference": p_reference,
+                    })
+                    share, covered = (used - free) / used, perk["id"]
+            holds.pop(p_reference, None)
+            left = self.moody_charge(p_user, round(p_credits * share, 3), p_reason, round(p_cost_usd * share, 6), p_project, p_reference)
+            return {"charged": round(before - left, 3), "left": left, "free_units": free, "perk": covered}
+
     def moody_begin_turn(
         self, p_project: str, p_user: str, p_text: str, p_stale_seconds: int, p_ui: dict[str, Any] | None = None,
         p_attachments: list[str] | None = None,
@@ -859,6 +1079,13 @@ class FakeStore:
         The invite list is kept as the database's functions read it, an address and its credits, and is
         listed as the table's rows.
         """
+        self.reachable(table)
+        for column in query:
+            if column in self.lacking.get(table, ()):
+                raise httpx.HTTPStatusError(
+                    f"column {table}.{column} does not exist", request=httpx.Request("GET", f"/rest/v1/{table}"),
+                    response=httpx.Response(400, json={"code": "42703", "message": f"column {table}.{column} does not exist"}),
+                )
         if table == "invites":
             rows = [{"email": email, "credits": credits} for email, credits in self.invites.items()]
         else:
@@ -897,6 +1124,10 @@ class FakeStore:
             if len(page) < 1000:
                 return found
 
+    def count(self, table: str, **query: str) -> int:
+        """How many rows a filter selects, as the Data API's exact count answers it."""
+        return len(self.matching(table, query))
+
     def check_unique(self, row: dict[str, Any]) -> None:
         """The database's unique tag per project, which the service has to have checked before."""
         if row.get("tag") is not None and any(
@@ -910,8 +1141,13 @@ class FakeStore:
             row = {**row, "id": str(uuid.uuid4()), "created_at": "2026-11-21T00:00:00+00:00", "last_used_at": None, "revoked_at": None}
             self.keys[row["key_hash"]] = row
             return dict(row)
+        self.reachable(table, row)
         stamp = self.stamp()
         row = {**copy.deepcopy(DEFAULTS[table]), "created_at": stamp, "updated_at": stamp, **copy.deepcopy(row)}
+        for column in self.lacking.get(table, ()):
+            row.pop(column, None)
+        if table in OFFER_TABLES:
+            return self.insert_offer(table, row)
         if table == "project_events" and row["kind"] in ONE_PER_REQUEST and any(
             (other["project_id"], other["kind"], other["data"].get("request")) == (row["project_id"], row["kind"], row["data"].get("request"))
             for other in self.tables[table].values()
@@ -933,8 +1169,42 @@ class FakeStore:
                 watcher(copy.deepcopy(row))
         return copy.deepcopy(row)
 
+    def insert_offer(self, table: str, row: dict[str, Any]) -> dict[str, Any]:
+        """A row of a pricing table, under its key and its unique columns as the migration declares them."""
+        if table in SERIAL_TABLES:
+            row.setdefault("id", next(self.serial))
+        elif table in ("promotions", "perks"):
+            row.setdefault("id", str(uuid.uuid4()))
+        unique = {
+            "plans": [("id",)], "plan_versions": [("plan_id", "version"), ("month_lookup_key",), ("year_lookup_key",)],
+            "perk_claims": [("perk_id", "user_id")], "perk_usage": [("reference",)], "plan_grants": [("invoice", "month")],
+            **{name: [(column,)] for name, column in OFFER_KEYS.items()},
+        }.get(table, [])
+        for columns in unique:
+            if any(all(other.get(c) == row.get(c) for c in columns) for other in self.tables[table].values()):
+                raise Taken(table)
+        key = row.get(OFFER_KEYS.get(table, "id")) if table != "perk_claims" else (row["perk_id"], row["user_id"])
+        self.tables[table][key] = row
+        return copy.deepcopy(row)
+
+    @staticmethod
+    def frozen(row: dict[str, Any], changes: dict[str, Any]) -> None:
+        """The migration's trigger on plan versions: what a subscriber pays never changes once it is set."""
+        for column, value in changes.items():
+            if (column in FROZEN and value != row[column]) or (
+                column in FROZEN_ONCE_SET and row[column] is not None and value != row[column]
+            ):
+                raise httpx.HTTPStatusError(
+                    "plan_version_frozen", request=httpx.Request("PATCH", "/rest/v1/plan_versions"),
+                    response=httpx.Response(400, json={"code": "P0001", "message": "plan_version_frozen"}),
+                )
+
     def update(self, table: str, changes: dict[str, Any], **query: str) -> list[dict[str, Any]]:
+        self.reachable(table, changes)
         changed = self.matching(table, query)
+        if table == "plan_versions":
+            for row in changed:
+                self.frozen(row, changes)
         for row in changed:
             row.update(copy.deepcopy(changes))
             if table == "assets":
@@ -943,6 +1213,8 @@ class FakeStore:
 
     def delete(self, table: str, **query: str) -> None:
         for row in self.matching(table, query):
+            if table == "plan_versions" and datetime.fromisoformat(row["effective_at"]) <= moment():
+                self.frozen(row, {"version": None})
             key = next(key for key, stored in self.tables[table].items() if stored is row)
             del self.tables[table][key]
             if table == "projects":
@@ -953,6 +1225,7 @@ class FakeStore:
                         session["project_id"] = None
 
     def upsert(self, table: str, row: dict[str, Any], on_conflict: str) -> dict[str, Any]:
+        self.reachable(table, row)
         existing = [stored for stored in self.tables[table].values() if stored[on_conflict] == row[on_conflict]]
         if existing:
             existing[0].update(copy.deepcopy(row))
@@ -1789,7 +2062,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
                   "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True,
                   "own_key": None, "unreal_license": {"version": UNREAL_LICENSE_VERSION, "url": UNREAL_LICENSE_URL, "accepted": True},
-                  "usage": {"plan": None, "week": None, "extra": {"credits": CATALOG.signup_credits}}}
+                  "usage": {"plan": None, "week": None, "extra": {"credits": CATALOG.signup_credits}}, "perks": []}
 
 
 def test_nobody_is_turned_away_by_an_invite_list_even_where_the_old_switch_is_still_set(world, monkeypatch):
@@ -2379,9 +2652,14 @@ def credits(paying: SimpleNamespace, user: User = ALICE) -> float:
     return paying.store.profiles[user.id]["credits"]
 
 
+def week_of(plan: str) -> int:
+    """The credits a week of a catalog plan's version 1, which a book with no plans table sells."""
+    return int(CATALOG.plans[plan]["week_credits"])
+
+
 def week_spent(store: FakeStore, user: User, plan: str, leave: float = 0.0) -> None:
     """Spend this week's allowance of an account on `plan` down to `leave`, as charges drawn from it would."""
-    taken = billing.week_credits(CATALOG.plans[plan]) - leave
+    taken = week_of(plan) - leave
     store.insert("credit_ledger", {"user_id": user.id, "delta": 0, "allowance": taken, "reason": "agent"})
 
 
@@ -2427,13 +2705,14 @@ def test_a_plan_checkout_opens_stripe_in_subscription_mode_on_the_plans_price_an
     assert len(paying.stripe.products) == 1 and len(paying.stripe.prices) == 1, "the plan's Product and Price are found again"
 
 
-def test_each_plan_the_site_sells_carries_the_weekly_allowance_billing_derives_beside_its_monthly_credits():
+def test_each_plan_the_site_sells_gives_its_credits_by_the_week_and_the_offers_sell_exactly_those():
     raw = json.loads((Path(__file__).resolve().parent.parent / "catalog.json").read_text())
     assert raw["plans"], "the catalog sells plans"
+    book = offers.read_book(FakeStore(), CATALOG)
     for plan in raw["plans"]:
-        assert isinstance(plan["credits"], int) and isinstance(plan["week_credits"], int), plan["id"]
-        assert plan["week_credits"] == billing.week_credits(plan), plan["id"]
-        assert 0 < plan["week_credits"] < plan["credits"], plan["id"]
+        assert isinstance(plan["week_credits"], int) and plan["week_credits"] > 0, plan["id"]
+        assert "credits" not in plan, "a plan has one figure for its credits, its week's"
+        assert book.current(plan["id"], moment()).week_credits == plan["week_credits"], plan["id"]
 
 
 def test_a_paid_plan_sets_the_plan_and_its_weekly_allowance_and_its_invoice_grants_no_credits(paying):
@@ -2452,7 +2731,7 @@ def test_a_paid_plan_sets_the_plan_and_its_weekly_allowance_and_its_invoice_gran
     assert me["credits"] == start == credits(paying), "the plan gives a weekly allowance, not credits into the balance"
     assert not [row for row in paying.store.tables["credit_ledger"].values() if row["reason"] == "plan"]
     assert me["usage"]["plan"] == {"id": "plus", "name": "Plus"}
-    assert me["usage"]["week"]["limit"] == billing.week_credits(CATALOG.plans["plus"]) and me["usage"]["week"]["used"] == 0
+    assert me["usage"]["week"]["limit"] == week_of("plus") and me["usage"]["week"]["used"] == 0
     began, starts, resets = (
         datetime.fromisoformat(when)
         for when in (billing.stamp(subscription["start_date"]), me["usage"]["week"]["starts_at"], me["usage"]["week"]["resets_at"])
@@ -2460,7 +2739,7 @@ def test_a_paid_plan_sets_the_plan_and_its_weekly_allowance_and_its_invoice_gran
     assert (starts - began) % timedelta(days=7) == timedelta(0), "the weeks count from when the plan began"
     assert starts <= moment() < resets == starts + timedelta(days=7)
     assert me["plan"] == {"id": "plus", "status": "active", "renews_at": billing.stamp(subscription["items"]["data"][0]["current_period_end"]),
-                          "ends": False}
+                          "ends": False, "interval": "month", "version": 1, "credits_per_week": week_of("plus"), "change": None}
     assert paying.client.get("/v1/me", headers=auth("alice-token")).json()["plan"] == me["plan"]
     assert paying.store.profiles[ALICE.id]["stripe_customer"] == checkout["customer"]
 
@@ -2471,7 +2750,7 @@ def test_a_paid_plan_sets_the_plan_and_its_weekly_allowance_and_its_invoice_gran
 def test_a_return_from_checkout_settles_the_plan_without_a_webhook(paying):
     me = subscribe(paying, "lite")
     assert me["plan"]["id"] == "lite" and me["credits"] == CATALOG.signup_credits
-    assert me["usage"]["week"]["limit"] == billing.week_credits(CATALOG.plans["lite"])
+    assert me["usage"]["week"]["limit"] == week_of("lite")
 
 
 def test_a_top_up_needs_an_active_plan_and_is_sold_on_the_accounts_customer(paying):
@@ -2536,7 +2815,7 @@ def test_an_upgrade_is_confirmed_in_the_portal_and_gives_the_new_plans_allowance
     for _ in range(2):
         me = paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
     assert me["plan"]["id"] == "ultra" and me["credits"] == before
-    assert me["usage"]["plan"]["name"] == "Ultra" and me["usage"]["week"]["limit"] == billing.week_credits(CATALOG.plans["ultra"])
+    assert me["usage"]["plan"]["name"] == "Ultra" and me["usage"]["week"]["limit"] == week_of("ultra")
 
     paying.sessions.stripe = billing.Stripe(STRIPE_KEY, transport=paying.stripe.transport)
     assert paying.client.post("/v1/billing/portal", headers=auth("alice-token")).status_code == 200
@@ -2603,7 +2882,7 @@ def test_no_invoice_of_a_plan_grants_credits_a_switch_renewals_or_one_paid_from_
     me = paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
     assert renewals[-1]["amount_paid"] > 0, "a renewal the balance did not cover was paid"
     assert me["credits"] == CATALOG.signup_credits, "and still granted nothing into the balance"
-    assert me["usage"]["week"]["limit"] == billing.week_credits(CATALOG.plans["lite"])
+    assert me["usage"]["week"]["limit"] == week_of("lite")
 
 
 def test_a_switch_down_in_the_portal_waits_for_the_period_end_and_a_configuration_of_other_features_is_not_reused(paying):
@@ -2620,7 +2899,7 @@ def test_a_switch_down_in_the_portal_waits_for_the_period_end_and_a_configuratio
     session = paying.stripe.portal_sessions[-1]
     assert session["configuration"] != stale["id"], "a configuration made with other features is not Moody's"
     update = paying.stripe.configurations[session["configuration"]]["features"]["subscription_update"]
-    assert update["schedule_at_period_end"]["conditions"] == [{"type": "decreasing_item_amount"}]
+    assert update["schedule_at_period_end"]["conditions"] == [{"type": "decreasing_item_amount"}, {"type": "shortening_interval"}]
 
     subscription_id = paying.store.profiles[ALICE.id]["stripe_subscription"]
     before = credits(paying)
@@ -2631,7 +2910,7 @@ def test_a_switch_down_in_the_portal_waits_for_the_period_end_and_a_configuratio
     assert renewal["amount_paid"] == prices["lite"]["unit_amount"]
     me = paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
     assert me["plan"]["id"] == "lite" and me["credits"] == before
-    assert me["usage"]["week"]["limit"] == billing.week_credits(CATALOG.plans["lite"])
+    assert me["usage"]["week"]["limit"] == week_of("lite")
 
 
 def test_a_second_plan_checkout_expires_the_first_so_one_account_pays_for_one_subscription(paying):
@@ -2761,7 +3040,7 @@ def usage(client: TestClient, token: str = "alice-token") -> dict[str, Any]:
 
 def test_a_charge_takes_the_weeks_allowance_first_then_the_extra_credits_and_the_ledger_says_which(paying):
     subscribe(paying, "lite")
-    limit, extra, price = billing.week_credits(CATALOG.plans["lite"]), credits(paying), paying.sessions.price("agent", 3.0)
+    limit, extra, price = week_of("lite"), credits(paying), paying.sessions.price("agent", 3.0)
     assert 0 < limit - price < price and 2 * price - limit < extra, "the first charge fits in the week, the second spills into the extra"
     first = paying.sessions.charge(ALICE.id, "agent", 3.0, reference="first")
     week = usage(paying.client)["week"]
@@ -2780,7 +3059,7 @@ def test_a_charge_takes_the_weeks_allowance_first_then_the_extra_credits_and_the
 
 def test_a_new_week_restores_the_allowance_and_none_of_the_last_weeks_is_carried_over(paying):
     subscribe(paying, "plus")
-    limit, extra = billing.week_credits(CATALOG.plans["plus"]), credits(paying)
+    limit, extra = week_of("plus"), credits(paying)
     paying.sessions.charge(ALICE.id, "agent", 1.0)
     assert 0 < usage(paying.client)["week"]["used"] < limit
     a_week_passes(paying.store)
@@ -2791,7 +3070,7 @@ def test_a_new_week_restores_the_allowance_and_none_of_the_last_weeks_is_carried
 
 def test_a_refund_gives_back_to_the_allowance_only_within_the_week_it_was_charged_in(paying):
     subscribe(paying, "lite")
-    limit, extra, price = billing.week_credits(CATALOG.plans["lite"]), credits(paying), paying.sessions.price("agent", 3.0)
+    limit, extra, price = week_of("lite"), credits(paying), paying.sessions.price("agent", 3.0)
     paying.sessions.charge(ALICE.id, "agent", 3.0, reference="kept")
     paying.sessions.charge(ALICE.id, "agent", 3.0, reference="failed")
     assert paying.sessions.refund(ALICE.id, "failed") == price and paying.sessions.refund(ALICE.id, "failed") == 0
@@ -2804,7 +3083,7 @@ def test_a_refund_gives_back_to_the_allowance_only_within_the_week_it_was_charge
 def test_a_plan_that_is_not_paid_up_gives_no_allowance(world):
     client, sessions, store, _ = world
     extra = client.get("/v1/me", headers=auth("alice-token")).json()["credits"]
-    limit = billing.week_credits(CATALOG.plans["plus"])
+    limit = week_of("plus")
     for status, paid_up in (("active", True), ("trialing", True), ("past_due", True), ("incomplete", False), ("unpaid", False),
                             ("canceled", False), (None, False)):
         store.profiles[ALICE.id].update(plan="plus", plan_status=status)
@@ -2869,6 +3148,1028 @@ def test_a_stripe_answer_that_is_not_json_is_a_stripe_error_with_its_status():
     with pytest.raises(billing.StripeError) as raised:
         gateway.get("/v1/prices")
     assert raised.value.status == 502
+
+
+# Offers: plan versions, annual billing, promotions, and perks (`offers.py`)
+
+# The plans the pricing migration seeds, at version 1 on the lookup keys today's Prices carry, with the credits a week the
+# weekly allowance's migration gives each (the share of a month's), and its effective time
+SEEDED_PLANS = (("lite", "Lite", 2000, 462), ("plus", "Plus", 10000, 2423), ("ultra", "Ultra", 20000, 5077))
+SEEDED_AT = "2026-12-07T00:00:00+00:00"
+# What a year of each plan costs where the tests sell one
+ANNUAL = {"lite": 20000, "plus": 100000, "ultra": 200000}
+# A fal endpoint a perk covers in the tests of perks, and what one call of it costs Moody
+PERKED = "fal-ai/perked-image"
+PERKED_USD = 0.04
+
+
+def migrate(store: FakeStore, annual: dict[str, int] | None = None) -> None:
+    """The rows the pricing and weekly allowance migrations seed, with the annual prices an operator set where given."""
+    for sort, (plan_id, name, cents, plan_week) in enumerate(SEEDED_PLANS, start=1):
+        store.insert("plans", {"id": plan_id, "name": name, "blurb": "", "featured": plan_id == "plus", "sort": sort * 10, "on_sale": True})
+        store.insert("plan_versions", {
+            "plan_id": plan_id, "version": 1, "monthly_cents": cents, "annual_cents": (annual or {}).get(plan_id),
+            "credits": round(offers.month_credits(plan_week)), "week_credits": plan_week,
+            "effective_at": SEEDED_AT, "month_lookup_key": f"moody-plan-{plan_id}-{cents}-usd-month",
+            "year_lookup_key": f"moody-plan-{plan_id}-v1-year",
+        })
+
+
+@pytest.fixture
+def offering(monkeypatch) -> SimpleNamespace:
+    """A deployment that takes payments, with the admin password, its offer tables migrated and every plan sold by the year.
+
+    Stripe's periods start an hour ago, so a scheduled change and an annual
+    plan's later months are always ahead of now.
+    """
+    monkeypatch.setattr(scripted_stripe, "START", int(time.time()) - 3600)
+    store, launcher, jobs, stripe = FakeStore(), FakeLauncher(), InlineJobs(), ScriptedStripe()
+    migrate(store, ANNUAL)
+    settings = config(stripe_key=STRIPE_KEY, stripe_webhook_secret=WEBHOOK_SECRET, admin_password=ADMIN_PASSWORD)
+    sessions = Sessions(settings, CATALOG, store, launcher, jobs, stripe=billing.Stripe(STRIPE_KEY, transport=stripe.transport))
+    jobs.sessions = sessions
+    with TestClient(create_app(sessions, settings, CATALOG)) as client:
+        yield SimpleNamespace(client=client, sessions=sessions, store=store, stripe=stripe)
+
+
+def join(target: SimpleNamespace, plan: str, interval: str = "month", token: str = "alice-token", **body: Any) -> dict[str, Any]:
+    """Check out a plan on an interval, pay it on Stripe's page, and come back to the app: what the account then is."""
+    opened = target.client.post("/v1/billing/checkout", headers=auth(token), json={"plan": plan, "interval": interval, **body})
+    assert opened.status_code == 200, opened.text
+    checkout = target.stripe.pay(list(target.stripe.checkouts)[-1])
+    synced = target.client.post("/v1/billing/sync", headers=auth(token), json={"session_id": checkout["id"]})
+    assert synced.status_code == 200, synced.text
+    return synced.json()
+
+
+def promote(target: SimpleNamespace, **fields: Any) -> str:
+    """A promotion running now, as the operator made it: 25% off Lite's first two months unless said otherwise."""
+    now = datetime.now(timezone.utc)
+    row = {
+        "name": "Winter", "headline": "Winter sale", "percent_off": 25, "intervals": ["month"], "months": 2, "plan_ids": ["lite"],
+        "starts_at": (now - timedelta(hours=1)).isoformat(), "ends_at": (now + timedelta(days=7)).isoformat(), **fields,
+    }
+    made = target.store.insert("promotions", row)["id"]
+    target.sessions.forget_offers()
+    return made
+
+
+def old_price(target: SimpleNamespace, plan_id: str) -> dict[str, Any]:
+    """A plan's monthly Price as the billing before versions made it in Stripe: its Product, legacy lookup key, and plan alone."""
+    _, name, cents, _ = next(seeded for seeded in SEEDED_PLANS if seeded[0] == plan_id)
+    gateway = target.sessions.stripe
+    gateway.post("/v1/products", {"id": f"moody-plan-{plan_id}", "name": f"Moody {name}", "metadata[plan]": plan_id})
+    return gateway.post("/v1/prices", {
+        "product": f"moody-plan-{plan_id}", "currency": "usd", "unit_amount": cents, "recurring[interval]": "month",
+        "lookup_key": f"moody-plan-{plan_id}-{cents}-usd-month", "metadata[plan]": plan_id, "nickname": name,
+    })
+
+
+@pytest.mark.parametrize("database", ["unmigrated", "empty", "seeded"])
+def test_todays_plans_sell_renew_upgrade_and_end_on_their_existing_prices_whatever_the_offers_database_holds(database):
+    store, launcher, jobs, stripe = FakeStore(), FakeLauncher(), InlineJobs(), ScriptedStripe()
+    store.unmigrated = database == "unmigrated"
+    if database == "seeded":
+        migrate(store)
+    settings = config(stripe_key=STRIPE_KEY, stripe_webhook_secret=WEBHOOK_SECRET, admin_password=ADMIN_PASSWORD)
+    sessions = Sessions(settings, CATALOG, store, launcher, jobs, stripe=billing.Stripe(STRIPE_KEY, transport=stripe.transport))
+    jobs.sessions = sessions
+    with TestClient(create_app(sessions, settings, CATALOG)) as client:
+        target = SimpleNamespace(client=client, sessions=sessions, store=store, stripe=stripe)
+        live = {plan_id: old_price(target, plan_id) for plan_id in ("plus", "ultra")}
+        me = join(target, "plus")
+        assert stripe.checkouts[list(stripe.checkouts)[-1]]["sent"]["line_items[0][price]"] == live["plus"]["id"], "the Price sold today"
+        assert len(stripe.prices) == 2 and len(stripe.products) == 2, "no new Price or Product"
+        assert me["credits"] == CATALOG.signup_credits, "a plan's invoice grants no credits"
+        assert me["plan"] | {"renews_at": None} == {"id": "plus", "status": "active", "renews_at": None, "ends": False, "interval": "month",
+                                                     "version": 1, "credits_per_week": week_of("plus"), "change": None}
+        weekly = database != "unmigrated"
+        assert (me["usage"]["week"] or {}).get("limit") == (week_of("plus") if weekly else None), "a database without its columns keeps no week"
+        subscription_id = store.profiles[ALICE.id]["stripe_subscription"]
+        assert deliver(target, "invoice.paid", stripe.renew(subscription_id)) == 200
+        assert credits(target) == CATALOG.signup_credits
+        assert client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "ultra"}).status_code == 200
+        assert stripe.portal_sessions[-1]["sent"]["flow_data[subscription_update_confirm][items][0][price]"] == live["ultra"]["id"]
+        stripe.switch(subscription_id, live["ultra"]["id"], used=0.5)
+        me = client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
+        assert me["plan"]["id"] == "ultra" and me["credits"] == CATALOG.signup_credits
+        assert (me["usage"]["week"] or {}).get("limit") == (week_of("ultra") if weekly else None)
+        stripe.end(subscription_id)
+        assert deliver(target, "customer.subscription.deleted", stripe.subscriptions[subscription_id]) == 200
+        ended = client.get("/v1/me", headers=auth("alice-token")).json()
+        assert ended["plan"] is None and ended["credits"] == me["credits"] and ended["perks"] == [] and ended["usage"]["week"] is None
+        offered = client.get("/v1/offers").json()
+        assert [(plan["id"], plan["prices"]["month"]["list_cents"], plan["prices"]["year"], plan["credits_per_week"]) for plan in offered["plans"]] == [
+            (plan_id, cents, None, plan_week) for plan_id, _, cents, plan_week in SEEDED_PLANS
+        ]
+        assert offered["default_interval"] == "month" and offered["banner"] is None
+        if database == "unmigrated":
+            assert all("plan_version" not in profile and "week_credits" not in profile for profile in store.profiles.values()), (
+                "no column the database lacks is written"
+            )
+            refused = client.post("/v1/admin/promotions", headers=admin_auth(), json={
+                "name": "Winter", "headline": "Winter", "percent_off": 10, "intervals": ["year"],
+                "starts_at": datetime.now(timezone.utc).isoformat(), "ends_at": (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()})
+            assert refused.status_code == 503 and refused.json()["error"] == offers.NOT_MIGRATED
+        else:
+            assert store.profiles[ALICE.id]["plan_version"] is None and store.profiles[ALICE.id]["plan_interval"] is None
+
+
+def test_a_subscriber_from_before_versions_renews_at_version_one_once_the_migration_has_run(offering):
+    offering.client.get("/v1/me", headers=auth("alice-token"))
+    price = old_price(offering, "plus")
+    customer = offering.sessions.stripe.post("/v1/customers", {"metadata[user_id]": ALICE.id})["id"]
+    checkout = offering.sessions.stripe.post("/v1/checkout/sessions", {
+        "mode": "subscription", "customer": customer, "success_url": f"{SITE}/app/", "line_items[0][price]": price["id"],
+        "line_items[0][quantity]": "1", "client_reference_id": ALICE.id, "subscription_data[metadata][user_id]": ALICE.id,
+    })
+    offering.stripe.pay(checkout["id"])
+    subscription_id = offering.stripe.checkouts[checkout["id"]]["subscription"]
+    # The profile as the billing before versions left it: a plan, and none of the migration's columns set
+    offering.store.profiles[ALICE.id].update(plan="plus", plan_status="active", stripe_customer=customer, stripe_subscription=subscription_id)
+    before = credits(offering)
+    assert deliver(offering, "invoice.paid", offering.stripe.renew(subscription_id)) == 200
+    assert deliver(offering, "customer.subscription.updated", offering.stripe.subscriptions[subscription_id]) == 200
+    assert credits(offering) == before, "the renewal grants nothing into the balance"
+    me = offering.client.get("/v1/me", headers=auth("alice-token")).json()
+    assert (me["plan"]["id"], me["plan"]["version"], me["plan"]["interval"]) == ("plus", 1, "month")
+    assert me["usage"]["week"]["limit"] == week_of("plus"), "version 1's credits a week"
+
+
+def test_anonymous_offers_are_publicly_cacheable_and_an_accounts_offers_are_not_stored(offering):
+    anonymous = offering.client.get("/v1/offers")
+    assert anonymous.status_code == 200 and anonymous.headers["cache-control"] == "public, max-age=15"
+    assert anonymous.json()["default_interval"] == "month", "the toggle opens on monthly unless the operator chooses the year"
+    assert "account" not in anonymous.json() and all("current" not in plan for plan in anonymous.json()["plans"])
+    mine = offering.client.get("/v1/offers", headers=auth("alice-token"))
+    assert mine.status_code == 200 and mine.headers["cache-control"] == "private, no-store"
+    assert mine.json()["account"] == {"plan": None, "interval": None, "version": None, "new_subscriber": True, "perks": []}
+    assert offering.client.get("/v1/offers", headers=auth("nobody")).status_code == 401, "a bad bearer is refused, not read as anonymous"
+
+
+def test_offers_with_a_bearer_say_when_a_switch_takes_effect(offering):
+    join(offering, "plus")
+    plans = {plan["id"]: plan["prices"] for plan in offering.client.get("/v1/offers", headers=auth("alice-token")).json()["plans"]}
+    timing = {(plan_id, interval): (price["current"], price["switch"]) for plan_id, prices in plans.items() for interval, price in prices.items()}
+    assert timing == {
+        ("lite", "month"): (False, "period_end"), ("lite", "year"): (False, "period_end"),
+        ("plus", "month"): (True, None), ("plus", "year"): (False, "period_end"),
+        ("ultra", "month"): (False, "now"), ("ultra", "year"): (False, "now"),
+    }, "a switch costing less a year, or to a shorter interval, waits for the period's end"
+
+
+def test_a_checkout_attaches_the_running_promotions_coupon_chosen_by_the_server(offering):
+    promotion = promote(offering)
+    opened = offering.client.post("/v1/billing/checkout", headers=auth("alice-token"),
+                                  json={"plan": "lite", "interval": "month", "version": 1, "promotion": promotion})
+    assert opened.status_code == 200, opened.text
+    sent = list(offering.stripe.checkouts.values())[-1]["sent"]
+    coupon = offering.stripe.coupons[sent["discounts[0][coupon]"]]
+    assert coupon["id"] == billing.coupon_id(promotion, "month", 1) and coupon["percent_off"] == 25
+    assert (coupon["duration"], coupon["duration_in_months"], coupon["applies_to"]["products"]) == ("repeating", 2, ["moody-plan-lite"])
+    assert coupon["metadata"] == {"moody_promotion": promotion, "interval": "month"}
+    assert sent["metadata[promotion]"] == sent["subscription_data[metadata][promotion]"] == promotion
+    assert (sent["metadata[plan_version]"], sent["metadata[interval]"]) == ("1", "month")
+    assert offering.store.tables["promotion_coupons"][coupon["id"]]["promotion_id"] == promotion
+    left_out = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "lite"})
+    assert left_out.status_code == 200 and list(offering.stripe.checkouts.values())[-1]["sent"]["discounts[0][coupon]"] == coupon["id"], (
+        "a page that names no promotion gets the one that applies"
+    )
+    assert len(offering.stripe.coupons) == 1, "the recorded Coupon is used again"
+
+
+def test_a_raised_version_and_an_introductory_promotion_made_now_sell_together_at_the_new_price_with_its_credits(offering):
+    client = offering.client
+    raised = client.post("/v1/admin/plans/lite/versions", headers=admin_auth(), json={"monthly_cents": 2500, "week_credits": 508})
+    assert raised.status_code == 200, raised.text
+    now = datetime.now(timezone.utc)
+    made = client.post("/v1/admin/promotions", headers=admin_auth(), json={
+        "name": "Introductory", "headline": "Introductory price", "percent_off": 20, "intervals": ["month"], "months": 3,
+        "plan_ids": ["lite"], "starts_at": now.isoformat(), "ends_at": (now + timedelta(days=30)).isoformat(),
+    })
+    assert made.status_code == 200, made.text
+    promotion = made.json()["id"]
+    lite = next(plan for plan in client.get("/v1/offers").json()["plans"] if plan["id"] == "lite")
+    month = lite["prices"]["month"]
+    assert (lite["version"], lite["credits_per_week"], month["display_per_month_cents"]) == (2, 508, 2000)
+    assert month["compare_at"] == {"cents": 2500, "kind": "regular_price"} and month["then"]["cents"] == 2500
+    assert month["promotion"]["reference_cents"] == 2500
+    me = join(offering, "lite", version=2, promotion=promotion)
+    sent = list(offering.stripe.checkouts.values())[-1]["sent"]
+    price = offering.stripe.prices[sent["line_items[0][price]"]]
+    assert (price["lookup_key"], price["unit_amount"]) == ("moody-plan-lite-v2-month", 2500)
+    coupon = offering.stripe.coupons[sent["discounts[0][coupon]"]]
+    assert (coupon["percent_off"], coupon["duration"], coupon["duration_in_months"]) == (20, "repeating", 3)
+    assert (me["plan"]["version"], me["credits"], me["usage"]["week"]["limit"]) == (2, CATALOG.signup_credits, 508)
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    renewals = [offering.stripe.renew(subscription_id) for _ in range(3)]
+    for invoice in renewals:
+        assert deliver(offering, "invoice.paid", invoice) == 200
+    first = offering.stripe.invoices[renewals[0]["id"]]
+    assert [one["amount_paid"] for one in (first, *renewals[1:])] == [2000, 2000, 2500], "three discounted months, then the regular price"
+    assert credits(offering) == CATALOG.signup_credits, "no invoice grants credits, promoted or not"
+    assert usage(offering.client)["week"]["limit"] == 508, "version 2's full allowance, before and after the promotion's months"
+
+
+def test_a_checkout_naming_an_old_version_or_an_ended_promotion_is_refused_412_and_opens_nothing(offering):
+    promotion = promote(offering)
+    for body in ({"plan": "lite", "version": 2}, {"plan": "lite", "promotion": None}, {"plan": "lite", "promotion": str(uuid.uuid4())}):
+        refused = offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json=body)
+        assert refused.status_code == 412 and refused.json()["detail"] == service_module.OFFER_CHANGED, body
+    offering.store.tables["promotions"][promotion]["ended_at"] = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+    offering.sessions.forget_offers()
+    ended = offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite", "promotion": promotion})
+    assert ended.status_code == 412 and not offering.stripe.checkouts and not offering.stripe.coupons
+    plain = offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite", "promotion": None})
+    assert plain.status_code == 200 and "discounts[0][coupon]" not in list(offering.stripe.checkouts.values())[-1]["sent"]
+
+
+def test_a_checkout_cannot_name_a_promotion_that_does_not_cover_its_plan_or_interval(offering):
+    promotion = promote(offering)
+    for body in ({"plan": "plus", "promotion": promotion}, {"plan": "lite", "interval": "year", "promotion": promotion}):
+        refused = offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json=body)
+        assert refused.status_code == 412, body
+    assert not offering.stripe.checkouts and not offering.stripe.coupons
+
+
+def test_a_missing_coupon_is_made_again_under_a_new_id_and_the_checkout_still_carries_the_offer(offering, caplog):
+    promotion = promote(offering)
+    assert offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite"}).status_code == 200
+    first = billing.coupon_id(promotion, "month", 1)
+    offering.stripe.delete_coupon(first)
+    caplog.set_level("WARNING", logger="service")
+    assert offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "lite"}).status_code == 200
+    second = billing.coupon_id(promotion, "month", 2)
+    assert list(offering.stripe.checkouts.values())[-1]["sent"]["discounts[0][coupon]"] == second
+    assert set(offering.store.tables["promotion_coupons"]) == {first, second}
+    assert any(first in record.getMessage() and second in record.getMessage() for record in caplog.records if record.levelname == "WARNING")
+
+
+def test_a_checkout_states_the_offer_and_requires_the_terms(offering):
+    promote(offering)
+    assert offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite"}).status_code == 200
+    sent = list(offering.stripe.checkouts.values())[-1]["sent"]
+    assert sent["custom_text[submit][message]"] == (
+        f"25% off your first 2 months: $15.00 a month, then $20.00 a month. Offer terms: {SITE}{offers.TERMS_URL}."
+    )
+    assert "consent_collection[terms_of_service]" not in sent, "Stripe refuses consent without a terms URL in its Dashboard"
+    offering.sessions.config = replace(offering.sessions.config, checkout_terms=True)
+    assert offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite"}).status_code == 502, (
+        "as Stripe refuses it before the account has a terms URL"
+    )
+    offering.stripe.terms_of_service = True
+    assert offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite"}).status_code == 200
+    assert list(offering.stripe.checkouts.values())[-1]["sent"]["consent_collection[terms_of_service]"] == "required"
+
+
+def test_a_promotion_is_recorded_once_per_checkout_with_its_first_discount(offering):
+    promotion = promote(offering)
+    join(offering, "lite")
+    checkout = list(offering.stripe.checkouts.values())[-1]
+    assert checkout["total_details"]["amount_discount"] == 500
+    assert deliver(offering, "checkout.session.completed", checkout) == 200
+    offering.client.post("/v1/billing/sync", headers=auth("alice-token"), json={"session_id": checkout["id"]})
+    (redeemed,) = offering.store.tables["promotion_redemptions"].values()
+    assert (redeemed["checkout"], redeemed["promotion_id"], redeemed["user_id"], redeemed["plan_id"], redeemed["plan_version"],
+            redeemed["interval"], redeemed["discount_cents"]) == (checkout["id"], promotion, ALICE.id, "lite", 1, "month", 500)
+
+
+def test_a_change_while_a_change_is_scheduled_opens_the_plain_portal_and_says_so(offering):
+    join(offering, "ultra")
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    opened = offering.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "lite", "interval": "month"})
+    assert opened.status_code == 200 and opened.json()["scheduled"] is False
+    lite = offering.stripe.portal_sessions[-1]["sent"]["flow_data[subscription_update_confirm][items][0][price]"]
+    assert offering.stripe.switch(subscription_id, lite, used=0.1) is None
+    me = offering.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
+    end = offering.stripe.subscriptions[subscription_id]["items"]["data"][0]["current_period_end"]
+    assert me["plan"]["id"] == "ultra" and me["plan"]["change"] == {"plan": "lite", "interval": "month", "at": billing.stamp(end)}
+    again = offering.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "plus"})
+    assert again.status_code == 200 and again.json() == {"url": offering.stripe.portal_sessions[-1]["url"], "scheduled": True}
+    assert "flow_data[type]" not in offering.stripe.portal_sessions[-1]["sent"]
+    offering.stripe.renew(subscription_id)
+    me = offering.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
+    assert me["plan"]["id"] == "lite" and me["plan"]["change"] is None
+
+
+def test_the_portal_offers_each_plans_month_and_year_prices_and_schedules_shorter_intervals_at_the_period_end(offering):
+    join(offering, "plus", "year")
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    assert offering.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "plus", "interval": "year"}).status_code == 400
+    opened = offering.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "plus", "interval": "month"})
+    assert opened.status_code == 200
+    session = offering.stripe.portal_sessions[-1]
+    update = offering.stripe.configurations[session["configuration"]]["features"]["subscription_update"]
+    prices = {price["lookup_key"]: price["id"] for price in offering.stripe.prices.values()}
+    assert update["products"] == [
+        listed
+        for plan_id, _, cents, _ in SEEDED_PLANS
+        for listed in (
+            {"product": f"moody-plan-{plan_id}", "prices": [prices[f"moody-plan-{plan_id}-{cents}-usd-month"]]},
+            {"product": f"moody-annual-{plan_id}", "prices": [prices[f"moody-plan-{plan_id}-v1-year"]]},
+        )
+    ], "each plan's monthly Product, and its annual one apart"
+    assert update["schedule_at_period_end"]["conditions"] == [{"type": "decreasing_item_amount"}, {"type": "shortening_interval"}]
+    monthly = session["sent"]["flow_data[subscription_update_confirm][items][0][price]"]
+    assert offering.stripe.switch(subscription_id, monthly, used=0.2) is None, "a year to a month waits, though the month costs more a year"
+
+
+def test_a_promoted_subscription_gets_the_plans_full_weekly_allowance_and_no_credits(offering):
+    promote(offering)
+    me = join(offering, "lite")
+    first = offering.stripe.invoices[offering.stripe.subscriptions[offering.store.profiles[ALICE.id]["stripe_subscription"]]["latest_invoice"]]
+    assert first["amount_paid"] == 1500 and me["credits"] == CATALOG.signup_credits and me["usage"]["week"]["limit"] == week_of("lite")
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    second, third = offering.stripe.renew(subscription_id), offering.stripe.renew(subscription_id)
+    assert (second["amount_paid"], third["amount_paid"]) == (1500, 2000), "the Coupon's two months"
+    for invoice in (second, third):
+        assert deliver(offering, "invoice.paid", invoice) == 200
+    assert credits(offering) == CATALOG.signup_credits and usage(offering.client)["week"]["limit"] == week_of("lite")
+
+
+def test_the_allowance_is_the_week_credits_of_the_version_the_subscription_pays(offering):
+    join(offering, "plus")
+    offering.store.insert("plan_versions", {
+        "plan_id": "plus", "version": 2, "monthly_cents": 12000, "annual_cents": None, "credits": 3000, "week_credits": 2800,
+        "effective_at": (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(),
+        "month_lookup_key": "moody-plan-plus-v2-month", "year_lookup_key": "moody-plan-plus-v2-year",
+    })
+    offering.sessions.forget_offers()
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    before = credits(offering)
+    assert deliver(offering, "invoice.paid", offering.stripe.renew(subscription_id)) == 200
+    assert deliver(offering, "customer.subscription.updated", offering.stripe.subscriptions[subscription_id]) == 200
+    alice = offering.client.get("/v1/me", headers=auth("alice-token")).json()
+    assert credits(offering) == before and (alice["plan"]["version"], alice["usage"]["week"]["limit"]) == (1, week_of("plus")), (
+        "a subscriber on version 1's Price keeps version 1's week"
+    )
+    bob = join(offering, "plus", token="bob-token")
+    assert (bob["plan"]["version"], bob["plan"]["credits_per_week"], bob["usage"]["week"]["limit"], bob["credits"]) == (
+        2, 2800, 2800, CATALOG.signup_credits,
+    ), "the version's week_credits, never its monthly column"
+    assert offering.store.profiles[BOB.id]["week_credits"] == 2800
+    (second,) = [row for row in offering.store.tables["plan_versions"].values() if row["version"] == 2]
+    assert second["stripe_price_month"] == offering.stripe.subscriptions[
+        offering.store.profiles[BOB.id]["stripe_subscription"]]["items"]["data"][0]["price"]["id"], "the new Price is kept on its version"
+
+
+def test_an_annual_subscriber_gets_the_same_weekly_allowance_and_nothing_is_scheduled(offering):
+    me = join(offering, "plus", "year")
+    assert me["credits"] == CATALOG.signup_credits, "a year paid grants nothing into the balance"
+    assert (me["plan"]["interval"], me["plan"]["credits_per_week"], me["usage"]["week"]["limit"]) == ("year", week_of("plus"), week_of("plus"))
+    assert "next_credits_at" not in me["plan"] and not offering.store.tables["plan_grants"]
+    assert offering.store.profiles[ALICE.id]["plan_interval"] == "year"
+    week_spent(offering.store, ALICE, "plus")
+    assert usage(offering.client)["week"]["percent"] == 100
+    a_week_passes(offering.store)
+    assert usage(offering.client)["week"]["used"] == 0, "the year's weeks reset as a month's do"
+
+
+def test_a_switch_to_a_dearer_annual_plan_raises_the_limit_at_once_and_keeps_what_the_week_used(offering):
+    join(offering, "plus")
+    week_spent(offering.store, ALICE, "plus", leave=423)
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    assert offering.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "ultra", "interval": "year"}).status_code == 200
+    ultra_year = offering.stripe.portal_sessions[-1]["sent"]["flow_data[subscription_update_confirm][items][0][price]"]
+    before = credits(offering)
+    switched = offering.stripe.switch(subscription_id, ultra_year, used=0.5)
+    assert switched is not None and switched["amount_paid"] == 195000
+    assert deliver(offering, "invoice.paid", switched) == 200
+    me = offering.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
+    assert (me["plan"]["id"], me["plan"]["interval"], me["credits"]) == ("ultra", "year", before)
+    week = me["usage"]["week"]
+    assert (week["limit"], week["used"]) == (week_of("ultra"), week_of("plus") - 423), "the new limit now, the week's use kept"
+
+
+def test_a_refund_and_a_lost_dispute_move_no_credits_and_are_recorded_and_logged_for_the_operator(offering, caplog):
+    join(offering, "plus", "year")
+    join(offering, "plus", "year", token="bob-token")
+    week_spent(offering.store, ALICE, "plus", leave=100)
+    held, bobs_held = credits(offering), credits(offering, BOB)
+    week = usage(offering.client)["week"]
+    invoice = offering.stripe.subscriptions[offering.store.profiles[ALICE.id]["stripe_subscription"]]["latest_invoice"]
+    charge = offering.stripe.refund(invoice)
+    caplog.set_level("WARNING", logger="service")
+    assert deliver(offering, "charge.refunded", {**charge, "payment_intent": "pi_someone_elses"}) == 200
+    assert credits(offering) == held and usage(offering.client)["week"] == week, "neither the balance nor the week moves"
+    assert offering.store.tables["payment_reversals"][invoice]["kind"] == "refund", "read from the charge Stripe holds, not the event"
+    assert any(invoice in record.getMessage() and "no credits move" in record.getMessage()
+               for record in caplog.records if record.levelname == "WARNING")
+    bobs_invoice = offering.stripe.subscriptions[offering.store.profiles[BOB.id]["stripe_subscription"]]["latest_invoice"]
+    bobs = offering.stripe.dispute(bobs_invoice)
+    assert deliver(offering, "charge.dispute.closed", offering.stripe.close_dispute(bobs["id"], "lost")) == 200
+    assert credits(offering, BOB) == bobs_held and usage(offering.client, "bob-token")["week"]["limit"] == week_of("plus")
+    assert offering.store.tables["payment_reversals"][bobs_invoice]["kind"] == "dispute"
+    assert not [row for row in offering.store.tables["credit_ledger"].values() if row["reason"] in ("plan", "refund")]
+
+
+def test_an_annual_subscription_ended_early_ends_its_allowance_and_keeps_the_extra_credits(offering):
+    join(offering, "plus", "year")
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    held = credits(offering)
+    offering.stripe.end(subscription_id)
+    assert deliver(offering, "customer.subscription.deleted", offering.stripe.subscriptions[subscription_id]) == 200
+    me = offering.client.get("/v1/me", headers=auth("alice-token")).json()
+    assert me["plan"] is None and me["usage"]["week"] is None and credits(offering) == held
+    assert offering.store.profiles[ALICE.id]["week_credits"] == 0
+
+
+def perk(target: SimpleNamespace, **fields: Any) -> str:
+    """A perk open now, as the operator made it: three free images a day, five a week, on Plus, unless said otherwise."""
+    now = datetime.now(timezone.utc)
+    row = {
+        "name": "Free images", "headline": "Free images on Plus", "model": "perked/image", "model_label": "Perked Image",
+        "endpoints": [PERKED], "unit": "image", "plan_ids": ["plus"], "days": 7, "day_cap": 3, "period_cap": 5, "unit_usd": PERKED_USD,
+        "starts_at": (now - timedelta(hours=1)).isoformat(), "ends_at": (now + timedelta(days=7)).isoformat(), **fields,
+    }
+    made = target.store.insert("perks", row)["id"]
+    target.sessions.forget_offers()
+    return made
+
+
+def on_plan(target: SimpleNamespace, user: User, plan: str | None, status: str = "active") -> None:
+    """An account's profile as its subscription left it."""
+    target.client.get("/v1/me", headers=auth(next(token for token, who in TOKENS.items() if who == user)))
+    target.store.profiles[user.id].update(plan=plan, plan_status=status if plan else None)
+
+
+def generate(target: SimpleNamespace, user: User, images: float, reference: str, endpoint: str = PERKED) -> tuple[float, float | None, str | None]:
+    """Charge a generation of images at `PERKED_USD` an image, as the agent's call of a fal endpoint is charged."""
+    return target.sessions.charge_generation(
+        user.id, "images", PERKED_USD * images, endpoint=endpoint, units={"image": images}, reference=reference,
+    )
+
+
+def test_a_perk_makes_a_covered_generation_free_and_records_what_it_cost_moody(offering):
+    made = perk(offering)
+    on_plan(offering, ALICE, "plus")
+    before = credits(offering)
+    assert generate(offering, ALICE, 1, "tool:t:1") == (0, before, made)
+    (used,) = offering.store.tables["perk_usage"].values()
+    assert (used["units"], used["cost_usd"], used["credits"], used["endpoint"]) == (1, PERKED_USD, offering.sessions.price("images", PERKED_USD), PERKED)
+    assert credits(offering) == before and not offering.store.tables["credit_ledger"]
+    me = offering.client.get("/v1/me", headers=auth("alice-token")).json()
+    assert [(one["id"], one["used_today"], one["used_period"]) for one in me["perks"]] == [(made, 1, 1)]
+
+
+def test_a_perk_stops_at_its_daily_cap_and_charges_the_rest_of_the_call_normally(offering):
+    made = perk(offering)
+    on_plan(offering, ALICE, "plus")
+    price = offering.sessions.price("images", PERKED_USD)
+    assert generate(offering, ALICE, 2, "tool:t:1")[0] == 0
+    charged, _, used = generate(offering, ALICE, 2, "tool:t:2")
+    assert (charged, used) == (round(price, 3), made), "one image within the day's three, one charged"
+    assert generate(offering, ALICE, 1, "tool:t:3")[::2] == (round(price, 3), None)
+    assert offering.sessions.perk_room(ALICE.id, PERKED) == (made, "image", 0)
+
+
+def test_a_perk_stops_at_its_period_cap(offering):
+    made = perk(offering, day_cap=3, period_cap=4)
+    on_plan(offering, ALICE, "plus")
+    generate(offering, ALICE, 3, "tool:t:1")
+    yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    offering.store.tables["perk_claims"][(made, ALICE.id)]["started_at"] = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+    for row in offering.store.tables["perk_usage"].values():
+        row["created_at"] = yesterday
+    charged, _, used = generate(offering, ALICE, 3, "tool:t:2")
+    assert (charged, used) == (round(2 * offering.sessions.price("images", PERKED_USD), 3), made), "one more of the four, two charged"
+
+
+def test_a_perk_starts_at_the_first_covered_generation_and_lasts_its_days(offering):
+    made = perk(offering, days=3)
+    on_plan(offering, ALICE, "plus")
+    assert not offering.store.tables["perk_claims"], "nothing is claimed before it is used"
+    generate(offering, ALICE, 1, "tool:t:1")
+    claim = offering.store.tables["perk_claims"][(made, ALICE.id)]
+    started, ends = datetime.fromisoformat(claim["started_at"]), datetime.fromisoformat(claim["ends_at"])
+    assert ends - started == timedelta(days=3) and abs((datetime.now(timezone.utc) - started).total_seconds()) < 60
+    claim["ends_at"] = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+    assert offering.sessions.perk_room(ALICE.id, PERKED) is None
+    assert generate(offering, ALICE, 1, "tool:t:2")[::2] == (offering.sessions.price("images", PERKED_USD), None)
+
+
+def test_a_perk_ended_early_still_runs_for_accounts_that_claimed_it_and_claims_no_new_ones(offering):
+    made = perk(offering)
+    on_plan(offering, ALICE, "plus")
+    on_plan(offering, BOB, "plus")
+    generate(offering, ALICE, 1, "tool:t:1")
+    ended = offering.client.post(f"/v1/admin/perks/{made}/end", headers=admin_auth())
+    assert ended.status_code == 200 and ended.json()["state"] == "ended"
+    assert generate(offering, ALICE, 1, "tool:t:2")[::2] == (0, made), "Alice's claim runs its days"
+    assert generate(offering, BOB, 1, "tool:t:3")[::2] == (offering.sessions.price("images", PERKED_USD), None)
+    assert (made, BOB.id) not in offering.store.tables["perk_claims"]
+    assert made not in [one["id"] for one in offering.client.get("/v1/offers").json()["perks"]]
+
+
+def test_a_perk_never_covers_an_account_off_its_plans_or_another_models_endpoints(offering):
+    perk(offering)
+    price = offering.sessions.price("images", PERKED_USD)
+    on_plan(offering, BOB, "lite")
+    assert generate(offering, BOB, 1, "tool:t:1")[::2] == (price, None)
+    on_plan(offering, ALICE, "plus", "past_due")
+    assert generate(offering, ALICE, 1, "tool:t:2")[::2] == (price, None)
+    on_plan(offering, ALICE, "plus")
+    assert generate(offering, ALICE, 1, "tool:t:3", endpoint="fal-ai/another-image")[::2] == (price, None)
+    assert not offering.store.tables["perk_usage"] and not offering.store.tables["perk_claims"]
+
+
+def test_a_perk_charge_retried_under_its_reference_is_taken_once(offering):
+    made = perk(offering)
+    on_plan(offering, ALICE, "plus")
+    generate(offering, ALICE, 4, "tool:t:1")
+    after = credits(offering)
+    assert generate(offering, ALICE, 4, "tool:t:1")[0] == 0
+    assert credits(offering) == after and len(offering.store.tables["perk_usage"]) == 1
+    assert next(iter(offering.store.tables["perk_usage"].values()))["perk_id"] == made
+
+
+def test_a_perk_call_takes_the_free_room_then_the_weeks_allowance_then_the_extra_credits(offering):
+    made = perk(offering, day_cap=1, period_cap=5)
+    on_plan(offering, ALICE, "plus")
+    price = round(offering.sessions.price("images", PERKED_USD), 3)
+    assert usage(offering.client)["week"]["limit"] == week_of("plus")
+    week_spent(offering.store, ALICE, "plus", leave=2 * price)
+    before = credits(offering)
+    charged, _, used = generate(offering, ALICE, 4, "tool:t:1")
+    assert (charged, used) == (round(3 * price, 3), made), "one image free, three paid for"
+    (free,) = offering.store.tables["perk_usage"].values()
+    assert free["units"] == 1
+    (row,) = [row for row in offering.store.tables["credit_ledger"].values() if row["reference"] == "tool:t:1"]
+    assert (row["allowance"], row["delta"]) == (round(2 * price, 3), -price), "the week's two, then one from the extra credits"
+    week = usage(offering.client)["week"]
+    assert (week["used"], week["percent"]) == (week_of("plus"), 100), "the week's two images and none for the free one"
+    assert credits(offering) == round(before - price, 3)
+
+
+def test_a_covered_generation_runs_at_no_balance_while_the_perk_has_room(studio, fal_catalog):
+    client, model, store = studio.client, studio.model, studio.store
+    migrate(store)
+    bring_key(studio)
+    endpoint = generation.IMAGE_MODELS["best"][0]
+    made = perk(studio, endpoints=[endpoint], day_cap=1, period_cap=1, unit_usd=0.15)
+    film = new_project(client)
+    store.profiles[ALICE.id].update(plan="plus", plan_status="active", credits=0)
+    week_spent(store, ALICE, "plus")
+    first, second = use("generate_image", prompt="A lamp"), use("generate_image", prompt="A boat")
+    model.script(reply(first), reply(second), reply(say("Done.")))
+    message(client, film["id"], "Two pictures")
+    covered, refused = tool_results(model.requests[1])[first["id"]], tool_results(model.requests[2])[second["id"]]
+    assert not covered.get("is_error"), "the perk's room covers it at a balance of nothing"
+    assert refused["is_error"] and OUT_OF_CREDITS_CALL in refused["content"], "past the room, as any call"
+    covered = ended(client, film["id"])[0]
+    assert covered["ok"] and covered["credits"] == 0 and covered["perk"] == made
+    assert [row["endpoint"] for row in store.tables["perk_usage"].values()] == [endpoint]
+
+
+def test_every_offer_admin_route_needs_the_password_and_is_never_stored(offering):
+    client = offering.client
+    promotion, made = promote(offering), perk(offering)
+    routes = (
+        ("GET", "/v1/admin/offers", None), ("POST", "/v1/admin/plans", {}), ("PATCH", "/v1/admin/plans/lite", {}),
+        ("POST", "/v1/admin/plans/lite/versions", {}), ("PUT", "/v1/admin/plans/lite/versions/1/annual", {}),
+        ("DELETE", "/v1/admin/plans/lite/versions/1", None), ("POST", "/v1/admin/promotions", {}),
+        ("PATCH", f"/v1/admin/promotions/{promotion}", {}), ("POST", f"/v1/admin/promotions/{promotion}/end", None),
+        ("POST", "/v1/admin/perks", {}), ("PATCH", f"/v1/admin/perks/{made}", {}), ("POST", f"/v1/admin/perks/{made}/end", None),
+        ("PUT", "/v1/admin/offers/settings", {}), ("POST", "/v1/admin/offers/stripe", None),
+    )
+    for method, path, body in routes:
+        for headers in ({}, admin_auth("wrong")):
+            refused = client.request(method, path, headers=headers, json=body)
+            assert refused.status_code == 401 and refused.headers["cache-control"] == "no-store", (method, path)
+        client.get("/v1/admin/overview", headers=admin_auth())  # a right password starts the count over
+    assert offering.store.tables["promotions"][promotion]["ended_at"] is None and offering.store.tables["perks"][made]["ended_at"] is None
+    assert not offering.stripe.requests, "nothing reached Stripe"
+    shown = client.get("/v1/admin/offers", headers=admin_auth())
+    assert shown.status_code == 200 and shown.headers["cache-control"] == "no-store" and shown.json()["migrated"] is True
+
+
+def test_the_offer_report_counts_redemptions_and_perk_cost_over_the_period(offering):
+    model = offers.CostModel("perked/image", "Perked Image", "image", "image", PERKED_USD, 1.0, (PERKED,))
+    offering.sessions._cost_models = (float("inf"), [model])
+    now = datetime.now(timezone.utc)
+    made = offering.client.post("/v1/admin/promotions", headers=admin_auth(), json={
+        "name": "Winter", "headline": "Winter sale", "percent_off": 25, "intervals": ["month"], "months": 2, "plan_ids": ["lite"],
+        "starts_at": now.isoformat(), "ends_at": (now + timedelta(days=7)).isoformat(), "accept_below_cost": True,
+    })
+    assert made.status_code == 200, made.text
+    assert made.json()["state"] == "running" and made.json()["redemptions"] == 0
+    granted = offering.client.post("/v1/admin/perks", headers=admin_auth(), json={
+        "name": "Free images", "headline": "Free images on Plus", "model": model.id, "plan_ids": ["plus"], "days": 7, "day_cap": 3,
+        "period_cap": 5, "starts_at": now.isoformat(), "ends_at": (now + timedelta(days=7)).isoformat(),
+    })
+    assert granted.status_code == 200, granted.text
+    join(offering, "lite")
+    on_plan(offering, BOB, "plus")
+    generate(offering, BOB, 2, "tool:t:1")
+    report = offering.client.get("/v1/admin/offers", headers=admin_auth(), params={"days": 7}).json()
+    (promotion,) = report["promotions"]
+    assert (promotion["redemptions"], promotion["discount_cents"]) == (1, 500)
+    assert [coupon["interval"] for coupon in promotion["coupons"]] == ["month"]
+    (shown,) = report["perks"]
+    assert (shown["claims"], shown["uses"], shown["units"], shown["cost_usd"]) == (1, 1, 2, round(2 * PERKED_USD, 6))
+    assert shown["credits_waived"] == round(2 * offering.sessions.price("images", PERKED_USD), 3)
+
+
+def test_stripe_sync_makes_every_current_price_coupon_and_the_portal_and_reports_each(offering):
+    promotion = promote(offering, intervals=["month", "year"], plan_ids=None)
+    synced = offering.client.post("/v1/admin/offers/stripe", headers=admin_auth())
+    assert synced.status_code == 200, synced.text
+    objects = synced.json()["objects"]
+    assert all(one["ok"] and one["error"] is None for one in objects)
+    assert sorted((one["kind"], one["key"]) for one in objects) == sorted([
+        *(("product", f"moody-plan-{plan_id}") for plan_id, _, _, _ in SEEDED_PLANS),
+        *(("product", f"moody-annual-{plan_id}") for plan_id, _, _, _ in SEEDED_PLANS), ("webhook", "events"),
+        *(("price", f"moody-plan-{plan_id}-{cents}-usd-month") for plan_id, _, cents, _ in SEEDED_PLANS),
+        *(("price", f"moody-plan-{plan_id}-v1-year") for plan_id, _, _, _ in SEEDED_PLANS),
+        ("coupon", f"{promotion}:month"), ("coupon", f"{promotion}:year"), ("portal", "configuration"),
+    ])
+    year = offering.stripe.coupons[billing.coupon_id(promotion, "year", 1)]
+    assert year["duration"] == "once" and sorted(year["applies_to"]["products"]) == [f"moody-annual-{plan_id}" for plan_id, _, _, _ in SEEDED_PLANS]
+    made = (len(offering.stripe.prices), len(offering.stripe.coupons), len(offering.stripe.configurations))
+    offering.sessions.stripe = billing.Stripe(STRIPE_KEY, transport=offering.stripe.transport)
+    assert offering.client.post("/v1/admin/offers/stripe", headers=admin_auth()).status_code == 200
+    assert (len(offering.stripe.prices), len(offering.stripe.coupons), len(offering.stripe.configurations)) == made == (6, 2, 1), (
+        "a second sync, in a new container, finds everything"
+    )
+    assert all(row["stripe_price_month"] and row["stripe_price_year"] for row in offering.store.tables["plan_versions"].values()), (
+        "each version keeps its Prices"
+    )
+
+
+def test_a_monthly_promotion_never_discounts_the_annual_price_a_switch_to_the_year_moves_to(offering):
+    promotion = promote(offering, percent_off=90, months=3, plan_ids=["lite"])
+    join(offering, "lite", promotion=promotion)
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    assert offering.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "lite", "interval": "year"}).status_code == 200
+    year_price = offering.stripe.portal_sessions[-1]["sent"]["flow_data[subscription_update_confirm][items][0][price]"]
+    assert offering.stripe.prices[year_price]["product"] == "moody-annual-lite", "the annual Price is on a Product of its own"
+    assert offering.stripe.switch(subscription_id, year_price, used=0.5) is None, "a cheaper year waits for the month's end"
+    before = credits(offering)
+    annual = offering.stripe.renew(subscription_id)
+    assert deliver(offering, "invoice.paid", annual) == 200
+    assert annual["amount_paid"] == ANNUAL["lite"], "the year is billed in full: the Coupon applies to monthly Products alone"
+    me = offering.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
+    assert (me["plan"]["interval"], me["usage"]["week"]["limit"], credits(offering)) == ("year", week_of("lite"), before)
+
+
+def test_an_every_plan_monthly_promotion_does_not_discount_an_immediate_switch_to_a_dearer_annual_plan(offering):
+    promotion = promote(offering, percent_off=90, months=3, plan_ids=None)
+    join(offering, "lite", promotion=promotion)
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    assert offering.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "ultra", "interval": "year"}).status_code == 200
+    year_price = offering.stripe.portal_sessions[-1]["sent"]["flow_data[subscription_update_confirm][items][0][price]"]
+    before = credits(offering)
+    switched = offering.stripe.switch(subscription_id, year_price, used=0.1)
+    # The unused 0.9 of Lite's month is credited at 1,800 cents less the 90% its Coupon took off it; Ultra's year is billed whole
+    assert switched is not None and switched["amount_paid"] == ANNUAL["ultra"] - 180
+    me = offering.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
+    assert (me["plan"]["id"], me["usage"]["week"]["limit"], credits(offering)) == ("ultra", week_of("ultra"), before)
+
+
+def test_an_every_plan_promotion_covers_a_plan_put_on_sale_after_its_coupon_was_made(offering):
+    promote(offering, plan_ids=None)
+    assert offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite"}).status_code == 200
+    made = offering.client.post("/v1/admin/plans", headers=admin_auth(), json={
+        "id": "studio", "name": "Studio", "monthly_cents": 40000, "week_credits": 10154,
+    })
+    assert made.status_code == 200, made.text
+    shown = next(plan for plan in offering.client.get("/v1/offers").json()["plans"] if plan["id"] == "studio")
+    assert shown["prices"]["month"]["promotion"] is not None, "the page shows the promotion on the new plan"
+    join(offering, "studio", token="bob-token")
+    sent = list(offering.stripe.checkouts.values())[-1]["sent"]
+    assert "moody-plan-studio" in offering.stripe.coupons[sent["discounts[0][coupon]"]]["applies_to"]["products"]
+    subscription = offering.stripe.subscriptions[offering.store.profiles[BOB.id]["stripe_subscription"]]
+    assert offering.stripe.invoices[subscription["latest_invoice"]]["amount_paid"] == 30000, "and Checkout applies it"
+
+
+def test_a_promotion_at_its_redemption_limit_refuses_checkout_before_stripe_and_never_mints_a_fresh_coupon(offering):
+    promotion = promote(offering, max_redemptions=1)
+    join(offering, "lite", promotion=promotion)
+    offering.sessions.offers().redemptions[promotion] = 0  # a book read before Alice's redemption was recorded
+    coupons, asked = set(offering.stripe.coupons), len(offering.stripe.requests)
+    refused = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "lite", "promotion": promotion})
+    assert refused.status_code == 412 and len(offering.stripe.requests) == asked, "the exact count refuses it before Stripe"
+    offering.store.tables["promotion_redemptions"].clear()  # a redemption the database never heard of: Stripe's count stands
+    offering.sessions.forget_offers()
+    spent = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "lite", "promotion": promotion})
+    assert spent.status_code == 409 and set(offering.stripe.coupons) == coupons, "a spent Coupon is never replaced"
+
+
+# Fixed-price promotions: Lite $30, Plus $140, and Ultra $300 a month, at $20, $100, and $200 for the first three months
+LIST_CENTS = {"lite": 3000, "plus": 14000, "ultra": 30000}
+FIXED_CENTS = {"lite": 2000, "plus": 10000, "ultra": 20000}
+
+
+def fixed_offer(target: SimpleNamespace, **fields: Any) -> str:
+    """Each plan's version 2 at its list price, and a fixed-price promotion on all three made now, as the operator makes them."""
+    for plan_id, cents in LIST_CENTS.items():
+        plan_week = next(week for one, _, _, week in SEEDED_PLANS if one == plan_id)
+        raised = target.client.post(f"/v1/admin/plans/{plan_id}/versions", headers=admin_auth(),
+                                    json={"monthly_cents": cents, "week_credits": plan_week})
+        assert raised.status_code == 200, raised.text
+    now = datetime.now(timezone.utc)
+    made = target.client.post("/v1/admin/promotions", headers=admin_auth(), json={
+        "name": "Launch", "headline": "Launch prices", "prices": FIXED_CENTS, "intervals": ["month"], "months": 3,
+        "starts_at": now.isoformat(), "ends_at": (now + timedelta(days=30)).isoformat(), **fields,
+    })
+    assert made.status_code == 200, made.text
+    return made.json()["id"]
+
+
+def test_a_fixed_price_promotion_is_offered_at_each_plans_price_with_its_list_price_crossed_out(offering):
+    promotion = fixed_offer(offering)
+    offered = offering.client.get("/v1/offers").json()
+    months = {plan["id"]: plan["prices"]["month"] for plan in offered["plans"]}
+    assert {plan_id: (one["list_cents"], one["display_per_month_cents"], one["compare_at"]["cents"], one["saving_percent"],
+                      one["pay_now_cents"], one["then"]["cents"]) for plan_id, one in months.items()} == {
+        "lite": (3000, 2000, 3000, 33, 2000, 3000), "plus": (14000, 10000, 14000, 28, 10000, 14000),
+        "ultra": (30000, 20000, 30000, 33, 20000, 30000),
+    }
+    assert all((one["promotion"]["id"], one["promotion"]["percent_off"], one["promotion"]["prices"]) == (promotion, None, FIXED_CENTS)
+               for one in months.values())
+    assert offered["banner"]["up_to_percent"] == 33
+    (listed,) = offering.client.get("/v1/admin/offers", headers=admin_auth()).json()["promotions"]
+    assert (listed["percent_off"], listed["prices"], listed["plan_ids"], listed["intervals"]) == (None, FIXED_CENTS, ["lite", "plus", "ultra"], ["month"])
+
+
+def test_a_checkout_of_a_fixed_price_promotion_carries_its_plans_own_amount_off_coupon(offering):
+    promotion = fixed_offer(offering)
+    for token, plan_id in (("alice-token", "plus"), ("bob-token", "lite")):
+        opened = offering.client.post("/v1/billing/checkout", headers=auth(token),
+                                      json={"plan": plan_id, "interval": "month", "version": 2, "promotion": promotion})
+        assert opened.status_code == 200, opened.text
+        sent = list(offering.stripe.checkouts.values())[-1]["sent"]
+        coupon = offering.stripe.coupons[sent["discounts[0][coupon]"]]
+        assert coupon["id"] == billing.coupon_id(promotion, "month", 1, plan_id)
+        assert (coupon["amount_off"], coupon["currency"], coupon["percent_off"]) == (LIST_CENTS[plan_id] - FIXED_CENTS[plan_id], "usd", None)
+        assert (coupon["duration"], coupon["duration_in_months"], coupon["applies_to"]["products"]) == ("repeating", 3, [f"moody-plan-{plan_id}"])
+        recorded = offering.store.tables["promotion_coupons"][coupon["id"]]
+        assert (recorded["promotion_id"], recorded["plan_id"], recorded["amount_off"]) == (promotion, plan_id, coupon["amount_off"])
+    assert sent["custom_text[submit][message]"] == (
+        f"$20.00 a month for your first 3 months, then $30.00 a month. Offer terms: {SITE}{offers.TERMS_URL}."
+    )
+    synced = offering.client.post("/v1/admin/offers/stripe", headers=admin_auth()).json()["objects"]
+    assert sorted(one["key"] for one in synced if one["kind"] == "coupon") == [f"{promotion}:{plan_id}:month" for plan_id in sorted(LIST_CENTS)]
+    assert all(one["ok"] for one in synced) and len(offering.stripe.coupons) == 3, "the sync finds the two made and makes Ultra's"
+
+
+def test_three_months_at_a_fixed_price_then_the_list_price_grant_no_credits_and_keep_the_plans_full_allowance(offering):
+    promotion = fixed_offer(offering)
+    me = join(offering, "lite", version=2, promotion=promotion)
+    assert me["credits"] == CATALOG.signup_credits and me["usage"]["week"]["limit"] == week_of("lite")
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    first = offering.stripe.invoices[offering.stripe.subscriptions[subscription_id]["latest_invoice"]]
+    renewals = [offering.stripe.renew(subscription_id) for _ in range(3)]
+    assert [one["amount_paid"] for one in (first, *renewals)] == [2000, 2000, 2000, 3000], "three months at $20, then $30"
+    for invoice in renewals:
+        assert deliver(offering, "invoice.paid", invoice) == 200 and deliver(offering, "invoice.paid", invoice) == 200
+    assert credits(offering) == CATALOG.signup_credits, "no month's invoice grants credits, at the fixed price or the list price"
+    assert usage(offering.client)["week"]["limit"] == week_of("lite"), "the version's full allowance throughout"
+    (redeemed,) = offering.store.tables["promotion_redemptions"].values()
+    assert (redeemed["promotion_id"], redeemed["plan_id"], redeemed["discount_cents"]) == (promotion, "lite", 1000)
+
+
+def test_a_subscriber_who_switches_plan_mid_promotion_pays_the_other_plans_list_price(offering):
+    promotion = fixed_offer(offering)
+    join(offering, "lite", version=2, promotion=promotion)
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    assert offering.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "plus"}).status_code == 200
+    plus_price = offering.stripe.portal_sessions[-1]["sent"]["flow_data[subscription_update_confirm][items][0][price]"]
+    switched = offering.stripe.switch(subscription_id, plus_price, used=0.5)
+    assert switched is not None and switched["amount_paid"] == 14000 // 2 - 3000 // 2, "Lite's Coupon takes nothing off Plus"
+    offering.client.post("/v1/billing/sync", headers=auth("alice-token"), json={})
+    before = credits(offering)
+    renewal = offering.stripe.renew(subscription_id)
+    assert renewal["amount_paid"] == 14000, "within the Coupon's months, Plus is billed its list price"
+    assert deliver(offering, "invoice.paid", renewal) == 200
+    assert credits(offering) == before and usage(offering.client)["week"]["limit"] == week_of("plus")
+
+
+def test_a_list_price_change_remakes_the_fixed_coupon_and_a_plan_at_or_under_its_price_drops_out(offering):
+    promotion = fixed_offer(offering)
+    join(offering, "lite", version=2, promotion=promotion)
+    first = billing.coupon_id(promotion, "month", 1, "lite")
+    raised = offering.client.post("/v1/admin/plans/lite/versions", headers=admin_auth(), json={"monthly_cents": 3500, "week_credits": 462})
+    lowered = offering.client.post("/v1/admin/plans/plus/versions", headers=admin_auth(), json={"monthly_cents": 10000, "week_credits": 2423})
+    assert raised.status_code == lowered.status_code == 200
+    months = {plan["id"]: plan["prices"]["month"] for plan in offering.client.get("/v1/offers").json()["plans"]}
+    assert (months["lite"]["display_per_month_cents"], months["lite"]["compare_at"]["cents"]) == (2000, 3500)
+    assert (months["plus"]["promotion"], months["plus"]["display_per_month_cents"], months["plus"]["compare_at"]) == (None, 10000, None)
+    assert months["lite"]["promotion"]["prices"] == {"lite": 2000, "ultra": 20000}
+    named = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "plus", "promotion": promotion})
+    assert named.status_code == 412 and named.json()["detail"] == service_module.OFFER_CHANGED
+    plain = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "plus", "promotion": None})
+    assert plain.status_code == 200 and "discounts[0][coupon]" not in list(offering.stripe.checkouts.values())[-1]["sent"]
+    join(offering, "lite", token="bob-token", version=3, promotion=promotion)
+    second = billing.coupon_id(promotion, "month", 2, "lite")
+    assert list(offering.stripe.checkouts.values())[-1]["sent"]["discounts[0][coupon]"] == second
+    assert (offering.stripe.coupons[second]["amount_off"], offering.store.tables["promotion_coupons"][second]["amount_off"]) == (1500, 1500)
+    bob = offering.stripe.subscriptions[offering.store.profiles[BOB.id]["stripe_subscription"]]
+    assert offering.stripe.invoices[bob["latest_invoice"]]["amount_paid"] == 2000
+    assert credits(offering, BOB) == CATALOG.signup_credits and usage(offering.client, "bob-token")["week"]["limit"] == week_of("lite")
+    before = credits(offering)
+    renewal = offering.stripe.renew(offering.store.profiles[ALICE.id]["stripe_subscription"])
+    assert renewal["amount_paid"] == 2000 and deliver(offering, "invoice.paid", renewal) == 200
+    assert credits(offering) == before, "a discounted renewal grants nothing, as any invoice"
+    assert first in offering.store.tables["promotion_coupons"]
+    synced = offering.client.post("/v1/admin/offers/stripe", headers=admin_auth()).json()["objects"]
+    assert sorted(one["key"] for one in synced if one["kind"] == "coupon") == [f"{promotion}:lite:month", f"{promotion}:ultra:month"]
+
+
+def test_a_fixed_price_promotion_keeps_its_redemption_limit_across_plans_its_new_subscribers_rule_and_its_early_end(offering):
+    promotion = fixed_offer(offering, max_redemptions=1, new_subscribers_only=True)
+    join(offering, "lite", version=2, promotion=promotion)
+    refused = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "plus", "promotion": promotion})
+    assert refused.status_code == 412, "the one redemption, taken on Lite, is the promotion's on every plan"
+    offering.store.tables["promotion_redemptions"].clear()
+    offering.sessions.forget_offers()
+    offers_now = offering.client.get("/v1/offers", headers=auth("alice-token")).json()
+    alice_lite = next(plan for plan in offers_now["plans"] if plan["id"] == "lite")["prices"]["month"]
+    assert alice_lite["promotion"]["eligible"] is False and alice_lite["display_per_month_cents"] == 3000
+    ended = offering.client.post(f"/v1/admin/promotions/{promotion}/end", headers=admin_auth())
+    assert ended.status_code == 200 and ended.json()["state"] == "ended"
+    assert all(plan["prices"]["month"]["promotion"] is None for plan in offering.client.get("/v1/offers").json()["plans"])
+    plain = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "plus", "promotion": None})
+    assert plain.status_code == 200 and "discounts[0][coupon]" not in list(offering.stripe.checkouts.values())[-1]["sent"]
+
+
+def test_a_database_without_the_fixed_price_migration_still_serves_percent_promotions_and_refuses_a_fixed_price(offering):
+    offering.store.lacking = dict(FIXED_PRICE_COLUMNS)
+    promotion = promote(offering)
+    lite = next(plan for plan in offering.client.get("/v1/offers").json()["plans"] if plan["id"] == "lite")["prices"]["month"]
+    assert (lite["display_per_month_cents"], lite["promotion"]["percent_off"], lite["promotion"]["prices"]) == (1500, 25, None)
+    me = join(offering, "lite", version=1, promotion=promotion)
+    assert me["credits"] == CATALOG.signup_credits and me["usage"]["week"]["limit"] == week_of("lite")
+    (recorded,) = offering.store.tables["promotion_coupons"].values()
+    assert "plan_id" not in recorded and recorded["promotion_id"] == promotion
+    report = offering.client.get("/v1/admin/offers", headers=admin_auth()).json()
+    assert report["promotions"][0]["coupons"] == [{"interval": "month", "id": recorded["stripe_coupon"], "plan_id": None, "amount_off": None}]
+    assert offering.client.post("/v1/admin/offers/stripe", headers=admin_auth()).status_code == 200
+    now = datetime.now(timezone.utc)
+    refused = offering.client.post("/v1/admin/promotions", headers=admin_auth(), json={
+        "name": "Launch", "headline": "Launch prices", "prices": {"plus": 9500}, "intervals": ["month"], "months": 3,
+        "starts_at": now.isoformat(), "ends_at": (now + timedelta(days=30)).isoformat(),
+    })
+    assert refused.status_code == 503 and refused.json()["error"] == offers.NOT_MIGRATED
+    assert len(offering.store.tables["promotions"]) == 1
+
+
+def test_a_partial_refund_records_nothing_moves_no_credits_and_is_logged(offering, caplog):
+    join(offering, "plus", "year")
+    held = credits(offering)
+    invoice = offering.stripe.subscriptions[offering.store.profiles[ALICE.id]["stripe_subscription"]]["latest_invoice"]
+    caplog.set_level("WARNING", logger="service")
+    charge = offering.stripe.refund(invoice, amount=100)
+    assert charge["refunded"] is False and deliver(offering, "charge.refunded", charge) == 200
+    assert not offering.store.tables["payment_reversals"] and credits(offering) == held
+    assert any(charge["id"] in record.getMessage() for record in caplog.records if record.levelname == "WARNING")
+
+
+def test_a_dispute_is_recorded_only_once_it_is_lost_and_moves_no_credits(offering, caplog):
+    join(offering, "plus", "year")
+    join(offering, "plus", "year", token="bob-token")
+    held = credits(offering)
+    caplog.set_level("WARNING", logger="service")
+    invoice = offering.stripe.subscriptions[offering.store.profiles[ALICE.id]["stripe_subscription"]]["latest_invoice"]
+    opened = offering.stripe.dispute(invoice)
+    assert deliver(offering, "charge.dispute.created", opened) == 200
+    assert not offering.store.tables["payment_reversals"], "an open dispute may still be won"
+    assert any(opened["id"] in record.getMessage() for record in caplog.records if record.levelname == "WARNING")
+    assert deliver(offering, "charge.dispute.closed", offering.stripe.close_dispute(opened["id"], "lost")) == 200
+    assert list(offering.store.tables["payment_reversals"]) == [invoice] and credits(offering) == held
+    won = offering.stripe.dispute(offering.stripe.subscriptions[offering.store.profiles[BOB.id]["stripe_subscription"]]["latest_invoice"])
+    assert deliver(offering, "charge.dispute.closed", offering.stripe.close_dispute(won["id"], "won")) == 200
+    assert list(offering.store.tables["payment_reversals"]) == [invoice]
+    assert usage(offering.client)["week"]["limit"] == usage(offering.client, "bob-token")["week"]["limit"] == week_of("plus")
+
+
+def test_the_stripe_sync_reports_a_webhook_endpoint_that_does_not_send_every_event_moody_settles(offering):
+    offering.stripe.webhook_events = [event for event in billing.EVENT_OBJECTS if event != "charge.dispute.closed"]
+    objects = offering.client.post("/v1/admin/offers/stripe", headers=admin_auth()).json()["objects"]
+    (webhook,) = [one for one in objects if one["kind"] == "webhook"]
+    assert webhook["ok"] is False and "charge.dispute.closed" in webhook["error"]
+    offering.stripe.webhook_events = ["*"]
+    objects = offering.client.post("/v1/admin/offers/stripe", headers=admin_auth()).json()["objects"]
+    assert [(one["key"], one["ok"], one["id"]) for one in objects if one["kind"] == "webhook"] == [("events", True, "we_scripted")]
+
+
+def test_a_new_subscriber_with_an_abandoned_subscription_is_offered_and_sold_the_same_promotion(offering):
+    promotion = promote(offering, new_subscribers_only=True)
+    offering.client.get("/v1/me", headers=auth("alice-token"))
+    customer = offering.sessions.billing_customer(ALICE, offering.store.profiles[ALICE.id])
+    offering.stripe.subscriptions["sub_abandoned"] = {
+        "id": "sub_abandoned", "object": "subscription", "customer": customer, "status": "incomplete_expired", "metadata": {},
+        "items": {"object": "list", "data": []}, "schedule": None, "cancel_at_period_end": False, "latest_invoice": None,
+    }
+    mine = offering.client.get("/v1/offers", headers=auth("alice-token")).json()
+    lite = next(plan for plan in mine["plans"] if plan["id"] == "lite")
+    assert mine["account"]["new_subscriber"] is True and lite["prices"]["month"]["promotion"]["id"] == promotion
+    opened = offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite", "promotion": promotion})
+    assert opened.status_code == 200, "Checkout reads eligibility as the page did"
+
+
+def test_an_upgrade_mid_month_grants_no_credits_and_raises_the_limit_at_once_with_the_weeks_use_kept(offering):
+    join(offering, "plus")
+    week_spent(offering.store, ALICE, "plus", leave=23)
+    subscription_id = offering.store.profiles[ALICE.id]["stripe_subscription"]
+    assert offering.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "ultra"}).status_code == 200
+    ultra = offering.stripe.portal_sessions[-1]["sent"]["flow_data[subscription_update_confirm][items][0][price]"]
+    before = credits(offering)
+    assert usage(offering.client)["week"]["percent"] == 99
+    switched = offering.stripe.switch(subscription_id, ultra, used=0.5)
+    assert switched is not None and [line["amount"] for line in switched["lines"]["data"]] == [-5000, 10000]
+    assert switched["amount_paid"] == 5000 and deliver(offering, "invoice.paid", switched) == 200
+    assert deliver(offering, "customer.subscription.updated", offering.stripe.subscriptions[subscription_id]) == 200
+    assert credits(offering) == before, "the proration grants nothing"
+    week = usage(offering.client)["week"]
+    assert (week["limit"], week["used"]) == (week_of("ultra"), week_of("plus") - 23)
+    assert week["percent"] == math.floor((week_of("plus") - 23) * 100 / week_of("ultra"))
+
+
+def test_a_perks_room_is_taken_when_a_call_reserves_so_two_turns_cannot_both_spend_it(studio, fal_catalog):
+    migrate(studio.store)
+    bring_key(studio)
+    endpoint = generation.IMAGE_MODELS["best"][0]
+    perk(studio, endpoints=[endpoint], day_cap=3, period_cap=3, unit_usd=0.15)
+    film = new_project(studio.client)
+    studio.store.profiles[ALICE.id].update(plan="plus", plan_status="active", credits=0)
+    week_spent(studio.store, ALICE, "plus")
+    project = studio.store.rows("projects", id=f"eq.{film['id']}")[0]
+    first, second = (agent_module.Turn(studio.sessions, project, f"turn-{name}", 3600) for name in ("a", "b"))
+    first.actor.call_id, second.actor.call_id = "call-1", "call-1"
+    studio.agent.reserve(first, endpoint, "image", {"image": 3.0, "unit": 3.0})
+    with pytest.raises(Refused) as refused:
+        studio.agent.reserve(second, endpoint, "image", {"image": 3.0, "unit": 3.0})
+    assert refused.value.status == 402, "the first turn's call holds the room, and the balance pays nothing"
+    first.release()
+    studio.agent.reserve(second, endpoint, "image", {"image": 3.0, "unit": 3.0})
+
+
+def test_a_perk_counts_a_dearer_call_by_its_cost_and_charges_what_its_room_does_not_cover(offering):
+    made = perk(offering, day_cap=3, period_cap=3)
+    on_plan(offering, ALICE, "plus")
+    charged, _, used = offering.sessions.charge_generation(
+        ALICE.id, "images", 4 * PERKED_USD, endpoint=PERKED, units={"image": 1}, reference="tool:t:1",
+    )
+    assert (charged, used) == (round(offering.sessions.price("images", PERKED_USD), 3), made), "four images' cost, three free"
+    assert offering.sessions.perk_room(ALICE.id, PERKED) == (made, "image", 0)
+
+
+def test_a_perks_room_is_read_in_one_call_and_a_failed_read_of_the_offers_charges_in_full(offering, monkeypatch):
+    perk(offering, plan_ids=["ultra"])
+    made = perk(offering)
+    on_plan(offering, ALICE, "plus")
+    calls: list[str] = []
+    rpc = offering.store.rpc
+
+    def counted(function: str, **arguments: Any) -> Any:
+        calls.append(function)
+        return rpc(function, **arguments)
+
+    monkeypatch.setattr(offering.store, "rpc", counted)
+    assert offering.sessions.perk_room(ALICE.id, PERKED) == (made, "image", 3)
+    assert calls == ["moody_perk_room"]
+
+    def unreadable(*_: Any) -> Any:
+        raise httpx.ConnectError("the database is out of reach")
+
+    monkeypatch.setattr(offers, "read_book", unreadable)
+    offering.sessions.forget_offers()
+    assert generate(offering, ALICE, 1, "tool:t:1")[::2] == (offering.sessions.price("images", PERKED_USD), None)
+
+
+def test_fal_run_of_an_endpoint_no_perk_covers_is_refused_at_no_balance_and_never_runs(studio, fal_catalog):
+    migrate(studio.store)
+    bring_key(studio)
+    perk(studio, endpoints=[generation.IMAGE_MODELS["best"][0]], day_cap=1, period_cap=1, unit_usd=0.15)
+    film = new_project(studio.client)
+    studio.store.profiles[ALICE.id].update(plan="plus", plan_status="active", credits=0)
+    week_spent(studio.store, ALICE, "plus")
+    boat = use("fal_run", endpoint=TEXT_TO_3D, input={"prompt": "a small wooden boat"})
+    studio.model.script(reply(boat), reply(say("Done.")))
+    message(studio.client, film["id"], "A boat")
+    refused = tool_results(studio.model.requests[1])[boat["id"]]
+    assert refused["is_error"] and OUT_OF_CREDITS_CALL in refused["content"]
+    assert not [path for path, _ in fal_catalog.runs if path == TEXT_TO_3D]
+
+
+def test_a_call_a_perk_covers_in_part_is_refused_where_the_balance_cannot_pay_the_rest(studio, fal_catalog):
+    migrate(studio.store)
+    bring_key(studio)
+    made = perk(studio, endpoints=[VIDEO], unit="second", day_cap=5, period_cap=5, unit_usd=0.07)
+    film = new_project(studio.client)
+    studio.store.profiles[ALICE.id].update(plan="plus", plan_status="active", credits=1)
+    week_spent(studio.store, ALICE, "plus")
+    longer = use("fal_run", endpoint=VIDEO, input={"prompt": "waves", "duration": 10})
+    shorter = use("fal_run", endpoint=VIDEO, input={"prompt": "waves", "duration": 4})
+    studio.model.script(reply(longer), reply(shorter), reply(say("Done.")))
+    message(studio.client, film["id"], "Two clips")
+    refused = tool_results(studio.model.requests[1])[longer["id"]]
+    assert refused["is_error"] and OUT_OF_CREDITS_CALL in refused["content"], "five free seconds of ten, and one credit for the rest"
+    assert [body.get("duration") for path, body in fal_catalog.runs if path == VIDEO] == [4]
+    covered = [end for end in ended(studio.client, film["id"]) if end["ok"]]
+    assert [(end["credits"], end["perk"]) for end in covered] == [(0, made)]
+    assert studio.store.profiles[ALICE.id]["credits"] == 1
 
 
 def test_a_webhook_body_over_a_megabyte_is_refused_before_its_signature_is_read(paying):
@@ -10670,8 +11971,8 @@ def test_the_admin_pricing_report_counts_what_charges_drew_from_weekly_allowance
     report = admin_get(client, "pricing", days=7)
     images = next(item for item in report["items"] if item["id"] == "images")
     assert (images["credits"], images["from_allowance"], images["from_extra"]) == (53, 40, 13)
-    assert {plan["id"]: plan["week_credits"] for plan in report["plans"]} == {
-        plan_id: billing.week_credits(plan) for plan_id, plan in CATALOG.plans.items()
+    assert {plan["id"]: (plan["week_credits"], plan["month_credits"]) for plan in report["plans"]} == {
+        plan_id: (week_of(plan_id), round(week_of(plan_id) * 52 / 12, 3)) for plan_id in CATALOG.plans
     }
 
 

@@ -20,6 +20,7 @@ import {
   findProvider,
   IDLE_SHUTDOWN_MINUTES,
   liveApps,
+  monthCredits,
   namedRegions,
   type CatalogApp,
   type FeaturedModel,
@@ -193,7 +194,7 @@ const TIERS = allOf.format(
  * @returns The line.
  */
 function planLine(plan: Plan): string {
-  const bonus = Math.round(((plan.credits * catalog.credit_usd) / plan.usd - 1) * 100);
+  const bonus = Math.round(((monthCredits(plan) * catalog.credit_usd) / plan.usd - 1) * 100);
   const extra = bonus > 0 ? `, ${bonus}% more than ${usd(plan.usd)} buys at the base rate` : '';
   const mark = plan.featured === true ? ' (the recommended plan)' : '';
   return `${plan.name}${mark}: ${usd(plan.usd)} a month for ${creditCount(plan.week_credits)} credits a week${extra}. ${plan.blurb}`;
@@ -784,10 +785,10 @@ export const hubPages: readonly ContentPage[] = [
     cluster: 'hub',
     keyword: 'moody pricing',
     title: 'Moody Pricing: AI Creative Studio Plans and Credits',
-    description: `Moody pricing: ${SIGNUP} free credits for first pictures. Plans from ${FROM_PRICE} a month give weekly credits for the AI agent, generation, and cloud GPU time.`,
+    description: `Moody pricing: ${SIGNUP} free credits to start, then a monthly or annual plan from ${FROM_PRICE} a month with credits every week for the AI agent, generation, and GPU time.`,
     eyebrow: 'Pricing',
     h1: 'Moody pricing: plans, credits, and what they pay for',
-    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits for its first pictures and no card, one credit is worth ${CREDIT_VALUE}, and engines and video come with a monthly plan, from ${FROM_PRICE} a month. One balance pays for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
+    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits for its first pictures and no card, one credit is worth ${CREDIT_VALUE}, and engines and video come with a plan, billed monthly or yearly, from ${FROM_PRICE} a month, which gives credits every week. Credits pay for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
     start: {
       discipline: 'design',
       format: 'Poster',
@@ -803,7 +804,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Moody plans and prices',
         paragraphs: [
-          'Each plan is a monthly subscription that gives you an allowance of credits every week, to spend on anything Moody’s [creative AI](/creative-ai/) does for you. The allowance resets each week and does not carry over. Every plan includes the same things: a fresh allowance every week, top-ups at any time, and changing or canceling at any time. Moving to a bigger plan takes effect at once, with the difference prorated; moving to a smaller one takes effect at the end of the period. A canceled plan ends, and the extra credits on your balance stay.',
+          'Each plan is a subscription, billed monthly or once a year for less, that gives you an allowance of credits every week, to spend on anything Moody’s [creative AI](/creative-ai/) does for you. The allowance resets each week and does not carry over, and an annual plan gives the same allowance each week as a monthly one. Every plan includes the same things: a fresh allowance every week, top-ups at any time, and changing or canceling at any time. Moving to a bigger plan takes effect at once, with the difference prorated; moving to a smaller one takes effect at the end of the period. A canceled plan ends, and the extra credits on your balance stay.',
         ],
         bullets: catalog.plans.map(planLine),
       },
@@ -858,7 +859,7 @@ export const hubPages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is Moody free?',
-        answer: `Moody is free to start: a new account gets ${SIGNUP} credits with no card. After that it is paid, through a monthly plan from ${FROM_PRICE} a month, because the agent, the models, and the cloud machines all cost money to run.`,
+        answer: `Moody is free to start: a new account gets ${SIGNUP} credits with no card. After that it is paid, through a plan from ${FROM_PRICE} a month, because the agent, the models, and the cloud machines all cost money to run.`,
       },
       {
         question: 'Do unused credits roll over?',

@@ -22,11 +22,23 @@
  * control plane does not price or an account it does not have) carry their own words. A body is
  * `unknown` until a guard has checked it.
  *
+ * The pricing strategy's routes (`/v1/admin/offers`, `plans`, `promotions`, `perks`, and
+ * `offers/settings` and `offers/stripe`) read and change what is on offer: plans and their
+ * append-only versions, promotions, and perks. Each write is bounded where the control plane takes
+ * it, which answers 400 or 409 with a sentence the page shows as it is; an offer priced under the
+ * cost floor is a 409 whose sentence begins `Below cost` ({@link isBelowCost}) until it is sent
+ * again with `accept_below_cost`, and every write is a 503 until the pricing migration is applied.
+ * Their answers carry money in integer US cents and times in ISO 8601 UTC. A plan's credits are
+ * its version's `week_credits`, whole credits a week on either interval, in what the routes return
+ * and in what makes a version; a monthly figure, where the page compares one with a price, is
+ * worked out from it (`monthCredits` in `lib/catalog.ts`).
+ *
  * {@link AdminClient} is what the page is written against; {@link createAdminClient} is its HTTP
  * implementation and the demo (`demo.ts`) its in-memory one.
  * @module
  */
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from '../lib/narrow';
+import { isPromotionMoney } from '../lib/offers';
 
 /** The periods a report covers, in whole UTC days, today's included. */
 export const PERIODS = [1, 7, 30, 90] as const;
@@ -319,9 +331,7 @@ export interface PricingPlan {
   name: string;
   /** Its price a month, in US dollars. */
   usd: number;
-  /** The credits a month its price buys, which its weekly allowance is worked out from. */
-  credits: number;
-  /** The credits its allowance gives each week (`billing.week_credits`). */
+  /** The credits its allowance gives each week. */
   week_credits: number;
   /** Accounts on it now. */
   subscribers: number;
@@ -393,6 +403,434 @@ export interface GrantMade {
   grants: CreditGrant[];
 }
 
+/** A plan's billing intervals, monthly first. */
+export const INTERVALS = ['month', 'year'] as const;
+
+/** A plan's billing interval. */
+export type BillingInterval = (typeof INTERVALS)[number];
+
+/** Where a promotion or a perk stands against its window. */
+export type OfferState = 'scheduled' | 'running' | 'ended';
+
+/** What a perk's caps count: images, or seconds of video. */
+export type PerkUnit = 'image' | 'second';
+
+/** The 409 sentence of an offer priced under the cost floor begins with this. */
+export const BELOW_COST = 'Below cost';
+
+/** One version of a plan: its money and credits, which never change once it is in effect. */
+export interface AdminPlanVersion {
+  /** The version's number, from 1. */
+  version: number;
+  /** The monthly price, in cents: what monthly billing costs, and what the page crosses out against annual. */
+  monthly_cents: number;
+  /** The price of a year billed annually, in cents, or `null` where annual billing is not sold. */
+  annual_cents: number | null;
+  /** Whole credits a week, on either interval. */
+  week_credits: number;
+  /** When it takes over from the version before, for new subscribers. */
+  effective_at: string;
+  /** Its Stripe Price on each interval, once made. */
+  stripe: { month: string | null; year: string | null };
+  /** Accounts subscribed on it now. */
+  subscribers: number;
+}
+
+/** A plan, its versions, and its subscribers. */
+export interface AdminPlan {
+  /** The plan's id, which its Stripe Product and its lookup keys carry. */
+  id: string;
+  /** Its display name. */
+  name: string;
+  /** Who it suits, in a line. */
+  blurb: string;
+  /** Whether it is the one offered first. */
+  featured: boolean;
+  /** Its place among the plans, smallest first. */
+  sort: number;
+  /** Whether it is offered to new subscribers. */
+  on_sale: boolean;
+  /** The version in effect now. */
+  current_version: number;
+  /** Every version, scheduled ones included. */
+  versions: AdminPlanVersion[];
+  /** Accounts on it now, by interval. */
+  subscribers: { month: number; year: number };
+}
+
+/** A promotion: a percent off new subscriptions, or a promotional price on each plan, for a bounded window. */
+export interface AdminPromotion {
+  /** Its id. */
+  id: string;
+  /** The operator's name for it. */
+  name: string;
+  /** Its public name, on the banner and the cards. */
+  headline: string;
+  /** Its discount, in percent, or `null` where it sets prices. */
+  percent_off: number | null;
+  /**
+   * Its promotional monthly price on each plan it covers, in cents by plan id, or `null` for a
+   * percent off; exactly one of this and `percent_off` is set. A control plane that predates fixed
+   * prices leaves it out, which means `null`.
+   */
+  prices?: Record<string, number> | null;
+  /** The intervals it discounts. */
+  intervals: BillingInterval[];
+  /** The discounted months of monthly billing, where monthly is among its intervals; `null` otherwise. */
+  months: number | null;
+  /** The plans it covers, or `null` for every plan on sale. */
+  plan_ids: string[] | null;
+  /** Whether it is for new subscribers only. */
+  new_subscribers_only: boolean;
+  /** The most checkouts it may discount, or `null` for no limit. */
+  max_redemptions: number | null;
+  /** When it starts. */
+  starts_at: string;
+  /** When it ends as set. */
+  ends_at: string;
+  /** When the operator ended it early, or `null`; it ends at the sooner of the two. */
+  ended_at: string | null;
+  /** Whether it was created below the cost floor on purpose. */
+  accepted_below_cost: boolean;
+  /** Where it stands now. */
+  state: OfferState;
+  /** Its Stripe coupons, by interval. */
+  coupons: { interval: BillingInterval; id: string }[];
+  /** Checkouts it discounted in the period. */
+  redemptions: number;
+  /** What it took off those checkouts' first invoices, in cents. */
+  discount_cents: number;
+}
+
+/** A perk: a model free up to fair-use caps for some days, on chosen plans. */
+export interface AdminPerk {
+  /** Its id. */
+  id: string;
+  /** The operator's name for it. */
+  name: string;
+  /** Its public name. */
+  headline: string;
+  /** The cost study's model id. */
+  model: string;
+  /** The model's display name, frozen at creation. */
+  model_label: string;
+  /** The fal endpoints it covers, frozen at creation. */
+  endpoints: string[];
+  /** What its caps count. */
+  unit: PerkUnit;
+  /** The plans it is for. */
+  plan_ids: string[];
+  /** Whether it is for new subscribers only. */
+  new_subscribers_only: boolean;
+  /** How many days an account's perk lasts from its first covered generation. */
+  days: number;
+  /** The fair-use cap a UTC day, in `unit`. */
+  day_cap: number;
+  /** The fair-use cap over an account's whole perk, in `unit`. */
+  period_cap: number;
+  /** When its claim window opens. */
+  starts_at: string;
+  /** When it closes as set. */
+  ends_at: string;
+  /** When the operator switched it off early, or `null`; claims made before still run their days. */
+  ended_at: string | null;
+  /** Where its claim window stands now. */
+  state: OfferState;
+  /** Accounts that claimed it in the period. */
+  claims: number;
+  /** Free generations in the period. */
+  uses: number;
+  /** The units they made, in `unit`. */
+  units: number;
+  /** What fal billed Moody for them, in US dollars. */
+  cost_usd: number;
+  /** The credits the accounts would have paid for them. */
+  credits_waived: number;
+  /** Accounts that reached a cap in the period. */
+  capped_accounts: number;
+}
+
+/** A model of the cost study, which a perk and the showcase name. */
+export interface AdminModel {
+  /** Its id in the study. */
+  id: string;
+  /** Its display name. */
+  name: string;
+  /** What it makes. */
+  category: 'image' | 'video';
+  /** What its standard job counts. */
+  unit: PerkUnit;
+  /** What its standard job costs Moody, in US dollars. */
+  standard_job_usd: number;
+  /** The units its standard job makes. */
+  standard_job_units: number;
+  /** The fal endpoints it runs on. */
+  endpoints: string[];
+}
+
+/** The showcase and the toggle the public page starts on. */
+export interface OfferSettings {
+  /** Cost-study model ids whose "about N" lines the plans show, in order. */
+  showcase: string[];
+  /** The interval the page's toggle starts on. */
+  default_interval: BillingInterval;
+}
+
+/** A plan's price on one interval as the public page shows it: the part of it this page reads. */
+export interface PreviewPrice {
+  /** The interval. */
+  interval: BillingInterval;
+  /** Each invoice without promotion, in cents. */
+  list_cents: number;
+  /** The price shown large, per month, in cents. */
+  display_per_month_cents: number;
+  /** The crossed-out price per month, and which real price it is, or `null`. */
+  compare_at: { cents: number; kind: 'monthly_price' | 'regular_price' } | null;
+  /** The saving against `compare_at`, in whole percent. */
+  saving_percent: number;
+  /** Months the annual price saves; `null` on monthly. */
+  months_free: number | null;
+  /** The first invoice, in cents. */
+  pay_now_cents: number;
+  /** The promotion that applies, or `null`. */
+  promotion: { id: string; headline: string; percent_off: number | null; months: number | null; ends_at: string } | null;
+  /** The price once the promotion's discount ends, or `null`. */
+  then: { cents: number; interval: BillingInterval; after: 'months' | 'first_year'; months: number | null } | null;
+}
+
+/** A plan as the public page offers it now: the part of it this page reads. */
+export interface PreviewPlan {
+  /** The plan's id. */
+  id: string;
+  /** Its display name. */
+  name: string;
+  /** The version a checkout buys. */
+  version: number;
+  /** Credits a week. */
+  credits_per_week: number;
+  /** Its price on each interval; `year` is `null` where it is not sold. */
+  prices: { month: PreviewPrice; year: PreviewPrice | null };
+  /** What a week's credits make with the showcase models. */
+  examples: { model: string; label: string; unit: PerkUnit; about: number }[];
+  /** The perks it qualifies for. */
+  perks: string[];
+}
+
+/**
+ * The public `GET /v1/offers` answer as it stands, anonymous: the part of it this page reads.
+ *
+ * The public page's own type is the studio's; the admin declares the fields it shows, and its
+ * guard ignores the rest, so a field the public answer gains changes nothing here.
+ */
+export interface OffersPreview {
+  /** The control plane's time. */
+  now: string;
+  /** Whether payments are switched on. */
+  billing: boolean;
+  /** The interval the toggle starts on. */
+  default_interval: BillingInterval;
+  /** The largest saving any plan shows on each interval, in whole percent. */
+  max_saving_percent: Record<BillingInterval, number>;
+  /** The banner, or `null` while no promotion runs. */
+  banner: { promotion: string; headline: string; up_to_percent: number; ends_at: string } | null;
+  /** The plans on sale, in order. */
+  plans: PreviewPlan[];
+  /** The perks whose window is open. */
+  perks: { id: string; headline: string }[];
+}
+
+/** The pricing strategy: what is on offer, the period's report, and the public answer it makes. */
+export interface AdminOffers {
+  /** The period the report covers. */
+  days: Period;
+  /** The control plane's time. */
+  now: string;
+  /** Whether the pricing migration is applied; writes answer 503 until it is. */
+  migrated: boolean;
+  /** What one credit is worth, in US dollars. */
+  credit_usd: number;
+  /** What a credit costs Moody at the lowest margin, in US dollars: an offer under it needs accepting. */
+  cost_floor_usd_per_credit: number;
+  /** Every plan, on sale or not. */
+  plans: AdminPlan[];
+  /** Every promotion. */
+  promotions: AdminPromotion[];
+  /** Every perk. */
+  perks: AdminPerk[];
+  /** The showcase and the default toggle. */
+  settings: OfferSettings;
+  /** The cost study's models. */
+  models: AdminModel[];
+  /** The public answer as it stands now. */
+  preview: OffersPreview;
+}
+
+/** One Stripe object a sync made or found, and how it went. */
+export interface StripeSyncObject {
+  /** What it is. */
+  kind: 'product' | 'price' | 'coupon' | 'portal' | 'webhook';
+  /** What Moody knows it by: a plan, a lookup key, or a promotion and interval. */
+  key: string;
+  /** Stripe's id, or `null` where it could not be made. */
+  id: string | null;
+  /** Whether it is in place. */
+  ok: boolean;
+  /** Why not, or `null`. */
+  error: string | null;
+}
+
+/** A new plan and its first version, effective now. */
+export interface NewPlan {
+  /** Its id: a lowercase letter, then 1 to 23 lowercase letters, digits, or dashes. */
+  id: string;
+  /** Its display name, 1 to 40 characters. */
+  name: string;
+  /** Who it suits, up to 140 characters. */
+  blurb: string;
+  /** Whether it is the one offered first. */
+  featured: boolean;
+  /** Its place, 0 to 1000. */
+  sort: number;
+  /** The monthly price, in cents. */
+  monthly_cents: number;
+  /** The annual price, in cents, or `null` for none. */
+  annual_cents: number | null;
+  /** Whole credits a week, at least 1. */
+  week_credits: number;
+  /** Whether a price under the cost floor is meant. */
+  accept_below_cost?: boolean;
+}
+
+/** A change to a plan's details or whether it is on sale; its money changes by a new version. */
+export interface PlanEdit {
+  /** Its display name. */
+  name?: string;
+  /** Its line. */
+  blurb?: string;
+  /** Whether it is offered first. */
+  featured?: boolean;
+  /** Its place. */
+  sort?: number;
+  /** Whether it is on sale. */
+  on_sale?: boolean;
+}
+
+/** A new version of a plan. */
+export interface NewVersion {
+  /** The monthly price, in cents. */
+  monthly_cents: number;
+  /** The annual price, in cents, or `null` for none. */
+  annual_cents: number | null;
+  /** Whole credits a week, at least 1. */
+  week_credits: number;
+  /** When it takes over, within 90 days; absent for now. */
+  effective_at?: string;
+  /** Whether a price under the cost floor is meant. */
+  accept_below_cost?: boolean;
+}
+
+/** An annual price for a version that has none. */
+export interface AnnualPrice {
+  /** The price of a year, in cents. */
+  annual_cents: number;
+  /** Whether a price under the cost floor is meant. */
+  accept_below_cost?: boolean;
+}
+
+/**
+ * A new promotion; its money fields never change once it is made.
+ *
+ * Its money is a percent off (`percent_off`) or a promotional price on each plan (`prices`), never
+ * both: the field that is not set is left out of the body. A promotion that sets prices discounts
+ * monthly billing only (`intervals` is `['month']` and `months` is set) on exactly the plans it
+ * prices (`plan_ids` lists the keys of `prices`).
+ */
+export interface NewPromotion {
+  /** The operator's name, 1 to 80 characters. */
+  name: string;
+  /** The public name, 1 to 40 characters. */
+  headline: string;
+  /** The discount, above 0 and at most 90 percent; absent where `prices` is set. */
+  percent_off?: number;
+  /**
+   * The promotional monthly price of each plan, in whole cents by plan id: at least 100, under the
+   * plan's monthly list price, and at most 90 percent off it; absent where `percent_off` is set.
+   */
+  prices?: Record<string, number>;
+  /** The intervals it discounts. */
+  intervals: BillingInterval[];
+  /** Discounted months of monthly billing, 1 to 12, exactly where monthly is among the intervals. */
+  months: number | null;
+  /** The plans, or `null` for every plan on sale; a promotion that sets prices names its plans. */
+  plan_ids: string[] | null;
+  /** Whether it is for new subscribers only. */
+  new_subscribers_only: boolean;
+  /** The most checkouts it may discount, or `null`. */
+  max_redemptions: number | null;
+  /** When it starts. */
+  starts_at: string;
+  /** When it ends, within 90 days of the start. */
+  ends_at: string;
+  /** Whether a price under the cost floor is meant. */
+  accept_below_cost?: boolean;
+}
+
+/** A change to a promotion's or a perk's names or window. */
+export interface WindowEdit {
+  /** The operator's name. */
+  name?: string;
+  /** The public name. */
+  headline?: string;
+  /** A new start, only before it started. */
+  starts_at?: string;
+  /** A new end; once it started, only sooner. */
+  ends_at?: string;
+}
+
+/** A new perk. */
+export interface NewPerk {
+  /** The operator's name, 1 to 80 characters. */
+  name: string;
+  /** The public name, 1 to 48 characters. */
+  headline: string;
+  /** The cost study's model id. */
+  model: string;
+  /** The plans it is for, at least one. */
+  plan_ids: string[];
+  /** Whether it is for new subscribers only. */
+  new_subscribers_only: boolean;
+  /** How many days an account's perk lasts, 1 to 90. */
+  days: number;
+  /** The fair-use cap a day. */
+  day_cap: number;
+  /** The fair-use cap over the perk. */
+  period_cap: number;
+  /** When its window opens. */
+  starts_at: string;
+  /** When it closes, within 90 days of the start. */
+  ends_at: string;
+}
+
+/**
+ * Sends one write of the pricing strategy through the page: a refused password closes the page,
+ * and the strategy is read again whether the write went through or not.
+ *
+ * @param action The write, given the client.
+ * @returns What the write answered.
+ * @throws AdminError Where the control plane refused it or did not answer.
+ */
+export type OfferWrite = <T>(action: (client: AdminClient) => Promise<T>) => Promise<T>;
+
+/**
+ * Whether a refusal is the cost floor's, which the operator may accept and send again.
+ *
+ * @param error What a write rejected with.
+ * @returns `true` for a 409 whose sentence begins {@link BELOW_COST}.
+ */
+export function isBelowCost(error: unknown): error is AdminError {
+  return error instanceof AdminError && error.status === 409 && error.message.startsWith(BELOW_COST);
+}
+
 /** What the page reads, whoever answers it: the control plane, or the demo. */
 export interface AdminClient {
   /**
@@ -443,6 +881,91 @@ export interface AdminClient {
    * @throws AdminError For a refusal or no answer.
    */
   grants(user: string): Promise<CreditGrant[]>;
+  /**
+   * Reads the pricing strategy: plans, promotions, perks, settings, the period's report, and the
+   * public answer as it stands.
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  offers(days: Period): Promise<AdminOffers>;
+  /**
+   * Makes a plan with its first version, effective now.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  createPlan(body: NewPlan): Promise<AdminPlan>;
+  /**
+   * Changes a plan's details, or puts it on sale or retires it.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  updatePlan(id: string, body: PlanEdit): Promise<AdminPlan>;
+  /**
+   * Adds a version to a plan, effective now or at a time within 90 days.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  createVersion(id: string, body: NewVersion): Promise<AdminPlan>;
+  /**
+   * Sets the annual price of a version that has none, once.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  setAnnual(id: string, version: number, body: AnnualPrice): Promise<AdminPlan>;
+  /**
+   * Deletes a version that is not in effect yet.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  deleteVersion(id: string, version: number): Promise<void>;
+  /**
+   * Makes a promotion.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  createPromotion(body: NewPromotion): Promise<AdminPromotion>;
+  /**
+   * Changes a promotion's names or window, within the window's rules.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  updatePromotion(id: string, body: WindowEdit): Promise<AdminPromotion>;
+  /**
+   * Ends a promotion now.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  endPromotion(id: string): Promise<AdminPromotion>;
+  /**
+   * Makes a perk.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  createPerk(body: NewPerk): Promise<AdminPerk>;
+  /**
+   * Changes a perk's names or window, within the window's rules.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  updatePerk(id: string, body: WindowEdit): Promise<AdminPerk>;
+  /**
+   * Switches a perk off: no new claims, while claims made run their days.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  endPerk(id: string): Promise<AdminPerk>;
+  /**
+   * Saves the showcase and the default toggle.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  saveOfferSettings(body: OfferSettings): Promise<OfferSettings>;
+  /**
+   * Makes or finds every Stripe object the offers need, and reports each.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  syncStripe(): Promise<StripeSyncObject[]>;
 }
 
 /** A refused or failed admin request. */
@@ -636,7 +1159,6 @@ const isPricingPlan: Guard<PricingPlan> = (value): value is PricingPlan =>
   isString(value.id) &&
   isString(value.name) &&
   isNumber(value.usd) &&
-  isNumber(value.credits) &&
   isNumber(value.week_credits) &&
   isNumber(value.subscribers);
 
@@ -669,6 +1191,193 @@ const isCreditGrant: Guard<CreditGrant> = (value): value is CreditGrant =>
 /** Checks a value into a {@link GrantMade}. */
 const isGrantMade: Guard<GrantMade> = (value): value is GrantMade =>
   isRecord(value) && isNumber(value.balance) && isCreditGrant(value.grant) && arrayOf(isCreditGrant)(value.grants);
+
+const isInterval = oneOf(INTERVALS);
+const isState = oneOf<OfferState>(['scheduled', 'running', 'ended']);
+const isUnit = oneOf<PerkUnit>(['image', 'second']);
+const isStrings = arrayOf(isString);
+
+/** Checks a value into an {@link AdminPlanVersion}. */
+const isPlanVersion: Guard<AdminPlanVersion> = (value): value is AdminPlanVersion =>
+  isRecord(value) &&
+  isNumber(value.version) &&
+  isNumber(value.monthly_cents) &&
+  isNullableNumber(value.annual_cents) &&
+  isNumber(value.week_credits) &&
+  isString(value.effective_at) &&
+  isRecord(value.stripe) &&
+  isNullableString(value.stripe.month) &&
+  isNullableString(value.stripe.year) &&
+  isNumber(value.subscribers);
+
+/** Checks a value into an {@link AdminPlan}. */
+const isAdminPlan: Guard<AdminPlan> = (value): value is AdminPlan =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  isString(value.blurb) &&
+  isBoolean(value.featured) &&
+  isNumber(value.sort) &&
+  isBoolean(value.on_sale) &&
+  isNumber(value.current_version) &&
+  arrayOf(isPlanVersion)(value.versions) &&
+  isRecord(value.subscribers) &&
+  isNumber(value.subscribers.month) &&
+  isNumber(value.subscribers.year);
+
+/** Checks a value into an {@link AdminPromotion}. */
+const isAdminPromotion: Guard<AdminPromotion> = (value): value is AdminPromotion =>
+  isRecord(value) &&
+  ['id', 'name', 'headline', 'starts_at', 'ends_at'].every((name) => isString(value[name])) &&
+  isPromotionMoney(value) &&
+  arrayOf(isInterval)(value.intervals) &&
+  isNullableNumber(value.months) &&
+  nullable(isStrings)(value.plan_ids) &&
+  isBoolean(value.new_subscribers_only) &&
+  isNullableNumber(value.max_redemptions) &&
+  isNullableString(value.ended_at) &&
+  isBoolean(value.accepted_below_cost) &&
+  isState(value.state) &&
+  arrayOf(
+    (coupon: unknown): coupon is { interval: BillingInterval; id: string } =>
+      isRecord(coupon) && isInterval(coupon.interval) && isString(coupon.id),
+  )(value.coupons) &&
+  isNumber(value.redemptions) &&
+  isNumber(value.discount_cents);
+
+/** Checks a value into an {@link AdminPerk}. */
+const isAdminPerk: Guard<AdminPerk> = (value): value is AdminPerk =>
+  isRecord(value) &&
+  ['id', 'name', 'headline', 'model', 'model_label', 'starts_at', 'ends_at'].every((name) => isString(value[name])) &&
+  isStrings(value.endpoints) &&
+  isUnit(value.unit) &&
+  isStrings(value.plan_ids) &&
+  isBoolean(value.new_subscribers_only) &&
+  isNullableString(value.ended_at) &&
+  isState(value.state) &&
+  ['days', 'day_cap', 'period_cap', 'claims', 'uses', 'units', 'cost_usd', 'credits_waived', 'capped_accounts'].every(
+    (name) => isNumber(value[name]),
+  );
+
+/** Checks a value into an {@link AdminModel}. */
+const isAdminModel: Guard<AdminModel> = (value): value is AdminModel =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  oneOf(['image', 'video'] as const)(value.category) &&
+  isUnit(value.unit) &&
+  isNumber(value.standard_job_usd) &&
+  isNumber(value.standard_job_units) &&
+  isStrings(value.endpoints);
+
+/** Checks a value into {@link OfferSettings}. */
+const isOfferSettings: Guard<OfferSettings> = (value): value is OfferSettings =>
+  isRecord(value) && isStrings(value.showcase) && isInterval(value.default_interval);
+
+/** Checks a value into a {@link PreviewPrice}. */
+const isPreviewPrice: Guard<PreviewPrice> = (value): value is PreviewPrice => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  const { compare_at: compare, promotion, then } = value;
+  return (
+    isInterval(value.interval) &&
+    ['list_cents', 'display_per_month_cents', 'saving_percent', 'pay_now_cents'].every((name) => isNumber(value[name])) &&
+    isNullableNumber(value.months_free) &&
+    (compare === null ||
+      (isRecord(compare) && isNumber(compare.cents) && oneOf(['monthly_price', 'regular_price'] as const)(compare.kind))) &&
+    (promotion === null ||
+      (isRecord(promotion) &&
+        isString(promotion.id) &&
+        isString(promotion.headline) &&
+        isNullableNumber(promotion.percent_off) &&
+        isNullableNumber(promotion.months) &&
+        isString(promotion.ends_at))) &&
+    (then === null ||
+      (isRecord(then) &&
+        isNumber(then.cents) &&
+        isInterval(then.interval) &&
+        oneOf(['months', 'first_year'] as const)(then.after) &&
+        isNullableNumber(then.months)))
+  );
+};
+
+/** Checks a value into a {@link PreviewPlan}. */
+const isPreviewPlan: Guard<PreviewPlan> = (value): value is PreviewPlan =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  isNumber(value.version) &&
+  isNumber(value.credits_per_week) &&
+  isRecord(value.prices) &&
+  isPreviewPrice(value.prices.month) &&
+  nullable(isPreviewPrice)(value.prices.year) &&
+  arrayOf(
+    (example: unknown): example is PreviewPlan['examples'][number] =>
+      isRecord(example) &&
+      isString(example.model) &&
+      isString(example.label) &&
+      isUnit(example.unit) &&
+      isNumber(example.about),
+  )(value.examples) &&
+  isStrings(value.perks);
+
+/** Checks a value into an {@link OffersPreview}. */
+const isOffersPreview: Guard<OffersPreview> = (value): value is OffersPreview => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  const { banner, max_saving_percent: saving } = value;
+  return (
+    isString(value.now) &&
+    isBoolean(value.billing) &&
+    isInterval(value.default_interval) &&
+    isRecord(saving) &&
+    isNumber(saving.month) &&
+    isNumber(saving.year) &&
+    (banner === null ||
+      (isRecord(banner) &&
+        isString(banner.promotion) &&
+        isString(banner.headline) &&
+        isNumber(banner.up_to_percent) &&
+        isString(banner.ends_at))) &&
+    arrayOf(isPreviewPlan)(value.plans) &&
+    arrayOf(
+      (perk: unknown): perk is { id: string; headline: string } =>
+        isRecord(perk) && isString(perk.id) && isString(perk.headline),
+    )(value.perks)
+  );
+};
+
+/** Checks a value into a {@link Period}. */
+const isPeriod = (value: unknown): value is Period => PERIODS.some((days) => days === value);
+
+/** Checks a value into {@link AdminOffers}. */
+const isAdminOffers: Guard<AdminOffers> = (value): value is AdminOffers =>
+  isRecord(value) &&
+  isPeriod(value.days) &&
+  isString(value.now) &&
+  isBoolean(value.migrated) &&
+  isNumber(value.credit_usd) &&
+  isNumber(value.cost_floor_usd_per_credit) &&
+  arrayOf(isAdminPlan)(value.plans) &&
+  arrayOf(isAdminPromotion)(value.promotions) &&
+  arrayOf(isAdminPerk)(value.perks) &&
+  isOfferSettings(value.settings) &&
+  arrayOf(isAdminModel)(value.models) &&
+  isOffersPreview(value.preview);
+
+/** Checks a value into a {@link StripeSyncObject}. */
+const isSyncObject: Guard<StripeSyncObject> = (value): value is StripeSyncObject =>
+  isRecord(value) &&
+  oneOf(['product', 'price', 'coupon', 'portal', 'webhook'] as const)(value.kind) &&
+  isString(value.key) &&
+  isNullableString(value.id) &&
+  isBoolean(value.ok) &&
+  isNullableString(value.error);
+
+/** Checks the answer of a write that answers no body, a 204, which reads as `null`. */
+const isNoBody = (value: unknown): value is null => value === null;
 
 /**
  * Words a refusal for the operator: the control plane's own where it gave some, else what the
@@ -714,8 +1423,9 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
    * @param guard The answer's shape.
    * @param change For a write, its method, its JSON body, and what a 404 means for it; a read has none.
    * @param change.method The write's method.
-   * @param change.body The JSON body.
+   * @param change.body The JSON body, or `undefined` for none.
    * @param change.missing What a 404 means for it.
+   * @param readMissing For a read, what a 404 means where it is not the routes being switched off.
    * @returns The answer.
    * @throws AdminError For a refusal, no answer, or an answer of the wrong shape.
    */
@@ -723,7 +1433,8 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
     route: string,
     params: Record<string, string>,
     guard: Guard<T>,
-    change?: { method: 'PUT' | 'POST'; body: unknown; missing: string },
+    change?: { method: 'PUT' | 'POST' | 'PATCH' | 'DELETE'; body: unknown; missing: string },
+    readMissing?: string,
   ): Promise<T> {
     const query = new URLSearchParams(params).toString();
     let response: Response;
@@ -733,9 +1444,9 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
         headers: {
           Accept: 'application/json',
           [PASSWORD_HEADER]: password,
-          ...(change === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(change?.body === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
-        body: change === undefined ? undefined : JSON.stringify(change.body),
+        body: change?.body === undefined ? undefined : JSON.stringify(change.body),
         cache: 'no-store',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
@@ -746,7 +1457,7 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
     }
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
-      throw new AdminError(response.status, refusal(response.status, payload, change?.missing));
+      throw new AdminError(response.status, refusal(response.status, payload, change?.missing ?? readMissing));
     }
     if (!guard(payload)) {
       throw new AdminError(response.status, 'The control plane answered in a shape this page does not read.');
@@ -801,5 +1512,73 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
           (value: unknown): value is { grants: CreditGrant[] } => isRecord(value) && arrayOf(isCreditGrant)(value.grants),
         )
       ).grants,
+    offers: (days) => ask('offers', { days: String(days) }, isAdminOffers, undefined, NO_OFFER_ROUTES),
+    createPlan: (body) => ask('plans', {}, isAdminPlan, write('POST', body, NO_OFFER_ROUTES)),
+    updatePlan: (id, body) => ask(`plans/${encodeURIComponent(id)}`, {}, isAdminPlan, write('PATCH', body, NO_PLAN)),
+    createVersion: (id, body) =>
+      ask(`plans/${encodeURIComponent(id)}/versions`, {}, isAdminPlan, write('POST', body, NO_PLAN)),
+    setAnnual: (id, version, body) =>
+      ask(
+        `plans/${encodeURIComponent(id)}/versions/${String(version)}/annual`,
+        {},
+        isAdminPlan,
+        write('PUT', body, NO_VERSION),
+      ),
+    deleteVersion: async (id, version) => {
+      await ask(
+        `plans/${encodeURIComponent(id)}/versions/${String(version)}`,
+        {},
+        isNoBody,
+        write('DELETE', undefined, NO_VERSION),
+      );
+    },
+    createPromotion: (body) => ask('promotions', {}, isAdminPromotion, write('POST', body, NO_OFFER_ROUTES)),
+    updatePromotion: (id, body) =>
+      ask(`promotions/${encodeURIComponent(id)}`, {}, isAdminPromotion, write('PATCH', body, NO_PROMOTION)),
+    endPromotion: (id) =>
+      ask(`promotions/${encodeURIComponent(id)}/end`, {}, isAdminPromotion, write('POST', undefined, NO_PROMOTION)),
+    createPerk: (body) => ask('perks', {}, isAdminPerk, write('POST', body, NO_OFFER_ROUTES)),
+    updatePerk: (id, body) => ask(`perks/${encodeURIComponent(id)}`, {}, isAdminPerk, write('PATCH', body, NO_PERK)),
+    endPerk: (id) => ask(`perks/${encodeURIComponent(id)}/end`, {}, isAdminPerk, write('POST', undefined, NO_PERK)),
+    saveOfferSettings: (body) =>
+      ask('offers/settings', {}, isOfferSettings, write('PUT', body, NO_OFFER_ROUTES)),
+    syncStripe: async () =>
+      (
+        await ask(
+          'offers/stripe',
+          {},
+          (value: unknown): value is { objects: StripeSyncObject[] } =>
+            isRecord(value) && arrayOf(isSyncObject)(value.objects),
+          write('POST', undefined, NO_OFFER_ROUTES),
+        )
+      ).objects,
   };
+}
+
+/** What a 404 of the pricing strategy's routes means: a control plane deployed before them. */
+const NO_OFFER_ROUTES =
+  'This control plane has no pricing strategy routes yet. Deploy the control plane with the pricing change.';
+/** What a 404 of a plan's route means. */
+const NO_PLAN = 'The control plane has no such plan.';
+/** What a 404 of a version's route means. */
+const NO_VERSION = 'The control plane has no such version of that plan.';
+/** What a 404 of a promotion's route means. */
+const NO_PROMOTION = 'The control plane has no such promotion.';
+/** What a 404 of a perk's route means. */
+const NO_PERK = 'The control plane has no such perk.';
+
+/**
+ * Describes a write for `ask`.
+ *
+ * @param method Its method.
+ * @param body Its JSON body, or `undefined` for none.
+ * @param missing What a 404 means for it.
+ * @returns The write.
+ */
+function write(
+  method: 'PUT' | 'POST' | 'PATCH' | 'DELETE',
+  body: unknown,
+  missing: string,
+): { method: 'PUT' | 'POST' | 'PATCH' | 'DELETE'; body: unknown; missing: string } {
+  return { method, body, missing };
 }

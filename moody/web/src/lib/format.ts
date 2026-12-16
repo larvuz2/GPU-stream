@@ -5,11 +5,12 @@
  */
 
 /**
- * How the pages write money, credits, tokens, durations, dates, a catalog name inside a sentence,
- * a library tag, and a library entry's details.
+ * How the pages write money, credits, tokens, durations, dates, a promotion, a catalog name inside
+ * a sentence, a library tag, and a library entry's details.
  * @module
  */
 import { isRecord } from './narrow';
+import type { OfferPromotion, Offers } from './offers';
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const wholeDollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -35,6 +36,149 @@ const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeri
  */
 export function usd(amount: number): string {
   return Number.isInteger(amount) ? wholeDollars.format(amount) : dollars.format(amount);
+}
+
+/**
+ * Writes an amount given in US cents, the unit every price of the offers comes in, without cents
+ * when there are none.
+ *
+ * @param cents The amount, in whole cents.
+ * @returns Text such as `$100`, `$48.50`, or `$9.60`.
+ */
+export function centsUsd(cents: number): string {
+  return cents % 100 === 0 ? wholeDollars.format(cents / 100) : dollars.format(cents / 100);
+}
+
+/** How a price's interval is written after it: "/month" or "/year". */
+const PER_INTERVAL: Readonly<Record<'month' | 'year', string>> = { month: '/month', year: '/year' };
+
+/**
+ * Writes a price an interval, as it reads after "then" or under a card.
+ *
+ * @param cents The price, in whole cents.
+ * @param interval Whether it is charged each month or each year; a month where left out.
+ * @returns Text such as `$100/month` or `$600/year`.
+ */
+export function perMonthText(cents: number, interval: 'month' | 'year' = 'month'): string {
+  return `${centsUsd(cents)}${PER_INTERVAL[interval]}`;
+}
+
+/** A span of time split as a countdown shows it. */
+export interface CountdownParts {
+  /** Whole days. */
+  days: number;
+  /** Hours after the days, 0 to 23. */
+  hours: number;
+  /** Minutes after the hours, 0 to 59. */
+  minutes: number;
+  /** Seconds after the minutes, 0 to 59. */
+  seconds: number;
+}
+
+/**
+ * Splits a span into the days, hours, minutes, and seconds a countdown shows, rounding down to the
+ * second so it reads zero only once the span is over.
+ *
+ * @param milliseconds The span; a negative one reads as zero.
+ * @returns The parts.
+ */
+export function countdownParts(milliseconds: number): CountdownParts {
+  const total = Math.max(0, Math.floor(milliseconds / 1000));
+  return {
+    days: Math.floor(total / 86_400),
+    hours: Math.floor((total % 86_400) / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+    seconds: total % 60,
+  };
+}
+
+const andList = new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' });
+
+/**
+ * Writes a list as a sentence names it, with the serial comma.
+ *
+ * @param items The items, in order.
+ * @returns Text such as `Plus and Ultra` or `Lite, Plus, and Ultra`.
+ */
+export function listText(items: readonly string[]): string {
+  return andList.format(items);
+}
+
+/**
+ * Words how long a promotion's discount lasts, as one price carries it.
+ *
+ * @param promotion The promotion on a price.
+ * @returns Text such as `the first 3 months of monthly billing`.
+ */
+function promotionSpan(promotion: OfferPromotion): string {
+  return promotion.applies === 'first_year' || promotion.months === null
+    ? 'the first year of annual billing'
+    : `the first ${promotion.months === 1 ? 'month' : `${promotion.months} months`} of monthly billing`;
+}
+
+/**
+ * Puts together the sentence under a promotion banner's headline from the promotion as the plans
+ * carry it.
+ *
+ * A percent off is worded once for what it discounts and names the plans it is on; a promotion that
+ * sets prices names each plan with its promotional price, which the promotion carries whether or
+ * not the caller may have it, so an account it is refused to still reads what it offers.
+ *
+ * @param offers The offers.
+ * @param id The promotion's id, the banner's `promotion`.
+ * @returns The sentence, such as `Lite $20/month, Plus $100/month, and Ultra $200/month for the
+ *   first 3 months of monthly billing, for new subscribers.`, and whether the caller's account is
+ *   refused the promotion.
+ */
+export function promotionSentence(offers: Offers, id: string): { sentence: string; refused: boolean } {
+  const carried = offers.plans.flatMap((plan) =>
+    [plan.prices.month, plan.prices.year].flatMap((price) =>
+      price?.promotion?.id === id ? [{ plan: plan.name, cents: price.promotion.prices?.[plan.id], promotion: price.promotion }] : [],
+    ),
+  );
+  const percents = carried.flatMap(({ promotion }) =>
+    promotion.percent_off === null ? [] : [`${promotion.percent_off}% off ${promotionSpan(promotion)}`],
+  );
+  const priced = carried.flatMap(({ plan, cents }) => (cents === undefined ? [] : [`${plan} ${perMonthText(cents)}`]));
+  const pricedSpans = carried.flatMap(({ cents, promotion }) => (cents === undefined ? [] : [promotionSpan(promotion)]));
+  const discounts = [
+    ...new Set(percents),
+    ...(priced.length === 0 ? [] : [`${listText([...new Set(priced)])} for ${listText([...new Set(pricedSpans)])}`]),
+  ];
+  const plans = [...new Set(carried.map((entry) => entry.plan))];
+  const everyPlan = plans.length === offers.plans.length;
+  const newOnly = carried.some((entry) => entry.promotion.new_subscribers_only);
+  const refused = carried.some((entry) => entry.promotion.eligible === false);
+  const opening = discounts.length === 0 ? 'A limited-time price' : listText(discounts);
+  const parts = [
+    opening.charAt(0).toUpperCase() + opening.slice(1),
+    priced.length > 0 ? '' : everyPlan ? ' on every plan' : plans.length > 0 ? ` on ${listText(plans)}` : '',
+    newOnly ? ', for new subscribers.' : '.',
+  ];
+  return { sentence: parts.join(''), refused };
+}
+
+/**
+ * Writes a number of whole things with the thing's name, singular for one.
+ *
+ * @param amount How many, written with thousands separators.
+ * @param one The name of one.
+ * @param many The name of several; the name of one with an `s` where left out.
+ * @returns Text such as `1 month`, `3 months`, or `1,900 images`.
+ */
+export function countOf(amount: number, one: string, many = `${one}s`): string {
+  return `${count.format(amount)} ${amount === 1 ? one : many}`;
+}
+
+/**
+ * Writes an amount in a perk's unit.
+ *
+ * @param amount How many.
+ * @param unit The perk's unit (`OfferPerk.unit`).
+ * @returns Text such as `200 images` or `600 seconds`.
+ */
+export function unitText(amount: number, unit: 'image' | 'second'): string {
+  return countOf(amount, unit);
 }
 
 /**
@@ -265,7 +409,6 @@ export function dayText(iso: string): string {
   const at = Date.parse(iso);
   return Number.isNaN(at) ? '—' : monthDay.format(at);
 }
-
 /**
  * Writes one of a library entry's details.
  *

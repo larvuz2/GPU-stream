@@ -21,9 +21,12 @@
  * tab or the payment provider) is what the page's next request finds.
  *
  * The rules are the control plane's: a plan for an account that has one, or a top-up for one
- * without, is refused with 409 in its words; a plan adds nothing to the balance, which holds the
- * extra credits alone, since it gives a weekly allowance instead (`demoUsage.ts`); a top-up's
- * credits are added when it is paid. The
+ * without, is refused with 409 in its words; a plan's checkout names the offer the page showed, and
+ * one whose version or promotion is no longer the demo's offer (`lib/demoOffers.ts`) is refused with
+ * 412; a plan adds nothing to the balance, which holds the extra credits alone, since it gives a
+ * weekly allowance instead (`demoUsage.ts`), the same on either interval; a change the offers time
+ * for now is made at once and one they time for the period's end is scheduled rather than made; a
+ * top-up's credits are added when it is paid. The
  * balance starts small and with no plan (`plans` path), at nothing in the `broke` scene, at the
  * free credits of a new account in the `guest` scenes, and on a
  * plan with a full balance in `subscribed`, and as its state picks in `usage` (`demoUsage.ts`). In the `slow` scene a payment's credits are held back
@@ -33,10 +36,13 @@
  * hour, as the control plane prices them.
  * @module
  */
-import { ApiError, type AccountPlan, type CheckoutOrder, type OwnKey } from '../lib/api';
+import { ApiError, type AccountPerk, type AccountPlan, type CheckoutOrder, type OwnKey, type PlanChangeAnswer } from '../lib/api';
 import { catalog, findPlan } from '../lib/catalog';
+import { demoOffers, type DemoOfferAccount } from '../lib/demoOffers';
 import { isNumber, isRecord, isString } from '../lib/narrow';
 import { USAGE_SCENE, usageStart, usageState } from './demoUsage';
+import { isBillingInterval, orderOf, priceOn, type BillingInterval, type Offers } from '../lib/offers';
+import { OFFER_CHANGED } from './messages';
 
 /** What the demo's account holds. */
 interface DemoMoney {
@@ -47,7 +53,7 @@ interface DemoMoney {
   /** The ending of the Claude key the person gave, or `null`. */
   key: string | null;
   /** What was bought and is waiting to be settled, or `null`. */
-  pending: { plan: string } | { pack: string } | null;
+  pending: { plan: string; interval: BillingInterval } | { pack: string } | null;
   /** When what was bought can be settled, in milliseconds since the epoch; absent for at once. */
   due?: number;
   /** How many checkouts have been made, which names the next one. */
@@ -59,6 +65,9 @@ const SLOW_PAYMENT_MS = 4000;
 
 /** A month, in milliseconds, as a plan's renewal is set. */
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** A year, in milliseconds, as an annual plan's renewal is set. */
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 /** The compute margin the demo prices machines at, in percent: the catalog's default. */
 const COMPUTE_PERCENT = catalog.margins.find((margin) => margin.id === 'compute')?.percent ?? 0;
@@ -114,7 +123,9 @@ function isDemoMoney(value: unknown): value is DemoMoney {
     (value.key === null || isString(value.key)) &&
     (value.due === undefined || isNumber(value.due)) &&
     (value.plan === null || (isRecord(value.plan) && isString(value.plan.id))) &&
-    (value.pending === null || (isRecord(value.pending) && (isString(value.pending.plan) || isString(value.pending.pack))))
+    (value.pending === null ||
+      (isRecord(value.pending) &&
+        ((isString(value.pending.plan) && isBillingInterval(value.pending.interval)) || isString(value.pending.pack))))
   );
 }
 
@@ -132,7 +143,16 @@ function startingMoney(scene: string | null): DemoMoney {
   if (scene === 'subscribed') {
     return {
       credits: 7843.25,
-      plan: { id: 'plus', status: 'active', renews_at: new Date(Date.now() + 18 * 24 * 3600 * 1000).toISOString(), ends: false },
+      plan: {
+        id: 'plus',
+        status: 'active',
+        renews_at: new Date(Date.now() + 18 * 24 * 3600 * 1000).toISOString(),
+        ends: false,
+        interval: 'month',
+        version: 1,
+        credits_per_week: findPlan('plus')?.week_credits,
+        change: null,
+      },
       key: null,
       pending: null,
       checkouts: 0,
@@ -157,10 +177,14 @@ export interface DemoBilling {
   plan: () => AccountPlan | null;
   /** The person's own key, as the control plane admits to it, or `null`. */
   ownKey: () => OwnKey | null;
+  /** The offers as the account sees them now. */
+  offers: (options?: { stale?: boolean }) => Offers;
+  /** The perks the account has claimed or its plan qualifies for. */
+  perks: () => AccountPerk[];
   /** Opens a checkout and returns the address it comes back to, paid. */
   checkout: (order: CheckoutOrder) => string;
-  /** Changes the plan and returns the address it comes back to. */
-  change: (plan: string) => string;
+  /** Changes the plan, or schedules the change for the period's end, and returns the address it comes back to. */
+  change: (plan: string, interval: BillingInterval) => PlanChangeAnswer;
   /** Returns the address the page that manages the plan comes back to. */
   portal: () => string;
   /** Settles what was bought. */
@@ -224,6 +248,26 @@ export function demoBilling(scene: string | null): DemoBilling {
   /** A month from now, as a plan's renewal. */
   const nextMonth = (): string => new Date(Date.now() + MONTH_MS).toISOString();
 
+  /**
+   * The account's plan as the offers read it.
+   *
+   * @returns The plan, its interval, and its version, or `null` without a plan.
+   */
+  function heldOffer(): DemoOfferAccount | null {
+    const { plan } = load();
+    return plan === null ? null : { plan: plan.id, interval: plan.interval ?? 'month', version: plan.version ?? 1 };
+  }
+
+  /**
+   * The offers as the account sees them now.
+   *
+   * @param options Whether to answer as a page that read them before a version change.
+   * @returns The offers.
+   */
+  function offersNow(options: { stale?: boolean } = {}): Offers {
+    return demoOffers(scene, heldOffer(), options);
+  }
+
   return {
     credits: () => load().credits,
     plan: () => load().plan,
@@ -231,14 +275,47 @@ export function demoBilling(scene: string | null): DemoBilling {
       const { key } = load();
       return key === null ? null : { hint: key };
     },
+    offers: (options) => offersNow(options),
+    perks: () => {
+      const { plan } = load();
+      if (plan === null) {
+        return [];
+      }
+      return offersNow()
+        .perks.filter((perk) => perk.plans.includes(plan.id))
+        .map((perk) => {
+          const claimed = scene === 'subscribed';
+          return {
+            id: perk.id,
+            headline: perk.headline,
+            model_label: perk.model_label,
+            unit: perk.unit,
+            claimed,
+            ends_at: claimed ? new Date(Date.now() + 19 * 24 * 3600 * 1000).toISOString() : perk.ends_at,
+            used_today: claimed ? 12 : 0,
+            day_cap: perk.day_cap,
+            used_period: claimed ? 180 : 0,
+            period_cap: perk.period_cap,
+          };
+        });
+    },
     checkout: (order) => {
       load();
       if ('plan' in order) {
-        if (findPlan(order.plan) === undefined) {
-          throw new ApiError(400, `There is no plan ${order.plan}.`);
+        const offers = offersNow();
+        const plan = offers.plans.find((offered) => offered.id === order.plan);
+        if (plan === undefined) {
+          throw new ApiError(400, 'Unknown plan.');
+        }
+        if (order.interval === 'year' && plan.prices.year === null) {
+          throw new ApiError(400, 'That plan is not sold annually.');
         }
         if (money.plan !== null) {
           throw new ApiError(409, 'You already have a plan. Change it from Billing.');
+        }
+        const offered = orderOf(plan, priceOn(plan, order.interval));
+        if (order.version !== offered.version || order.promotion !== offered.promotion) {
+          throw new ApiError(OFFER_CHANGED, 'This offer changed. Look at the plans again.');
         }
       } else if (money.plan?.status !== 'active' && money.plan?.status !== 'trialing') {
         throw new ApiError(409, 'Choose a plan first. Top-ups come with a plan.');
@@ -249,19 +326,40 @@ export function demoBilling(scene: string | null): DemoBilling {
       keep();
       return back({ billing: 'plan' in order ? 'plan' : 'topup', session_id: `cs_demo_${String(money.checkouts)}` });
     },
-    change: (id) => {
+    change: (id, interval) => {
       load();
-      const next = findPlan(id);
-      const current = money.plan === null ? undefined : findPlan(money.plan.id);
-      if (money.plan === null || current === undefined) {
+      const held = money.plan;
+      if (held === null) {
         throw new ApiError(409, 'Choose a plan first.');
       }
-      if (next === undefined || next.id === current.id) {
+      if ((held.change ?? null) !== null) {
+        return { url: back({ settings: 'billing' }), scheduled: true };
+      }
+      const offers = offersNow();
+      const next = offers.plans.find((plan) => plan.id === id);
+      const from = offers.plans.find((plan) => plan.id === held.id);
+      if (next === undefined || (interval === 'year' && next.prices.year === null)) {
+        throw new ApiError(400, 'Unknown plan.');
+      }
+      const target = priceOn(next, interval);
+      if (target.current === true || from === undefined) {
         throw new ApiError(400, 'That is already your plan.');
       }
-      money.plan = { ...money.plan, id: next.id };
+      if (target.switch === 'period_end') {
+        money.plan = { ...held, change: { plan: id, interval, at: held.renews_at ?? nextMonth() } };
+        keep();
+        return { url: back({ billing: 'changed' }), scheduled: false };
+      }
+      money.plan = {
+        ...held,
+        id,
+        interval,
+        version: next.version,
+        credits_per_week: next.credits_per_week,
+        renews_at: new Date(Date.now() + (interval === 'year' ? YEAR_MS : MONTH_MS)).toISOString(),
+      };
       keep();
-      return back({ billing: 'changed' });
+      return { url: back({ billing: 'changed' }), scheduled: false };
     },
     portal: () => back({ settings: 'billing' }),
     sync: () => {
@@ -270,7 +368,18 @@ export function demoBilling(scene: string | null): DemoBilling {
         return;
       }
       if ('plan' in order) {
-        money.plan = { id: order.plan, status: 'active', renews_at: nextMonth(), ends: false };
+        const plan = offersNow().plans.find((offered) => offered.id === order.plan);
+        const annual = order.interval === 'year';
+        money.plan = {
+          id: order.plan,
+          status: 'active',
+          renews_at: new Date(Date.now() + (annual ? YEAR_MS : MONTH_MS)).toISOString(),
+          ends: false,
+          interval: order.interval,
+          version: plan?.version ?? 1,
+          credits_per_week: plan?.credits_per_week,
+          change: null,
+        };
       } else {
         money.credits += catalog.credit_packs.find((pack) => pack.id === order.pack)?.credits ?? 0;
       }

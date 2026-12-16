@@ -472,7 +472,7 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'What the studio costs to run',
         paragraphs: [
           `A real studio costs most while it sits idle. Moody charges an app by the minute only while its machine runs, starts none until the work needs it, and stops one after ${IDLE_SHUTDOWN_MINUTES} minutes unused, so a forgotten tab does not run all night. FilmCraft can also run in your own browser tab, with no machine and no credits. Generation is charged per result at the model’s price, quoted before it runs.`,
-          `One balance pays for all of it: the agent, the generations, and the machines. Accounts start with ${START_CREDITS} free credits, and plans give ${PLANS}. With your own Anthropic key in Settings, Anthropic bills you for the agent’s model instead.`,
+          `Credits pay for all of it: the agent, the generations, and the machines. Accounts start with ${START_CREDITS} free credits, and plans give ${PLANS}. With your own Anthropic key in Settings, Anthropic bills you for the agent’s model instead.`,
         ],
       },
       {

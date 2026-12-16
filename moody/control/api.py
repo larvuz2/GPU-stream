@@ -52,8 +52,17 @@ calling it, and the site's own origin need not be known in advance.
 The operator's admin page reads six routes of its own, `GET /v1/admin/overview`,
 `users`, `turns`, `sessions`, `pricing`, and `users/{user_id}/grants`, and
 writes two, `PUT /v1/admin/pricing/{item}`, an item's margin, and `POST
-/v1/admin/users/{user_id}/credits`, credits granted to an account by hand;
-they take no user's credential
+/v1/admin/users/{user_id}/credits`, credits granted to an account by hand.
+The offers have routes of their own beside them: `GET /v1/admin/offers`, the
+plans with their versions and subscribers, the promotions, the perks, and
+what each brought in over a period; the writes of plans and their versions
+(`/v1/admin/plans`, append-only: a version's money is never edited), of
+promotions and perks (`/v1/admin/promotions`, `/v1/admin/perks`, each ended
+early with `/end`), of the showcase (`PUT /v1/admin/offers/settings`), and
+`POST /v1/admin/offers/stripe`, which makes in Stripe everything on sale and
+reports each object. `offers.py` bounds every write before anything is
+written, and each clears this container's offers (`Sessions.forget_offers`).
+They take no user's credential
 but the deployment's admin password, in a header of their own
 (`X-Moody-Admin`). They are declared only where the deployment sets that
 password, and answer 404 as any unknown path does otherwise; whatever they
@@ -70,7 +79,8 @@ screenshot of the result.
 """
 
 from contextlib import asynccontextmanager
-from typing import Annotated, Any
+from datetime import datetime
+from typing import Annotated, Any, Literal
 
 import anyio
 import httpx
@@ -81,12 +91,13 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from starlette.background import BackgroundTask
 
 from admin import DEFAULT_PERIOD, TURN_ROWS, Gate, Reports
 import billing
 import genui
+import offers
 import relay
 from catalog import ID_CHARACTERS, QUERY_CHARACTERS
 from catalog import LISTED as CATALOG_LISTED
@@ -94,7 +105,7 @@ from catalog import MOST as CATALOG_MOST
 from definitions import AgentSpec, Skill, agents_directory, agents_for, deployed_skills, operators, read_agents, skills_for
 from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
-from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User, moody_capabilities
+from service import MEDIA_LIMIT_BYTES, MISSING, Catalog, Config, Refused, Sessions, User, moody_capabilities
 from turn import PRIORITIES
 
 START_WAIT_SECONDS = 150
@@ -123,16 +134,136 @@ class NewKey(BaseModel):
 
 
 class Checkout(BaseModel):
-    """What `POST /v1/billing/checkout` takes: a plan to subscribe to, or a top-up's pack, and never both."""
+    """What `POST /v1/billing/checkout` takes: a plan to subscribe to, or a top-up's pack, and never both.
+
+    A plan's checkout names its interval, and the version and promotion the
+    page showed: a version left out is the current one, and a promotion left
+    out is whatever applies, while an explicit `null` says the page showed
+    none (`Sessions.checkout`).
+    """
 
     plan: str | None = None
     pack: str | None = None
+    interval: Literal["month", "year"] = "month"
+    version: int | None = None
+    promotion: str | None = None
 
 
 class PlanChange(BaseModel):
-    """What `POST /v1/billing/change` takes: the plan to switch to."""
+    """What `POST /v1/billing/change` takes: the plan and interval to switch to."""
 
     plan: str
+    interval: Literal["month", "year"] = "month"
+
+
+class Strict(BaseModel):
+    """An admin body: a field it does not name is refused, so a typo never passes as a value left out."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class NewPlan(Strict):
+    """What `POST /v1/admin/plans` takes: the plan and the money of its version 1 (`offers.create_plan`)."""
+
+    id: str
+    name: str
+    blurb: str = ""
+    featured: bool = False
+    sort: int = 0
+    monthly_cents: int
+    annual_cents: int | None = None
+    # Credits a week, the allowance the version's subscribers spend before their extra credits
+    week_credits: int
+    accept_below_cost: bool = False
+
+
+class PlanEdit(Strict):
+    """What `PATCH /v1/admin/plans/{id}` takes: the plan's face, never its money (`offers.update_plan`)."""
+
+    name: str | None = None
+    blurb: str | None = None
+    featured: bool | None = None
+    sort: int | None = None
+    on_sale: bool | None = None
+
+
+class NewVersion(Strict):
+    """What `POST /v1/admin/plans/{id}/versions` takes: the next version's money, effective now or later."""
+
+    monthly_cents: int
+    annual_cents: int | None = None
+    # Credits a week, the allowance the version's subscribers spend before their extra credits
+    week_credits: int
+    effective_at: str | None = None
+    accept_below_cost: bool = False
+
+
+class AnnualPrice(Strict):
+    """What `PUT /v1/admin/plans/{id}/versions/{version}/annual` takes: a version's annual price, set once."""
+
+    annual_cents: int
+    accept_below_cost: bool = False
+
+
+class NewPromotion(Strict):
+    """What `POST /v1/admin/promotions` takes (`offers.create_promotion`): a percent off, or a monthly price on each plan.
+
+    Exactly one of `percent_off` and `prices` is given; `prices` is checked
+    there, so a value that is not whole cents is the rules' 400, not a 422.
+    """
+
+    name: str
+    headline: str
+    percent_off: float | None = None
+    prices: dict[str, Any] | None = None
+    intervals: list[str]
+    months: int | None = None
+    plan_ids: list[str] | None = None
+    new_subscribers_only: bool = False
+    max_redemptions: int | None = None
+    starts_at: str
+    ends_at: str
+    accept_below_cost: bool = False
+
+
+class PromotionEdit(Strict):
+    """What `PATCH /v1/admin/promotions/{id}` takes: its names and its window, never its money."""
+
+    name: str | None = None
+    headline: str | None = None
+    starts_at: str | None = None
+    ends_at: str | None = None
+
+
+class NewPerk(Strict):
+    """What `POST /v1/admin/perks` takes (`offers.create_perk`)."""
+
+    name: str
+    headline: str
+    model: str
+    plan_ids: list[str]
+    new_subscribers_only: bool = False
+    days: int
+    day_cap: float
+    period_cap: float
+    starts_at: str
+    ends_at: str
+
+
+class PerkEdit(Strict):
+    """What `PATCH /v1/admin/perks/{id}` takes: its names and its claim window."""
+
+    name: str | None = None
+    headline: str | None = None
+    starts_at: str | None = None
+    ends_at: str | None = None
+
+
+class OfferSettings(Strict):
+    """What `PUT /v1/admin/offers/settings` takes: the showcase models and the pricing page's default interval."""
+
+    showcase: list[str]
+    default_interval: str
 
 
 class BillingSync(BaseModel):
@@ -582,6 +713,10 @@ def create_app(
     async def refused(request: Request, error: Refused) -> JSONResponse:
         return uncached(request, JSONResponse({"detail": error.message, "error": error.message}, status_code=error.status))
 
+    @app.exception_handler(offers.OfferRefused)
+    async def offer_refused(request: Request, error: offers.OfferRefused) -> JSONResponse:
+        return uncached(request, JSONResponse({"detail": error.message, "error": error.message}, status_code=error.status))
+
     @app.exception_handler(RequestValidationError)
     async def malformed(request: Request, error: RequestValidationError) -> JSONResponse:
         problem = error.errors()[0] if error.errors() else {}
@@ -607,6 +742,19 @@ def create_app(
         return guests
 
     Who = Annotated[User, Depends(user)]
+
+    def maybe_user(request: Request, authorization: Annotated[str | None, Header()] = None) -> User | None:
+        """The user a bearer names where the request carries one, else nobody; a bearer that names nobody is a 401."""
+        if authorization is None:
+            return None
+        return service().authenticate(bearer(authorization), address(request))
+
+    @app.get("/v1/offers")
+    def public_offers(response: Response, who: Annotated[User | None, Depends(maybe_user)]) -> dict[str, Any]:
+        """What is on offer now (`Sessions.public_offers`): stored briefly by anyone without a bearer, never with one."""
+        answer = service().public_offers(who)
+        response.headers["Cache-Control"] = "public, max-age=15" if who is None else "private, no-store"
+        return answer
 
     @app.get("/v1/health")
     def health() -> dict[str, Any]:
@@ -799,11 +947,12 @@ def create_app(
 
     @app.post("/v1/billing/checkout")
     def checkout(body: Checkout, who: Who) -> dict[str, str]:
-        return {"url": service().checkout(who, body.plan, body.pack)}
+        promotion = body.promotion if "promotion" in body.model_fields_set else MISSING
+        return {"url": service().checkout(who, body.plan, body.pack, body.interval, body.version, promotion)}
 
     @app.post("/v1/billing/change")
-    def change_plan(body: PlanChange, who: Who) -> dict[str, str]:
-        return {"url": service().change_plan(who, body.plan)}
+    def change_plan(body: PlanChange, who: Who) -> dict[str, Any]:
+        return service().change_plan(who, body.plan, body.interval)
 
     @app.post("/v1/billing/portal")
     def billing_portal(who: Who) -> dict[str, str]:
@@ -1289,6 +1438,114 @@ def create_app(
         @app.get("/v1/admin/users/{user_id}/grants")
         def admin_grants(admin: Operator, user_id: str) -> dict[str, Any]:
             return admin.grants(user_id)
+
+        def offer_view(days: int = DEFAULT_PERIOD) -> dict[str, Any]:
+            """The admin's view of the offers over a period (`offers.admin_offers`), read afresh."""
+            found = service()
+            found.forget_offers()
+            book, now = found.offers(), found.clock()
+            return offers.admin_offers(
+                found.store, catalog, book, days, now, found.public_offers(None), found.cost_models(), found.margins(),
+            )
+
+        def written(kind: str, made_id: str) -> dict[str, Any]:
+            """One plan, promotion, or perk as the admin shows it after a write that changed it."""
+            return next(item for item in offer_view()[kind] if item["id"] == made_id)
+
+        def offer_writes() -> tuple[Sessions, offers.OfferBook, datetime]:
+            """The service, its offers read afresh, and now: what every admin write of the offers starts from."""
+            found = service()
+            found.forget_offers()
+            return found, found.offers(), found.clock()
+
+        @app.get("/v1/admin/offers")
+        def admin_offers(admin: Operator, days: int = DEFAULT_PERIOD) -> dict[str, Any]:
+            admin.period(days)
+            return offer_view(days)
+
+        @app.post("/v1/admin/plans")
+        def admin_create_plan(admin: Operator, body: NewPlan) -> dict[str, Any]:
+            found, book, now = offer_writes()
+            made = offers.create_plan(found.store, catalog, book, found.margins(), body.model_dump(), now)
+            return written("plans", made)
+
+        @app.patch("/v1/admin/plans/{plan_id}")
+        def admin_update_plan(admin: Operator, plan_id: str, body: PlanEdit) -> dict[str, Any]:
+            found, book, now = offer_writes()
+            changes = body.model_dump(exclude_unset=True)
+            offers.update_plan(found.store, catalog, book, plan_id, changes, now)
+            if "name" in changes and found.config.billing:
+                with found.stripe_refusal():
+                    found.stripe.rename_product(plan_id, changes["name"], found.brand())
+            return written("plans", plan_id)
+
+        @app.post("/v1/admin/plans/{plan_id}/versions")
+        def admin_create_version(admin: Operator, plan_id: str, body: NewVersion) -> dict[str, Any]:
+            found, book, now = offer_writes()
+            offers.create_version(found.store, catalog, book, found.margins(), plan_id, body.model_dump(exclude_unset=True), now)
+            return written("plans", plan_id)
+
+        @app.put("/v1/admin/plans/{plan_id}/versions/{version}/annual")
+        def admin_set_annual(admin: Operator, plan_id: str, version: int, body: AnnualPrice) -> dict[str, Any]:
+            found, book, _ = offer_writes()
+            offers.set_annual(found.store, catalog, book, found.margins(), plan_id, version, body.model_dump())
+            return written("plans", plan_id)
+
+        @app.delete("/v1/admin/plans/{plan_id}/versions/{version}", status_code=204)
+        def admin_delete_version(admin: Operator, plan_id: str, version: int) -> Response:
+            found, book, now = offer_writes()
+            offers.delete_version(found.store, book, plan_id, version, now)
+            found.forget_offers()
+            return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+        @app.post("/v1/admin/promotions")
+        def admin_create_promotion(admin: Operator, body: NewPromotion) -> dict[str, Any]:
+            found, book, now = offer_writes()
+            made = offers.create_promotion(found.store, catalog, book, found.margins(), body.model_dump(), now)
+            return written("promotions", made)
+
+        @app.patch("/v1/admin/promotions/{promotion_id}")
+        def admin_update_promotion(admin: Operator, promotion_id: str, body: PromotionEdit) -> dict[str, Any]:
+            found, book, now = offer_writes()
+            offers.update_promotion(found.store, book, promotion_id, body.model_dump(exclude_unset=True), now)
+            return written("promotions", promotion_id)
+
+        @app.post("/v1/admin/promotions/{promotion_id}/end")
+        def admin_end_promotion(admin: Operator, promotion_id: str) -> dict[str, Any]:
+            found, book, now = offer_writes()
+            offers.end_promotion(found.store, book, promotion_id, now)
+            return written("promotions", promotion_id)
+
+        @app.post("/v1/admin/perks")
+        def admin_create_perk(admin: Operator, body: NewPerk) -> dict[str, Any]:
+            found, book, now = offer_writes()
+            made = offers.create_perk(found.store, catalog, book, found.cost_models(), body.model_dump(), now)
+            return written("perks", made)
+
+        @app.patch("/v1/admin/perks/{perk_id}")
+        def admin_update_perk(admin: Operator, perk_id: str, body: PerkEdit) -> dict[str, Any]:
+            found, book, now = offer_writes()
+            offers.update_perk(found.store, book, perk_id, body.model_dump(exclude_unset=True), now)
+            return written("perks", perk_id)
+
+        @app.post("/v1/admin/perks/{perk_id}/end")
+        def admin_end_perk(admin: Operator, perk_id: str) -> dict[str, Any]:
+            found, book, now = offer_writes()
+            offers.end_perk(found.store, book, perk_id, now)
+            return written("perks", perk_id)
+
+        @app.put("/v1/admin/offers/settings")
+        def admin_offer_settings(admin: Operator, body: OfferSettings) -> dict[str, Any]:
+            found, book, now = offer_writes()
+            saved = offers.save_settings(found.store, book, found.cost_models(), body.model_dump(), now)
+            found.forget_offers()
+            return saved
+
+        @app.post("/v1/admin/offers/stripe")
+        def admin_sync_stripe(admin: Operator) -> dict[str, Any]:
+            found = service()
+            found.forget_offers()
+            return found.sync_stripe_offers()
 
     app.mount("/", agent_app)
     return app

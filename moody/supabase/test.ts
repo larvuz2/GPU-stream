@@ -823,7 +823,32 @@ await upgraded.exec(migrations[migration("social_project")] ?? "");
 const moved = (await upgraded.query<Row>("select user_id, project_id, external_id from social_accounts order by external_id")).rows;
 check("moving socials to projects gives an account's to its most recently updated project, and drops one of an account with none",
   moved.length === 2 && moved.every((row) => row.user_id === A && row.project_id === linkedBefore.id), moved);
-for (const sql of migrations.slice(migration("social_project") + 1)) await upgraded.exec(sql);
+for (const sql of migrations.slice(migration("social_project") + 1, migration("fixed_price_promotions"))) await upgraded.exec(sql);
+// A percent promotion and its Coupon from before fixed prices: both read as they were, with no plan and no amount off.
+await upgraded.exec(`insert into promotions (id, name, headline, percent_off, intervals, months, starts_at, ends_at)
+    values ('00000000-0000-0000-0000-0000000000f0','w','w',25,'{month}',2,now(),now()+interval '1 day');
+  insert into promotion_coupons (stripe_coupon, promotion_id, interval) values ('moody-promo-w-month','00000000-0000-0000-0000-0000000000f0','month')`);
+await upgraded.exec(migrations[migration("fixed_price_promotions")] ?? "");
+for (const sql of migrations.slice(migration("fixed_price_promotions") + 1, migration("weekly_allowance"))) await upgraded.exec(sql);
+// A subscriber whose invoices granted credits before the weekly allowance: its version and its first grant.
+await upgraded.exec(`update profiles set plan = 'plus', plan_status = 'active', plan_version = 1 where id = '${A}';
+  insert into credit_ledger (user_id, delta, reason, reference, created_at) values
+    ('${A}', 10500, 'plan', 'in_before', now() - interval '20 days'), ('${A}', 10500, 'plan', 'in_later', now() - interval '1 day');
+  insert into plan_versions (plan_id, version, monthly_cents, credits, effective_at, month_lookup_key, year_lookup_key)
+    values ('plus', 9, 3000, 13000, now() - interval '1 day', 'u-m9', 'u-y9')`);
+await upgraded.exec(migrations[migration("weekly_allowance")] ?? "");
+for (const sql of migrations.slice(migration("weekly_allowance") + 1)) await upgraded.exec(sql);
+const startedBefore = (await upgraded.query<Row>("select plan_started_at, week_credits, credits from profiles where id = $1", [A])).rows[0] ?? {};
+const firstGrant = (await upgraded.query<Row>("select created_at from credit_ledger where reference = 'in_before'")).rows[0] ?? {};
+check("moving to the weekly allowance dates a subscriber's plan from its first grant and keeps every credit it has",
+  String(startedBefore.plan_started_at) === String(firstGrant.created_at) && startedBefore.week_credits === 0
+  && startedBefore.credits === 60, startedBefore);
+const versionBefore = (await upgraded.query<Row>("select week_credits from plan_versions where plan_id = 'plus' and version = 9")).rows[0] ?? {};
+check("and gives each version written before it the weekly share of its monthly credits", versionBefore.week_credits === 3000, versionBefore);
+const percentBefore = (await upgraded.query<Row>(`select p.percent_off::int pct, p.prices, c.plan_id, c.amount_off
+  from promotions p join promotion_coupons c on c.promotion_id = p.id`)).rows[0] ?? {};
+check("a percent promotion and its Coupon from before fixed prices keep their percent, with no prices, plan, or amount off",
+  percentBefore.pct === 25 && percentBefore.prices === null && percentBefore.plan_id === null && percentBefore.amount_off === null, percentBefore);
 const decided = (await upgraded.query<Row>("select bool_and(signup_decided) ok, sum(credits)::int n from profiles")).rows[0] ?? {};
 check("every account from before the sign-up grant is decided already and keeps what it has", decided.ok === true && decided.n === 120, decided);
 const listedNow = (await upgraded.query<Row>("select github_repos, github_repo, github_branch from projects where id=$1", [linkedBefore.id])).rows[0] ?? {};
@@ -1057,6 +1082,237 @@ check("the catalog's files are in a public bucket", shelfBucket.public === true,
 check("a piece's pack must be one of its source's", /check/.test(await refused(
   "insert into catalog_packs (id, source, name, license, source_url, author, fetched) values ('other/x', 'kenney', 'X', 'CC0-1.0', 'https://x', 'X', '2026-12-11')") ?? ""));
 
+// Offers: the seed is the catalog's plans on their legacy Prices, a version's money is frozen, an annual invoice is
+// planned once into a month now and eleven rows, and a perk's room is capped and given only to a plan it covers.
+const O = "00000000-0000-0000-0000-0000000000a0";
+await db.exec(`insert into auth.users values ('${O}','o@x.test')`);
+await one("select * from moody_ensure_profile($1,$2,$3)", [O, "o@x.test", 0]);
+const seeded = (await db.query<Row>("select plan_id, version, monthly_cents, credits, month_lookup_key from plan_versions order by plan_id")).rows;
+check("the seed is the catalog's three plans at version 1 on their legacy lookup keys",
+  JSON.stringify(seeded) === JSON.stringify([
+    { plan_id: "lite", version: 1, monthly_cents: 2000, credits: 2000, month_lookup_key: "moody-plan-lite-2000-usd-month" },
+    { plan_id: "plus", version: 1, monthly_cents: 10000, credits: 10500, month_lookup_key: "moody-plan-plus-10000-usd-month" },
+    { plan_id: "ultra", version: 1, monthly_cents: 20000, credits: 22000, month_lookup_key: "moody-plan-ultra-20000-usd-month" },
+  ]), seeded);
+check("an effective version's price, credits, and keys never change, and it is never deleted",
+  /plan_version_frozen/.test(await refused("update plan_versions set monthly_cents = 1500 where plan_id = 'lite'") ?? "")
+  && /plan_version_frozen/.test(await refused("update plan_versions set credits = 1 where plan_id = 'lite'") ?? "")
+  && /plan_version_frozen/.test(await refused("delete from plan_versions where plan_id = 'lite'") ?? ""));
+check("its annual price and its Stripe Prices are set once each, from nothing",
+  (await refused("update plan_versions set annual_cents = 12000, stripe_price_month = 'price_1' where plan_id = 'lite'")) === null
+  && /plan_version_frozen/.test(await refused("update plan_versions set annual_cents = 13000 where plan_id = 'lite'") ?? "")
+  && /plan_version_frozen/.test(await refused("update plan_versions set stripe_price_month = 'price_2' where plan_id = 'lite'") ?? ""));
+check("an annual price is below twelve months of the monthly one",
+  /check/.test(await refused("insert into plan_versions (plan_id, version, monthly_cents, annual_cents, credits, month_lookup_key, year_lookup_key) values ('plus', 2, 10000, 120000, 10500, 'k-m', 'k-y')") ?? ""));
+check("a version not yet effective may be withdrawn",
+  (await refused("insert into plan_versions (plan_id, version, monthly_cents, credits, effective_at, month_lookup_key, year_lookup_key) values ('plus', 2, 12000, 12000, now() + interval '1 day', 'k-m', 'k-y')")) === null
+  && (await refused("delete from plan_versions where plan_id = 'plus' and version = 2")) === null);
+check("a promotion ends within 90 days and names its months exactly when it discounts monthly billing",
+  /check/.test(await refused("insert into promotions (name, headline, percent_off, intervals, months, starts_at, ends_at) values ('x','x',20,'{month}',null,now(),now()+interval '1 day')") ?? "")
+  && /check/.test(await refused("insert into promotions (name, headline, percent_off, intervals, months, starts_at, ends_at) values ('x','x',20,'{year}',null,now(),now()+interval '91 days')") ?? "")
+  && /check/.test(await refused("insert into promotions (name, headline, percent_off, intervals, months, starts_at, ends_at) values ('x','x',95,'{year}',null,now(),now()+interval '1 day')") ?? ""));
+/**
+ * Inserts a promotion with the discount given, on monthly billing for three months unless said otherwise.
+ * @param percent Its percent off, as SQL (`null` for none).
+ * @param prices Its prices, as SQL (`null` for none).
+ * @param plans Its plan ids, as SQL.
+ * @param intervals Its intervals, as SQL.
+ * @param months Its discounted months, as SQL.
+ * @returns The database's refusal, or `null` where the row was written.
+ */
+const promotionOf = (percent: string, prices: string, plans = "'{lite,plus}'", intervals = "'{month}'", months = "3") =>
+  refused(`insert into promotions (name, headline, percent_off, prices, plan_ids, intervals, months, starts_at, ends_at)
+    values ('f','f',${percent},${prices},${plans},${intervals},${months},now(),now()+interval '1 day')`);
+const fixedPrices = `'{"lite": 2000, "plus": 10000}'`;
+check("a promotion sets each plan's monthly price, exactly the plans it covers, in whole cents of at least a dollar",
+  (await promotionOf("null", fixedPrices)) === null
+  && (await promotionOf("null", fixedPrices, "'{plus,lite,lite}'")) === null
+  && /check/.test(await promotionOf("null", fixedPrices, "'{lite}'") ?? "")
+  && /check/.test(await promotionOf("null", fixedPrices, "null") ?? "")
+  && /check/.test(await promotionOf("null", `'{"lite": 2000.5, "plus": 10000}'`) ?? "")
+  && /check/.test(await promotionOf("null", `'{"lite": "2000", "plus": 10000}'`) ?? "")
+  && /check/.test(await promotionOf("null", `'{"lite": 99, "plus": 10000}'`) ?? "")
+  && /check/.test(await promotionOf("null", `'[2000, 10000]'`) ?? ""));
+check("a promotion has a percent off or prices, never both or neither",
+  /check/.test(await promotionOf("20", fixedPrices) ?? "") && /check/.test(await promotionOf("null", "null") ?? "")
+  && (await promotionOf("20", "null")) === null);
+check("a promotion with prices discounts the first months of monthly billing alone",
+  /check/.test(await promotionOf("null", fixedPrices, "'{lite,plus}'", "'{month,year}'") ?? "")
+  && /check/.test(await promotionOf("null", fixedPrices, "'{lite,plus}'", "'{year}'", "null") ?? ""));
+const fixedPromotion = (await one("select id from promotions where prices is not null limit 1")).id;
+check("a fixed-price promotion's Coupon names its plan and the amount it takes off, and a percent one's neither",
+  (await refused("insert into promotion_coupons (stripe_coupon, promotion_id, interval, plan_id, amount_off) values ('c-1',$1,'month','lite',1000)", [fixedPromotion])) === null
+  && /check/.test(await refused("insert into promotion_coupons (stripe_coupon, promotion_id, interval, plan_id) values ('c-2',$1,'month','lite')", [fixedPromotion]) ?? "")
+  && /check/.test(await refused("insert into promotion_coupons (stripe_coupon, promotion_id, interval, plan_id, amount_off) values ('c-3',$1,'month','lite',0)", [fixedPromotion]) ?? ""));
+await db.exec("delete from promotion_coupons; delete from promotions");
+const dues = "array[now(), now() + interval '1 month', now() + interval '2 months']::timestamptz[]";
+const planned = await one(`select moody_plan_invoice($1,'sub_o','in_o1',31500,10500,${dues},'plus',2) n`, [O]);
+check("an annual invoice grants its first month now and writes the rest as rows",
+  planned.n === 10500 && (await one("select credits from profiles where id=$1", [O])).credits === 10500
+  && (await one("select count(*)::int n, sum(credits)::int c from plan_grants where invoice='in_o1'")).c === 21000, planned);
+check("the same invoice is planned once", (await one(`select moody_plan_invoice($1,'sub_o','in_o1',31500,10500,${dues},'plus',2) n`, [O])).n === null);
+const replanned = await one(`select moody_plan_invoice($1,'sub_o','in_o2',23500,22000,${dues},'ultra',2) n`, [O]);
+check("a new invoice of the subscription voids its pending rows into its pool, the shortfall off the first month",
+  replanned.n === 500 && (await one("select count(*)::int n from plan_grants where invoice='in_o1' and voided_at is not null")).n === 2
+  && (await one("select string_agg(credits::int::text, ',' order by month) s from plan_grants where invoice='in_o2'")).s === "22000,22000", replanned);
+await db.exec("update plan_grants set due_at = now() - interval '1 minute' where invoice = 'in_o2' and month = 1");
+const dueRow = (await one("select id from plan_grants where invoice='in_o2' and month=1")).id;
+check("a due row is granted once, under the invoice and its month",
+  (await one("select moody_grant_plan_row($1) n", [dueRow])).n === 22000 && (await one("select moody_grant_plan_row($1) n", [dueRow])).n === 0
+  && (await one("select count(*)::int n from credit_ledger where reference='in_o2:1'")).n === 1);
+check("a row not yet due is not granted",
+  (await one("select moody_grant_plan_row(id) n from plan_grants where invoice='in_o2' and month=2")).n === 0);
+const perk = (await one(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at, unit_usd)
+  values ('p','p','m','M','{fal-ai/m}','image','{plus}',30,2,3,now()-interval '1 minute',now()+interval '1 day',0.1) returning id`)).id;
+const roomOf = async (endpoint: string) => (await one("select moody_perk_room($1,$2) r", [O, endpoint])).r as Row | null;
+const planless = await roomOf("fal-ai/m");
+await db.exec(`update profiles set plan='lite', plan_status='active' where id='${O}'`);
+check("a perk gives no room to an account without a plan, or on another plan", planless === null && (await roomOf("fal-ai/m")) === null, planless);
+await db.exec(`update profiles set plan='plus', plan_status='active' where id='${O}'`);
+check("an endpoint's room is read in one call, with its perk and unit",
+  JSON.stringify(await roomOf("fal-ai/m")) === JSON.stringify({ perk, room: 2, unit: "image" }) && (await roomOf("fal-ai/other")) === null,
+  await roomOf("fal-ai/m"));
+const hold = async (units: string, cost: number, reference: string) =>
+  (await one("select moody_perk_hold($1,'fal-ai/m',$2::jsonb,$3,$4) r", [O, units, cost, reference])).r as Row | null;
+const firstHold = await hold('{"image": 2}', 0.2, "h-1");
+const secondHold = await hold('{"image": 1}', 0.1, "h-2");
+check("a call holds room before it runs, and a second call meanwhile finds none left",
+  firstHold?.held === 2 && firstHold?.wanted === 2 && secondHold?.held === 0 && (await roomOf("fal-ai/m"))?.room === 0
+  && (await one("select count(*)::int n from perk_holds")).n === 1, [firstHold, secondHold]);
+await one("select moody_perk_release('h-1') r");
+check("a call that ends uncharged gives its room back", (await roomOf("fal-ai/m"))?.room === 2);
+check("a call takes room by its cost over the perk's unit cost where that is more",
+  (await hold('{"image": 1}', 0.25, "h-3"))?.wanted === 2.5 && (await one("select moody_perk_release('h-3') r")) !== null);
+const perkBefore = (await one("select credits from profiles where id=$1", [O])).credits as number;
+await hold('{"image": 1}', 0.1, "g-1");
+const freeCharge = await one(`select moody_perk_charge($1,'fal-ai/m','{"image": 1}'::jsonb,14,'images',0.1,null,'g-1') r`, [O]);
+check("a covered generation within the room is free, recorded with what it cost, and takes its hold",
+  (freeCharge.r as Row).charged === 0 && (freeCharge.r as Row).free_units === 1 && (freeCharge.r as Row).perk === perk
+  && (await one("select credits from perk_usage where reference='g-1'")).credits === 14
+  && (await one("select count(*)::int n from perk_holds")).n === 0, freeCharge);
+const split = await one(`select moody_perk_charge($1,'fal-ai/m','{"image": 3}'::jsonb,42,'images',0.3,null,'g-2') r`, [O]);
+check("past the day's cap the rest of the call is charged at its share",
+  (split.r as Row).free_units === 1 && (split.r as Row).charged === 28
+  && (await one("select credits from profiles where id=$1", [O])).credits === perkBefore - 28, split);
+check("a charge retried under its reference is taken once",
+  ((await one(`select moody_perk_charge($1,'fal-ai/m','{"image": 3}'::jsonb,42,'images',0.3,null,'g-2') r`, [O])).r as Row).charged === 0
+  && (await one("select credits from profiles where id=$1", [O])).credits === perkBefore - 28);
+check("another endpoint is never free",
+  ((await one(`select moody_perk_charge($1,'fal-ai/other','{"image": 1}'::jsonb,14,'images',0.1,null,'g-3') r`, [O])).r as Row).charged === 14);
+await db.exec(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at, unit_usd)
+  values ('q','q','n','N','{fal-ai/n}','image','{plus}',30,3,3,now()-interval '1 minute',now()+interval '1 day',0.1)`);
+const dear = (await one(`select moody_perk_charge($1,'fal-ai/n','{"image": 1}'::jsonb,56,'images',0.4,null,'g-4') r`, [O])).r as Row;
+check("one image costing four of the perk's units spends three free and charges a quarter", dear.free_units === 3 && dear.charged === 14, dear);
+check("no perk can be made without its unit cost",
+  /null value|check/.test(await refused(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at)
+    values ('r','r','m','M','{fal-ai/m}','image','{plus}',30,2,3,now(),now()+interval '1 day')`) ?? ""));
+await db.exec("insert into payment_reversals (invoice, source, kind) values ('in_o3', 'ch_o3', 'refund')");
+check("an invoice whose payment was reversed before it was settled plans nothing",
+  (await one(`select moody_plan_invoice($1,'sub_o','in_o3',31500,10500,${dues},'plus',2) n`, [O])).n === 0
+  && (await one("select count(*)::int n from plan_grants where invoice='in_o3'")).n === 0
+  && (await one("select count(*)::int n from credit_ledger where reference='in_o3'")).n === 0);
+const indexes = (await db.query<Row>("select indexname from pg_indexes where indexname in ('perk_claims_by_user','perk_usage_by_user','plan_grants_by_user') order by indexname")).rows;
+check("an account's claims, perk use, and annual months are indexed by the account",
+  JSON.stringify(indexes.map((row) => row.indexname)) === '["perk_claims_by_user","perk_usage_by_user","plan_grants_by_user"]', indexes);
+
+// The weekly allowance: a version's own weekly credits, spent before the extra credits in every charge, a week that
+// resets without a job, a perk's free room before the week, and the same answers as before for an account without one.
+const weekly = (await db.query<Row>("select plan_id, week_credits from plan_versions where version = 1 order by plan_id")).rows;
+check("the versions sold before the allowance give the weekly share of their monthly credits",
+  JSON.stringify(weekly) === JSON.stringify([
+    { plan_id: "lite", week_credits: 462 }, { plan_id: "plus", week_credits: 2423 }, { plan_id: "ultra", week_credits: 5077 },
+  ]), weekly);
+check("an effective version's weekly credits never change",
+  /plan_version_frozen/.test(await refused("update plan_versions set week_credits = 1 where plan_id = 'lite' and version = 1") ?? ""));
+const derivedWeek = await one(`insert into plan_versions (plan_id, version, monthly_cents, credits, effective_at, month_lookup_key, year_lookup_key)
+  values ('lite', 7, 2000, 5200, now() + interval '1 day', 'w-m7', 'w-y7') returning week_credits`);
+const typedWeek = await one(`insert into plan_versions (plan_id, version, monthly_cents, credits, week_credits, effective_at, month_lookup_key, year_lookup_key)
+  values ('lite', 8, 2000, 5200, 900, now() + interval '1 day', 'w-m8', 'w-y8') returning week_credits`);
+check("a version written with its monthly credits alone gets their weekly share, and one written with its weekly credits keeps them",
+  derivedWeek.week_credits === 1200 && typedWeek.week_credits === 900, [derivedWeek, typedWeek]);
+await db.exec("delete from plan_versions where plan_id = 'lite' and version in (7, 8)");
+const W = "00000000-0000-0000-0000-0000000000b0", N = "00000000-0000-0000-0000-0000000000b1";
+await db.exec(`insert into auth.users values ('${W}','w@x.test'),('${N}','n@x.test')`);
+await one("select * from moody_ensure_profile($1,$2,$3)", [W, "w@x.test", 0]);
+await one("select * from moody_ensure_profile($1,$2,$3)", [N, "n@x.test", 0]);
+const weekOf = async (user: string) => (await one("select moody_week($1) w", [user])).w as Row;
+const none = await weekOf(W);
+check("an account without an allowance has no week, and its balance is all it may spend",
+  none.starts_at === null && none.limit === 0 && none.left === 0 && none.extra === 0, none);
+check("a charge without an allowance answers the balance, as before",
+  (await one("select moody_charge($1,0,'images',0,null,null) n", [W])).n === 0);
+await db.exec(`update profiles set plan = 'plus', plan_status = 'active', credits = 50, week_credits = 100,
+  plan_started_at = now() - interval '2 days' where id = '${W}'`);
+const fresh = await weekOf(W);
+check("an account's week starts when its plan began, whole weeks on, with its allowance whole beside its extra credits",
+  fresh.limit === 100 && fresh.used === 0 && fresh.left === 100 && fresh.extra === 50
+    && Math.abs(Date.parse(String(fresh.starts_at)) - (Date.now() - 2 * 86400_000)) < 60_000, fresh);
+const rowOf = async (reference: string) => one("select delta, allowance from credit_ledger where reference = $1", [reference]);
+check("a charge takes the week's allowance first and answers what is left to spend",
+  (await one("select moody_charge($1,30,'images',0.1,null,'w-1') n", [W])).n === 120
+  && JSON.stringify(await rowOf("w-1")) === JSON.stringify({ delta: 0, allowance: 30 }));
+check("a charge past what the week has left takes the rest from the extra credits, and the ledger's row says which",
+  (await one("select moody_charge($1,90,'images',0.1,null,'w-2') n", [W])).n === 30
+  && JSON.stringify(await rowOf("w-2")) === JSON.stringify({ delta: -20, allowance: 70 }));
+check("a charge never takes more than the two hold",
+  (await one("select moody_charge($1,100,'images',0.1,null,'w-3') n", [W])).n === 0
+  && JSON.stringify(await rowOf("w-3")) === JSON.stringify({ delta: -30, allowance: 0 }));
+check("a refund within the week gives the allowance and the extra credits back their parts, once",
+  (await one("select moody_refund($1,'w-2') n", [W])).n === 90 && (await one("select moody_refund($1,'w-2') n", [W])).n === 0
+  && (await weekOf(W)).left === 70 && (await weekOf(W)).extra === 20);
+await db.exec(`update credit_ledger set created_at = now() - interval '3 days' where user_id = '${W}';
+  update profiles set plan_started_at = now() - interval '9 days' where id = '${W}'`);
+const nextWeek = await weekOf(W);
+check("a new week restores the allowance, with nothing of the last one carried over",
+  nextWeek.left === 100 && nextWeek.used === 0 && nextWeek.extra === 20, nextWeek);
+check("a refund of a charge of a week gone gives back its extra credits and none of its allowance",
+  (await one("select moody_refund($1,'w-1') n", [W])).n === 0 && (await one("select moody_refund($1,'w-3') n", [W])).n === 30
+  && (await weekOf(W)).left === 100 && (await weekOf(W)).extra === 50);
+await one("select moody_charge($1,40,'images',0.1,null,'w-4') n", [W]);
+await db.exec(`update profiles set week_credits = 200 where id = '${W}'`);
+const raised = await weekOf(W);
+check("a larger allowance holds at once, and what the week used still counts", raised.limit === 200 && raised.used === 40 && raised.left === 160, raised);
+await db.exec(`update profiles set week_credits = 30 where id = '${W}'`);
+const lowered = await weekOf(W);
+check("a smaller allowance than the week used leaves nothing of it, and the extra credits stand", lowered.used === 30 && lowered.left === 0
+  && lowered.extra === 50, lowered);
+await db.exec(`update profiles set week_credits = 200, credits = 0 where id = '${W}'`);
+check("a machine is refused where the allowance left and the extra credits do not pay its first minute",
+  (await refused("select * from moody_request_session($1,'blender','cpu','auto',161,5)", [W])) === "insufficient_credits");
+const weekMachine = await one("select * from moody_request_session($1,'blender','cpu','auto',10,5)", [W]);
+await one("select * from moody_session_started($1,'sb-w')", [weekMachine.id]);
+await db.exec(`update sessions set charged_until = now() - interval '3 minutes 10 seconds' where id='${weekMachine.id}'`);
+check("a machine starts on the allowance left, and its minutes are taken from it",
+  (await one("select moody_charge_session($1,false) n", [weekMachine.id])).n === 130
+  && JSON.stringify(await one("select delta, allowance from credit_ledger where session_id = $1", [weekMachine.id]))
+    === JSON.stringify({ delta: 0, allowance: 30 }));
+await one("select * from moody_end_session($1,'idle',false)", [weekMachine.id]);
+await db.exec(`update credit_ledger set created_at = now() - interval '3 days' where user_id = '${W}';
+  update profiles set week_credits = 100, credits = 10 where id = '${W}'`);
+const weekPerk = (await one(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at, unit_usd)
+  values ('w','w','w','W','{fal-ai/w}','image','{plus}',30,1,5,now()-interval '1 minute',now()+interval '1 day',0.1) returning id`)).id;
+const perkFirst = (await one(`select moody_perk_charge($1,'fal-ai/w','{"image": 3}'::jsonb,42,'images',0.3,null,'w-p1') r`, [W])).r as Row;
+check("a perk's free room is spent first, and the rest of the call from the week's allowance",
+  perkFirst.perk === weekPerk && perkFirst.free_units === 1 && perkFirst.charged === 28 && perkFirst.left === 82
+  && JSON.stringify(await rowOf("w-p1")) === JSON.stringify({ delta: 0, allowance: 28 })
+  && (await one("select credits from perk_usage where reference = 'w-p1'")).credits === 14, perkFirst);
+const perkAfter = (await one(`select moody_perk_charge($1,'fal-ai/w','{"image": 9}'::jsonb,126,'images',0.9,null,'w-p2') r`, [W])).r as Row;
+check("past the perk's room, the week's allowance and then the extra credits pay, never past the two",
+  perkAfter.free_units === 0 && perkAfter.charged === 82 && perkAfter.left === 0
+  && JSON.stringify(await rowOf("w-p2")) === JSON.stringify({ delta: -10, allowance: 72 }), perkAfter);
+check("what a perk covered never counts against the week", (await weekOf(W)).used === 100);
+const perkAgain = (await one(`select moody_perk_charge($1,'fal-ai/w','{"image": 9}'::jsonb,126,'images',0.9,null,'w-p2') r`, [W])).r as Row;
+check("a perk charge retried under its reference is taken once, and answers what is left to spend",
+  perkAgain.charged === 0 && perkAgain.left === 0 && perkAgain.perk === null, perkAgain);
+await db.exec(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at, unit_usd, new_subscribers_only)
+  values ('n','n','v','V','{fal-ai/v}','image','{plus}',30,1,5,now()-interval '1 minute',now()+interval '1 day',0.1,true)`);
+await db.exec(`update profiles set plan = 'plus', plan_status = 'active', plan_started_at = now() where id = '${N}'`);
+const newRoom = (await one("select moody_perk_room($1,'fal-ai/v') r", [N])).r as Row | null;
+await db.exec(`update profiles set plan_started_at = now() - interval '1 day' where id = '${N}'`);
+const oldRoom = (await one("select moody_perk_room($1,'fal-ai/v') r", [N])).r as Row | null;
+check("a perk for new subscribers is not given to one whose subscription began before it, or who drew on a week before it",
+  newRoom?.room === 1 && oldRoom === null && (await one("select moody_perk_room($1,'fal-ai/v') r", [W])).r === null, [newRoom, oldRoom]);
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -1072,7 +1328,9 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
     "connector_usage", "connector_daily", "connector_resources", "connector_orphans", "margins", "credit_ledger", "fal_prices", "social_accounts",
-    "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances"]) {
+    "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
+    "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
+    "plan_grants", "offer_settings", "perk_holds", "payment_reversals"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -1094,6 +1352,8 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} cannot call the functions that keep a project's repositories`,
     (await one("select has_function_privilege(current_user, 'public.moody_keep_main_repo()', 'execute') ok")).ok === false
     && (await one("select has_function_privilege(current_user, 'public.moody_repos_valid(text[])', 'execute') ok")).ok === false);
+  check(`${role} cannot call the function that checks a promotion's prices`,
+    (await one("select has_function_privilege(current_user, 'public.moody_promotion_prices_valid(jsonb, text[])', 'execute') ok")).ok === false);
   check(`${role} cannot charge an account or set a margin`,
     /permission denied/.test(await refused("select moody_charge($1,1,'agent',0.01,null,null)", [A]) ?? "")
     && /row-level security/.test(await refused("insert into margins (item, percent) values ('agent', 0)") ?? ""));
@@ -1110,6 +1370,20 @@ for (const role of ["anon", "authenticated"]) {
     (await one("select count(*)::int n from video_styles")).n === 0
     && /permission denied/.test(await refused("select moody_video_styles_search('rain')") ?? ""));
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
+  check(`${role} cannot plan or grant a plan's credits, or spend a perk`,
+    /permission denied/.test(await refused("select moody_plan_invoice($1,'s','i',1,1,array[now()]::timestamptz[],'plus',1)", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_grant_plan_row(1)") ?? "")
+    && /permission denied/.test(await refused("select moody_perk_room($1,'e')", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_perk_hold($1,'e','{}'::jsonb,0,'r')", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_perk_release('r')") ?? "")
+    && /permission denied/.test(await refused("select moody_perk_left($1,$1,null)", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_perk_charge($1,'e','{}'::jsonb,1,'images',0,null,'r')", [A]) ?? ""));
+  check(`${role} cannot read or refund a week's allowance`,
+    /permission denied/.test(await refused("select moody_week($1)", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_refund($1,'r')", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_week_used($1,now())", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_week_start(now(),now())") ?? "")
+    && /permission denied/.test(await refused("select moody_week_left(p) from profiles p limit 1") ?? ""));
   check(`${role} cannot insert a profile`, /row-level security/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "") || /duplicate/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "x") === false);
   await db.exec("reset role");
 }
@@ -1118,7 +1392,11 @@ check("the service role may call the functions", (await refused("select moody_qu
   && (await refused("select moody_turn_alive($1,$2)", [pa.id, A])) === null
   && (await refused("select moody_append_transcript($1,'-work','s-1','','[]')", [pa.id])) === null
   && (await refused("select moody_resolve_approval($1,'ap-2','once')", [pa.id])) === null
-  && (await one("select has_function_privilege('public.moody_note_attention()', 'execute') ok")).ok === true);
+  && (await one("select has_function_privilege('public.moody_note_attention()', 'execute') ok")).ok === true
+  && (await refused("select moody_perk_room($1,'e')", [A])) === null
+  && (await refused("select moody_perk_release('r')")) === null
+  && (await refused("select moody_week($1)", [A])) === null
+  && (await one("select has_function_privilege('public.moody_perk_left(uuid, uuid, text)', 'execute') ok")).ok === false);
 await db.exec("reset role");
 
 console.log(failures === 0 ? "\nall checks passed" : `\n${failures} FAILED`);

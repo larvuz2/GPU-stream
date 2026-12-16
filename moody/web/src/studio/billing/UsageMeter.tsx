@@ -310,11 +310,7 @@ export function UsageButton({ me, health, compact, onSeeAll }: UsageButtonProps)
                 </div>
               ) : null}
               {week === null ? (
-                <p className="mt-0.5 text-xs text-muted">
-                  {me.plan?.status === 'past_due'
-                    ? 'Your weekly allowance comes back once your payment goes through.'
-                    : 'Without a plan, there’s no weekly allowance.'}
-                </p>
+                <p className="mt-0.5 text-xs text-muted">Without a plan, there’s no weekly allowance.</p>
               ) : null}
               {showWay ? (
                 <button

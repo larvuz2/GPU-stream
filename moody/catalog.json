@@ -1342,7 +1342,6 @@
       "id": "lite",
       "name": "Lite",
       "usd": 20,
-      "credits": 2000,
       "week_credits": 462,
       "blurb": "A real project or two each month."
     },
@@ -1350,7 +1349,6 @@
       "id": "plus",
       "name": "Plus",
       "usd": 100,
-      "credits": 10500,
       "week_credits": 2423,
       "blurb": "Steady work across your projects.",
       "featured": true
@@ -1359,7 +1357,6 @@
       "id": "ultra",
       "name": "Ultra",
       "usd": 200,
-      "credits": 22000,
       "week_credits": 5077,
       "blurb": "Daily production, for a studio."
     }

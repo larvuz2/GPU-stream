@@ -8,8 +8,8 @@
  * The demo's weekly allowance, which every scene's account reports as the control plane does
  * (`Me.usage`), and the `usage` scene that sets how much of it is used.
  *
- * An account whose plan is paid up has its plan's allowance for the week, the catalog's
- * `week_credits`; one without, or whose payment was refused, has none, and its credits alone. The
+ * An account on a plan, its last payment refused included, has its plan's allowance for the week,
+ * the catalog's `week_credits`, on either interval; one without has none, and its credits alone. The
  * extra credits are the balance as it stands. The week started four days and some hours before
  * the page opened and resets seven days after it started.
  *
@@ -107,11 +107,11 @@ export function usageLoading(scene: string | null): boolean {
  * @param credits The balance, which is the extra credits.
  * @param percent How much of the week is used.
  * @param opened When the page opened, in milliseconds since the epoch.
- * @returns The usage: the plan and its week where the plan is paid up, and the extra credits.
+ * @returns The usage: the plan and its week where there is a plan, and the extra credits.
  */
 export function demoUsage(plan: AccountPlan | null, credits: number, percent: number, opened: number): AccountUsage {
   const offered = plan === null ? undefined : findPlan(plan.id);
-  const paid = plan !== null && (plan.status === 'active' || plan.status === 'trialing');
+  const paid = plan !== null;
   if (!paid || offered === undefined || offered.week_credits <= 0) {
     return { plan: null, week: null, extra: { credits } };
   }

@@ -419,6 +419,10 @@
     gap: 0.5rem;
   }
 
+  .admin-form-hint [data-problem='true'] {
+    color: var(--color-warn);
+  }
+
   /* A compact field; its text stays at 16px, which keeps a phone from zooming the page on focus. */
   .admin-search .field {
     height: 2.25rem;
@@ -971,5 +975,431 @@
   .admin-grant-list {
     max-width: none;
     font-size: 0.875rem;
+  }
+
+  /* The pricing strategy: its head with the create buttons, then its parts one under another */
+  .admin-strategy-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .admin-strategy-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .admin-part-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .admin-part-note {
+    margin-bottom: 0.5rem;
+  }
+
+  /* A moment in a table: its UTC value is on hover, so it says it has one. */
+  .admin-moment {
+    text-decoration: underline dotted rgb(255 255 255 / 0.25);
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .admin-name-line {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+
+  .admin-tag {
+    margin-left: 0.35rem;
+    padding: 0 0.35rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.3rem;
+    color: var(--color-soft);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .admin-name-line .admin-tag {
+    margin-left: 0;
+  }
+
+  .admin-tag-off {
+    border-color: color-mix(in oklab, var(--color-warn) 45%, transparent);
+    color: var(--color-warn);
+  }
+
+  .admin-scheduled {
+    color: var(--color-info);
+  }
+
+  /* A price per credit under the cost floor */
+  .admin-table [data-below='true'] {
+    color: var(--color-warn);
+  }
+
+  .admin-table [data-below='true']::after {
+    content: ' ▲';
+    font-size: 0.6rem;
+    vertical-align: 0.1em;
+  }
+
+  /* A public card as the page shows it */
+  .admin-card-price {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem;
+    white-space: nowrap;
+  }
+
+  .admin-card-price strong {
+    font-size: 0.9375rem;
+  }
+
+  .admin-crossed {
+    color: var(--color-muted);
+  }
+
+  .admin-saving {
+    padding: 0 0.3rem;
+    border-radius: 0.3rem;
+    background: color-mix(in oklab, var(--color-lime) 16%, transparent);
+    color: var(--color-lime);
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+
+  /* The quiet actions in a row: words, underlined, never a crowd of buttons */
+  .admin-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    min-width: 8rem;
+  }
+
+  .admin-row-action {
+    color: var(--color-soft);
+    font-size: 0.75rem;
+    text-decoration: underline;
+    text-decoration-color: rgb(255 255 255 / 0.25);
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .admin-row-action:hover {
+    color: var(--color-fg);
+    text-decoration-color: currentColor;
+  }
+
+  .admin-row-action-danger:hover {
+    color: var(--color-bad);
+  }
+
+  /* A plan's versions, opened under its row */
+  .admin-versions {
+    position: sticky;
+    left: 0.75rem;
+    max-width: calc(100vw - 5rem);
+    overflow-x: auto;
+    padding: 0.25rem 0 0.5rem;
+  }
+
+  .admin-versions .admin-table {
+    border: 1px solid var(--color-line);
+  }
+
+  .admin-versions .admin-table th {
+    position: static;
+    background: var(--color-ink-900);
+  }
+
+  /* The showcase */
+  .admin-showcase {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .admin-showcase-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-left: 1.25rem;
+    font-size: 0.8125rem;
+    list-style: decimal;
+  }
+
+  .admin-showcase-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .admin-showcase-list li::marker {
+    color: var(--color-muted);
+  }
+
+  .admin-showcase-name {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .admin-icon-button {
+    display: inline-grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    place-items: center;
+    border-radius: 0.35rem;
+    color: var(--color-muted);
+  }
+
+  .admin-icon-button:not(:disabled):hover {
+    background: rgb(255 255 255 / 0.06);
+    color: var(--color-fg);
+  }
+
+  .admin-icon-button:disabled {
+    opacity: 0.35;
+  }
+
+  /* The Stripe sync's report, an object a line */
+  .admin-sync {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .admin-sync-list {
+    display: flex;
+    max-height: 14rem;
+    flex-direction: column;
+    gap: 0.15rem;
+    overflow-y: auto;
+    font-size: 0.75rem;
+  }
+
+  .admin-sync-list li {
+    display: grid;
+    grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+    gap: 0.5rem;
+  }
+
+  .admin-sync-kind {
+    color: var(--color-muted);
+  }
+
+  .admin-sync-key {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-sync-list li[data-ok='true'] .admin-sync-state {
+    color: var(--color-ok);
+  }
+
+  .admin-sync-list li[data-ok='false'] .admin-sync-state {
+    color: var(--color-bad);
+  }
+
+  /* The strategy's dialogs: a form of labeled fields two to a row, its rules and preview beneath */
+  .admin-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .admin-form-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    color: var(--color-soft);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .admin-form-grid {
+    display: grid;
+    gap: 0.85rem 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .admin-form-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-form-field[data-wide='true'] {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .admin-form-field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .admin-form-label {
+    padding: 0;
+    color: var(--color-fg);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .admin-form-hint {
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  /* A compact field; its text stays at 16px, which keeps a phone from zooming the page on focus. */
+  .admin-form-input {
+    height: 2.25rem;
+    padding-inline: 0.65rem;
+  }
+
+  .admin-form-short {
+    max-width: 9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .admin-form-tiny {
+    width: 3.25rem;
+    height: 1.9rem;
+    padding-inline: 0.4rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .admin-form-moment {
+    max-width: 15rem;
+    color-scheme: dark;
+  }
+
+  .admin-form-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .admin-form-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+  }
+
+  .admin-form-check {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+  }
+
+  .admin-form-check input[type='checkbox'],
+  .admin-form-check input[type='radio'] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--color-lime);
+  }
+
+  .admin-form-check[data-off='true'] {
+    color: var(--color-muted);
+  }
+
+  .admin-form-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.5rem;
+    background: var(--color-ink-800);
+  }
+
+  .admin-form-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-left: 1rem;
+    color: var(--color-soft);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    list-style: disc;
+  }
+
+  .admin-form-facts li::marker {
+    color: var(--color-muted);
+  }
+
+  .admin-form-rule {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    color: var(--color-warn);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .admin-form-refused {
+    color: var(--color-bad);
+    font-size: 0.875rem;
+  }
+
+  .admin-form-refused:empty {
+    display: none;
+  }
+
+  /* The cost floor's acknowledgement */
+  .admin-below {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid color-mix(in oklab, var(--color-warn) 45%, transparent);
+    border-radius: 0.5rem;
+    background: color-mix(in oklab, var(--color-warn) 8%, transparent);
+  }
+
+  .admin-below-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--color-warn);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .admin-below-refused {
+    font-size: 0.8125rem;
+  }
+
+  .admin-below-lines {
+    max-width: none;
+    font-size: 0.8125rem;
+  }
+
+  .admin-below-lines li[data-total='true'] {
+    padding-top: 0.2rem;
+    border-top: 1px solid var(--color-line);
+    font-weight: 600;
+  }
+
+  .admin-below-accept {
+    font-weight: 600;
   }
 }

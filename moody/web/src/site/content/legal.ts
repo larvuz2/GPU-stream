@@ -40,6 +40,7 @@ export const privacyPolicy: LegalDocument = {
         'Account details: your email address and the identity your sign-in provider shares with us when you sign in with Google or GitHub, such as your name and profile picture, or the email and password you sign up with. Passwords are handled by our authentication provider and are never stored in readable form.',
         'Your work: projects, prompts, conversations with the agent, files you upload, files the agent and the apps make for you, and settings you choose.',
         'Usage and billing records: the credits you use and what used them, your plan, and your purchases. Card details go to our payment processor and are not stored by us.',
+        'Promotions and offers: the promotions you redeem and your use of unlimited offers, which we record to apply their terms and fair-use limits.',
         'Technical logs: records our servers and providers keep when you use the service, such as request times, errors, and the browser you use, which we use to keep the service running and to fix problems.',
         'Signed-out first prompts: if you write a prompt before signing in, we keep it and its reply for about an hour so that you can carry it into a new project when you sign in, and then delete it.',
         'Abuse limits: to limit how often free features can be used, we keep a keyed hash of your network address, and of your email address for the one-time free credits, instead of the address itself.',
@@ -151,7 +152,7 @@ export const privacyPolicy: LegalDocument = {
 export const termsOfService: LegalDocument = {
   slug: 'terms',
   title: `Terms of Service | ${brand}`,
-  description: `The terms for using ${brand}: accounts, plans and credits, acceptable use, your content and AI output, connected services, and the limits of our liability.`,
+  description: `The terms for using ${brand}: accounts, plans and credits, billing, promotions, acceptable use, your content and AI output, connected services, and the limits of our liability.`,
   lede: `These terms are the agreement between you and ${brand} for using the website, the studio, and the services we run for them. Please read them together with the Privacy Policy.`,
   sections: [
     {
@@ -176,8 +177,69 @@ export const termsOfService: LegalDocument = {
       heading: 'Plans, credits, and billing',
       paragraphs: [
         `${brand} runs on credits. Using the agent, generating media, and running apps on cloud machines uses credits, and the studio shows what a task costs or has cost. Free credits may be granted once per person when you sign up. Some features, such as cloud apps and video generation, need a paid plan.`,
-        'Plans are billed monthly in advance through Stripe and renew automatically until you cancel. You can cancel at any time from your account, and the plan then ends at the close of the period you paid for. Prices and what each plan includes are shown before you buy and may change; a price change applies from your next renewal after we tell you about it.',
-        'Credits have no cash value and cannot be transferred. Except where the law requires it, or where we said otherwise when you bought them, payments are not refundable. Taxes may apply.',
+        'Plans are billed monthly or annually in advance through Stripe and renew automatically, at the regular price of the plan you are on, until you cancel. The price you pay stays the same until you change plan: a new list price applies to new subscriptions, and to yours only if you switch plan or after we tell you about it in advance.',
+        'Each plan includes a stated number of credits a week, the same on monthly and annual billing:',
+      ],
+      bullets: [
+        'each week of the subscription starts with that number, and credits left at the end of a week do not carry over;',
+        'a charge uses the week\'s credits first, then any other credits you have, such as those from credit packs; and',
+        'the weekly credits end when the subscription ends.',
+      ],
+    },
+    {
+      heading: 'Changing or canceling a plan',
+      paragraphs: [
+        'A switch to a more expensive plan applies at once, and you are charged the prorated difference for the rest of the current period. A switch to a cheaper plan, or from annual to monthly billing, applies at the end of the current period. A switch from monthly to annual billing at the same or a lower yearly price starts at your next renewal.',
+        'You can cancel at any time from your account. Canceling stops the next renewal: the plan and its weekly credits continue to the end of the period you paid for, including the rest of a paid year.',
+      ],
+    },
+    {
+      heading: 'Refunds',
+      paragraphs: [
+        'An annual plan is paid for the year in advance. Except where the law requires it, such as a statutory right of withdrawal, or where we said otherwise when you bought, payments are not refundable, and annual payments are not refunded in part for the months left. Where we do give a refund, it neither adds nor removes credits.',
+        'Credits have no cash value and cannot be transferred or exchanged, whether they come from a plan, a credit pack, or an offer.',
+      ],
+    },
+    {
+      heading: 'Right of withdrawal',
+      paragraphs: [
+        'If you are a consumer in the European Union or the United Kingdom, you may have a right to withdraw from a purchase of digital services within 14 days. When you buy, you ask us to start providing the service at once, and you accept that you lose the right of withdrawal for the part of the service already provided, such as credits you have used. Checkout asks you to agree to these terms before you pay.',
+      ],
+    },
+    {
+      heading: 'Promotions',
+      paragraphs: [
+        'From time to time we may offer a promotion on plans. Each promotion states its discount (a percentage off, or a promotional price for each plan), the plans and billing interval it covers, how long the discount lasts (for example the first 3 months, or the first year of annual billing), whether it is for new subscribers only, and when it ends.',
+      ],
+      bullets: [
+        'A promotion applies only to subscriptions started through checkout on our site before it ends. An order started before the end time and completed within 30 minutes still gets it.',
+        'When the discount period is over, the regular price shown when you bought applies.',
+        'One promotion applies per subscription. Promotions cannot be combined, transferred, or exchanged for cash, and they do not apply to plan changes made after purchase.',
+        'We may end a promotion early. That never changes a subscription already started with it.',
+      ],
+    },
+    {
+      heading: 'Reference prices',
+      paragraphs: [
+        'A crossed-out price next to a plan\'s price is one of two things: the plan\'s current monthly-billing price, where an annual price is shown per month, or, during a promotion, the plan\'s regular price for that billing interval, which is the price charged once the promotion\'s discounted period ends. A saving shown as a percentage is worked out against that price.',
+      ],
+    },
+    {
+      heading: 'Unlimited offers and fair use',
+      paragraphs: [
+        'An offer of "unlimited" use of a model means that the named model\'s generations made in the studio cost no credits, up to the fair-use limits stated with the offer: a number a day and a number over the offer period. Past those limits, normal credit prices apply.',
+      ],
+      bullets: [
+        'The offer period starts with your first such generation within the offer\'s window, on a plan the offer covers, and lasts the stated number of days. It is not extended for days you do not use it.',
+        'It covers only the named model, and only generations made through the studio\'s agent, not through the API or connected tools.',
+        'It ends early if your plan ends or changes to a plan the offer does not cover.',
+        'Automated or abusive use, sharing an account, or generating in order to resell may end the offer for that account, as the acceptable use rules below describe.',
+      ],
+    },
+    {
+      heading: 'Taxes',
+      paragraphs: [
+        'Prices are shown before taxes. Taxes may be added at checkout where they apply.',
       ],
     },
     {

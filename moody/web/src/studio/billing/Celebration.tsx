@@ -12,8 +12,8 @@
  * remembered before the checkout to the new one; the sidebar's balance counts with it
  * (`countUp.ts`). A plan adds nothing to the balance: it gives a weekly allowance, so after a plan
  * or a change of plan the card names the plan over its allowance a week, and nothing counts.
- * The allowance is the account's own week where the control plane reports one (`Me.usage`), else
- * the plan's in the catalog. Moody's eyes sit on the card, pleased. The confetti leaves from
+ * The allowance is the account's plan version's as the control plane reports it, else its week's
+ * (`Me.usage`), else the plan's in the catalog. Moody's eyes sit on the card, pleased. The confetti leaves from
  * the card's top edge (`components/PixelConfetti.tsx`) and is gone in about two seconds. A soft dim
  * comes over the window behind the card and the confetti, so both read clearly over the
  * conversation; it takes no pointer, so the page under it still scrolls and answers clicks. Nothing
@@ -99,7 +99,7 @@ function wording(outcome: CheckoutOutcome): Wording {
   return {
     eyebrow: outcome.kind === 'plan' ? `Welcome to ${plan.name}` : `You’re on ${plan.name}`,
     detail: ['Resets every week', renews].filter((part) => part !== null).join(' · '),
-    week: me.usage?.week?.limit ?? plan.week_credits,
+    week: me.plan?.credits_per_week ?? me.usage?.week?.limit ?? plan.week_credits,
   };
 }
 

@@ -4,40 +4,65 @@
 
 -- A plan's credits as a weekly allowance, spent before the balance.
 --
--- A paid-up plan gives its account an allowance each week instead of
--- credits into its balance: `week_credits`, which the control plane derives
--- from the catalog's monthly credits (`billing.week_credits`) and writes on
--- the profile while the subscription is active, trialing, or past due, and
--- sets back to nothing otherwise. A week is seven days counted from
--- `plan_started_at`, when the subscription began (Stripe's `start_date`), or
--- from the profile's `created_at` where that is not known; it is worked out
--- from that moment and the time of the charge (`moody_week_start`), so no job
--- opens a week and the week resets at the same moment for the account.
+-- A paid-up plan gives its account an allowance each week instead of credits
+-- into its balance. A plan version's allowance is its own field,
+-- `plan_versions.week_credits`, whole credits a week on either interval: the
+-- one figure the operator types and the control plane reads. The versions
+-- already sold are given `round(credits * 12 / 52)`, the weekly share of the
+-- monthly credits they were sold with, so Lite, Plus, and Ultra at version 1
+-- give 462, 2,423, and 5,077 a week. From here the version's money freezes
+-- its allowance with it (`moody_plan_version_frozen`).
+--
+-- The control plane writes the allowance of the version an account's
+-- subscription is on to `profiles.week_credits` while the subscription is
+-- active, trialing, or past due, and sets it back to nothing otherwise. A week
+-- is 604800 seconds counted from `plan_started_at`, when the subscription
+-- began (Stripe's `start_date`), or from the profile's `created_at` where that
+-- is not known; it is worked out from that moment and the time of the charge
+-- (`moody_week_start`), so no job opens a week, and a change of plan changes
+-- the limit at once while what the week used stays counted.
 --
 -- `profiles.credits` stays the balance, which is now the extra credits: top-
 -- ups, an operator's grants, sign-up and invite credits, and every balance
--- there was before this. A charge (`moody_charge`, `moody_charge_session`)
--- takes what is left of the week's allowance first, then the extra credits,
--- under the profile's lock, and its ledger row says which: `delta` is what it
--- took from the balance, as every row's delta always was, and `allowance` what
--- it took from the week. The week's use is the sum of `allowance` over the
--- ledger's rows since the week began (`moody_week_used`), so nothing counts it
--- apart from the ledger, and unused allowance is simply not there the next
--- week. A refund (`moody_refund`) gives the balance back its part, and the
--- allowance its part only within the week it was charged in.
+-- there was before this, plan credits granted by invoices included. A charge
+-- (`moody_charge`, `moody_charge_session`) takes what is left of the week's
+-- allowance first, then the extra credits, under the profile's lock, and its
+-- ledger row says which: `delta` is what it took from the balance, as every
+-- row's delta always was, and `allowance` what it took from the week. The
+-- week's use is the sum of `allowance` over the ledger's rows since the week
+-- began (`moody_week_used`), so nothing counts it apart from the ledger, and
+-- unused allowance is simply not there the next week. A refund of a charge
+-- (`moody_refund`) gives the balance back its part, and the allowance its part
+-- only within the week it was charged in. A generation a perk covers
+-- (`moody_perk_charge`) is free as far as the perk's room goes, and only the
+-- rest is charged, the week first: what a perk covers never counts against
+-- the week.
 --
 -- Every gate on the balance reads the allowance left beside it
 -- (`moody_week_left`): a machine's first minute and the minutes of those
 -- already open (`moody_request_session`), and what a charge returns, which
 -- the control plane stops a machine or refuses a spend at.
 --
--- Applying this adds two columns to `profiles` and one to `credit_ledger`,
--- each with a constant default, so no row is rewritten and every balance
--- stays as it is. The one data change: an account on a plan is given, as when
--- its plan began, its first `plan` ledger row (the grant of its first paid
--- invoice), until the control plane settles its subscription and writes
--- Stripe's own date. Its `week_credits` is written by the control plane the
--- next time it reads the profile.
+-- This is applied while the control plane that predates it still runs, so
+-- nothing that control plane calls is dropped, renamed, or given another
+-- signature or answer: every allowance is 0 until the control plane that
+-- follows writes one, and with none each function here charges, gates, and
+-- answers exactly as before. `plan_versions.credits` stays, since that control
+-- plane reads and writes it; one that inserts a version with credits alone has
+-- its allowance worked out from them (`moody_plan_version_week`).
+--
+-- No invoice grants credits from here: `plan_grants`, `moody_plan_invoice`,
+-- and `moody_grant_plan_row` are left in place unused by the control plane
+-- that follows. They are not dropped here because the control plane deployed
+-- while this is applied still calls them on every paid invoice and every ten
+-- minutes; a later migration drops them once no deployed code does.
+--
+-- Applying this adds two columns to `profiles`, one to `credit_ledger`, and
+-- one to `plan_versions`, each written without rewriting a balance. The one
+-- data change on accounts: an account on a plan is given, as when its plan
+-- began, its first `plan` ledger row (the grant of its first paid invoice),
+-- until the control plane settles its subscription and writes Stripe's own
+-- date.
 --
 -- The rule of the first migration holds: only the control plane reaches these
 -- tables and functions, with the service role.
@@ -45,12 +70,64 @@
 alter table public.profiles
     -- When the account's current subscription began, which its weeks are counted from
     add column plan_started_at timestamptz,
-    -- The credits its plan gives each week, written by the control plane; nothing without a paid-up plan
+    -- The credits its plan's version gives each week, written by the control plane; nothing without a paid-up plan
     add column week_credits numeric(14, 3) not null default 0 check (week_credits >= 0);
 
 alter table public.credit_ledger
     -- What a charge took from the week's allowance, or what a refund gave back to it (negative)
     add column allowance numeric(14, 3) not null default 0;
+
+alter table public.plan_versions
+    -- Credits a week, on either interval: the version's allowance
+    add column week_credits integer check (week_credits between 1 and 10000000);
+
+-- The versions already sold: the weekly share of their monthly credits. The freeze below does not check this column
+-- yet, so this is the one write of it after a version took effect.
+update public.plan_versions set week_credits = greatest(round(credits * 12 / 52.0), 1) where week_credits is null;
+
+-- A version inserted with its monthly credits alone, as the control plane that predates this inserts one, is given
+-- their weekly share; one inserted with its allowance keeps it.
+create function public.moody_plan_version_week()
+returns trigger
+language plpgsql
+as $$
+begin
+    if new.week_credits is null then
+        new.week_credits := greatest(round(new.credits * 12 / 52.0), 1);
+    end if;
+    return new;
+end;
+$$;
+create trigger plan_versions_week before insert on public.plan_versions
+    for each row execute function public.moody_plan_version_week();
+
+alter table public.plan_versions alter column week_credits set not null;
+
+-- A version's money never changes, its allowance included: only annual_cents (once, from null) and the Stripe Price
+-- ids (once, from null)
+create or replace function public.moody_plan_version_frozen()
+returns trigger
+language plpgsql
+as $$
+begin
+    if tg_op = 'DELETE' then
+        if old.effective_at <= now() then
+            raise exception 'plan_version_frozen' using errcode = 'P0001';
+        end if;
+        return old;
+    end if;
+    if new.plan_id <> old.plan_id or new.version <> old.version or new.monthly_cents <> old.monthly_cents
+        or new.credits <> old.credits or new.week_credits is distinct from old.week_credits
+        or new.effective_at <> old.effective_at
+        or new.month_lookup_key <> old.month_lookup_key or new.year_lookup_key <> old.year_lookup_key
+        or (old.annual_cents is not null and new.annual_cents is distinct from old.annual_cents)
+        or (old.stripe_price_month is not null and new.stripe_price_month is distinct from old.stripe_price_month)
+        or (old.stripe_price_year is not null and new.stripe_price_year is distinct from old.stripe_price_year) then
+        raise exception 'plan_version_frozen' using errcode = 'P0001';
+    end if;
+    return new;
+end;
+$$;
 
 update public.profiles p
 set plan_started_at = first_plan.at
@@ -346,6 +423,129 @@ begin
 end;
 $$;
 
+-- The room an account has under one perk now, as before, with one more sign of an account that subscribed before the
+-- perk began, for a perk for new subscribers alone: with no invoice granting `plan` rows any more, a subscription that
+-- began before it (`plan_started_at`), or a week's allowance drawn before it, says so as a `plan` row did.
+create or replace function public.moody_perk_left(p_user uuid, p_perk uuid, p_except text)
+returns numeric
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+    profile public.profiles;
+    perk public.perks;
+    claim public.perk_claims;
+    used_day numeric := 0;
+    used_period numeric := 0;
+    held numeric;
+begin
+    select * into profile from profiles where id = p_user;
+    select * into perk from perks where id = p_perk;
+    -- A profile without a plan compares as null, so each test is made false-safe rather than left to a null
+    if profile.id is null or perk.id is null or profile.plan is null
+        or not coalesce(profile.plan = any (perk.plan_ids), false)
+        or coalesce(profile.plan_status, '') not in ('active', 'trialing') then
+        return null;
+    end if;
+    select * into claim from perk_claims where perk_id = p_perk and user_id = p_user;
+    if claim.perk_id is null then
+        if now() < perk.starts_at or now() >= least(perk.ends_at, coalesce(perk.ended_at, perk.ends_at))
+            or (perk.new_subscribers_only and (
+                coalesce(profile.plan_started_at < perk.starts_at, false)
+                or exists (
+                    select 1 from credit_ledger where user_id = p_user and created_at < perk.starts_at
+                        and (reason = 'plan' or allowance <> 0)))) then
+            return null;
+        end if;
+    elsif now() >= claim.ends_at then
+        return null;
+    else
+        select coalesce(sum(units) filter (where created_at >= date_trunc('day', now(), 'UTC')), 0), coalesce(sum(units), 0)
+        into used_day, used_period
+        from perk_usage where perk_id = p_perk and user_id = p_user and created_at >= claim.started_at;
+    end if;
+    select coalesce(sum(units), 0) into held from perk_holds
+    where perk_id = p_perk and user_id = p_user and created_at > now() - interval '3 hours'
+        and reference is distinct from p_except;
+    return greatest(least(perk.day_cap - used_day, perk.period_cap - used_period) - held, 0);
+end;
+$$;
+
+-- Charges a generation, as before, free as far as perk room covers it, and the rest by `moody_charge` under the one
+-- reference in the same transaction and under the profile's lock it takes first: the perk's free room, then the
+-- week's allowance, then the extra credits, the ledger's row keeping the allowance's part. The free share is in
+-- `perk_usage` alone, so it never counts against the week. `charged` and `left` read what the account may spend, its
+-- allowance left and its balance, before and after; with no allowance that is the balance, as it was.
+-- Returns {"charged": credits taken, "left": spendable after, "free_units": room used, "perk": id or null}.
+create or replace function public.moody_perk_charge(
+    p_user uuid, p_endpoint text, p_units jsonb, p_credits numeric, p_reason text, p_cost_usd numeric, p_project uuid,
+    p_reference text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    profile public.profiles;
+    before numeric;
+    hold public.perk_holds;
+    perk public.perks;
+    room numeric;
+    used numeric := 0;
+    free numeric := 0;
+    share numeric := 1;
+    left_over numeric;
+    covered uuid;
+begin
+    select * into profile from profiles where id = p_user for update;
+    if not found then
+        raise exception 'no_profile' using errcode = 'P0001';
+    end if;
+    before := profile.credits + moody_week_left(profile);
+    if exists (select 1 from perk_usage where reference = p_reference)
+        or exists (select 1 from credit_ledger where reference = p_reference) then
+        delete from perk_holds where reference = p_reference;
+        return jsonb_build_object('charged', 0, 'left', before, 'free_units', 0, 'perk', null);
+    end if;
+    select * into hold from perk_holds where reference = p_reference and user_id = p_user
+        and created_at > now() - interval '3 hours';
+    if hold.reference is not null then
+        select * into perk from perks where id = hold.perk_id and p_endpoint = any (endpoints);
+        room := hold.units;
+    else
+        for perk in
+            select * from perks where p_endpoint = any (endpoints) and starts_at <= now()
+                and least(ends_at, coalesce(ended_at, ends_at)) + make_interval(days => days) > now()
+            order by starts_at, id
+        loop
+            room := moody_perk_left(p_user, perk.id, p_reference);
+            exit when room > 0;
+        end loop;
+    end if;
+    if perk.id is not null and coalesce(room, 0) > 0 then
+        used := moody_perk_units(perk.unit, perk.unit_usd, p_units, p_cost_usd);
+        if used > 0 then
+            free := least(used, room);
+            insert into perk_claims (perk_id, user_id, started_at, ends_at)
+            values (perk.id, p_user, now(), now() + make_interval(days => perk.days))
+            on conflict (perk_id, user_id) do nothing;
+            insert into perk_usage (perk_id, user_id, endpoint, units, cost_usd, credits, project_id, reference)
+            values (perk.id, p_user, p_endpoint, free, round(p_cost_usd * free / used, 6),
+                    round(p_credits * free / used, 3), p_project, p_reference);
+            share := (used - free) / used;
+            covered := perk.id;
+        end if;
+    end if;
+    delete from perk_holds where reference = p_reference;
+    left_over := moody_charge(p_user, round(p_credits * share, 3), p_reason, round(p_cost_usd * share, 6), p_project, p_reference);
+    return jsonb_build_object('charged', before - left_over, 'left', left_over, 'free_units', free, 'perk', covered);
+end;
+$$;
+
+revoke execute on function public.moody_plan_version_week() from public, anon, authenticated;
 revoke execute on function public.moody_week_start(timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function public.moody_week_start(timestamptz, timestamptz) to service_role;
 revoke execute on function public.moody_week_used(uuid, timestamptz) from public, anon, authenticated;
