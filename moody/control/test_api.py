@@ -227,6 +227,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_repos": [], "github_branch": None,
         "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {}, "game_share": None,
         "attention": None, "web_build": None, "unreal_handover": None, "memory": True,
+        "outside_content": False, "memory_block": None,
     },
     "account_memories": {"project_id": None},
     "account_skills": {"enabled": True},
@@ -988,23 +989,30 @@ class FakeStore:
 
     def moody_save_memory(self, p_user: str, p_id: str | None, p_kind: str, p_text: str, p_origin: str,
                           p_project: str | None) -> dict[str, Any]:
-        """The migration's write of a memory: its cap and its ownership held under the profile's lock."""
+        """The migration's write of a memory: its cap and its ownership held under the profile's lock, which it needs."""
         with self.asking:
+            if p_user not in self.profiles:
+                raise Refused(*Store.REFUSALS["no_profile"])
             notes = self.tables["account_memories"]
             if p_id is None:
+                same = " ".join(p_text.split()).casefold()
+                kept = next((row for row in sorted(notes.values(), key=lambda row: row["created_at"])
+                             if row["user_id"] == p_user and " ".join(row["text"].split()).casefold() == same), None)
+                if kept is not None:
+                    return {"memory": copy.deepcopy(kept), "previous": None, "existing": True}
                 if sum(row["user_id"] == p_user for row in notes.values()) >= MEMORIES_MOST:
                     raise Refused(*Store.REFUSALS["memory_cap"])
                 if self.tables["projects"].get(p_project or "", {}).get("user_id") != p_user:
                     p_project = None
                 kept = self.insert("account_memories", {"user_id": p_user, "kind": p_kind, "text": p_text, "origin": p_origin,
                                                         "project_id": p_project})
-                return {"memory": kept, "previous": None}
+                return {"memory": kept, "previous": None, "existing": False}
             row = notes.get(p_id)
             if row is None or row["user_id"] != p_user:
                 raise Refused(*Store.REFUSALS["no_memory"])
             previous = {"kind": row["kind"], "text": row["text"]}
             row.update(kind=p_kind, text=p_text, updated_at=self.stamp())
-            return {"memory": copy.deepcopy(row), "previous": previous}
+            return {"memory": copy.deepcopy(row), "previous": previous, "existing": False}
 
     def moody_save_skill(self, p_user: str, p_name: str, p_description: str, p_body: str, p_enabled: bool | None,
                          p_origin: str) -> dict[str, Any]:
@@ -1353,7 +1361,9 @@ class FakeStore:
             for row in changed:
                 self.frozen(row, changes)
         for row in changed:
-            row.update(copy.deepcopy(changes))
+            # The memory migration's trigger: a project that took in outside content keeps the mark
+            kept = {"outside_content": True} if table == "projects" and row.get("outside_content") else {}
+            row.update({**copy.deepcopy(changes), **kept})
             if table == "assets":
                 self.check_unique(row)
         return copy.deepcopy(changed)
@@ -8269,11 +8279,9 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "github_pr", "github_merge", "social_post", "http_request", "ads", "memory_save", "skill_save"}, (
-        "only what others see done in the person's name, what changes their ads, or what the agent keeps of them asks; "
-        "spending never does")
-    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads", "memory_save", "skill_save"], (
-        "an ad change, and what the agent keeps of the person, ask every time they ask at all")
+        "github_pr", "github_merge", "social_post", "http_request", "ads"}, (
+        "only what others see done in the person's name, or what changes their ads, asks; spending never does")
+    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads"], "an ad change asks every time"
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "media_route", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",

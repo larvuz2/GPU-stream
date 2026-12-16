@@ -9,6 +9,13 @@
 --   work with them; `profiles.memory_on` is the account's master switch.
 -- - `projects.memory` is a project's own switch: off, its turns read no
 --   memory and are offered none of its tools or skills.
+-- - `projects.outside_content` is set, once and for good, the first time a
+--   turn of the project takes in text someone other than the person or
+--   Moody wrote; from then on every note the agent would save in the
+--   project is a proposal the person accepts or dismisses.
+-- - `projects.memory_block` is the hash of the last memory block the
+--   project's session was sent, cleared when a new session begins, so a
+--   block is sent again only where it changed.
 -- - `account_memories` are small notes, one fact each, of a kind, written by
 --   the agent in a turn or by the person (`origin`), with the project a note
 --   was written in while that project lasts.
@@ -19,7 +26,7 @@
 -- here, by the write functions, under a lock of the profile's row, so two
 -- writes of one account at once never pass them; the sizes are held by the
 -- tables' checks. A memory event joins the project's log (`memory`), which
--- the page shows as a chip the person can undo.
+-- the page shows as a chip the person can undo or a proposal they accept.
 --
 -- The rule of the first migration holds: row-level security is on with no
 -- policy, so only the control plane reaches these tables, with the service
@@ -29,7 +36,26 @@ alter table public.profiles
     add column if not exists memory_on boolean not null default true,
     add column if not exists preferences text not null default '' check (char_length(preferences) <= 4000);
 
-alter table public.projects add column if not exists memory boolean not null default true;
+alter table public.projects
+    add column if not exists memory boolean not null default true,
+    add column if not exists outside_content boolean not null default false,
+    add column if not exists memory_block text check (memory_block is null or char_length(memory_block) = 64);
+
+-- A project that took in outside content keeps the mark whatever a later write says.
+create or replace function public.moody_keep_outside_content() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+    new.outside_content := old.outside_content or new.outside_content;
+    return new;
+end;
+$$;
+revoke all on function public.moody_keep_outside_content() from public, anon, authenticated;
+
+create trigger projects_outside_content_kept
+    before update of outside_content on public.projects
+    for each row execute function public.moody_keep_outside_content();
 
 create table public.account_memories (
     id uuid primary key default gen_random_uuid(),
@@ -70,7 +96,9 @@ alter table public.project_events add constraint project_events_kind_check check
 
 -- Keep a memory: a new one where `p_id` is null, refused past 200 in the account (`memory_cap`), or the account's own
 -- note of that id changed in place (`no_memory` where it has none). Answers the note as kept and, for a change, its
--- kind and text before it, which an undo puts back. A project that is not the account's is not recorded.
+-- kind and text before it, which an undo puts back. A project that is not the account's is not recorded. A new note
+-- whose text the account already keeps (trimmed, its whitespace collapsed, in any case) adds no row: the note kept is
+-- answered, with `existing` true, so a proposal accepted twice or a save repeated keeps one note.
 create function public.moody_save_memory(
     p_user uuid, p_id uuid, p_kind text, p_text text, p_origin text, p_project uuid
 )
@@ -88,6 +116,14 @@ begin
         raise exception 'no_profile' using errcode = 'P0001';
     end if;
     if p_id is null then
+        select * into prior from account_memories
+        where user_id = p_user
+          and lower(regexp_replace(btrim(text), '\s+', ' ', 'g')) = lower(regexp_replace(btrim(p_text), '\s+', ' ', 'g'))
+        order by created_at
+        limit 1;
+        if found then
+            return jsonb_build_object('memory', to_jsonb(prior), 'previous', null, 'existing', true);
+        end if;
         if (select count(*) from account_memories where user_id = p_user) >= 200 then
             raise exception 'memory_cap' using errcode = 'P0001';
         end if;
@@ -97,7 +133,7 @@ begin
         insert into account_memories (user_id, kind, text, origin, project_id)
         values (p_user, p_kind, p_text, p_origin, p_project)
         returning * into saved;
-        return jsonb_build_object('memory', to_jsonb(saved), 'previous', null);
+        return jsonb_build_object('memory', to_jsonb(saved), 'previous', null, 'existing', false);
     end if;
     select * into prior from account_memories where id = p_id and user_id = p_user for update;
     if not found then
@@ -106,7 +142,7 @@ begin
     update account_memories set kind = p_kind, text = p_text, updated_at = now() where id = p_id
     returning * into saved;
     return jsonb_build_object(
-        'memory', to_jsonb(saved), 'previous', jsonb_build_object('kind', prior.kind, 'text', prior.text)
+        'memory', to_jsonb(saved), 'previous', jsonb_build_object('kind', prior.kind, 'text', prior.text), 'existing', false
     );
 end;
 $$;

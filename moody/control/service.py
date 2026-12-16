@@ -3001,12 +3001,19 @@ class Sessions:
 
     def save_memory(
         self, user: User, kind: Any, text: Any, origin: str, project_id: str | None = None, memory_id: str | None = None,
-    ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-        """Keep a memory of the account, or change its own of `memory_id`; the note as kept and, for a change, what it was.
+    ) -> tuple[dict[str, Any], dict[str, Any] | None, bool]:
+        """Keep a memory of the account, or change its own of `memory_id`: the note as kept, what a change replaced, and
+        whether a new note's text was one the account already kept.
 
         The text is kept on one line (`memory.clean_text`). The database holds
         the cap and the account's ownership of the note and of the project
-        (`moody_save_memory`).
+        (`moody_save_memory`), and a project that is not the account's is
+        not recorded. An account saving its first note has its profile made
+        first (`profile`), as every route of the account does. A new note
+        whose text the account already keeps (trimmed, whitespace collapsed,
+        in any case) adds no row: the database answers the note it keeps,
+        under the same lock that holds the cap, so a proposal accepted from
+        two pages at once, or a save the agent repeats, keeps one note.
 
         Raises:
             Refused: 400 for a kind or a text a memory cannot have, a secret among them (`memory.memory_problem`);
@@ -3020,12 +3027,13 @@ class Sessions:
             raise Refused(400, problem)
         if memory_id is not None and not is_id(memory_id):
             raise Refused(404, "No such memory.")
+        self.profile(user)
         with self.memory_write():
             saved = self.store.rpc(
                 "moody_save_memory", p_user=user.id, p_id=memory_id, p_kind=kind, p_text=cleaned, p_origin=origin,
                 p_project=project_id,
             )
-        return self.memory_view(saved["memory"]), saved.get("previous")
+        return self.memory_view(saved["memory"]), saved.get("previous"), saved.get("existing") is True
 
     def memory_row(self, user: User, memory_id: str) -> dict[str, Any]:
         """The account's own memory of that id.
@@ -3039,7 +3047,9 @@ class Sessions:
             raise Refused(404, "No such memory.")
         return rows[0]
 
-    def change_memory(self, user: User, memory_id: str, kind: Any = None, text: Any = None) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    def change_memory(
+        self, user: User, memory_id: str, kind: Any = None, text: Any = None,
+    ) -> tuple[dict[str, Any], dict[str, Any] | None, bool]:
         """`PATCH /v1/memory/items/{id}`: a memory's kind or text changed, either left out kept; as `save_memory` answers."""
         row = self.memory_row(user, memory_id)
         return self.save_memory(
@@ -3093,16 +3103,9 @@ class Sessions:
                 (`memory.skill_problem`), or a switch that is not a boolean; 409 for a deployed skill's name or a new
                 one past the cap; 503 where the migration has not run.
         """
-        if not isinstance(description, str) or not isinstance(body, str):
-            raise Refused(400, "A skill has a description and a body.")
         if enabled is not None and not isinstance(enabled, bool):
             raise Refused(400, "A skill is enabled or not: true or false.")
-        description, body = " ".join(description.split()), body.strip()
-        problem = memory.skill_problem(name, description, body)
-        if problem is not None:
-            raise Refused(400, problem)
-        if name in deployed:
-            raise Refused(409, f"{name} is the name of one of Moody's own skills. Choose another name.")
+        description, body = self.skill_parts(name, description, body, deployed)
         self.me(user)
         with self.memory_write():
             saved = self.store.rpc(
@@ -3110,6 +3113,124 @@ class Sessions:
                 p_origin=origin,
             )
         return self.skill_view(saved)
+
+    @staticmethod
+    def given_origin(origin: Any) -> str:
+        """Who wrote a note or a skill a route keeps: `agent` where the person accepts the agent's proposal, else `person`.
+
+        Raises:
+            Refused: 400 for any origin but `agent` or none.
+        """
+        if origin is None:
+            return "person"
+        if origin == "agent":
+            return "agent"
+        raise Refused(400, "A note or a skill the person keeps is theirs, or the agent's they accepted: origin is agent or left out.")
+
+    @staticmethod
+    def skill_parts(name: str, description: Any, body: Any, deployed: Collection[str]) -> tuple[str, str]:
+        """A skill's description and body as kept: the description on one line, the body trimmed.
+
+        Raises:
+            Refused: 400 for a name, a description, or a body a skill cannot have, a secret among them
+                (`memory.skill_problem`); 409 for a deployed skill's name.
+        """
+        if not isinstance(description, str) or not isinstance(body, str):
+            raise Refused(400, "A skill has a description and a body.")
+        description, body = " ".join(description.split()), body.strip()
+        problem = memory.skill_problem(name, description, body)
+        if problem is not None:
+            raise Refused(400, problem)
+        if name in deployed:
+            raise Refused(409, f"{name} is the name of one of Moody's own skills. Choose another name.")
+        return description, body
+
+    def memory_proposal(self, user: User, kind: Any, text: Any, memory_id: str | None = None) -> dict[str, Any]:
+        """What `memory_save` offers the person to accept in place of saving: the note, and for a change what it was.
+
+        It is held to everything `save_memory` would hold the save to, so
+        nothing is offered that accepting could not keep: the kind and the
+        text (`memory.memory_problem`), the account's cap for a new note, and
+        the account's own note for a change. The answer is the `proposed`
+        event's data past its action: `{kind, text}`, with `id` and
+        `previous: {kind, text}` for a change.
+
+        Raises:
+            Refused: 400 for a kind or a text a memory cannot have; 404 for a note that is not the account's; 409
+                at the cap; 503 where the migration has not run.
+        """
+        if not isinstance(kind, str) or not isinstance(text, str):
+            raise Refused(400, "A memory has a kind and a text.")
+        cleaned = memory.clean_text(text)
+        problem = memory.memory_problem(kind, cleaned)
+        if problem is not None:
+            raise Refused(400, problem)
+        if memory_id is not None:
+            row = self.memory_row(user, memory_id)
+            return {"kind": kind, "text": cleaned, "id": row["id"], "previous": {"kind": row["kind"], "text": row["text"]}}
+        with self.memory_write():
+            kept = len(self.memory_rows(user.id))
+        if kept >= memory.MEMORIES_MOST:
+            raise Refused(*Store.REFUSALS["memory_cap"])
+        return {"kind": kind, "text": cleaned}
+
+    def skill_proposal(self, user: User, name: str, description: Any, body: Any, deployed: Collection[str]) -> dict[str, Any]:
+        """What `skill_save` offers the person to accept: the skill whole, and whether it replaces one of theirs.
+
+        It is held to everything `save_account_skill` would hold the save to
+        (`skill_parts`, and the account's cap for a new name), so nothing is
+        offered that accepting could not keep. The answer is the
+        `skill_proposed` event's data past its action.
+
+        Raises:
+            Refused: as `skill_parts` does; 409 for a new skill past the cap; 503 where the migration has not run.
+        """
+        description, body = self.skill_parts(name, description, body, deployed)
+        with self.memory_write():
+            kept = self.skill_rows(user.id)
+        replaces = any(row["name"] == name for row in kept)
+        if not replaces and len(kept) >= memory.SKILLS_MOST:
+            raise Refused(*Store.REFUSALS["skill_cap"])
+        return {"name": name, "description": description, "body": body, "replaces": replaces}
+
+    def kept_note(self, user: User, text: str) -> dict[str, Any] | None:
+        """The account's note whose text is this one, compared as the save compares it, or none.
+
+        Raises:
+            Refused: 503 where the migration has not run.
+        """
+        wanted = memory.same_text(text)
+        with self.memory_write():
+            return next((row for row in self.memory_rows(user.id) if memory.same_text(row["text"]) == wanted), None)
+
+    def mark_outside(self, project_id: str) -> None:
+        """Mark a project as having taken in outside content, for good (`projects.outside_content`).
+
+        Every later save of a note in the project is then a proposal
+        (`memory.py`). A database without the column, or a write that fails,
+        is logged and leaves the turn as it is: the turn that took the
+        content in holds its own mark (`agent.Turn.took_in`).
+        """
+        try:
+            self.store.update("projects", {"outside_content": True}, id=f"eq.{project_id}")
+        except httpx.HTTPStatusError as error:
+            if self.unmigrated(error):
+                log.debug("project %s took in outside content, which an unmigrated database cannot record", project_id)
+                return
+            log.warning("project %s could not be marked as having taken in outside content: %r", project_id, error)
+        except httpx.TransportError as error:
+            log.warning("project %s could not be marked as having taken in outside content: %r", project_id, error)
+
+    def keep_memory_block(self, project_id: str, sent: str | None) -> None:
+        """Keep the hash of the memory block the project's session was last sent, or none (`projects.memory_block`).
+
+        A failure is logged: the next turn then sends its block again, which
+        costs a repeated block and never a missing one.
+        """
+        try:
+            self.store.update("projects", {"memory_block": sent}, id=f"eq.{project_id}")
+        except (httpx.HTTPStatusError, httpx.TransportError) as error:
+            log.warning("the memory block of project %s could not be recorded: %r", project_id, error)
 
     def remove_account_skill(self, user: User, name: str) -> None:
         """`DELETE /v1/memory/skills/{name}`: delete the account's skill of that name.
@@ -3138,8 +3259,9 @@ class Sessions:
 
         It is read once, as the turn begins, and holds the account's
         preferences, its memories newest first, and its enabled skills. A
-        database without the memory's tables, or a read that fails, is logged
-        and is no memory, so a turn never fails for it.
+        database without the memory's tables, or a read that fails in any
+        way, is logged as a warning and is no memory, so a turn never fails
+        for it.
         """
         if project.get("memory") is False:
             return None
@@ -3154,8 +3276,8 @@ class Sessions:
                 memories=self.memory_rows(user_id),
                 skills=self.store.rows("account_skills", user_id=f"eq.{user_id}", enabled="eq.true", order="name.asc"),
             )
-        except (httpx.HTTPStatusError, httpx.TransportError) as error:
-            # A turn goes on without memory rather than failing for it: unmigrated, or a read that failed
+        except Exception as error:
+            # A turn goes on without memory rather than failing for it, whatever the read met
             log.warning("the memory of %s could not be read for a turn: %r", user_id, error)
             return None
 
@@ -4920,12 +5042,14 @@ class Sessions:
         The branch is named from the project's id (`agent_branch`), so the page shows it before the agent
         has made it. `style` is the video style it was started in (`projects.video_style`), under the name
         the page creates it with, or the empty string for none: the studio asks what a project with a style
-        and no messages is about before anything is sent (`StyleQuestion.tsx`).
+        and no messages is about before anything is sent (`StyleQuestion.tsx`). `memory` is the project's
+        switch of the account's memory, and is not there at all where the database has no memory yet, so the
+        page offers no switch that could not be kept.
         """
         return {
             **{name: row.get(name) for name in PROJECT_FIELDS},
-            # Whether its turns use the account's memory (`memory.py`); on for a database before its migration
-            "memory": row.get("memory") is not False,
+            # Whether its turns use the account's memory (`memory.py`); left out where the database has no memory yet
+            **({"memory": row["memory"] is not False} if "memory" in row else {}),
             "style": row.get("video_style") or "",
             "agent_branch": agent_branch(row["id"]),
         }

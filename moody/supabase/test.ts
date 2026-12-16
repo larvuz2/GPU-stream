@@ -65,8 +65,9 @@
  * that the ready-made catalog is found by its words and their starts and listed by pack without them, its files in a
  * public bucket, that a guest reply and a project keep the video style chosen for them as a catalog id, that an
  * account's memory starts on and empty, its notes and skills held to their kinds, shapes, and sizes and to 200 notes
- * and 30 skills by the functions that write them, a change answering what it replaced, a note outliving its project and
- * both going with the account, and that the keys a browser holds reach no row and no function. Two writes of one account
+ * and 30 skills by the functions that write them, a change answering what it replaced, a note whose text the account
+ * keeps answering that note rather than adding one, a project's outside-content mark kept once set, a note outliving
+ * its project and both going with the account, and that the keys a browser holds reach no row and no function. Two writes of one account
  * at once are not run here (PGlite has one connection); the profile's row lock the functions take is what holds the caps
  * there. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
@@ -1348,6 +1349,16 @@ check("an account has one connection", /duplicate key/.test(await refused(`inser
   const prof = await one("select memory_on, preferences from profiles where id=$1", [A]);
   check("an account starts with memory on and no preferences", prof.memory_on === true && prof.preferences === "", prof);
   check("a project starts using memory", (await one("select memory from projects where id=$1", [pa.id])).memory === true);
+  const marks = await one("select outside_content, memory_block from projects where id=$1", [pa.id]);
+  check("a project starts with no outside content and no memory block sent", marks.outside_content === false && marks.memory_block === null, marks);
+  await db.exec(`update projects set outside_content = true where id='${pa.id}'`);
+  await db.exec(`update projects set outside_content = false where id='${pa.id}'`);
+  check("a project that took in outside content keeps the mark",
+    (await one("select outside_content from projects where id=$1", [pa.id])).outside_content === true);
+  check("a memory block is kept as its sha-256 hash",
+    /check/.test(await refused(`update projects set memory_block = 'short' where id='${pa.id}'`) ?? "")
+    && (await refused(`update projects set memory_block = repeat('a', 64) where id='${pa.id}'`)) === null);
+  await db.exec(`update projects set memory_block = null where id='${pa.id}'`);
   check("preferences stop at 4000 characters",
     /check/.test(await refused(`update profiles set preferences = repeat('x', 4001) where id='${A}'`) ?? "")
     && (await refused(`update profiles set preferences = repeat('x', 4000) where id='${A}'`)) === null);
@@ -1366,6 +1377,15 @@ check("an account has one connection", /duplicate key/.test(await refused(`inser
     ["at most 500 characters", "fact", "x".repeat(501)]]) {
     check(`a note has ${why}`, /check/.test(await refused("select moody_save_memory($1,null,$2,$3,'agent',null)", [A, kind, text]) ?? ""));
   }
+  const before = (await one("select count(*)::int n from account_memories where user_id=$1", [A])).n;
+  const again = await save(A, null, "fact", "  no STOCK   music,\never. ");
+  check("a new note whose text the account keeps answers the kept one and adds no row",
+    again.existing === true && (again.memory as Row).id === note.id && (again.memory as Row).kind === "correction"
+    && (await one("select count(*)::int n from account_memories where user_id=$1", [A])).n === before, again);
+  check("a note new to the account says it is new", (await save(A, null, "fact", "A new fact.")).existing === false);
+  await db.exec(`delete from account_memories where user_id='${A}' and text='A new fact.'`);
+  check("the same text is each account's own", (await save(B, null, "fact", "No stock music, ever.")).existing === false);
+  await db.exec(`delete from account_memories where user_id='${B}'`);
   check("a note's origin is the agent or the person", /check/.test(await refused("select moody_save_memory($1,null,'fact','A fact.','page',null)", [A]) ?? ""));
   await db.exec(`insert into account_memories (user_id, kind, text, origin) select '${A}', 'fact', 'Note ' || n, 'person' from generate_series(1, 198) n`);
   check("an account keeps 200 notes and no more", (await refused("select moody_save_memory($1,null,'fact','One more.','agent',null)", [A])) === "memory_cap"

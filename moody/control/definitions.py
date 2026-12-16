@@ -23,7 +23,7 @@ text is put before upstream's: what differs in Moody, said once, while the
 upstream text stays as its authors wrote it. A deployment reads both
 (`deployed_skills`), and a name may be one or the other's, never both's.
 
-A person's account may keep skills of its own, written or approved by them
+A person's account may keep skills of its own, written or accepted by them
 (`memory.py`): rows, not files, made into skills as a turn begins
 (`account_skill`) and offered beside the deployed ones where the account's
 memory is on, never under a deployed skill's name (`account_skills`).
@@ -289,11 +289,13 @@ def account_skill(row: dict[str, Any]) -> Skill:
     it, framed as the person's own (`memory.skill_body`), and the SDK's loop
     writes it as its `SKILL.md` (`skill_document`) where it copies a
     deployed skill's directory. `directory` names no directory there is, so
-    a read of a file under it finds none.
+    a read of a file under it finds none. Its description is offered in the
+    list of skills both loops write, so its markup is replaced
+    (`memory.quoted`): no description can open or close a tag there.
     """
     return Skill(
         name=row["name"],
-        description=row["description"],
+        description=memory.quoted(row["description"]),
         disciplines=frozenset({EVERY_DISCIPLINE}),
         body=memory.skill_body(row["body"]),
         directory=ACCOUNT_SKILLS / row["name"],

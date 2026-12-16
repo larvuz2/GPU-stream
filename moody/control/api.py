@@ -105,7 +105,7 @@ from catalog import MOST as CATALOG_MOST
 from definitions import AgentSpec, Skill, account_skills, agents_directory, agents_for, deployed_skills, operators, read_agents, skills_for
 from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
-from service import MEDIA_LIMIT_BYTES, MISSING, Catalog, Config, Refused, Sessions, User, moody_capabilities
+from service import MEDIA_LIMIT_BYTES, MISSING, Catalog, Config, Refused, Sessions, User, is_id, moody_capabilities
 from turn import PRIORITIES
 
 START_WAIT_SECONDS = 150
@@ -398,18 +398,31 @@ class MemorySettings(BaseModel):
 
 
 class MemoryNote(BaseModel):
-    """What `POST /v1/memory/items` takes, and `PATCH /v1/memory/items/{id}`, where either left out is kept."""
+    """What `POST /v1/memory/items` takes, and `PATCH /v1/memory/items/{id}`, where either left out is kept.
+
+    `origin` is `agent` where the person accepts a note the agent proposed,
+    and left out for one they write; `project_id` is the project it was
+    proposed in, which is not recorded where it is not the account's. A
+    patch reads neither: a note keeps its origin and its project.
+    """
 
     kind: Any = None
     text: Any = None
+    origin: Any = None
+    project_id: Any = None
 
 
 class AccountSkill(BaseModel):
-    """What `PUT /v1/memory/skills/{name}` takes: the skill's description and body, and whether it is offered."""
+    """What `PUT /v1/memory/skills/{name}` takes: the skill's description and body, whether it is offered, and its origin.
+
+    `origin` is `agent` where the person accepts a skill the agent proposed,
+    and left out for one they write.
+    """
 
     description: Any = None
     body: Any = None
     enabled: Any = None
+    origin: Any = None
 
 
 class SecretValue(BaseModel):
@@ -976,8 +989,9 @@ def create_app(
 
     @app.post("/v1/memory/items")
     def add_memory(body: MemoryNote, who: Who) -> dict[str, Any]:
-        """A note the person adds themselves, from no project."""
-        return service().save_memory(who, body.kind, body.text, "person")[0]
+        """A note the person adds themselves, or one the agent proposed that they accept, with its project."""
+        project = body.project_id if isinstance(body.project_id, str) and is_id(body.project_id) else None
+        return service().save_memory(who, body.kind, body.text, Sessions.given_origin(body.origin), project)[0]
 
     @app.patch("/v1/memory/items/{memory_id}")
     def change_memory(memory_id: str, body: MemoryNote, who: Who) -> dict[str, Any]:
@@ -999,9 +1013,10 @@ def create_app(
 
     @app.put("/v1/memory/skills/{name}")
     def save_account_skill(name: str, body: AccountSkill, who: Who) -> dict[str, Any]:
-        """Keep a skill the person writes, never under the name of a skill the deployment offers."""
+        """Keep a skill the person writes or accepts from the agent, never under the name of a skill the deployment offers."""
         deployed = [skill.name for skill in skills]
-        return service().save_account_skill(who, name, body.description, body.body, body.enabled, "person", deployed)
+        origin = Sessions.given_origin(body.origin)
+        return service().save_account_skill(who, name, body.description, body.body, body.enabled, origin, deployed)
 
     @app.delete("/v1/memory/skills/{name}", status_code=204)
     def remove_account_skill(name: str, who: Who) -> Response:
