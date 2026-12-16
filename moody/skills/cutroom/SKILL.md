@@ -107,7 +107,10 @@ workspace, with no engine started.
 Not here: which kind of video to make, the hook's wording, the script, and the words of the
 post are the `video` skill's. A film's story, look, library, and shots are the `movie` skill's.
 A grade, picture laid over picture, a mix on tracks, and a timeline the person cuts on by hand
-are FilmCraft's (`filmcraft`). Music and sound made from nothing are `generate_audio`'s or
+are FilmCraft's (`filmcraft`). Picture laid over picture for a piece the person only watches (a
+label, a card, a wipe, a region of a clip replaced and put back frame for frame) needs no
+FilmCraft: it is drawn in code on your workspace, by the `studio` skill's
+`references/footage.md`. Music and sound made from nothing are `generate_audio`'s or
 SoundCraft's. A motion-graphics video drawn in code (an animated explainer, a map story, a story
 told with paper puppets) is made here with `cutroom motion`, by the `motion` skill: open it
 before the first `cutroom motion` command. A video composed from HTML and animation is

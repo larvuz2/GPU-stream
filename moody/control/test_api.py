@@ -11357,6 +11357,86 @@ def test_the_studio_skill_is_read_for_every_project_and_names_only_tools_the_age
     assert "handoff/" in studio_skill.body and studio_skill.directory == skills_directory() / "studio"
 
 
+PRICE_TALK = r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b"
+# The tools a text on working with files and models may name, as the skills write a call
+WORK_TOOLS = r"`((?:engine|library|generate|fal|media)_[a-z_]+|workspace|preview|video_frame|audio_stems)[`(]"
+
+
+def written_calls(text: str) -> list[tuple[str, set[str], bool]]:
+    """The tool calls a skill or a subagent's prompt writes, each as its tool, the parameters it names, and whether it is whole.
+
+    A call is whole when it is a line of a ```text block, which is one a reader copies, so it carries
+    every required parameter; a call in a sentence (`preview(engine_id: "workspace", path)`) names
+    only the parameters the sentence is about.
+    """
+    calls = []
+    for block in re.findall(r"```text\n(.*?)```", text, re.S):
+        for line in filter(None, map(str.strip, block.splitlines())):
+            call = ast.parse(line, mode="eval").body
+            assert isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and not call.args, line
+            calls.append((call.func.id, {keyword.arg for keyword in call.keywords}, True))
+    for name, arguments in re.findall(r"`([a-z_]+)\(([^`]*)\)`", " ".join(text.split())):
+        if name in SPECS:
+            calls.append((name, set(re.findall(r"(?:^|,)\s*([a-z_]+)", arguments)), False))
+    return calls
+
+
+def assert_calls_fit_the_tools(text: str, expected: set[str]) -> None:
+    """Every call `text` writes names a tool, only that tool's parameters, and, where it is whole, all the required ones."""
+    calls = written_calls(text)
+    assert expected <= {name for name, _, _ in calls}, expected - {name for name, _, _ in calls}
+    for name, parameters, whole in calls:
+        schema = SPECS[name]["input_schema"]
+        assert parameters <= set(schema["properties"]), f"{name} takes no {parameters - set(schema['properties'])}"
+        assert not whole or set(schema.get("required", [])) <= parameters, f"{name} is written without {set(schema.get('required', [])) - parameters}"
+
+
+def test_the_studio_skill_sends_the_agent_to_one_method_for_exact_work_on_picture_and_sound():
+    studio_skill = next(skill for skill in read_skills(skills_directory()) if skill.name == "studio")
+    references = {f"references/{path.name}" for path in (studio_skill.directory / "references").glob("*.md")}
+    assert set(re.findall(r"\]\((references/[a-z-]+\.md)\)", studio_skill.body)) == references, "every reference is one the body sends the agent to"
+    assert "(references/footage.md)" in studio_skill.description, "the description says when the method is read"
+    start = studio_skill.body.index("## Exact work on picture and sound")
+    section = studio_skill.body[start : studio_skill.body.index("\n## ", start)]
+    assert "[references/footage.md](references/footage.md)" in section and "not a recipe for one kind of job" in " ".join(section.split())
+    workspace_start = studio_skill.body.index("## Your workspace")
+    workspace = studio_skill.body[workspace_start : studio_skill.body.index("\n## ", workspace_start)]
+    assert "](#exact-work-on-picture-and-sound)" in workspace, "the workspace's section points to the rule rather than repeating it"
+    footage = (studio_skill.directory / "references" / "footage.md").read_text()
+    named = set(re.findall(WORK_TOOLS, footage))
+    assert {"workspace", "preview", "library_keep", "engine_import", "fal_model"} <= named <= set(TOOL_NAMES), named - set(TOOL_NAMES)
+    assert_calls_fit_the_tools(footage, {"library_keep", "fal_run", "engine_import", "library_look"})
+    scripts = re.findall(r"```python\n(# python3 ([a-z]+\.py) .*?)```", footage, re.S)
+    assert {name for _, name in scripts} >= {"offsets.py", "splice.py", "composite.py", "same.py", "lag.py"}
+    for source, name in scripts:
+        ast.parse(source, filename=name)
+    assert not re.search(PRICE_TALK, footage, re.I), "no price talk"
+    assert not re.search(r"@(Image|Video|Audio)\d", footage), "a model's own names for its references are the tools' to write"
+
+
+def test_the_maker_holds_a_shell_the_models_and_its_own_eyes_and_reads_the_method(studio):
+    skills = deployed_skills()
+    agent = Agent.for_deployment(studio.sessions)
+    for discipline in CATALOG.disciplines:
+        offered = {subagent.name: subagent for subagent in agent.subagents({"discipline": discipline}, skills_for(skills, CATALOG, discipline))}
+        maker = offered["maker"]
+        assert {"workspace", "preview", "library_look", "library_keep", "engine_import", "generate_image", "generate_video",
+                "fal_model", "fal_run", "media_edit"} <= set(maker.tools), discipline
+        assert not {"engine_start", "engine_stop", "engine_show", "ask_user", "update_plan"} & set(maker.tools), "engines and the person stay with the agent"
+        assert maker.skills == ("studio",) and maker.tier == "inherit", "it reads the method where the agent does"
+    definition = next(one for one in read_agents(agents_directory()) if one.name == "maker")
+    sent_to = set(re.findall(r"`(references/[a-z-]+\.md)`", definition.prompt))
+    assert {"references/footage.md", "references/generation.md"} <= sent_to
+    assert all((skills_directory() / "studio" / reference).is_file() for reference in sent_to), "each file it is sent to is one of the skill it reads"
+    named = set(re.findall(WORK_TOOLS, definition.prompt))
+    assert {"workspace", "preview", "library_keep", "engine_import", "media_edit"} <= named <= set(maker.tools), named - set(maker.tools)
+    assert_calls_fit_the_tools(definition.prompt, {"workspace", "preview", "library_keep", "engine_import", "fal_model", "fal_run"})
+    assert not re.search(PRICE_TALK, definition.prompt + definition.description, re.I), "no price talk"
+    prompt = " ".join(definition.prompt.split())
+    assert "`confirmed: true`" in prompt and "never through `fal_run`" in prompt, "a voice or a likeness goes through the tool that holds the person's word"
+    assert "notes.md" in prompt and "You never approve your own work" in prompt
+
+
 def test_the_skills_say_the_cut_rooms_commands_run_on_the_workspace_and_when_the_cut_room_is_started_instead():
     skills = {skill.name: skill for skill in read_skills(skills_directory())}
     studio_body = skills["studio"].body
