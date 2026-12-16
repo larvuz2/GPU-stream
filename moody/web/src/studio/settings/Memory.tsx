@@ -13,6 +13,8 @@
  * with a counter and Save; the notes, grouped by kind, each with its text, who wrote it ("Moody
  * noticed" or "You added"), the project it came from, and its date, edited in place (Enter saves,
  * Escape cancels and gives the focus back to Edit) or forgotten at once, with a form that adds one
+ * (a text the account already holds, which the control plane answers as `existing`, is said to be
+ * there and takes no second row)
  * and "Forget every memory" behind a question; the skills, each with the switch that offers it to
  * the agent and a dialog that shows and edits it, where a new one is written and one is deleted;
  * and Export, which downloads all of it as one JSON file. Every bound is the response's `limits`,
@@ -532,8 +534,9 @@ function MemoriesList({ memories, limits, plane, onUpdate }: MemoriesListProps) 
         full={memories.length >= limits.memories}
         most={limits.memories}
         onAdd={async (kind, text) => {
-          const added = await plane.addMemory(kind, text);
+          const { existing, ...added } = await plane.addMemory(kind, text);
           onUpdate((previous) => ({ ...previous, memories: withMemory(previous.memories, added) }));
+          return existing === true;
         }}
       />
       {memories.length === 0 ? null : (
@@ -801,8 +804,11 @@ interface AddMemoryProps {
   full: boolean;
   /** How many that is. */
   most: number;
-  /** Adds a note. */
-  onAdd: (kind: MemoryKind, text: string) => Promise<void>;
+  /**
+   * Adds a note; resolves to whether the account already held its text, in which case the control
+   * plane added nothing and answered with the note it had.
+   */
+  onAdd: (kind: MemoryKind, text: string) => Promise<boolean>;
 }
 
 /**
@@ -816,6 +822,7 @@ function AddMemory({ field, limit, full, most, onAdd }: AddMemoryProps) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [already, setAlready] = useState(false);
   const countId = useId();
   const used = characters(text.trim());
 
@@ -835,8 +842,9 @@ function AddMemory({ field, limit, full, most, onAdd }: AddMemoryProps) {
     }
     setBusy(true);
     setError(null);
+    setAlready(false);
     try {
-      await onAdd(kind, text.trim());
+      setAlready(await onAdd(kind, text.trim()));
       setText('');
       field.current?.focus();
     } catch (failure) {
@@ -892,6 +900,7 @@ function AddMemory({ field, limit, full, most, onAdd }: AddMemoryProps) {
           onChange={(event) => {
             setText(event.target.value);
             setError(null);
+            setAlready(false);
           }}
         />
         <button type="submit" className="btn btn-ghost btn-sm h-9" disabled={busy || used === 0 || full}>
@@ -904,6 +913,11 @@ function AddMemory({ field, limit, full, most, onAdd }: AddMemoryProps) {
       </div>
       {full ? <RowNote error={`You have ${most} memories, as many as an account keeps. Edit or forget one first.`} /> : null}
       {error === null ? null : <RowNote error={error} />}
+      {already ? (
+        <p className="mt-1 text-sm text-muted" role="status">
+          That note is already in your memory, so nothing was added.
+        </p>
+      ) : null}
     </form>
   );
 }

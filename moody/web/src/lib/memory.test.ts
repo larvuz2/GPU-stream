@@ -15,7 +15,8 @@
  * skipped, and so is one of a shape the design does not give; a proposal of a note, of a change to
  * one, and of a skill reads, and one missing what accepting it needs is skipped; accepting each
  * sends the ordinary request the Memory tab would, and reads back as the change it made, which
- * undoes as the agent's own, and one refused says why in plain words; how a proposal was settled, dismissed and reopened, survives the
+ * undoes as the agent's own, one the account already held (`existing`) settles with no undo,
+ * and one refused says why in plain words; how a proposal was settled, dismissed and reopened, survives the
  * browser's storage, and a value of no meaning leaves it open; a control plane from before
  * memory (a 404 on `/v1/memory`, a project without `memory`) is told apart, not failed; undoing each
  * action sends exactly the request that puts the note back, through the HTTP client, and a skill
@@ -292,6 +293,36 @@ await check('accepting each proposal sends the ordinary request, and reads back 
   expect(undo !== null, 'an accepted note can be undone');
   await applyUndo(plane, undo);
   expect(sent[1]?.method === 'DELETE' && sent[1].path === '/v1/memory/items/m-9', 'its undo forgets the note it added');
+});
+
+await check('a note proposed that the account already holds settles with no undo', async () => {
+  const { plane, sent } = recorded(() => ({ status: 200, body: { ...NOTE, id: 'mine', text: 'Teal.', origin: 'person', existing: true } }));
+  const made = await acceptProposal(plane, { action: 'proposed', kind: 'fact', text: 'Teal.' }, 'p');
+  expect(made.action === 'already' && made.id === 'mine', 'it reads as already there');
+  expect(undoOf(made) === null, 'it has no undo, so the person’s own note is never forgotten');
+  expect(chipWords(made, false).lead === 'Already in your memory', 'its line says so');
+  expect(sent.length === 1 && sent[0]?.method === 'POST', 'only the add was sent');
+  const kept = toSettled(settledMark({ state: 'accepted', change: made }));
+  expect(kept.state === 'accepted' && kept.change.action === 'already', 'that it was already there is kept');
+  expect(toMemoryEvent(wire({ action: 'already', id: 'm', kind: 'fact', text: 'x' })) === null, 'the log never says it');
+  const fresh = await acceptProposal(
+    recorded(() => ({ status: 200, body: { ...NOTE, id: 'new', existing: false } })).plane,
+    { action: 'proposed', kind: 'fact', text: 'x' },
+    'p',
+  );
+  expect(fresh.action === 'saved', 'existing false is a note saved');
+});
+
+await check('a note reads with existing, and without it from an older control plane', () => {
+  expect(isMemory(wire({ ...NOTE, existing: true })), 'existing true passes');
+  expect(isMemory(wire({ ...NOTE, existing: false })), 'existing false passes');
+  expect(isMemory(wire(NOTE)), 'a note without it passes');
+  expect(!isMemory(wire({ ...NOTE, existing: 'yes' })), 'existing of another shape does not');
+  const memory = demoMemory(null, Date.parse('2026-12-16T12:00:00Z'));
+  const first = memory.add('fact', 'Teal and amber.');
+  const again = memory.add('fact', 'Teal and amber.');
+  expect(first.existing === undefined && again.existing === true && again.id === first.id, 'the demo answers a repeat as existing');
+  expect(memory.read().memories.filter((note) => note.text === 'Teal and amber.').length === 1, 'and keeps one');
 });
 
 await check('a proposal that cannot be accepted says why in plain words', () => {

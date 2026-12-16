@@ -11,9 +11,10 @@
  * The rules are the control plane's, refused in the same statuses: a kind it does not know, a text
  * of no characters or past its limit, a skill's name outside `SKILL_NAME`, and a text that looks
  * like a credential with 400; a note past the account's limit, a skill past its limit, and a skill
- * named as a deployed skill is with 409; a note or a skill that is not there with 404. Characters
- * are counted by code point, as the database counts them. Which texts look like a credential is a
- * short conservative list of the shapes keys and tokens take ({@link SECRET_SHAPES}).
+ * named as a deployed skill is with 409; a note or a skill that is not there with 404. A note whose
+ * text the account already holds is not added again: the note held is answered, marked `existing`.
+ * Characters are counted by code point, as the database counts them. Which texts look like a
+ * credential is a short conservative list of the shapes keys and tokens take ({@link SECRET_SHAPES}).
  *
  * The account starts with notes of every kind, from several of the demo's projects and from the
  * person, three skills, and preferences; with nothing in the `empty` scene; and in the
@@ -248,6 +249,10 @@ export function demoMemory(scene: string | null, now: number): DemoMemory {
       throw new ApiError(400, 'A memory is a preference, a fact, a correction, a decision, or a reference.');
     }
     check(text.trim(), LIMITS.memory_characters, 1, 'A memory');
+    const held = memories.find((memory) => memory.text === text.trim());
+    if (held !== undefined) {
+      return { ...held, existing: true };
+    }
     if (memories.length >= LIMITS.memories) {
       throw new ApiError(409, `An account keeps at most ${LIMITS.memories} memories. Edit or forget one first.`);
     }

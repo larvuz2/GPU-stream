@@ -31,7 +31,10 @@
  * whenever they like, and accepting sends the ordinary request the Memory tab would
  * ({@link acceptProposal}): a new note is added as the agent's, from its project, a change is a
  * change, and a skill is saved as the agent's. What that request answers is read back as the change
- * the agent would have made itself, so the accepted proposal reads and undoes as that change does.
+ * the agent would have made itself, so the accepted proposal reads and undoes as that change does;
+ * except a note the control plane already held (`existing`, the person added it by hand, or the
+ * proposal was accepted in another browser), which changed nothing and so has no undo: undoing it
+ * would forget a note that is not this proposal's to forget.
  *
  * Responses are read as the design states them, bare; a body that wraps the object under its own
  * name (`{"memory": ...}`, `{"skill": ...}`, the shape other routes answer in) is read the same way,
@@ -77,6 +80,12 @@ export interface Memory {
   created_at: string;
   /** When it last changed, as an ISO 8601 timestamp. */
   updated_at: string;
+  /**
+   * True where `POST /v1/memory/items` found the text already in the account's memory and answered
+   * with that note rather than adding a second; absent or false otherwise, and from an older
+   * control plane.
+   */
+  existing?: boolean;
 }
 
 /** A skill of the account as the list names it, without its body. */
@@ -217,6 +226,19 @@ export type MemoryChange =
       name: string;
       /** Its description. */
       description: string;
+    }
+  | {
+      /**
+       * A note proposed was accepted and found already in the account's memory, so nothing
+       * changed. Only this page says it, of a proposal it settled; the log never does.
+       */
+      action: 'already';
+      /** The note that was there. */
+      id: string;
+      /** Its kind. */
+      kind: MemoryKind;
+      /** Its text. */
+      text: string;
     };
 
 /** A note the agent proposes keeping, or a change it proposes to one, for the person to accept. */
@@ -320,7 +342,8 @@ export const isMemory: Guard<Memory> = (value): value is Memory =>
   isMemoryOrigin(value.origin) &&
   nullable(isMemoryProject)(value.project) &&
   isString(value.created_at) &&
-  isString(value.updated_at);
+  isString(value.updated_at) &&
+  (value.existing === undefined || isBoolean(value.existing));
 
 /** Checks a value into a {@link SkillSummary}. */
 export const isSkillSummary: Guard<SkillSummary> = (value): value is SkillSummary =>
@@ -573,6 +596,7 @@ export function undoOf(data: MemoryChange): MemoryUndo | null {
     case 'forgot':
       return data.previous === undefined ? null : { type: 'add', note: data.previous };
     case 'skill_saved':
+    case 'already':
       return null;
   }
 }
@@ -618,7 +642,7 @@ export async function applyUndo(writes: MemoryWrites, undo: MemoryUndo): Promise
  * @param proposal The proposal.
  * @param projectId The project whose agent proposed it.
  * @returns The change made, as the agent's own `memory` event would say it, so it reads and undoes
- *   the same; rejects as the request does.
+ *   the same, or `already` for a note the account held before; rejects as the request does.
  */
 export async function acceptProposal(
   writes: MemoryWrites,
@@ -635,7 +659,7 @@ export async function acceptProposal(
   }
   if (proposal.id === undefined) {
     const note = await writes.addMemory(proposal.kind, proposal.text, { origin: 'agent', project_id: projectId });
-    return { action: 'saved', id: note.id, kind: note.kind, text: note.text };
+    return { action: note.existing === true ? 'already' : 'saved', id: note.id, kind: note.kind, text: note.text };
   }
   const note = await writes.changeMemory(proposal.id, { kind: proposal.kind, text: proposal.text });
   return {
@@ -673,6 +697,11 @@ export function toSettled(kept: string | null): Settled {
   } catch {
     return { state: 'open' };
   }
+  if (isRecord(parsed) && parsed.action === 'already') {
+    return isString(parsed.id) && isMemoryKind(parsed.kind) && isString(parsed.text)
+      ? { state: 'accepted', change: { action: 'already', id: parsed.id, kind: parsed.kind, text: parsed.text } }
+      : { state: 'open' };
+  }
   const change = toMemoryEvent(parsed);
   return change === null || isProposal(change) ? { state: 'open' } : { state: 'accepted', change };
 }
@@ -700,6 +729,7 @@ const CHIP_WORDS: Readonly<Record<MemoryChange['action'], string>> = {
   updated: 'Updated memory',
   forgot: 'Forgot',
   skill_saved: 'Saved skill',
+  already: 'Already in your memory',
 };
 
 /** How a chip says an undo was made. */
@@ -720,6 +750,9 @@ const UNDONE_WORDS: Readonly<Record<NoteAction, string>> = {
 export function chipWords(data: MemoryChange, undone: boolean): { lead: string; subject: string } {
   if (data.action === 'skill_saved') {
     return { lead: CHIP_WORDS.skill_saved, subject: data.name };
+  }
+  if (data.action === 'already') {
+    return { lead: CHIP_WORDS.already, subject: data.text };
   }
   const before = data.action === 'forgot' || (data.action === 'updated' && undone);
   const subject = before ? (data.previous?.text ?? data.text) : data.text;
