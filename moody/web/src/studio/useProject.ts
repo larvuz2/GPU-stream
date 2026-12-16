@@ -329,6 +329,8 @@ export interface ProjectData {
   readFresh: () => Promise<void>;
   /** How far the log has come. */
   eventsStatus: Availability;
+  /** First event received live after the opening log and any catch-up pages. */
+  firstLiveId: number | null;
   /** The connection, while it is lost and the person has not closed its notice; else `null`. */
   connection: ConnectionLost | null;
   /** Whether "Try again" is under way. */
@@ -480,6 +482,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   const projectId = project.id;
   const [held] = useState(() => (client === null ? undefined : keptBy(client).get(projectId)));
   const [events, setEvents] = useState<StudioEvent[]>(held?.events ?? []);
+  const [firstLiveId, setFirstLiveId] = useState<number | null>(null);
   const [eventsStatus, setEventsStatus] = useState<Availability>(
     client === null ? 'offline' : held === undefined ? 'loading' : 'ready',
   );
@@ -704,6 +707,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           heard.current = performance.now();
           setEvents((previous) => [...previous, ...fresh]);
           if (!first) {
+            setFirstLiveId((id) => id ?? fresh[0]?.id ?? null);
             applyLive(fresh);
             // Only what is asked while this page looks on: a request the log replays was asked of an
             // earlier page, and was answered or given up on long ago.
@@ -1305,6 +1309,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     readNow,
     readFresh,
     eventsStatus,
+    firstLiveId,
     connection: dismissed ? null : lost,
     trying,
     retry,

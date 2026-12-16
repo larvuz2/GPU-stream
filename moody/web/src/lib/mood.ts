@@ -22,7 +22,7 @@ const listeners = new Set<Listener>();
 /**
  * Asks every reactive wordmark to play an expression.
  *
- * @param expression The expression's index, 0 to 4.
+ * @param expression The expression's index in ANIMATION.
  */
 export function express(expression: number): void {
   for (const listener of listeners) {
