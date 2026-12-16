@@ -6,6 +6,10 @@ so some notes are in Spanish and some describe work that was not yet live. Scree
 
 Not here: videos, screenshots of the admin pages, and screenshots of the Unreal Engine editor and its templates.
 
+## [The Moodys · Mascot guide](mascots/README.md)
+
+Use the [nine reference sheets](mascots/sheets/), [transparent PNGs](mascots/assets/), and [character data](mascots/mascot.json) to draw the landing page mascots and match the studio eyes.
+
 ## `unreal-onboarding/`
 
 Interfaz (modo demo): 1) vista Desktop con el agente detectando el proyecto, 2) cambio a la vista Unreal, 3) pantalla grande con el chat abajo, 4) tarjeta del proyecto detectado con "Open in Unreal".
