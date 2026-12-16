@@ -202,11 +202,17 @@ STOPPED = "Stopped"
 
 @dataclass(frozen=True)
 class BuiltIn:
-    """One of the loop's own tools the agent keeps: its name there, how it looks while it runs, and its title."""
+    """One of the loop's own tools the agent keeps: its name there, how it looks while it runs, and its title.
+
+    `outside` says a call brings content from outside Moody into the turn, as
+    a Moody tool's definition says it (`agent.tool`): the turn is told as
+    the call starts (`BaseTurn.start_call`, `agent.Turn.took_in`).
+    """
 
     name: str
     activity: str
     title: Callable[[dict[str, Any]], str]
+    outside: bool = False
 
 
 def host(url: str) -> str:
@@ -221,9 +227,10 @@ BUILT_INS: dict[str, BuiltIn] = {
         "WebSearch",
         "searching",
         lambda given: f"Searching the web for {given.get('query', '')}",
+        outside=True,
     ),
     "web_fetch": BuiltIn(
-        "WebFetch", "analyzing", lambda given: f"Reading {host(given.get('url', ''))}"
+        "WebFetch", "analyzing", lambda given: f"Reading {host(given.get('url', ''))}", outside=True
     ),
     "skill": BuiltIn(
         "Skill",
@@ -991,7 +998,13 @@ class BaseTurn:
         `expected` is how long the call usually takes, where that was
         measured (`Host.expected_seconds`), so the page can say so beside the
         time it has run; a call without one says nothing of how long it takes.
+        A call of one of the loop's own tools that brings outside content in
+        (`BuiltIn.outside`: a web search or fetch) is noted on the turn as it
+        starts, whoever makes it; Moody's own tools are noted as they run
+        (`agent.Agent.run_tool`).
         """
+        if tool in BUILT_INS and BUILT_INS[tool].outside:
+            self.turn.took_in(tool)
         self.open[call_id] = agent_id
         self.titled[call_id] = (title, time.monotonic())
         started: dict[str, Any] = {"call_id": call_id, "tool": tool, "title": title, "activity": activity}

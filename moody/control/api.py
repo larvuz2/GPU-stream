@@ -24,7 +24,7 @@ published, and a publish to start) and its Unreal Editor (opened and closed by
 handing the project between machines), the GitHub connection, the Epic connection, the person's agreement to Epic's
 license for Unreal Engine (recorded only by their own request: no tool of the
 agent's reaches it), the person's own Anthropic key, the
-account's secrets (names listed, values set and deleted, never read back), and the loops and models a person may run their agent on. Billing is a plan's checkout
+account's secrets (names listed, values set and deleted, never read back), the account's memory (its switch, its preferences, its notes, and its skills, each read, written, and deleted by the person, and exported whole), and the loops and models a person may run their agent on. Billing is a plan's checkout
 or a top-up's, a plan's change and the customer portal (both pages of Stripe's
 portal), and the sync the page calls on its way back from Stripe
 (`Sessions.checkout`, `change_plan`, `portal`, `sync`). Three routes take no
@@ -102,7 +102,7 @@ import relay
 from catalog import ID_CHARACTERS, QUERY_CHARACTERS
 from catalog import LISTED as CATALOG_LISTED
 from catalog import MOST as CATALOG_MOST
-from definitions import AgentSpec, Skill, agents_directory, agents_for, deployed_skills, operators, read_agents, skills_for
+from definitions import AgentSpec, Skill, account_skills, agents_directory, agents_for, deployed_skills, operators, read_agents, skills_for
 from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
 from service import MEDIA_LIMIT_BYTES, MISSING, Catalog, Config, Refused, Sessions, User, moody_capabilities
@@ -331,6 +331,8 @@ class ProjectChanges(BaseModel):
     pinned: bool | None = None
     library_sections: list[str] | None = None
     permissions: dict[str, Any] | None = None
+    # Whether the project's turns use the account's memory
+    memory: bool | None = None
 
 
 class NewEngine(BaseModel):
@@ -382,6 +384,32 @@ class LicenseAcceptance(BaseModel):
     """What `POST /v1/me/licenses/unreal` takes: the version of Epic's license the person read and agreed to."""
 
     version: str
+
+
+class MemorySettings(BaseModel):
+    """What `PUT /v1/memory/settings` takes: the account's memory switch and its preferences, either left out as it is.
+
+    Each is checked by the service (`Sessions.set_memory_settings`), so a
+    value it refuses is refused in its words.
+    """
+
+    on: Any = None
+    preferences: Any = None
+
+
+class MemoryNote(BaseModel):
+    """What `POST /v1/memory/items` takes, and `PATCH /v1/memory/items/{id}`, where either left out is kept."""
+
+    kind: Any = None
+    text: Any = None
+
+
+class AccountSkill(BaseModel):
+    """What `PUT /v1/memory/skills/{name}` takes: the skill's description and body, and whether it is offered."""
+
+    description: Any = None
+    body: Any = None
+    enabled: Any = None
 
 
 class SecretValue(BaseModel):
@@ -936,6 +964,58 @@ def create_app(
         service().remove_secret(who, name)
         return Response(status_code=204)
 
+    # The account's memory: its preferences, its notes, and its skills (`memory.py`)
+
+    @app.get("/v1/memory")
+    def account_memory(who: Who) -> dict[str, Any]:
+        return service().account_memory(who)
+
+    @app.put("/v1/memory/settings")
+    def memory_settings(body: MemorySettings, who: Who) -> dict[str, Any]:
+        return service().set_memory_settings(who, body.on, body.preferences)
+
+    @app.post("/v1/memory/items")
+    def add_memory(body: MemoryNote, who: Who) -> dict[str, Any]:
+        """A note the person adds themselves, from no project."""
+        return service().save_memory(who, body.kind, body.text, "person")[0]
+
+    @app.patch("/v1/memory/items/{memory_id}")
+    def change_memory(memory_id: str, body: MemoryNote, who: Who) -> dict[str, Any]:
+        return service().change_memory(who, memory_id, body.kind, body.text)[0]
+
+    @app.delete("/v1/memory/items/{memory_id}", status_code=204)
+    def forget_memory(memory_id: str, who: Who) -> Response:
+        service().forget_memory(who, memory_id)
+        return Response(status_code=204)
+
+    @app.delete("/v1/memory/items", status_code=204)
+    def forget_memories(who: Who) -> Response:
+        service().forget_memories(who)
+        return Response(status_code=204)
+
+    @app.get("/v1/memory/skills/{name}")
+    def account_skill(name: str, who: Who) -> dict[str, Any]:
+        return service().account_skill(who, name)
+
+    @app.put("/v1/memory/skills/{name}")
+    def save_account_skill(name: str, body: AccountSkill, who: Who) -> dict[str, Any]:
+        """Keep a skill the person writes, never under the name of a skill the deployment offers."""
+        deployed = [skill.name for skill in skills]
+        return service().save_account_skill(who, name, body.description, body.body, body.enabled, "person", deployed)
+
+    @app.delete("/v1/memory/skills/{name}", status_code=204)
+    def remove_account_skill(name: str, who: Who) -> Response:
+        service().remove_account_skill(who, name)
+        return Response(status_code=204)
+
+    @app.get("/v1/memory/export")
+    def export_memory(who: Who) -> JSONResponse:
+        """Everything the account's memory keeps, as a download that is never stored on the way."""
+        return JSONResponse(
+            service().memory_export(who),
+            headers={"Cache-Control": "no-store", "Content-Disposition": 'attachment; filename="moody-memory.json"'},
+        )
+
     @app.get("/v1/agent/models")
     def agent_models(who: Who) -> dict[str, Any]:
         """The loops and models a person may run their agent on, at what each costs them (`Sessions.agent_models`).
@@ -1071,7 +1151,7 @@ def create_app(
     @app.patch("/v1/projects/{project_id}")
     def update_project(project_id: str, body: ProjectChanges, who: Who) -> dict[str, Any]:
         changed = service().update_project(
-            who, project_id, body.name, body.pinned, body.library_sections, body.permissions
+            who, project_id, body.name, body.pinned, body.library_sections, body.permissions, body.memory
         )
         return {"project": changed}
 
@@ -1140,15 +1220,27 @@ def create_app(
 
     @app.get("/v1/projects/{project_id}/environment")
     def environment(project_id: str, who: Who) -> dict[str, Any]:
+        """What the project's agent can use: its connectors, its subagents, and its skills, the account's own among them.
+
+        The account's skills are listed as a turn offers them: where memory is
+        on for the account and the project, the enabled ones whose names no
+        deployed skill has (`definitions.account_skills`), each marked
+        `account: true`.
+        """
         project = service().owned_project(who, project_id)
         offered = skills_for(skills, catalog, project["discipline"])
+        kept = service().turn_memory(who.id, project)
+        own = account_skills(kept.skills, skills) if kept is not None else []
         return {
             "connectors": service().connectors(who, project_id),
             "agents": [
                 {"name": one.name, "title": one.title, "description": one.description}
                 for one in agents_for(agents, derived, offered, catalog, project["discipline"])
             ],
-            "skills": [{"name": skill.name, "description": skill.description} for skill in offered],
+            "skills": [
+                {"name": skill.name, "description": skill.description, **({"account": True} if skill.account else {})}
+                for skill in [*offered, *own]
+            ],
         }
 
     @app.post("/v1/projects/{project_id}/stop")

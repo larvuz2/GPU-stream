@@ -214,7 +214,7 @@ import threading
 import time
 import unicodedata
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
@@ -229,6 +229,7 @@ import chatgpt_plan
 import genui
 import offers
 import made_with
+import memory
 import reading
 import relay
 import socials
@@ -1220,6 +1221,13 @@ class Store:
         "guest_day_spend": (429, "Sign in to keep going."),
         "guest_reply_gone": (404, "That first reply is no longer here."),
         "guest_reply_writing": (409, "That first reply is still being written."),
+        # An account's memory at its caps, and a note that is not the account's (`memory.py`)
+        "memory_cap": (
+            409,
+            f"An account keeps up to {memory.MEMORIES_MOST} memories. Update or forget one first.",
+        ),
+        "skill_cap": (409, f"An account keeps up to {memory.SKILLS_MOST} skills. Delete one first."),
+        "no_memory": (404, "No such memory."),
     }
     # The database's functions that change nothing, so are sent again as a read is
     READ_FUNCTIONS = frozenset({"moody_transcript_start", "moody_transcript_page"})
@@ -2878,6 +2886,278 @@ class Sessions:
             if value is not None:
                 opened[row["name"]] = value
         return opened
+
+    # The account's memory (`memory.py`)
+
+    @staticmethod
+    def unmigrated(error: httpx.HTTPStatusError) -> bool:
+        """Whether the Data API refused a request for naming a table, a column, or a function the database lacks yet."""
+        try:
+            code = error.response.json().get("code")
+        except ValueError:
+            return False
+        return code in ("PGRST202", "PGRST204", "PGRST205", "42703", "42P01", "42883")
+
+    @contextmanager
+    def memory_write(self) -> Iterator[None]:
+        """Turn a write the database cannot take for lack of the memory migration into the 503 that asks for it."""
+        try:
+            yield
+        except httpx.HTTPStatusError as error:
+            if self.unmigrated(error):
+                raise Refused(503, memory.NOT_MIGRATED) from error
+            raise
+
+    def memory_view(self, row: dict[str, Any], names: dict[str, str] | None = None) -> dict[str, Any]:
+        """A memory as the page sees it, with the project it was written in by id and name while that project lasts.
+
+        `names` holds the account's projects' names by id, read once for a
+        list; without it the one project is read.
+        """
+        project_id = row.get("project_id")
+        project = None
+        if project_id:
+            if names is None:
+                found = self.store.rows("projects", id=f"eq.{project_id}", select="id,name")
+                names = {one["id"]: one["name"] for one in found}
+            if project_id in names:
+                project = {"id": project_id, "name": names[project_id]}
+        return {
+            "id": row["id"], "kind": row["kind"], "text": row["text"], "origin": row["origin"], "project": project,
+            "created_at": row["created_at"], "updated_at": row["updated_at"],
+        }
+
+    @staticmethod
+    def skill_summary(row: dict[str, Any]) -> dict[str, Any]:
+        """An account skill as a list shows it: everything but its body."""
+        return {
+            "name": row["name"], "description": row["description"], "enabled": row["enabled"], "origin": row["origin"],
+            "updated_at": row["updated_at"],
+        }
+
+    def memory_rows(self, user_id: str) -> list[dict[str, Any]]:
+        """An account's memories, newest first."""
+        return self.store.rows("account_memories", user_id=f"eq.{user_id}", order="updated_at.desc")
+
+    def memory_list(self, user_id: str) -> list[dict[str, Any]]:
+        """An account's memories as the page sees them (`memory_view`), newest first, its projects' names read once."""
+        rows = self.memory_rows(user_id)
+        names = {}
+        if any(row.get("project_id") for row in rows):
+            names = {one["id"]: one["name"] for one in self.store.every("projects", user_id=f"eq.{user_id}", select="id,name")}
+        return [self.memory_view(row, names) for row in rows]
+
+    def skill_rows(self, user_id: str) -> list[dict[str, Any]]:
+        """An account's skills, by name."""
+        return self.store.rows("account_skills", user_id=f"eq.{user_id}", order="name.asc")
+
+    def memory_profile(self, user: User) -> dict[str, Any]:
+        """The account's switch and preferences, from its profile; on, with none, where the migration has not run."""
+        self.me(user)
+        row = self.store.rows("profiles", id=f"eq.{user.id}")[0]
+        return {"on": row.get("memory_on", True) is not False, "preferences": row.get("preferences") or ""}
+
+    def account_memory(self, user: User) -> dict[str, Any]:
+        """`GET /v1/memory`: the switch, the preferences, the memories, the skills, the bounds, and whether it is migrated.
+
+        A database without the memory's tables answers nothing kept and
+        `migrated: false`, which the page shows as memory not available yet.
+        """
+        kept = self.memory_profile(user)
+        try:
+            memories, skills = self.memory_list(user.id), [self.skill_summary(row) for row in self.skill_rows(user.id)]
+        except httpx.HTTPStatusError as error:
+            if not self.unmigrated(error):
+                raise
+            log.warning("the memory of %s could not be read: its migration has not run", user.id)
+            return {**kept, "memories": [], "skills": [], "limits": dict(memory.LIMITS), "migrated": False}
+        return {**kept, "memories": memories, "skills": skills, "limits": dict(memory.LIMITS), "migrated": True}
+
+    def set_memory_settings(self, user: User, on: Any = None, preferences: Any = None) -> dict[str, Any]:
+        """`PUT /v1/memory/settings`: turn the account's memory on or off, or replace its preferences; either left out stays.
+
+        Raises:
+            Refused: 400 for a switch that is not a boolean, or preferences that are not text, too long, or hold a
+                secret; 503 where the migration has not run.
+        """
+        changes: dict[str, Any] = {}
+        if on is not None:
+            if not isinstance(on, bool):
+                raise Refused(400, "Memory is on or off: true or false.")
+            changes["memory_on"] = on
+        if preferences is not None:
+            if not isinstance(preferences, str):
+                raise Refused(400, "Preferences are text.")
+            text = preferences.strip()
+            problem = memory.preferences_problem(text)
+            if problem is not None:
+                raise Refused(400, problem)
+            changes["preferences"] = text
+        self.me(user)
+        if changes:
+            with self.memory_write():
+                self.store.update("profiles", changes, id=f"eq.{user.id}")
+        return self.memory_profile(user)
+
+    def save_memory(
+        self, user: User, kind: Any, text: Any, origin: str, project_id: str | None = None, memory_id: str | None = None,
+    ) -> tuple[dict[str, Any], dict[str, Any] | None]:
+        """Keep a memory of the account, or change its own of `memory_id`; the note as kept and, for a change, what it was.
+
+        The text is kept on one line (`memory.clean_text`). The database holds
+        the cap and the account's ownership of the note and of the project
+        (`moody_save_memory`).
+
+        Raises:
+            Refused: 400 for a kind or a text a memory cannot have, a secret among them (`memory.memory_problem`);
+                404 for a note that is not the account's; 409 at the cap; 503 where the migration has not run.
+        """
+        if not isinstance(kind, str) or not isinstance(text, str):
+            raise Refused(400, "A memory has a kind and a text.")
+        cleaned = memory.clean_text(text)
+        problem = memory.memory_problem(kind, cleaned)
+        if problem is not None:
+            raise Refused(400, problem)
+        if memory_id is not None and not is_id(memory_id):
+            raise Refused(404, "No such memory.")
+        with self.memory_write():
+            saved = self.store.rpc(
+                "moody_save_memory", p_user=user.id, p_id=memory_id, p_kind=kind, p_text=cleaned, p_origin=origin,
+                p_project=project_id,
+            )
+        return self.memory_view(saved["memory"]), saved.get("previous")
+
+    def memory_row(self, user: User, memory_id: str) -> dict[str, Any]:
+        """The account's own memory of that id.
+
+        Raises:
+            Refused: 404 where it has none, which another account's note is to it; 503 where the migration has not run.
+        """
+        with self.memory_write():
+            rows = self.store.rows("account_memories", id=f"eq.{memory_id}", user_id=f"eq.{user.id}") if is_id(memory_id) else []
+        if not rows:
+            raise Refused(404, "No such memory.")
+        return rows[0]
+
+    def change_memory(self, user: User, memory_id: str, kind: Any = None, text: Any = None) -> tuple[dict[str, Any], dict[str, Any] | None]:
+        """`PATCH /v1/memory/items/{id}`: a memory's kind or text changed, either left out kept; as `save_memory` answers."""
+        row = self.memory_row(user, memory_id)
+        return self.save_memory(
+            user, row["kind"] if kind is None else kind, row["text"] if text is None else text, row["origin"], memory_id=row["id"]
+        )
+
+    def forget_memory(self, user: User, memory_id: str) -> dict[str, Any]:
+        """Delete one of the account's memories and answer it as it was, which an undo puts back.
+
+        Raises:
+            Refused: 404 for a note that is not the account's; 503 where the migration has not run.
+        """
+        row = self.memory_row(user, memory_id)
+        with self.memory_write():
+            self.store.delete("account_memories", id=f"eq.{row['id']}", user_id=f"eq.{user.id}")
+        return row
+
+    def forget_memories(self, user: User) -> None:
+        """`DELETE /v1/memory/items`: delete every memory of the account; its preferences and skills stay."""
+        with self.memory_write():
+            self.store.delete("account_memories", user_id=f"eq.{user.id}")
+
+    @staticmethod
+    def skill_view(row: dict[str, Any]) -> dict[str, Any]:
+        """An account skill whole, its body with it."""
+        return {**Sessions.skill_summary(row), "body": row["body"]}
+
+    def account_skill(self, user: User, name: str) -> dict[str, Any]:
+        """`GET /v1/memory/skills/{name}`: the account's skill of that name, whole.
+
+        Raises:
+            Refused: 404 where it has none; 503 where the migration has not run.
+        """
+        with self.memory_write():
+            rows = self.store.rows("account_skills", user_id=f"eq.{user.id}", name=f"eq.{name}") if memory.SKILL_NAME.match(name) else []
+        if not rows:
+            raise Refused(404, "No such skill.")
+        return self.skill_view(rows[0])
+
+    def save_account_skill(
+        self, user: User, name: str, description: Any, body: Any, enabled: Any, origin: str, deployed: Collection[str],
+    ) -> dict[str, Any]:
+        """Keep a skill of the account by its name, in place of any it kept under that name, and answer it whole.
+
+        `deployed` are the names of the skills the deployment offers, which
+        no skill of an account may take: a loop keys the skills it offers by
+        name. `enabled` left out keeps a skill's switch, and turns a new one on.
+
+        Raises:
+            Refused: 400 for a name, a description, or a body a skill cannot have, a secret among them
+                (`memory.skill_problem`), or a switch that is not a boolean; 409 for a deployed skill's name or a new
+                one past the cap; 503 where the migration has not run.
+        """
+        if not isinstance(description, str) or not isinstance(body, str):
+            raise Refused(400, "A skill has a description and a body.")
+        if enabled is not None and not isinstance(enabled, bool):
+            raise Refused(400, "A skill is enabled or not: true or false.")
+        description, body = " ".join(description.split()), body.strip()
+        problem = memory.skill_problem(name, description, body)
+        if problem is not None:
+            raise Refused(400, problem)
+        if name in deployed:
+            raise Refused(409, f"{name} is the name of one of Moody's own skills. Choose another name.")
+        self.me(user)
+        with self.memory_write():
+            saved = self.store.rpc(
+                "moody_save_skill", p_user=user.id, p_name=name, p_description=description, p_body=body, p_enabled=enabled,
+                p_origin=origin,
+            )
+        return self.skill_view(saved)
+
+    def remove_account_skill(self, user: User, name: str) -> None:
+        """`DELETE /v1/memory/skills/{name}`: delete the account's skill of that name.
+
+        Raises:
+            Refused: 404 where it has none; 503 where the migration has not run.
+        """
+        self.account_skill(user, name)
+        with self.memory_write():
+            self.store.delete("account_skills", user_id=f"eq.{user.id}", name=f"eq.{name}")
+
+    def memory_export(self, user: User) -> dict[str, Any]:
+        """`GET /v1/memory/export`: everything the account's memory keeps, as one document the person downloads.
+
+        Raises:
+            Refused: 503 where the migration has not run.
+        """
+        kept = self.memory_profile(user)
+        with self.memory_write():
+            memories = self.memory_list(user.id)
+            skills = [self.skill_view(row) for row in self.skill_rows(user.id)]
+        return {"exported_at": now(), "preferences": kept["preferences"], "memories": memories, "skills": skills}
+
+    def turn_memory(self, user_id: str, project: dict[str, Any]) -> memory.TurnMemory | None:
+        """The account's memory as a turn of a project begins, or none: off for the account or the project, or unmigrated.
+
+        It is read once, as the turn begins, and holds the account's
+        preferences, its memories newest first, and its enabled skills. A
+        database without the memory's tables, or a read that fails, is logged
+        and is no memory, so a turn never fails for it.
+        """
+        if project.get("memory") is False:
+            return None
+        try:
+            profile = self.store.rows("profiles", id=f"eq.{user_id}")
+            if not profile or profile[0].get("memory_on") is False:
+                return None
+            if "memory_on" not in profile[0]:
+                return None
+            return memory.TurnMemory(
+                preferences=profile[0].get("preferences") or "",
+                memories=self.memory_rows(user_id),
+                skills=self.store.rows("account_skills", user_id=f"eq.{user_id}", enabled="eq.true", order="name.asc"),
+            )
+        except (httpx.HTTPStatusError, httpx.TransportError) as error:
+            # A turn goes on without memory rather than failing for it: unmigrated, or a read that failed
+            log.warning("the memory of %s could not be read for a turn: %r", user_id, error)
+            return None
 
     def offered(self, setting: dict[str, Any], value: Any, user_id: str | None = None) -> bool:
         """Whether a value is one a setting of the catalog may have here, for the account `user_id` names.
@@ -4644,6 +4924,8 @@ class Sessions:
         """
         return {
             **{name: row.get(name) for name in PROJECT_FIELDS},
+            # Whether its turns use the account's memory (`memory.py`); on for a database before its migration
+            "memory": row.get("memory") is not False,
             "style": row.get("video_style") or "",
             "agent_branch": agent_branch(row["id"]),
         }
@@ -4863,16 +5145,20 @@ class Sessions:
         pinned: bool | None = None,
         library_sections: list[str] | None = None,
         permissions: dict[str, Any] | None = None,
+        uses_memory: bool | None = None,
     ) -> dict[str, Any]:
-        """Rename the user's project, pin or unpin it, set its library's sections, or set what its agent may do unasked.
+        """Rename the user's project, pin or unpin it, set its library's sections, set what its agent may do unasked, or switch its memory.
 
         Pinning leaves `updated_at` as it was, so a project keeps its place
         among the recent ones when it is pinned, and so does a change of
-        permissions. `permissions` is the whole of them, `{tool: "always"}`:
-        a tool left out is one the agent asks about again.
+        permissions or of its memory switch. `permissions` is the whole of
+        them, `{tool: "always"}`: a tool left out is one the agent asks about
+        again. `uses_memory` is whether its turns use the account's memory
+        (`projects.memory`), read as each turn begins.
 
         Raises:
-            Refused: 400 for a name that is blank, or permissions that are not a tool's name to `always`.
+            Refused: 400 for a name that is blank, or permissions that are not a tool's name to `always`; 503 for
+                the memory switch where its migration has not run.
         """
         row = self.owned_project(user, project_id)
         changes: dict[str, Any] = {}
@@ -4894,9 +5180,12 @@ class Sessions:
             changes["updated_at"] = now()
         if pinned is not None:
             changes["pinned"] = pinned
+        if uses_memory is not None:
+            changes["memory"] = uses_memory
         if not changes:
             return self.public_project(row)
-        return self.public_project(self.store.update("projects", changes, id=f"eq.{row['id']}")[0])
+        with self.memory_write() if "memory" in changes else nullcontext():
+            return self.public_project(self.store.update("projects", changes, id=f"eq.{row['id']}")[0])
 
     def delete_project(self, user: User, project_id: str) -> None:
         """Delete the user's project, with its turn ended, its engines and workspace stopped, and its library's files removed.

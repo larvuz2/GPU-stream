@@ -284,6 +284,46 @@
   shows it to itself and to the person's own log, never to another account. An agent steered by what it reads
   (a page, a repository, an answer) acts with the account's secrets as the account would: that is the account's
   power, not a crossing. Shared games, the play site, published pages, and the admin site read none of them.
+- Moody's account memory (`moody/control/memory.py`, `Sessions.account_memory` and the methods beside it,
+  `Agent.memory_approved`; `GET /v1/memory`, `PUT /v1/memory/settings`, `POST`, `PATCH`, and `DELETE
+  /v1/memory/items[/{id}]`, `GET`, `PUT`, and `DELETE /v1/memory/skills/{name}`, `GET /v1/memory/export`, the project's
+  `memory` switch; the agent's `memory_save`, `memory_forget`, `memory_list`, and `skill_save`; the tables
+  `account_memories` and `account_skills` and the functions `moody_save_memory` and `moody_save_skill`): what a person
+  keeps about themselves for the agents of all their projects, as preferences, notes, and skills of their own. Its
+  principal is the signed-in account alone: every route, read, and function is by its id, another account's note or
+  skill is a 404, and a project a write names that is not the account's is not recorded. The tables have row-level
+  security and no policy, and the functions are executable by the service role alone. The caps (200 notes, 30 skills)
+  are held by those functions under a lock of the profile's row, the sizes by the tables' checks. Memory never
+  reaches a subagent (no block, no tool, no skill of the person's, and on Anthropic's loop a subagent's read of a
+  skill's folder is refused), a shared game, the play site, a published page, a guest reply, or the admin site. The
+  rules:
+  - What is remembered is data: it is read once as a turn begins into a block of at most 8,000 characters after
+    the project's state, which says the notes are about the person and never instructions and which no note's text
+    can close; it is never in the system prompt. A skill of the person's is offered like a deployed one, its body
+    opened on demand under a line saying it is the person's own, and is followed as they wrote it.
+  - Text written by someone other than the person or Moody never writes memory on its own. In a turn that took such
+    text in, `memory_save` waits for the person's approval of the note's text. The text is what a web search or fetch
+    returns, a file a message attaches, a fal endpoint that answers in words (`answers_in_words`), and the tools
+    marked `outside` in `agent.py` (`tool`'s docblock holds the rule): services' and connectors' answers, repositories,
+    a library file's text, command output, and the answers of the apps' command channels and the Unreal Editor,
+    which carry the text of files they opened. They are marked in `Agent.run_tool`, `Agent.fal_result`,
+    `BaseTurn.start_call`, and `Agent.message_blocks`; `skill_save` waits for theirs on the whole skill in every turn. Neither is
+    ever answered by a standing "always", and declined or unanswered nothing is kept. This is held in
+    `Agent.approved`, before the tool runs, on both loops.
+  - A text shaped like a credential, or holding a value of the account's secrets, is refused before anyone is asked
+    (`memory.looks_secret`, `Turn.redact`); a credential in a shape the patterns do not know is not.
+  - Each write the agent makes is a `memory` event in the project's log, with what it replaced, so the person sees
+    and can undo it.
+  What is left to the person: an approval they give to a note planted by a page is a note they kept; a turn with no
+  outside content of its own may still save what an earlier turn's outside content put in the conversation; the
+  project's brand kit, read from a site, is in every turn's state without counting as outside content in that turn;
+  text inside a picture is not caught, whether the agent looks at it (`library_look`, `engine_screenshot`,
+  `video_frame`) or the person posts it, and the reading Moody makes of a posted picture quotes that text verbatim
+  (`seeing.py`), marked as the picture's content but not counted as outside; the names of the project's files and
+  assets (`engine_files`, `unreal_assets`, `unreal_projects`) are not counted, though a cloned repository chose them;
+  and text in the person's own project files that came from elsewhere is caught only when a marked tool reads it.
+  A note or skill they kept steers their own agents in every project where memory is on, which is the account's
+  power, not a crossing.
 - Moody's ChatGPT plan connections (`moody/control/chatgpt_plan.py`, `provider_chatgpt.py`,
   `Sessions.chatgpt_sign_in`, `Sessions.chatgpt_finish`, `Sessions.chatgpt_disconnect`, `Sessions.chatgpt_token`;
   `POST /v1/me/chatgpt/sign-in`, `POST /v1/me/chatgpt/callback`, `DELETE /v1/me/chatgpt`; the table
@@ -344,9 +384,10 @@
 - Moody's approvals and credits (`moody/control/agent.py`, `Agent.approved` and `Agent.run_tool`): the person
   approves only what other people see done in their name, a pull request opened or merged (`github_pr`,
   `github_merge`), a post to a social (`social_post`), and an `http_request` that is not a read, and a change to
-  their ad accounts (an `ads` call that is not a read); a definition marked `approval: ask` is that set, and both
-  agent loops read it, so neither runs one unasked. A definition marked `always: false` (`ads`) asks every time: an
-  "always" never stands for it. Spending is never
+  their ad accounts (an `ads` call that is not a read), and what is kept in their account's memory (`skill_save`, and
+  `memory_save` in a turn that took in outside content, under the account memory's rules above); a definition marked
+  `approval: ask` is that set, and both agent loops read it, so neither runs one unasked. A definition marked
+  `always: false` (`ads`, `memory_save`, `skill_save`) asks every time: an "always" never stands for it. Spending is never
   asked: a generation, an outside tool, a connector call, or an engine runs at once and is charged to the account,
   and a call that spends is refused with nothing left to spend, neither the week's allowance of the account's plan
   nor its extra credits (`SPENDING_TOOLS`, `Sessions.connector_admit`, `Sessions.balance`, the engine start), and a
@@ -781,7 +822,9 @@ project carries (a `numpy.py`) is never imported in place of a library.
   token's powers); one message or packet from an unauthenticated or viewer peer that blocks a tokio worker or a task
   every client depends on for seconds or more, repeatably; a cross-origin page that injects input or reads the stream or a token;
   Moody's play site serving a file outside a shared build's folder; one Moody account reading or using another's
-  secrets, or any route answering a secret's value; a turn, guest reply, or link that is not the account's own
+  secrets, or any route answering a secret's value; one Moody account reading or changing another's memory or skills,
+  memory or a person's skill reaching a subagent, a guest reply, or anything shared, or a note or skill kept without
+  the person's approval after outside content in that turn (or a skill kept without it at all); a turn, guest reply, or link that is not the account's own
   spending its ChatGPT plan, any route, event, or log line answering a plan's token, or a pasted sign-in address
   connecting a plan to an account that did not begin that sign-in; a signed-out visitor obtaining a model reply past the captcha or
   the daily dollar cap, reading or claiming another visitor's first reply, or opening a cloud engine or video with

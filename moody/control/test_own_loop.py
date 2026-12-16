@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import base64
 import json
+from collections import Counter
 from datetime import datetime
 import threading
 import time
@@ -223,6 +224,21 @@ def kinds_of(log: list[dict[str, Any]]) -> list[str]:
     return [event["kind"] for event in log]
 
 
+def kinds_in_flight(log: list[dict[str, Any]]) -> tuple[list[str], Counter[str], list[str]]:
+    """A log's kinds with the stretch where calls in flight together end held as counts rather than an order.
+
+    Calls released at once write their entries and their ends in the order
+    their threads happen to run, on either loop, so that stretch (from the
+    first call's end or entry to the last) is compared by how many of each
+    kind it holds, and what comes before and after it by order.
+    """
+    kinds = kinds_of(log)
+    ending = [at for at, kind in enumerate(kinds) if kind in ("tool_end", "library")]
+    if not ending:
+        return kinds, Counter(), []
+    return kinds[: ending[0]], Counter(kinds[ending[0] : ending[-1] + 1]), kinds[ending[-1] + 1 :]
+
+
 def answered(request: Request) -> dict[str, ToolResultPart]:
     """The results the newest of the person's messages of a request carries, by the call each answers."""
     last = next(kept for kept in reversed(request.messages) if kept["role"] == "user")
@@ -409,7 +425,7 @@ def test_generations_of_one_step_run_at_once_on_both_loops_each_result_on_its_ow
         assert flight["most"] == shots, f"all six were in flight at once on {loop}"
 
     logs = played(moody, scenario)
-    assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK])
+    assert kinds_in_flight(logs[MOODY]) == kinds_in_flight(logs[CLAUDE_SDK])
     ledger = list(store.tables["credit_ledger"].values())
     for loop, log in logs.items():
         ends = {e["data"]["call_id"]: e["data"] for e in log if e["kind"] == "tool_end"}

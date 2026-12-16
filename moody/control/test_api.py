@@ -134,6 +134,7 @@ from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, sea
 from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
 from service import MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key, moody_capabilities, spending_item
+from memory import MEMORIES_MOST, SKILLS_MOST
 import admin
 import billing
 import offers
@@ -219,12 +220,16 @@ STATEMENT_BYTES = 8 * 1024 * 1024
 ONE_PER_REQUEST = ("browser_claim", "browser_result")
 # The tables keyed by their user, one row each
 CONNECTIONS = ("github_connections", "epic_connections", "chatgpt_connections")
+# The memory migration's functions, each with the table whose absence means the migration has not run
+MEMORY_FUNCTIONS = {"moody_save_memory": "account_memories", "moody_save_skill": "account_skills"}
 DEFAULTS: dict[str, dict[str, Any]] = {
     "projects": {
         "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_repos": [], "github_branch": None,
         "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {}, "game_share": None,
-        "attention": None, "web_build": None, "unreal_handover": None,
+        "attention": None, "web_build": None, "unreal_handover": None, "memory": True,
     },
+    "account_memories": {"project_id": None},
+    "account_skills": {"enabled": True},
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
     "agent_transcripts": {"subpath": "", "uuid": None},
@@ -358,7 +363,8 @@ class FakeStore:
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
                     "credit_ledger", "margins", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
-                    "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes", *OFFER_TABLES,
+                    "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
+                    "account_memories", "account_skills", *OFFER_TABLES,
                 )
             },
         }
@@ -368,6 +374,8 @@ class FakeStore:
         self.unmigrated = False
         # The columns a later migration adds that this database does not have yet, by table (`FIXED_PRICE_COLUMNS`)
         self.lacking: dict[str, tuple[str, ...]] = {}
+        # The tables a later migration makes that this database does not have yet, with their functions (`without_memory`)
+        self.absent: set[str] = set()
         # The guest replies' admissions and the sign-up grants, which outlive what they count (`guest.py`)
         self.guest_admissions: dict[str, dict[str, Any]] = {}
         self.signup_grants: dict[str, dict[str, Any]] = {}
@@ -399,9 +407,9 @@ class FakeStore:
         return TOKENS.get(token)
 
     def rpc(self, function: str, **a: Any) -> Any:
-        if self.unmigrated and function in (
+        if (self.unmigrated and function in (
             "moody_perk_room", "moody_perk_hold", "moody_perk_release", "moody_perk_charge",
-        ):
+        )) or (function in MEMORY_FUNCTIONS and MEMORY_FUNCTIONS[function] in self.absent):
             raise httpx.HTTPStatusError(
                 f"Could not find the function public.{function}", request=httpx.Request("POST", f"/rest/v1/rpc/{function}"),
                 response=httpx.Response(404, json={"code": "PGRST202"}),
@@ -416,6 +424,8 @@ class FakeStore:
         for column in changes or {}:
             if column in self.lacking.get(table, ()):
                 raise missing_column(table, column)
+        if table in self.absent:
+            raise missing_table(table)
         if not self.unmigrated:
             return
         if table in OFFER_TABLES:
@@ -440,6 +450,7 @@ class FakeStore:
              "turn_budget_usd": None, "turn_limit": None, "name": "", "settings": {}, "plan": None, "plan_status": None,
              "plan_renews_at": None, "plan_ends": False, "stripe_customer": None, "stripe_subscription": None,
              "signup_decided": False, "plan_free": self.plan_free, "chatgpt_plan": False, "created_at": self.stamp(),
+             **({} if "account_memories" in self.absent else {"memory_on": True, "preferences": ""}),
              **({} if self.unmigrated else {**OFFER_PROFILE_COLUMNS, **WEEK_PROFILE_COLUMNS})},
         )
 
@@ -975,6 +986,41 @@ class FakeStore:
         self.insert("project_events", {"project_id": p_project, "turn_id": turn, "kind": "user_message", "data": opening})
         return turn
 
+    def moody_save_memory(self, p_user: str, p_id: str | None, p_kind: str, p_text: str, p_origin: str,
+                          p_project: str | None) -> dict[str, Any]:
+        """The migration's write of a memory: its cap and its ownership held under the profile's lock."""
+        with self.asking:
+            notes = self.tables["account_memories"]
+            if p_id is None:
+                if sum(row["user_id"] == p_user for row in notes.values()) >= MEMORIES_MOST:
+                    raise Refused(*Store.REFUSALS["memory_cap"])
+                if self.tables["projects"].get(p_project or "", {}).get("user_id") != p_user:
+                    p_project = None
+                kept = self.insert("account_memories", {"user_id": p_user, "kind": p_kind, "text": p_text, "origin": p_origin,
+                                                        "project_id": p_project})
+                return {"memory": kept, "previous": None}
+            row = notes.get(p_id)
+            if row is None or row["user_id"] != p_user:
+                raise Refused(*Store.REFUSALS["no_memory"])
+            previous = {"kind": row["kind"], "text": row["text"]}
+            row.update(kind=p_kind, text=p_text, updated_at=self.stamp())
+            return {"memory": copy.deepcopy(row), "previous": previous}
+
+    def moody_save_skill(self, p_user: str, p_name: str, p_description: str, p_body: str, p_enabled: bool | None,
+                         p_origin: str) -> dict[str, Any]:
+        """The migration's write of a skill: replaced by name, or new within its cap, under the profile's lock."""
+        with self.asking:
+            mine = [row for row in self.tables["account_skills"].values() if row["user_id"] == p_user]
+            same = next((row for row in mine if row["name"] == p_name), None)
+            if same is not None:
+                same.update(description=p_description, body=p_body, updated_at=self.stamp(),
+                            enabled=same["enabled"] if p_enabled is None else p_enabled)
+                return copy.deepcopy(same)
+            if len(mine) >= SKILLS_MOST:
+                raise Refused(*Store.REFUSALS["skill_cap"])
+            return self.insert("account_skills", {"user_id": p_user, "name": p_name, "description": p_description, "body": p_body,
+                                                  "enabled": True if p_enabled is None else p_enabled, "origin": p_origin})
+
     def moody_resolve_approval(self, p_project: str, p_approval: str, p_decision: str) -> str:
         events = [e for e in self.tables["project_events"].values() if e["project_id"] == p_project]
         asked = next((e for e in events if e["kind"] == "approval" and e["data"]["approval_id"] == p_approval), None)
@@ -1321,6 +1367,9 @@ class FakeStore:
             if table == "projects":
                 for owned in ("assets", "project_events", "agent_transcripts", "generation_inputs", "media_outcomes", "fal_jobs"):
                     self.tables[owned] = {k: r for k, r in self.tables[owned].items() if r["project_id"] != row["id"]}
+                for note in self.tables["account_memories"].values():
+                    if note["project_id"] == row["id"]:
+                        note["project_id"] = None
                 for session in self.sessions.values():
                     if session.get("project_id") == row["id"]:
                         session["project_id"] = None
@@ -1410,6 +1459,9 @@ class FakeLauncher:
         self.answers: list[tuple[str, tuple[int, str]]] = []
         # How many seconds a command containing each text runs before it answers, where that matters
         self.durations: dict[str, float] = {}
+        # Commands containing each text wait for its event before they answer, up to a bound, where a test orders two
+        # things by an event rather than by a wait on the clock
+        self.holds: dict[str, threading.Event] = {}
         # The files a Sandbox holds, by path, where one's bytes matter; the reads made, and what was carried between two
         self.files: dict[str, bytes] = {}
         self.reads: list[tuple[str, str]] = []
@@ -1481,6 +1533,9 @@ class FakeLauncher:
         self.commands.append((sandbox_id, command))
         self.envs.append(dict(env or {}))
         time.sleep(next((seconds for text, seconds in self.durations.items() if text in command), 0))
+        for text, hold in self.holds.items():
+            if text in command:
+                assert hold.wait(30), f"a command held on {text!r} was never let go"
         return next((answer for text, answer in self.answers if text in command), (0, f"ran in {sandbox_id}\n"))
 
     def read_file(self, sandbox_id: str, path: str, limit: int) -> bytes:
@@ -8214,16 +8269,19 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "github_pr", "github_merge", "social_post", "http_request", "ads"}, (
-        "only what others see done in the person's name, or what changes their ads, asks; spending never does")
-    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads"], "an ad change asks every time"
+        "github_pr", "github_merge", "social_post", "http_request", "ads", "memory_save", "skill_save"}, (
+        "only what others see done in the person's name, what changes their ads, or what the agent keeps of them asks; "
+        "spending never does")
+    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads", "memory_save", "skill_save"], (
+        "an ad change, and what the agent keeps of the person, ask every time they ask at all")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "media_route", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
-        "connectors", "credits"}
+        "connectors", "credits", "memory_list"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "media_feedback", "cinematic_guide", "voice_clone", "voice_delete", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script",
-        "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "ads", "unreal_templates"]
+        "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "ads", "unreal_templates",
+        "memory_save", "memory_forget", "memory_list", "skill_save"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):

@@ -121,6 +121,7 @@ MODULES = (
     "service.py",
     "made_with.py",
     "account_secrets.py",
+    "memory.py",
     "socials.py",
     "uploadpost.py",
     "voices.py",
