@@ -246,7 +246,7 @@ from pipeboard import NotConnected, Pipeboard, PipeboardError
 from provider_anthropic import KeyUnchecked, key_accepted
 from socials import Discord, DiscordError, Upload, Webhook
 from treg import DATA_GROUPS
-from turn import PRIORITIES
+from turn import PRIORITIES, Unmarked
 import unreal
 import uploadpost
 from uploadpost import UploadPost, UploadPostError
@@ -1230,7 +1230,7 @@ class Store:
         "no_memory": (404, "No such memory."),
     }
     # The database's functions that change nothing, so are sent again as a read is
-    READ_FUNCTIONS = frozenset({"moody_transcript_start", "moody_transcript_page"})
+    READ_FUNCTIONS = frozenset({"moody_transcript_start", "moody_transcript_page", "moody_transcript_compacted"})
     # How many times a read is sent before its failure stands, and the pause before the second, doubled for each after
     READ_ATTEMPTS = 3
     RETRY_SECONDS = 0.5
@@ -1940,6 +1940,11 @@ def clean_sections(sections: list[str]) -> list[str]:
 
 class Sessions:
     """Everything a user can do, and the upkeep that runs without them."""
+
+    # How many times a project's mark of outside content is written before the content is withheld, and the pause
+    # before the second, doubled for each after (`mark_outside`)
+    MARK_ATTEMPTS = 3
+    MARK_RETRY_SECONDS = 0.5
 
     def __init__(
         self,
@@ -3010,10 +3015,11 @@ class Sessions:
         (`moody_save_memory`), and a project that is not the account's is
         not recorded. An account saving its first note has its profile made
         first (`profile`), as every route of the account does. A new note
-        whose text the account already keeps (trimmed, whitespace collapsed,
-        in any case) adds no row: the database answers the note it keeps,
-        under the same lock that holds the cap, so a proposal accepted from
-        two pages at once, or a save the agent repeats, keeps one note.
+        whose text the account already keeps, compared as `memory.same_text`
+        compares it and whatever its kind, adds no row: the database answers
+        the note it keeps, under the same lock that holds the cap, so a
+        proposal accepted from two pages at once, or a save the agent
+        repeats, keeps one note.
 
         Raises:
             Refused: 400 for a kind or a text a memory cannot have, a secret among them (`memory.memory_problem`);
@@ -3204,31 +3210,46 @@ class Sessions:
             return next((row for row in self.memory_rows(user.id) if memory.same_text(row["text"]) == wanted), None)
 
     def mark_outside(self, project_id: str) -> None:
-        """Mark a project as having taken in outside content, for good (`projects.outside_content`).
+        """Mark a project as having taken in outside content, for good (`projects.outside_content`), or refuse the content.
 
         Every later save of a note in the project is then a proposal
-        (`memory.py`). A database without the column, or a write that fails,
-        is logged and leaves the turn as it is: the turn that took the
-        content in holds its own mark (`agent.Turn.took_in`).
+        (`memory.py`). The write is tried `MARK_ATTEMPTS` times, the pause
+        between doubling from `MARK_RETRY_SECONDS`, since a mark that is not
+        written would let a later turn save what the content planted. A
+        database without the column has no memory to protect, so it is
+        logged and passes.
+
+        Raises:
+            Unmarked: The write failed every time; the content is to be withheld (`memory.UNMARKED`).
         """
-        try:
-            self.store.update("projects", {"outside_content": True}, id=f"eq.{project_id}")
-        except httpx.HTTPStatusError as error:
-            if self.unmigrated(error):
-                log.debug("project %s took in outside content, which an unmigrated database cannot record", project_id)
+        failure: Exception | None = None
+        for attempt in range(self.MARK_ATTEMPTS):
+            if attempt:
+                time.sleep(self.MARK_RETRY_SECONDS * 2 ** (attempt - 1))
+            try:
+                self.store.update("projects", {"outside_content": True}, id=f"eq.{project_id}")
                 return
-            log.warning("project %s could not be marked as having taken in outside content: %r", project_id, error)
-        except httpx.TransportError as error:
-            log.warning("project %s could not be marked as having taken in outside content: %r", project_id, error)
+            except httpx.HTTPStatusError as error:
+                if self.unmigrated(error):
+                    log.debug("project %s took in outside content, which an unmigrated database cannot record", project_id)
+                    return
+                failure = error
+            except Exception as error:  # whatever kept the write from going through, the content is withheld
+                failure = error
+        log.warning("project %s could not be marked as having taken in outside content, so it was withheld: %r", project_id, failure)
+        raise Unmarked(memory.UNMARKED) from failure
 
-    def keep_memory_block(self, project_id: str, sent: str | None) -> None:
-        """Keep the hash of the memory block the project's session was last sent, or none (`projects.memory_block`).
+    def keep_memory_block(self, project_id: str, sent: str | None, compacted: int | None) -> None:
+        """Keep what the project's session was last sent of the memory: the block's hash, or none, and where it stood.
 
-        A failure is logged: the next turn then sends its block again, which
-        costs a repeated block and never a missing one.
+        `compacted` is the id of the session transcript's last compaction
+        when the block was sent (`projects.memory_block_at`,
+        `Transcript.compacted`). A failure is logged: the next turn then
+        sends its block again, which costs a repeated block and never a
+        missing one.
         """
         try:
-            self.store.update("projects", {"memory_block": sent}, id=f"eq.{project_id}")
+            self.store.update("projects", {"memory_block": sent, "memory_block_at": compacted}, id=f"eq.{project_id}")
         except (httpx.HTTPStatusError, httpx.TransportError) as error:
             log.warning("the memory block of project %s could not be recorded: %r", project_id, error)
 
@@ -3259,9 +3280,11 @@ class Sessions:
 
         It is read once, as the turn begins, and holds the account's
         preferences, its memories newest first, and its enabled skills. A
-        database without the memory's tables, or a read that fails in any
-        way, is logged as a warning and is no memory, so a turn never fails
-        for it.
+        database without the memory's tables is no memory.
+
+        Raises:
+            Exception: Whatever a read met otherwise, which is not the memory being off: the turn says nothing of
+                memory then (`agent.Turn`).
         """
         if project.get("memory") is False:
             return None
@@ -3276,10 +3299,10 @@ class Sessions:
                 memories=self.memory_rows(user_id),
                 skills=self.store.rows("account_skills", user_id=f"eq.{user_id}", enabled="eq.true", order="name.asc"),
             )
-        except Exception as error:
-            # A turn goes on without memory rather than failing for it, whatever the read met
-            log.warning("the memory of %s could not be read for a turn: %r", user_id, error)
-            return None
+        except httpx.HTTPStatusError as error:
+            if self.unmigrated(error):
+                return None
+            raise
 
     def offered(self, setting: dict[str, Any], value: Any, user_id: str | None = None) -> bool:
         """Whether a value is one a setting of the catalog may have here, for the account `user_id` names.

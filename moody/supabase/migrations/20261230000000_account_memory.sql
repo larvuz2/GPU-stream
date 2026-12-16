@@ -14,8 +14,10 @@
 --   Moody wrote; from then on every note the agent would save in the
 --   project is a proposal the person accepts or dismisses.
 -- - `projects.memory_block` is the hash of the last memory block the
---   project's session was sent, cleared when a new session begins, so a
---   block is sent again only where it changed.
+--   project's session was sent, and `projects.memory_block_at` the id of the
+--   session transcript's last compaction when it was sent (0 for none), so a
+--   block is sent again where it changed or where a compaction since may
+--   have summarized it away (`moody_transcript_compacted`).
 -- - `account_memories` are small notes, one fact each, of a kind, written by
 --   the agent in a turn or by the person (`origin`), with the project a note
 --   was written in while that project lasts.
@@ -39,7 +41,8 @@ alter table public.profiles
 alter table public.projects
     add column if not exists memory boolean not null default true,
     add column if not exists outside_content boolean not null default false,
-    add column if not exists memory_block text check (memory_block is null or char_length(memory_block) = 64);
+    add column if not exists memory_block text check (memory_block is null or char_length(memory_block) = 64),
+    add column if not exists memory_block_at bigint;
 
 -- A project that took in outside content keeps the mark whatever a later write says.
 create or replace function public.moody_keep_outside_content() returns trigger
@@ -94,11 +97,47 @@ alter table public.project_events add constraint project_events_kind_check check
     'unreal_handover', 'memory'
 ));
 
+-- The id of the last compaction in a session's transcript, either loop's, or 0 where it has none. A new
+-- compaction always has a larger id, so a turn that finds another id than the one its project kept with the memory
+-- block knows the session may no longer hold that block. Like `moody_transcript_start`, it repeats the predicate of
+-- `agent_transcripts_compactions` and reads no entry.
+create function public.moody_transcript_compacted(p_project uuid, p_project_key text, p_session text, p_subpath text)
+returns bigint
+language sql
+stable
+security definer
+set search_path = public
+as $$
+    select coalesce(max(t.id), 0)
+    from agent_transcripts t
+    where t.project_id = p_project and t.project_key = p_project_key and t.session_id = p_session
+        and t.subpath = p_subpath
+        and (t.entry ->> 'type' = 'compaction' or t.entry ->> 'subtype' = 'compact_boundary');
+$$;
+
+-- A note's text as two notes are compared to be one (`memory.same_text`): without zero-width characters, its
+-- whitespace (a no-break space among it) collapsed and trimmed, in one case, and without the sentence's closing
+-- punctuation. Kind is not compared: one fact kept under two kinds is still one note.
+create function public.moody_memory_key(p_text text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+    select rtrim(
+        lower(btrim(regexp_replace(
+            translate(p_text, chr(160) || chr(8239) || chr(8203) || chr(8204) || chr(8205) || chr(8288) || chr(65279), '  '),
+            '\s+', ' ', 'g'
+        ))),
+        ' .!?' || chr(8230)
+    );
+$$;
+
 -- Keep a memory: a new one where `p_id` is null, refused past 200 in the account (`memory_cap`), or the account's own
 -- note of that id changed in place (`no_memory` where it has none). Answers the note as kept and, for a change, its
 -- kind and text before it, which an undo puts back. A project that is not the account's is not recorded. A new note
--- whose text the account already keeps (trimmed, its whitespace collapsed, in any case) adds no row: the note kept is
--- answered, with `existing` true, so a proposal accepted twice or a save repeated keeps one note.
+-- whose text the account already keeps, compared by `moody_memory_key` and whatever its kind, adds no row: the note
+-- kept is answered, with `existing` true, so a proposal accepted twice or a save repeated keeps one note.
 create function public.moody_save_memory(
     p_user uuid, p_id uuid, p_kind text, p_text text, p_origin text, p_project uuid
 )
@@ -118,7 +157,7 @@ begin
     if p_id is null then
         select * into prior from account_memories
         where user_id = p_user
-          and lower(regexp_replace(btrim(text), '\s+', ' ', 'g')) = lower(regexp_replace(btrim(p_text), '\s+', ' ', 'g'))
+          and public.moody_memory_key(text) = public.moody_memory_key(p_text)
         order by created_at
         limit 1;
         if found then
@@ -181,6 +220,9 @@ begin
 end;
 $$;
 
+revoke execute on function public.moody_transcript_compacted(uuid, text, text, text) from public, anon, authenticated;
+grant execute on function public.moody_transcript_compacted(uuid, text, text, text) to service_role;
+revoke execute on function public.moody_memory_key(text) from public, anon, authenticated;
 revoke execute on function public.moody_save_memory(uuid, uuid, text, text, text, uuid) from public, anon, authenticated;
 grant execute on function public.moody_save_memory(uuid, uuid, text, text, text, uuid) to service_role;
 revoke execute on function public.moody_save_skill(uuid, text, text, text, boolean, text) from public, anon, authenticated;

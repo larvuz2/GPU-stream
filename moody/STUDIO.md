@@ -3289,9 +3289,12 @@ The caps are held in the database by the functions that write
 (`moody_save_memory`, `moody_save_skill`) under a lock of the profile's row,
 the sizes by the tables' checks; every row goes with its profile, and a note
 outlives its project with no project. A new note whose text the account
-already keeps (trimmed, its whitespace collapsed, in any case) adds no second
-row: the write answers the note kept, under the same lock, so a proposal
-accepted from two pages, or a save the agent repeats, keeps one note. Like
+already keeps adds no second row, whatever its kind: the texts are compared
+without zero-width characters, with their whitespace (a no-break space among
+it) collapsed and trimmed, in one case, and without a sentence's closing
+`.`, `!`, `?`, or `…` (`moody_memory_key`, `memory.same_text`). The write
+answers the note kept, under the same lock, so a proposal accepted from two
+pages, or a save the agent repeats, keeps one note. Like
 every account route, these take the person's own sign-in; a signed-out
 visitor has no memory.
 
@@ -3312,12 +3315,22 @@ How a turn reads it:
   `system`, or any other tag. It is never in the system prompt, which stays
   the same bytes for a configuration so the cache holds; the prompt says only
   how to keep memory, and only where memory is on.
-- **Sent once a session.** A block is sent only where it differs from the last
-  one the project's session was sent (`projects.memory_block`, its hash, kept
-  once a turn has run); a session that begins now was sent none, so it gets
-  the block. Where memory is turned off (either switch), or nothing is kept
-  any more, after a block was sent, the next message carries one line, once,
-  telling the agent to disregard every earlier block. A conversation that
+- **Sent once a session, and again after a compaction.** A block is sent only
+  where it differs from the last one the project's session was sent and the
+  session still holds that one. The project keeps the block's hash
+  (`projects.memory_block`) and the id of the session transcript's last
+  compaction when it was sent (`projects.memory_block_at`, 0 for none), both
+  once a turn has run; a turn that finds another compaction id
+  (`moody_transcript_compacted`: Moody's loop or Claude Code compacted since,
+  in that turn or a later one) sends the block again, as a session that
+  begins now always gets it. A provider compacting on its own side leaves no
+  entry, so the turn that sees it in a reply has the project keep no hash,
+  even where the turn then fails. Where memory is turned off (either switch,
+  each named in its own line), or nothing is kept any more, after a block was
+  sent, the next message carries one line, once, telling the agent to
+  disregard every earlier block. Where the memory could not be read, the
+  turn says nothing of it (no block, no line that it is off), keeps what the
+  project holds as sent, offers no memory tool, and logs a warning. A conversation that
   already read a note keeps it in its history until that history is
   summarized: turning memory off or deleting a note stops it being sent, and
   the line tells the agent not to use it, but does not take it out of the
@@ -3374,6 +3387,14 @@ How the agent writes it, with four tools kept to the agent itself:
   without a reading), and the names and facts of the project's files
   (`engine_files`, `unreal_assets`, `unreal_projects`) are not: text the
   model reads in a picture's pixels, rather than in a reading, is not caught.
+- **The mark fails closed.** It is written, and waited for, before the
+  content reaches the agent, tried three times. Where it cannot be written,
+  the content is withheld: a tool (or `web_search` and `web_fetch` on
+  Anthropic's loop, refused before they run) answers an error saying the
+  project's record could not be updated and to try again; a message whose
+  files or picture readings cannot be marked, or a search the provider ran on
+  its own side on Moody's loop, stops the turn with that error. A project
+  marked already writes nothing, and no write outlives its turn.
 - **Secrets are refused.** A text shaped like a credential (a provider's key
   or token, an AWS secret, a fal key, a private key, a webhook's address, an
   address carrying a password, a password written out with a digit or a
@@ -3398,10 +3419,11 @@ GET    /v1/memory                          {on, preferences, memories: [Memory],
                                            skill_description_characters: 300, skill_body_characters: 20000},
                                            migrated: boolean}
 PUT    /v1/memory/settings                 {on?: boolean, preferences?: string} -> {on, preferences}
-POST   /v1/memory/items                    {kind, text, origin?: "agent", project_id?} -> Memory: its origin
-                                           `person`, or `agent` where the person accepts a proposal; a project
-                                           that is not the account's is not recorded; a text the account keeps
-                                           already answers that note and adds none
+POST   /v1/memory/items                    {kind, text, origin?: "agent", project_id?} -> Memory and existing?:
+                                           its origin `person`, or `agent` where the person accepts a proposal;
+                                           the project is recorded only for `agent` and only where it is the
+                                           account's; a text the account keeps already answers that note with
+                                           `existing: true` and adds none, so the page offers no undo for it
 PATCH  /v1/memory/items/{id}               {kind?, text?} -> Memory, its origin and project kept
 DELETE /v1/memory/items/{id}               -> 204
 DELETE /v1/memory/items                    -> 204: forgets every note; the preferences and skills stay

@@ -402,8 +402,9 @@ class MemoryNote(BaseModel):
 
     `origin` is `agent` where the person accepts a note the agent proposed,
     and left out for one they write; `project_id` is the project it was
-    proposed in, which is not recorded where it is not the account's. A
-    patch reads neither: a note keeps its origin and its project.
+    proposed in, recorded only for a note the agent proposed and only where
+    the project is the account's. A patch reads neither: a note keeps its
+    origin and its project.
     """
 
     kind: Any = None
@@ -989,9 +990,17 @@ def create_app(
 
     @app.post("/v1/memory/items")
     def add_memory(body: MemoryNote, who: Who) -> dict[str, Any]:
-        """A note the person adds themselves, or one the agent proposed that they accept, with its project."""
-        project = body.project_id if isinstance(body.project_id, str) and is_id(body.project_id) else None
-        return service().save_memory(who, body.kind, body.text, Sessions.given_origin(body.origin), project)[0]
+        """A note the person adds themselves, or one the agent proposed that they accept, with its project.
+
+        A note whose text the account already keeps is answered as kept,
+        with `existing` true, and nothing is added, so the page does not
+        offer to undo a note it did not make: undoing it would forget the
+        note kept before. The status is the same either way.
+        """
+        origin = Sessions.given_origin(body.origin)
+        proposed = origin == "agent" and isinstance(body.project_id, str) and is_id(body.project_id)
+        view, _, existing = service().save_memory(who, body.kind, body.text, origin, body.project_id if proposed else None)
+        return {**view, "existing": True} if existing else view
 
     @app.patch("/v1/memory/items/{memory_id}")
     def change_memory(memory_id: str, body: MemoryNote, who: Who) -> dict[str, Any]:

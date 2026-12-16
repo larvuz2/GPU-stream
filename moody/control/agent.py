@@ -369,7 +369,7 @@ from urllib.parse import quote, urlsplit
 import anyio
 import anyio.from_thread
 import httpx
-from claude_agent_sdk import EffortLevel, get_session_messages_from_store, project_key_for_directory
+from claude_agent_sdk import EffortLevel, SessionKey, get_session_messages_from_store, project_key_for_directory
 
 from definitions import (
     AgentSpec,
@@ -532,7 +532,7 @@ from transcript import Transcript
 from treg import SEARCH_LISTED as TREG_LISTED, SEARCH_MOST as TREG_MOST, NotFetched, TooLarge as TregTooLarge, Treg, TregRefused, urls_in
 from treg import Upload as TregUpload, forwardable as treg_forwardable, media_type_of
 import treg as treg_module
-from turn import BUILT_INS, CALLS_AT_ONCE, CREDITS_NEEDED, CREDITS_STOPPED, PLAN_STOPPED, STOPPED, Job, Subagent, ToolSpec
+from turn import BUILT_INS, CALLS_AT_ONCE, CREDITS_NEEDED, CREDITS_STOPPED, PLAN_STOPPED, STOPPED, Job, Subagent, ToolSpec, Unmarked
 import unreal
 
 # Where a charge that failed, or a balance that could not be read, is told, at WARNING
@@ -3201,8 +3201,18 @@ OUTSIDE_TOOLS = frozenset(name for name, definition in SPECS.items() if definiti
 MEMORY_TOOLS = frozenset({"memory_save", "memory_forget", "memory_list", "skill_save"})
 # The source a turn names for outside content an earlier turn of its project took in (`Turn.took_in`)
 EARLIER_OUTSIDE = "an earlier turn of this project"
-# How long a turn's end waits for the write of its project's outside mark (`Turn.settle_outside`)
-MARKING_SECONDS = 10.0
+
+
+def withheld(error: BaseException) -> Unmarked | None:
+    """The `Unmarked` a turn stopped for, found inside the exception groups the loops' task groups wrap it in, or none.
+
+    A group is known by its `exceptions`, which is how it is read on every
+    Python the tree's lint targets.
+    """
+    if isinstance(error, Unmarked):
+        return error
+    grouped: tuple[BaseException, ...] = getattr(error, "exceptions", ())
+    return next((found for inner in grouped if (found := withheld(inner)) is not None), None)
 
 
 def withheld_tools(config: Config) -> frozenset[str]:
@@ -4303,38 +4313,60 @@ class Turn:
         self.secrets_seen: dict[str, str] = {}
         self.secrets_lock = threading.Lock()
         self.secret_names = sorted(self.secrets())
-        # The account's memory as the turn began, or none where it is off for the account or the project (`memory.py`)
-        self.memory = sessions.turn_memory(self.user.id, project)
+        # The account's memory as the turn began, or none where it is off for the account or the project, or where it
+        # could not be read (`memory_unread`), when the turn says nothing of memory at all (`memory.py`)
+        self.memory_unread = False
+        try:
+            self.memory = sessions.turn_memory(self.user.id, project)
+        except Exception as error:  # a read that failed is no reason to fail the turn, nor to tell the model memory is off
+            log.warning("the memory of %s could not be read for a turn of project %s: %r", self.user.id, self.project_id, error)
+            self.memory, self.memory_unread = None, True
         # What first brought content from outside Moody and the person into the project, once anything has
-        # (`took_in`): an earlier turn's, read from the project's mark as the turn begins, or this turn's own
-        self.outside: str | None = EARLIER_OUTSIDE if project.get("outside_content") is True else None
-        # The write of the project's mark this turn started, which the turn's end waits for (`settle_outside`)
-        self.marking: threading.Thread | None = None
-        # The hash of the memory block this turn's message carries, or none where it carries none, once the message
-        # is made (`Agent.prompt`), which the project keeps once the turn has run (`Agent.converse`)
+        # (`took_in`): an earlier turn's, read from the project's mark as the turn begins, or this turn's own; whether
+        # the project's mark is written, and the lock its write is made under
+        self.marked = project.get("outside_content") is True
+        self.outside: str | None = EARLIER_OUTSIDE if self.marked else None
+        self.marking = threading.Lock()
+        # The id of the last compaction of the session's transcript as the turn began, or none where it could not be
+        # read (`Agent.session`); the hash of the memory block this turn's message carries, or none where it carries
+        # none, with that id, once the message is made (`Agent.memory_said`), which the project keeps once the turn
+        # has run (`Agent.converse`); and whether the provider compacted the conversation on its own side (`forgot`)
+        self.compacted: int | None = 0
         self.memory_block: str | None = None
+        self.memory_block_at: int | None = None
+        self.forgotten = False
 
     def took_in(self, source: str) -> None:
-        """Remember that outside content came into the project, through a tool, a picture's reading, or attached files.
+        """Note that outside content is about to reach the model, through a tool, a picture's reading, or attached files.
 
         From then on every note the agent would save in the project is a
         proposal the person accepts or dismisses (`Agent.tool_memory_save`):
         the content may be what wrote it. The mark is the project's, for
-        good: the first source in a project not marked yet starts its write
-        (`Sessions.mark_outside`) on a thread of its own, since a tool's
-        start can call this from the event loop, and the turn's end waits for
-        it (`settle_outside`).
-        """
-        if self.outside is not None:
-            return
-        self.outside = source
-        self.marking = threading.Thread(target=self.sessions.mark_outside, args=(self.project_id,), daemon=True)
-        self.marking.start()
+        good, and it is written here, before the content is handed on, so a
+        caller on the event loop runs this on a thread and waits for it. The
+        turn holds the mark from the first source on, whether or not the
+        write goes through; a project marked already writes nothing. Calls
+        that run at once write it once, under `marking`.
 
-    def settle_outside(self) -> None:
-        """Wait for the write of the project's outside mark this turn started, if it started one."""
-        if self.marking is not None:
-            self.marking.join(MARKING_SECONDS)
+        Raises:
+            Unmarked: The project's mark could not be written (`Sessions.mark_outside`): the content is to be withheld.
+        """
+        with self.marking:
+            if self.outside is None:
+                self.outside = source
+            if self.marked:
+                return
+            self.sessions.mark_outside(self.project_id)
+            self.marked = True
+
+    def forgot(self) -> None:
+        """Note that the provider compacted the session's conversation on its own side, which may summarize its memory block away.
+
+        Nothing marks such a compaction in the transcript, so the project then
+        keeps no block as sent, whatever happens to the turn
+        (`Agent.converse`), and the next turn sends it again.
+        """
+        self.forgotten = True
 
     @property
     def project_id(self) -> str:
@@ -4753,7 +4785,9 @@ class Agent:
         the project deleted) is left alone. The database ends
         the turn and, where the person queued messages under it that it never
         read, starts the next turn with them (`moody_next_turn`), which is
-        handed to a job as a message's turn is.
+        handed to a job as a message's turn is. A turn stopped because
+        outside content could not be marked on the project (`Unmarked`)
+        says so in its error, as the content was never read.
         """
         rows = self.store.rows("projects", id=f"eq.{project_id}")
         if not rows or rows[0]["turn_id"] != turn_id:
@@ -4762,10 +4796,14 @@ class Agent:
         turn.heart.start()
         try:
             self.converse(turn)
-        except Exception:
-            # The person learns the turn failed; the operator gets the traceback in the function's log
-            traceback.print_exc()
-            turn.event("error", {"message": "Something went wrong on our side, and this turn stopped."})
+        except Exception as error:
+            unmarked = withheld(error)
+            if unmarked is not None:
+                turn.event("error", {"message": str(unmarked)})
+            else:
+                # The person learns the turn failed; the operator gets the traceback in the function's log
+                traceback.print_exc()
+                turn.event("error", {"message": "Something went wrong on our side, and this turn stopped."})
         finally:
             turn.done.set()
             following = self.store.rpc("moody_next_turn", p_project=project_id, p_turn=turn_id)
@@ -4798,11 +4836,12 @@ class Agent:
         The turn's message is its first event. One that opens with messages
         an earlier turn left unread (`messages`) hands them to the model, so
         each is recorded as read here. Once the turn has run, the project
-        keeps the hash of the memory block its message carried (`prompt`):
-        kept only after a run, a turn that failed before its message reached
-        the session costs the next turn a repeated block, never a missing
-        one. Whatever happened, the turn's end waits for the project's
-        outside mark it started to write (`Turn.settle_outside`).
+        keeps the hash of the memory block its message carried and where the
+        session's transcript stood (`memory_said`): kept only after a run, a
+        turn that failed before its message reached the session costs the
+        next turn a repeated block, never a missing one. A turn whose
+        provider compacted the conversation on its own side (`Turn.forgot`)
+        has the project keep no block, whether it ran or failed.
         """
         opening = self.store.rows(
             "project_events", turn_id=f"eq.{turn.turn_id}", kind="eq.user_message", order="id.asc", limit="1"
@@ -4814,12 +4853,17 @@ class Agent:
         turn.questioned = bool(ASKING.search(said.get("text", "")))
         for event_id in said.get("messages", []):
             turn.event("message_read", {"event_id": event_id})
+        ran = False
         try:
             anyio.run(self.work, turn, said)
-            if turn.memory_block != turn.project.get("memory_block"):
-                self.sessions.keep_memory_block(turn.project_id, turn.memory_block)
+            ran = True
         finally:
-            turn.settle_outside()
+            if turn.forgotten:
+                self.sessions.keep_memory_block(turn.project_id, None, None)
+            elif ran and (turn.memory_block, turn.memory_block_at) != (
+                turn.project.get("memory_block"), turn.project.get("memory_block_at")
+            ):
+                self.sessions.keep_memory_block(turn.project_id, turn.memory_block, turn.memory_block_at)
 
     def chosen(self, turn: Turn) -> tuple[str, Model]:
         """The loop and the model a turn runs on: its person's choice where the deployment allows it, else its default.
@@ -4954,11 +4998,16 @@ class Agent:
         before the turn runs, so what the turn writes is found by the next one
         whatever happens to this one's machine. So a session is never resumed
         by the loop that did not write it: a turn on the other loop begins a
-        new one.
+        new one. A resumed session's last compaction is read for a turn with
+        memory (`Turn.compacted`), which says whether the memory block it was
+        sent may be gone (`memory_said`).
         """
         project = turn.project
         session = project.get("agent_session")
-        if session and store.has({"project_key": project_key, "session_id": session}):
+        key: SessionKey = {"project_key": project_key, "session_id": session or ""}
+        if session and store.has(key):
+            if turn.memory is not None:
+                turn.compacted = store.compacted(key)
             return session, True
         session = str(uuid.uuid4())
         self.store.update("projects", {"agent_session": session}, id=f"eq.{turn.project_id}")
@@ -5030,26 +5079,40 @@ class Agent:
         """What the turn's message says of the account's memory: its block where it changed, a line where it went, or nothing.
 
         The block (`memory.state_block`, read once as the turn began) is sent
-        only where it differs from the last one the project's session was
-        sent, whose hash the project keeps (`projects.memory_block`); a
-        session that begins now was sent none, so it always gets the block.
-        The block says it replaces any earlier one. Where the session was
-        sent a block and the turn has none (memory turned off for the
-        account or the project, or nothing kept any more), the message
-        carries one line, once, that sets every earlier block aside
-        (`memory.MEMORY_OFF`, `MEMORY_EMPTY`). A conversation that already
-        read a note still holds it until it is summarized; the line is what
-        tells the model not to use it. The turn holds the hash it sent for
-        the project to keep once it has run (`converse`).
+        only where the session still holds the last one it was sent and that
+        one is the same: the project keeps its hash (`projects.memory_block`)
+        and the id of the session transcript's last compaction when it was
+        sent (`projects.memory_block_at`), and a turn that finds another id
+        (`Turn.compacted`: a compaction since, by either loop, or an id that
+        could not be read) sends the block again, as a session that begins
+        now always gets it. The block says it replaces any earlier one. Where
+        the session was sent a block and the turn has none (memory turned off
+        for the project, `memory.MEMORY_OFF_PROJECT`, or the account,
+        `MEMORY_OFF_ACCOUNT`, or nothing kept any more, `MEMORY_EMPTY`), the
+        message carries one line, once, that sets every earlier block aside.
+        A conversation that already read a note still holds it until it is
+        summarized; the line is what tells the model not to use it. A turn
+        whose memory could not be read (`Turn.memory_unread`) says nothing,
+        and leaves what the project keeps as it is, or none for a session
+        that begins now. The turn holds what it sent for the project to keep
+        once it has run (`converse`).
         """
+        project = turn.project
+        sent = project.get("memory_block") if resume else None
+        if turn.memory_unread:
+            turn.memory_block, turn.memory_block_at = sent, project.get("memory_block_at") if resume else None
+            return ""
         block = memory.state_block(turn.memory) if turn.memory is not None else ""
-        sent = turn.project.get("memory_block") if resume else None
+        held = turn.compacted is not None and project.get("memory_block_at") == turn.compacted
         turn.memory_block = memory.block_hash(block) if block else None
+        turn.memory_block_at = turn.compacted
         if block:
-            return "" if turn.memory_block == sent else block
+            return "" if held and turn.memory_block == sent else block
         if sent is None:
             return ""
-        return memory.MEMORY_OFF if turn.memory is None else memory.MEMORY_EMPTY
+        if turn.memory is not None:
+            return memory.MEMORY_EMPTY
+        return memory.MEMORY_OFF_PROJECT if project.get("memory") is False else memory.MEMORY_OFF_ACCOUNT
 
     def opening(self, turn: Turn) -> str:
         """What a project's first turn is handed of its kind's opening: that kind's section, as its reference writes it.
@@ -5790,6 +5853,8 @@ class Agent:
                     turn.unseen_work(time.monotonic() - began)
             except Refused as refused:
                 result = Result(self.limited(turn, refused), refused.summary, ok=False)
+            except Unmarked as unmarked:
+                result = Result(str(unmarked), str(unmarked), ok=False)
             except GitHubError as error:
                 refused = self.sessions.github_refusal(error)
                 result = Result(refused.message, refused.message, ok=False)
@@ -8141,11 +8206,19 @@ class Agent:
     def fal_result(
         self, turn: Turn, found: Endpoint, arguments: dict[str, Any], sent: list[str], save_to: dict[str, Any] | None,
     ) -> Result:
-        """Run a reserved call, charge for the provider's work, and keep the resulting media."""
+        """Run a reserved call, charge for the provider's work, and keep the resulting media.
+
+        An endpoint that answers in words has the project marked as having
+        taken in outside content before it runs (`Turn.took_in`), so a mark
+        that cannot be written costs nothing and reads nothing.
+
+        Raises:
+            Unmarked: The project's mark could not be written.
+        """
         target = self.save_target(turn, save_to)
-        output, files, left, credits = self.fal_ran(turn, found, arguments, sent)
         if answers_in_words(found.category):
             turn.took_in(found.id)
+        output, files, left, credits = self.fal_ran(turn, found, arguments, sent)
         stem = ((target or {}).get("tag") or found.id.rsplit("/", 1)[-1]).lstrip("@")
         target, media, _ = self.keep(turn, [one.url for one in files], target, stem, left)
         if target is None:

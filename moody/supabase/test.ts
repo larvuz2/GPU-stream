@@ -1349,8 +1349,28 @@ check("an account has one connection", /duplicate key/.test(await refused(`inser
   const prof = await one("select memory_on, preferences from profiles where id=$1", [A]);
   check("an account starts with memory on and no preferences", prof.memory_on === true && prof.preferences === "", prof);
   check("a project starts using memory", (await one("select memory from projects where id=$1", [pa.id])).memory === true);
-  const marks = await one("select outside_content, memory_block from projects where id=$1", [pa.id]);
-  check("a project starts with no outside content and no memory block sent", marks.outside_content === false && marks.memory_block === null, marks);
+  const marks = await one("select outside_content, memory_block, memory_block_at from projects where id=$1", [pa.id]);
+  check("a project starts with no outside content and no memory block sent",
+    marks.outside_content === false && marks.memory_block === null && marks.memory_block_at === null, marks);
+  /**
+   * The id of a session's last compaction, as a turn reads it to know whether its memory block may be gone.
+   * @param session The session.
+   * @returns The id, or 0 where the session has none.
+   */
+  const compacted = async (session: string): Promise<number> =>
+    Number((await one("select moody_transcript_compacted($1,'-work',$2,'') n", [pa.id, session])).n);
+  await one("select moody_append_transcript($1,'-work','s-mem','',$2)", [pa.id, [{ uuid: "m-1", type: "user" }]]);
+  check("a session never compacted has no compaction", await compacted("s-mem") === 0);
+  await one("select moody_append_transcript($1,'-work','s-mem','',$2)", [pa.id, [{ uuid: "m-2", type: "compaction", summary: "s" }]]);
+  const first = await compacted("s-mem");
+  await one("select moody_append_transcript($1,'-work','s-mem','',$2)", [pa.id, [{ uuid: "m-3", type: "user" }]]);
+  check("the Moody loop's compaction is found, and a message after it changes nothing", first > 0 && await compacted("s-mem") === first);
+  await one("select moody_append_transcript($1,'-work','s-mem','',$2)", [pa.id, [{ uuid: "m-4", type: "system", subtype: "compact_boundary" }]]);
+  check("Claude Code's compaction after it is found as a later one", await compacted("s-mem") > first);
+  await one("select moody_append_transcript($1,'-work','s-mem','subagents/agent-1',$2)", [pa.id, [{ uuid: "m-5", type: "compaction" }]]);
+  check("a subagent's compaction and another session's are not the session's", await compacted("s-mem") > first
+    && Number((await one("select moody_transcript_compacted($1,'-work','s-mem','subagents/agent-1') n", [pa.id])).n) > await compacted("s-mem")
+    && await compacted("s-1") === 0);
   await db.exec(`update projects set outside_content = true where id='${pa.id}'`);
   await db.exec(`update projects set outside_content = false where id='${pa.id}'`);
   check("a project that took in outside content keeps the mark",
@@ -1382,6 +1402,11 @@ check("an account has one connection", /duplicate key/.test(await refused(`inser
   check("a new note whose text the account keeps answers the kept one and adds no row",
     again.existing === true && (again.memory as Row).id === note.id && (again.memory as Row).kind === "correction"
     && (await one("select count(*)::int n from account_memories where user_id=$1", [A])).n === before, again);
+  for (const [how, text] of [["without its closing period", "No stock music, ever"], ["with a no-break space", "No stock\u00a0music, ever."],
+    ["with a zero-width space", "No stock mu\u200bsic, ever."], ["closed another way", "No stock music, ever!"]]) {
+    const same = await save(A, null, "decision", text);
+    check(`the kept text ${how} is the kept note`, same.existing === true && (same.memory as Row).id === note.id, same);
+  }
   check("a note new to the account says it is new", (await save(A, null, "fact", "A new fact.")).existing === false);
   await db.exec(`delete from account_memories where user_id='${A}' and text='A new fact.'`);
   check("the same text is each account's own", (await save(B, null, "fact", "No stock music, ever.")).existing === false);
@@ -1480,7 +1505,8 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} cannot claim a ChatGPT plan's refresh`, /permission denied/.test(await refused("select moody_chatgpt_claim($1, 0, 60)", [A]) ?? ""));
   check(`${role} cannot keep a memory or a skill`,
     /permission denied/.test(await refused("select moody_save_memory($1,null,'fact','A fact.','agent',null)", [A]) ?? "")
-    && /permission denied/.test(await refused("select moody_save_skill($1,'mine','d','b',null,'agent')", [A]) ?? ""));
+    && /permission denied/.test(await refused("select moody_save_skill($1,'mine','d','b',null,'agent')", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_transcript_compacted($1,'-work','s-mem','')", [pa.id]) ?? ""));
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
   check(`${role} cannot plan or grant a plan's credits, or spend a perk`,
     /permission denied/.test(await refused("select moody_plan_invoice($1,'s','i',1,1,array[now()]::timestamptz[],'plus',1)", [A]) ?? "")

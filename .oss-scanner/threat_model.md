@@ -288,14 +288,18 @@
   `Agent.tool_memory_save`, `Agent.tool_skill_save`, `Turn.took_in`; `GET /v1/memory`, `PUT /v1/memory/settings`, `POST`, `PATCH`, and `DELETE
   /v1/memory/items[/{id}]`, `GET`, `PUT`, and `DELETE /v1/memory/skills/{name}`, `GET /v1/memory/export`, the project's
   `memory` switch; the agent's `memory_save`, `memory_forget`, `memory_list`, and `skill_save`; the tables
-  `account_memories` and `account_skills`, the projects' columns `memory`, `outside_content`, and `memory_block` and
-  the trigger that keeps `outside_content`, and the functions `moody_save_memory` and `moody_save_skill`): what a person
+  `account_memories` and `account_skills`, the projects' columns `memory`, `outside_content`, `memory_block`, and
+  `memory_block_at` and the trigger that keeps `outside_content`, and the functions `moody_save_memory`,
+  `moody_memory_key`, `moody_save_skill`, and `moody_transcript_compacted`): what a person
   keeps about themselves for the agents of all their projects, as preferences, notes, and skills of their own. Its
   principal is the signed-in account alone: every route, read, and function is by its id, another account's note or
-  skill is a 404, and a project a write names that is not the account's is not recorded. The tables have row-level
+  skill is a 404, and a project a write names is recorded only for a note the agent proposed and only where it is the
+  account's. The tables have row-level
   security and no policy, and the functions are executable by the service role alone. The caps (200 notes, 30 skills)
   are held by those functions under a lock of the profile's row, the sizes by the tables' checks, and under the same
-  lock a new note whose text the account already keeps adds no row. `POST /v1/memory/items` and
+  lock a new note whose text the account already keeps adds no row (compared by `moody_memory_key`, whatever its
+  kind), the route answering that note with `existing: true` so that the page offers no undo that would delete
+  a note kept before. `POST /v1/memory/items` and
   `PUT /v1/memory/skills/{name}` take `origin: "agent"` where the person accepts a proposal, which changes only the
   label a note or skill carries; the route is still the account's own. Memory never
   reaches a subagent (no block, no tool, no skill of the person's, and on Anthropic's loop a subagent's read of a
@@ -308,11 +312,15 @@
     (`memory.quoted`), so no text kept in memory opens or closes `account_memory`, `project_state`,
     `picture_reading`, `skill`, `system`, or any other tag. A skill of the person's is offered like a deployed one,
     its body opened on demand under a line saying it is the person's own, and is followed as they wrote it.
-  - A block is sent only where it differs from the last one the project's session was sent
-    (`projects.memory_block`), and a session that begins now always gets one. Where memory is turned off, or
+  - A block is sent only where it differs from the last one the project's session was sent and the session still
+    holds that one (`projects.memory_block`, beside the id of the transcript's last compaction when it was sent,
+    `projects.memory_block_at`): a compaction by either loop since, which summarizes the block away, has the next
+    turn send it again, and a provider's compaction on its own side, which writes nothing in the transcript, has the
+    turn that sees it keep no hash. A session that begins now always gets one. Where memory is turned off, or
     nothing is kept any more, after a block was sent, the next message carries one line, once, telling the agent to
-    disregard every earlier block. A conversation that already read a note keeps it in its history until that
-    history is summarized: the line asks the model not to use it and cannot take it out.
+    disregard every earlier block. A read of the memory that fails says nothing of it, offers no memory tool, and
+    leaves what the project keeps as sent. A conversation that already read a note keeps it in its history until
+    that history is summarized: the line asks the model not to use it and cannot take it out.
   - Text written by someone other than the person or Moody never writes memory on its own. Once any turn of a
     project takes such text in, the project is marked for good (`projects.outside_content`, set once, never cleared,
     kept by a trigger, read as each turn begins), and every later `memory_save` in it, in that turn or any after, is
@@ -326,7 +334,12 @@
     repositories, a library file's text, command output, and the answers of the apps' command channels and the
     Unreal Editor, which carry the text of files they opened. They are marked in `Agent.run_tool`,
     `Agent.fal_result`, `Agent.read_pictures`, `Agent.tool_library_look`, `BaseTurn.start_call`, and
-    `Agent.message_blocks`, on both loops. `skill_save` always proposes, the skill whole, and keeps nothing. A
+    `Agent.message_blocks`, on both loops, and the loop's web search and fetch also in the SDK loop's hook before
+    they run. The mark fails closed: it is written and waited for before the content reaches the model, tried three
+    times (`Sessions.mark_outside`), and where it cannot be written the content is withheld (`turn.Unmarked`): the
+    tool answers an error, the hook refuses the call, and a message's files or readings, or a search a provider ran
+    on its own side, stop the turn with an error. No write outlives the turn. `skill_save` always proposes, the
+    skill whole, and keeps nothing. A
     proposal is checked as the save would be (bounds, secrets, caps, a deployed skill's name, a note the account
     has), so nothing is proposed that could not be kept.
   - A text shaped like a credential (providers' keys and tokens, AWS secrets, fal keys, webhook addresses, an

@@ -37,12 +37,25 @@ deployed skill is; it is framed as theirs (`SKILL_FRAME`), so the person's
 message still wins where they differ.
 
 **Staleness.** A block is sent only where it differs from the last one the
-project's session was sent (`projects.memory_block`, a hash; a session that
-begins now was sent none). Where memory is turned off, or nothing is kept
-any more, after a block was sent, the next message carries one line, once,
-that sets every earlier block aside (`MEMORY_OFF`, `MEMORY_EMPTY`). A
-conversation that already read a note still holds it in its history until
-that history is summarized; the line only tells the model not to use it.
+project's session was sent and the session still holds that one. The
+project keeps the block's hash (`projects.memory_block`) beside the id of
+the session transcript's last compaction when it was sent
+(`projects.memory_block_at`, 0 for none; `moody_transcript_compacted`). A
+compaction summarizes the block away, whichever compacts: Moody's loop
+(`own_loop.OwnTurn.compact`) and Claude Code's on the SDK's loop each write
+a compaction entry, which always has a larger id than the one before, so a
+turn that reads another id than the one kept sends the block again. That
+one comparison covers every compaction the transcript records, mid-turn
+ones included, and a turn that failed after one. A provider that compacts
+on its own side records nothing in the transcript, so the loop that reads
+its reply (`own_loop`) tells the turn, and the project then keeps no hash,
+which sends the block again on the next turn whatever happens to this one.
+A session that begins now was sent none. Where memory is turned off, or
+nothing is kept any more, after a block was sent, the next message carries
+one line, once, that sets every earlier block aside (`MEMORY_OFF_PROJECT`,
+`MEMORY_OFF_ACCOUNT`, `MEMORY_EMPTY`). A conversation that already read a
+note still holds it in its history until that history is summarized; the
+line only tells the model not to use it.
 
 **Switches.** The account has a master switch (`profiles.memory_on`) and each
 project its own (`projects.memory`), both on unless turned off. With either
@@ -82,12 +95,22 @@ that turn or any after, is a proposal. A planted instruction can wait a
 turn, or plant itself in the project's own library for a later turn to read
 back; the mark outlives both. This is held in code, never left to the
 prompt: the turn reads the mark as it begins and sets it as content comes in
-(`Turn.took_in`), and the save reads it where it runs.
+(`Turn.took_in`), and the save reads it where it runs. The mark fails
+closed: it is written, and waited for, before the content reaches the
+model, tried a few times (`Sessions.mark_outside`); where it cannot be
+written, the content is withheld (`UNMARKED`). A tool answers that as its
+error before it runs, the loop's web search or fetch is refused before it
+runs on the SDK's loop, and a turn whose message carries files or picture
+readings, or whose provider ran a search on its own side, stops with an
+error rather than go on unmarked. No write outlives the turn.
 
-**An unmigrated database.** A turn's read of a table that is not there yet
-is logged and is no memory; a route that reads answers `migrated: false`,
-and one that writes the 503 that asks for the migration. A turn never fails
-for it.
+**An unmigrated database, and a failed read.** A turn's read of a table
+that is not there yet is no memory; a route that reads answers
+`migrated: false`, and one that writes the 503 that asks for the migration.
+A read that fails otherwise is logged as a warning and the turn says
+nothing of memory at all: no block and no line that memory is off, which
+would be untrue, the hash the project keeps left as it is, and none of the
+memory tools offered. A turn never fails for either.
 """
 
 from __future__ import annotations
@@ -203,14 +226,27 @@ NOTES_RESERVE = 700
 LEFT_OUT_RESERVE = 80
 # What a turn's message carries, once, where memory was turned off after a block was sent in its session, and where
 # nothing is kept any more
-MEMORY_OFF = (
+MEMORY_OFF_PROJECT = (
     "<account_memory>Account memory is off for this project now: disregard every earlier account memory block in "
+    "this conversation, and do not use what it said.</account_memory>"
+)
+MEMORY_OFF_ACCOUNT = (
+    "<account_memory>The person turned their account memory off: disregard every earlier account memory block in "
     "this conversation, and do not use what it said.</account_memory>"
 )
 MEMORY_EMPTY = (
     "<account_memory>Nothing is kept in the person's account memory now: disregard every earlier account memory "
     "block in this conversation, and do not use what it said.</account_memory>"
 )
+# What a tool answers, and a turn stops with, where the project's mark of outside content could not be written, so the
+# content was withheld from the model (`Sessions.mark_outside`)
+UNMARKED = (
+    "This project's record could not be updated to note content from outside Moody, so that content was not read. "
+    "Try again in a moment."
+)
+# The characters a note's comparison leaves out, and the closing punctuation it drops (`same_text`)
+ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"))
+CLOSING = " .!?\u2026"
 # What the agent is told of a note the account already keeps, and of a note or a skill it proposed rather than saved (`Agent.tool_memory_save`, `tool_skill_save`)
 ALREADY_KEPT = "Already remembered as note {id}; nothing was added."
 PROPOSED = (
@@ -242,11 +278,18 @@ def clean_text(text: str) -> str:
 
 
 def same_text(text: str) -> str:
-    """A note's text as two notes are compared to be one: trimmed, its whitespace collapsed, and in one case.
+    """A note's text as two notes are compared to be one: the same fact however it was typed.
 
-    The database compares new notes the same way (`moody_save_memory`).
+    Zero-width characters are left out, the whitespace (a no-break space
+    among it) collapsed and trimmed, the case lowered, and the closing
+    punctuation of a sentence dropped, so a note pasted with an invisible
+    character or saved without its period is still the note kept. Kind is
+    not compared: a fact kept as a preference and saved again as a decision
+    is one note, kept as it was. The database compares new notes the same
+    way (`moody_memory_key`, under `moody_save_memory`'s lock), with
+    `lower` rather than `casefold` so the two agree.
     """
-    return clean_text(text).casefold()
+    return clean_text(text.translate(ZERO_WIDTH)).lower().rstrip(CLOSING)
 
 
 def high_entropy(text: str) -> bool:

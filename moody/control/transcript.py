@@ -54,6 +54,7 @@ from __future__ import annotations
 from typing import Any
 
 import anyio
+import httpx
 from claude_agent_sdk import (
     SessionKey,
     SessionListSubkeysKey,
@@ -133,6 +134,26 @@ class Transcript(SessionStore):
             entries.extend(row["entry"] for row in page)
             after = page[-1]["id"]
         return entries
+
+    def compacted(self, key: SessionKey) -> int | None:
+        """The id of a transcript's last compaction, either loop's, 0 where it has none, or none where it cannot be read.
+
+        A compaction written later always has a larger id, so a turn holding
+        the id from when it sent the session something knows whether a
+        compaction may have summarized it away since (`agent.Agent.memory_said`).
+        """
+        try:
+            return int(
+                self.store.rpc(
+                    "moody_transcript_compacted",
+                    p_project=self.project_id,
+                    p_project_key=key["project_key"],
+                    p_session=key["session_id"],
+                    p_subpath=key.get("subpath") or "",
+                )
+            )
+        except (httpx.HTTPStatusError, httpx.TransportError, TypeError, ValueError):
+            return None
 
     def has(self, key: SessionKey) -> bool:
         """Whether a transcript has any entry, which is whether its session can be resumed."""

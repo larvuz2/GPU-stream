@@ -517,7 +517,8 @@ class Reply:
         parts = self.parts(stop)
         message: Message = {"id": self.id, "role": "assistant", "parts": parts, "model": self.model}
         calls: list[Step] = [Called(part) for part in parts if part["type"] == "tool_call"]
-        return [*calls, Ended(message, stop, self.counted())]
+        compacted = any(part["type"] == "provider" and part["data"].get("type") == "compaction" for part in parts)
+        return [*calls, Ended(message, stop, self.counted(), compacted)]
 
 
 def decoded(text: str) -> Any:

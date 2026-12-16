@@ -22,7 +22,9 @@ start, an answer, and a block of the provider's own in the message), and the
 rest (`Skill`, `Read`, `Agent`) keep their names. A reply whose only calls
 were server tools stops as a paused one does, so the loop asks again, which
 is where the SDK's loop would have sent the server tool's result. A block may
-carry `raw` in place of an input, the text a model wrote that is not JSON.
+carry `raw` in place of an input, the text a model wrote that is not JSON. A
+`compaction` block is the provider compacting the conversation on its own
+side: kept as its block, and the reply's end says it compacted.
 
 A failure (`Reply.error`) is a `ProviderError` of the kind it names, in the
 SDK's spelling or the provider's, raised before the reply or after `after`
@@ -193,6 +195,7 @@ class ScriptedProvider:
         model = request.model.id
         parts: list[Part] = []
         calls = served = 0
+        compacted = False
         yield Began(message_id)
         for index, block in enumerate(given.content):
             if failure is not None and index >= (given.after or 0):
@@ -217,6 +220,9 @@ class ScriptedProvider:
                         "opaque": block.get("signature", ""),
                     }
                 )
+            elif kind == "compaction":
+                compacted = True
+                parts.append({"type": "provider", "provider": self.name, "model": "", "data": block})
             elif kind == "tool_use" and block["name"] in SERVER_NAMES:
                 served += 1
                 tool = SERVER_NAMES[block["name"]]
@@ -241,7 +247,7 @@ class ScriptedProvider:
             "tool_use" if calls else "pause" if served else "end"
         )
         kept: Message = {"id": message_id, "role": "assistant", "parts": parts, "model": model}
-        yield Ended(kept, stop, given.usage or self.usage)
+        yield Ended(kept, stop, given.usage or self.usage, compacted)
 
 
 def converted(given: scripted_loop.Reply) -> Reply:

@@ -234,6 +234,7 @@ from turn import (
     Job,
     Queued,
     ToolSpec,
+    Unmarked,
     engines_note,
     fetchable,
     inside,
@@ -1159,7 +1160,11 @@ class TurnLoop(BaseTurn):
 
         A read is of a skill's file or it is refused, a subagent's never of
         one of the person's own skills, which are the agent's alone
-        (`memory.py`), and a fetch is of a public address. The start is written once the block that makes the
+        (`memory.py`), and a fetch is of a public address. A web search or
+        fetch has the project marked as having taken in outside content
+        before it runs, and is refused where the mark cannot be written
+        (`agent.Turn.took_in`), so what it reads never reaches the model
+        unmarked. The start is written once the block that makes the
         call has been reported, so it follows the words the model wrote before
         the call; a call of the subagent tool has no start of its own, since
         its subagent's card is what the page shows. A call of Moody's tools
@@ -1200,6 +1205,11 @@ class TurnLoop(BaseTurn):
             return self.refusal("Only the files of a skill can be read: the paths its text gives, under its base directory.")
         if tool == "web_fetch" and not fetchable(str(arguments.get("url", ""))):
             return self.refusal("Only public web addresses can be fetched.")
+        if tool in BUILT_INS and BUILT_INS[tool].outside:
+            try:
+                await anyio.to_thread.run_sync(self.turn.took_in, tool)
+            except Unmarked as unmarked:
+                return self.refusal(str(unmarked))
         call = self.call(call_id or f"call_{uuid.uuid4().hex[:24]}")
         call.agent_id = agent_id
         with anyio.move_on_after(SEEN_SECONDS):

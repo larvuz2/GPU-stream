@@ -127,6 +127,7 @@ from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, 
 import treg as treg_module
 from treg import Treg
 import agent as agent_module
+import memory as memory_module
 import chatgpt_plan
 import guide_openai
 import genui
@@ -221,13 +222,15 @@ ONE_PER_REQUEST = ("browser_claim", "browser_result")
 # The tables keyed by their user, one row each
 CONNECTIONS = ("github_connections", "epic_connections", "chatgpt_connections")
 # The memory migration's functions, each with the table whose absence means the migration has not run
-MEMORY_FUNCTIONS = {"moody_save_memory": "account_memories", "moody_save_skill": "account_skills"}
+MEMORY_FUNCTIONS = {
+    "moody_save_memory": "account_memories", "moody_save_skill": "account_skills", "moody_transcript_compacted": "account_memories",
+}
 DEFAULTS: dict[str, dict[str, Any]] = {
     "projects": {
         "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_repos": [], "github_branch": None,
         "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {}, "game_share": None,
         "attention": None, "web_build": None, "unreal_handover": None, "memory": True,
-        "outside_content": False, "memory_block": None,
+        "outside_content": False, "memory_block": None, "memory_block_at": None,
     },
     "account_memories": {"project_id": None},
     "account_skills": {"enabled": True},
@@ -995,9 +998,9 @@ class FakeStore:
                 raise Refused(*Store.REFUSALS["no_profile"])
             notes = self.tables["account_memories"]
             if p_id is None:
-                same = " ".join(p_text.split()).casefold()
+                same = memory_module.same_text(p_text)
                 kept = next((row for row in sorted(notes.values(), key=lambda row: row["created_at"])
-                             if row["user_id"] == p_user and " ".join(row["text"].split()).casefold() == same), None)
+                             if row["user_id"] == p_user and memory_module.same_text(row["text"]) == same), None)
                 if kept is not None:
                     return {"memory": copy.deepcopy(kept), "previous": None, "existing": True}
                 if sum(row["user_id"] == p_user for row in notes.values()) >= MEMORIES_MOST:
@@ -1059,6 +1062,12 @@ class FakeStore:
                                               "subpath": p_subpath, "uuid": entry.get("uuid"), "entry": entry})
             written += 1
         return written
+
+    def moody_transcript_compacted(self, p_project: str, p_project_key: str, p_session: str, p_subpath: str) -> int:
+        """The id of a session's last compaction, either loop's, or 0 where it has none."""
+        rows = [r for r in self.transcript(p_project, p_project_key) if (r["session_id"], r["subpath"]) == (p_session, p_subpath)]
+        return max((r["id"] for r in rows
+                    if r["entry"].get("type") == "compaction" or r["entry"].get("subtype") == "compact_boundary"), default=0)
 
     def moody_transcript_start(self, p_project: str, p_project_key: str, p_session: str, p_subpath: str) -> int:
         """The id a resume reads after: before the last compaction and the messages it keeps, 0 where one is missing or none."""
