@@ -284,6 +284,30 @@
   shows it to itself and to the person's own log, never to another account. An agent steered by what it reads
   (a page, a repository, an answer) acts with the account's secrets as the account would: that is the account's
   power, not a crossing. Shared games, the play site, published pages, and the admin site read none of them.
+- Moody's ChatGPT plan connections (`moody/control/chatgpt_plan.py`, `provider_chatgpt.py`,
+  `Sessions.chatgpt_sign_in`, `Sessions.chatgpt_finish`, `Sessions.chatgpt_disconnect`, `Sessions.chatgpt_token`;
+  `POST /v1/me/chatgpt/sign-in`, `POST /v1/me/chatgpt/callback`, `DELETE /v1/me/chatgpt`; the table
+  `chatgpt_connections` and the function `moody_chatgpt_claim`): a person signs in with ChatGPT so that their own
+  agent's requests to an OpenAI model are billed by OpenAI to their own plan. The credential is the OAuth grant
+  (access, refresh, and ID tokens), kept only sealed under `MOODY_SECRET_KEY` (its own purpose), in a table with
+  row-level security and no policy; no route, event, or log line answers a token, and the page sees only whether a
+  plan is connected and the ChatGPT account's email. Its principal is the signed-in account, and only one an
+  operator named (a team address, or a profile marked `chatgpt_plan`), asked when a plan is connected and again
+  every time a token would be used. The rule is one plan, one account: a turn asks OpenAI with the grant of the
+  account that owns the turn's project, read by that account's id, and no other account's turn, guest reply,
+  shared link, play site, published page, or admin route reaches a grant or spends a plan; a turn on a plan's
+  model that fails stops, and never goes on with the deployment's key or another account's grant.
+  The sign-in's return is an address the person pastes, since OpenAI sends the browser back to a loopback address
+  a hosted page cannot receive, so it is untrusted input: it is read only as the answer to the sign-in that same
+  account began within fifteen minutes, by the `state` sealed on that account's row, compared in constant time; its
+  code is exchanged under the PKCE verifier kept with that state; the grant must carry plan usage; and the ID
+  token is verified (RS256 alone, OpenAI's published keys, issuer, audience, expiry, and the attempt's nonce)
+  before anything is kept. An address from any other sign-in, another account's included, is refused, and a
+  returning sign-in as a different ChatGPT account than the one connected is refused rather than swapped in.
+  Nothing a person pastes is ever fetched: every address the control plane asks (OpenAI's sign-in, token,
+  revocation, keys, and API) is the catalog's. Refresh tokens rotate, so one refresh of one token set runs at a
+  time under a lease the database grants to the service role alone, and a grant OpenAI no longer takes is cleared.
+  Disconnecting revokes the grant at OpenAI before the row is deleted.
 - Moody's own voices (`moody/control/voices.py`, `voice_prepare.py`, the agent's `voice_clone`, `voice_delete`, and
   `generate_audio` kind `speech` with a voice that is not a stock one; the relay's ownership rules in `relay.py` and
   `Sessions.connector_names_owned` and `connector_answer_owned`; `Sessions.forget_orphans` in `reconcile`; the
@@ -734,7 +758,9 @@ project carries (a `numpy.py`) is never imported in place of a library.
   token's powers); one message or packet from an unauthenticated or viewer peer that blocks a tokio worker or a task
   every client depends on for seconds or more, repeatably; a cross-origin page that injects input or reads the stream or a token;
   Moody's play site serving a file outside a shared build's folder; one Moody account reading or using another's
-  secrets, or any route answering a secret's value; a signed-out visitor obtaining a model reply past the captcha or
+  secrets, or any route answering a secret's value; a turn, guest reply, or link that is not the account's own
+  spending its ChatGPT plan, any route, event, or log line answering a plan's token, or a pasted sign-in address
+  connecting a plan to an account that did not begin that sign-in; a signed-out visitor obtaining a model reply past the captcha or
   the daily dollar cap, reading or claiming another visitor's first reply, or opening a cloud engine or video with
   no plan; publishing or sharing an Unreal game for an account with no recorded acceptance
   of Epic's current license, or an acceptance recorded by anyone but the person (the agent included); one Moody

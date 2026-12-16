@@ -111,6 +111,12 @@ turn on another provider's model runs on Moody's key for that provider. The
 turn knows which it is (`Turn.on_own_key`), and its `usage` says `own_key`
 where its requests ran on the person's key. Where Anthropic refuses that key
 the turn stops and says so; it never goes on with Moody's key in its place.
+A person whose model is one of their own ChatGPT plan's has every request of
+the turn made on that plan, with an access token of their account alone,
+asked for before each request (`Sessions.chatgpt_token`); such a turn is
+billed by OpenAI and charged no credits, so it is `on_own_key` too, and where
+OpenAI refuses the plan the turn stops and says so, never falling back to a
+model on Moody's key.
 
 The turn's worker beats every `HEARTBEAT_SECONDS` on a thread of its own
 (`moody_turn_alive`), which both shows the turn is alive, so a turn whose
@@ -346,7 +352,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Collection, Iterator, get_args
+from typing import Any, Callable, Collection, Iterator, Protocol, get_args
 from urllib.parse import quote, urlsplit
 
 import anyio
@@ -426,6 +432,7 @@ from generation import (
 from github_client import BRANCH_PREFIX, GitHubError, agent_branch
 import account_secrets
 import brand
+import chatgpt_plan
 import browser
 import catalog
 import edits
@@ -447,11 +454,12 @@ import timeline
 from looking import LOOK_BYTES, PICTURE_BYTES, RESULT_PICTURE_BYTES, NoPicture, look_arguments, picture_of
 from history import PROJECT_KEY, History, shaped
 from loop import PREFIX, Brief, Loop, Settings, TurnLoop, Workspace, sdk_loop
-from models import ANTHROPIC, CLAUDE_SDK, OPENROUTER, Model
+from models import ANTHROPIC, CHATGPT, CLAUDE_SDK, OPENROUTER, Model
 from own_loop import OwnSettings, OwnTurn
 from provider_anthropic import AnthropicProvider
+from provider_chatgpt import ChatGPTProvider
 from provider_openrouter import OpenRouterProvider
-from providers import Provider
+from providers import Provider, ProviderError
 from service import (
     BROWSER_FILES,
     BUILD_STOPPED,
@@ -3233,9 +3241,12 @@ def own_settings(
 
     The fallback is `Config.agent_fallback_model` where it is on offer and of
     the model's own provider, which the turn's provider reaches, on the same
-    key; else none. `cap` is what the turn's model may cost and whether the
-    balance sets it (`Sessions.turn_cap`). `own_key` is whether that provider
-    asks on the person's own key.
+    key; else none, which is always so for a ChatGPT plan's model, since no
+    model of the deployment's is the plan's: a plan's turn never falls back to
+    a model on Moody's key. `cap` is what the turn's model may cost and
+    whether the balance sets it (`Sessions.turn_cap`). `own_key` is whether
+    that provider asks on what the person is billed for elsewhere: their own
+    Anthropic key, or their own ChatGPT plan.
 
     Raises:
         ValueError: The configured effort is none the loop knows.
@@ -3254,7 +3265,39 @@ def own_settings(
     )
 
 
-def deployed_providers(sessions: Sessions) -> Callable[[Model, str | None], Provider]:
+class Providers(Protocol):
+    """What makes the provider a turn asks its model through (`deployed_providers`, or a test's stand-in).
+
+    `own_key` is the person's own Anthropic key where the turn runs on it,
+    and `account` the account whose turn it is, which a ChatGPT plan's model
+    is asked on the plan of; a caller that never runs a plan's model (a
+    guest's reply, a project's naming) names none.
+    """
+
+    def __call__(self, model: Model, own_key: str | None, account: str | None = None) -> Provider: ...
+
+
+def plan_token(sessions: Sessions, account: str) -> Callable[[], str]:
+    """What a ChatGPT plan's provider asks for a token before each request: one of the account's own plan.
+
+    It blocks on the database and on OpenAI, so the provider calls it off the
+    event loop. A grant OpenAI no longer takes is an `auth` failure, which
+    ends the turn with what the person does; an OpenAI that could not be
+    asked is a `network` one, which the loop waits out and tries again.
+    """
+
+    def token() -> str:
+        try:
+            return sessions.chatgpt_token(account)
+        except chatgpt_plan.Unusable as error:
+            raise ProviderError("auth", error.message) from None
+        except chatgpt_plan.Unreachable as error:
+            raise ProviderError("network", error.message) from None
+
+    return token
+
+
+def deployed_providers(sessions: Sessions) -> Providers:
     """What makes the provider a turn on the Moody loop asks its model through: the one that serves the model.
 
     A provider is made for each turn, from the keys and addresses the
@@ -3263,10 +3306,12 @@ def deployed_providers(sessions: Sessions) -> Callable[[Model, str | None], Prov
     the address its entry in the catalog gives, and the site's address and
     the brand, which OpenRouter credits the requests to. The person's own
     Anthropic key, where the turn is given one, replaces Moody's for an
-    Anthropic model and goes to Anthropic's own address alone.
+    Anthropic model and goes to Anthropic's own address alone. A ChatGPT
+    plan's model is asked at the address of the plan's catalog entry, with
+    the tokens of the turn's own account and never another's (`plan_token`).
     """
 
-    def provider(model: Model, own_key: str | None = None) -> Provider:
+    def provider(model: Model, own_key: str | None = None, account: str | None = None) -> Provider:
         config = sessions.config
         if model.provider == ANTHROPIC:
             if own_key:
@@ -3275,6 +3320,8 @@ def deployed_providers(sessions: Sessions) -> Callable[[Model, str | None], Prov
         if model.provider == OPENROUTER:
             entry = sessions.models.provider(OPENROUTER)
             return OpenRouterProvider(config.openrouter_key, entry["base_url"], config.site_url, sessions.catalog.data["brand"])
+        if model.provider == CHATGPT and account:
+            return ChatGPTProvider(plan_token(sessions, account), sessions.models.provider(CHATGPT)["base_url"])
         raise ValueError(f"{model.id} is served by {model.provider}, which no provider here reaches")
 
     return provider
@@ -4012,7 +4059,8 @@ class Turn:
         # The person's credits as the turn began, which bound what its model may cost on Moody's key (`Agent.work`)
         self.credits = float(profile["credits"])
         # The person's own Anthropic key as the turn began, or none (`Sessions.own_key`), and whether the turn's model
-        # requests run on it, which they do where its model is Anthropic's (`Agent.work`)
+        # requests run on what the person is billed for elsewhere: that key where its model is Anthropic's, or their own
+        # ChatGPT plan where its model is the plan's (`Agent.work`)
         self.own_key = sessions.own_key(project["user_id"])
         self.on_own_key = False
         # Set where the person stopped the turn, or where it ran out its time (`timed_out`): either way it is over
@@ -4420,8 +4468,9 @@ class Agent:
     model. `loop` is what runs a turn on the SDK's loop: the Claude Agent
     SDK, or what a test puts in its place. `providers` makes the provider a
     turn on the Moody loop asks its model through, for the model it runs on
-    and the person's own key where the turn runs on it (`deployed_providers`,
-    or a test's stand-in); without it that loop cannot run.
+    the person's own key where the turn runs on it, and the turn's account
+    (`Providers`, `deployed_providers`, or a test's stand-in); without it that
+    loop cannot run.
     """
 
     def __init__(
@@ -4432,7 +4481,7 @@ class Agent:
         skills: list[Skill],
         agents: list[AgentSpec] | None = None,
         derived: list[AgentSpec] | None = None,
-        providers: Callable[[Model, str | None], Provider] | None = None,
+        providers: Providers | None = None,
     ) -> None:
         check_activities(sessions.catalog)
         self.sessions = sessions
@@ -4550,12 +4599,13 @@ class Agent:
         `Config.agent_loop`. The model is the person's where it is on offer
         and that loop runs it, else the deployment's default model: so a
         person on the SDK's loop who chose a model only the Moody loop runs
-        is on the default, which is Claude.
+        is on the default, which is Claude. The models of the person's own
+        ChatGPT plan are in reach of their own turns alone.
 
         Raises:
             ValueError: No model on offer runs on the loop, which is the deployment's configuration to fix.
         """
-        loop, model = self.sessions.agent_choice(turn.settings)
+        loop, model = self.sessions.agent_choice(turn.settings, turn.user.id)
         if model is None:
             raise ValueError(f"no model on offer here runs on the {loop} loop, which is the loop this turn is on")
         return loop, model
@@ -4571,7 +4621,9 @@ class Agent:
         it runs on, which it lets go of when the turn is over.
 
         What the turn's model may cost is the person's limit, and on Moody's
-        key also what their credits pay for (`Sessions.turn_cap`); a turn the
+        key also what their credits pay for (`Sessions.turn_cap`); a turn on
+        the person's own Anthropic key or ChatGPT plan is `on_own_key`, and
+        charged no credits for its model. A turn the
         balance pays nothing of stops before it asks the model, with the
         error that says the credits ran out.
 
@@ -4582,7 +4634,7 @@ class Agent:
         config, catalog, project = self.sessions.config, self.sessions.catalog, turn.project
         loop, model = self.chosen(turn)
         own_key = turn.own_key if model.provider == ANTHROPIC else None
-        turn.on_own_key = own_key is not None
+        turn.on_own_key = own_key is not None or model.provider == CHATGPT
         cap = await anyio.to_thread.run_sync(
             self.sessions.turn_cap, float(turn.limits["turn_budget_usd"]), turn.credits, turn.on_own_key
         )
@@ -4652,7 +4704,7 @@ class Agent:
         prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, resume, lambda: shaped(messages))
         models = self.sessions.models
         settings = own_settings(config, turn.limits, model, models.get(config.agent_fallback_model), cap, turn.on_own_key)
-        provider = self.providers(model, own_key)
+        provider = self.providers(model, own_key, turn.user.id)
         try:
             await OwnTurn(
                 self, turn, job(prompt), settings, activities, provider, conversation, messages, models.tier, models.get

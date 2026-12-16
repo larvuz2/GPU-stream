@@ -223,12 +223,12 @@ and set:
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | The client ID and secret of the Discord application through which a person picks a channel for a project's socials on Discord's own page (below); without them a channel is connected by its webhook's address. Socials need `MOODY_SECRET_KEY`, which seals each channel's webhook |
 | `UPLOAD_POST_API_KEY` | Upload-Post's API key, through which a project connects and posts to Instagram, TikTok, YouTube, and X (below); without it those networks are not offered. It never leaves the control plane |
 | `PIPEBOARD_PARTNER_KEY` | Pipeboard's partner key, through which a project connects its Meta Ads and Google Ads accounts and its agent reads and manages them (below); without it ads are not offered. It never leaves the control plane |
-| `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again, and every account's secrets, which their agents no longer get until they are set again, and starts the count of who had the free credits anew, since inboxes and networks are kept as hashes under it. Without it, nobody can bring their own key or keep a secret, and no signed-out first reply is written |
+| `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again, and every person's ChatGPT plan, which they connect again, and every account's secrets, which their agents no longer get until they are set again, and starts the count of who had the free credits anew, since inboxes and networks are kept as hashes under it. Without it, nobody can bring their own key, connect a ChatGPT plan, or keep a secret, and no signed-out first reply is written |
 | `MOODY_TURNSTILE_SECRET`, `MOODY_TURNSTILE_SITE_KEY` | The secret and the public site key of a Cloudflare Turnstile site for the site's domain. With both (and `MOODY_SECRET_KEY`), a signed-out visitor's first prompt is answered before they sign in (`STUDIO.md`); without either, the page asks them to sign in first. The site key is served to the page by `/v1/health` |
 | `MOODY_GUEST_HOUR_CAP`, `MOODY_GUEST_DAY_CAP` | A network's signed-out first replies an hour and a day, `3` and `10` unless set |
 | `MOODY_GUEST_DAY_USD` | What the signed-out first replies may cost across everyone in a day, in dollars, `25` unless set |
 | `MOODY_SIGNUP_GRANTS_PER_NETWORK` | How many new accounts from one network a day are given the sign-up credits, `3` unless set |
-| `MOODY_TEAM_EMAILS` | The accounts, by email and comma-separated, that may start apps of status `team` (Nuke) |
+| `MOODY_TEAM_EMAILS` | The accounts, by email and comma-separated, that may start apps of status `team` (Nuke) and connect their own ChatGPT plan (`STUDIO.md`); an account outside the list connects one once an operator marks it: `update public.profiles set chatgpt_plan = true where email = '...'` |
 | `MOODY_NUKE_SEATS` | Nuke sessions that may be open at once across all users, `2` unless set: the seats its license has |
 | `MOODY_WORKSPACE_CAPACITY` | The agents' workspaces that may run at once across all users, `50` unless set, apart from `MOODY_CAPACITY`; more are queued |
 | `MOODY_WORKSPACE_PER_ACCOUNT` | The workspaces one account's agents may have open at once, one per project, `5` unless set |
@@ -559,6 +559,13 @@ list price. A fixed-price promotion needs the migration
 `20261225000000_fixed_price_promotions.sql`; the control plane refuses to make
 one before it is applied and serves percent promotions either way.
 
+[`20261226000000_chatgpt_plan.sql`](supabase/migrations/20261226000000_chatgpt_plan.sql)
+adds a person's own ChatGPT plan (`STUDIO.md`): one connection per account
+(`chatgpt_connections`), the lease its token's refresh runs under, and the mark
+by which an operator lets an account connect one (`profiles.chatgpt_plan`).
+Apply it before deploying the control plane that reads it: without it, the
+account of every address in `MOODY_TEAM_EMAILS` fails to load.
+
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's
 publishable key, `sb_publishable_...`; a legacy `anon` key works too),
@@ -668,7 +675,12 @@ file the agent looks at (`Store.download`) or the write of an account's limits
 run only against the tests' database, and only an Unreal engine clones the project's
 repository as it starts. The MCP endpoint has no project tools. A person's
 own Anthropic key has been checked and used only against stand-ins of
-Anthropic, never against its API.
+Anthropic, never against its API. A person's own ChatGPT plan has been signed
+in to, refreshed, and asked only against stand-ins of OpenAI: its sign-in
+addresses and the refusal of an unknown client were read from OpenAI itself,
+but no sign-in has been finished and no model of a plan has answered, so
+whether a plan takes Moody's tools in a namespace and searches the web is
+unmeasured (the provider falls back where either is refused).
 
 The GitHub App and the Epic connection have run only against stand-ins too.
 Whether the registry grants an OAuth App's token a pull of Epic's image is

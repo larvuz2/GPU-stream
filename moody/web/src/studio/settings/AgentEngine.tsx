@@ -20,7 +20,12 @@
  * first (kept as the empty string, so the account follows the deployment where its default moves),
  * then the models the catalog features, then the rest by provider. Each row names the model and
  * its provider, what a million tokens cost read and written, and how many tokens it reads at once.
- * Only the models the chosen engine runs are offered (Claude Code runs Anthropic's alone). A saved
+ * Only the models the chosen engine runs are offered (Claude Code runs Anthropic's alone), and the
+ * models of the person's ChatGPT plan where one is connected: those are a group of their own
+ * whatever the engine, each saying it is included in the plan where the others say what they
+ * cost, and choosing one the engine does not run saves Moody's engine with it in one change
+ * (`modelChoice` in `chatgptPlan.ts`). While the model saved is one of the plan's and runs, a line
+ * over the list says the plan is in use and links to ChatGPT's usage settings. A saved
  * model the engine does not run, or that the control plane no longer offers, is never rewritten
  * here, since the person may switch the engine back and the control plane already gives such a
  * turn the default: a notice beside the list says which model the turns use instead. A search
@@ -37,6 +42,15 @@ import { Check, Search } from 'lucide-react';
 import type { AgentLoopOption, AgentModel, AgentModels, SettingValue } from '../../lib/api';
 import { AGENT_LOOP_SETTING, catalog } from '../../lib/catalog';
 import { contextText, tokenPrice } from '../../lib/format';
+import {
+  isPlanModel,
+  listedModels,
+  MANAGE_USAGE_URL,
+  modelChoice,
+  PLAN_GROUP_LABEL,
+  PLAN_PRICE_TEXT,
+  PLAN_PROVIDER_LABEL,
+} from '../chatgptPlan';
 import { describeError } from '../messages';
 import { Notice } from '../Notice';
 import { loopName, modelName, providerName } from '../present';
@@ -162,7 +176,7 @@ export function EngineControl({ setting, value, busy, onChange, agent }: Control
  * @param props The component's props.
  * @returns The setting, or nothing where no control plane is connected.
  */
-export function ModelControl({ setting, value, busy, onChange, shown, agent }: ControlProps) {
+export function ModelControl({ setting, value, busy, onChangeSettings, shown, agent }: ControlProps) {
   const labelId = useId();
   const helpId = useId();
   if (agent === null || agent.availability === 'offline') {
@@ -204,7 +218,7 @@ export function ModelControl({ setting, value, busy, onChange, shown, agent }: C
         busy={busy}
         offer={agent.offer}
         loop={loopInUse(shown[AGENT_LOOP_SETTING], agent.offer)}
-        onChange={onChange}
+        onChange={onChangeSettings}
       />
     </div>
   );
@@ -221,16 +235,21 @@ interface ModelGroup {
 }
 
 /**
- * Sorts the models into the list's groups: the featured first, then the rest by provider, each in
- * the order the control plane gives them.
+ * Sorts the models into the list's groups: the featured first, then the person's ChatGPT plan's,
+ * then the rest by provider, each in the order the control plane gives them.
  *
  * @param models The models to show.
  * @returns The groups that hold any.
  */
 function groupsOf(models: readonly AgentModel[]): ModelGroup[] {
   const featured: ModelGroup = { key: 'featured', label: 'Featured', models: [] };
+  const plan: ModelGroup = { key: 'chatgpt-plan', label: PLAN_GROUP_LABEL, models: [] };
   const byProvider = new Map<string, ModelGroup>();
   for (const model of models) {
+    if (isPlanModel(model)) {
+      plan.models.push(model);
+      continue;
+    }
     if (model.featured) {
       featured.models.push(model);
       continue;
@@ -243,7 +262,17 @@ function groupsOf(models: readonly AgentModel[]): ModelGroup[] {
     group.models.push(model);
     byProvider.set(model.provider, group);
   }
-  return [featured, ...byProvider.values()].filter((group) => group.models.length > 0);
+  return [featured, plan, ...byProvider.values()].filter((group) => group.models.length > 0);
+}
+
+/**
+ * Who a row says serves a model: ChatGPT for a model of the person's plan, else the provider.
+ *
+ * @param model The model.
+ * @returns The name.
+ */
+function providerOf(model: AgentModel): string {
+  return isPlanModel(model) ? PLAN_PROVIDER_LABEL : providerName(model.provider);
 }
 
 /**
@@ -265,20 +294,22 @@ function holds(text: string, words: readonly string[]): boolean {
  * @returns The text.
  */
 function searchText(model: AgentModel): string {
-  return `${model.label} ${model.id} ${providerName(model.provider)}`;
+  return `${model.label} ${model.id} ${providerOf(model)}${isPlanModel(model) ? ` ${PLAN_GROUP_LABEL}` : ''}`;
 }
 
 /**
  * Says who serves a model, what it costs, and how much it reads, for a screen reader, as the
- * row's columns show it.
+ * row's columns show it; a model of the person's ChatGPT plan says it is included in the plan.
  *
  * @param model The model.
  * @returns A phrase such as `Anthropic, $4.00 in and $20.00 out per million tokens, 1M context`.
  */
 function figuresText(model: AgentModel): string {
   const { input, output } = model.price;
-  const prices = `${tokenPrice(input)} in and ${tokenPrice(output)} out per million tokens`;
-  return `${providerName(model.provider)}, ${prices}, ${contextText(model.context)} context`;
+  const prices = isPlanModel(model)
+    ? PLAN_PRICE_TEXT
+    : `${tokenPrice(input)} in and ${tokenPrice(output)} out per million tokens`;
+  return `${providerOf(model)}, ${prices}, ${contextText(model.context)} context`;
 }
 
 /** Props of {@link ModelPicker}. */
@@ -293,14 +324,15 @@ interface ModelPickerProps {
   busy: boolean;
   /** What the control plane offers. */
   offer: AgentModels;
-  /** The loop a turn runs on, whose models are the ones offered. */
+  /** The loop a turn runs on, whose models are the ones offered with the ChatGPT plan's. */
   loop: string;
-  /** Saves another model. */
-  onChange: (value: string) => void;
+  /** Saves another model, with the engine that runs it where the one chosen does not. */
+  onChange: (values: Readonly<Record<string, SettingValue>>) => void;
 }
 
 /**
- * Renders the search box, the notice of a saved model the engine does not run, and the list.
+ * Renders the search box, the notice of a saved model the engine does not run, the line that says
+ * the person's ChatGPT plan is in use, and the list.
  *
  * @param props The component's props.
  * @returns The picker.
@@ -315,10 +347,12 @@ function ModelPicker({ labelId, helpId, value, busy, offer, loop, onChange }: Mo
 
   const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
   const runs = offer.models.filter((model) => model.loops.includes(loop));
+  const listed = listedModels(offer, loop);
+  const onPlan = runs.some((model) => model.id === value && isPlanModel(model));
   const fallback = offer.models.find((model) => model.id === offer.default_model);
   const defaultLabel = offer.default_model === '' ? 'Default' : `Default (${modelName(offer.default_model, offer)})`;
   const defaultShown = holds(`default ${defaultLabel} ${fallback === undefined ? '' : searchText(fallback)}`, words);
-  const groups = groupsOf(runs.filter((model) => holds(searchText(model), words)));
+  const groups = groupsOf(listed.filter((model) => holds(searchText(model), words)));
   const options = [
     ...(defaultShown ? [DEFAULT_MODEL] : []),
     ...groups.flatMap((group) => group.models.map((model) => model.id)),
@@ -329,7 +363,7 @@ function ModelPicker({ labelId, helpId, value, busy, offer, loop, onChange }: Mo
   const elsewhere =
     words.length === 0
       ? []
-      : offer.models.filter((model) => !model.loops.includes(loop) && holds(searchText(model), words));
+      : offer.models.filter((model) => !listed.includes(model) && holds(searchText(model), words));
   const elsewhereLoop = offer.loops.find((other) => elsewhere.some((model) => model.loops.includes(other.value)));
   const more =
     elsewhereLoop === undefined
@@ -338,13 +372,15 @@ function ModelPicker({ labelId, helpId, value, busy, offer, loop, onChange }: Mo
   const matching = options.length;
 
   /**
-   * Saves a model, unless it is the one saved or a change is still being saved.
+   * Saves a model, with the engine that runs it where the one chosen does not, unless it is the one
+   * saved and runs already, or a change is still being saved.
    *
    * @param id The model, or the empty string for the default.
    */
   function choose(id: string): void {
-    if (!busy && id !== value) {
-      onChange(id);
+    const settings = modelChoice(offer, loop, id);
+    if (!busy && (id !== value || Object.keys(settings).length > 1)) {
+      onChange(settings);
     }
   }
 
@@ -437,6 +473,17 @@ function ModelPicker({ labelId, helpId, value, busy, offer, loop, onChange }: Mo
   return (
     <>
       <SavedNote value={value} offer={offer} loop={loop} runs={runs} />
+      {onPlan ? (
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="flex items-center gap-2">
+            <span className="size-2 flex-none bg-led" aria-hidden="true" />
+            Using ChatGPT plan
+          </span>
+          <a className="link" href={MANAGE_USAGE_URL} target="_blank" rel="noopener noreferrer">
+            Manage usage
+          </a>
+        </p>
+      ) : null}
       <div className="relative mt-3">
         <Search
           className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint"
@@ -526,7 +573,8 @@ interface ModelRowProps {
 
 /**
  * Renders one model of the list: a mark while it is the one saved (a spinner while it is being
- * saved), its name and provider, and its prices and window in the list's columns.
+ * saved), its name and provider, and its prices and window in the list's columns; a model of the
+ * person's ChatGPT plan says across the price columns that it is included in the plan.
  *
  * @param props The component's props.
  * @returns The option.
@@ -556,9 +604,18 @@ function ModelRow({ id, label, model, chosen, stop, busy, onNode, onFocus, onCho
       </span>
       <span className="model-name" aria-hidden="true">
         <span className="model-label">{label}</span>
-        {model === undefined ? null : <span className="model-provider">{providerName(model.provider)}</span>}
+        {model === undefined ? null : <span className="model-provider">{providerOf(model)}</span>}
       </span>
-      {model === undefined ? null : (
+      {model === undefined ? null : isPlanModel(model) ? (
+        <>
+          <span className="model-included" aria-hidden="true">
+            {PLAN_PRICE_TEXT}
+          </span>
+          <span className="model-context" aria-hidden="true">
+            {contextText(model.context)}
+          </span>
+        </>
+      ) : (
         <>
           <span className="model-cost" aria-hidden="true">
             <span className="model-in">

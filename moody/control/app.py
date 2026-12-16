@@ -138,6 +138,8 @@ MODULES = (
     "providers.py",
     "provider_anthropic.py",
     "provider_openrouter.py",
+    "provider_chatgpt.py",
+    "chatgpt_plan.py",
     "models.py",
     "naming.py",
     "replying.py",
