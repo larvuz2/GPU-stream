@@ -165,7 +165,7 @@ def test_stream_uses_only_the_account_connection_with_live_model_access(scene: d
     assert guide_openai.plan(sessions, "bob", "Other train", seconds=2) == bob_scene
     with pytest.raises(guide_openai.GuideError, match="authorized ChatGPT"):
         guide_openai.plan(sessions, "carol", "A train", seconds=2)
-    assert looked_up == [(user, "gpt-6.3-astra") for user in ("alice", "bob", "carol")]
+    assert looked_up == [(user, "chatgpt:gpt-6.3-astra") for user in ("alice", "bob", "carol")]
     one, two = alice.requests[0], bob.requests[0]
     assert one.model == two.model == ASTRA
     assert one.tools == [] and one.server_tools == frozenset()

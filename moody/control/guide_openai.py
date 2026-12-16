@@ -18,14 +18,15 @@ from contextlib import aclosing, suppress
 from typing import TYPE_CHECKING, Any
 
 import guide_plan
-from models import Model
+from models import CHATGPT, PLAN_PREFIX, Model
 from providers import Called, Ended, Grew, Provider, ProviderError, Request, ServerAnswered, ServerCalled
 
 if TYPE_CHECKING:
     from service import Sessions
 
-MODEL_ID = "gpt-6.3-astra"
-PROVIDER_NAME = "openai"
+# The planner's model as an account's ChatGPT plan lists it (`models.planned`), and the provider that serves a plan's models
+MODEL_ID = f"{PLAN_PREFIX}gpt-6.3-astra"
+PROVIDER_NAME = CHATGPT
 DEFAULT_SECONDS = 8
 DEFAULT_RATIO = "9:16"
 REQUEST_SECONDS = 120

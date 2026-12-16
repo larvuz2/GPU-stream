@@ -117,6 +117,7 @@ from generation import (
     video_kilotokens,
 )
 from scripted_api import ScriptedKeys
+from test_chatgpt_plan import JWKS, signed
 from scripted_fal import (
     EDIT, FILES, HAPPY_WAN, IMAGE_TO_3D, MESH, MUSIC, QUICK, REALTIME, RETIRED, STORYBOARD, STORYBOARD_EDIT, SUNBURST, TEXT_TO_3D,
     TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
@@ -126,6 +127,8 @@ from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, 
 import treg as treg_module
 from treg import Treg
 import agent as agent_module
+import chatgpt_plan
+import guide_openai
 import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
@@ -212,7 +215,7 @@ STATEMENT_BYTES = 8 * 1024 * 1024
 # The kinds of event the database keeps one of per request of a project (its unique indexes)
 ONE_PER_REQUEST = ("browser_claim", "browser_result")
 # The tables keyed by their user, one row each
-CONNECTIONS = ("github_connections", "epic_connections")
+CONNECTIONS = ("github_connections", "epic_connections", "chatgpt_connections")
 DEFAULTS: dict[str, dict[str, Any]] = {
     "projects": {
         "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_repos": [], "github_branch": None,
@@ -233,6 +236,10 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "token_expires_at": None, "refresh_expires_at": None,
     },
     "epic_connections": {"scope": ""},
+    "chatgpt_connections": {
+        "client_id": None, "subject": None, "email": None, "credentials_encrypted": None, "access_expires_at": None, "scope": None,
+        "version": 0, "refreshing_until": None, "attempt_encrypted": None, "models": [], "models_at": None,
+    },
     "credit_ledger": {"session_id": None, "reference": None, "cost_usd": None, "project_id": None},
     "margins": {},
     "fal_prices": {},
@@ -346,7 +353,7 @@ class FakeStore:
             **{
                 table: {}
                 for table in (
-                    "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
+                    "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
                     "credit_ledger", "margins", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes", *OFFER_TABLES,
                 )
@@ -429,8 +436,21 @@ class FakeStore:
             {"id": p_user, "email": p_email, "credits": p_signup_credits if granted is None else granted, "max_sessions": None,
              "turn_budget_usd": None, "turn_limit": None, "name": "", "settings": {}, "plan": None, "plan_status": None,
              "plan_renews_at": None, "plan_ends": False, "stripe_customer": None, "stripe_subscription": None,
-             "signup_decided": False, "plan_free": self.plan_free, **({} if self.unmigrated else OFFER_PROFILE_COLUMNS)},
+             "signup_decided": False, "plan_free": self.plan_free, "chatgpt_plan": False,
+             **({} if self.unmigrated else OFFER_PROFILE_COLUMNS)},
         )
+
+    def moody_chatgpt_claim(self, p_user: str, p_version: int, p_seconds: int) -> bool:
+        """The lease of a refresh of an account's token set of one version, claimed by one caller at a time."""
+        with self.asking:
+            row = self.tables["chatgpt_connections"].get(p_user)
+            if row is None or row["version"] != p_version:
+                return False
+            held = row["refreshing_until"]
+            if held is not None and datetime.fromisoformat(held) > moment():
+                return False
+            row["refreshing_until"] = (moment() + timedelta(seconds=p_seconds)).isoformat()
+            return True
 
     def moody_signup_grant(self, p_user: str, p_inbox: str | None, p_network: str | None, p_credits: float,
                            p_network_day_cap: int) -> dict[str, Any]:
@@ -1818,6 +1838,109 @@ class FakeGitHub:
         self.deleted_branches.append((full_name, branch))
 
 
+class FakeChatGPT:
+    """OpenAI's side of a person's ChatGPT plan, as `chatgpt_plan.ChatGPT` reaches it, behind the module's own checks.
+
+    `browse` is the person's browser at OpenAI's authorize address: it signs
+    an account in and answers the loopback address the person pastes back,
+    with a code good once for the client it names, registering a new client
+    on a first sign-in. The ID token the exchange answers is signed with the
+    key `test_chatgpt_plan` publishes (`JWKS`), with the attempt's nonce, so
+    `chatgpt_plan.identity` checks it as it checks OpenAI's. A refresh retires
+    the refresh token it used and mints a new pair, as OpenAI's rotation
+    does, and `racer`, when set, runs inside the next refresh first; with
+    `partial` set it answers only an access token and its lifetime, and with
+    `client_gone` set it refuses as OpenAI does a client it no longer knows.
+    While `reachable` is off every call is `Unreachable`.
+    """
+
+    authorize_url = "https://auth.example.test/api/accounts/authorize"
+    # The ChatGPT accounts a test signs in as: each one's subject and email
+    ACCOUNTS = {"alice": ("chatgpt-user-alice", "alice@chatgpt.example.test"), "mallory": ("chatgpt-user-mallory", "m@example.test")}
+
+    def __init__(self) -> None:
+        self.minted = itertools.count(1)
+        # Each code's client, nonce, ChatGPT account, and granted scope
+        self.codes: dict[str, tuple[str, str, str, str]] = {}
+        # The refresh tokens OpenAI still takes, each with its ChatGPT account
+        self.live: dict[str, str] = {}
+        self.refreshes: list[str] = []
+        self.revoked: list[str] = []
+        self.addresses: list[str] = []
+        self.reachable = True
+        self.partial = False
+        # Whether OpenAI no longer knows the client a refresh names (`invalid_client`)
+        self.client_gone = False
+        self.racer: Callable[[], None] | None = None
+        self.lifetime = 3600
+        self.listing = [
+            chatgpt_plan.Listed("gpt-5.5", "GPT-5.5", 400_000, True, ("xhigh", "high", "medium", "low")),
+            chatgpt_plan.Listed("gpt-5.5-mini", "GPT-5.5 mini", 0, False, ()),
+        ]
+
+    def browse(self, url: str, account: str = "alice", plan: bool = True) -> str:
+        """Sign an account in at an authorize address; the address the person's browser lands on, which they paste back."""
+        self.addresses.append(url)
+        query = {key: values[0] for key, values in parse_qs(urlsplit(url).query).items()}
+        client = query["client_id"]
+        if client == chatgpt_plan.REGISTRATION_CLIENT:
+            client = f"app_issued_{next(self.minted)}"
+        code = f"code-{next(self.minted)}"
+        scope = " ".join(chatgpt_plan.SCOPES if plan else [one for one in chatgpt_plan.SCOPES if one != chatgpt_plan.PLAN_SCOPE])
+        self.codes[code] = (client, query["nonce"], account, scope)
+        return f"{chatgpt_plan.REDIRECT_URI}?code={code}&state={query['state']}&client_id={client}"
+
+    def pair(self, account: str, scope: str, id_token: str) -> chatgpt_plan.Tokens:
+        refresh = f"refresh-{account}-{next(self.minted)}"
+        self.live[refresh] = account
+        return chatgpt_plan.Tokens(f"access-{account}-{next(self.minted)}", refresh, id_token, scope, self.lifetime)
+
+    def exchange(self, client_id: str, code: str, verifier: str) -> chatgpt_plan.Tokens:
+        if not self.reachable:
+            raise chatgpt_plan.Unreachable("OpenAI could not be reached. Try again in a moment.")
+        if code not in self.codes or self.codes[code][0] != client_id:
+            raise chatgpt_plan.Rejected("That address was already used or has expired. Start the sign-in again.")
+        client, nonce, account, scope = self.codes.pop(code)
+        subject, email = self.ACCOUNTS[account]
+        now = int(time.time())
+        token = signed({"iss": chatgpt_plan.ISSUER, "aud": client, "sub": subject, "email": email, "nonce": nonce,
+                        "iat": now, "exp": now + 3600})
+        return self.pair(account, scope, token)
+
+    def refresh(self, client_id: str, refresh_token: str) -> chatgpt_plan.Tokens:
+        self.refreshes.append(refresh_token)
+        racer, self.racer = self.racer, None
+        if racer is not None:
+            racer()
+        if not self.reachable:
+            raise chatgpt_plan.Unreachable("OpenAI could not be reached. Try again in a moment.")
+        account = self.live.pop(refresh_token, None)
+        if account is None or self.client_gone:
+            raise chatgpt_plan.Unusable(
+                "OpenAI no longer accepts this ChatGPT sign-in. Sign in with ChatGPT again.", client_gone=self.client_gone
+            )
+        fresh = self.pair(account, " ".join(chatgpt_plan.SCOPES), "")
+        if self.partial:
+            self.live.pop(fresh.refresh_token)
+            self.live[refresh_token] = account
+            return chatgpt_plan.Tokens(fresh.access_token, "", "", "", self.lifetime)
+        return fresh
+
+    def revoke(self, client_id: str, refresh_token: str) -> None:
+        if not self.reachable:
+            raise chatgpt_plan.Unreachable("OpenAI did not confirm the sign-out. Try again in a moment.")
+        self.revoked.append(refresh_token)
+        self.live.pop(refresh_token, None)
+
+    def keys(self, fresh: bool = False) -> dict[str, Any]:
+        return JWKS
+
+    def models(self, access_token: str) -> list[chatgpt_plan.Listed]:
+        if not self.reachable:
+            raise chatgpt_plan.Unreachable("OpenAI could not be reached. Try again in a moment.")
+        return list(self.listing)
+
+
 class FakeFal:
     """fal, as far as the generation tools reach it: what was asked of which model, and files to download."""
 
@@ -2115,7 +2238,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
                   "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True,
                   "own_key": None, "unreal_license": {"version": UNREAL_LICENSE_VERSION, "url": UNREAL_LICENSE_URL, "accepted": True},
-                  "perks": []}
+                  "perks": [], "chatgpt": {"offered": False, "connected": False, "email": None}}
 
 
 def test_nobody_is_turned_away_by_an_invite_list_even_where_the_old_switch_is_still_set(world, monkeypatch):
@@ -7630,6 +7753,423 @@ def test_a_key_sealed_under_a_secret_the_deployment_no_longer_has_is_treated_as_
     with_config(studio, secret_key="a-secret-rotated-since")
     assert studio.client.get("/v1/me", headers=auth("alice-token")).json()["own_key"] is None
     assert studio.sessions.own_key(ALICE.id) is None
+
+
+# The person's own ChatGPT plan: OpenAI's side stood in for by `FakeChatGPT`, Alice on the team, Bob neither on it nor
+# marked until a test marks him
+PLAN_MODEL = "chatgpt:gpt-5.5"
+
+
+@pytest.fixture
+def plan(studio: SimpleNamespace) -> SimpleNamespace:
+    """The studio with Alice's address on the team and OpenAI's side of the plan stood in for."""
+    with_config(studio, team_emails=frozenset({ALICE.email}))
+    studio.chatgpt = studio.sessions.chatgpt = FakeChatGPT()
+    return studio
+
+
+def sign_in(studio: SimpleNamespace, token: str = "alice-token") -> Any:
+    """Begin a sign-in with ChatGPT through the route the page calls."""
+    return studio.client.post("/v1/me/chatgpt/sign-in", headers=auth(token))
+
+
+def connect_plan(studio: SimpleNamespace, token: str = "alice-token", account: str = "alice", allowed: bool = True) -> Any:
+    """Sign in with ChatGPT as a ChatGPT account and paste the address OpenAI sent the browser to; the finish's answer."""
+    began = sign_in(studio, token)
+    assert began.status_code == 200, began.text
+    pasted = studio.chatgpt.browse(began.json()["url"], account, allowed)
+    return studio.client.post("/v1/me/chatgpt/callback", headers=auth(token), json={"url": pasted})
+
+
+def plan_row(studio: SimpleNamespace, user: User = ALICE) -> dict[str, Any]:
+    return studio.store.tables["chatgpt_connections"][user.id]
+
+
+def plan_tokens(studio: SimpleNamespace, user: User = ALICE) -> dict[str, str] | None:
+    """The tokens a connection keeps, unsealed under their own purpose, or none."""
+    sealed = plan_row(studio, user)["credentials_encrypted"]
+    return json.loads(unseal(SECRET, sealed, service_module.CHATGPT_TOKENS)) if sealed else None
+
+
+def plan_status(studio: SimpleNamespace, token: str = "alice-token") -> dict[str, Any]:
+    return studio.client.get("/v1/me", headers=auth(token)).json()["chatgpt"]
+
+
+def mark_bob(studio: SimpleNamespace, marked: bool = True) -> None:
+    """Have an operator mark Bob's account, or take the mark off, as the migration's one statement does."""
+    studio.client.get("/v1/me", headers=auth("bob-token"))
+    studio.store.tables["profiles"][BOB.id]["chatgpt_plan"] = marked
+
+
+def expiring(studio: SimpleNamespace, seconds: float = 60) -> None:
+    """Move the plan's clock to `seconds` before Alice's access token expires."""
+    expires = datetime.fromisoformat(plan_row(studio)["access_expires_at"]).timestamp()
+    studio.sessions.chatgpt_clock = lambda: expires - seconds
+
+
+def choose(studio: SimpleNamespace, model_id: str, token: str = "alice-token") -> Any:
+    return studio.client.patch("/v1/me", headers=auth(token), json={"settings": {"agent_loop": MOODY, "agent_model": model_id}})
+
+
+def test_only_an_account_the_operator_names_is_offered_its_own_chatgpt_plan(plan):
+    client = plan.client
+    assert plan_status(plan, "bob-token") == {"offered": False, "connected": False, "email": None}
+    assert sign_in(plan, "bob-token").status_code == 404
+    assert client.post("/v1/me/chatgpt/callback", headers=auth("bob-token"), json={"url": "http://x"}).status_code == 404
+    assert not plan.store.tables["chatgpt_connections"], "an account not offered the plan gets no row"
+    assert plan_status(plan) == {"offered": True, "connected": False, "email": None}, "a team address is offered"
+
+    mark_bob(plan)
+    assert plan_status(plan, "bob-token")["offered"] and sign_in(plan, "bob-token").status_code == 200, "a marked account is"
+    assert "chatgpt_plan" not in client.get("/v1/me", headers=auth("bob-token")).text, "the mark is the operator's, not the page's"
+
+    with_config(plan, secret_key="")
+    assert not plan_status(plan)["offered"] and sign_in(plan).status_code == 404, "nothing can be sealed without the secret"
+
+
+def test_a_first_sign_in_registers_a_client_and_a_later_one_returns_as_it_with_its_hints(plan):
+    first = parse_qs(urlsplit(sign_in(plan).json()["url"]).query)
+    assert first["client_id"] == [chatgpt_plan.REGISTRATION_CLIENT] and first["agent_name_hint"] == [CATALOG.data["brand"]]
+    host = first["ext_agent_host_id"][0]
+    assert host.startswith("urn:uuid:") and plan_row(plan)["host_id"] == host and "prompt" not in first
+
+    assert connect_plan(plan).status_code == 200
+    issued = plan_row(plan)["client_id"]
+    again = parse_qs(urlsplit(sign_in(plan).json()["url"]).query)
+    assert again["client_id"] == [issued] and "agent_name_hint" not in again and again["ext_agent_host_id"] == [host]
+    assert again["id_token_hint"] == [plan_tokens(plan)["id"]] and again["login_hint"] == ["alice@chatgpt.example.test"]
+    assert "prompt" not in again, "a returning sign-in asks for no consent it was given"
+
+
+def test_an_account_may_begin_ten_sign_ins_an_hour(plan):
+    for _ in range(10):
+        assert sign_in(plan).status_code == 200
+    assert sign_in(plan).status_code == 429 and sign_in(plan, "bob-token").status_code == 404
+
+
+def test_finishing_keeps_the_tokens_sealed_with_the_plans_models_and_answers_no_token(plan):
+    response = connect_plan(plan)
+    assert response.status_code == 200
+    assert response.json() == {"chatgpt": {"offered": True, "connected": True, "email": "alice@chatgpt.example.test"}}
+    row, tokens = plan_row(plan), plan_tokens(plan)
+    assert tokens is not None and set(tokens) == {"access", "refresh", "id"}
+    assert all(secret not in row["credentials_encrypted"] for secret in tokens.values())
+    assert unseal(SECRET, row["credentials_encrypted"]) is None, "sealed for its own purpose, it opens as no GitHub token"
+    assert (row["version"], row["attempt_encrypted"], row["refreshing_until"]) == (1, None, None)
+    assert (row["subject"], row["email"]) == ("chatgpt-user-alice", "alice@chatgpt.example.test")
+    assert [model["slug"] for model in row["models"]] == ["gpt-5.5", "gpt-5.5-mini"] and row["models_at"]
+    me = plan.client.get("/v1/me", headers=auth("alice-token"))
+    listing = plan.client.get("/v1/agent/models", headers=auth("alice-token"))
+    for text in (response.text, me.text, listing.text):
+        assert all(secret not in text for secret in tokens.values())
+
+
+def test_a_list_of_models_that_cannot_be_read_leaves_the_plan_connected_with_none_until_the_next_listing(plan):
+    listing = plan.chatgpt.models
+
+    def unreachable(token: str) -> list[chatgpt_plan.Listed]:
+        raise chatgpt_plan.Unreachable("OpenAI could not be reached. Try again in a moment.")
+
+    plan.chatgpt.models = unreachable
+    assert connect_plan(plan).json()["chatgpt"]["connected"]
+    assert plan_row(plan)["models"] == [] and plan.sessions.plan_models(ALICE.id) == {}
+    plan.chatgpt.models = listing
+    offered = [model["id"] for model in plan.client.get("/v1/agent/models", headers=auth("alice-token")).json()["models"]]
+    assert PLAN_MODEL in offered, "the next listing reads them"
+
+
+def test_each_refused_finish_stores_no_credentials(plan):
+    client = plan.client
+
+    def finish(url: str) -> Any:
+        return client.post("/v1/me/chatgpt/callback", headers=auth("alice-token"), json={"url": url})
+
+    assert finish("http://127.0.0.1:1455/auth/callback?code=c&state=s").status_code == 400, "no sign-in under way"
+    pasted = plan.chatgpt.browse(sign_in(plan).json()["url"])
+    assert finish(pasted.replace("state=", "state=x")).status_code == 400, "another sign-in's address"
+    started = plan.sessions.chatgpt_clock()
+    plan.sessions.chatgpt_clock = lambda: started + chatgpt_plan.SIGN_IN_SECONDS + 5
+    late = finish(pasted)
+    assert late.status_code == 400 and late.json()["detail"] == service_module.CHATGPT_START_AGAIN
+    plan.sessions.chatgpt_clock = time.time
+    plan.chatgpt.reachable = False
+    assert finish(plan.chatgpt.browse(sign_in(plan).json()["url"])).status_code == 502
+    plan.chatgpt.reachable = True
+    assert finish("x" * 5000).status_code == 422, "the pasted address is bounded"
+    assert plan_row(plan)["credentials_encrypted"] is None and plan_row(plan)["client_id"] is None
+
+    declined = connect_plan(plan, allowed=False)
+    assert declined.status_code == 409 and "did not allow its plan" in declined.json()["detail"]
+    row = plan_row(plan)
+    assert row["credentials_encrypted"] is None and row["client_id"] and not chatgpt_plan.granted(row["scope"])
+    assert len(plan.chatgpt.revoked) == 1, "the grant it will not keep is revoked"
+
+    assert connect_plan(plan).status_code == 200
+    kept = plan_tokens(plan)
+    other = connect_plan(plan, account="mallory")
+    assert other.status_code == 409 and "different ChatGPT account" in other.json()["detail"]
+    assert plan_tokens(plan) == kept and plan_row(plan)["subject"] == "chatgpt-user-alice", "a live connection never changes hands"
+
+
+def test_a_returning_sign_in_whose_last_grant_lacked_the_plan_asks_openai_for_consent_again(plan):
+    assert connect_plan(plan, allowed=False).status_code == 409
+    issued = plan_row(plan)["client_id"]
+    again = parse_qs(urlsplit(sign_in(plan).json()["url"]).query)
+    assert again["client_id"] == [issued] and again["prompt"] == ["consent"]
+    pasted = plan.chatgpt.browse(sign_in(plan).json()["url"])
+    finished = plan.client.post("/v1/me/chatgpt/callback", headers=auth("alice-token"), json={"url": pasted})
+    assert finished.status_code == 200 and plan_row(plan)["client_id"] == issued
+    assert "prompt" not in parse_qs(urlsplit(sign_in(plan).json()["url"]).query), "consent given is not asked again"
+
+
+def test_a_cleared_connection_takes_whichever_chatgpt_account_signs_in(plan):
+    connect_plan(plan)
+    plan.chatgpt.live.clear()
+    expiring(plan)
+    with pytest.raises(chatgpt_plan.Unusable):
+        plan.sessions.chatgpt_token(ALICE.id)
+    plan.sessions.chatgpt_clock = time.time
+    assert connect_plan(plan, account="mallory").status_code == 200
+    assert (plan_row(plan)["subject"], plan_row(plan)["email"]) == ("chatgpt-user-mallory", "m@example.test")
+
+
+def test_disconnecting_revokes_the_grant_then_forgets_it_and_keeps_it_where_openai_cannot_be_reached(plan):
+    client = plan.client
+    connect_plan(plan)
+    refresh = plan_tokens(plan)["refresh"]
+    plan.chatgpt.reachable = False
+    kept = client.delete("/v1/me/chatgpt", headers=auth("alice-token"))
+    assert kept.status_code == 502 and plan_status(plan)["connected"] and refresh in plan.chatgpt.live
+    plan.chatgpt.reachable = True
+    gone = client.delete("/v1/me/chatgpt", headers=auth("alice-token"))
+    assert gone.status_code == 204 and plan.chatgpt.revoked == [refresh] and refresh not in plan.chatgpt.live
+    assert ALICE.id not in plan.store.tables["chatgpt_connections"] and not plan_status(plan)["connected"]
+
+    sign_in(plan)
+    plan.chatgpt.reachable = False
+    assert client.delete("/v1/me/chatgpt", headers=auth("alice-token")).status_code == 204, "a sign-in begun is simply forgotten"
+    assert ALICE.id not in plan.store.tables["chatgpt_connections"]
+
+
+def test_a_fresh_plan_token_is_answered_as_it_is_and_one_near_expiry_is_refreshed_once_at_the_next_version(plan):
+    connect_plan(plan)
+    sessions, first = plan.sessions, plan_tokens(plan)
+    assert sessions.chatgpt_token(ALICE.id) == first["access"] and plan.chatgpt.refreshes == []
+    expiring(plan)
+    renewed = sessions.chatgpt_token(ALICE.id)
+    stored = plan_tokens(plan)
+    assert plan.chatgpt.refreshes == [first["refresh"]] and first["refresh"] not in plan.chatgpt.live
+    assert renewed == stored["access"] != first["access"] and stored["refresh"] != first["refresh"]
+    assert stored["id"] == first["id"], "a refresh that sends no ID token keeps the one stored"
+    assert (plan_row(plan)["version"], plan_row(plan)["refreshing_until"]) == (2, None)
+    sessions.chatgpt_clock = time.time
+    assert sessions.chatgpt_token(ALICE.id) == renewed and len(plan.chatgpt.refreshes) == 1
+
+
+def test_a_refresh_that_answers_only_an_access_token_keeps_the_rest_and_raises_the_version(plan):
+    connect_plan(plan)
+    before, scope = plan_tokens(plan), plan_row(plan)["scope"]
+    plan.chatgpt.partial = True
+    expiring(plan)
+    renewed = plan.sessions.chatgpt_token(ALICE.id)
+    assert plan_tokens(plan) == {**before, "access": renewed} and renewed != before["access"]
+    assert plan_row(plan)["scope"] == scope and plan_row(plan)["version"] == 2
+
+
+def test_two_callers_racing_on_a_token_near_expiry_make_one_refresh_and_both_get_the_new_token(plan):
+    connect_plan(plan)
+    expiring(plan)
+    waiting = threading.Event()
+    sleeps: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        waiting.set()
+        time.sleep(0.01)
+
+    plan.sessions.chatgpt_sleep = sleep
+    # The refresh holds until the other caller has found the lease taken and waits
+    plan.chatgpt.racer = lambda: waiting.wait(10)
+    got: list[str] = []
+    callers = [threading.Thread(target=lambda: got.append(plan.sessions.chatgpt_token(ALICE.id))) for _ in range(2)]
+    for caller in callers:
+        caller.start()
+    for caller in callers:
+        caller.join(20)
+    assert len(plan.chatgpt.refreshes) == 1 and sleeps, "one refreshed while the other waited on it"
+    assert len(got) == 2 and got[0] == got[1] == plan_tokens(plan)["access"] and plan_row(plan)["version"] == 2
+
+
+def test_a_dead_grant_clears_the_credentials_but_keeps_the_client_so_the_next_sign_in_returns(plan):
+    connect_plan(plan)
+    client_id = plan_row(plan)["client_id"]
+    plan.chatgpt.live.clear()
+    expiring(plan)
+    with pytest.raises(chatgpt_plan.Unusable):
+        plan.sessions.chatgpt_token(ALICE.id)
+    row = plan_row(plan)
+    assert row["credentials_encrypted"] is None and row["client_id"] == client_id and row["refreshing_until"] is None
+    assert not plan_status(plan)["connected"]
+    assert parse_qs(urlsplit(sign_in(plan).json()["url"]).query)["client_id"] == [client_id]
+
+
+def test_a_client_openai_no_longer_knows_is_forgotten_so_the_next_sign_in_registers_anew_on_the_same_host(plan):
+    connect_plan(plan)
+    host = plan_row(plan)["host_id"]
+    plan.chatgpt.client_gone = True
+    expiring(plan)
+    with pytest.raises(chatgpt_plan.Unusable):
+        plan.sessions.chatgpt_token(ALICE.id)
+    row = plan_row(plan)
+    assert row["credentials_encrypted"] is None and row["client_id"] is None and row["host_id"] == host
+    again = parse_qs(urlsplit(sign_in(plan).json()["url"]).query)
+    assert again["client_id"] == [chatgpt_plan.REGISTRATION_CLIENT] and again["ext_agent_host_id"] == [host]
+
+
+def test_a_refresh_lost_to_another_callers_is_not_taken_for_a_dead_grant(plan):
+    connect_plan(plan)
+    expiring(plan)
+    others: list[str] = []
+
+    def another_wins() -> None:
+        # Another caller, whose claim came after this one's lease ran out, refreshes first and rotates the token
+        plan_row(plan)["refreshing_until"] = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+        others.append(plan.sessions.chatgpt_token(ALICE.id))
+
+    plan.chatgpt.racer = another_wins
+    mine = plan.sessions.chatgpt_token(ALICE.id)
+    assert mine == others[0] == plan_tokens(plan)["access"] and plan_row(plan)["version"] == 2
+
+
+def test_an_openai_that_cannot_be_reached_releases_the_lease_and_a_caller_waits_on_another_only_so_long(plan):
+    connect_plan(plan)
+    expiring(plan)
+    kept = plan_tokens(plan)
+    plan.chatgpt.reachable = False
+    with pytest.raises(chatgpt_plan.Unreachable):
+        plan.sessions.chatgpt_token(ALICE.id)
+    assert plan_row(plan)["refreshing_until"] is None and plan_tokens(plan) == kept and plan_row(plan)["version"] == 1
+
+    plan_row(plan)["refreshing_until"] = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    now = [plan.sessions.chatgpt_clock()]
+    plan.sessions.chatgpt_clock = lambda: now[0]
+    plan.sessions.chatgpt_sleep = lambda seconds: now.__setitem__(0, now[0] + seconds)
+    with pytest.raises(chatgpt_plan.Unreachable):
+        plan.sessions.chatgpt_token(ALICE.id)
+    assert len(plan.chatgpt.refreshes) == 1, "a lease another holds is waited on, never refreshed beside"
+
+
+def test_a_plans_models_are_listed_choosable_and_run_only_for_their_own_account_at_no_price(plan):
+    client = plan.client
+    connect_plan(plan)
+    listed = {model["id"]: model for model in client.get("/v1/agent/models", headers=auth("alice-token")).json()["models"]}
+    model = listed[PLAN_MODEL]
+    assert model["provider"] == "chatgpt" and model["price"] == {"input": 0, "output": 0} and model["loops"] == [MOODY]
+    assert "images" in model["can"] and "images" not in listed["chatgpt:gpt-5.5-mini"]["can"]
+    assert list(listed)[-2:] == [PLAN_MODEL, "chatgpt:gpt-5.5-mini"], "after the deployment's"
+    assert PLAN_MODEL not in [one["id"] for one in client.get("/v1/agent/models", headers=auth("bob-token")).json()["models"]]
+
+    assert choose(plan, PLAN_MODEL, "bob-token").status_code == 400, "another account's plan is none of Bob's"
+    me = choose(plan, PLAN_MODEL)
+    assert me.status_code == 200 and me.json()["settings"]["agent_model"] == PLAN_MODEL
+    profile = plan.store.tables["profiles"][ALICE.id]
+    assert plan.sessions.agent_choice(plan.sessions.settings(profile), ALICE.id)[1].id == PLAN_MODEL
+    assert plan.sessions.agent_choice({"agent_loop": MOODY, "agent_model": PLAN_MODEL}, BOB.id)[1].id != PLAN_MODEL
+    assert plan.sessions.agent_choice({"agent_loop": MOODY, "agent_model": PLAN_MODEL})[1].id != PLAN_MODEL, "nor anyone unnamed"
+
+
+def test_an_account_that_leaves_the_team_or_disconnects_is_back_on_the_default_without_its_row_rewritten(plan):
+    client = plan.client
+    connect_plan(plan)
+    choose(plan, PLAN_MODEL)
+    with_config(plan, team_emails=frozenset())
+    plan.sessions.chatgpt = plan.chatgpt
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["settings"]["agent_model"] == ""
+    with pytest.raises(chatgpt_plan.Unusable):
+        plan.sessions.chatgpt_token(ALICE.id)
+    assert plan.store.tables["profiles"][ALICE.id]["settings"]["agent_model"] == PLAN_MODEL, "the choice is kept"
+
+    with_config(plan, team_emails=frozenset({ALICE.email}))
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["settings"]["agent_model"] == PLAN_MODEL, "and comes back"
+    client.delete("/v1/me/chatgpt", headers=auth("alice-token"))
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["settings"]["agent_model"] == ""
+
+
+def test_a_marked_account_uses_its_own_plan_until_the_mark_is_taken_off(plan):
+    connect_plan(plan)
+    mark_bob(plan)
+    assert connect_plan(plan, "bob-token", account="mallory").status_code == 200
+    assert plan.sessions.chatgpt_token(BOB.id) == plan_tokens(plan, BOB)["access"] != plan_tokens(plan)["access"]
+    assert plan.sessions.plan_models(BOB.id), "Bob's own plan, not Alice's"
+    mark_bob(plan, False)
+    with pytest.raises(chatgpt_plan.Unusable):
+        plan.sessions.chatgpt_token(BOB.id)
+    assert plan.sessions.plan_models(BOB.id) == {} and not plan_status(plan, "bob-token")["offered"]
+    assert plan.sessions.chatgpt_token(ALICE.id) == plan_tokens(plan)["access"], "Alice's stays hers"
+
+
+def test_a_message_is_taken_at_a_balance_of_nothing_where_the_persons_model_is_their_plans(plan):
+    client = plan.client
+    connect_plan(plan)
+    film = new_project(client)
+    plan.store.tables["profiles"][ALICE.id]["credits"] = 0
+    refused = client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "Hello"})
+    assert refused.status_code == 402, "on the deployment's model the balance is what pays"
+    choose(plan, PLAN_MODEL)
+    assert plan.sessions.runs_on_own_key(plan.store.tables["profiles"][ALICE.id])
+    assert plan.sessions.turn_cap(15.0, 0.0, True) == (15.0, False)
+
+
+def test_the_guide_planner_is_given_its_model_only_on_the_asking_accounts_own_plan(plan):
+    astra = guide_openai.MODEL_ID
+    resolve = agent_module.guide_source(plan.sessions)
+
+    async def opened(user_id: str, model_id: str) -> tuple[str, str, str, str] | None:
+        found = await resolve(user_id, model_id)
+        if found is None:
+            return None
+        model, provider = found
+        try:
+            return model.id, model.provider, provider.name, await anyio.to_thread.run_sync(provider.token)
+        finally:
+            await provider.aclose()
+
+    def ask(user_id: str, model_id: str = astra) -> tuple[str, str, str, str] | None:
+        return anyio.run(opened, user_id, model_id)
+
+    assert ask(ALICE.id) is None, "no plan is connected"
+    connect_plan(plan)
+    assert ask(ALICE.id) is None, "the plan's list has no such model"
+    plan.chatgpt.listing.append(chatgpt_plan.Listed("gpt-6.3-astra", "GPT-6.3 Astra", 256_000, True, ("high", "medium", "low")))
+    assert ask(ALICE.id) is None, "the list is read again only once its copy is an hour old"
+    plan_row(plan)["models_at"] = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+    name = guide_openai.PROVIDER_NAME
+    assert ask(ALICE.id) == (astra, name, name, plan_tokens(plan)["access"]), "the model, asked on Alice's own grant"
+    assert ask(BOB.id) is None and ask("") is None, "Alice's plan is no other account's, and nobody's unnamed"
+    assert ask(ALICE.id, "claude-opus-5-5") is None, "a model that is no plan's is none of this source's"
+    mark_bob(plan)
+    assert connect_plan(plan, "bob-token", account="mallory").status_code == 200
+    assert ask(BOB.id) == (astra, name, name, plan_tokens(plan, BOB)["access"]), "Bob's own plan answers Bob"
+    with_config(plan, team_emails=frozenset())
+    plan.sessions.chatgpt = plan.chatgpt
+    assert ask(ALICE.id) is None, "an account that may no longer use a plan is given nothing"
+
+
+def test_the_deployed_agent_gives_the_guide_planner_the_plan_only_where_tokens_can_be_kept(studio):
+    assert studio.sessions.guide_openai_connection is None and not guide_openai.configured(studio.sessions)
+    with_config(studio, secret_key="")
+    Agent.for_deployment(studio.sessions)
+    assert not guide_openai.configured(studio.sessions), "a deployment that keeps no plan has no source"
+    with_config(studio, secret_key=SECRET)
+    Agent.for_deployment(studio.sessions)
+    assert guide_openai.configured(studio.sessions)
+
+    async def other(user_id: str, model_id: str) -> None:
+        return None
+
+    studio.sessions.guide_openai_connection = other
+    Agent.for_deployment(studio.sessions)
+    assert studio.sessions.guide_openai_connection is other, "a source the deployment was given is kept"
 
 
 # The agent's parts

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import base64
 import json
+from datetime import datetime
 import threading
 import time
 from dataclasses import replace
@@ -34,24 +35,28 @@ import pytest
 from fastapi.testclient import TestClient
 
 import own_loop
-from agent import TOOL_NAMES, Agent, Result, deployed_providers, reported_unreal
+from agent import TOOL_NAMES, Agent, Result, deployed_providers, plan_token, reported_unreal
 from api import create_app
 from definitions import operators, read_agents, read_skills
 from history import COMPACTION, PROJECT_KEY, SUMMARIZED, UNFINISHED, shaped
 from models import CLAUDE_SDK, MOODY, Model, Models
 from own_loop import CUT_OFF, NO_PICTURES, READ_REFUSED, SUMMARY_SYSTEM, located
-from providers import Ended, Request, ToolResultPart, Usage
+from providers import Ended, ProviderError, Request, ToolResultPart, Usage
+from provider_chatgpt import ChatGPTProvider
 from provider_anthropic import FIRST_PARTY_HOST
 from scripted_loop import REQUEST_COST, Reply, ScriptedLoop
 from scripted_provider import REPLY_MARK, ScriptedProvider, failing
 from scripted_provider import reply as scripted
-from service import Sessions
+from github_client import unseal
+from service import CHATGPT_TOKENS, Sessions
 from test_api import (
     ALICE,
+    BOB,
     CATALOG,
     FAL_KEY,
     OWN,
     SECRET,
+    FakeChatGPT,
     FakeFal,
     FakeGitHub,
     FakeLauncher,
@@ -62,7 +67,9 @@ from test_api import (
     attached,
     auth,
     bring_key,
+    choose,
     config,
+    connect_plan,
     events,
     given_to,
     jpeg_size,
@@ -95,6 +102,8 @@ from turn import (
     CREDITS_STOPPED,
     OWN_KEY_REFUSED,
     PICTURE_NOTE,
+    PLAN_LIMITED,
+    PLAN_REFUSED,
     PICTURE_REMINDERS,
     QUIET_NOTE,
     QUIET_REMINDERS,
@@ -128,12 +137,15 @@ def made_agent(studio: SimpleNamespace) -> Agent:
     """An agent over the studio's service whose turns reach the SDK's stand-in or the scripted provider.
 
     The key each turn's provider is made with, the person's own or none for
-    the deployment's, is kept in order as `studio.provider_keys`.
+    the deployment's, is kept in order as `studio.provider_keys`, and the
+    account each is made for as `studio.provider_accounts`.
     """
     studio.provider_keys = []
+    studio.provider_accounts = []
 
-    def provider(chosen: Model, own_key: str | None) -> ScriptedProvider:
+    def provider(chosen: Model, own_key: str | None, account: str | None = None) -> ScriptedProvider:
         studio.provider_keys.append(own_key)
+        studio.provider_accounts.append(account)
         return studio.provider
 
     agent = Agent(
@@ -1600,3 +1612,75 @@ def test_the_unreal_projects_a_moody_session_was_told_of_are_read_from_its_resul
         ]},
     ]
     assert reported_unreal(shaped(history)) == {"game/Game.uproject"}, "a call by Moody's own name is read as the SDK's prefixed one"
+
+
+# A turn on the person's own ChatGPT plan (`test_api.py`'s `FakeChatGPT` for OpenAI's side of the sign-in)
+PLAN_MODEL = "chatgpt:gpt-5.5"
+
+
+def on_plan(studio: SimpleNamespace) -> None:
+    """Put Alice's address on the team, connect her ChatGPT plan, and have her turns run on one of its models."""
+    with_config(studio, team_emails=frozenset({ALICE.email}))
+    studio.chatgpt = studio.sessions.chatgpt = FakeChatGPT()
+    assert connect_plan(studio).status_code == 200
+    assert choose(studio, PLAN_MODEL).status_code == 200
+
+
+def test_a_turn_on_the_persons_plan_is_asked_on_their_own_account_and_charged_no_credits(moody):
+    client, provider, store = moody.client, moody.provider, moody.store
+    on_plan(moody)
+    store.profiles[ALICE.id]["credits"] = 0
+    film = new_project(client)
+    provider.script(reply(say("On your plan.")))
+    assert message(client, film["id"], "Hello").status_code == 202, "taken at a balance of nothing"
+    assert [request.model.id for request in provider.requests] == [PLAN_MODEL]
+    assert moody.provider_keys == [None] and moody.provider_accounts == [ALICE.id]
+    line = usage_of(moody, film["id"])
+    assert line["own_key"] is True and line["model"] == PLAN_MODEL and "credits" not in line
+    assert not turn_charges(moody) and store.profiles[ALICE.id]["credits"] == 0
+
+
+def test_the_plans_provider_asks_for_the_accounts_own_token_and_says_what_failed_in_the_loops_kinds(moody):
+    on_plan(moody)
+    model = moody.sessions.plan_models(ALICE.id)[PLAN_MODEL]
+    made = deployed_providers(moody.sessions)(model, None, ALICE.id)
+    assert isinstance(made, ChatGPTProvider)
+    anyio.run(made.aclose)
+    with pytest.raises(ValueError):
+        deployed_providers(moody.sessions)(model, None)
+    stored = json.loads(unseal(SECRET, moody.store.tables["chatgpt_connections"][ALICE.id]["credentials_encrypted"], CHATGPT_TOKENS))
+    assert plan_token(moody.sessions, ALICE.id)() == stored["access"]
+    with pytest.raises(ProviderError) as unconnected:
+        plan_token(moody.sessions, BOB.id)()
+    assert unconnected.value.kind == "auth", "an account with no plan of its own never borrows another's"
+    expires = datetime.fromisoformat(moody.store.tables["chatgpt_connections"][ALICE.id]["access_expires_at"]).timestamp()
+    moody.sessions.chatgpt_clock = lambda: expires - 60
+    moody.chatgpt.reachable = False
+    with pytest.raises(ProviderError) as unreachable:
+        plan_token(moody.sessions, ALICE.id)()
+    assert unreachable.value.kind == "network" and stored["access"] not in str(unreachable.value)
+    moody.chatgpt.reachable = True
+    moody.chatgpt.live.clear()
+    with pytest.raises(ProviderError) as dead:
+        plan_token(moody.sessions, ALICE.id)()
+    assert dead.value.kind == "auth" and stored["refresh"] not in str(dead.value)
+
+
+def test_a_plan_turn_openai_refuses_or_limits_says_so_and_never_goes_on_with_moodys_key(moody):
+    client, provider = moody.client, moody.provider
+    on_plan(moody)
+    with_config(moody, agent_fallback_model="claude-sonnet-5-5")
+    film = new_project(client)
+    provider.script(failing("auth"))
+    message(client, film["id"], "Hello")
+    assert errors_of(moody, film["id"])[-1] == {"message": PLAN_REFUSED}
+    provider.script(failing("billing"))
+    message(client, film["id"], "Hello again")
+    assert errors_of(moody, film["id"])[-1] == PLAN_LIMITED and PLAN_LIMITED["limit"] == "chatgpt_plan"
+    assert [request.model.id for request in provider.requests] == [PLAN_MODEL] * 2, "neither is tried again"
+
+    provider.script(*[failing("overloaded", retry_after=0)] * 3)
+    message(client, film["id"], "Once more")
+    assert [request.model.id for request in provider.requests[2:]] == [PLAN_MODEL] * 3, "no fallback on Moody's key"
+    assert errors_of(moody, film["id"])[-1] == {"message": API_FAILURES["overloaded"]}
+    assert usage_of(moody, film["id"])["own_key"] is True and not turn_charges(moody)
