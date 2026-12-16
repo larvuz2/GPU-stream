@@ -1116,7 +1116,7 @@
       {
         "value": "moody",
         "label": "Moody",
-        "help": "Moody's own engine runs the agent, on any model here, from Anthropic or OpenRouter."
+        "help": "Moody's own engine runs the agent, on any model here: Anthropic's, OpenRouter's, or your own ChatGPT plan's."
       }
     ],
     "providers": [
@@ -1133,6 +1133,19 @@
         "label": "OpenRouter",
         "base_url": "https://openrouter.ai/api/v1",
         "models_url": "https://openrouter.ai/api/v1/models",
+        "tiers": {
+          "balanced": "inherit",
+          "light": "inherit"
+        }
+      },
+      {
+        "id": "chatgpt",
+        "label": "ChatGPT plan",
+        "base_url": "https://api.openai.com/v1",
+        "authorize_url": "https://auth.openai.com/api/accounts/authorize",
+        "token_url": "https://auth.openai.com/api/accounts/oauth/token",
+        "revoke_url": "https://auth.openai.com/api/accounts/oauth/revoke",
+        "jwks_url": "https://auth.openai.com/.well-known/jwks.json",
         "tiers": {
           "balanced": "inherit",
           "light": "inherit"

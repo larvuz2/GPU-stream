@@ -3021,6 +3021,7 @@ export function createDemoControlPlane(
           plan: money.plan(),
           perks: money.perks(),
           own_key: money.ownKey(),
+          chatgpt: { offered: false, connected: false, email: null },
           name,
           limits: limits(),
           settings: Object.fromEntries(
@@ -3949,6 +3950,10 @@ export function createDemoControlPlane(
       soon(() => {
         money.removeKey();
       }),
+    // The demo's account is not offered a ChatGPT plan, so these routes answer as one without them.
+    startChatGPTSignIn: missing,
+    finishChatGPTSignIn: missing,
+    disconnectChatGPT: missing,
     listSecrets: () => (legacy ? missing() : soon(() => secrets.list())),
     setSecret: (name, value) => soon(() => secrets.set(name, value), 400),
     removeSecret: (name) =>

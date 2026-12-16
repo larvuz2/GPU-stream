@@ -1357,6 +1357,16 @@
     grid-area: context;
   }
 
+  /* A model of the person's ChatGPT plan, which costs nothing per token: one phrase across both price columns. */
+  .model-included {
+    grid-column: in-start / out-end;
+    grid-row: 1;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    text-align: right;
+  }
+
   /* The word after a price, which the heading says on a wide screen. */
   .model-unit {
     display: none;
@@ -1394,6 +1404,11 @@
     .model-in,
     .model-out {
       font-size: 0.75rem;
+      text-align: left;
+    }
+
+    .model-included {
+      grid-area: cost;
       text-align: left;
     }
 

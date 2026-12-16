@@ -2621,11 +2621,12 @@ full revision is shown and confirmed before preparing appearance stills or packa
 the prompt and reference roles. FAL generation uses the ordinary provider preflight,
 pricing, and approval steps.
 
-The Astra planner expects a per-account OpenAI model connection through the
-[session integration hook](control/GUIDE_OPENAI.md). The account connection is
-separately developed. If the connection or its authorization for GPT-6.3 Astra
-is unavailable, planning reports that state and the person can explicitly choose
-to have the agent author the JSON plan locally. Signing in to Moody by itself grants no Astra access.
+The Astra planner asks its model on the ChatGPT plan of the account whose turn
+it is ([a person's own ChatGPT plan](#a-persons-own-chatgpt-plan)), through the
+[session integration hook](control/GUIDE_OPENAI.md). If the account has no plan
+connected, or its plan does not list GPT-6.3 Astra, planning reports that state
+and the person can explicitly choose to have the agent author the JSON plan
+locally. Signing in to Moody by itself grants no Astra access.
 
 The [upstream reference archive](third-party/cpp-motion-guide/README.md) preserves
 the original licensed kit and prompts for reproducibility. The app and engine
@@ -3103,6 +3104,78 @@ PUT    /v1/me/anthropic-key                {key} -> {own_key: {hint}}; 400 for t
                                            reached, 503 where MOODY_SECRET_KEY is not set
 DELETE /v1/me/anthropic-key                -> 204; the person's Claude requests run on Moody's key again
 usage            also {own_key?: true}: the turn's model requests ran on the person's own key
+```
+
+## A person's own ChatGPT plan
+
+A person may connect their own ChatGPT plan in Settings, through OpenAI's
+Sign in with ChatGPT. The plan's models are then on offer to them beside the
+deployment's, and a turn on one of them asks OpenAI on their plan, which
+OpenAI counts against that plan's usage: the agent's turn, its subagents, and
+the summaries of a long conversation. Such a turn is never charged credits
+for its model and runs at a balance of none; machines, generation, and
+connectors still spend the person's credits. Only the Moody loop runs these
+models, so the page lists them whatever engine is chosen and saves the Moody
+engine with one in the same change.
+
+The cinematic guide's planner asks its model on the plan too, whatever model
+the turn runs on ([the hook](control/GUIDE_OPENAI.md)): a guide planned in a
+person's project is one request on that person's plan.
+
+A plan serves the account that connected it and no other: a turn asks with
+the grant of the account that owns its project, and nothing makes one
+account's plan answer another's requests, which OpenAI's terms for this
+sign-in forbid. For now only accounts an operator names may connect one: a
+team address (`MOODY_TEAM_EMAILS`), or a profile an operator marked
+(`profiles.chatgpt_plan`). OpenAI offers plan usage to open-source and locally
+hosted apps and asks a hosted app that would offer it to all its accounts to
+apply first, so the mark stays an operator's until OpenAI has agreed.
+
+The sign-in is OAuth with PKCE and a client OpenAI registers on the first
+sign-in. OpenAI sends the browser back to a loopback address
+(`http://127.0.0.1:1455/auth/callback`), which on a hosted service is a page
+the person's browser cannot load, so the person copies that address and
+pastes it in Settings. The control plane takes it only where its `state` is
+the one it sealed for that account's sign-in under way (fifteen minutes at
+most), exchanges the code under the verifier it kept, checks that the plan
+was granted (`chatgpt.tokens.use.direct`), and verifies the ID token against
+OpenAI's published keys. A sign-in as another ChatGPT account than the one
+connected is refused until that one is disconnected. The grant is kept sealed
+in `chatgpt_connections`: encrypted with Fernet under a key derived from
+`MOODY_SECRET_KEY` for this purpose alone. It is in no answer, event, or log
+line; the page sees whether a plan is connected and the ChatGPT account's
+email.
+
+An access token lasts an hour and its refresh token is replaced each time it
+is used, so one refresh at a time runs for an account, under a lease the
+database grants (`moody_chatgpt_claim`); a turn that finds a refresh under
+way waits for its result. A grant OpenAI no longer takes is forgotten, and
+the person signs in again. Where OpenAI refuses the plan during a turn, or
+the plan's usage limit is reached, the turn stops and says so; it never goes
+on with Moody's key. Disconnecting revokes the grant at OpenAI and forgets
+it. A plan's model stops applying as the person's choice once the plan is
+disconnected, its grant is forgotten, or the account may no longer connect
+one: as with any model no longer on offer, their later turns run on the
+deployment's default model and are charged credits, and the choice comes
+back when the plan is connected again.
+
+The models are the plan's own list (`GET /v1/models` with the grant), read
+when the plan is connected and again when the page lists models and the copy
+is over an hour old. Each is offered at no price, as `chatgpt:<slug>`.
+
+```text
+GET    /v1/me                              also {chatgpt: {offered, connected, email}}
+POST   /v1/me/chatgpt/sign-in              -> {url}: OpenAI's sign-in address to open; 404 for an account that
+                                           may not connect a plan, 429 past 10 sign-ins an hour
+POST   /v1/me/chatgpt/callback             {url}, the address the browser was sent back to -> {chatgpt}; 400 for
+                                           an address that is not the answer to this account's sign-in under way
+                                           or is too old, 404 for an account that may not connect a plan, 409
+                                           where the plan was not granted or the ChatGPT account is another
+                                           than the one connected, 502 where OpenAI cannot be reached
+DELETE /v1/me/chatgpt                      -> 204; 502 where OpenAI cannot be reached to revoke the grant
+GET    /v1/agent/models                    also the plan's models: {provider: "chatgpt", price: {input: 0, output: 0}}
+usage            also {own_key?: true} on a plan's model: the turn's model requests ran on the person's plan
+error            also {limit: "chatgpt_plan"}: the plan's usage limit was reached
 ```
 
 ## Account secrets

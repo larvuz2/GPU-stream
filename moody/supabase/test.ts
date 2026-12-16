@@ -39,6 +39,8 @@
  * never share one, and a plan's credits are a reason the ledger takes,
  * that it has brought no Anthropic key of its own, and that the sealed key it
  * brings is out of the reach of a browser's keys, whose profile it is or not,
+ * that a ChatGPT plan is connected once per account, refreshed under one lease of one token set at a time, and out
+ * of a browser's reach like the key,
  * that an address is invited only by a row of the list, however it is
  * capitalized, and its account starts on the credits that row names,
  * that a call to a connected service is counted against its machine and its
@@ -1321,6 +1323,21 @@ const oldRoom = (await one("select moody_perk_room($1,'fal-ai/v') r", [N])).r as
 check("a perk for new subscribers is not given to one whose subscription began before it, or who drew on a week before it",
   newRoom?.room === 1 && oldRoom === null && (await one("select moody_perk_room($1,'fal-ai/v') r", [W])).r === null, [newRoom, oldRoom]);
 
+// A ChatGPT plan's connection: one row per account, and one refresh at a time of one token set, on the database's clock.
+check("an account is not marked to connect its own ChatGPT plan until an operator marks it",
+  (await one("select chatgpt_plan from profiles where id=$1", [A])).chatgpt_plan === false);
+await db.exec(`insert into chatgpt_connections (user_id, host_id, client_id, credentials_encrypted, version) values ('${A}', 'urn:uuid:h', 'app_1', 'gAAAA-plan', 3)`);
+check("a connection starts with no lease and no models", (await one("select refreshing_until, models::text m from chatgpt_connections where user_id=$1", [A])).refreshing_until === null
+  && (await one("select models::text m from chatgpt_connections where user_id=$1", [A])).m === "[]");
+check("a refresh of another version claims nothing", (await one("select moody_chatgpt_claim($1, 2, 60) ok", [A])).ok === false);
+check("a refresh of the stored version claims the lease", (await one("select moody_chatgpt_claim($1, 3, 60) ok", [A])).ok === true
+  && (await one("select refreshing_until > now() ok from chatgpt_connections where user_id=$1", [A])).ok === true);
+check("a second claim while the lease holds claims nothing", (await one("select moody_chatgpt_claim($1, 3, 60) ok", [A])).ok === false);
+await db.exec(`update chatgpt_connections set refreshing_until = now() - interval '1 second' where user_id='${A}'`);
+check("a lease that ran out is claimed again", (await one("select moody_chatgpt_claim($1, 3, 60) ok", [A])).ok === true);
+check("another account's row is never claimed", (await one("select moody_chatgpt_claim($1, 3, 60) ok", [B])).ok === false);
+check("an account has one connection", /duplicate key/.test(await refused(`insert into chatgpt_connections (user_id, host_id) values ('${A}', 'urn:uuid:other')`) ?? ""));
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -1338,7 +1355,7 @@ for (const role of ["anon", "authenticated"]) {
     "connector_usage", "connector_daily", "connector_resources", "connector_orphans", "margins", "credit_ledger", "fal_prices", "social_accounts",
     "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
-    "plan_grants", "offer_settings", "perk_holds", "payment_reversals"]) {
+    "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -1377,6 +1394,7 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no video style and cannot search them`,
     (await one("select count(*)::int n from video_styles")).n === 0
     && /permission denied/.test(await refused("select moody_video_styles_search('rain')") ?? ""));
+  check(`${role} cannot claim a ChatGPT plan's refresh`, /permission denied/.test(await refused("select moody_chatgpt_claim($1, 0, 60)", [A]) ?? ""));
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
   check(`${role} cannot plan or grant a plan's credits, or spend a perk`,
     /permission denied/.test(await refused("select moody_plan_invoice($1,'s','i',1,1,array[now()]::timestamptz[],'plus',1)", [A]) ?? "")

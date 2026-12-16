@@ -44,7 +44,11 @@
  * `?billing=` in the address, where {@link ControlPlane.syncBilling} settles what was paid without
  * waiting for the payment provider to call back. A person may bring their own Anthropic key
  * (`Me.own_key`, of which only the last four characters ever come back); a turn that ran on it says
- * so in its `usage` and costs no credits. The account's secrets ({@link Secret}) are named values the
+ * so in its `usage` and costs no credits. Where the control plane offers it (`Me.chatgpt`), a person
+ * may also connect their ChatGPT plan: OpenAI's sign-in sends the browser back to an address on the
+ * person's own computer, which they paste here ({@link ControlPlane.finishChatGPTSignIn}); the
+ * plan's models then join the agent's offer (provider `chatgpt`, identifiers `chatgpt:<slug>`), and
+ * a turn that ran on one says so in its `usage` the way a turn on their own key does. The account's secrets ({@link Secret}) are named values the
  * agent reads in every project; only their names come back, and a value is sent once, in a request
  * body, never in an address.
  *
@@ -285,6 +289,22 @@ export interface OwnKey {
   hint: string;
 }
 
+/** The person's ChatGPT plan, as the control plane admits to it. */
+export interface ChatGPTPlan {
+  /** Whether this account may connect a plan here at all. */
+  offered: boolean;
+  /** Whether a plan is connected. */
+  connected: boolean;
+  /** The ChatGPT account connected, by its email address, where known. */
+  email: string | null;
+}
+
+/** The provider of the models a connected ChatGPT plan adds to the agent's offer. */
+export const CHATGPT_PROVIDER = 'chatgpt';
+
+/** What the identifier of every model of a connected ChatGPT plan starts with. */
+export const CHATGPT_MODEL_PREFIX = `${CHATGPT_PROVIDER}:`;
+
 /**
  * Epic's license for Unreal Engine, as the account stands with it: the version the control plane
  * asks agreement to, where Epic publishes it, and whether this account agreed to that version.
@@ -312,6 +332,8 @@ export interface Me {
   perks?: AccountPerk[];
   /** The person's own Anthropic key, or `null` without one; absent from a control plane that takes none. */
   own_key?: OwnKey | null;
+  /** The person's ChatGPT plan; absent from a control plane that offers none. */
+  chatgpt?: ChatGPTPlan;
   /** How many machines an operator capped the account at; `null` for none, where its credits alone bound them. */
   max_sessions: number | null;
   /** What a turn of the account's may spend and take; absent from a control plane without such limits. */
@@ -1690,9 +1712,10 @@ export type BoardPicture = (typeof BOARD_PICTURES)[number];
  * What a turn can stop at, or a step of it be refused for: one of the person's limits, a balance
  * that ran out, a step that needs a plan (a cloud engine, a video), which the turn goes on past, a
  * publish or share of an Unreal game before the person agreed to Epic's license (`unreal_license`),
- * or the time a turn may run (`time`, `TIME_REACHED` in `moody/control/turn.py`), which no setting moves.
+ * the time a turn may run (`time`, `TIME_REACHED` in `moody/control/turn.py`), which no setting moves,
+ * or the usage limit of the person's ChatGPT plan (`chatgpt_plan`), which ChatGPT's settings manage.
  */
-const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'plan', 'unreal_license', 'time'] as const;
+const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'plan', 'unreal_license', 'time', 'chatgpt_plan'] as const;
 
 /** What a turn stopped at. */
 export type StopLimit = (typeof STOP_LIMITS)[number];
@@ -1701,7 +1724,10 @@ export type StopLimit = (typeof STOP_LIMITS)[number];
 export interface ErrorData {
   /** What went wrong, for the person. */
   message: string;
-  /** What the turn stopped at, or a step of it was refused for: a limit of the person's, credits, a plan, Epic's license, or its time. */
+  /**
+   * What the turn stopped at, or a step of it was refused for: a limit of the person's, credits, a
+   * plan, Epic's license, its time, or their ChatGPT plan's usage limit.
+   */
   limit?: StopLimit;
 }
 
@@ -1884,7 +1910,10 @@ export interface UsageData {
   loop?: string | null;
   /** The model that answered, by its identifier; absent where `loop` is. */
   model?: string | null;
-  /** Whether it ran on the person's own Anthropic key, which bills them directly and costs no credits. */
+  /**
+   * Whether it ran on what the person brought, which bills them directly and costs no credits: their
+   * ChatGPT plan where `model` starts with {@link CHATGPT_MODEL_PREFIX}, else their own Anthropic key.
+   */
   own_key?: boolean;
   /**
    * The credits the model's work was charged; absent from a turn on the person's own key, and from
@@ -2309,6 +2338,20 @@ export interface ControlPlane {
   setAnthropicKey(key: string): Promise<OwnKey>;
   /** Forgets the person's Anthropic key. */
   removeAnthropicKey(): Promise<void>;
+  /**
+   * Starts connecting the person's ChatGPT plan and returns OpenAI's sign-in page, to open in a new
+   * tab; rejects with 403 or 404 where the account may not connect one.
+   */
+  startChatGPTSignIn(): Promise<string>;
+  /**
+   * Finishes connecting the person's ChatGPT plan from the address OpenAI sent the browser back to,
+   * as the person pasted it, and returns the plan as the account now stands with it; rejects with
+   * 400 for an address that is not that answer or is too old, 409 where the plan was not allowed
+   * for this app, 429 after too many tries, and 502 where OpenAI could not be reached.
+   */
+  finishChatGPTSignIn(address: string): Promise<ChatGPTPlan>;
+  /** Disconnects the person's ChatGPT plan. */
+  disconnectChatGPT(): Promise<void>;
   /** Lists the account's secrets by name, without their values. */
   listSecrets(): Promise<Secret[]>;
   /**
@@ -3183,6 +3226,10 @@ const isPlanChangeAnswer: Guard<PlanChangeAnswer> = (value): value is PlanChange
 /** Checks a value into an {@link OwnKey}. */
 const isOwnKey: Guard<OwnKey> = (value): value is OwnKey => isRecord(value) && isString(value.hint);
 
+/** Checks a value into a {@link ChatGPTPlan}. */
+const isChatGPTPlan: Guard<ChatGPTPlan> = (value): value is ChatGPTPlan =>
+  isRecord(value) && isBoolean(value.offered) && isBoolean(value.connected) && isNullableString(value.email);
+
 /** Checks a value into an {@link UnrealLicense}. */
 const isUnrealLicense: Guard<UnrealLicense> = (value): value is UnrealLicense =>
   isRecord(value) && isString(value.version) && isWebUrl(value.url) && isBoolean(value.accepted);
@@ -3225,6 +3272,7 @@ export const isMe: Guard<Me> = (value): value is Me =>
   optional(nullable(isAccountPlan))(value.plan) &&
   optional(arrayOf(isAccountPerk))(value.perks) &&
   optional(nullable(isOwnKey))(value.own_key) &&
+  optional(isChatGPTPlan)(value.chatgpt) &&
   isNullableNumber(value.max_sessions) &&
   optional(isLimits)(value.limits) &&
   optional(isNullableString)(value.name) &&
@@ -4567,6 +4615,12 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       field(await request('PUT', '/v1/me/anthropic-key', { key }), 'own_key', isOwnKey),
     removeAnthropicKey: async () => {
       await request('DELETE', '/v1/me/anthropic-key');
+    },
+    startChatGPTSignIn: async () => field(await request('POST', '/v1/me/chatgpt/sign-in'), 'url', isWebUrl),
+    finishChatGPTSignIn: async (address) =>
+      field(await request('POST', '/v1/me/chatgpt/callback', { url: address }), 'chatgpt', isChatGPTPlan),
+    disconnectChatGPT: async () => {
+      await request('DELETE', '/v1/me/chatgpt');
     },
     listSecrets: async () => field(await request('GET', '/v1/secrets'), 'secrets', arrayOf(isSecret)),
     setSecret: async (name, value) =>

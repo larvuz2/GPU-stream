@@ -50,7 +50,9 @@
  * a cloud engine, a video) is a quiet line with the way to one, since the turn goes on past it. An
  * agent's publish or share of an Unreal game refused for want of the person's agreement to Epic's
  * license (`limit: 'unreal_license'`) is the same quiet line, whose action opens the agreement
- * through the studio's gate (`unrealGate.ts`), since only the person can agree.
+ * through the studio's gate (`unrealGate.ts`), since only the person can agree. A turn that stopped
+ * at the usage limit of the person's ChatGPT plan (`limit: 'chatgpt_plan'`) is a caution whose way
+ * on is ChatGPT's own usage settings (**Manage usage**), since only there is that limit reviewed.
  *
  * A page the agent published (`artifact`) is a small card that opens it beside the conversation
  * (`ArtifactViewer.tsx`); the card of an older version opens the newest.
@@ -120,6 +122,7 @@ import { cx } from '../lib/cx';
 import { chargeText, midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
 import { showActivity } from './activity';
 import { AgentsBlock } from './AgentsBlock';
+import { MANAGE_USAGE_URL, ranOnPlan } from './chatgptPlan';
 import { useCreditsWay } from './billing/credits';
 import { ApprovalCard } from './ApprovalCard';
 import { AssetThumb } from './AssetThumb';
@@ -993,7 +996,8 @@ interface TurnFooterProps {
  * title), and how long it worked, whose title holds what it took (its tokens, cost, loop, model,
  * and subagents) for whoever wants them. The cost is the credits the turn was charged; a turn that
  * ran on the person's own Claude key names that instead, since Anthropic bills it to them and it
- * costs no credits here, and a turn of a log that records no credits shows its cost in dollars.
+ * costs no credits here, as a turn that ran on their ChatGPT plan names the plan (`ranOnPlan`), and
+ * a turn of a log that records no credits shows its cost in dollars.
  *
  * @param props The component's props.
  * @returns The list item.
@@ -1008,7 +1012,9 @@ function TurnFooter({ end, agent }: TurnFooterProps) {
       : [
           `${tokenCount(usage.input_tokens)} tokens read, ${tokenCount(usage.output_tokens)} written`,
           usage.own_key === true
-            ? 'Ran on your Claude key'
+            ? ranOnPlan(usage)
+              ? 'Ran on your ChatGPT plan'
+              : 'Ran on your Claude key'
             : usage.credits === undefined
               ? price(usage.cost_usd)
               : chargeText(usage.credits),
@@ -1299,6 +1305,9 @@ function Entry({
       if (limit === 'unreal_license') {
         return <UnrealLicenseStop message={item.message} />;
       }
+      if (limit === 'chatgpt_plan') {
+        return <ChatGPTPlanStop message={item.message} />;
+      }
       if (limit === 'time') {
         // No setting moves the time a turn may run, so its notice offers no way to change it.
         return (
@@ -1355,6 +1364,34 @@ function CreditsStop({ message }: { message: string }) {
               {way.label}
             </button>
           )}
+        </div>
+      </Notice>
+    </li>
+  );
+}
+
+/**
+ * Renders the line of a turn that stopped at the usage limit of the person's ChatGPT plan, with
+ * ChatGPT's usage settings as the way on, where the plan's limit is reviewed.
+ *
+ * @param props The component's props.
+ * @param props.message What the control plane said.
+ * @returns The list item.
+ */
+function ChatGPTPlanStop({ message }: { message: string }) {
+  return (
+    <li className="pl-10" data-limit="chatgpt_plan">
+      <Notice tone="warn">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <span className="min-w-56 flex-1">{message}</span>
+          <a
+            className="btn btn-ghost btn-sm -my-1 flex-none"
+            href={MANAGE_USAGE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Manage usage
+          </a>
         </div>
       </Notice>
     </li>

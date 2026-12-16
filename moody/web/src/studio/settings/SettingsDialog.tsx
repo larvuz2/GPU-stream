@@ -30,6 +30,7 @@ import type { EpicReturn, GitHubReturn } from '../EnvironmentPanel';
 import { useMediaQuery } from '../hooks';
 import { connected, type Account, type AgentChoices, type Epic, type GitHub } from '../useAccount';
 import { LimitsForm } from './Agent';
+import { ChatGPTPlanBlock } from './ChatGPTPlan';
 import { OwnKeyBlock } from './OwnKey';
 import { ApiKeysTab } from './ApiKeys';
 import { BillingTab } from './Billing';
@@ -277,6 +278,23 @@ function TabContent({
     await connected(client).removeAnthropicKey();
     amend({ own_key: null });
   }, [client, amend]);
+  const startChatGPT = useCallback(() => connected(client).startChatGPTSignIn(), [client]);
+  const { reload: reloadModels } = agent;
+  const finishChatGPT = useCallback(
+    async (address: string) => {
+      const chatgpt = await connected(client).finishChatGPTSignIn(address);
+      amend({ chatgpt });
+      // The plan's models join the offer once it is connected.
+      reloadModels();
+      return chatgpt;
+    },
+    [client, amend, reloadModels],
+  );
+  const disconnectChatGPT = useCallback(async () => {
+    await connected(client).disconnectChatGPT();
+    amend({ chatgpt: { offered: true, connected: false, email: null } });
+    reloadModels();
+  }, [client, amend, reloadModels]);
   const listKeys = useCallback(() => connected(client).listApiKeys(), [client]);
   const createKey = useCallback((name: string) => connected(client).createApiKey(name), [client]);
   const revokeKey = useCallback((id: string) => connected(client).revokeApiKey(id), [client]);
@@ -289,7 +307,7 @@ function TabContent({
       <CatalogSettings
         settings={settings}
         values={me?.settings}
-        onChange={(id: string, value: SettingValue) => change({ settings: { [id]: value } })}
+        onChange={(values: Readonly<Record<string, SettingValue>>) => change({ settings: { ...values } })}
         agent={tab.id === AGENT.id ? agent : null}
       />
     );
@@ -319,6 +337,16 @@ function TabContent({
               <OwnKeyBlock me={me} onSave={saveKey} onRemove={removeKey} />
             </Block>
           )}
+          {me?.chatgpt?.offered === true ? (
+            <Block label="Use your ChatGPT plan · optional">
+              <ChatGPTPlanBlock
+                me={me}
+                onStart={startChatGPT}
+                onFinish={finishChatGPT}
+                onDisconnect={disconnectChatGPT}
+              />
+            </Block>
+          ) : null}
         </>
       );
     case CONNECTIONS.id:
