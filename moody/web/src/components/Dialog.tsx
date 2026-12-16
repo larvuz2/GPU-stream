@@ -24,6 +24,11 @@
  * readable above it. A dialog that has to be answered (`required`) is not closed by a click
  * outside, which is easy to make by accident; Escape and its close button still close it, so the
  * keyboard is never held in it, and what closing leaves is the caller's to decide.
+ *
+ * A dialog may open another inside it (Settings opens a tab's own dialog): Escape and the close
+ * button close the top one alone, and focus returns to what opened it in the one beneath. React
+ * hands a `close` on to every dialog around the one that closed, as if it bubbled, so each closes
+ * only for its own.
  * @module
  */
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -96,7 +101,12 @@ export function Dialog({
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       className={cx('dialog', wide && 'dialog-wide', page && 'dialog-page', sheet && 'dialog-sheet')}
-      onClose={onClose}
+      onClose={(event) => {
+        // React carries `close` up its tree, so a dialog inside this one closing would close this one too.
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
       // The dialog has no padding of its own, so only its backdrop reports it as the target.
       onPointerDown={(event) => {
         pressedOutside.current = event.target === event.currentTarget;

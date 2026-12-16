@@ -135,7 +135,12 @@
  * `catalog` opens on a new Three.js game with an empty library and a ready-made shelf of two dozen
  * pieces in three packs, drawn in code (`demoShelf.ts`); every other scene's shelf is empty, so it
  * offers none. A piece added there goes to the library alone: the demo's game has no world to place it in.
- * The account's secrets are kept as names alone (`demoSecrets.ts`).
+ * The account's secrets are kept as names alone (`demoSecrets.ts`). Its memory, the notes,
+ * preferences, and skills Moody keeps across projects, is a few weeks' worth (`demoMemory.ts`),
+ * none in `empty`, and on a database without it yet in `memory-unmigrated`; every project uses it.
+ * `memory` is the film with a turn whose agent saved, updated, and forgot notes and saved a skill,
+ * each a chip in the chat whose Undo changes the account's memory, and a turn that waits for the
+ * person before remembering what it read on a web page.
  *
  * Every project starts with no socials, and the server connects Discord both ways but offline and
  * in `legacy`. A social is its project's, as the control plane keeps it: another project lists
@@ -285,6 +290,7 @@ import {
   type Simulation,
 } from './demoKit';
 import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling';
+import { demoMemory, MEMORY_SCENE, memoryTurns } from './demoMemory';
 import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
@@ -2265,6 +2271,7 @@ function demoProjects(now: number): Project[] {
     agent_branch: `moody/peaceful-melies-${fields.id.slice(0, 8)}`,
     library_sections: [],
     plan: [],
+    memory: true,
     created_at: new Date(now - age - 2 * DAY).toISOString(),
     updated_at: new Date(now - age).toISOString(),
     ...fields,
@@ -2988,6 +2995,7 @@ export function createDemoControlPlane(
   // How many times the offers were read, which the `offer-changed` scene answers its first read by.
   let offerReads = 0;
   const secrets = demoSecrets(scene);
+  const memory = demoMemory(scene, opened);
   // Whether the account agreed to Epic's license, which only the `unreal-license` scene has yet to.
   let unrealAgreed = scene !== 'unreal-license';
   /**
@@ -3520,6 +3528,9 @@ export function createDemoControlPlane(
   if (ownVoice) {
     play(OWN_VOICE_PROJECT, ownVoiceOpening(opened));
   }
+  if (scene === MEMORY_SCENE) {
+    play('demo-film', memoryTurns(memory, opened));
+  }
 
   /**
    * A media file's kind, by its type, as the control plane tells an upload's (`media_kind` in
@@ -3960,6 +3971,25 @@ export function createDemoControlPlane(
       soon(() => {
         secrets.remove(name);
       }),
+    memory: () => (legacy ? missing() : soon(() => memory.read(), 400)),
+    setMemorySettings: (changes) => soon(() => memory.settings(changes), 350),
+    addMemory: (kind, text) => soon(() => memory.add(kind, text), 350),
+    changeMemory: (id, changes) => soon(() => memory.change(id, changes), 350),
+    forgetMemory: (id) =>
+      soon(() => {
+        memory.forget(id);
+      }),
+    forgetAllMemories: () =>
+      soon(() => {
+        memory.forgetAll();
+      }, 400),
+    readSkill: (name) => soon(() => memory.skill(name)),
+    saveSkill: (name, fields) => soon(() => memory.saveSkill(name, fields), 400),
+    deleteSkill: (name) =>
+      soon(() => {
+        memory.deleteSkill(name);
+      }),
+    exportMemory: () => soon(() => memory.exported(), 400),
 
     listProjects: () => (legacy ? missing() : soon(() => projects, 350)),
     createProject: (fields) =>
@@ -3985,6 +4015,7 @@ export function createDemoControlPlane(
           ...linkedTo(fields.github_repo === undefined ? [] : [fields.github_repo]),
           library_sections: discipline === undefined ? [] : defaultSections(discipline, fields.format ?? ''),
           plan: [],
+          memory: true,
         };
         projects = [project, ...projects];
         if (claimed !== null) {

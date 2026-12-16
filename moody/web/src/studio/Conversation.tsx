@@ -26,7 +26,9 @@
  * for an earlier one. A change the agent made to the library or an engine reads as a line that
  * leads to it; an entry it added to the library reads as one quiet line with the square
  * that stands for the entry (`AssetThumb.tsx`), which opens it, and the icon that downloads its
- * newest file. A file a turn kept for the person to take away (an archive, a document) is no such
+ * newest file. A change the agent made to the account's memory reads as a line of what it
+ * remembered, changed, or forgot, with Undo and the way to the Memory tab (`MemoryLine.tsx`). A
+ * file a turn kept for the person to take away (an archive, a document) is no such
  * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`). A
  * message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
@@ -117,6 +119,7 @@ import { MoodyFace } from '../components/Moody';
 import { ArtifactCard } from './ArtifactViewer';
 import { MoodyEyes } from '../components/MoodyEyes';
 import type { AgentModels, ApprovalDecision, Asset, Project, Session, TurnLimit, UiData } from '../lib/api';
+import type { MemoryUndo } from '../lib/memory';
 import { findApp, findTier, startersFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { chargeText, midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
@@ -127,6 +130,7 @@ import { useCreditsWay } from './billing/credits';
 import { ApprovalCard } from './ApprovalCard';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
+import { MemoryLine } from './MemoryLine';
 import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
@@ -426,6 +430,10 @@ interface ConversationProps {
   onApprove: (approvalId: string, decision: ApprovalDecision) => Promise<void>;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
   onLimits: ((reached: TurnLimit) => void) | null;
+  /** Undoes a change the agent made to the account's memory, or `null` where nothing can be sent. */
+  onMemoryUndo: ((undo: MemoryUndo) => Promise<void>) | null;
+  /** Opens Settings on the Memory tab, or `null` where it cannot be opened. */
+  onOpenMemory: (() => void) | null;
   /**
    * Locks an interactive card in with its state, as the person's next message.
    *
@@ -1145,6 +1153,8 @@ function Entry({
   onChoose,
   onApprove,
   onLimits,
+  onMemoryUndo,
+  onOpenMemory,
   onLock,
   onUpload,
   attachments,
@@ -1192,6 +1202,8 @@ function Entry({
             outcome={item.outcome}
             live={canSend && data.running}
             onDecide={(decision) => onApprove(item.approvalId, decision)}
+            memory={item.memory}
+            skill={item.skill}
           />
         </AgentRow>
       );
@@ -1294,6 +1306,15 @@ function Entry({
       return <EngineLine engine={item.engine} onShowEngine={onShowEngine} />;
     case 'linked':
       return <LinkedLine repo={item.repo} />;
+    case 'memory':
+      return (
+        <MemoryLine
+          memory={item.memory}
+          remember={`${project.id}:${item.key}`}
+          onUndo={onMemoryUndo}
+          onOpen={onOpenMemory}
+        />
+      );
     case 'error': {
       const { limit } = item;
       if (limit === 'credits') {

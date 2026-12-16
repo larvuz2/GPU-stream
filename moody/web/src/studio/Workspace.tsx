@@ -83,6 +83,7 @@ import {
 } from '../lib/api';
 import { AUTO_REGION, asksKind, brand, findDiscipline, projectGame } from '../lib/catalog';
 import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
+import { applyUndo } from '../lib/memory';
 import { ArtifactViewer } from './ArtifactViewer';
 import { useCreditsWay } from './billing/credits';
 import { Composer } from './Composer';
@@ -209,6 +210,8 @@ interface WorkspaceProps {
   onConnections: () => void;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
   onLimits: ((reached: TurnLimit) => void) | null;
+  /** Opens Settings on the Memory tab. */
+  onMemory: () => void;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
 }
@@ -670,6 +673,8 @@ export function Workspace(props: WorkspaceProps) {
               onChoose={data.send}
               onApprove={data.approve}
               onLimits={props.onLimits}
+              onMemoryUndo={client === null ? null : (undo) => applyUndo(client, undo)}
+              onOpenMemory={props.onMemory}
               onLock={async (ui, value, attached) => {
                 // An answer that carries the files being attached sends those in the library, as the composer does.
                 const carried = attached === true ? attaching.items.filter((item) => item.asset !== null) : [];

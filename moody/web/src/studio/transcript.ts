@@ -39,6 +39,8 @@
  *   where it is one of the options offered, and so is how long the person has before the page
  *   answers with it (`decide_seconds`), counted from the event's time.
  * - An `approval` is answered by its `approval_result`.
+ * - A `memory` event, the agent saving, updating, or forgetting a note of the account's memory or
+ *   saving a skill, is a line of its own where it happened, which the person can undo.
  * - An `error` is a line of its own. One that names the `limit` of the person's the turn stopped
  *   at keeps it, since that line is no failure and offers the setting; so does one that stopped
  *   because the credits ran out (`credits`), which offers the way to more.
@@ -95,6 +97,7 @@ import type {
   VersionEdit,
 } from '../lib/api';
 import { cardMedia } from '../lib/api';
+import type { MemoryEventData, MemoryProposal, SkillProposal } from '../lib/memory';
 import { fileKind, mediaName, takeAway } from './kinds';
 import { retakenShot } from './movie';
 import { CATALOG } from './ui/catalog';
@@ -185,6 +188,10 @@ export type TranscriptItem =
       detail: string;
       /** Whether a lasting answer is offered: not for a tool that asks every time. */
       lasting: boolean;
+      /** The note an approval of `memory_save` asks to keep, or `null` where it names none. */
+      memory: MemoryProposal | null;
+      /** The skill an approval of `skill_save` asks to save, or `null` where it names none. */
+      skill: SkillProposal | null;
       /** How it ended, or `null` while the agent still waits. */
       outcome: ApprovalOutcome | null;
       first: boolean;
@@ -242,6 +249,8 @@ export type TranscriptItem =
   | { type: 'engine'; key: string; engine: Session }
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
   | { type: 'linked'; key: string; repo: string }
+  /** A change the agent made to the account's memory, which the person can undo. */
+  | { type: 'memory'; key: string; memory: MemoryEventData }
   | {
       type: 'end';
       key: string;
@@ -666,6 +675,8 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           title: event.data.title,
           detail: event.data.detail,
           lasting: event.data.always !== false,
+          memory: event.data.memory ?? null,
+          skill: event.data.skill ?? null,
           outcome: null,
           first: false,
         });
@@ -806,6 +817,9 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         });
         break;
       }
+      case 'memory':
+        items.push({ type: 'memory', key, memory: event.data });
+        break;
       case 'screen':
         break;
     }

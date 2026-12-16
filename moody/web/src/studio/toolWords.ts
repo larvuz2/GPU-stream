@@ -21,6 +21,10 @@ const TOOL_WORDS: Readonly<Record<string, string>> = {
   social_post: 'Post to your socials',
   ads: 'Change your ads',
   brand_kit: 'Read your brand from your website',
+  memory_save: 'Remember something about you',
+  memory_forget: 'Forget a memory',
+  memory_list: 'Read your memory',
+  skill_save: 'Save a skill',
 };
 
 /**
