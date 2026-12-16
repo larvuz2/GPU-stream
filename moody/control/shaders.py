@@ -1345,8 +1345,10 @@ def assemble(plan_made: Plan, drawn: list[Drawn], width: int, height: int, fps: 
             (folder / "outgoing.ts").write_bytes(drawn[out_segment].parts[out_part])
             (folder / "incoming.ts").write_bytes(drawn[in_segment].parts[in_part])
             name = f"piece-{number}.ts"
+            # Short transport streams can lack a nominal rate. FFmpeg 7.1 requires one on both xfade inputs.
+            timing = f"settb=1/{fps},setpts=N,fps={fps}"
             run_ffmpeg(folder, ["-i", "outgoing.ts", "-i", "incoming.ts", "-filter_complex",
-                                f"[0:v]settb=1/{fps},setpts=N[a];[1:v]settb=1/{fps},setpts=N[b];"
+                                f"[0:v]{timing}[a];[1:v]{timing}[b];"
                                 f"[a][b]xfade=transition=fade:duration={frames / fps:.6f}:offset=0,format=yuv420p",
                                 "-frames:v", str(frames), *video_output(CLIP_CRF, name)], deadline)
         pieces.append(name)

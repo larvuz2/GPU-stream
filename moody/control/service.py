@@ -215,7 +215,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Collection, Iterator, Protocol
+from typing import TYPE_CHECKING, Any, Callable, Collection, Iterator, Protocol
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -244,6 +244,9 @@ from turn import PRIORITIES
 import unreal
 import uploadpost
 from uploadpost import UploadPost, UploadPostError
+
+if TYPE_CHECKING:
+    from guide_openai import Connection as GuideOpenAIConnection
 
 IDLE_SECONDS = 600
 LIFETIME_SECONDS = 8 * 3600
@@ -923,6 +926,8 @@ class Config:
     # every request re-reads the whole conversation, so this bounds what a long project's step costs. The SDK's loop
     # takes no less than 100,000
     agent_context_tokens: int = 150_000
+    # Stable percentage of projects using measured media recommendations. The rest log a shadow decision.
+    media_ranking_percent: int = 0
     # The models a subagent's `balanced` and `light` tiers run on; `inherit` is the agent's own
     agent_model_balanced: str = "claude-sonnet-5-5"
     agent_model_light: str = "claude-haiku-5-5"
@@ -961,6 +966,8 @@ class Config:
         deployment whose agent is on without the Anthropic key, which is the
         only key that loop runs on.
         """
+        if type(self.media_ranking_percent) is not int or not 0 <= self.media_ranking_percent <= 100:
+            raise ValueError("MOODY_MEDIA_RANKING_PERCENT must be a whole number from 0 through 100")
         if min(self.turn_budget_usd, self.turn_budget_max_usd) <= 0:
             raise ValueError("MOODY_TURN_BUDGET_USD and MOODY_TURN_BUDGET_MAX_USD are positive numbers of dollars")
         if min(self.turn_limit, self.turn_limit_max) <= 0:
@@ -1469,7 +1476,9 @@ class Launcher(Protocol):
     def screenshot(self, sandbox_id: str) -> bytes:
         """The session's screen as a JPEG."""
 
-    def exec(self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None) -> tuple[int, str]:
+    def exec(
+        self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None, *, stdin: bytes | None = None,
+    ) -> tuple[int, str]:
         """Run a shell command in the session's environment, as its user, and return its status and output.
 
         `env` is variables the command alone is given, beside the session's
@@ -1917,12 +1926,14 @@ class Sessions:
         discord: Discord | None = None,
         upload_post: UploadPost | None = None,
         pipeboard_client: Pipeboard | None = None,
+        guide_openai_connection: GuideOpenAIConnection | None = None,
     ) -> None:
         self.config = config
         self.catalog = catalog
         self.store = store
         self.launcher = launcher
         self.jobs = jobs
+        self.guide_openai_connection = guide_openai_connection
         self.github = github or GitHub()
         self.discord = discord or Discord()
         # Upload-Post, reached only for the networks `Config.social_ways` offers through it
@@ -2930,9 +2941,9 @@ class Sessions:
             log.warning("the perk room held under %s could not be released; it lapses in three hours", reference, exc_info=True)
 
     def charge_generation(
-        self, user_id: str, item: str, cost_usd: float, *, endpoint: str, units: dict[str, float],
-        project_id: str | None = None, reference: str | None = None,
-    ) -> tuple[float, float | None, str | None]:
+        self, user_id: str, item: str, cost_usd: float, *, endpoint: str | None, units: dict[str, float],
+        project_id: str | None = None, reference: str | None = None, durable: bool = False,
+    ) -> tuple[float | None, float | None, str | None]:
         """Charge a generation, free under a perk that covers its endpoint as far as the perk's room allows.
 
         Where the offers name a perk covering the endpoint, the database
@@ -2948,20 +2959,32 @@ class Sessions:
         never counts against the week. Otherwise, and wherever the offers
         cannot be read, it is charged in full as anything else is (`charge`),
         so a call is never left uncharged for a failed read.
+        A durable fal job checks both settlement paths under the account's
+        lock, so an earlier perk settlement also protects a replay after
+        the perk ends.
 
         Returns:
             The credits charged (the database's count where a perk took part, never past what the allowance left
             and the extra credits hold), what is left to spend where read, and the perk whose room the call used.
+            A durable replay already settled returns no new charge.
         """
         if not cost_usd > 0:
             return 0.0, None, None
         credits = self.price(item, cost_usd)
         try:
-            book: offers.OfferBook | None = self.offers()
+            book: offers.OfferBook | None = self.offers() if endpoint is not None else None
         except Exception:
             log.warning("the offers could not be read to charge %s for %s; it is charged in full", user_id, reference, exc_info=True)
             book = None
-        if book is not None and book.migrated and book.perk_covering(endpoint, self.clock()):
+        perk_applies = bool(endpoint is not None and book is not None and book.migrated and book.perk_covering(endpoint, self.clock()))
+        if durable:
+            answer = self.store.rpc(
+                "moody_settle_fal_job", p_user=user_id, p_credits=credits, p_reason=item, p_cost_usd=cost_usd, p_project=project_id,
+                p_reference=reference, p_endpoint=endpoint, p_units=units, p_use_perk=perk_applies,
+            )
+            return (None if answer.get("duplicate") else round(float(answer["charged"]), 3),
+                    float(answer["left"]) if "left" in answer else None, answer.get("perk"))
+        if perk_applies:
             answer = self.store.rpc(
                 "moody_perk_charge", p_user=user_id, p_endpoint=endpoint, p_units=units, p_credits=credits, p_reason=item,
                 p_cost_usd=cost_usd, p_project=project_id, p_reference=reference,
@@ -5815,11 +5838,17 @@ class Sessions:
 
     # What was sent to fal for each generated file (`made_with`)
 
-    def keep_made_with(self, project_id: str, turn_id: str | None, call_id: str, record: dict[str, Any]) -> str:
-        """Store the record of one run on fal (`made_with.record`) and return its id, which the files it made carry as `made_with`."""
-        row = self.store.insert(
-            "generation_inputs", {"project_id": project_id, "turn_id": turn_id, "call_id": call_id, "record": record}
-        )
+    def keep_made_with(
+        self, project_id: str, turn_id: str | None, call_id: str, record: dict[str, Any], *, media_job_id: str | None = None,
+    ) -> str:
+        """Keep a result's provenance, reusing its ID if a durable media job is rejoined."""
+        values = {"project_id": project_id, "turn_id": turn_id, "call_id": call_id, "record": record}
+        if media_job_id is None:
+            return str(self.store.insert("generation_inputs", values)["id"])
+        try:
+            row = self.store.insert("generation_inputs", {**values, "media_job_id": media_job_id})
+        except Taken:
+            (row,) = self.store.rows("generation_inputs", project_id=f"eq.{project_id}", media_job_id=f"eq.{media_job_id}", select="id")
         return str(row["id"])
 
     def made_with(self, user: User, project_id: str, record_id: str) -> dict[str, Any]:

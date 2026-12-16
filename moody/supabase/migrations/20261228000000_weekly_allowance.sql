@@ -42,6 +42,8 @@
 -- (`moody_week_left`): a machine's first minute and the minutes of those
 -- already open (`moody_request_session`), and what a charge returns, which
 -- the control plane stops a machine or refuses a spend at.
+-- A durable fal job's settlement (`moody_settle_fal_job`) counts what it
+-- charged from the same two, since `moody_charge` answers with both.
 --
 -- This is applied while the control plane that predates it still runs, so
 -- nothing that control plane calls is dropped, renamed, or given another
@@ -543,6 +545,41 @@ begin
     left_over := moody_charge(p_user, round(p_credits * share, 3), p_reason, round(p_cost_usd * share, 6), p_project, p_reference);
     return jsonb_build_object('charged', before - left_over, 'left', left_over, 'free_units', free, 'perk', covered);
 end;
+$$;
+
+-- Settles a durable fal job, as before, counting what it charged from what the account could spend before, its
+-- allowance left and its balance, since that is what `moody_charge` answers with after; with no allowance that is the
+-- balance, as it was.
+create or replace function public.moody_settle_fal_job(
+    p_user uuid, p_credits numeric, p_reason text, p_cost_usd numeric, p_project uuid, p_reference text,
+    p_endpoint text, p_units jsonb, p_use_perk boolean
+)
+returns jsonb
+language plpgsql
+set search_path = public
+as $$
+declare
+    profile public.profiles;
+    before numeric;
+    left_over numeric;
+begin
+    select * into profile from profiles where id = p_user for update;
+    if not found then
+        raise exception 'no_profile' using errcode = 'P0001';
+    end if;
+    before := profile.credits + moody_week_left(profile);
+    if exists (select 1 from perk_usage where reference = p_reference)
+        or exists (select 1 from credit_ledger where reference = p_reference) then
+        delete from perk_holds where reference = p_reference and user_id = p_user;
+        return jsonb_build_object('charged', 0, 'duplicate', true);
+    end if;
+    if p_use_perk then
+        return moody_perk_charge(p_user, p_endpoint, p_units, p_credits, p_reason, p_cost_usd, p_project, p_reference);
+    end if;
+    left_over := moody_charge(p_user, p_credits, p_reason, p_cost_usd, p_project, p_reference);
+    delete from perk_holds where reference = p_reference and user_id = p_user;
+    return jsonb_build_object('charged', before - left_over);
+end
 $$;
 
 revoke execute on function public.moody_plan_version_week() from public, anon, authenticated;

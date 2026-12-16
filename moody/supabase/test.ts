@@ -1304,6 +1304,14 @@ check("what a perk covered never counts against the week", (await weekOf(W)).use
 const perkAgain = (await one(`select moody_perk_charge($1,'fal-ai/w','{"image": 9}'::jsonb,126,'images',0.9,null,'w-p2') r`, [W])).r as Row;
 check("a perk charge retried under its reference is taken once, and answers what is left to spend",
   perkAgain.charged === 0 && perkAgain.left === 0 && perkAgain.perk === null, perkAgain);
+await db.exec(`update credit_ledger set created_at = now() - interval '8 days' where user_id = '${W}';
+  update profiles set week_credits = 100, credits = 10 where id = '${W}'`);
+const settle = `select moody_settle_fal_job($1,30,'images',0.1,null,'w-d1',null,'{}'::jsonb,false) r`;
+const durable = (await one(settle, [W])).r as Row;
+check("a durable job's settlement counts what it charged from the allowance and the extra credits together",
+  durable.charged === 30 && JSON.stringify(await rowOf("w-d1")) === JSON.stringify({ delta: 0, allowance: 30 }), durable);
+const durableAgain = (await one(settle, [W])).r as Row;
+check("and settled again under its reference charges nothing", durableAgain.charged === 0 && durableAgain.duplicate === true, durableAgain);
 await db.exec(`insert into perks (name, headline, model, model_label, endpoints, unit, plan_ids, days, day_cap, period_cap, starts_at, ends_at, unit_usd, new_subscribers_only)
   values ('n','n','v','V','{fal-ai/v}','image','{plus}',30,1,5,now()-interval '1 minute',now()+interval '1 day',0.1,true)`);
 await db.exec(`update profiles set plan = 'plus', plan_status = 'active', plan_started_at = now() where id = '${N}'`);

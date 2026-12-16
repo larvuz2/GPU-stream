@@ -469,7 +469,7 @@
   carries allowance into a later week. No invoice grants credits, so no invoice a person or a coupon shapes can mint
   any. `moody_week` and its helpers are executable by `service_role` alone.
 - Moody's offers (`moody/control/offers.py`, `moody/control/billing.py`,
-  `moody/supabase/migrations/20261224000000_offers.sql`, `20261226000000_weekly_allowance.sql`): `GET /v1/offers`
+  `moody/supabase/migrations/20261224000000_offers.sql`, `20261228000000_weekly_allowance.sql`): `GET /v1/offers`
   is public and answers only what is on sale, the same to every visitor but for a signed-in viewer's own
   eligibility. Plans, their append-only versions (a trigger refuses any change to a version's money or its
   `week_credits`), promotions, perks, and the showcase are written only through `/v1/admin/plans`,

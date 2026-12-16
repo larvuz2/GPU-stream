@@ -37,13 +37,13 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 | 4. Chunks | Every chunk that does not continue the one before it, at once, each from its panels | `@p1-c01`, `@p1-c02` |
 | 5. Bring in, separate | `engine_import` of the chunks and the score; `audio_stems` a chunk, by its tag | `library/p1-c01/01-*.mp4`, `stems/p1-c01-dialogue.wav` |
 | 6. Assemble | One `workspace` command: `add` every chunk, `stems` every chunk, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
-| 7. Look | The sheet with `look=true`, the unconfirmed cuts first | |
+| 7. Review | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
 | 8. Show | The glimpse with `preview`: the timeline appears on the Screen | |
 
 The movie's one pause (the skill's "The opening") is the cast card, once message 1 has landed,
 with the portraits shown; message 2 follows the faces the person locked. After message 8, the
-full render and the delivery. A chunk that fails your look (below) is made again in one message
-with every other failure, before message 5.
+full render, inspection, and delivery. Make again the chunks with confirmed visual failures in
+one message before message 5.
 
 The score is one piece for the whole movie, made as shots.md's "The score" says, with `seconds`
 the movie's length plus about ten and more `[instrumental]` tags in its sheet the longer the
@@ -98,9 +98,11 @@ video_frame(tag="@p1-c01", save_to={"section": "Frames", "name": "P1 end", "tag"
 the score is laid in the edit. Save each as `@p1-c02` in a Chunks section, its prompt and
 references in its metadata, and write it into `cast.md`'s chunk row.
 
-Look at each with `library_look`: a wrong face, a crossed line, text, music, or a missing
-character is the chunk made again with one change (prompt.md, "Fixing a take"), said in a line.
-Anything else is the person's to judge in the movie, where any shot can be made again.
+Use `library_look` to check the sampled frames for the wrong face, unwanted text, or a missing
+character. For a confirmed fault, remake the chunk with one change (prompt.md, "Fixing a take")
+and say what changed. Inspect sound and critical lines on the imported clip or the assembled
+glimpse using the checks below. After assembly, use a shot-level repair when the fault is
+confined to one shot.
 
 ## Assembly
 
@@ -128,15 +130,50 @@ workspace("cutroom edit keeper add library/p1-c01/01-p1-c01.mp4 --shots --expect
   may have blended two shots, or cut only in color. Look at every unconfirmed one in the sheet
   before you show anything; where the shot plainly runs on past it, say so in a line, since
   that shot will change with its neighbor.
-- **The sound.** Stems replace each shot's own sound and travel with it. `audio_stems` names a
-  lane it found nothing for in `missing`: leave that flag off the `stems` command.
+- **The sound.** Stems replace each shot's own sound and travel with it. Leave off any
+  `stems` flag that `audio_stems` lists in `missing`. Use the mix and playback to check for
+  expected sounds when a lane is missing.
 - **The size**: `9:16`, `16:9`, or `21:9`, the movie's frame.
 - **Look** at `edits/keeper/frames.jpg` with `preview(..., look=true, step=true)`: faces, sides
   of frame, and the cuts. Then show the glimpse with `preview(engine_id="workspace",
   path="edits/keeper-glimpse.mp4", caption=...)`: it carries the timeline (Picture, Dialogue,
   Effects, Music, and the timecode) onto the Screen.
-- **The render**, at delivery, with nothing asked: `cutroom edit keeper render`, then `preview`
-  with a `version`.
+- **The render**, at delivery: `cutroom edit keeper render`, inspect the actual export, then
+  `preview` with a `version`.
+
+## Inspect the sound and words
+
+Use `cutroom inspect` on the actual movie export with its expected format and duration. Use the
+same checks on an imported chunk or glimpse when deciding whether it needs repair. This example
+checks a 45-second vertical movie at 24 fps with audio.
+
+```sh
+cutroom inspect edits/keeper.mp4 --size 1080x1920 --aspect 9:16 --fps 24 --duration 45 --audio required \
+  --out review/keeper-mix.json
+```
+
+Use the audio report to locate decode failures, quiet spans, and level problems. The mix report
+measures the signal. Whether it contains music, the intended effects, or the correct speaker
+requires listening to the relevant passage. `library_look` and contact sheets show sampled
+frames. Leave claims about the contents or delivery of the audio unverified when playback
+evidence is unavailable.
+
+For word checks, save the approved spoken text as plain text. Compare it with a timed transcript
+from the same render or chunk, using the language spoken in the clip.
+
+```sh
+mkdir -p review
+cutroom words edits/keeper.mp4 --lang en --vad --out review/keeper-words.json
+cutroom inspect edits/keeper.mp4 --transcript review/keeper-words.json \
+  --script drafts/keeper-approved.txt --out review/keeper-dialogue.json
+```
+
+For one line, give a script containing that line and the edit interval, such as
+`--dialogue-range 42.8:45.2`. Use the transcript for the exact video being checked. Report a
+mismatch with its timecode and confirm important words by listening. Leave speaker identity,
+pronunciation, delivery, and lip sync open for playback review. If the transcript or approved
+text is missing, report the words as unverified. See the Cut Room skill's inspection reference
+for check statuses and options. [Inspect a cut or shot](../../cutroom/references/inspect.md)
 
 ## Changing it by time
 
@@ -147,12 +184,14 @@ A message written while the person looks at the movie arrives with a line such a
 ```
 
 That is their context: "this", "here", and "that shot" mean that shot at that time; the shot is
-always the one playing at that time, so pass it to `shot_redo` as `shot`. The edit's name is in
-quotes. With no such line, `cutroom edit keeper at 0:43` says which shot plays there.
+always the one playing at that time, so pass its ID as `shot` to the tool for the requested
+change. The edit's name is in quotes. With no such line, `cutroom edit keeper at 0:43` says which
+shot plays there.
 
 | They say | You do |
 |---|---|
 | "Make her smile here", "slower", "change his jacket" | `shot_redo(edit="keeper", shot="c7", how="change", prompt=..., references=[...])`: the same shot, edited |
+| "Have her say this line here" | `shot_dialogue(edit="keeper", shot="c7", audio="@new-line")` with the approved recording and the timing below |
 | "Replace this scene", "something else here" | `shot_redo(..., how="new", prompt=..., references=[...])`: the shot made again from words, the cast, and the frames around it |
 | "Hold on this longer", "extend it", "start it earlier" | First `at 0:43.2`, which gives the shot's number N and its handles: within them, `extend N --tail S` (or `--head`) needs no generation. Past them, `shot_redo(..., how="extend", seconds=S, prompt=...)` |
 | "The action should flow from the shot before into the next" | `shot_redo(..., how="between", prompt=...)` |
@@ -161,27 +200,36 @@ quotes. With no such line, `cutroom edit keeper at 0:43` says which shot plays t
 | "The music is too loud", "no effects" | `lane music --volume 0.5`, `lane effects --mute` |
 
 `shot_redo` keeps the old take, swaps the new one in at the same length (`extend` excepted),
-separates its sound, makes the glimpse, and shows it with the timeline. Where the line in the
-shot was right, give `keep_dialogue: true`. Two different shots may be made again in one
-message; one shot twice at once is refused. After the swap, look at the new shot (`still N`,
-then `preview` with `look=true`) before you say what changed, in one line with its time. The
-full render waits until they say it is right or ask for it.
+separates its sound, makes the glimpse, and shows it with the timeline. Where the dialogue stem
+was right, give `keep_dialogue: true`. Two different shots may be made again in one message.
+Apply one revision at a time to the same shot. After the swap, look at the new shot (`still N`,
+then `preview` with `look=true`) and inspect the affected sound when relevant. Say what changed
+and what was verified, with its time. The full render waits until they say it is right or ask
+for it.
 
 ## A new line in a shot already made
 
-Changing a line without making the picture again is worth trying; it is not sure to hold, so
-say so before and judge it after.
+Verify permission to use the recording, voice and likeness for this change.
+Use `shot_dialogue(edit="keeper", shot="c7", audio="@new-line", confirmed=true)` when one approved recording
+replaces the shot's dialogue. Use `at=43.2` in place of the shot id when all you have is the
+edit time. Give `offset` when the line starts later in the shot. Measure it from the shot's
+start. The full recording must fit inside the slot.
 
-1. `cutroom edit keeper shot N` writes `edits/keeper/shots/<id>/` with `clip.mp4` and, where
-   the shot has a dialogue stem, `dialogue.wav`. Keep the clip in the library (`library_keep`).
-2. Find the endpoints with `fal_models`: a speech-to-speech or voice-clone endpoint, or a
-   dubbing one, that says the new words in the character's voice (their voice clip as the
-   reference), and a lip-sync endpoint (`lipsync`). Read each with `fal_model`.
-3. Make the new line, then `fal_run` the lip sync on the kept clip and the new line.
-4. Bring the result in and `replace N FILE --dialogue new-line.wav --note "new line"`; for the
-   effects, `audio_stems` on the new file, or on `clip.mp4`, and `--effects` that file.
-5. Glimpse, look at the mouth in `still N`, and show it. Where the mouth does not hold, say so
-   and offer `shot_redo` with `how="new"` and the new line in its prompt.
+Use the approved library recording or make one with `generate_audio` in an authorized voice.
+Read the shot before spending. It must play forward at normal speed without holds. If the
+source has audible mixed sound, run `audio_stems` on the shot's full source file. Attach its
+dialogue and effects to that shot using `cutroom edit keeper stems N --dialogue FILE --effects FILE`.
+Include `--music FILE` if a music stem was separated and should be kept. If the shot has other
+lines to keep, the approved recording must include them in their intended positions.
+
+`shot_dialogue` makes a lip-sync take, keeps the cut and picture treatments, carries the original
+effects and music stems through the swap, and shows the glimpse. `take N K` restores the
+prior take using the returned `previous_take` as K. Compare the dialogue in the updated glimpse
+with the approved words using the shot's edit-time range. Look at sampled frames of the mouth
+and both joins. Use playback to review delivery and sync. If the tool reports that the glimpse
+could not be shown, run `cutroom edit keeper glimpse` and preview `edits/keeper-glimpse.mp4`.
+If review confirms a sync problem, say where it happens and offer `shot_redo` with `how="new"`
+and the approved line in its prompt.
 
 ## Across sessions
 

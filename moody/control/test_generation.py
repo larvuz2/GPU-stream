@@ -408,7 +408,9 @@ def answering(where: str, detail: Any) -> Fal:
         if request.method == "POST":
             if where == "submit":
                 return httpx.Response(422, json={"detail": detail})
-            return httpx.Response(200, json={"status_url": f"{base}/status", "response_url": base, "cancel_url": f"{base}/cancel"})
+            return httpx.Response(
+                200, json={"request_id": "1", "status_url": f"{base}/status", "response_url": base, "cancel_url": f"{base}/cancel"},
+            )
         if request.url.path.endswith("/status"):
             return httpx.Response(200, json={"status": "COMPLETED", **({"error": detail} if where == "status" else {})})
         return httpx.Response(422, json={"detail": detail})

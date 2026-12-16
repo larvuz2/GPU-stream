@@ -280,14 +280,14 @@ def test_two_generations_running_at_once_in_one_step_each_carry_their_own_record
     picture_entry(studio, film["id"], "@wren", "Wren")
     generator = studio.agent.generator
     both_running = threading.Barrier(2, timeout=20)
-    run = generator.run
+    run = generator.submit
 
-    def in_step(endpoint: str, arguments: dict[str, Any], alive: Any, wait: float) -> Any:
+    def in_step(endpoint: str, arguments: dict[str, Any]) -> Any:
         # Each run waits for the other, so the two calls are in flight together or the test fails
         both_running.wait()
-        return run(endpoint, arguments, alive, wait)
+        return run(endpoint, arguments)
 
-    monkeypatch.setattr(generator, "run", in_step)
+    monkeypatch.setattr(generator, "submit", in_step)
     model.script(
         reply(use("generate_image", prompt="@mara on a hill", references=["@mara"]),
               use("generate_image", prompt="@wren by the sea", references=["@wren"])),

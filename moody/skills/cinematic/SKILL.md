@@ -1,6 +1,6 @@
 ---
 name: cinematic
-description: Make a generated, acted, cinematic video with someone who has never made one, in the art style they bring (photoreal where they bring none), in one of two ways - by default a movie of up to three minutes in long acted takes with dialogue (a cinematic story, a short drama, a trailer, or an episode of a vertical show: a cast the person locks on cards, voices, one storyboard sheet of nine panels a take, takes of up to 45 seconds made from the panels, cut into shots in the Cut Room, an episode begun from the last frame of the one before, and changed afterwards shot by shot at the time the person points to), or, only when asked or in the style mf-photoreal, short shots with subtitles (a photoreal mini film of about 15 seconds to a minute, a still a shot and a clip from every still, cut by `cutroom minifilm`). Open it when the person picks Cinematic or asks for a cinematic story or film, a short drama, a movie or trailer up to three minutes, an episode of a vertical show, an acted scene with dialogue, a mini film or short shots with subtitles, a change to a shot of a movie this skill made, or a video style whose skill is cinematic. A film over three minutes, a season planned as a whole, or work built from a production's library is the movie skill's; an animated short the animated-short skill's; a video drawn in code the code-film or motion skill's.
+description: Direct a generated, acted, cinematic video with someone who has never made one, in the art style they bring (photoreal where they bring none). Rehearse camera, action, and cuts in a C++ motion guide before paid generation, with a direct-generation option. Make the film in one of two ways - by default a movie of up to three minutes in long acted takes with dialogue (a cinematic story, a short drama, a trailer, or an episode of a vertical show: a cast the person locks on cards, voices, one storyboard sheet of nine panels a take, takes of up to 45 seconds made from the panels, cut into shots in the Cut Room, an episode begun from the last frame of the one before, and changed afterwards shot by shot at the time the person points to), or, only when asked or in the style mf-photoreal, short shots with subtitles (a photoreal mini film of about 15 seconds to a minute, a still a shot and a clip from every still, cut by `cutroom minifilm`). Open it when the person picks Cinematic or asks for a cinematic story or film, a short drama, a movie or trailer up to three minutes, an episode of a vertical show, an acted scene with dialogue, a mini film or short shots with subtitles, a change to a shot of a movie this skill made, or a video style whose skill is cinematic. A film over three minutes, a season planned as a whole, or work built from a production's library is the movie skill's; an animated short the animated-short skill's; a video drawn in code the code-film or motion skill's.
 disciplines: media, animation
 ---
 
@@ -17,7 +17,30 @@ they brought, or photoreal with real-looking people where they brought none. You
 filmmaking: the craft goes into the plan and the prompts, not into questions. Never ask in film
 words; choose the shots, the lenses, and the pacing, and say what the person will see.
 
-## Two ways of working
+Before making assets, check `media_route` with the requested delivery. For a new cinematic
+film, commercial, or directed shot, use the [motion guide](references/motion-guide.md).
+See [directing](references/directing.md) for shot notes and
+[WHITEOUT](references/whiteout.md) for a worked example.
+Review the timed shot list first, then review the silent rehearsal. Wait for approval of
+the current rendered revision before preparing cast or look stills, sound, or paid video. If the
+person explicitly requests direct generation, follow the applicable production recipe
+below. Use the existing operations for generic single clips and edits.
+
+The mini-film edit is vertical 1080×1920, 24 fps and 10–90 seconds, with the short-shot recipe normally through
+60 seconds. Use the video skill's custom cut for an incompatible short. Use the scoped workflow for a single shot,
+existing asset edit, or critique. Keep the roles and exact model
+specified in the brief.
+
+For delivery without an audio stream, omit voice and score generation. Check that the cut
+can stand on its picture alone. If the assembler adds a silent track, remux the finished
+picture with `ffmpeg -i CUT.mp4 -map 0:v:0 -c:v copy -an SILENT.mp4` and check that file with
+`cutroom inspect SILENT.mp4 --audio absent` before delivery.
+
+## Two production recipes
+
+The approved guide provides the timing and visual staging for either recipe.
+Use the steps below after the guide checkpoint or when the person chooses direct
+generation.
 
 | | Short shots | A movie, in long takes |
 |---|---|---|
@@ -51,7 +74,11 @@ story, and their own story stays theirs; the `cutroom` skill holds the Cut Room'
 `studio` skill is how every project runs; the `cards` skill has the components of every card
 named here.
 
-## The opening: show the story, then make the film
+## The direct-generation opening
+
+Use the steps in this section when the person has chosen direct generation.
+The [motion guide opening](references/motion-guide.md#plan-and-render) reviews
+the shot list and the rendered guide in separate steps.
 
 - **The look is decided.** A movie's look is the art style the person brought: a picture they
   posted as the style (its reading names the medium, the palette, and the light), a style they
@@ -65,8 +92,8 @@ named here.
   (story.md); a movie as its premise, its chunks with their beats and seconds, the cast in a
   line a person, and every line of dialogue in full. Where the person asks for less (an episode
   in one take), cut it to that and show it again.
-- **A short-shot film asks nothing.** Showing is not waiting: go on in the same turn.
-- **A movie pauses at most once, for its cast**, and not at all where the person said to just
+- **A direct short-shot film asks nothing.** Show the story and start in the same turn.
+- **A directly generated movie pauses at most once, for its cast**, and not at all where the person said to just
   make it ("go", "you choose"). The message that shows the story also sends three candidate
   portraits a character, the plates, the voice clips, and the score, since none of them waits
   on the answer; when the portraits land, the cast goes on pick cards (casting.md) with your
@@ -96,9 +123,10 @@ Most of the time is waiting on generations. Wait once per step, never once per p
   chunk's wait: only where an action runs through the join (movie.md). An episode of a show
   begins from the last frame of the episode before, which is made by then.
 - **Failures are made again together**, in one message, not one at a time.
-- **No drafts that take a step of their own**: stills are checked by you, each clip is made once
-  at 720p, each chunk is made once at 720p and made again only where you see it fail, and the
-  first cut the person sees is the finished film.
+- **Size the draft to the work.** After an approved guide, start with the smallest
+  useful paid draft and repair failed shots individually. For direct production,
+  check the stills yourself and make each clip or chunk at the chosen delivery
+  quality, redoing only shots that fail review.
 
 ## Short shots, step by step
 
@@ -261,8 +289,8 @@ label, in plain words rather than the prompt, then the cast it uses and the usua
 - **A cut that changes only color, not brightness, is not found** at assembly; it stays at its
   planned time, unconfirmed, and is checked in the sheet.
 - **Music generated in a take cannot be removed**; that is why every prompt says NO MUSIC twice.
-- **A take cannot be made sharper.** A higher resolution is a new generation with a new
-  performance.
+- **Upscaling preserves the take** where requested, with detail inferred by the model.
+  A higher native resolution requires a new generation and can change the performance.
 - **Writing drawn in a picture is unreliable.** Titles, time cards, captions, and a mark are set
   in the edit.
 - **No real person's likeness or voice without their consent**, and no brand or logo that is not
@@ -271,6 +299,16 @@ label, in plain words rather than the prompt, then the cast it uses and the usua
   colors in the look and its logo file laid in the edit as the mark (the `brand` skill).
 - **You do not hear, and you see four frames of a clip, not its motion.** You choose voices and
   the score by their descriptions; the person hears them in the film and can ask for others.
+
+## Verify the export
+
+Run `cutroom inspect` on the export with its requested geometry, duration and audio requirements
+before delivery. Use the `cutroom` skill's inspect reference. Check the frames at flagged joins
+and compare opening and closing anchors where supplied. For dialogue compare a timed transcript
+to the displayed text, and verify speakers and sync separately. A contact sheet cannot establish
+what was said. Check approved product appearance and lettering against the supplied assets.
+Report unverified details honestly. Fix local assembly problems in the edit. Rebuild only the
+defective shot when the evidence warrants a retake. Inspect the corrected export again.
 
 ## Show your work
 

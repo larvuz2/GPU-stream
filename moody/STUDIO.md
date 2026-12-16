@@ -2581,6 +2581,57 @@ app's /files/ table>, asset: <the library entry's id>}]}`. It is what
 stranger's file: a name that is not a plain file name is dropped, and an
 entry whose `asset` the library no longer has is reported as not brought.
 
+## Media decisions and release checks
+
+`media_route` takes the agent's interpreted brief and existing project tags. It checks
+role types and final delivery constraints without generating assets. `media_edit` preflight
+then checks the actual provider fields, source limits, available pricing and outstanding
+consent. The paid call rechecks the endpoint and passes through the ordinary plan, balance,
+approval and queue controls. Start with a single real shot where its result determines
+whether to proceed with a larger production.
+
+Use [the inspection guide](skills/cutroom/references/inspect.md) to check the export.
+An unknown check requires more evidence. For a single approved dialogue replacement use
+[`shot_dialogue`](skills/cinematic/references/movie.md). For several openings over the same
+footage follow [the variants guide](skills/video/references/variants.md). File reuse does
+not imply a vote. Project owners can explicitly approve or reject a saved take.
+
+Before releasing the control workers, apply the `20261226000000_media_outcomes.sql` and
+`20261227000000_fal_jobs.sql` migrations in order and rebuild the shared workspace and
+Cut Room image. Check the wrappers with `cutroom inspect --help` and `cutroom variants --help`.
+Verify pending jobs with [the recovery guide](control/FAL_RECOVERY.md). Compare recommendations
+in shadow mode and use [the evaluation guide](control/MEDIA_EVALUATION.md) to enable or
+roll back measured ordering by project. Leave the job table and settlement records intact
+when reverting a worker revision.
+
+## Cinematic motion guides
+
+New cinematic productions begin with a timed shot list and a chance to give feedback
+before the rehearsal renders. The person then reviews the silent C++ video and shot
+sheet. The existing video path handles a request to go straight to generation. The
+[cinematic skill](skills/cinematic/references/motion-guide.md) covers the workflow,
+and the [Cut Room commands](skills/cutroom/SKILL.md#cinematic-rehearsals) cover local
+rendering and revision. A scene plan is validated JSON. Cut Room runs its installed
+renderer on the regular project workspace, where the existing compute costs apply.
+
+Both agent loops use `cinematic_guide` to plan, revise, render, review, and prepare a
+handoff. Shot plans use 24 fps and stable IDs. Saving a change expects the current
+revision, and the renderer can preview one shot and reuse unchanged shots. The
+full revision is shown and confirmed before preparing appearance stills or packaging
+the prompt and reference roles. FAL generation uses the ordinary provider preflight,
+pricing, and approval steps.
+
+The Astra planner expects a per-account OpenAI model connection through the
+[session integration hook](control/GUIDE_OPENAI.md). The account connection is
+separately developed. If the connection or its authorization for GPT-6.3 Astra
+is unavailable, planning reports that state and the person can explicitly choose
+to have the agent author the JSON plan locally. Signing in to Moody by itself grants no Astra access.
+
+The [upstream reference archive](third-party/cpp-motion-guide/README.md) preserves
+the original licensed kit and prompts for reproducibility. The app and engine
+images carry the Moody skills and the built-in renderer. In a rebuilt workspace,
+`cutroom guide --help` exposes the local commands.
+
 ## Contract: a movie on the Cut Room
 
 A movie of up to three minutes is made in chunks of up to 45 seconds, each

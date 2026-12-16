@@ -11,12 +11,15 @@
     cutroom edit NAME roll N S | slip N S | split N AT | move N TO | remove WHICH
     cutroom edit NAME replace N FILE [--in S] [--out S] [--note TEXT]
         [--keep-dialogue] [--dialogue FILE] [--effects FILE] [--music FILE]
+        [--expect-shot SHOT --expect TOKEN]
     cutroom edit NAME take N K
     cutroom edit NAME stems WHICH|--chunk LABEL [--dialogue FILE] [--effects FILE]
         [--music FILE] [--offset S] [--dialogue-volume V] [--effects-volume V]
         [--music-volume V] [--remove dialogue|effects|music|all]
     cutroom edit NAME lane footage|dialogue|effects|music [--volume V] [--mute|--unmute]
     cutroom edit NAME at TIME | shot N [--pad S]
+    cutroom edit NAME dialogue-input SHOT FILE [--at TIME]
+    cutroom edit NAME dialogue-replace SHOT VIDEO AUDIO --expect TOKEN
     cutroom edit NAME set WHICH [--speed X] [--reverse|--forward] [--flip h|v|hv|none]
         [--fit|--fill] [--zoom Z] [--x X] [--y Y] [--brightness B] [--contrast C]
         [--saturation S] [--warmth W] [--volume V] [--hold-head S] [--hold-tail S]
@@ -1348,7 +1351,12 @@ def replace(edit: Edit, a: argparse.Namespace) -> str:
     line was right keeps the line, and the picture's own sound, which is
     then replaced by the stems, is no longer heard.
     """
-    index = pick(edit, a.n)
+    if a.expect_shot is not None or a.expect is not None:
+        index = next((i for i, clip in enumerate(edit["clips"]) if clip["id"] == a.expect_shot), None)
+        if index is None or clip_token(edit, index) != a.expect:
+            raise Refusal("The target shot changed while the take was made. Review the current shot before replacing it.")
+    else:
+        index = pick(edit, a.n)
     old = edit["clips"][index]
     if a.keep_dialogue and a.dialogue is not None:
         raise Refusal("Keep the old dialogue or give a new one, not both.")
@@ -1387,6 +1395,125 @@ def replace(edit: Edit, a: argparse.Namespace) -> str:
             f"move {short} s earlier (set {a.n} --hold-tail {short} keeps the slot)"
         )
     return said(edit, index, sentence)
+
+
+def clip_token(edit: Edit, index: int, *, require_media: bool = False) -> str:
+    """Identify one version of a take, including the media files from which it renders."""
+    clip = edit["clips"][index]
+    paths = [clip["source"], *(stem["source"] for stem in clip["stems"].values())]
+    versions = {}
+    for path in paths:
+        try:
+            versions[path] = stamped(path)
+        except OSError:
+            if require_media:
+                raise Refusal("A source or stem of the shot is missing; restore it before repairing the dialogue.") from None
+            versions[path] = None
+    stamp = json.dumps([edit["fps"], clip, versions], sort_keys=True).encode()
+    return hashlib.sha256(stamp).hexdigest()
+
+
+def dialogue_slot(edit: Edit, shot: str) -> tuple[int, Source, int, str]:
+    """Find a dialogue repair slot and fingerprint its current take and source files.
+
+    The token travels with the footage while it is processed. A change to
+    the target during processing invalidates the replacement. Changes to
+    other shots can land independently.
+    """
+    index = next((i for i, clip in enumerate(edit["clips"]) if clip["id"] == shot), None)
+    if index is None:
+        raise Refusal(f"There is no shot {shot} in this edit.")
+    clip = edit["clips"][index]
+    info = usable(edit, index)
+    if info.kind != "video" or clip["reverse"] or clip["speed"] != 1 or any(clip["hold"]):
+        raise Refusal("Dialogue repair needs a video shot playing forward at normal speed without holds.")
+    if info.sound and not clip["stems"] and clip["volume"] and lane_gain(edit, "footage"):
+        raise Refusal("Separate and attach dialogue and effects stems first so the replacement can preserve the effects.")
+    return index, info, timeline(edit).counts[index], clip_token(edit, index, require_media=True)
+
+
+def dialogue_input(edit: Edit, a: argparse.Namespace) -> dict[str, Any]:
+    """Export only the target shot's picture, on the edit's frame grid, and return its compare-and-swap token."""
+    index, info, count, token = dialogue_slot(edit, a.shot)
+    if a.at is not None and shot_at(edit, argparse.Namespace(time=a.at))["shot"]["id"] != a.shot:
+        raise Refusal("The shot at that time changed. Check the timeline before repairing the dialogue.")
+    clip = edit["clips"][index]
+    reach = clip["out"] - clip["in"]
+    late = float(1 / Fraction(info.rate)) + 0.001
+    filters = (
+        f"setpts='PTS-STARTPTS*lt(STARTPTS*TB,{late:.6f})',fps={edit['fps']}:start_time=0,"
+        f"tpad=stop_mode=clone:stop={count},trim=end_frame={count}"
+    )
+    Path(a.file).parent.mkdir(parents=True, exist_ok=True)
+    run([
+        tool("ffmpeg"), "-nostdin", "-v", "error", "-xerror", "-n",
+        "-ss", f"{clip['in']:.6f}", "-t", f"{reach:.6f}", "-i", clip["source"],
+        "-map", "0:V:0", "-an", "-vf", filters, *FULL_ENCODER, "-movflags", "+faststart", a.file,
+    ], capture=True)
+    media = dialogue_picture(a.file)
+    if media[0] != count or media[1] != rate_of(edit):
+        raise Refusal("The exported shot did not fill its exact slot.")
+    return {"shot": a.shot, "frames": count, "fps": edit["fps"], "token": token}
+
+
+def dialogue_picture(path: str) -> tuple[int, Fraction, tuple[int, int]]:
+    """Measure every decoded frame and verify its presentation time against the video's frame grid."""
+    done = run([
+        tool("ffprobe"), "-v", "error", "-select_streams", "V:0", "-show_frames",
+        "-show_entries", "stream=avg_frame_rate,time_base,width,height:stream_side_data=rotation:frame=best_effort_timestamp",
+        "-of", "json", str(Path(path).resolve()),
+    ], check=False, capture=True)
+    try:
+        if done.returncode or done.stderr:
+            raise ValueError("decode")
+        report = json.loads(done.stdout)
+        (stream,) = report["streams"]
+        rate, tick = Fraction(stream["avg_frame_rate"]), Fraction(stream["time_base"])
+        timestamps = [int(frame["best_effort_timestamp"]) for frame in report["frames"]]
+        dimensions = int(stream["width"]), int(stream["height"])
+        if not timestamps or rate <= 0 or tick <= 0 or min(dimensions) <= 0:
+            raise ValueError("stream metadata")
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        raise Refusal("The dialogue repair video could not be decoded and measured.") from None
+    if (abs(timestamps[0] * tick) > tick
+            or any(abs((pts - timestamps[0]) * tick - frame / rate) > tick for frame, pts in enumerate(timestamps))):
+        raise Refusal("The dialogue repair video has uneven frame timing.")
+    if any(item.get("rotation", 0) for item in stream.get("side_data_list", [])):
+        raise Refusal("The dialogue repair video has a display rotation.")
+    return len(timestamps), rate, dimensions
+
+
+def dialogue_replace(edit: Edit, a: argparse.Namespace) -> Told:
+    """Install a validated, same-length take under the edit lock, keeping treatments and rebasing untouched stems."""
+    index, info, count, token = dialogue_slot(edit, a.shot)
+    if token != a.expect:
+        raise Refusal(f"Shot {a.shot} changed while lip sync ran. Review the current shot before applying a new repair.")
+    old = edit["clips"][index]
+    rate = rate_of(edit)
+    width, height = reversed(info.size) if turned(old["source"]) else info.size
+    if dialogue_picture(a.file) != (count, rate, (width, height)):
+        raise Refusal("The lip-sync video changed the shot's frame count, frame rate, or dimensions.")
+    if abs(sound_length(a.audio) - samples(count, rate) / RATE) > 1 / RATE:
+        raise Refusal("The new dialogue stem does not fill the shot's audio slot.")
+    before = timeline(edit)
+    clip = copy.deepcopy(old)
+    clip.update(source=a.file, out=float(count / rate), **{"in": 0.0})
+    for stem in clip["stems"].values():
+        stem["offset"] += old["in"]
+    gain = old["stems"].get("dialogue", {}).get("volume", 1.0)
+    clip["stems"]["dialogue"] = {"source": a.audio, "offset": 0.0, "volume": gain}
+    records = put_aside(old)
+    records.append({"note": "Dialogue repair", "when": now()})
+    clip.update(takes=records, take=len(records) - 1)
+    edit["clips"][index] = clip
+    after = timeline(edit)
+    if before != after:
+        raise Refusal("The replacement would move a cut on the timeline.")
+    return Told(
+        said(edit, index, f"takes {a.file} as take {clip['take']}, with take {old['take']} kept"),
+        {"shot": clip["id"], "n": index + 1, "take": clip["take"], "previous_take": old["take"],
+         "start": after.starts[index], "frames": count, "fps": edit["fps"], "kept_stems": sorted(set(old["stems"]) - {"dialogue"})},
+    )
 
 
 def take(edit: Edit, a: argparse.Namespace) -> str:
@@ -2149,8 +2276,10 @@ class Cutter:
                 inputs += more
                 chains += graph
             count = piece[0][2] - piece[0][1]
+            # Some FFmpeg versions drop the nominal rate through the treatment chain.
             chains.append(
-                f"[v0][v1]xfade=transition=fade:duration={float(count / self.rate):.6f}:offset=0,"
+                f"[v0]fps={self.rate}[fixed0];[v1]fps={self.rate}[fixed1];"
+                f"[fixed0][fixed1]xfade=transition=fade:duration={float(count / self.rate):.6f}:offset=0,"
                 f"tpad=stop_mode=clone:stop=1,trim=end_frame={count}[v]"
             )
             length_ = samples(count, self.rate)
@@ -2912,7 +3041,8 @@ def last_lit(path: str, low: int, high: int, info: Source) -> int:
             "-vf",
             f"trim=start={start:.6f},setpts=PTS-STARTPTS,trim=end_frame={count},scale=16:16,format=gray",
         ]
-        + ["-f", "rawvideo", "-"],
+        # CFR output can duplicate a frame after the seek, putting the anchor into the next shot.
+        + ["-fps_mode", "passthrough", "-frames:v", str(count), "-f", "rawvideo", "-"],
         capture_output=True,
         check=False,
     )
@@ -3006,6 +3136,7 @@ def cut_out(edit: Edit, folder: Path, a: argparse.Namespace) -> dict[str, Any]:
         "frames": count,
         "fps": rate_text(info.rate),
         "size": list(info.size),
+        "token": clip_token(edit, index),
     }
     for side, other in (("previous", index - 1), ("next", index + 1)):
         if not 0 <= other < len(edit["clips"]):
@@ -3171,6 +3302,8 @@ def parser() -> argparse.ArgumentParser:
     v.add_argument("--out", dest="cut_out", type=finite)
     v.add_argument("--note", help="the new take's note")
     v.add_argument("--keep-dialogue", action="store_true")
+    v.add_argument("--expect-shot", help="replace this shot id if its take still matches --expect")
+    v.add_argument("--expect", help="the take token returned when the shot was exported")
     for name in STEMS:
         v.add_argument(f"--{name}", metavar="FILE")
     v = verbs.add_parser("take", help="make take K of clip N the one it plays")
@@ -3227,6 +3360,15 @@ def parser() -> argparse.ArgumentParser:
     v = verbs.add_parser("shot", help="cut out clip N and its frames to make it again")
     v.add_argument("n", type=int)
     v.add_argument("--pad", type=finite, default=0.0)
+    v = verbs.add_parser("dialogue-input", help="export a shot's picture and the token for a dialogue repair")
+    v.add_argument("shot")
+    v.add_argument("file")
+    v.add_argument("--at", type=moment)
+    v = verbs.add_parser("dialogue-replace", help="install a dialogue repair as a reversible take")
+    v.add_argument("shot")
+    v.add_argument("file")
+    v.add_argument("audio")
+    v.add_argument("--expect", required=True)
     verbs.add_parser("undo", help="take back the last change")
     v = verbs.add_parser(
         "glimpse", help="the small quick render, and how long the full one would take"
@@ -3251,6 +3393,7 @@ CHANGES = {
     "move": move,
     "remove": remove,
     "replace": replace,
+    "dialogue-replace": dialogue_replace,
     "take": take,
     "stems": stems,
     "lane": lane,
@@ -3313,6 +3456,8 @@ def act(name: str, a: argparse.Namespace) -> None:
         print(table(edit, name))
     elif a.verb == "at":
         print(json.dumps({"edit": name, **shot_at(edit, a)}))
+    elif a.verb == "dialogue-input":
+        print(json.dumps({"edit": name, **dialogue_input(edit, a)}))
     else:
         done = {
             "glimpse": lambda: glimpse(edit, folder, a.clips),

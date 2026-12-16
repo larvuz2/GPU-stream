@@ -113,6 +113,28 @@ def test_the_workspace_image_holds_every_sources_skills_in_one_folder_and_checks
     assert steps.index(files) > steps.index(copied[-1]), "the check runs on the folder once every source's skills are in it"
 
 
+def test_cutroom_builds_the_guide_engine_with_the_shared_plan_module(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sandbox, "cutroom_tools", Layers)
+    monkeypatch.setattr(sandbox, "with_v2", lambda image: image)
+    monkeypatch.setattr(sandbox, "with_motion_assets", lambda image: image)
+    monkeypatch.setattr(sandbox, "with_skills", lambda image: image)
+    steps = sandbox.cutroom_image().steps
+    repository = Path(__file__).resolve().parents[2]
+    sources = ("dir", str(repository / "addons" / "modal" / "cutroom" / "scripts"), f"{sandbox.CUTROOM_ROOT}/scripts")
+    schema = ("file", str(repository / "moody" / "control" / "guide_plan.py"), f"{sandbox.CUTROOM_ROOT}/lib/guide_plan.py")
+    build = ("run", f"RUN sh {sandbox.SHARE}/cutroom/install.sh guide")
+    assert steps.index(sources) < steps.index(schema) < steps.index(build)
+
+
+def test_cutroom_finds_the_guide_plan_carried_by_the_control_plane(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    launcher = tmp_path / "root" / "launcher"
+    launcher.mkdir(parents=True)
+    schema = launcher.parent / "guide_plan.py"
+    schema.touch()
+    monkeypatch.setattr(sandbox, "HERE", launcher)
+    assert sandbox.cutroom_guide_plan() == schema
+
+
 def test_the_cut_rooms_image_alone_proves_the_shader_renderer_and_does_so_above_the_studios_python() -> None:
     render = ("run", f"RUN sh {sandbox.SHARE}/skills/install.sh render {sandbox.SKILLS_ROOT} {sandbox.HYPERFRAMES_ROOT}/chrome/chrome")
     studio = ("run", f"RUN sh {sandbox.SHARE}/studio/install.sh verify")

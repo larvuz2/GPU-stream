@@ -160,7 +160,7 @@ deployed before it runs sells exactly what it sold before, from `catalog.json`,
 and its admin's offer writes answer 503 until it is applied. Apply both before
 deploying the control plane that reads them: without the first, every new
 account starts with no credits.
-[`20261226000000_weekly_allowance.sql`](supabase/migrations/20261226000000_weekly_allowance.sql)
+[`20261228000000_weekly_allowance.sql`](supabase/migrations/20261228000000_weekly_allowance.sql)
 turns a plan into a weekly allowance spent before the balance (below, Stripe):
 each price version gets its `week_credits`, filled in for the versions already
 there from their monthly credits times 12 over 52; apply it before deploying the
