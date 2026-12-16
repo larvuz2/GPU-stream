@@ -5,15 +5,15 @@
  */
 
 /**
- * The line a `memory` event reads as in the conversation: what the agent did to the account's
- * memory ("Remembered: …", "Updated memory: …", "Forgot: …", "Saved skill: …"), with Undo and the
- * way to the Memory tab of Settings.
+ * The line a change the agent made to the account's memory reads as in the conversation ("Remembered:
+ * …", "Updated memory: …", "Forgot: …", "Saved skill: …"), with Undo and the way to the Memory tab
+ * of Settings; a proposal the person accepted reads as the same line (`MemoryProposalCard.tsx`).
  *
  * Undo sends the request that puts the memory back as the event found it (`undoOf` in
  * `lib/memory.ts`), and the line then says it was undone, with no Undo left: a note forgotten and
- * added back a second time would be two. What was undone is kept for the tab's session
- * (`sessionStorage`, under the project and the event), so the line says the same after the
- * conversation is drawn again; a page in another tab, or a later visit, offers Undo again, and the
+ * added back a second time would be two. What was undone is kept in the browser (`localStorage`,
+ * under the project and the event, `memoryMarks.ts`), so the line says the same after the
+ * conversation is drawn again and on a later visit; another browser offers Undo again, and the
  * control plane answers a second undo of a saved note with 404, which the line says in its words.
  * A skill saved has no undo here, so its line offers the Memory tab alone, where it is edited or
  * deleted.
@@ -21,43 +21,17 @@
  */
 import { useState } from 'react';
 import { BookOpen, Brain, CircleAlert } from 'lucide-react';
-import { chipWords, undoOf, type MemoryEventData, type MemoryUndo } from '../lib/memory';
+import { chipWords, undoOf, type MemoryChange, type MemoryUndo } from '../lib/memory';
+import { readMark, writeMark } from './memoryMarks';
 import { describeError } from './messages';
 
-/** The prefix of the `sessionStorage` keys that mark an event undone. */
+/** The prefix of the `localStorage` keys that mark an event undone. */
 const UNDONE_KEY = 'memory-undone.';
-
-/**
- * Reads whether an event was undone in this tab.
- *
- * @param remember The event's key in storage.
- * @returns Whether it was.
- */
-function wasUndone(remember: string): boolean {
-  try {
-    return window.sessionStorage.getItem(`${UNDONE_KEY}${remember}`) !== null;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Marks an event undone for this tab, where the browser keeps storage.
- *
- * @param remember The event's key in storage.
- */
-function markUndone(remember: string): void {
-  try {
-    window.sessionStorage.setItem(`${UNDONE_KEY}${remember}`, '1');
-  } catch {
-    // A browser that keeps no storage still shows the line undone until it is drawn again.
-  }
-}
 
 /** Props of {@link MemoryLine}. */
 interface MemoryLineProps {
   /** What the agent did. */
-  memory: MemoryEventData;
+  memory: MemoryChange;
   /** The event's key in storage: its project and its place in the log. */
   remember: string;
   /** Sends an undo, or `null` where there is no control plane to send it to. */
@@ -73,7 +47,7 @@ interface MemoryLineProps {
  * @returns The list item.
  */
 export function MemoryLine({ memory, remember, onUndo, onOpen }: MemoryLineProps) {
-  const [undone, setUndone] = useState(() => wasUndone(remember));
+  const [undone, setUndone] = useState(() => readMark(`${UNDONE_KEY}${remember}`) !== null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const undo = undoOf(memory);
@@ -89,7 +63,7 @@ export function MemoryLine({ memory, remember, onUndo, onOpen }: MemoryLineProps
     setError(null);
     try {
       await onUndo(undo);
-      markUndone(remember);
+      writeMark(`${UNDONE_KEY}${remember}`, '1');
       setUndone(true);
     } catch (failure) {
       setError(failure);

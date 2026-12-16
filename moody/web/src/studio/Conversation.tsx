@@ -27,7 +27,8 @@
  * leads to it; an entry it added to the library reads as one quiet line with the square
  * that stands for the entry (`AssetThumb.tsx`), which opens it, and the icon that downloads its
  * newest file. A change the agent made to the account's memory reads as a line of what it
- * remembered, changed, or forgot, with Undo and the way to the Memory tab (`MemoryLine.tsx`). A
+ * remembered, changed, or forgot, with Undo and the way to the Memory tab (`MemoryLine.tsx`); one it
+ * proposes reads as a card the person accepts or dismisses at any time (`MemoryProposalCard.tsx`). A
  * file a turn kept for the person to take away (an archive, a document) is no such
  * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`). A
  * message just sent shows at once,
@@ -119,7 +120,7 @@ import { MoodyFace } from '../components/Moody';
 import { ArtifactCard } from './ArtifactViewer';
 import { MoodyEyes } from '../components/MoodyEyes';
 import type { AgentModels, ApprovalDecision, Asset, Project, Session, TurnLimit, UiData } from '../lib/api';
-import type { MemoryUndo } from '../lib/memory';
+import { applyUndo, isProposal, type MemoryWrites } from '../lib/memory';
 import { findApp, findTier, startersFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { chargeText, midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
@@ -131,6 +132,7 @@ import { ApprovalCard } from './ApprovalCard';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
 import { MemoryLine } from './MemoryLine';
+import { MemoryProposalCard } from './MemoryProposalCard';
 import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
@@ -430,8 +432,11 @@ interface ConversationProps {
   onApprove: (approvalId: string, decision: ApprovalDecision) => Promise<void>;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
   onLimits: ((reached: TurnLimit) => void) | null;
-  /** Undoes a change the agent made to the account's memory, or `null` where nothing can be sent. */
-  onMemoryUndo: ((undo: MemoryUndo) => Promise<void>) | null;
+  /**
+   * Sends what undoes a change the agent made to the account's memory, or accepts one it proposed,
+   * or `null` where nothing can be sent.
+   */
+  memoryWrites: MemoryWrites | null;
   /** Opens Settings on the Memory tab, or `null` where it cannot be opened. */
   onOpenMemory: (() => void) | null;
   /**
@@ -1153,7 +1158,7 @@ function Entry({
   onChoose,
   onApprove,
   onLimits,
-  onMemoryUndo,
+  memoryWrites,
   onOpenMemory,
   onLock,
   onUpload,
@@ -1202,8 +1207,6 @@ function Entry({
             outcome={item.outcome}
             live={canSend && data.running}
             onDecide={(decision) => onApprove(item.approvalId, decision)}
-            memory={item.memory}
-            skill={item.skill}
           />
         </AgentRow>
       );
@@ -1307,11 +1310,19 @@ function Entry({
     case 'linked':
       return <LinkedLine repo={item.repo} />;
     case 'memory':
-      return (
+      return isProposal(item.memory) ? (
+        <MemoryProposalCard
+          proposal={item.memory}
+          projectId={project.id}
+          remember={`${project.id}:${item.key}`}
+          writes={memoryWrites}
+          onOpen={onOpenMemory}
+        />
+      ) : (
         <MemoryLine
           memory={item.memory}
           remember={`${project.id}:${item.key}`}
-          onUndo={onMemoryUndo}
+          onUndo={memoryWrites === null ? null : (undo) => applyUndo(memoryWrites, undo)}
           onOpen={onOpenMemory}
         />
       );

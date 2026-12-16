@@ -22,8 +22,11 @@
  * again. A control plane from before memory (404) or one whose database does not hold it yet
  * (`migrated` false) gets a sentence saying memory is not available, and nothing else. Where the
  * account has nothing yet, each part says in plain words what goes there: what Moody remembers by
- * itself, that every save shows in the chat where it can be undone, that nothing from a page or a
- * file is remembered without asking, and that secrets are never kept.
+ * itself, that every save shows in the chat where it can be undone, that once a project has read
+ * something from outside Moody asks before keeping a note from it, and that secrets are never kept.
+ * Beside the notes, and in the question before forgetting them all, one sentence says what the tab
+ * cannot reach: a project that already read a note keeps it in its conversation until that
+ * conversation is summarized.
  *
  * What the control plane refuses (a text past its limit, one that looks like a secret, the
  * account's limit reached) is said in its own words under the part that asked.
@@ -329,7 +332,9 @@ function MasterSwitch({ on, onChange }: MasterSwitchProps) {
           </p>
           <p id={helpId} className="mt-1 text-sm leading-relaxed text-muted">
             {on
-              ? 'Moody reads what is here in every project that uses memory, and saves new notes as it learns about you.'
+              ? 'Moody reads what is here in every project that uses memory, and saves new notes as it learns about you. ' +
+                'Once a project has read something from outside (a page, a file, a service), Moody asks before ' +
+                'keeping a note from it.'
               : 'Paused: Moody neither reads nor saves memory in any project. Nothing here is deleted.'}
           </p>
         </div>
@@ -489,8 +494,8 @@ function MemoriesList({ memories, limits, plane, onUpdate }: MemoriesListProps) 
             correction, a decision that holds across projects.
           </p>
           <p>
-            Every note it saves shows in the chat, where you can undo it. Nothing from a web page or a file is remembered
-            without asking you first, and secrets are never kept.
+            Every note it saves shows in the chat, where you can undo it. Once a project has read something from outside
+            (a page, a file, a service), Moody asks before keeping a note from it, and secrets are never kept.
           </p>
         </div>
       ) : (
@@ -532,9 +537,15 @@ function MemoriesList({ memories, limits, plane, onUpdate }: MemoriesListProps) 
         }}
       />
       {memories.length === 0 ? null : (
+        <p className="mt-4 text-xs leading-relaxed text-faint">
+          A project that already read a note keeps it in its conversation until that conversation is summarized, even
+          after you change or forget it here.
+        </p>
+      )}
+      {memories.length === 0 ? null : (
         <button
           type="button"
-          className="btn btn-quiet btn-sm mt-4 text-bad"
+          className="btn btn-quiet btn-sm mt-2 text-bad"
           onClick={() => {
             setAsking(true);
           }}
@@ -941,7 +952,8 @@ function ForgetAllDialog({ open, count, onClose, onForget }: ForgetAllDialogProp
       </h2>
       <p className="lede mt-2 text-sm">
         Moody forgets all {count === 1 ? 'one note' : `${count} notes`} it keeps about you, in every project. Your
-        preferences and skills stay. This cannot be undone.
+        preferences and skills stay. This cannot be undone. A project that already read a note keeps it in its
+        conversation until that conversation is summarized.
       </p>
       {error === null ? null : <RowNote error={error} />}
       <div className="mt-6 flex justify-end gap-2">

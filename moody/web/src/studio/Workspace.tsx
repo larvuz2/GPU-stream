@@ -83,7 +83,6 @@ import {
 } from '../lib/api';
 import { AUTO_REGION, asksKind, brand, findDiscipline, projectGame } from '../lib/catalog';
 import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
-import { applyUndo } from '../lib/memory';
 import { ArtifactViewer } from './ArtifactViewer';
 import { useCreditsWay } from './billing/credits';
 import { Composer } from './Composer';
@@ -673,7 +672,7 @@ export function Workspace(props: WorkspaceProps) {
               onChoose={data.send}
               onApprove={data.approve}
               onLimits={props.onLimits}
-              onMemoryUndo={client === null ? null : (undo) => applyUndo(client, undo)}
+              memoryWrites={client}
               onOpenMemory={props.onMemory}
               onLock={async (ui, value, attached) => {
                 // An answer that carries the files being attached sends those in the library, as the composer does.

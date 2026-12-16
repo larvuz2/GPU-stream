@@ -17,20 +17,12 @@
  *
  * Allowing once is the card's one lime action, the person's to take; the card itself is lavender,
  * since the agent is the one asking.
- *
- * Most tools are worded by the control plane (the approval's `title` and `detail`). The two that
- * write to the account's memory ask a plain question of their own ({@link QUESTIONS}) and show what
- * they would keep where the approval carries it: the note and its kind for `memory_save`, and the
- * skill's name, description, and instructions, folded, for `skill_save`. The agent asks before
- * remembering whatever it read from outside (a web page, a file), so the person sees the words
- * themselves, not a summary of them.
  * @module
  */
 import { useState } from 'react';
 import { Check, Clock, ShieldCheck, X, type LucideIcon } from 'lucide-react';
 import type { ApprovalDecision, ApprovalOutcome } from '../lib/api';
 import { cx } from '../lib/cx';
-import { KIND_NAMES, type MemoryProposal, type SkillProposal } from '../lib/memory';
 import { ErrorNotice } from './Notice';
 import { toolTitle } from './toolWords';
 
@@ -53,12 +45,6 @@ const OUTCOMES: Readonly<Record<ApprovalOutcome, { text: string; icon: LucideIco
   expired: { text: 'Not answered before the turn ended, so it did not run.', icon: Clock, className: 'text-faint' },
 };
 
-/** The question each tool that writes to the account's memory asks in place of its title. */
-const QUESTIONS: Readonly<Record<string, string>> = {
-  memory_save: 'Remember this about you?',
-  skill_save: 'Save this skill?',
-};
-
 /** Props of {@link ApprovalCard}. */
 interface ApprovalCardProps {
   /** What the tool would do. */
@@ -75,10 +61,6 @@ interface ApprovalCardProps {
   live: boolean;
   /** Sends the person's answer. */
   onDecide: (decision: ApprovalDecision) => Promise<void>;
-  /** The note a `memory_save` would keep, or `null` where the approval names none. */
-  memory?: MemoryProposal | null;
-  /** The skill a `skill_save` would keep, or `null` where the approval names none. */
-  skill?: SkillProposal | null;
 }
 
 /**
@@ -87,17 +69,7 @@ interface ApprovalCardProps {
  * @param props The component's props.
  * @returns The card.
  */
-export function ApprovalCard({
-  title,
-  detail,
-  tool,
-  lasting,
-  outcome,
-  live,
-  onDecide,
-  memory = null,
-  skill = null,
-}: ApprovalCardProps) {
+export function ApprovalCard({ title, detail, tool, lasting, outcome, live, onDecide }: ApprovalCardProps) {
   const [sent, setSent] = useState<ApprovalDecision | null>(null);
   const [error, setError] = useState<unknown>(null);
 
@@ -118,39 +90,16 @@ export function ApprovalCard({
   }
 
   const ended = outcome === null ? null : OUTCOMES[outcome];
-  const question = memory !== null || skill !== null ? (QUESTIONS[tool] ?? title) : title;
   return (
-    <section className="ai-card approval-card rounded-2xl p-4" aria-label={`Approval: ${question}`}>
+    <section className="ai-card approval-card rounded-2xl p-4" aria-label={`Approval: ${title}`}>
       <div className="flex items-center justify-between gap-3">
         <p className="ai-label">Moody asks first</p>
         <span className="truncate text-[0.6875rem] text-faint" title={tool}>
           {toolTitle(tool)}
         </span>
       </div>
-      <p className="mt-2 font-medium text-fg">{question}</p>
-      {memory === null ? null : (
-        <blockquote className="approval-quote">
-          <span className="block text-[0.6875rem] font-medium tracking-wide text-faint uppercase">
-            {KIND_NAMES[memory.kind]}
-          </span>
-          {memory.text}
-        </blockquote>
-      )}
-      {skill === null ? null : (
-        <div className="approval-quote">
-          <p className="mono text-sm">{skill.name}</p>
-          <p className="mt-1 text-sm text-muted">{skill.description}</p>
-          <details className="mt-1.5">
-            <summary className="cursor-pointer text-xs text-faint">Show the instructions</summary>
-            <pre>{skill.body}</pre>
-          </details>
-        </div>
-      )}
-      {detail === '' ? null : (
-        <p className={cx('text-sm leading-relaxed text-muted', memory === null && skill === null ? 'mt-1' : 'mt-2')}>
-          {detail}
-        </p>
-      )}
+      <p className="mt-2 font-medium text-fg">{title}</p>
+      {detail === '' ? null : <p className="mt-1 text-sm leading-relaxed text-muted">{detail}</p>}
       {ended === null ? (
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
           {ANSWERS.filter((answer) => lasting || answer.decision !== 'always').map((answer) => (

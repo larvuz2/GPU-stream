@@ -12,8 +12,11 @@
  * shape passes, bare or wrapped, and so does the demo's answer after a trip through JSON, while one
  * without its limits does not; a note of a kind this page does not know is refused on its own,
  * leaving the rest; a `memory` event of each action reads, one of an unknown kind or action is
- * skipped, and so is one of a shape the design does not give; an approval of `memory_save` or
- * `skill_save` keeps what it proposes and still reads without it; a control plane from before
+ * skipped, and so is one of a shape the design does not give; a proposal of a note, of a change to
+ * one, and of a skill reads, and one missing what accepting it needs is skipped; accepting each
+ * sends the ordinary request the Memory tab would, and reads back as the change it made, which
+ * undoes as the agent's own, and one refused says why in plain words; how a proposal was settled, dismissed and reopened, survives the
+ * browser's storage, and a value of no meaning leaves it open; a control plane from before
  * memory (a 404 on `/v1/memory`, a project without `memory`) is told apart, not failed; undoing each
  * action sends exactly the request that puts the note back, through the HTTP client, and a skill
  * saved sends none; notes group in the order of their kinds, newest first; and characters count as
@@ -28,21 +31,28 @@
  * @module
  */
 import { demoMemory, memoryTurns } from '../studio/demoMemory';
+import { describeProposalFailure } from '../studio/messages';
 import { buildTranscript } from '../studio/transcript';
-import { createControlPlane, isMissing, isProjectReport, parseEvent } from './api';
+import { ApiError, createControlPlane, isMissing, isProjectReport, parseEvent } from './api';
 import {
+  acceptProposal,
   applyUndo,
   characters,
   chipWords,
   groupMemories,
   isMemory,
+  isProposal,
   isSkill,
+  settledMark,
   sortSkills,
   toAccountMemory,
   toMemoryEvent,
+  toSettled,
   undoOf,
   type Memory,
-  type MemoryEventData,
+  type MemoryChange,
+  type MemoryProposal,
+  type MemoryWrites,
 } from './memory';
 import { isRecord } from './narrow';
 
@@ -200,25 +210,111 @@ await check('a memory event of an unknown kind, action, or shape is skipped', ()
   expect(event === null, 'the log skips it');
 });
 
-await check('the log reads memory events, and approvals with or without what they propose', () => {
+await check('the log reads memory events and proposals, and approvals carry none', () => {
   const envelope = { id: 1, turn_id: 't', created_at: '2026-12-01T10:00:00Z' };
   const event = parseEvent(wire({ ...envelope, kind: 'memory', data: { action: 'saved', id: 'm', kind: 'fact', text: 'x' } }));
   expect(event?.kind === 'memory', 'a memory event reads');
-  const approval = { approval_id: 'a', tool: 'memory_save', title: 'Remember this about you?', detail: '' };
-  const asked = parseEvent(wire({ ...envelope, kind: 'approval', data: { ...approval, memory: { kind: 'fact', text: 'Teal and amber.' } } }));
-  expect(asked?.kind === 'approval' && asked.data.memory?.text === 'Teal and amber.', 'the note proposed reads');
-  const plain = parseEvent(wire({ ...envelope, kind: 'approval', data: approval }));
-  expect(plain?.kind === 'approval' && plain.data.memory === undefined, 'an approval without a note still reads');
-  const odd = parseEvent(wire({ ...envelope, kind: 'approval', data: { ...approval, memory: { kind: 'mood', text: 1 } } }));
-  expect(odd?.kind === 'approval' && odd.data.memory === undefined, 'a note of another shape is left out, not the approval');
-  const skill = parseEvent(
-    wire({
-      ...envelope,
-      kind: 'approval',
-      data: { ...approval, tool: 'skill_save', skill: { name: 'title-cards', description: 'd', body: '# b' } },
-    }),
+  const fresh = toMemoryEvent(wire({ action: 'proposed', kind: 'fact', text: 'Teal and amber.' }));
+  expect(fresh?.action === 'proposed' && fresh.id === undefined && isProposal(fresh), 'a new note proposed reads');
+  const change = toMemoryEvent(
+    wire({ action: 'proposed', id: 'm-1', kind: 'fact', text: 'B', previous: { kind: 'fact', text: 'A' } }),
   );
-  expect(skill?.kind === 'approval' && skill.data.skill?.body === '# b', 'the skill proposed reads');
+  expect(change?.action === 'proposed' && change.id === 'm-1' && change.previous?.text === 'A', 'a change proposed reads');
+  const skill = toMemoryEvent(
+    wire({ action: 'skill_proposed', name: 'title-cards', description: 'd', body: '# b', replaces: true }),
+  );
+  expect(skill?.action === 'skill_proposed' && skill.body === '# b' && skill.replaces, 'a skill proposed reads');
+  expect(toMemoryEvent(wire({ action: 'proposed', kind: 'mood', text: 'x' })) === null, 'a note of an unknown kind is skipped');
+  expect(toMemoryEvent(wire({ action: 'proposed', id: 7, kind: 'fact', text: 'x' })) === null, 'an id of another shape is skipped');
+  expect(
+    toMemoryEvent(wire({ action: 'proposed', id: 'm', kind: 'fact', text: 'x', previous: { text: 'y' } })) === null,
+    'a change whose previous is of another shape is skipped',
+  );
+  expect(
+    toMemoryEvent(wire({ action: 'skill_proposed', name: 'x', description: 'd', body: 'b' })) === null,
+    'a skill without replaces is skipped',
+  );
+  const approval = { approval_id: 'a', tool: 'web_fetch', title: 'Read a page?', detail: '' };
+  const asked = parseEvent(wire({ ...envelope, kind: 'approval', data: { ...approval, memory: { kind: 'fact', text: 'x' } } }));
+  expect(asked !== null, 'an approval with a field of memory still reads');
+  const [card] = buildTranscript([asked]);
+  expect(card?.type === 'approval' && !('memory' in card) && !('skill' in card), 'its card carries nothing of memory');
+});
+
+await check('accepting each proposal sends the ordinary request, and reads back as the change it made', async () => {
+  const answer = (sent: Sent): { status: number; body: unknown } => {
+    const fields = isRecord(sent.body) ? sent.body : {};
+    if (sent.method === 'PUT') {
+      return {
+        status: 200,
+        body: { skill: { name: 'title-cards', enabled: true, origin: 'agent', updated_at: NOTE.updated_at, ...fields } },
+      };
+    }
+    return sent.method === 'DELETE'
+      ? { status: 204, body: null }
+      : { status: 200, body: { ...NOTE, id: 'm-9', ...fields, origin: 'agent' } };
+  };
+  const cases: { proposal: MemoryProposal; method: string; path: string; body: unknown; change: MemoryChange }[] = [
+    {
+      proposal: { action: 'proposed', kind: 'fact', text: 'Teal.' },
+      method: 'POST',
+      path: '/v1/memory/items',
+      body: { kind: 'fact', text: 'Teal.', origin: 'agent', project_id: 'p 1' },
+      change: { action: 'saved', id: 'm-9', kind: 'fact', text: 'Teal.' },
+    },
+    {
+      proposal: { action: 'proposed', id: 'm 1', kind: 'fact', text: 'B', previous: { kind: 'preference', text: 'A' } },
+      method: 'PATCH',
+      path: '/v1/memory/items/m%201',
+      body: { kind: 'fact', text: 'B' },
+      change: { action: 'updated', id: 'm-9', kind: 'fact', text: 'B', previous: { kind: 'preference', text: 'A' } },
+    },
+    {
+      proposal: { action: 'skill_proposed', name: 'title-cards', description: 'd', body: '# b', replaces: false },
+      method: 'PUT',
+      path: '/v1/memory/skills/title-cards',
+      body: { description: 'd', body: '# b', origin: 'agent' },
+      change: { action: 'skill_saved', name: 'title-cards', description: 'd' },
+    },
+  ];
+  for (const { proposal, method, path, body, change } of cases) {
+    const { plane, sent } = recorded(answer);
+    const made = await acceptProposal(plane, proposal, 'p 1');
+    expect(sent.length === 1, `${proposal.action} sends one request`);
+    const [request] = sent;
+    expect(request?.method === method && request.path === path, `${method} ${path} is sent`);
+    expect(JSON.stringify(request.body) === JSON.stringify(body), `${method} sends ${JSON.stringify(body)}`);
+    expect(JSON.stringify(made) === JSON.stringify(change), `${method} reads back as ${change.action}`);
+  }
+  const { plane, sent } = recorded(answer);
+  const saved = await acceptProposal(plane, { action: 'proposed', kind: 'fact', text: 'Teal.' }, 'p');
+  const undo = undoOf(saved);
+  expect(undo !== null, 'an accepted note can be undone');
+  await applyUndo(plane, undo);
+  expect(sent[1]?.method === 'DELETE' && sent[1].path === '/v1/memory/items/m-9', 'its undo forgets the note it added');
+});
+
+await check('a proposal that cannot be accepted says why in plain words', () => {
+  const fresh: MemoryProposal = { action: 'proposed', kind: 'fact', text: 'x' };
+  const change: MemoryProposal = { action: 'proposed', id: 'm', kind: 'fact', text: 'x' };
+  const skill: MemoryProposal = { action: 'skill_proposed', name: 'studio', description: 'd', body: 'b', replaces: false };
+  expect(describeProposalFailure(new ApiError(409, 'cap'), fresh).startsWith('Your memory is full'), 'a full memory');
+  expect(describeProposalFailure(new ApiError(404, 'gone'), change).startsWith('That note is no longer'), 'a note gone');
+  expect(describeProposalFailure(new ApiError(503, 'x'), skill).startsWith('Memory is not set up'), 'a server not migrated');
+  expect(describeProposalFailure(new ApiError(409, 'x'), skill).startsWith('This skill cannot be saved'), 'a skill refused');
+  expect(describeProposalFailure(new ApiError(400, 'That looks like a key.'), fresh) === 'That looks like a key.', 'a refusal in its own words');
+});
+
+await check('a proposal dismissed, reopened, or accepted reads back so from the browser', () => {
+  const change: MemoryChange = { action: 'saved', id: 'm', kind: 'fact', text: 'x' };
+  expect(toSettled(null).state === 'open', 'nothing kept is open');
+  const dismissed = settledMark({ state: 'dismissed' });
+  expect(toSettled(dismissed).state === 'dismissed', 'a dismissal is kept');
+  expect(settledMark({ state: 'open' }) === null, 'reopening keeps nothing, so it is open again');
+  const accepted = toSettled(settledMark({ state: 'accepted', change }));
+  expect(accepted.state === 'accepted' && JSON.stringify(accepted.change) === JSON.stringify(change), 'an acceptance keeps its change');
+  expect(toSettled('{').state === 'open', 'a value of no meaning leaves it open');
+  expect(toSettled(JSON.stringify({ action: 'proposed', kind: 'fact', text: 'x' })).state === 'open', 'a proposal kept is no change');
 });
 
 await check('a control plane from before memory is told apart, not failed', async () => {
@@ -249,7 +345,7 @@ await check('undoing each action sends the request that puts the note back', asy
     sent.method === 'DELETE'
       ? { status: 204, body: null }
       : { status: 200, body: { ...NOTE, ...(isRecord(sent.body) ? sent.body : {}), origin: 'person' } };
-  const cases: { event: MemoryEventData; method: string; path: string; body: unknown }[] = [
+  const cases: { event: MemoryChange; method: string; path: string; body: unknown }[] = [
     { event: { action: 'saved', id: 'm 1', kind: 'fact', text: 'x' }, method: 'DELETE', path: '/v1/memory/items/m%201', body: null },
     {
       event: { action: 'updated', id: 'm-1', kind: 'fact', text: 'B', previous: { kind: 'preference', text: 'A' } },
@@ -279,10 +375,10 @@ await check('undoing each action sends the request that puts the note back', asy
 });
 
 await check('a chip says what the agent did, and that it was undone', () => {
-  const forgot: MemoryEventData = { action: 'forgot', id: 'm', kind: 'fact', text: 'A', previous: { kind: 'fact', text: 'A' } };
+  const forgot: MemoryChange = { action: 'forgot', id: 'm', kind: 'fact', text: 'A', previous: { kind: 'fact', text: 'A' } };
   expect(chipWords(forgot, false).lead === 'Forgot' && chipWords(forgot, false).subject === 'A', 'forgot names the note');
   expect(chipWords(forgot, true).lead === 'Remembered again', 'undone says so');
-  const updated: MemoryEventData = { action: 'updated', id: 'm', kind: 'fact', text: 'B', previous: { kind: 'fact', text: 'A' } };
+  const updated: MemoryChange = { action: 'updated', id: 'm', kind: 'fact', text: 'B', previous: { kind: 'fact', text: 'A' } };
   expect(chipWords(updated, false).subject === 'B' && chipWords(updated, true).subject === 'A', 'an update undone names the note as it is again');
   const skill = chipWords({ action: 'skill_saved', name: 'trailer-cut', description: 'd' }, false);
   expect(skill.lead === 'Saved skill' && skill.subject === 'trailer-cut', 'a skill is named');
@@ -340,29 +436,42 @@ await check('the demo’s memory passes the guard after a trip through JSON, and
   expect(refused(() => demoMemory('memory-unmigrated', now).add('fact', 'x')) === 503, 'an unmigrated write is refused');
 });
 
-await check('every event of the demo’s memory scene reads as the log reads it', () => {
+await check('every event of the demo’s memory scene reads as the log reads it, and its proposals can be accepted', async () => {
   const now = Date.parse('2026-12-16T12:00:00Z');
-  const script = memoryTurns(demoMemory('memory', now), now);
-  const bodies = [
-    ...script.events.map((scheduled) => scheduled.event),
-    { turn_id: script.pause?.turn ?? null, kind: 'approval', data: script.pause?.approval },
-  ];
-  bodies.forEach((body, index) => {
-    const event = parseEvent(wire({ ...body, id: index + 1, created_at: '2026-12-16T12:00:00Z' }));
-    expect(event !== null, `event ${String(index + 1)} (${body.kind}) reads`);
-  });
-  const kinds = new Set<string>(
-    script.events.flatMap((scheduled) => (scheduled.event.kind === 'memory' ? [scheduled.event.data.action] : [])),
-  );
-  expect(['saved', 'updated', 'forgot', 'skill_saved'].every((action) => kinds.has(action)), 'one chip of each kind');
-  const events = script.events.flatMap((scheduled, index) => {
+  const memory = demoMemory('memory', now);
+  const script = memoryTurns(memory, now);
+  expect(script.pause === undefined, 'no turn waits on the person');
+  const events = script.events.map((scheduled, index) => {
     const event = parseEvent(wire({ ...scheduled.event, id: index + 1, created_at: new Date(scheduled.at).toISOString() }));
-    return event === null ? [] : [event];
+    expect(event !== null, `event ${String(index + 1)} (${scheduled.event.kind}) reads`);
+    return event;
   });
+  const data = events.flatMap((event) => (event.kind === 'memory' ? [event.data] : []));
+  const actions = new Set<string>(data.map((item) => item.action));
+  expect(
+    ['saved', 'updated', 'forgot', 'proposed', 'skill_proposed'].every((action) => actions.has(action)),
+    'one event of each kind',
+  );
   const items = buildTranscript(events);
-  expect(items.filter((item) => item.type === 'memory').length === 4, 'each chip is a line of the conversation');
-  const asked = items.find((item) => item.type === 'approval');
-  expect(asked?.type === 'approval' && asked.skill?.name === 'title-cards', 'the approval carries the skill it saved');
+  expect(items.filter((item) => item.type === 'memory').length === 6, 'each is an item of the conversation');
+  expect(!items.some((item) => item.type === 'approval'), 'nothing asks through an approval');
+  const writes: MemoryWrites = {
+    addMemory: (kind, text, source) => Promise.resolve(memory.add(kind, text, source)),
+    changeMemory: (id, changes) => Promise.resolve(memory.change(id, changes)),
+    forgetMemory: (id) => {
+      memory.forget(id);
+      return Promise.resolve();
+    },
+    saveSkill: (name, fields) => Promise.resolve(memory.saveSkill(name, fields)),
+  };
+  for (const proposal of data.filter(isProposal)) {
+    await acceptProposal(writes, proposal, 'demo-film');
+  }
+  const after = memory.read();
+  const colors = after.memories.find((note) => note.text.startsWith('Harbor Lights brand colors'));
+  expect(colors?.origin === 'agent' && colors.project?.id === 'demo-film', 'the new note is the agent’s, from the film');
+  expect(after.memories.some((note) => note.text.startsWith('Runs a three-person studio')), 'the change is made');
+  expect(after.skills.find((skill) => skill.name === 'title-cards')?.origin === 'agent', 'the skill is the agent’s');
 });
 
 console.log(`${String(passed.length)} checks passed:\n${passed.map((name) => `  - ${name}`).join('\n')}`);

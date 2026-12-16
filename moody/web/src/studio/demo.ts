@@ -138,9 +138,9 @@
  * The account's secrets are kept as names alone (`demoSecrets.ts`). Its memory, the notes,
  * preferences, and skills Moody keeps across projects, is a few weeks' worth (`demoMemory.ts`),
  * none in `empty`, and on a database without it yet in `memory-unmigrated`; every project uses it.
- * `memory` is the film with a turn whose agent saved, updated, and forgot notes and saved a skill,
- * each a chip in the chat whose Undo changes the account's memory, and a turn that waits for the
- * person before remembering what it read on a web page.
+ * `memory` is the film with a turn whose agent saved, updated, and forgot notes, each a chip in the
+ * chat whose Undo changes the account's memory, and proposed a skill, and a turn that read a web
+ * page, so it proposes a note and a change to one for the person to accept or dismiss.
  *
  * Every project starts with no socials, and the server connects Discord both ways but offline and
  * in `legacy`. A social is its project's, as the control plane keeps it: another project lists
@@ -3973,7 +3973,7 @@ export function createDemoControlPlane(
       }),
     memory: () => (legacy ? missing() : soon(() => memory.read(), 400)),
     setMemorySettings: (changes) => soon(() => memory.settings(changes), 350),
-    addMemory: (kind, text) => soon(() => memory.add(kind, text), 350),
+    addMemory: (kind, text, source) => soon(() => memory.add(kind, text, source), 350),
     changeMemory: (id, changes) => soon(() => memory.change(id, changes), 350),
     forgetMemory: (id) =>
       soon(() => {

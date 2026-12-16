@@ -51,8 +51,11 @@
  * a turn that ran on one says so in its `usage` the way a turn on their own key does. The account's secrets ({@link Secret}) are named values the
  * agent reads in every project; only their names come back, and a value is sent once, in a request
  * body, never in an address. The account's memory (`memory.ts`) is read and written under
- * `/v1/memory`; a control plane from before it answers those routes with 404, which the Memory tab
- * reads as memory not being available, and each agent's write to it is a `memory` event in the log.
+ * `/v1/memory`; a control plane from before it answers those routes with 404, and one whose database
+ * does not hold memory yet answers its read with `migrated: false` and every write with 503, which
+ * the Memory tab reads as memory not being available. A project from either has no `memory` field,
+ * so its menu offers no memory switch. Each change the agent makes to the memory, or proposes
+ * making, is a `memory` event in the log.
  *
  * {@link ControlPlane} is the interface the studio is written against; {@link createControlPlane}
  * is its HTTP implementation and the studio's demo (`studio/demo.ts`) its in-memory one.
@@ -66,7 +69,6 @@ import {
   isSkill,
   toAccountMemory,
   toMemoryEvent,
-  toProposal,
   unwrapped,
   type AccountMemory,
   type Memory,
@@ -74,11 +76,10 @@ import {
   type MemoryEventData,
   type MemoryExport,
   type MemoryKind,
-  type MemoryProposal,
+  type MemorySource,
   type MemorySettings,
   type Skill,
   type SkillFields,
-  type SkillProposal,
 } from './memory';
 import { isBillingInterval, isOffers, type BillingInterval, type Offers, type PlanOrder } from './offers';
 
@@ -1806,10 +1807,6 @@ export interface ApprovalData {
   detail: string;
   /** False for a tool that asks every time, whose card offers no lasting answer; absent for every other. */
   always?: boolean;
-  /** The note an approval of `memory_save` asks to keep, where it says. */
-  memory?: MemoryProposal;
-  /** The skill an approval of `skill_save` asks to save, where it says. */
-  skill?: SkillProposal;
 }
 
 /** What a person answers an approval with: this once, for good in this project, or not now. */
@@ -2409,10 +2406,11 @@ export interface ControlPlane {
    */
   setMemorySettings(changes: Partial<MemorySettings>): Promise<MemorySettings>;
   /**
-   * Adds a note of the person's; rejects with 400 for a text out of bounds or that looks like a
-   * secret, and 409 at the account's limit of notes.
+   * Adds a note: the person's, or, with `source`, one the agent proposed in a project and the person
+   * accepted; rejects with 400 for a text out of bounds or that looks like a secret, and 409 at the
+   * account's limit of notes.
    */
-  addMemory(kind: MemoryKind, text: string): Promise<Memory>;
+  addMemory(kind: MemoryKind, text: string, source?: MemorySource): Promise<Memory>;
   /** Changes a note's kind or text; rejects as {@link ControlPlane.addMemory} does, and 404 for one gone. */
   changeMemory(id: string, changes: MemoryChanges): Promise<Memory>;
   /** Forgets a note. */
@@ -3965,24 +3963,6 @@ const isApproval: Guard<ApprovalData> = (value): value is ApprovalData =>
   isString(value.detail) &&
   optional(isBoolean)(value.always);
 
-/**
- * Reads an approval with what it proposes, for the tools that save to the account's memory: a
- * proposal of another shape is left out, and the approval still reads with its title and detail.
- *
- * @param data The approval as sent.
- * @returns The approval.
- */
-function toApproval(data: ApprovalData): ApprovalData {
-  return {
-    approval_id: data.approval_id,
-    tool: data.tool,
-    title: data.title,
-    detail: data.detail,
-    ...(data.always === undefined ? {} : { always: data.always }),
-    ...toProposal(data.tool, data.memory, data.skill),
-  };
-}
-
 /** Checks a value into an {@link ApprovalResultData}. */
 const isApprovalResult: Guard<ApprovalResultData> = (value): value is ApprovalResultData =>
   isRecord(value) && isString(value.approval_id) && oneOf(APPROVAL_OUTCOMES)(value.decision);
@@ -4098,7 +4078,7 @@ export function parseEvent(value: unknown): StudioEvent | null {
     case 'agent':
       return isAgent(data) ? { ...envelope, kind: 'agent', data } : null;
     case 'approval':
-      return isApproval(data) ? { ...envelope, kind: 'approval', data: toApproval(data) } : null;
+      return isApproval(data) ? { ...envelope, kind: 'approval', data } : null;
     case 'approval_result':
       return isApprovalResult(data) ? { ...envelope, kind: 'approval_result', data } : null;
     case 'ui':
@@ -4730,8 +4710,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     },
     setMemorySettings: async (changes) =>
       expect(unwrapped(await request('PUT', '/v1/memory/settings', changes), 'settings'), isMemorySettings),
-    addMemory: async (kind, text) =>
-      expect(unwrapped(await request('POST', '/v1/memory/items', { kind, text }), 'memory'), isMemory),
+    addMemory: async (kind, text, source) =>
+      expect(unwrapped(await request('POST', '/v1/memory/items', { kind, text, ...source }), 'memory'), isMemory),
     changeMemory: async (id, changes) =>
       expect(unwrapped(await request('PATCH', memoryItemPath(id), changes), 'memory'), isMemory),
     forgetMemory: async (id) => {
