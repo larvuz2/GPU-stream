@@ -38,6 +38,8 @@ list() {
     name="$(basename "${script}" .py)"
     # What the scripts share is a module, not a command
     [ "${name}" = common ] && continue
+    # Keep Python's standard inspect module importable from this directory.
+    [ "${name}" = inspect_media ] && name=inspect
     # The summary is the first line of the module docstring, which follows the license header
     summary="$(sed -n 's/^"""\(.*\)$/\1/p' "${script}" | head -n 1)"
     printf '  %-10s %s\n' "${name}" "${summary%\"\"\"}"
@@ -59,7 +61,8 @@ name="$1"
 shift
 script="${HOME_DIR}/scripts/${name}.py"
 case "${name}" in
-  *[!a-z_]* | common) script="" ;;
+  inspect) script="${HOME_DIR}/scripts/inspect_media.py" ;;
+  *[!a-z_]* | common | inspect_media) script="" ;;
 esac
 if [ -z "${script}" ] || [ ! -f "${script}" ]; then
   echo "cutroom: no script named ${name}" >&2

@@ -822,6 +822,75 @@ def test_a_glimpse_has_every_frame_the_timeline_counts_and_decodes_cleanly(
 
 
 @renders
+def test_dialogue_repair_preserves_the_slot_stems_and_treatments_and_can_be_undone(project: Path):
+    """Install a silent test reply through the CLI and check the actual stored edit and render."""
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=f=440:r=48000:d=3", "effects.wav"], check=True,
+    )
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=f=550:r=48000:d=1.5", "line.wav"], check=True,
+    )
+    assert cli("film", "add", "b.mp4")[2] == 0
+    assert cli("film", "add", "a.mp4", "--in", "0.5", "--out", "2")[2] == 0
+    assert cli("film", "add", "b.mp4")[2] == 0
+    assert cli("film", "stems", "2", "--effects", "effects.wav", "--music", "effects.wav", "--dialogue", "effects.wav")[2] == 0
+    assert cli("film", "stems", "2", "--effects-volume", "0.3", "--dialogue-volume", "0.8")[2] == 0
+    assert cli("film", "set", "2", "--flip", "h", "--zoom", "1.3", "--text", "Hello", "--dissolve", "0.25")[2] == 0
+    stored = project / "edits/film/edit.json"
+    before = json.loads(stored.read_text())
+    out, error, status = cli("film", "dialogue-input", "c2", "reply.mp4", "--at", "2")
+    assert status == 0, error
+    exported = last_json(out)
+    assert exported["frames"] == 36
+    assert edit.dialogue_picture("reply.mp4") == (36, edit.rate_of(before), (320, 180))
+    assert not any(stream["codec_type"] == "audio" for stream in edit.ffprobe("reply.mp4")["streams"])
+    assert cli("film", "dialogue-input", "c2", "retry.mp4")[2] == 0
+    assert (project / "reply.mp4").read_bytes() == (project / "retry.mp4").read_bytes()
+    assert cli("film", "set", "3", "--note", "Unrelated change")[2] == 0
+    latest = json.loads(stored.read_text())
+    out, error, status = cli("film", "dialogue-replace", "c2", "reply.mp4", "line.wav", "--expect", exported["token"])
+    assert status == 0, error
+    assert last_json(out)["kept_stems"] == ["effects", "music"]
+    after = json.loads(stored.read_text())
+    assert edit.timeline(latest) == edit.timeline(after)
+    assert after["clips"][::2] == latest["clips"][::2]
+    original, repaired = latest["clips"][1], after["clips"][1]
+    assert all(original[key] == repaired[key] for key in (*edit.PICTURE_KEYS, "text", "dissolve"))
+    assert repaired["stems"] == {
+        "effects": {"source": "effects.wav", "offset": 0.5, "volume": 0.3},
+        "music": {"source": "effects.wav", "offset": 0.5, "volume": 1.0},
+        "dialogue": {"source": "line.wav", "offset": 0.0, "volume": 0.8},
+    }
+    _, error, status = cli("film", "replace", "2", "b.mp4", "--expect-shot", "c2", "--expect", exported["token"])
+    assert status == 1 and "target shot changed" in error
+    assert json.loads(stored.read_text()) == after
+    _, error, status = cli("film", "glimpse")
+    assert status == 0, error
+    assert cli("film", "undo")[2] == 0
+    assert json.loads(stored.read_text()) == latest
+
+
+@renders
+def test_dialogue_repair_refuses_mixed_sound_stale_tokens_and_short_video(project: Path):
+    """Refuse unsafe inputs and output without creating a take or writing edit history."""
+    assert cli("film", "add", "a.mp4", "b.mp4")[2] == 0
+    _, error, status = cli("film", "dialogue-input", "c1", "reply.mp4")
+    assert status == 1 and "Separate and attach" in error
+    out, error, status = cli("film", "dialogue-input", "c2", "reply.mp4")
+    assert status == 0, error
+    token = last_json(out)["token"]
+    stored = project / "edits/film/edit.json"
+    before = stored.read_bytes()
+    lavfi(project / "short.mp4", "testsrc2=s=320x180:r=24:d=1")
+    _, error, status = cli("film", "dialogue-replace", "c2", "short.mp4", "line.wav", "--expect", token)
+    assert status == 1 and "frame count" in error and stored.read_bytes() == before
+    assert cli("film", "set", "2", "--note", "Changed during lip sync")[2] == 0
+    before = stored.read_bytes()
+    _, error, status = cli("film", "dialogue-replace", "c2", "reply.mp4", "line.wav", "--expect", token)
+    assert status == 1 and "changed while lip sync ran" in error and stored.read_bytes() == before
+
+
+@renders
 def test_a_second_glimpse_after_one_note_makes_that_clips_piece_only(project: Path):
     cli("teaser", "add", "a.mp4", "b.mp4", "p.png")
     assert last_json(cli("teaser", "glimpse")[0])["made"] == 3

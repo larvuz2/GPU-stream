@@ -156,16 +156,21 @@ def shot_command(folder: str, name: str, n: int, pad: float) -> str:
 
 
 def replace_command(
-    folder: str, name: str, n: int, file: str, cut: tuple[float, float], note: str, keep_dialogue: bool, stems: dict[str, str]
+    folder: str, name: str, n: int, file: str, cut: tuple[float, float], note: str, keep_dialogue: bool,
+    stems: dict[str, str], expected: tuple[str, str] | None = None,
 ) -> str:
     """Put `file` in clip `n`'s place from source second `cut[0]` to `cut[1]`, keeping the old take (`replace`).
 
     `stems` are the new take's, by lane; `keep_dialogue` keeps the old take's
-    dialogue stem in place of a new one.
+    dialogue stem in place of a new one. With `expected`, the editor uses the
+    shot id and checks the export token before replacing the take.
     """
     arguments = ["replace", str(n), file, "--in", f"{cut[0]:.3f}", "--out", f"{cut[1]:.3f}", "--note", note]
     if keep_dialogue:
         arguments.append("--keep-dialogue")
+    if expected is not None:
+        shot, token = expected
+        arguments += ["--expect-shot", shot, "--expect", token]
     for lane in LANES:
         if lane in stems and not (keep_dialogue and lane == "dialogue"):
             arguments += [f"--{lane}", stems[lane]]

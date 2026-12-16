@@ -138,7 +138,7 @@ def cut_out(
         "edit": "movie", "shot": "c7", "n": 2, "label": "s02", "chunk": "c01", "folder": there, "clip": f"{there}/clip.mp4",
         "first": f"{there}/first.png", "last": f"{there}/last.png", "previous": f"{there}/previous.png" if previous else None,
         "next": f"{there}/next.png", "dialogue": f"{there}/dialogue.wav", "seconds": seconds, "source_seconds": source_seconds,
-        "starts_at": pad, "pad": [pad, pad], "frames": round((4 + 2 * pad) * 24), "fps": "24", "size": list(size),
+        "starts_at": pad, "pad": [pad, pad], "frames": round((4 + 2 * pad) * 24), "fps": "24", "size": list(size), "token": "a" * 64,
     }
 
 
@@ -223,6 +223,7 @@ def test_a_shot_named_by_the_playhead_is_changed_trimmed_to_its_slot_given_stems
     assert not any("/sent/" in path for path in store.files), "what went to fal is removed once it answered"
     (replaced,) = ran(studio, "edit movie replace ")
     assert "--in 0.500 --out 4.500" in replaced, "the five seconds back are cut to the four-second slot past the pad"
+    assert f"--expect-shot c7 --expect {'a' * 64}" in replaced
     assert re.search(r"--dialogue stems/movie-c7-[0-9a-f]{6}-dialogue\.wav --effects stems/movie-c7-[0-9a-f]{6}-effects\.wav", replaced)
     order = commands(studio)
     (fetched,) = ran(studio, "csv=p=0 edits/movie/shots/c7/take-")

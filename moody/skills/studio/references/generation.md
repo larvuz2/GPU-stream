@@ -11,13 +11,71 @@ is found and run; how a picture made from a render, a drawing, or a photo keeps
 the design it was made from; and how every such picture says how it was made. It serves every
 `generate_image`, `generate_video`, `generate_audio`, and `fal_run` call, whoever makes it.
 
+## Route by the requested change
+
+Use `media_route(intent="catalog")` for the workflow list when unsure. Otherwise give the specific
+intent, tags and delivery constraints. List protected elements in `preserve`, include the mask
+for a restricted edit region and specify the requested language and output format. Keep a regional
+language choice intact through preflight. Use the selected recipe and model for unpinned requests.
+Project evidence can inform choices among compatible candidates with the same reference types.
+Use the speed or price preference only when requested. A choice from a prior turn on this work
+remains pinned. Inspect the live schema before using a new model. A route reserves nothing.
+
+- A question, prompt or critique ends with the requested text. A local crop, trim, title or
+  sound adjustment uses the edit. Preserve the exact logo and legal copy in local layers.
+- For a single image, clip or sound with no special operation use the matching generation tool.
+  When using cast, wardrobe or location references, name every tag and what it controls in
+  the prompt. Keep role-specific media on distinct tags when an entry holds several types.
+- Fresh cinematic productions use the [motion guide](../../cinematic/references/motion-guide.md)
+  before provider generation. The approved rehearsal sets staging and timing.
+  A requested direct run follows the existing tools and provider approvals.
+- For two anchors, use an explicit transition. For one opening, use `animate`. A character
+  portrait can guide identity without dictating the first frame. For an ordered mix of
+  reference pictures, clips and audio, use `multimodal_reference`. Retain the order of each
+  list. For motion transfer give a `subject_image` and a separate `motion_video`.
+- Where the planner ranks several specialist endpoints, preflight the first one with the
+  complete settings. For an unpinned choice, try the next eligible candidate only when the
+  first is unavailable or incompatible before submission. For `extend`, probe the source and
+  pass the additional seconds required. The route's `seconds` is the finished runtime.
+  Use the validated endpoint for execution. Keep every
+  supplied role. When a provider lacks a field, look for a compatible mode or use explicit
+  `fal_run` fields inspected with `fal_model`. Never discard an anchor or turn a mask into
+  appearance guidance. A timestamped sketch requires an edit mode that actually accepts the
+  requested timing, or a local isolated edit of that region. Verify the result.
+- Other `media_edit` operations include upscale, outpaint, reframe, remove_background,
+  voice_change, dubbing, lip_sync, extend and instruction_edit. Check rights before using
+  real identities. Give `confirmed=true` only following actual permission for that use.
+  For dialogue in a Cut Room timeline follow the cinematic skill's one-line repair recipe.
+
+```text
+media_route(intent="clip", media={"start_frame":"@closed","end_frame":"@open"}, seconds=5, audio=false)
+media_edit(operation="transition", media={"start_frame":"@closed","end_frame":"@open"},
+  prompt="The lid lifts in one continuous motion.", input={"duration_seconds":5,"generate_audio":false},
+  preflight=true)
+```
+
+Use the same validated settings for the paid call, removing `preflight` and adding the selected
+endpoint and a stable `save_to` tag. Inspect both boundaries afterward. Where the pixels must
+match exactly, place the originals at the boundaries in the edit and inspect the join.
+
+### Recovery
+
+Follow the returned recovery action. Preserve the original tags, settings, save target and order
+on a resume. Reuse every finished output. For an acknowledged request that can be rejoined,
+repeat the same tool with the same settings so the service can find the outstanding work. For
+uncertain submission, held ownership or an unavailable record, stop and reconcile first. Never
+make a changed call to get around that state. A refusal for access, policy, balance or consent
+requires resolving that condition. For invalid fields fix the indicated parameter before trying
+again. Reserve creative retakes for an observed defect within the brief.
+
 ## Choosing the model
 
 | The situation | The model |
 |---|---|
 | The person named nothing, and a preset does the job | The tool's preset |
 | The person named a model | That model, found with `fal_models` |
-| A job no preset does: an upscale, a cutout, a 3D model, lip sync, a clip changed | One found by the job with `fal_models`; the table below is where to start |
+| A supported transformation of existing media | `media_edit` with the source and references by role |
+| Other jobs, including a 3D model | Find the endpoint by job with `fal_models` |
 | A picture drifted from the render or the drawing it was made from | An edit endpoint that changes less of its input ([below](#a-picture-of-something-being-designed)) |
 
 - **The presets are for speed** when the person named nothing: `generate_image`'s `best` and
@@ -31,7 +89,9 @@ the design it was made from; and how every such picture says how it was made. It
   description calls its default, say in a line which you took, and run it. Do not ask which, and never offer
   the presets in its place: the person chose.
 - **A model you cannot find** after a second search with other words (the maker, the version
-  alone): say so in one sentence with the nearest one the catalog has, and run that one.
+  alone), check the allowed outside catalog when available. If the exact choice remains
+  unavailable, name the nearest compatible option and wait for a choice unless the person
+  already authorized a substitute.
 
 ## Finding and reading an endpoint
 
@@ -43,7 +103,7 @@ the design it was made from; and how every such picture says how it was made. It
   `image-to-3d`, `speech-to-text`. The catalog is large and gains endpoints every week, so search
   it by the job; never pick from memory.
 - **`fal_model(endpoint)`** reads one endpoint: its inputs, with their limits (how many reference
-  images, which sizes, how long), and its price. Read it before the endpoint's first run, and
+  images, which sizes, how long), and its status. Read it before the endpoint's first run, and
   before you tell the person what it can or cannot do.
 - **Run it.** A picture, a clip, or a sound made from words and references: `generate_image`,
   `generate_video`, or `generate_audio` with the endpoint id as `model`, so references,

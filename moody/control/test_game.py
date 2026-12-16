@@ -324,13 +324,13 @@ def test_the_game_route_shows_the_picture_stage_while_the_model_is_built(
     quest = new_project(client, **THREE)
     picture_entry(studio, quest["id"], "@hero", "Pip")
     seen: list[dict[str, Any]] = []
-    run = studio.agent.generator.run
+    submit = studio.agent.generator.submit
 
     def watching(*arguments: Any, **named: Any) -> Any:
         seen.append(played(studio, quest["id"]).json()["game"])
-        return run(*arguments, **named)
+        return submit(*arguments, **named)
 
-    monkeypatch.setattr(studio.agent.generator, "run", watching)
+    monkeypatch.setattr(studio.agent.generator, "submit", watching)
     model.script(reply(use("game_character", image="@hero")), reply(say("Done.")))
     message(client, quest["id"], "Make Pip")
     (building,) = seen
@@ -406,7 +406,7 @@ def test_a_build_stopped_with_its_turn_is_marked_stopped_and_keeps_the_picture(
     def stopped(*arguments: Any, **named: Any) -> Any:
         raise GenerationStopped("the turn was stopped")
 
-    monkeypatch.setattr(studio.agent.generator, "run", stopped)
+    monkeypatch.setattr(studio.agent.generator, "resume", stopped)
     model.script(reply(use("game_character", image="@hero")), reply(say("Stopped.")))
     model.may_run_dry = True
     message(client, quest["id"], "Make Pip")
