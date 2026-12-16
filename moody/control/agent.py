@@ -352,7 +352,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Collection, Iterator, Protocol, get_args
+from typing import Any, Awaitable, Callable, Collection, Iterator, Protocol, get_args
 from urllib.parse import quote, urlsplit
 
 import anyio
@@ -373,6 +373,8 @@ from definitions import (
     read_agents,
     skills_for,
 )
+import fal_jobs
+from fal_queue import QueueError
 from generation import (
     AUDIO_MODELS,
     AUDIO_SECONDS,
@@ -404,9 +406,11 @@ from generation import (
     CatalogPreset,
     CatalogUnreachable,
     Endpoint,
+    Fal,
     GenerationStopped,
     Generator,
     Made,
+    Schema,
     TooLarge,
     Unfit,
     checked,
@@ -435,7 +439,11 @@ import edits
 import frames
 import game
 import genui
+import guide_plan
 import made_with
+import media_edit
+import media_route
+import media_outcomes
 import movie
 import reading
 import replying
@@ -687,15 +695,15 @@ TREG_DEFAULT_USD = 0.2
 # The tools that spend the person's credits on a provider of Moody's, each refused before it reaches the provider at a
 # balance of nothing (`Turn.spent_out`); `connector_call` is refused where the relay counts it (`Sessions.connector_admit`)
 SPENDING_TOOLS = frozenset({
-    "generate_image", "generate_video", "generate_audio", "fal_run", "audio_stems", "shot_redo", "game_character", "game_prop",
+    "generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue", "game_character", "game_prop",
     "treg_call", "brand_kit",
 })
 # The spending tools a perk can make free, which go past a balance of nothing while any perk is in reach
 # (`Sessions.perks_in_reach`), to be held to their own endpoint's room where they reserve (`Agent.reserve`)
-PERK_TOOLS = frozenset({"generate_image", "generate_video", "fal_run"})
+PERK_TOOLS = frozenset({"generate_image", "generate_video", "fal_run", "media_edit"})
 # The tools that need a plan whatever they are asked for (`Sessions.has_plan`); `fal_run` and `treg_call` need one for a
 # video model alone, and `engine_start` and `workspace` for a cloud machine, which each refuses where it knows
-PLAN_TOOLS = frozenset({"generate_video", "shot_redo"})
+PLAN_TOOLS = frozenset({"generate_video", "shot_redo", "shot_dialogue"})
 # The margin item a generation tool's work is charged under, by what it makes
 MADE_ITEMS = {"image": "images", "video": "videos", "audio": "sound"}
 TREG_MOST_USD = 25.0
@@ -1074,6 +1082,7 @@ Where an engine runs (`tier`):
   has a tag such as `@mara`. Write an entry with `library_upsert` before you generate media for it. Files the
   person attaches are entries under Attachments, listed in their message: read them with `library_read`, look at
   them with `library_look`, and bring one into an engine with `engine_import`.
+- Plan with `media_route`. Review guides before handoff. Use `media_edit` for distinct frame anchors.
 - `generate_image` and `generate_video` take library tags as references: make a character, product, or place the
   project has from its picture (the library, or `github_import`), never from words alone, so it looks the same in
   every shot; with no picture, ask for one or say the look is invented. Save results to their entry (`save_to`).
@@ -1541,6 +1550,19 @@ TOOLS = [
         activity="analyzing", reads=True,
     ),
     tool(
+        "media_feedback",
+        "Record the person's vote on a saved generated take. Call only when the current message says approve @tag "
+        "or reject @tag, optionally followed by take and its number, such as reject @tag take 2. The person's "
+        "command determines the vote and take. Generation, saving, and your own review do not count as a vote.",
+        {
+            "tag": {"type": "string", "description": "The exact library tag in the person's command."},
+            "decision": {"type": "string", "enum": ["approve", "reject"]},
+            "item": {"type": "integer", "minimum": 1, "description": "Take number, newest first. Omit for the newest."},
+        },
+        ["tag", "decision"],
+        activity="processing", main_only=True,
+    ),
+    tool(
         "library_read",
         "Read a file of the library: a text or code file, a PDF's pages, a Word document's, a spreadsheet's, or a "
         f"presentation's text, or what a zip archive holds and any file in it. Text comes back up to "
@@ -1610,6 +1632,43 @@ TOOLS = [
         },
         ["save_to"],
         activity="processing",
+    ),
+    tool(
+        "media_route",
+        "Plan a media request without spending. Interpret the request in its language and pass the deliverable, "
+        "duration, frame, on-camera speech, pinned model and existing library tags by role. Use before a production, "
+        "an ambiguous attachment, or a choice of models. Get available workflows with intent=catalog. "
+        "Follow the selected recipe and verify provider settings before generating.",
+        media_route.PROPERTIES,
+        ["intent"],
+        activity="analyzing", reads=True,
+    ),
+    tool(
+        "cinematic_guide",
+        "Plan and review blocking for a cinematic sequence before using a video model. Plan or revise the guide with "
+        "the person's connected ChatGPT Astra model. Show the shot list and invite direction, or proceed to a render "
+        "if they delegated planning or asked for a preview. Invite feedback on the render. Review can open "
+        "earlier revisions. Show only a changed shot when reviewing its motion, and render the entire current "
+        "revision before asking for handoff. Handoff keeps the approved guide and prepares a prompt and reference "
+        "tags for a separate generation decision. Workspace and planner charges follow the account's settings.",
+        {
+            "action": {"type": "string", "enum": ["plan", "revise", "render", "review", "handoff"]},
+            "name": {"type": "string", "pattern": guide_plan.ID_PATTERN, "description": "Guide name such as last-train."},
+            "brief": {"type": "string", "description": "The person's brief and any confirmed story, timing, and existing still tags."},
+            "seconds": {"type": "number", "description": "Requested duration for planning or a whole-guide revision."},
+            "aspect_ratio": {"type": "string", "enum": list(guide_plan.ASPECT_RATIOS)},
+            "revision": {"type": "string", "description": "Full revision ID. Required to revise, render, or hand off."},
+            "feedback": {"type": "string", "description": "The person's changes for a revision."},
+            "shot": {"type": "string", "pattern": guide_plan.ID_PATTERN, "description": "Restrict a revision or preview to this shot."},
+            "plan": {"type": "object", "description": "Complete guide plan JSON, only when the person opts into local planning."},
+            "quality": {"type": "string", "enum": ["draft", "full"], "description": "Preview quality. Draft is the default."},
+            "approved": {"type": "boolean", "description": "For handoff, true if the person already explicitly approved this preview."},
+            "reference_tags": {"type": "object", "additionalProperties": STRING, "description": "Still tags by guide reference role."},
+            "model": {"type": "string", "description": "Preserve the person's pinned video model in handoff."},
+            "audio": {"type": "boolean", "description": "Preserve the person's explicit audio choice in handoff."},
+        },
+        ["action", "name"],
+        activity="processing", main_only=True,
     ),
     tool(
         "fal_models",
@@ -1687,6 +1746,7 @@ TOOLS = [
     ),
     tool(
         "generate_video",
+        "For exact opening or closing frames and motion guides use media_edit with explicit roles. "
         "Generate a video shot on fal, with Seedance 2.5 or Happy Wan reference-to-video, or any fal endpoint that "
         "makes video. Each reference tag's image (or else its video, or else its sound, such as a character's voice) "
         "is the reference for that character, place, thing, or voice: write the tags in the prompt, and they reach "
@@ -1855,6 +1915,13 @@ TOOLS = [
         activity="creating",
     ),
     tool(
+        "media_edit",
+        media_edit.TOOL_DESCRIPTION,
+        {**media_edit.TOOL_PROPERTIES, "save_to": SAVE_TO},
+        ["operation", "media"],
+        activity="creating",
+    ),
+    tool(
         "audio_stems",
         "Separate the sound of a video or a sound into dialogue and effects, and music only when asked, as wav files "
         "in the project's folder: stems/<name>-dialogue.wav, stems/<name>-effects.wav, stems/<name>-music.wav. Only "
@@ -1901,6 +1968,24 @@ TOOLS = [
             "engine_id": {**ENGINE_OR_WORKSPACE, "description": f"Where the edit is; \"{WORKSPACE_ID}\" when left out."},
         },
         ["edit", "how", "prompt"],
+        activity="creating", alongside=True,
+    ),
+    tool(
+        "shot_dialogue",
+        "Lip-sync a single shot in a Cut Room edit to an approved library audio tag. Use when the shot's dialogue "
+        "can be replaced by one new line. Keeps its slot, effects and music stems, picture treatments, and prior take. "
+        "Then shows the edit's glimpse. Requires a forward, normal-speed shot without holds, and separated stems "
+        "when its source has audible mixed sound. The spoken line and any start offset must fit inside the shot.",
+        {
+            "edit": {"type": "string", "description": "The edit's name, as cutroom edit names it."},
+            "audio": {"type": "string", "description": "The library tag for the approved recording of the new line, like @new-line."},
+            "confirmed": {"type": "boolean", "description": "True only with permission to use the recording, voice and likeness for this repair."},
+            "at": {"type": "number", "minimum": 0, "description": "The edit time in seconds to find the shot, if its id is unknown."},
+            "shot": {"type": "string", "description": "Instead of at, the shot's timeline id, like c7."},
+            "offset": {"type": "number", "minimum": 0, "description": "When the line starts in seconds measured from the shot's start. Defaults to 0."},
+            "engine_id": {**ENGINE_OR_WORKSPACE, "description": f"Where the edit is. Defaults to {WORKSPACE_ID}."},
+        },
+        ["edit", "audio", "confirmed"],
         activity="creating", alongside=True,
     ),
     tool(
@@ -3242,6 +3327,30 @@ def deployed_providers(sessions: Sessions) -> Providers:
     return provider
 
 
+def guide_source(sessions: Sessions) -> Callable[[str, str], Awaitable[tuple[Model, Provider] | None]]:
+    """What the guide planner asks its model through (`guide_openai.Connection`): the asking account's own ChatGPT plan.
+
+    The planner names an account and a model of a plan's form. It is given
+    that model only where the account may use a plan, has one connected, and
+    the plan's list holds the model, read afresh where the copy is over an
+    hour old (`Sessions.fresh_plan_models`); with it comes a provider of its
+    own, which the planner closes, asking on that account's tokens and no
+    other's (`plan_token`). Anything less is nothing, which the planner
+    reports as the model being unavailable. The lookup reads the database
+    and may ask OpenAI, so it runs off the event loop.
+    """
+
+    async def resolve(user_id: str, model_id: str) -> tuple[Model, Provider] | None:
+        if not user_id:
+            return None
+        model = (await anyio.to_thread.run_sync(sessions.fresh_plan_models, user_id)).get(model_id)
+        if model is None:
+            return None
+        return model, ChatGPTProvider(plan_token(sessions, user_id), sessions.models.provider(CHATGPT)["base_url"])
+
+    return resolve
+
+
 def recap(events: list[dict[str, Any]]) -> str:
     """What was said in a project before its session began, from its event log, for the session's first message.
 
@@ -4150,29 +4259,34 @@ class Turn:
         if cost_usd is None or not cost_usd > 0:
             return None
         call_id = getattr(self.actor, "call_id", None)
-        reference = reference or self.call_reference()
+        asked_reference = reference or self.call_reference()
+        fal_references = getattr(self.actor, "fal_references", {})
+        durable = asked_reference in fal_references
+        reference = fal_references.get(asked_reference, asked_reference)
         perk = None
         with self.spending:
             # The charge takes the place of what the call reserved, in one step, so no call reserving meanwhile counts both
             try:
-                if endpoint is None:
+                if endpoint is None and not durable:
                     credits = self.sessions.price(item, cost_usd)
                     self.sessions.charge(self.user.id, item, cost_usd, project_id=self.project_id, reference=reference)
                 else:
                     credits, _, perk = self.sessions.charge_generation(
                         self.user.id, item, cost_usd, endpoint=endpoint, units=units or {}, project_id=self.project_id,
-                        reference=reference,
+                        reference=reference, durable=durable,
                     )
             except Exception:
                 # Charging never breaks a turn; the operator settles the charge by its reference
                 log.warning("a charge of %s for %s (%s, $%.6f) failed", self.user.id, reference, item, cost_usd, exc_info=True)
+                if durable:
+                    self.actor.fal_unsettled = True
                 return None
             finally:
-                self.reserved.pop(reference, None)
+                self.reserved.pop(asked_reference, None)
             # The charge took the hold in the database; one that failed leaves it to `release`
             self.holds.pop(reference, None)
-        if call_id is not None:
-            self.noted(cost_usd, credits, reference != self.call_reference(), perk)
+        if call_id is not None and credits is not None:
+            self.noted(cost_usd, credits, asked_reference != self.call_reference(), perk)
         return credits
 
     def call_reference(self) -> str:
@@ -4420,7 +4534,16 @@ class Agent:
 
     @classmethod
     def for_deployment(cls, sessions: Sessions) -> Agent:
-        """The agent as the deployment configures it: the loops, fal where there is a key, the skills, and the subagents."""
+        """The agent as the deployment configures it: the loops, fal where there is a key, the skills, and the subagents.
+
+        Where the deployment can keep a ChatGPT plan's tokens
+        (`Config.secret_key`) and was given no source for the guide planner's
+        model, the planner asks through the turn's account's own plan
+        (`guide_source`); a deployment that keeps no plan leaves the planner
+        without one, which the guide tool says before any machine starts.
+        """
+        if sessions.guide_openai_connection is None and sessions.config.secret_key:
+            sessions.guide_openai_connection = guide_source(sessions)
         skills = deployed_skills()
         return cls(
             sessions,
@@ -5240,12 +5363,18 @@ class Agent:
         with turn.acting(agent_id):
             turn.actor.call_id, turn.actor.charge = call_id, None
             turn.actor.tool, turn.actor.given, turn.actor.signed, turn.actor.made_with = name, arguments, {}, None
+            turn.actor.fal_jobs, turn.actor.fal_references, turn.actor.fal_take_references = [], {}, []
+            turn.actor.fal_digests, turn.actor.fal_pending, turn.actor.fal_unsettled = {}, False, False
+            turn.actor.media_attempt, turn.actor.media_duration = None, None
+            media_began = time.monotonic()
+            media_terminal_failure = False
             try:
                 if not turn.beat():
                     raise TurnStopped()
                 if agent_id and SPECS[name]["main_only"]:
                     raise Refused(409, f"Only the agent itself can use {name}. Put what you need from the person in your report.")
-                if name in SPENDING_TOOLS and turn.spent_out() and not (name in PERK_TOOLS and self.sessions.perks_in_reach()):
+                spending = name in SPENDING_TOOLS and not (name == "media_edit" and arguments.get("preflight") is True)
+                if spending and turn.spent_out() and not (name in PERK_TOOLS and self.sessions.perks_in_reach()):
                     raise Refused(402, OUT_OF_CREDITS_CALL)
                 if name in PLAN_TOOLS:
                     self.sessions.plan_needed(turn.user)
@@ -5263,10 +5392,18 @@ class Agent:
             except GitHubError as error:
                 refused = self.sessions.github_refusal(error)
                 result = Result(refused.message, refused.message, ok=False)
+            except QueueError as error:
+                media_terminal_failure = error.can_fallback
+                recovery = {"recovery": error.recovery}
+                result = Result(f"{error}\n{json.dumps(recovery)}", str(error), ok=False, record=recovery)
             except (GenerationStopped, TurnStopped) as stop:
                 kept = stop.kept if isinstance(stop, TurnStopped) else ""
                 said = " ".join(filter(None, (TIME_STOPPED if turn.timed_out else "Stopped by the person.", kept)))
-                result = Result(said, STOPPED, ok=False)
+                recovery = {}
+                if isinstance(stop, GenerationStopped) and stop.cancel_accepted is False:
+                    recovery = {"recovery": {"category": "cancel_unconfirmed", "job_state": "canceling", "next_action": "check_existing"}}
+                    said += f" fal did not confirm cancellation.\n{json.dumps(recovery)}"
+                result = Result(said, STOPPED, ok=False, record=recovery)
             except Exception as error:
                 # A tool that fails tells the model why, and the operator gets the traceback
                 traceback.print_exc()
@@ -5277,12 +5414,33 @@ class Agent:
             result.content = redacted(within_reach(result.content), turn.redact)
             result.summary = turn.redact(result.summary)
             ended = {"call_id": call_id, "ok": result.ok, "summary": result.summary, **(turn.actor.charge or {})}
+            if turn.actor.media_attempt is not None:
+                try:
+                    media_outcomes.finish_call(
+                        self.store, turn.project_id, turn.turn_id, call_id, turn.actor.media_attempt,
+                        ok=result.ok, terminal_failure=media_terminal_failure, elapsed_seconds=time.monotonic() - media_began,
+                        charge=turn.actor.charge, generation_id=turn.actor.made_with,
+                        media=result.media, duration_seconds=turn.actor.media_duration,
+                        jobs=[job.row for job in turn.actor.fal_jobs],
+                    )
+                except Exception:
+                    log.warning("A media outcome could not be stored", exc_info=True)
+            turn.actor.media_attempt, turn.actor.media_duration = None, None
             turn.actor.call_id, turn.actor.charge = None, None
             turn.actor.signed, turn.actor.made_with = None, None
             if result.media:
                 ended["media"] = result.media
             ended.update({key: value for key, value in result.record.items() if key not in ended})
-            turn.event("tool_end", ended)
+            delivered = False
+            try:
+                turn.event("tool_end", ended)
+                delivered = result.ok and not turn.actor.fal_unsettled
+            finally:
+                for job in turn.actor.fal_jobs:
+                    try:
+                        job.finish(delivered)
+                    except QueueError:
+                        log.warning("The fal job lease of call %s could not be released", call_id)
         return result
 
     def limited(self, turn: Turn, refused: Refused) -> str:
@@ -5374,8 +5532,14 @@ class Agent:
         project = self.store.rows("projects", id=f"eq.{turn.project_id}")
         if lasting and project and project[0]["permissions"].get(name) == ALWAYS:
             return True, ""
-        approval_id = uuid.uuid4().hex
         detail = self.ads_detail(turn, arguments) if name == "ads" else self.approval_detail(name, arguments)
+        return self.wait_for_approval(turn, name, arguments, agent_id, detail, lasting)
+
+    def wait_for_approval(
+        self, turn: Turn, name: str, arguments: dict[str, Any], agent_id: str | None, detail: str, lasting: bool,
+    ) -> tuple[bool, str]:
+        """Record an approval request and wait for the person's answer or expiry."""
+        approval_id = uuid.uuid4().hex
         asked = {"approval_id": approval_id, "tool": name, "title": self.title(turn, name, arguments), "detail": detail}
         if not lasting:
             asked["always"] = False
@@ -5553,6 +5717,14 @@ class Agent:
             "generate_audio": f"Generating {count} {sound}{'s' if count != 1 else ''}{on}",
             "voice_clone": "Learning your voice",
             "voice_delete": "Deleting your voice",
+            "media_route": "Checking the media brief",
+            "cinematic_guide": {
+                "plan": "Planning the shots", "revise": "Revising the motion guide", "render": "Rendering the motion guide",
+                "review": "Reviewing the motion guide", "handoff": "Approve the motion guide for handoff",
+            }.get(arguments.get("action"), "Working on the motion guide"),
+            "media_edit": ("Checking" if arguments.get("preflight") else "Applying") + " a media edit",
+            "media_feedback": "Recording your choice",
+            "shot_dialogue": "Replacing a line of dialogue",
             "fal_run": f"Running {arguments.get('endpoint', '')}",
             "audio_stems": f"Separating the sound of {arguments.get('tag') or PurePosixPath(str(arguments.get('path') or '')).name or 'a file'}",
             "shot_redo": f"Making {redo_title(arguments)} of {arguments.get('edit') or 'the edit'} again",
@@ -5994,6 +6166,12 @@ class Agent:
             ok=bool(seen),
         )
 
+    def tool_media_feedback(self, turn: Turn, tag: str, decision: str, item: int = 1) -> Result:
+        """Record the user's command for a measured generation already in the library."""
+        (row,) = self.sessions.assets_by_tags(turn.project, [tag])
+        media_outcomes.feedback(self.store, turn.project_id, turn.turn_id, row["tag"], item, decision, row)
+        return Result(f"Recorded the person's vote on {row['tag']} take {item}.", f"Recorded vote on {row['tag']}")
+
     def pictured(self, files: list[tuple[str, str, bytes]], page: int = 1) -> tuple[list[dict[str, Any]], dict[str, str]]:
         """The pictures `look` hands the model of files this worker holds, and why any could not be made.
 
@@ -6197,7 +6375,9 @@ class Agent:
         if isinstance(signed, dict):
             signed[url] = reference
 
-    def submitted(self, turn: Turn, endpoint: str, arguments: dict[str, Any], wait: float) -> tuple[dict[str, Any], float | None]:
+    def submitted(
+        self, turn: Turn, endpoint: str, arguments: dict[str, Any], wait: float, part: str | None = None,
+    ) -> tuple[dict[str, Any], float | None]:
         """Run one call on fal (`Generator.run`) for `wait` seconds at most, keeping the record of what it was sent.
 
         Every run of a tool goes through here, so every file a call keeps or
@@ -6212,9 +6392,44 @@ class Agent:
             RuntimeError: as `Fal.run` does.
         """
         record = self.recorded(turn, endpoint, arguments)
-        output, billed = self.require_generator().run(endpoint, arguments, turn.alive, wait)
+        generator = self.require_generator()
+        if isinstance(generator, Fal) and getattr(turn.actor, "call_id", None):
+            (job,) = self.claim_fal(turn, endpoint, arguments, part=part)
+            reference = turn.call_reference() if part is None else f"{turn.call_reference()}:{part}"
+            turn.actor.fal_references[reference] = job.reference
+            try:
+                output, billed = job.run(generator, endpoint, arguments, lambda: self.fal_alive(turn), min(wait, turn.time_left()))
+            except QueueError as error:
+                turn.actor.fal_pending |= error.state in ("acknowledged", "uncertain", "sending", "canceling")
+                raise
+            except GenerationStopped:
+                turn.actor.fal_pending |= job.state == "canceling"
+                raise
+        else:
+            output, billed = generator.run(endpoint, arguments, turn.alive, wait)
         self.kept_record(turn, record, output)
         return output, billed
+
+    def claim_fal(
+        self, turn: Turn, endpoint: str, arguments: dict[str, Any], count: int = 1, part: str | None = None,
+    ) -> list[fal_jobs.Job]:
+        """Claim the project job before a paid POST and register its lease for release after the tool ends."""
+        reference = turn.call_reference() if part is None else f"{turn.call_reference()}:{part}"
+        signed = dict(turn.actor.signed or {})
+        for url, digest in turn.actor.fal_digests.items():
+            signed[url] = {"source": "machine", "digest": digest}
+        given = turn.actor.given or {}
+        target_fields = ("save_to", "engine_id", "edit", "shot", "at", "how", "keep_dialogue", "image", "name", "path", "tag")
+        target = {key: given[key] for key in target_fields if key in given}
+        key = fal_jobs.fingerprint(endpoint, arguments, turn.actor.tool, part, count, signed, target)
+        jobs = fal_jobs.claim(self.store, turn.project_id, turn.turn_id, reference, key, count)
+        turn.actor.fal_jobs.extend(jobs)
+        return jobs
+
+    @staticmethod
+    def fal_alive(turn: Turn) -> bool:
+        """Whether the person still wants the request. A worker's own deadline only ends its wait."""
+        return turn.alive() or turn.timed_out
 
     @staticmethod
     def take_wait(turn: Turn, preset: CatalogPreset, seconds: float, resolution: str) -> float:
@@ -6248,7 +6463,30 @@ class Agent:
     ) -> tuple[list[tuple[dict[str, Any], float | None]], list[Exception]]:
         """`count` takes of one input (`takes`), with one record of what they were sent, kept once any came back, as `submitted` keeps one."""
         record = self.recorded(turn, endpoint, arguments)
-        runs, failed = self.takes(self.require_generator(), endpoint, arguments, count, turn.alive)
+        generator = self.require_generator()
+        if isinstance(generator, Fal) and getattr(turn.actor, "call_id", None):
+            jobs = self.claim_fal(turn, endpoint, arguments, count)
+            wait = min(AUDIO_WAIT_SECONDS, turn.time_left())
+            with ThreadPoolExecutor(max_workers=count) as pool:
+                running = [
+                    pool.submit(job.run, generator, endpoint, arguments, lambda: self.fal_alive(turn), wait) for job in jobs
+                ]
+            runs, failed = [], []
+            for index, (job, take) in enumerate(zip(jobs, running)):
+                error = take.exception()
+                if isinstance(error, Exception):
+                    if job.state != "delivered":
+                        failed.append(error)
+                    continue
+                suffix = f":fal-take:{index}" if count > 1 else ""
+                reference = f"{turn.call_reference()}{suffix}"
+                turn.actor.fal_references[reference] = f"{job.reference}{suffix}"
+                turn.actor.fal_take_references.append(reference)
+                runs.append(take.result())
+            if not runs:
+                raise failed[0] if failed else jobs[0].error()
+        else:
+            runs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
         if runs:
             self.kept_record(turn, record, runs[0][0] if len(runs) == 1 else None)
         return runs, failed
@@ -6271,10 +6509,14 @@ class Agent:
                     found = self.require_generator().endpoint(endpoint)
                 except Exception:
                     log.info("fal's catalog did not name %s for the record of its run", endpoint, exc_info=True)
-            return made_with.record(
+            record = made_with.record(
                 turn.actor.tool, endpoint, arguments, turn.actor.given or {}, dict(turn.actor.signed),
                 found.name if found else None, found.category if found else None, turn.redact,
             )
+            observed = media_outcomes.attempt(turn.actor.tool, turn.actor.given or {}, record)
+            if observed is not None:
+                turn.actor.media_attempt = observed
+            return record
         except Exception:
             log.warning("the record of a run of %s could not be made", endpoint, exc_info=True)
             return None
@@ -6292,8 +6534,12 @@ class Agent:
         seed = output.get("seed") if isinstance(output, dict) else None
         if isinstance(seed, int) and not isinstance(seed, bool):
             record = {**record, "seed_out": seed}
+        jobs = getattr(turn.actor, "fal_jobs", ())
+        linked = {}
+        if getattr(turn.actor, "media_attempt", None) is not None and len(jobs) == 1:
+            linked["media_job_id"] = jobs[0].row["id"]
         try:
-            kept = self.sessions.keep_made_with(turn.project_id, turn.turn_id, call_id, record)
+            kept = self.sessions.keep_made_with(turn.project_id, turn.turn_id, call_id, record, **linked)
         except Exception:
             log.warning("the record of call %s of turn %s could not be kept", call_id, turn.turn_id, exc_info=True)
             return
@@ -6351,16 +6597,24 @@ class Agent:
             files.append((f"{content_type.split('/')[0]} {place} of {len(urls)}", content_type.split("/")[0], data))
             extension = PurePosixPath(url.split("?")[0]).suffix[:6] or mimetypes.guess_extension(content_type) or ".bin"
             name = f"{stem}-{uuid.uuid4().hex[:6]}{extension}"
+            kind = typed_kind(content_type)
+            observed = getattr(turn.actor, "media_attempt", None) is not None and len(urls) == 1
+            facts = reading.facts(data, name, content_type, kind) if kind in ("video", "audio") and target is not None else {}
+            if observed and target is None and kind in ("video", "audio"):
+                try:
+                    facts = reading.facts(data, name, content_type, kind)
+                except Exception:
+                    log.warning("Generated media could not be measured", exc_info=True)
+            if observed:
+                turn.actor.media_duration = facts.get("seconds")
             if target is not None:
-                kind = typed_kind(content_type)
-                facts = reading.facts(data, name, content_type, kind) if kind in ("video", "audio") else None
-                target = self.sessions.store_media(project, target, data, content_type, name, {**(facts or {}), **made})
+                target = self.sessions.store_media(project, target, data, content_type, name, {**facts, **made})
                 newest = target["media"][0]
                 kept.append({"name": target["name"], **{key: newest[key] for key in ("kind", "path", "thumb", "made_with") if key in newest}})
             else:
                 path = f"{project['user_id']}/{project['id']}/generations/{uuid.uuid4().hex[:12]}-{name}"
                 self.store.upload(LIBRARY_BUCKET, path, data, content_type)
-                kept.append(self.sessions.thumbnailed({"kind": typed_kind(content_type), "path": path, "name": name, **made}, data))
+                kept.append(self.sessions.thumbnailed({"kind": kind, "path": path, "name": name, **made}, data))
         if target is not None:
             turn.event("library", {"asset": self.sessions.kept_asset(target)})
         return target, kept, files
@@ -6480,6 +6734,8 @@ class Agent:
                 wanted = preset.endpoint(bool(chosen))
                 given = {**given, **{role: value for role, value in preset.defaults.items() if given.get(role) is None}}
             endpoint, schema, swapped = fitted(generator, wanted, made, {item["kind"] for _, item, _ in chosen})
+            if swapped and any(item.get("guide_revision") for _, item, _ in chosen):
+                raise Unfit(f"{wanted} no longer accepts these guide references. Check its live schema before choosing a model.")
             text, urls = self.labeled(prompt, chosen, names_for(endpoint.id))
             arguments = endpoint_input(schema, text, urls, given, extra)
         return endpoint.id, arguments, [swapped] if swapped else [], chosen
@@ -6541,7 +6797,13 @@ class Agent:
         for units in counted:
             for unit, count in units.items():
                 totals[unit] = totals.get(unit, 0.0) + float(count)
-        credits = turn.charged(MADE_ITEMS[made], cost, endpoint=endpoint, units=totals)
+        references = getattr(turn.actor, "fal_take_references", [])
+        if references:
+            credits = None
+            for reference, one, units in zip(references, costs, counted):
+                credits = added(credits, turn.charged(MADE_ITEMS[made], one, reference, endpoint=endpoint, units=units))
+        else:
+            credits = turn.charged(MADE_ITEMS[made], cost, endpoint=endpoint, units=totals)
         stem = ((target or {}).get("tag") or noun or made).replace(" ", "-").lstrip("@")
         target, media, pictures = self.keep(turn, [one.url for files in kept for one in files], target, stem, told)
         seeds = [output["seed"] for output in outputs if isinstance(output, dict) and output.get("seed") is not None]
@@ -6743,7 +7005,7 @@ class Agent:
             endpoint, arguments, told, _ = self.endpoint_call(turn, "audio", model, "left out for the kind's own", prompt, [], (), given, input)
             priced_first(generator, endpoint)
             known = {"1000 character": len(prompt) / 1000, **({"second": float(seconds), "minute": seconds / 60} if seconds else {})}
-            self.reserve(turn, endpoint, "audio", known, count)
+            self.reserve_takes(turn, generator, endpoint, known, count)
             target = self.save_target(turn, save_to)
             runs, failed = self.taken(turn, endpoint, arguments, count)
             result = self.endpoint_generated(turn, "audio", endpoint, runs, [], target, told, False, known, noun)
@@ -6769,12 +7031,18 @@ class Agent:
             raise Refused(400, f"seconds is from {AUDIO_SECONDS[kind][0]:g} to {AUDIO_SECONDS[kind][1]:g} for kind {kind}.")
         endpoint, arguments = audio_arguments(kind, prompt, lyrics if sung else None, voice, style, seconds)
         priced_first(generator, endpoint)
-        self.reserve(turn, endpoint, "audio", audio_units(kind, prompt, seconds), count)
+        self.reserve_takes(turn, generator, endpoint, audio_units(kind, prompt, seconds), count)
         target = self.save_target(turn, save_to)
         runs, failed = self.taken(turn, endpoint, arguments, count)
         outputs = [output for output, _ in runs]
         costs = [call_cost(generator, endpoint, billed, audio_units(kind, prompt, output.get("duration") or seconds)) for output, billed in runs]
-        credits = turn.charged("sound", round(sum(costs), 6) if all(one is not None for one in costs) else None)
+        references = getattr(turn.actor, "fal_take_references", [])
+        if references:
+            credits = None
+            for reference, cost in zip(references, costs):
+                credits = added(credits, turn.charged("sound", cost, reference))
+        else:
+            credits = turn.charged("sound", round(sum(costs), 6) if all(one is not None for one in costs) else None)
         stem = ((target or {}).get("tag") or noun.replace(" ", "-")).lstrip("@")
         target, media, _ = self.keep(turn, [output["audio"]["url"] for output in outputs], target, stem)
         seeds = [output["seed"] for output in outputs if output.get("seed") is not None]
@@ -6788,7 +7056,21 @@ class Agent:
         if not failed:
             return result
         told = f"{len(failed)} of {count} takes did not come back, and nothing was kept of them: {failed[0]}"
-        return Result(f"{result.content}\n{told}", f"{result.summary}; {len(failed)} failed", media=result.media)
+        recovery = [one.recovery for one in failed if isinstance(one, QueueError)]
+        if recovery:
+            told += f"\n{json.dumps({'recovery': recovery})}"
+        return Result(
+            f"{result.content}\n{told}", f"{result.summary}; {len(failed)} failed", media=result.media,
+            record={**result.record, **({"recovery": recovery} if recovery else {})},
+        )
+
+    def reserve_takes(self, turn: Turn, generator: Generator, endpoint: str, units: dict[str, float], count: int) -> None:
+        """Hold each durable batch member under its own eventual settlement reference."""
+        if count == 1 or not isinstance(generator, Fal) or not getattr(turn.actor, "call_id", None):
+            self.reserve(turn, endpoint, "audio", units, count)
+            return
+        for index in range(count):
+            self.reserve(turn, endpoint, "audio", units, reference=f"{turn.call_reference()}:fal-take:{index}")
 
     def tool_voice_clone(
         self,
@@ -6818,6 +7100,357 @@ class Agent:
         """Delete one of the person's own voices, at the provider and in the library (`voices.delete`)."""
         said = voices.delete(self, turn, voice)
         return Result(said.content, said.summary)
+
+    def tool_media_route(self, turn: Turn, intent: str, preference: str = "quality", **brief: Any) -> Result:
+        """Check the requested output and library roles without signing files, starting an engine or submitting jobs."""
+        try:
+            if preference not in ("quality", "price", "speed") or brief.keys() - media_route.PROPERTIES.keys():
+                raise ValueError("Use media_route's listed fields and a preference of quality, price or speed.")
+            plan = media_route.resolve(intent, **brief)
+        except ValueError as error:
+            raise Refused(400, str(error)) from error
+        if intent == "catalog":
+            return Result(json.dumps(plan), "Media workflows")
+        media = plan["media"]
+        files = media_route.bindings(media)
+        if files:
+            entries = self.sessions.assets_by_tags(turn.project, [tag for _, tag in files])
+            for (role, tag), row in zip(files, entries, strict=True):
+                kind = media_route.ROLES[role]
+                if reference_media(row, (kind,)) is None:
+                    raise Refused(409, f"{role} needs {kind} media. Check {tag} before proceeding.")
+        if intent == "resume":
+            try:
+                plan.update(media_route.outstanding(self.store, turn.project_id))
+            except Exception as error:
+                raise Refused(503, "Cannot verify outstanding requests. Reconcile existing work before submitting again.") from error
+        ranking = {}
+        if plan["route"] in ("image", "clip", "specialist") and not brief.get("model"):
+            task = plan.get("operation", "video" if intent == "clip" else intent)
+            options = (dict.fromkeys(plan["endpoints"]) if "endpoints" in plan else
+                       media_route.candidates(intent, media, brief.get("seconds"), brief.get("resolution")))
+            selection = media_outcomes.recommend(
+                self.store, turn.project_id, task, list(options),
+                reference_mix=sorted({media_route.ROLES[role] for role in media}), preference=preference,
+            )
+            pilot = media_outcomes.use_measured_order(turn.project_id, self.sessions.config.media_ranking_percent)
+            if len(options) > 1:
+                ranking = {"pilot": pilot, "default": next(iter(options)), "recommended": selection.endpoint,
+                           "reason": selection.reason, "preference": preference}
+            if pilot and selection.endpoint in options:
+                plan["selection"] = selection.reason
+                if "endpoints" in plan:
+                    plan["endpoints"].sort(key=lambda endpoint: endpoint != selection.endpoint)
+                else:
+                    plan["model"] = options[selection.endpoint]
+        trace = {key: plan[key] for key in ("intent", "route", "next", "operation", "selection", "rejected") if key in plan}
+        trace.update(roles=sorted(media), pinned=bool(brief.get("model")))
+        if ranking:
+            trace["ranking"] = ranking
+        return Result(json.dumps(plan), f"Media plan · {plan['route'].replace('_', ' ')}", record={"media_route": trace})
+
+    def tool_cinematic_guide(
+        self, turn: Turn, action: str, name: str, brief: str | None = None, seconds: float | None = None,
+        aspect_ratio: str | None = None, revision: str | None = None, feedback: str | None = None,
+        shot: str | None = None, plan: dict[str, Any] | None = None, quality: str = "draft",
+        approved: bool = False, reference_tags: dict[str, str] | None = None,
+        model: str | None = None, audio: bool | None = None,
+    ) -> Result:
+        """Keep guide revisions in the project workspace and publish review media to the conversation."""
+        import guide_openai
+
+        writing = action in ("plan", "revise")
+        if action not in ("plan", "revise", "review", "render", "handoff"):
+            raise Refused(400, "Choose plan, revise, review, render, or handoff.")
+        if not re.fullmatch(guide_plan.ID_PATTERN, name) or (shot is not None and not re.fullmatch(guide_plan.ID_PATTERN, shot)):
+            raise Refused(400, "Use a lowercase guide name and shot ID like last-train and s01.")
+        if revision is not None and not re.fullmatch(r"[a-f0-9]{64}", revision):
+            raise Refused(400, "Use the full saved revision ID.")
+        if action in ("revise", "render", "handoff") and revision is None:
+            raise Refused(400, f"Name the exact saved revision to {action}.")
+        if action in ("handoff", "plan") and shot is not None:
+            raise Refused(400, f"{action} takes the complete guide.")
+        if action == "plan" and revision is not None:
+            raise Refused(400, "Use revise with the current revision to change an existing guide.")
+        if not writing and any(value is not None for value in (brief, seconds, aspect_ratio, feedback, plan)):
+            raise Refused(400, "Planning inputs belong to plan or revise.")
+        if quality not in ("draft", "full") or (writing and quality != "draft"):
+            raise Refused(400, "Choose draft or full quality for render, review, or handoff.")
+        if action != "handoff" and (approved or any(value is not None for value in (reference_tags, model, audio))):
+            raise Refused(400, "Handoff options belong to handoff.")
+        if writing:
+            try:
+                if seconds is not None:
+                    guide_plan.frame_count(seconds)
+                if aspect_ratio is not None and aspect_ratio not in guide_plan.ASPECT_RATIOS:
+                    raise ValueError("Choose a supported guide aspect ratio.")
+                if plan is not None:
+                    plan = guide_plan.validate(plan, seconds=seconds, aspect_ratio=aspect_ratio)
+            except ValueError as error:
+                raise Refused(400, str(error)) from None
+            if plan is None:
+                direction = brief if action == "plan" else feedback or brief
+                if not direction or not direction.strip():
+                    raise Refused(400, "Provide the brief or revision feedback, or supply a complete local plan.")
+                if not guide_openai.configured(self.sessions):
+                    raise Refused(409, "ChatGPT Astra is unavailable here. The person can opt into a local guide plan.")
+
+        _, sandbox = self.engine_sandbox(turn, WORKSPACE_ID)
+        folder = project_folder(turn.project_id)
+        if writing:
+            try:
+                current = self.guide_command(turn, sandbox, folder, name, "review", revision=revision)
+            except Refused as refused:
+                if action == "revise" or refused.status != 404:
+                    raise
+                current = None
+            if action == "plan" and current is not None:
+                raise Refused(409, f"{name} already has a guide. Revise {current['current_revision']} or use another name.")
+            if current is not None and current["current_revision"] != revision:
+                raise Refused(409, f"The current revision is {current['current_revision']}. Review it before revising.")
+            previous = current["plan"] if current else None
+            if shot and (previous is None or shot not in {item["id"] for item in previous["shots"]}):
+                raise Refused(404, f"There is no shot {shot} in this revision.")
+            if plan is None:
+                try:
+                    plan = guide_openai.plan(
+                        self.sessions, turn.user.id, brief or "", seconds=seconds, aspect_ratio=aspect_ratio,
+                        previous=previous, feedback=feedback, shot=shot, alive=turn.alive,
+                    )
+                except guide_openai.GuideError as error:
+                    if not turn.alive():
+                        raise TurnStopped() from None
+                    raise Refused(409, str(error)) from None
+                if not turn.alive():
+                    raise TurnStopped()
+                _, sandbox = self.engine_sandbox(turn, WORKSPACE_ID)
+            if shot and previous is not None:
+                original = next(item for item in previous["shots"] if item["id"] == shot)
+                revised = next((item for item in plan["shots"] if item["id"] == shot), None)
+                expected = {**previous, "shots": [revised if item["id"] == shot else item for item in previous["shots"]]}
+                if revised is None or revised["frames"] != original["frames"] or plan != expected:
+                    raise Refused(400, "A single-shot revision must keep its ID and duration and change only that shot.")
+            current = self.guide_command(turn, sandbox, folder, name, "save", plan=plan, expect=revision or "none")
+            return self.guide_summary(current, action, edited_shot=shot)
+
+        current = self.guide_command(
+            turn, sandbox, folder, name, "render" if action == "render" else "review",
+            revision=revision, quality=quality, shot=shot,
+        )
+        if action == "handoff":
+            return self.guide_handoff(turn, sandbox, folder, current, approved, reference_tags, model, audio)
+        picture = self.guide_preview(turn, sandbox, folder, current) if current.get("video") and current.get("sheet") else None
+        return self.guide_summary(current, action, picture=picture)
+
+    def guide_command(
+        self, turn: Turn, sandbox: str, folder: str, name: str, action: str, *, revision: str | None = None,
+        quality: str = "draft", shot: str | None = None, plan: dict[str, Any] | None = None, expect: str = "none",
+    ) -> dict[str, Any]:
+        """Run Cut Room with fixed arguments and pass the plan on stdin as data."""
+        if not turn.alive():
+            raise TurnStopped()
+        args = ["cutroom", "guide", action, name]
+        data = {}
+        if plan is not None:
+            args.extend(["--plan-file", "-", "--expect", expect])
+            data["stdin"] = json.dumps(plan, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        else:
+            args.extend(["--quality", quality])
+            if revision:
+                args.extend(["--revision", revision])
+            if shot:
+                args.extend(["--shot", shot])
+        seconds = self.sessions.config.workspace_command_seconds if action == "render" else EXEC_SECONDS
+        target = shlex.quote(folder)
+        command = f"mkdir -p {target} && CUTROOM_LOG=/dev/null CUTROOM_HOME={target} {shlex.join(args)}"
+        status, output = self.sessions.launcher.exec(sandbox, command, turn.within(seconds), **data)
+        if not turn.alive():
+            raise TurnStopped()
+        if status != 0:
+            errors = [line.removeprefix("cutroom guide: ")[:300] for line in output.splitlines() if line.startswith("cutroom guide: ")]
+            problem = errors[-1] if errors else "Cut Room could not complete the guide command."
+            if problem == f"guide '{name}' has no saved revision":
+                raise Refused(404, problem)
+            raise Refused(409 if errors else 502, problem)
+        try:
+            answer = json.loads(output.rstrip().rsplit("\n", 1)[-1])
+            if answer["name"] != name or not all(re.fullmatch(r"[a-f0-9]{64}", answer[key]) for key in ("revision", "current_revision")):
+                raise ValueError
+            if (revision is not None and answer["revision"] != revision) or answer["quality"] != quality or answer["shot"] != shot:
+                raise ValueError
+            guide_plan.validate(answer["plan"])
+            suffix = f"-{shot}" if shot else ""
+            stem = f"guides/{name}/{answer['revision']}/{quality}{suffix}"
+            if answer.get("video") not in (None, f"{stem}.mp4") or answer.get("sheet") not in (None, f"{stem}.jpg"):
+                raise ValueError
+            if answer.get("video") or answer.get("sheet"):
+                if not all(answer.get(key) and re.fullmatch(r"[a-f0-9]{64}", answer["digests"][key]) for key in ("video", "sheet")):
+                    raise ValueError
+        except (ValueError, KeyError, TypeError, IndexError):
+            raise Refused(502, "Cut Room returned an invalid guide result.") from None
+        return answer
+
+    @staticmethod
+    def guide_summary(
+        current: dict[str, Any], action: str, *, edited_shot: str | None = None, picture: dict[str, Any] | None = None,
+    ) -> Result:
+        """Summarize the exact cut, camera setups, and appearance references without returning the full scene."""
+        plan = current["plan"]
+        fps = plan["fps"]
+        frame = 0
+        shots = []
+        for shot in plan["shots"]:
+            end = frame + shot["frames"]
+            camera = shot["camera"]
+            shots.append({
+                "id": shot["id"], "frames": shot["frames"], "start_frame": frame, "end_frame_exclusive": end,
+                "start_seconds": round(frame / fps, 3), "end_seconds": round(end / fps, 3),
+                "lenses_mm": list(dict.fromkeys(key["lens"] for key in camera)), "camera_start": camera[0], "camera_end": camera[-1],
+                **{key: shot[key][:160] for key in ("action", "reveal", "movement")},
+            })
+            frame = end
+        report = {key: current.get(key) for key in ("name", "revision", "current_revision", "quality", "shot", "video", "sheet")}
+        report.update(title=plan["title"], fps=fps, frames=frame, seconds=frame / fps, aspect_ratio=plan["aspect_ratio"], shots=shots,
+                      references=[{**item, "description": item["description"][:160]} for item in plan["references"]])
+        if edited_shot:
+            report["edited_shot"] = edited_shot
+        if action in ("plan", "revise"):
+            report["next"] = ("Show the shot list and timing and invite the person's direction. Render this revision now if they "
+                              "delegated planning or asked for a preview.")
+        elif current.get("video") and current.get("sheet"):
+            report["next"] = "The person sees the guide and shot sheet in the chat. Invite their direction for the next revision."
+        else:
+            report["next"] = "This selection has no preview. Render the current revision to show it in the chat."
+        for key in ("rendered_shots", "reused_shots"):
+            if key in current:
+                report[key] = current[key]
+        summary = f"{action.title()} · {current['name']} · {current['revision'][:12]}"
+        report_json = json.dumps(report)
+        content = [picture, {"type": "text", "text": report_json}] if picture else report_json
+        return Result(content, summary, record={"guide": {"action": action, "revision": current["revision"]}})
+
+    def guide_preview(self, turn: Turn, sandbox: str, folder: str, current: dict[str, Any]) -> dict[str, Any] | None:
+        """Publish the matching shot sheet and blocking video as one review card."""
+        scratch = f"{PREVIEW_SCRATCH}/{uuid.uuid4().hex[:12]}"
+        try:
+            files = [self.prepared(sandbox, folder, current[key], kind, f"{scratch}/{key}", False)
+                     for key, kind in (("video", "video"), ("sheet", "image"))]
+        finally:
+            self.sessions.launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
+        scope = f" · {current['shot']}" if current["shot"] else ""
+        revision = current["revision"]
+        label = f"{current['name']} {revision[:12]}{scope}"
+        digests = current["digests"]
+        for key, shown in zip(("video", "sheet"), files, strict=True):
+            if "shown_as" not in shown.facts and hashlib.sha256(shown.data).hexdigest() != digests[key]:
+                raise Refused(409, "The guide media changed during preview. Render the revision again.")
+        if any("shown_as" in shown.facts for shown in files):
+            verified = self.guide_command(
+                turn, sandbox, folder, current["name"], "review", revision=revision, quality=current["quality"], shot=current["shot"],
+            )
+            if verified["digests"] != digests:
+                raise Refused(409, "The guide media changed during preview. Render the revision again.")
+        self.show_preview(turn, WORKSPACE_ID, f"Motion guide · {label}", files, compare=False, version=label,
+                          guide={"guide_key": f"{current['name']}/{revision}/{current['quality']}{scope}", "guide_digests": digests})
+        try:
+            return self.picture_block(picture_of(files[-1].data, "image"))
+        except NoPicture:
+            return None
+
+    def guide_handoff(
+        self, turn: Turn, sandbox: str, folder: str, current: dict[str, Any], approved: bool,
+        reference_tags: dict[str, str] | None, model: str | None, audio: bool | None,
+    ) -> Result:
+        """Bind the current reviewed revision to library assets and a provider-neutral handoff record."""
+        import guide_handoff
+
+        name, revision, quality = current["name"], current["revision"], current["quality"]
+        if revision != current["current_revision"]:
+            raise Refused(409, "Handoff requires the current guide revision.")
+        key = f"{name}/{revision}/{quality}"
+        previews = self.store.rows(
+            "project_events", project_id=f"eq.{turn.project_id}", kind="eq.preview",
+            **{"data->>guide_key": "not.is.null"}, order="id.desc", limit="1",
+        )
+        latest = previews[0] if previews else None
+        if not current.get("video") or not current.get("sheet") or latest is None or latest["data"].get("guide_key") != key:
+            raise Refused(409, "Show the complete current guide preview for approval before handing it off.")
+        digests = latest["data"].get("guide_digests")
+        if digests != current["digests"]:
+            raise Refused(409, "The guide media changed since it was shown. Show the current preview before handing it off.")
+        motion_tag = f"@guide-{name[:8]}-{revision[:20]}-{quality}"
+        try:
+            package = guide_handoff.package(current["plan"], motion_tag, reference_tags, model=model, audio=audio)
+        except ValueError as error:
+            raise Refused(400, str(error)) from None
+        tags = dict.fromkeys([tag for tag in (reference_tags or {}).values()] +
+                             [item["tag"] for item in current["plan"]["references"] if item["tag"] and item["role"] not in (reference_tags or {})])
+        for row in self.sessions.assets_by_tags(turn.project, list(tags)) if tags else []:
+            if reference_media(row, ("image",)) is None:
+                raise Refused(409, f"{row['tag']} does not have a still image.")
+        opening = self.store.rows(
+            "project_events", project_id=f"eq.{turn.project_id}", turn_id=f"eq.{turn.turn_id}",
+            kind="eq.user_message", order="id.asc", limit="1",
+        )
+        message = opening[0]["data"] if opening and opening[0]["id"] > latest["id"] else {}
+        typed = not (message.keys() & {"linked", "ui", "messages", "queued"})
+        said = " ".join(re.findall(r"[a-z0-9]+", str(message.get("text", "")).lower())) if typed else ""
+        agreed = approved and not self.made_on_default(turn) and said in (
+            "approved", "i approve", "i approve the guide", "i approve this guide", "approve the guide", "approve this guide",
+            "use this guide", "use the guide", "go ahead with this guide", "yes approve the guide", "approve the motion guide",
+            f"approve {revision[:12]}", f"approve {revision}",
+        )
+        if not agreed:
+            allowed, told = self.wait_for_approval(
+                turn, "cinematic_guide", {"action": "handoff"}, None,
+                f"Keep the {quality} motion guide and shot sheet for {name}, revision {revision[:12]}, and prepare the handoff.", False,
+            )
+            if not allowed:
+                raise Refused(409, told)
+            if not turn.alive():
+                raise TurnStopped()
+            _, sandbox = self.engine_sandbox(turn, WORKSPACE_ID)
+        current = self.guide_command(turn, sandbox, folder, name, "review", revision=revision, quality=quality)
+        if current["current_revision"] != revision or current.get("digests") != digests:
+            raise Refused(409, "The guide changed during approval. Show the current preview before handing it off.")
+        sheet_tag = f"{motion_tag}-sheet"
+        media = []
+        for tag, key, kind in ((motion_tag, "video", "video"), (sheet_tag, "sheet", "image")):
+            try:
+                data = self.sessions.launcher.read_file(sandbox, f"{folder}/{current[key]}", self.sessions.config.library_file_limit_bytes)
+            except (ValueError, RuntimeError):
+                raise Refused(409, "Could not read the approved guide media within the library size limit.") from None
+            if hashlib.sha256(data).hexdigest() != digests[key]:
+                raise Refused(409, "The guide media changed during handoff. Show the current preview before handing it off.")
+            media.append((current[key], tag, kind, data, digests[key]))
+        for inside, tag, kind, data, digest in media:
+            self.keep_guide_file(turn, inside, tag, revision, kind, data, digest, package["seconds"])
+        package.update(revision=revision, guide_video=motion_tag, guide_sheet=sheet_tag)
+        return Result(json.dumps(package), f"Prepared guide handoff · {name} · {revision[:12]}",
+                      record={"guide": {"action": "handoff", "revision": revision}})
+
+    def keep_guide_file(
+        self, turn: Turn, inside: str, tag: str, revision: str, kind: str, data: bytes, digest: str, seconds: float,
+    ) -> None:
+        """Keep a revision-specific handoff file once, and preserve a conflicting library entry."""
+        if not turn.alive():
+            raise TurnStopped()
+        target = {"section": "Cinematic guides", "name": f"{PurePosixPath(inside).parts[1]} · {revision[:12]} · {kind}", "tag": tag}
+        entry = self.saved_entry(turn, target)
+        if entry and entry["media"]:
+            newest = reference_media(entry, (kind,))
+            same_kind = all(item["kind"] == kind for item in entry["media"])
+            if same_kind and newest and newest.get("guide_revision") == revision and newest.get("guide_digest") == digest:
+                return
+            raise Refused(409, f"{tag} already names different media.")
+        content_type = "video/mp4" if kind == "video" else "image/jpeg"
+        entry = entry or self.save_target(turn, target)
+        filename = f"{PurePosixPath(inside).parts[1]}-{revision[:12]}-{PurePosixPath(inside).name}"
+        facts: dict[str, Any] = {"guide_revision": revision, "guide_digest": digest}
+        if kind == "video":
+            facts["seconds"] = seconds
+        row = self.sessions.store_media(turn.project, entry, data, content_type, filename, facts)
+        turn.event("library", {"asset": self.sessions.kept_asset(row)})
 
     def tool_fal_models(self, turn: Turn, query: str | None = None, category: str | None = None, limit: int = FAL_MODELS_LISTED) -> Result:
         """Search fal's live catalog, with the tool that runs each match.
@@ -6913,18 +7546,26 @@ class Agent:
         generator = self.require_generator()
         with fal_refusals():
             found, schema = runnable(generator, endpoint)
-            fields = file_fields(schema, references or {}, input)
+        arguments, sent = self.fal_payload(turn, schema, input, references or {})
+        priced_first(generator, found.id)
+        self.reserve(turn, found.id, fal_item(found.category), asked_units(arguments, found.category.rsplit("-to-", 1)[-1]))
+        return found, arguments, sent
+
+    def fal_payload(
+        self, turn: Turn, schema: Schema, input: dict[str, Any], references: dict[str, list[str]],
+    ) -> tuple[dict[str, Any], list[str]]:
+        """Place project references by field and check the full provider payload without reserving credits."""
+        with fal_refusals():
+            fields = file_fields(schema, references, input)
         placed: dict[str, Any] = {}
         sent: list[str] = []
         for name, taking in fields.items():
-            urls = [url for _, _, url in self.references(turn, (references or {})[name], FIELD_MEDIA.get(taking.takes or "", ANY_MEDIA))]
+            urls = [url for _, _, url in self.references(turn, references[name], FIELD_MEDIA.get(taking.takes or "", ANY_MEDIA))]
             placed[name] = urls if taking.many else urls[0]
             sent += urls
         with fal_refusals():
             arguments = checked(schema, {**input, **placed})
-        priced_first(generator, found.id)
-        self.reserve(turn, found.id, fal_item(found.category), asked_units(arguments, found.category.rsplit("-to-", 1)[-1]))
-        return found, arguments, sent
+        return arguments, sent
 
     def fal_ran(
         self, turn: Turn, found: Endpoint, arguments: dict[str, Any], sent: list[str]
@@ -6971,6 +7612,12 @@ class Agent:
         found, arguments, sent = self.fal_input(turn, endpoint, input, references)
         if fal_item(found.category) == "videos":
             self.sessions.plan_needed(turn.user)
+        return self.fal_result(turn, found, arguments, sent, save_to)
+
+    def fal_result(
+        self, turn: Turn, found: Endpoint, arguments: dict[str, Any], sent: list[str], save_to: dict[str, Any] | None,
+    ) -> Result:
+        """Run a reserved call, charge for the provider's work, and keep the resulting media."""
         target = self.save_target(turn, save_to)
         output, files, left, credits = self.fal_ran(turn, found, arguments, sent)
         stem = ((target or {}).get("tag") or found.id.rsplit("/", 1)[-1]).lstrip("@")
@@ -6990,6 +7637,120 @@ class Agent:
         text = f"Ran {found.id}: {made}. {kept} The person sees the files in the conversation.\n{json.dumps(facts)}"
         summary = f"{made} from {found.id}" + (f" saved to {target['tag'] or target['name']}" if target else "")
         return Result(text[:OUTPUT_LIMIT], self.costed(summary, credits), media=media)
+
+    def tool_media_edit(
+        self,
+        turn: Turn,
+        operation: str,
+        media: dict[str, str | list[str]],
+        prompt: str | None = None,
+        input: dict[str, Any] | None = None,
+        endpoint: str | None = None,
+        preflight: bool = False,
+        confirmed: bool = False,
+        save_to: dict[str, Any] | None = None,
+    ) -> Result:
+        """Validate a specialized edit and run its selected FAL endpoint through the ordinary spending path."""
+        try:
+            requested = media_edit.request(operation, media, prompt, input, endpoint)
+            if not isinstance(preflight, bool) or not isinstance(confirmed, bool):
+                raise media_edit.EditError("invalid_settings", "preflight and confirmed take boolean values.")
+            needs_consent = requested.operation.consent and (not confirmed or self.made_on_default(turn))
+            if needs_consent and not preflight:
+                raise media_edit.EditError(
+                    "consent_required", "Ask the person to confirm permission to use the voice and likeness needed for this edit.",
+                )
+            generator = self.require_generator()
+            if save_to:
+                try:
+                    self.saved_entry(turn, save_to)
+                except Refused as error:
+                    raise media_edit.EditError("invalid_save_target", error.message) from error
+            candidate, found, arguments, sent, rejected = self.media_edit_candidate(turn, generator, requested)
+        except media_edit.EditError as error:
+            data = {"operation": operation, "error": error.code, "message": error.message, "rejected": error.rejected}
+            recorded = {"error": error.code}
+            if isinstance(operation, str) and operation in media_edit.OPERATIONS:
+                recorded["operation"] = operation
+            return Result(json.dumps(data), error.message, ok=False, record={"media_edit": recorded})
+        needs_plan = candidate.makes == "video" or fal_item(found.category) == "videos"
+        recorded = {
+            "operation": operation,
+            "endpoint": found.id,
+            "makes": candidate.makes,
+            "plan_required": needs_plan,
+            "consent_pending": needs_consent,
+            "bindings": {role: candidate.fields[role] for role in requested.media},
+            "rejected": [{"endpoint": one["endpoint"], "code": one["code"]} for one in rejected],
+            "checks": list(requested.operation.checks),
+        }
+        plan = {
+            **recorded,
+            "bindings": {
+                role: {"field": candidate.fields[role], "tags": tags} for role, tags in requested.media.items()
+            },
+            "rejected": rejected,
+        }
+        if preflight:
+            status = {"status": "validated", "preflight": True}
+            return Result(
+                json.dumps({**plan, **status}), f"Validated {operation.replace('_', ' ')}",
+                record={"media_edit": {**recorded, **status}},
+            )
+        if needs_plan:
+            self.sessions.plan_needed(turn.user)
+        self.reserve(turn, found.id, fal_item(found.category), asked_units(arguments, found.category.rsplit("-to-", 1)[-1]))
+        result = self.fal_result(turn, found, arguments, sent, save_to)
+        if not any(item["kind"] == candidate.makes for item in result.media):
+            result.ok = False
+            status = {"status": "output_missing", "error": "expected_media_missing"}
+        else:
+            status = {"status": "output_saved", "checks_status": "unverified"}
+        result.content = f"{json.dumps({**plan, **status})}\n{result.content}"
+        result.record["media_edit"] = {**recorded, **status}
+        return result
+
+    def media_edit_candidate(
+        self, turn: Turn, generator: Generator, requested: media_edit.EditRequest,
+    ) -> tuple[media_edit.Candidate, Endpoint, dict[str, Any], list[str], list[dict[str, str]]]:
+        """Choose the first active, compatible, priced candidate before reserving credits."""
+        rejected: list[dict[str, str]] = []
+        for candidate in requested.candidates:
+            try:
+                found = generator.endpoint(candidate.endpoint)
+                if found is None or found.status != "active":
+                    raise media_edit.EditError("endpoint_unavailable", f"{candidate.endpoint} is unavailable in the live catalog.")
+                schema = generator.schema(found.id)
+                if schema.unusable:
+                    raise media_edit.EditError("endpoint_unavailable", f"{candidate.endpoint} cannot run here: {schema.unusable}.")
+                settings, references = media_edit.bind(requested, candidate, schema)
+                arguments, sent = self.fal_payload(turn, schema, settings, references)
+                signed = turn.actor.signed or {}
+                lengths = {}
+                for role in requested.media:
+                    value = arguments[candidate.fields[role]]
+                    urls = value if isinstance(value, list) else [value]
+                    lengths[role] = [signed.get(url, {}).get("seconds") for url in urls]
+                media_edit.check_source_lengths(requested, lengths)
+                try:
+                    priced_first(generator, found.id)
+                except Refused as error:
+                    raise media_edit.EditError("price_unavailable", error.message) from error
+                return candidate, found, arguments, sent, rejected
+            except CatalogUnreachable as error:
+                raise media_edit.EditError("catalog_unavailable", f"The fal catalog could not be reached: {error}.") from error
+            except media_edit.EditError as error:
+                code, message = error.code, error.message
+            except Unfit as error:
+                code, message = "incompatible_schema", str(error)
+            except Refused as error:
+                if error.status in (404, 409):
+                    raise media_edit.EditError("invalid_reference", error.message) from error
+                code, message = "invalid_input", error.message
+            rejected.append({"endpoint": candidate.endpoint, "code": code, "message": message})
+        if len(rejected) == 1:
+            raise media_edit.EditError(rejected[0]["code"], rejected[0]["message"], rejected)
+        raise media_edit.EditError("no_eligible_endpoint", "No curated endpoint can run this edit with the given settings.", rejected)
 
     # A movie: a sound's stems, and one shot made again (`movie.py`)
 
@@ -7022,6 +7783,8 @@ class Agent:
         url = self.store.sign(LIBRARY_BUCKET, [stored], SIGNED_URL_SECONDS)[stored]
         if getattr(turn.actor, "signed", None) is not None:
             self.signed_for(turn, url, self.machine_reference(turn, path, stored, typed_kind(content_type), data))
+        if getattr(turn.actor, "fal_digests", None) is not None:
+            turn.actor.fal_digests[url] = hashlib.sha256(data).hexdigest()
         return url
 
     def machine_reference(self, turn: Turn, path: str, stored: str, kind: str, data: bytes) -> dict[str, Any]:
@@ -7038,9 +7801,9 @@ class Agent:
             reference["thumb"] = thumb
         return reference
 
-    def sent_away(self, sent: list[str]) -> None:
-        """Remove the files `sent_to_fal` stored for calls that have answered; a failure is logged and left to the project's deletion."""
-        if not sent:
+    def sent_away(self, sent: list[str], turn: Turn | None = None) -> None:
+        """Remove temporary inputs when fal no longer needs to fetch them."""
+        if not sent or (turn is not None and getattr(turn.actor, "fal_pending", False)):
             return
         try:
             self.store.remove(LIBRARY_BUCKET, sent)
@@ -7084,7 +7847,7 @@ class Agent:
         generator = self.require_generator()
         reference = None if part is None else f"{turn.call_reference()}:{part}"
         self.reserve(turn, endpoint, made, units, reference=reference)
-        output, billed = self.submitted(turn, endpoint, arguments, wait)
+        output, billed = self.submitted(turn, endpoint, arguments, wait, part)
         credits = turn.charged(MADE_ITEMS[made], call_cost(generator, endpoint, billed, units), reference, endpoint=endpoint, units=units)
         return output, credits
 
@@ -7124,6 +7887,8 @@ class Agent:
                     raise
                 why = refused.message
             except RuntimeError as error:
+                if isinstance(error, QueueError) and not error.can_fallback:
+                    raise
                 why = f"Seed Audio failed: {str(error)[:200]}"
             else:
                 lanes = {lane: [one for one in urls if fal_url(one)] for lane, urls in movie.seed_stems(output, music).items()}
@@ -7157,8 +7922,8 @@ class Agent:
                 output, credits = self.fal_charged(
                     turn, movie.STEMS_FALLBACK, "audio", arguments, units, RUN_SECONDS, "-".join(filter(None, (part, lane)))
                 )
-            except RuntimeError:
-                if lane == "dialogue":
+            except RuntimeError as error:
+                if lane == "dialogue" or (isinstance(error, QueueError) and not error.can_fallback):
                     raise
                 log.warning("SAM Audio could not take the music out of a sound", exc_info=True)
                 break
@@ -7214,7 +7979,7 @@ class Agent:
             if status != 0:
                 raise RuntimeError(f"the stems could not be written (status {status}): {output.strip()[-300:]}")
         finally:
-            self.sent_away(sent)
+            self.sent_away(sent, turn)
             launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
         written = {lane: path for lane, path in paths.items() if lanes.get(lane)}
         found: dict[str, Any] = {
@@ -7259,6 +8024,7 @@ class Agent:
             if item is None:
                 raise Refused(409, f"{row['tag']} has no video or sound to separate.")
             link = self.store.sign(LIBRARY_BUCKET, [item["path"]], SIGNED_URL_SECONDS)[item["path"]]
+            self.signed_for(turn, link, library_reference(row, item))
             source, base = item["name"], movie.stem_base(row["tag"])
         found = self.stems_of(turn, sandbox, folder, source, base, music, None, link)
         credits = found.pop("credits")
@@ -7458,9 +8224,11 @@ class Agent:
                 wait = self.take_wait(turn, preset, made, resolution)
                 output, credits = self.fal_charged(turn, endpoint, "video", arguments, {"video": 1.0, "second": billed}, wait)
             except RuntimeError as error:
+                if isinstance(error, QueueError):
+                    raise
                 raise Refused(502, f"Making the shot on {endpoint} failed: {str(error)[:300]}. The edit is unchanged; try again.") from None
             finally:
-                self.sent_away(sent)
+                self.sent_away(sent, turn)
             video = output.get("video") if isinstance(output, dict) else None
             url = video.get("url") if isinstance(video, dict) else None
             if not isinstance(url, str) or not fal_url(url):
@@ -7500,18 +8268,23 @@ class Agent:
             now = self.shot_on(self.edit_shown(sandbox, folder, name), shot)
             if now is None:
                 raise Refused(409, f"Shot {shot} is no longer in {name}, so the new take was not swapped in; it is {take}.")
+            token = cutout.get("token")
+            expected = (shot, token) if isinstance(token, str) else None
             status, output = launcher.exec(
-                sandbox, movie.replace_command(folder, name, now["n"], take, span, movie.redo_note(how, prompt), keep_dialogue, lanes), EXEC_SECONDS
+                sandbox, movie.replace_command(folder, name, now["n"], take, span, movie.redo_note(how, prompt), keep_dialogue, lanes, expected), EXEC_SECONDS
             )
             if status != 0:
+                why = movie.refusal(output)
+                if expected and status == 1 and "target shot changed" in why.lower():
+                    raise Refused(409, f"{why} The new take is available at {take}.")
                 raise Refused(
                     409 if status == 1 else 502,
-                    f"Swapping in the new take failed: {movie.refusal(output)}. The edit is unchanged; the take is {take}, "
+                    f"Swapping in the new take failed: {why}. The edit is unchanged; the take is {take}, "
                     f"swapped in by `{movie.replace_line(name, now['n'], take, span)}`.",
                 )
             said = next((line.strip() for line in output.splitlines() if line.strip()), "")
         finally:
-            self.sent_away(sent)
+            self.sent_away(sent, turn)
             launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
         answer: dict[str, Any] = {"edit": name, "how": how}
         glimpse = f"{timeline.EDITS}/{name}{timeline.GLIMPSE}.mp4"
@@ -7546,6 +8319,147 @@ class Agent:
             answer["glimpse_not_shown"] = shown
         text = f"Made shot {shot} of {name} again ({how}) and swapped it in; the old take is kept.\n{json.dumps(answer)}"
         return Result(text[:OUTPUT_LIMIT], self.costed(f"Shot {shot} of {name} made again ({how})", total))
+
+    def tool_shot_dialogue(
+        self,
+        turn: Turn,
+        edit: str,
+        audio: str,
+        confirmed: bool = False,
+        at: float | None = None,
+        shot: str | None = None,
+        offset: float = 0.0,
+        engine_id: str = WORKSPACE_ID,
+    ) -> Result:
+        """Repair one shot's line, sharing the same-clip exclusion with shot redo."""
+        if confirmed is not True or self.made_on_default(turn):
+            raise Refused(400, "Confirm permission to use the recording, voice and likeness for this dialogue repair.")
+        self.require_generator()
+        try:
+            name = movie.edit_name(edit)
+        except ValueError as wrong:
+            raise Refused(400, str(wrong)) from None
+        if (at is None) == (shot is None):
+            raise Refused(400, "Give either the shot id or the time on the edit in seconds.")
+        for label, value in (("at", at), ("offset", offset)):
+            if value is not None and (isinstance(value, bool) or not math.isfinite(value) or value < 0):
+                raise Refused(400, f"{label} must be a nonnegative number of seconds.")
+        if not audio.startswith("@"):
+            raise Refused(400, "Give the library tag of the approved recording of the new line, like @new-line.")
+        _, sandbox = self.engine_sandbox(turn, engine_id)
+        folder = project_folder(turn.project_id)
+        if at is not None:
+            status, output = self.sessions.launcher.exec(sandbox, movie.cutroom(folder, name, "at", str(at)), EXEC_SECONDS)
+            found = movie.printed(output) if status == 0 else None
+            if found is None or not isinstance(found.get("shot"), dict):
+                raise Refused(400 if status == 1 else 502, f"Finding the shot at {at:g} seconds failed. {movie.refusal(output)}")
+            shot = str(found["shot"].get("id"))
+        if shot is None or not timeline.SHOT_ID.fullmatch(shot):
+            raise Refused(400, "Give the shot id from the timeline, like c7.")
+        # A replay by id and a replay by time must claim the same shot's queue job.
+        turn.actor.given = {**(getattr(turn.actor, "given", None) or {}), "edit": name, "shot": shot, "engine_id": engine_id}
+        held = (turn.project_id, name, shot)
+        with REDOING_LOCK:
+            if held in REDOING:
+                raise Refused(409, f"Shot {shot} of {name} is already being revised. Review it when that edit finishes.")
+            REDOING.add(held)
+        try:
+            return self.dialogue_repaired(turn, engine_id, sandbox, folder, name, shot, at, audio, offset)
+        finally:
+            with REDOING_LOCK:
+                REDOING.discard(held)
+
+    def dialogue_repaired(
+        self, turn: Turn, engine_id: str, sandbox: str, folder: str, name: str, shot: str,
+        at: float | None, audio: str, offset: float,
+    ) -> Result:
+        """Prepare the inputs, charge for the lip sync, and commit the take with Cut Room's compare-and-swap."""
+        from fractions import Fraction
+
+        import shot_dialogue
+
+        endpoint, launcher = shot_dialogue.ENDPOINT, self.sessions.launcher
+        ((entry, item, link),) = self.references(turn, [audio], ("audio",))
+        mark = uuid.uuid4().hex[:12]
+        scratch = f"{MOVIE_SCRATCH}/{mark}"
+        clip = f"{scratch}/shot.mp4"
+        decoded = f"{scratch}/line.wav"
+        saved = f"{timeline.EDITS}/{name}/shots/{shot}/line-{mark}"
+        dialogue, take = f"{saved}/dialogue.wav", f"{saved}/take.mp4"
+        sent: list[str] = []
+        keep = False
+        try:
+            status, output = launcher.exec(sandbox, shot_dialogue.input_command(folder, name, shot, clip, at), EXEC_SECONDS)
+            exported = movie.printed(output) if status == 0 else None
+            if exported is None:
+                raise Refused(409 if status == 1 else 502, f"Preparing shot {shot} for dialogue repair failed. {movie.refusal(output)}")
+            try:
+                frames = exported["frames"]
+                fps = Fraction(exported["fps"])
+                token = exported["token"]
+                if (exported["shot"] != shot or type(frames) is not int or frames <= 0 or fps <= 0
+                        or not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{64}", token)):
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, ZeroDivisionError):
+                raise Refused(502, "Cut Room returned no valid dialogue repair slot.") from None
+            status, output = launcher.exec(sandbox, shot_dialogue.audio_command(folder, link, f"{scratch}/source", decoded), EXEC_SECONDS)
+            try:
+                line, _ = movie.measured(output) if status == 0 else (0.0, 0)
+            except ValueError:
+                line = 0.0
+            if line <= 0:
+                raise Refused(422, f"The recording {entry['tag']} could not be decoded as audio.")
+            slot = float(frames / fps)
+            if offset >= slot or round(offset * movie.SAMPLE_RATE) + round(line * movie.SAMPLE_RATE) > round(frames * movie.SAMPLE_RATE / fps):
+                raise Refused(422, f"The {line:.2f}-second recording at offset {offset:g} does not fit the {slot:.2f}-second shot. Use a shorter recording or an earlier offset.")
+            status, output = launcher.exec(sandbox, shot_dialogue.padded_audio(folder, decoded, dialogue, frames, fps, offset), EXEC_SECONDS)
+            if status != 0:
+                raise Refused(502, f"Preparing the dialogue stem failed. {movie.refusal(output)}")
+            clip_url = self.sent_to_fal(turn, sandbox, clip, sent)
+            audio_url = self.sent_to_fal(turn, sandbox, f"{folder}/{dialogue}", sent)
+            self.signed_for(turn, audio_url, library_reference(entry, item))
+            arguments = self.fal_settled(endpoint, {"video_url": clip_url, "audio_url": audio_url, "sync_mode": "cut_off"})
+            try:
+                answer, credits = self.fal_charged(turn, endpoint, "video", arguments, {"video": 1.0, "second": slot, "minute": slot / 60}, RUN_SECONDS)
+            except QueueError:
+                raise
+            except RuntimeError as error:
+                raise Refused(502, f"Lip sync failed. {str(error)[:300]}") from None
+            self.sent_away(sent, turn)
+            video = answer.get("video") if isinstance(answer, dict) else None
+            url = video.get("url") if isinstance(video, dict) else None
+            if not isinstance(url, str) or not fal_url(url):
+                raise Refused(502, "Lip sync returned no video from fal's hosts.")
+            status, output = launcher.exec(sandbox, shot_dialogue.take_command(folder, url, f"{scratch}/result.mp4", take), EXEC_SECONDS)
+            if status != 0:
+                raise Refused(502, f"The lip-sync take could not be saved. {movie.refusal(output)}")
+            keep = True
+            if not turn.alive():
+                raise TurnStopped(f"The lip-sync take is available at {take}, with its dialogue at {dialogue}.")
+            status, output = launcher.exec(sandbox, shot_dialogue.replace_command(folder, name, shot, take, dialogue, token), EXEC_SECONDS)
+            placed = movie.printed(output) if status == 0 else None
+            if placed is None or placed.get("shot") != shot:
+                raise Refused(409 if status == 1 else 502, f"Installing the lip-sync take failed. {movie.refusal(output)}. The take is available at {take}; check the timeline before retrying.")
+        finally:
+            self.sent_away(sent, turn)
+            cleanup = [scratch] if keep else [scratch, f"{folder}/{saved}"]
+            try:
+                launcher.exec(sandbox, shlex.join(["rm", "-rf", "--", *cleanup]), EXEC_SECONDS)
+            except Exception:
+                log.warning("Temporary dialogue repair files could not be removed for %s", shot, exc_info=True)
+        glimpse = f"{timeline.EDITS}/{name}{timeline.GLIMPSE}.mp4"
+        result = {**placed, "file": take, "dialogue": dialogue, "audio": entry["tag"], "offset": offset, "model": endpoint}
+        try:
+            status, output = launcher.exec(sandbox, movie.glimpse_command(folder, name), EXEC_SECONDS)
+            if status != 0:
+                result["glimpse_not_shown"] = movie.refusal(output)
+            else:
+                self.tool_preview(turn, engine_id, f"{name}: new dialogue in shot {shot}", path=glimpse)
+                result["glimpse"] = glimpse
+        except (Refused, RuntimeError) as error:
+            result["glimpse_not_shown"] = str(getattr(error, "message", None) or error)
+        text = f"Replaced the dialogue in shot {shot} of {name} and kept the previous take. Review the mouth and line in the glimpse.\n{json.dumps(result)}"
+        return Result(text[:OUTPUT_LIMIT], self.costed(f"New dialogue in shot {shot} of {name}", credits))
 
     def playing(self, turn: Turn) -> str:
         """The game app the turn's project plays (`Catalog.game_app`).
@@ -9317,7 +10231,7 @@ class Agent:
 
     def show_preview(
         self, turn: Turn, engine_id: str, caption: str, files: list[Shown], compare: bool, version: str | None = None,
-        step: bool = False, board: str | None = None,
+        step: bool = False, board: str | None = None, *, guide: dict[str, Any] | None = None,
     ) -> None:
         """Store a preview's files under the project's `previews/` folder and put its card in the conversation.
 
@@ -9350,6 +10264,8 @@ class Agent:
             data["step"] = True
         if board:
             data["board"] = board
+        if guide:
+            data.update(guide)
         turn.event("preview", data)
         turn.showed_picture()
 

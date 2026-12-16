@@ -296,7 +296,10 @@
   every time a token would be used. The rule is one plan, one account: a turn asks OpenAI with the grant of the
   account that owns the turn's project, read by that account's id, and no other account's turn, guest reply,
   shared link, play site, published page, or admin route reaches a grant or spends a plan; a turn on a plan's
-  model that fails stops, and never goes on with the deployment's key or another account's grant.
+  model that fails stops, and never goes on with the deployment's key or another account's grant. The cinematic
+  guide's planner (`guide_openai.py`, `agent.guide_source`) is the one spender beside the turn's own model: it
+  asks on the plan of the account whose turn called the tool, by that same id, and is given nothing where that
+  account has no plan or its plan lacks the model.
   The sign-in's return is an address the person pastes, since OpenAI sends the browser back to a loopback address
   a hosted page cannot receive, so it is untrusted input: it is read only as the answer to the sign-in that same
   account began within fifteen minutes, by the `state` sealed on that account's row, compared in constant time; its

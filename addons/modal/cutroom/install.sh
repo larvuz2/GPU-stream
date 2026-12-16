@@ -12,6 +12,7 @@
 #     install.sh whisper NAME REVISION FILE=SHA256...
 #     install.sh yunet REVISION SHA256 LICENSE_SHA256
 #     install.sh codefilm VERSION SHA256 COMMIT LICENSE_SHA256
+#     install.sh guide
 #     install.sh verify
 #
 # Every version and checksum is the launcher's (the `CUTROOM_` constants of
@@ -48,6 +49,8 @@
 #   is the agent's text), and the repository's LICENSE at COMMIT, checked
 #   against LICENSE_SHA256, goes beside it. It fails unless one style
 #   extracts, builds, and draws a frame of the size asked.
+# - `guide`: builds the fixed cinematic guide renderer from the image's C++
+#   sources and checks its raw frame output. Session plans supply scene data.
 # - `verify`: fails the build unless FFmpeg has every filter and encoder the
 #   scripts call, fontconfig finds both families, the packages import, a
 #   speech model loads from the image, and clang++ builds and runs C++20.
@@ -180,19 +183,35 @@ PY
     rm -rf "${download}"
     record "C++ 3D Styles ${version} (MIT, LICENSE at ${commit}): ${url} sha256 ${sha256}, in ${CODE_FILM}"
     ;;
+  guide)
+    engine="${HOME_DIR}/bin/guide-render"
+    sources="${HOME_DIR}/scripts/guide_engine"
+    install -d "${HOME_DIR}/bin"
+    clang++ -std=c++17 -O3 -pthread "${sources}"/*.cpp -o "${engine}"
+    proof="$(mktemp)"
+    trap 'rm -f "${proof}"' EXIT
+    printf '%s\n' 'GUIDE1 1 1' '0 0 1.6 3 0 1 0 35 0' \
+      'box 100 150 200 1 1 1 1' '0 0 0 0 0 0 0 idle 1' |
+      "${engine}" 64 64 1 - > "${proof}"
+    [ "$(wc -c < "${proof}")" -eq $((64 * 64 * 3)) ] || {
+      echo "cutroom: the guide renderer did not draw a 64x64 frame" >&2
+      exit 1
+    }
+    record "cinematic guide renderer: ${engine} (sha256 $(sha256sum "${engine}" | cut -d ' ' -f 1))"
+    ;;
   verify)
     filters="$(ffmpeg -hide_banner -filters 2> /dev/null)"
     for filter in subtitles rubberband loudnorm ebur128 sidechaincompress acompressor alimiter deesser afftdn \
       aecho atempo adelay amix silenceremove dynaudnorm boxblur overlay select showinfo tile drawtext blackdetect \
       xfade acrossfade tpad reverse areverse eq colortemperature perspective curves colorchannelmixer gblur blend \
-      vignette noise maskedmerge lutyuv anoisesrc; do
+      vignette noise maskedmerge lutyuv anoisesrc scale setsar metadata freezedetect scdet silencedetect; do
       echo "${filters}" | grep -q " ${filter} " || {
         echo "cutroom: this FFmpeg has no ${filter} filter" >&2
         exit 1
       }
     done
     encoders="$(ffmpeg -hide_banner -encoders 2> /dev/null)"
-    for encoder in libx264 aac; do
+    for encoder in libx264 aac png; do
       echo "${encoders}" | grep -q " ${encoder} " || {
         echo "cutroom: this FFmpeg has no ${encoder} encoder" >&2
         exit 1

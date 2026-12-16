@@ -1,0 +1,128 @@
+{
+  "title": "The last train",
+  "fps": 24,
+  "aspect_ratio": "9:16",
+  "shots": [
+    {
+      "id": "s01",
+      "frames": 72,
+      "action": "A traveler reaches for a bag.",
+      "reveal": "The platform is empty.",
+      "movement": "Slow push in",
+      "camera": [
+        {
+          "frame": 0,
+          "eye": [
+            0,
+            1.6,
+            5
+          ],
+          "target": [
+            0,
+            1,
+            0
+          ],
+          "lens": 32,
+          "roll": 0
+        },
+        {
+          "frame": 71,
+          "eye": [
+            0.6,
+            1.3,
+            3.8
+          ],
+          "target": [
+            0,
+            1,
+            0
+          ],
+          "lens": 32,
+          "roll": 0
+        }
+      ],
+      "objects": [
+        {
+          "id": "traveler",
+          "shape": "person",
+          "color": "#F2B84B",
+          "size": [
+            0.55,
+            1.8,
+            0.35
+          ],
+          "keys": [
+            {
+              "frame": 0,
+              "position": [
+                -0.6,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                50,
+                0
+              ],
+              "pose": "walk",
+              "visible": true
+            },
+            {
+              "frame": 54,
+              "position": [
+                0.2,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                15,
+                0
+              ],
+              "pose": "reach",
+              "visible": true
+            }
+          ]
+        },
+        {
+          "id": "bag",
+          "shape": "box",
+          "color": "#358899",
+          "size": [
+            0.4,
+            0.5,
+            0.3
+          ],
+          "keys": [
+            {
+              "frame": 0,
+              "position": [
+                0.6,
+                0,
+                0.1
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "pose": "idle",
+              "visible": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "role": "traveler",
+      "description": "Traveler with a saffron coat",
+      "tag": ""
+    }
+  ],
+  "style": "Blue hour, fine rain",
+  "continuity": "One traveler and a green bag",
+  "audio": "Distant train",
+  "exclusions": "No crowds"
+}

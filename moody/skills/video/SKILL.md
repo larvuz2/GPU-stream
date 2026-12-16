@@ -22,20 +22,57 @@ A Media project, from its first turn. The project's kind, where the state names 
 that points to a reference; where it says "not chosen yet", read the ask, take the nearest kind,
 and never ask it. Nothing about the kind is a question.
 
+## First decide what changes
+
+Keep a prompt, critique or library request to the requested result. For a generic clip with
+a settled look, use the existing single-shot workflow. A supplied photograph might define a product, cast member
+or opening frame. Infer its purpose from the request. Ask only if getting it wrong would
+materially change the result.
+
+For a production or a choice between operations, use `media_route` once before casting or making
+assets. Give the final seconds, aspect ratio, exact width, height and fps where specified,
+on-camera speech, audio policy, selected model and current tags by role. Verify both the source
+and the final assembly can meet the brief. Read the selected recipe. A single spot ends at that
+deliverable. Use `variants` for several hooks with a shared body, including work made entirely
+from existing files. Use `series` and the `movie` skill for independent productions across
+placements using a shared library.
+
+New cinematic films and commercials use the [motion guide workflow](../cinematic/references/motion-guide.md).
+For a directed single shot, call `media_route(intent="clip", preview=true, ...)`.
+A person who asks to go straight to generation can skip the guide with `direct=true`.
+The existing direct preset serves generic single clips. Existing assets keep their
+assigned roles and specialist workflows.
+
+| Result | How to proceed |
+|---|---|
+| An existing cut reviewed | Use `cutroom inspect` with the available evidence and the `cutroom` skill's inspect reference. Give timecoded observations and what remains unknown. Never generate a replacement during a critique. |
+| A revision at a time | Find that shot. Edit timing, score, titles and framing locally. Use `shot_dialogue` for a changed line and `shot_redo` for a new performance. Keep other takes and tracks. |
+| A transformation of existing media | Preserve the input roles with `media_edit`. Preflight a novel combination before submission. |
+| Several openings on one approved ending | Follow [variants](references/variants.md). Produce the body once. Keep independent IDs for each opening and rebuild only changed outputs. |
+| A single commercial or custom cut | Read [commercials](references/commercials.md) for an ad. Plan only the shots needed. Generate a single shot where possible. Assemble to exact size and duration with `cutroom edit` and put approved lettering and logos in the edit. |
+| A compatible whole film | Use the roads below. A visual style informs the shot design within the selected route. |
+
+For example, an eight-second horizontal packshot uses the photograph for product identity and
+a horizontal shot with the end mark composited in the edit. The mini-film assembler fixes its
+frame vertically and requires at least ten seconds. Never lengthen or rotate the deliverable to
+fit a recipe. On a novel cast, look or product, check the riskiest real production take first
+where a failure would invalidate later work. Keep that take in the finished cut.
+
 ## The roads
 
 | The ask | The road | Skill |
 |---|---|---|
-| "Explain X", how something works, a lesson, a tip, facts or numbers, a map, a quote; any short video with no people acting | Drawn in code in a look from the style catalog. Motion graphics where words, maps, charts, a whiteboard, or paper puppets carry it; a 3D film drawn in code in one of 630 looks where a subject is shown | `motion`; `code-film` |
+| "Explain X", how something works, a lesson, a tip, facts or numbers, a map, a quote; a short drawn explanation with no actors | Drawn in code in a look from the style catalog. Motion graphics where words, maps, charts, a whiteboard, or paper puppets carry it; a 3D film drawn in code in one of 630 looks where a subject is shown | `motion`; `code-film` |
 | A mini film, a photoreal short with a twist, a short film for their app or product | Generated photoreal, short shots with subtitles | `cinematic` |
 | A short drama, a trailer, an acted scene with dialogue: a generated, acted movie of up to three minutes | Generated photoreal, long acted takes, vertical unless asked | `cinematic` |
 | An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | `animated-short` |
-| Footage, a recording, or photos they attach or say they have | Their material edited by code | the engine's skill ([A video edited by code](#a-video-edited-by-code)) |
-| Longer work: over three minutes, an episode or a series, a commercial with a brand library, a music video | Generated shot by shot from a library, with the person as director | `movie` |
+| Footage, recordings or photos the person wants edited directly | Their material edited by code | the engine's skill ([A video edited by code](#a-video-edited-by-code)) |
+| Longer work: over three minutes, an episode or a series, independent spots sharing a production library, a music video | Generated shot by shot from a library, with the person as director | `movie` |
 
-A short video never goes to `movie`. Nor does an acted film of up to three minutes. An explainer defaults to the drawn road. Open the road's
+For a standalone short, use the short-form rules. A short video never goes to `movie`. Nor does an acted film of up to three minutes. An explainer defaults to the drawn road. Open the road's
 skill and follow it: the `motion` or `code-film` skill, the `cinematic` skill, or the
-`animated-short` skill. A style the person chose names its skill (`video_styles` with its id says which): that is the road. An ad
+`animated-short` skill. Find the person's style with `video_styles` and use its skill
+where compatible with the requested duration, frame, audio and kind of work. An ad
 that teaches one idea before it sells (a lesson and then the product) is the Parable,
 [references/parable.md](references/parable.md), made on the drawn or the animated road; any
 other short ad is made on the road its look takes, with the product and its claims as
@@ -58,19 +95,24 @@ comes to this. The person says what they want, and your first reply does one of 
    subject, found by a search of its words and mood. The person picks one, browses for more, or
    gives their own (a picture or a description). Their pick is the start.
 
-Nothing else is asked: not the kind, not what it is made from, not what it should do, not the
-length, the format, the audience, the voice, or the music. Decide each from the ask and say it.
-The one exception is the narrator of a drawn video, while the account has no voice of its own:
+On the direct route the style picker is the opening's only routine question.
+Nothing else is asked about kind, source, purpose, length, format, audience,
+voice, or music. Decide them from the brief. The one exception is the narrator of a drawn video, while the account has no voice of its own:
 one question, first option "Use your own voice", asked with the script as the `studio` skill's
 `references/own-voice.md` says, which holds the whole flow.
 Where the message names no subject at all, that is the one question, asked in a line in place of
 the picker, and you choose the style from the answer.
 
+For a motion guide, show the words and timed shot list first. Ask for focused
+feedback unless the person has authorized going straight to the rehearsal.
+After showing the rendered guide, ask for their reaction and wait for approval
+of that revision before preparing look stills, sound, or a provider draft.
+
 **The words are shown in the message that starts the work**: the narration, or the story in a
-few numbered lines with every line of dialogue, or the script table. Showing does not mean
-waiting. Then make the video: one voice (the person's own where they have one), one score,
-chosen by you; no "assemble?" and no
-"render?" for a video under a minute or a `cinematic` movie. Deliver the finished video on a
+few numbered lines with every line of dialogue, or the script table. Start
+work in the same turn. After any guide checkpoint, make the video with one voice
+(the person's own where they have one) and one score when the brief calls for them.
+Assemble and render when the assets are ready. Deliver the finished video on a
 card with nothing to choose (`show_ui` with the file from the engine) and keep it with
 `library_keep`; a `preview` reads as work in progress. Then offer the changes in one line
 (another voice, another look, a line, a shot, another length or frame), never as a question.

@@ -128,6 +128,7 @@ import treg as treg_module
 from treg import Treg
 import agent as agent_module
 import chatgpt_plan
+import guide_openai
 import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
@@ -242,11 +243,13 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "credit_ledger": {"session_id": None, "reference": None, "cost_usd": None, "project_id": None},
     "margins": {},
     "fal_prices": {},
+    "fal_jobs": {"state": "ready", "owner": None, "lease_until": None, "handle": None, "failure": None, "aliases": []},
     "guest_replies": {},
     "license_acceptances": {},
     "catalog_packs": {"theme": "", "source_url": "", "author": "", "fetched": None},
     "catalog_assets": {"tags": [], "triangles": None, "size": None},
     "generation_inputs": {"turn_id": None},
+    "media_outcomes": {"feedback": None, "feedback_event_id": None},
     "plans": {"blurb": "", "featured": False, "sort": 0, "on_sale": True},
     "plan_versions": {"annual_cents": None, "stripe_price_month": None, "stripe_price_year": None},
     "promotions": {"months": None, "plan_ids": None, "new_subscribers_only": False, "max_redemptions": None, "ended_at": None,
@@ -287,6 +290,8 @@ def passes(row: dict[str, Any], column: str, condition: str) -> bool:
         if operator == "is":
             assert value == "null", f"no such filter: {column}={condition}"
             return found is None
+        if operator == "not" and value == "is.null":
+            return found is not None
         assert operator == "eq", f"no such filter: {column}={condition}"
         return text(found) == value
     if operator == "eq":
@@ -349,8 +354,8 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
-                    "credit_ledger", "margins", "fal_prices", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
-                    "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", *OFFER_TABLES,
+                    "credit_ledger", "margins", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
+                    "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes", *OFFER_TABLES,
                 )
             },
         }
@@ -377,6 +382,7 @@ class FakeStore:
         self.serial = Counter()
         self.clock = Counter()
         self.asking = RowLock()
+        self.fal_claiming = RowLock()
         # How many times the perks' room was read (`moody_perk_room`), one call per generation's check
         self.perk_reads = 0
         # Called with each event of a project's log once it is stored: a browser tab open on the project (`Tab`)
@@ -641,6 +647,24 @@ class FakeStore:
         )
         profile["credits"] = round(profile["credits"] - due, 3)
         return profile["credits"]
+
+    def moody_settle_fal_job(
+        self, p_user: str, p_credits: float, p_reason: str, p_cost_usd: float, p_project: str,
+        p_reference: str, p_endpoint: str | None, p_units: dict[str, Any], p_use_perk: bool,
+    ) -> dict[str, Any]:
+        """Deduplicate both settlement paths under the account lock."""
+        with self.fal_claiming:
+            if any(row["reference"] == p_reference for table in ("credit_ledger", "perk_usage") for row in self.tables[table].values()):
+                self.moody_perk_release(p_reference)
+                return {"charged": 0, "duplicate": True}
+            if p_use_perk:
+                return self.moody_perk_charge(
+                    p_user, p_endpoint, p_units, p_credits, p_reason, p_cost_usd, p_project, p_reference,
+                )
+            before = self.profiles[p_user]["credits"]
+            left = self.moody_charge(p_user, p_credits, p_reason, p_cost_usd, p_project, p_reference)
+            self.moody_perk_release(p_reference)
+            return {"charged": round(before - left, 3)}
 
     def moody_claim_queued(self, p_capacity: int, p_workspace_capacity: int = 0) -> list[dict[str, Any]]:
         claimed = []
@@ -1001,6 +1025,49 @@ class FakeStore:
         project["turn_seen_at"] = moment().isoformat()
         return True
 
+    def moody_claim_fal_jobs(
+        self, p_project: str, p_turn: str, p_reference: str, p_fingerprint: str, p_count: int, p_owner: str,
+    ) -> list[dict[str, Any]]:
+        """Claim the exact group or an unfinished group with the same fingerprint, as PostgreSQL does."""
+        with self.fal_claiming:
+            project = self.tables["projects"].get(p_project)
+            if project is None or project["turn_id"] != p_turn or project["stop_requested"]:
+                return []
+            groups: dict[str, list[dict[str, Any]]] = {}
+            for row in self.tables["fal_jobs"].values():
+                if row["project_id"] == p_project:
+                    groups.setdefault(row["reference"], []).append(row)
+            matched = groups.get(p_reference) or next(
+                (group for group in groups.values() if p_reference in group[0]["aliases"]), None,
+            )
+            if matched and matched[0]["fingerprint"] != p_fingerprint:
+                return []
+            if not matched:
+                matched = next(
+                    (group for group in reversed(list(groups.values()))
+                     if group[0]["fingerprint"] == p_fingerprint
+                     and any(row["state"] not in ("failed", "delivered") for row in group)), None,
+                )
+            now = datetime.now(timezone.utc)
+            ownership = {"owner": p_owner, "lease_until": (now + timedelta(seconds=90)).isoformat()}
+            if matched is None:
+                return [
+                    self.insert("fal_jobs", {
+                        "project_id": p_project, "reference": p_reference, "fingerprint": p_fingerprint,
+                        "member": member, **ownership,
+                    })
+                    for member in range(p_count)
+                ]
+            first = matched[0]
+            if p_reference != first["reference"] and p_reference not in first["aliases"]:
+                first["aliases"].append(p_reference)
+            for row in matched:
+                if row["state"] in ("ready", "acknowledged", "canceling", "result") and (
+                    row["owner"] is None or datetime.fromisoformat(row["lease_until"]) <= now
+                ):
+                    row.update(ownership)
+            return copy.deepcopy(sorted(matched, key=lambda row: row["member"]))
+
     def moody_end_turn(self, p_project: str, p_turn: str) -> bool:
         project = self.tables["projects"].get(p_project)
         if project is None or project["turn_id"] != p_turn:
@@ -1144,6 +1211,16 @@ class FakeStore:
         ):
             # The database decides who claimed a request and who answered it, so this is refused as it refuses it
             raise Taken(table)
+        if table == "media_outcomes" and any(
+            all(old[key] == row[key] for key in ("project_id", "turn_id", "call_id"))
+            or any(row.get(key) and old.get(key) == row[key] for key in ("generation_id", "job_id"))
+            for old in self.tables[table].values()
+        ):
+            raise Taken(table)
+        if table == "generation_inputs" and row.get("media_job_id") and any(
+            row["media_job_id"] == old.get("media_job_id") for old in self.tables[table].values()
+        ):
+            raise Taken(table)
         row.setdefault("id", next(self.serial) if table in SERIAL_TABLES else str(uuid.uuid4()))
         if table == "assets":
             self.check_unique(row)
@@ -1191,6 +1268,12 @@ class FakeStore:
 
     def update(self, table: str, changes: dict[str, Any], **query: str) -> list[dict[str, Any]]:
         self.reachable(table, changes)
+        if table == "fal_jobs":
+            with self.fal_claiming:
+                changed = self.matching(table, query)
+                for row in changed:
+                    row.update(copy.deepcopy(changes))
+                return copy.deepcopy(changed)
         changed = self.matching(table, query)
         if table == "plan_versions":
             for row in changed:
@@ -1208,7 +1291,7 @@ class FakeStore:
             key = next(key for key, stored in self.tables[table].items() if stored is row)
             del self.tables[table][key]
             if table == "projects":
-                for owned in ("assets", "project_events", "agent_transcripts", "generation_inputs"):
+                for owned in ("assets", "project_events", "agent_transcripts", "generation_inputs", "media_outcomes", "fal_jobs"):
                     self.tables[owned] = {k: r for k, r in self.tables[owned].items() if r["project_id"] != row["id"]}
                 for session in self.sessions.values():
                     if session.get("project_id") == row["id"]:
@@ -8037,6 +8120,58 @@ def test_a_message_is_taken_at_a_balance_of_nothing_where_the_persons_model_is_t
     assert plan.sessions.turn_cap(15.0, 0.0, True) == (15.0, False)
 
 
+def test_the_guide_planner_is_given_its_model_only_on_the_asking_accounts_own_plan(plan):
+    astra = guide_openai.MODEL_ID
+    resolve = agent_module.guide_source(plan.sessions)
+
+    async def opened(user_id: str, model_id: str) -> tuple[str, str, str, str] | None:
+        found = await resolve(user_id, model_id)
+        if found is None:
+            return None
+        model, provider = found
+        try:
+            return model.id, model.provider, provider.name, await anyio.to_thread.run_sync(provider.token)
+        finally:
+            await provider.aclose()
+
+    def ask(user_id: str, model_id: str = astra) -> tuple[str, str, str, str] | None:
+        return anyio.run(opened, user_id, model_id)
+
+    assert ask(ALICE.id) is None, "no plan is connected"
+    connect_plan(plan)
+    assert ask(ALICE.id) is None, "the plan's list has no such model"
+    plan.chatgpt.listing.append(chatgpt_plan.Listed("gpt-6.3-astra", "GPT-6.3 Astra", 256_000, True, ("high", "medium", "low")))
+    assert ask(ALICE.id) is None, "the list is read again only once its copy is an hour old"
+    plan_row(plan)["models_at"] = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+    name = guide_openai.PROVIDER_NAME
+    assert ask(ALICE.id) == (astra, name, name, plan_tokens(plan)["access"]), "the model, asked on Alice's own grant"
+    assert ask(BOB.id) is None and ask("") is None, "Alice's plan is no other account's, and nobody's unnamed"
+    assert ask(ALICE.id, "claude-opus-5-5") is None, "a model that is no plan's is none of this source's"
+    mark_bob(plan)
+    assert connect_plan(plan, "bob-token", account="mallory").status_code == 200
+    assert ask(BOB.id) == (astra, name, name, plan_tokens(plan, BOB)["access"]), "Bob's own plan answers Bob"
+    with_config(plan, team_emails=frozenset())
+    plan.sessions.chatgpt = plan.chatgpt
+    assert ask(ALICE.id) is None, "an account that may no longer use a plan is given nothing"
+
+
+def test_the_deployed_agent_gives_the_guide_planner_the_plan_only_where_tokens_can_be_kept(studio):
+    assert studio.sessions.guide_openai_connection is None and not guide_openai.configured(studio.sessions)
+    with_config(studio, secret_key="")
+    Agent.for_deployment(studio.sessions)
+    assert not guide_openai.configured(studio.sessions), "a deployment that keeps no plan has no source"
+    with_config(studio, secret_key=SECRET)
+    Agent.for_deployment(studio.sessions)
+    assert guide_openai.configured(studio.sessions)
+
+    async def other(user_id: str, model_id: str) -> None:
+        return None
+
+    studio.sessions.guide_openai_connection = other
+    Agent.for_deployment(studio.sessions)
+    assert studio.sessions.guide_openai_connection is other, "a source the deployment was given is kept"
+
+
 # The agent's parts
 
 
@@ -8055,10 +8190,10 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads"], "an ad change asks every time"
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
-        "unreal_assets", "unreal_projects", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
+        "unreal_assets", "unreal_projects", "media_route", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
         "connectors", "credits"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
-        "ask_user", "voice_clone", "voice_delete", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script",
+        "ask_user", "media_feedback", "cinematic_guide", "voice_clone", "voice_delete", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script",
         "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "ads", "unreal_templates"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
@@ -13110,20 +13245,22 @@ def test_a_long_cinematic_take_is_waited_for_longer_than_a_short_one_and_never_p
     film = new_project(client, asks=True)
     picture_entry(studio, film["id"], "@mara", "Mara")
     waits: list[float] = []
-    running = agent.generator.run
+    running = agent.generator.resume
 
-    def run(endpoint: str, arguments: dict[str, Any], alive: Any, limit_seconds: float) -> Any:
+    def run(handle: Any, alive: Any, limit_seconds: float) -> Any:
         waits.append(limit_seconds)
-        return running(endpoint, arguments, alive, limit_seconds)
+        return running(handle, alive, limit_seconds)
 
-    monkeypatch.setattr(agent.generator, "run", run)
+    monkeypatch.setattr(agent.generator, "resume", run)
     for seconds, resolution in ((2, "480p"), (45, "480p"), (45, "1080p")):
         model.script(reply(use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=seconds,
                                resolution=resolution, model="cinematic")), reply(say("Made.")))
         message(client, film["id"], f"A take of {seconds} seconds at {resolution}")
     short, long, sharp = waits
-    assert short == agent_module.VIDEO_SECONDS, "a short take keeps the wait every video has"
-    assert short < long < sharp == agent_module.VIDEO_WAIT_CEILING, "a longer or sharper take is waited longer, to the ceiling"
+    assert short == pytest.approx(agent_module.VIDEO_SECONDS, abs=1), "a short take keeps the wait every video has"
+    assert short < long < sharp and sharp == pytest.approx(agent_module.VIDEO_WAIT_CEILING, abs=1), (
+        "a longer or sharper take is waited longer, to the ceiling"
+    )
 
 
 def test_the_longest_sharpest_take_starts_in_a_fresh_turn_and_is_refused_only_where_a_fresh_turn_would_wait_longer(
@@ -13171,13 +13308,13 @@ def test_a_take_is_made_vertical_unless_told_otherwise_and_one_the_turn_has_no_t
     studio.store.profiles[ALICE.id]["credits"] = 100_000
     picture_entry(studio, film["id"], "@mara", "Mara")
     waits: list[float] = []
-    running = agent.generator.run
+    running = agent.generator.resume
 
-    def run(endpoint: str, arguments: dict[str, Any], alive: Any, limit_seconds: float) -> Any:
+    def run(handle: Any, alive: Any, limit_seconds: float) -> Any:
         waits.append(limit_seconds)
-        return running(endpoint, arguments, alive, limit_seconds)
+        return running(handle, alive, limit_seconds)
 
-    monkeypatch.setattr(agent.generator, "run", run)
+    monkeypatch.setattr(agent.generator, "resume", run)
     left = {"seconds": 1800.0}
     monkeypatch.setattr(agent_module.Turn, "time_left", lambda turn: left["seconds"])
     take = use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=45, model="cinematic")
@@ -13185,7 +13322,7 @@ def test_a_take_is_made_vertical_unless_told_otherwise_and_one_the_turn_has_no_t
     message(client, film["id"], "A long take")
     (sent,) = [arguments for _, arguments in fal_catalog.runs]
     assert sent["aspect_ratio"] == "9:16", "a take is vertical where no frame was asked for"
-    assert waits == [1800.0], "a take that fits the turn is waited for no longer than the turn has left"
+    assert waits == [pytest.approx(1800.0, abs=1)], "a take that fits the turn is waited for no longer than the turn has left"
 
     left["seconds"] = 600.0
     take = use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=45, model="cinematic")

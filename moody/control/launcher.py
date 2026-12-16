@@ -316,13 +316,16 @@ class ModalLauncher:
     def screenshot(self, sandbox_id: str) -> bytes:
         return self.launcher.screenshot(self.sandbox(sandbox_id))
 
-    def exec(self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None) -> tuple[int, str]:
+    def exec(
+        self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None, *, stdin: bytes | None = None,
+    ) -> tuple[int, str]:
         """Run a bash command in the session's environment (`selkies-modal-run`), which counts as use of it.
 
         `env` reaches the command alone, in an ephemeral Secret made for this
         call, as a clone's token reaches a start: an account's secrets are in
         no argument, environment, or tag of the Sandbox, and no later command
-        has them unless it is given them again.
+        has them unless it is given them again. A command that consumes `stdin`
+        receives the bytes separately from its shell script and arguments.
         """
         extra: dict[str, Any] = {}
         if env:
@@ -332,6 +335,10 @@ class ModalLauncher:
         process = self.sandbox(sandbox_id).exec(
             "/usr/local/bin/selkies-modal-run", "bash", "-c", command, timeout=timeout, **extra
         )
+        if stdin is not None:
+            process.stdin.write(stdin)
+            process.stdin.write_eof()
+            process.stdin.drain()
         output = process.stdout.read()
         status = process.wait()
         return status, output + process.stderr.read()
