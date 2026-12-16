@@ -53,10 +53,11 @@ Two things follow from that, and they shape every recipe here.
   material or their word calls for another look, length, layout, or level, change it, and say
   in a line what you changed and why. Their rules outrank this file.
 
-The detail is in three references. Read the one a step needs before you run it:
+The detail is in four references. Read the one a step needs before you run it:
 
 | Reference | Read it before |
 |---|---|
+| [references/inspect.md](references/inspect.md) | verifying an export, a shot or its anchors, or reviewing an opening for audience attention |
 | [references/commands.md](references/commands.md) | your first command, and whenever you need a script's parameters, what it prints, or what its failures mean |
 | [references/cutting.md](references/cutting.md) | choosing what to keep, where a clip starts, how to frame it, and how to lay voices, for a vertical clip or an explainer |
 | [references/editing.md](references/editing.md) | assembling several clips into an edit, and every note the person gives on one: handles, a second more or less, a flip, a swap, a shot replaced or made again, sound, and a movie cut from its chunks |
@@ -77,6 +78,10 @@ Answer what it can do from here, without starting an engine; the sections below 
 - **Shows a glimpse first**: every cut is made small and quick, shown, and made in full only when
   the person says it is right, except a video of about a minute or less made whole from the ask,
   or a `cinematic` movie, which is rendered in full and delivered.
+- **Renders a cinematic rehearsal** from a frame-timed plan with `cutroom guide`.
+  The result is a silent 24 fps MP4 and a shot sheet with the opening, middle, and
+  last frame of each shot. Use [the guide commands](#cinematic-rehearsals) for
+  revision and shot-only previews.
 - **Draws motion-graphics videos** with no footage, in a style made for the video, every piece
   landing on the word of the voice that names it (`cutroom motion`): the `motion` skill has the recipe.
 - **Where:** a machine on `cpu`. Your workspace
@@ -239,6 +244,34 @@ edits/                horizontal cuts and their copies fitted to a size; an edit
 edits/<name>/         one edit of several clips: its list, its earlier states, its rendered pieces
 sheets/<name>/        contact sheets and check frames
 ```
+
+## Cinematic rehearsals
+
+Use the workspace's `cutroom guide` for
+[the cinematic motion-guide workflow](../cinematic/references/motion-guide.md).
+The plan is strict JSON interpreted by the fixed C++ renderer. Each content
+revision keeps its own exact plan, shot times, sheet, and video.
+
+```sh
+cutroom guide save ice-lake --plan-file plans/ice-lake.json
+cutroom guide review ice-lake
+cutroom guide render ice-lake --revision REVISION --shot s04
+cutroom guide render ice-lake --revision REVISION
+```
+
+See the [three-second sample plan](../cinematic/references/last-train.json).
+`save --plan-file -` accepts a plan from standard input. Use the returned hash
+wherever `REVISION` appears. When saving a change, pass
+`--expect REVISION` with the previous current hash to prevent overwriting
+someone's intervening change. `review --revision REVISION` reads a historical
+plan and its available renders. Rendering requires the current revision. Pass
+`--quality full` for a larger guide. Both presets preserve shot timing and
+aspect ratio. Optional `--pass wire`, `--pass depth`, `--pass ids`, and
+`--pass clean` views help diagnose framing. Use the default guide pass for
+the full rehearsal and provider handoff. The silent MP4 and sheet paths are
+project-relative and become
+available after rendering. Rendering the sequence reuses cached unchanged shots.
+Show the full current revision to the person before the handoff.
 
 ## The recipes
 

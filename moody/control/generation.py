@@ -132,7 +132,9 @@ import httpx
 import jsonschema
 from referencing.exceptions import Unresolvable
 
-QUEUE_URL = "https://queue.fal.run"
+import fal_queue
+from fal_queue import GenerationStopped as GenerationStopped
+
 PLATFORM_URL = "https://api.fal.ai/v1"
 SCHEMA_URL = "https://fal.ai/api/openapi/queue/openapi.json"
 # How long an answer of fal's catalog (a search, an entry, a schema, a price) is kept before fal is asked again
@@ -271,7 +273,6 @@ SPEECH_VOICES = (
 )
 # The voice a line is spoken in where none is chosen, which is the model's own default
 SPEECH_VOICE = "Kore"
-POLL_SECONDS = 3.0
 # The header of a result's answer naming the units fal billed for the request, and the one naming the request
 BILLED_HEADER = "x-fal-billable-units"
 REQUEST_HEADER = "x-fal-request-id"
@@ -279,10 +280,6 @@ REQUEST_HEADER = "x-fal-request-id"
 # none, or one of nothing
 PRICE_WAIT_SECONDS = 30.0
 PRICE_RETRY_SECONDS = 5.0
-
-
-class GenerationStopped(Exception):
-    """The turn that asked for a generation was stopped while it ran; the request was canceled."""
 
 
 class Unfit(ValueError):
@@ -1547,6 +1544,7 @@ class Fal:
         self.book: PriceBook = book or MemoryPrices()
         # How a wait fal's pricing API asks for is waited, which a test replaces
         self.sleep: Callable[[float], None] = time.sleep
+        self.queue_sleep: Callable[[float], None] = time.sleep
         self.lock = threading.Lock()
 
     def run(
@@ -1564,30 +1562,19 @@ class Fal:
             RuntimeError: fal refused the request, reported it failed, or it outlasted `limit_seconds`; or fal
                 answered with an address that is not its own (`held_to_fal`).
         """
+        return self.resume(self.submit(model, arguments), alive, limit_seconds)
+
+    def submit(self, model: str, arguments: dict[str, Any]) -> fal_queue.QueueHandle:
+        """Send a queue submission once and return the private handle to be kept before polling."""
         if not is_endpoint(model):
-            raise ValueError(f"{model!r} is not a fal endpoint id")
-        submitted = self.http.post(f"{QUEUE_URL}/{model}", json=arguments)
-        if submitted.status_code >= 400:
-            raise RuntimeError(f"fal refused the request: {self._reason(submitted)}")
-        queued = submitted.json()
-        deadline = time.monotonic() + limit_seconds
-        while True:
-            if not alive():
-                self.http.put(queued["cancel_url"])
-                raise GenerationStopped()
-            status = self.http.get(queued["status_url"]).json()
-            if status.get("status") == "COMPLETED":
-                break
-            if time.monotonic() > deadline:
-                self.http.put(queued["cancel_url"])
-                raise RuntimeError(f"fal did not finish within {int(limit_seconds)} seconds")
-            time.sleep(POLL_SECONDS)
-        if status.get("error"):
-            raise RuntimeError(f"fal could not generate it: {self.scrubbed(str(status['error']))}")
-        result = self.http.get(queued["response_url"])
-        if result.status_code >= 400:
-            raise RuntimeError(f"fal could not generate it: {self._reason(result)}")
-        return result.json(), billed_units(result.headers.get(BILLED_HEADER))
+            raise ValueError("The model is not a fal endpoint id.")
+        return fal_queue.submit(self.http, model, arguments)
+
+    def resume(
+        self, handle: fal_queue.QueueHandle, alive: Callable[[], bool], limit_seconds: float,
+    ) -> tuple[dict[str, Any], float | None]:
+        """Wait for an existing fal request without another paid submission."""
+        return fal_queue.wait(self.http, handle, alive, limit_seconds, self.queue_sleep, billed_units, BILLED_HEADER)
 
     def download(self, url: str, limit_bytes: int) -> tuple[bytes, str]:
         """A result's bytes and their content type, from fal's storage, read no further than `limit_bytes`.
@@ -1815,10 +1802,3 @@ class Fal:
     def scrubbed(self, text: str) -> str:
         """A text fal or the network wrote, with the key left out wherever it was echoed."""
         return text.replace(self.key, "[key]") if self.key else text
-
-    def _reason(self, response: httpx.Response) -> str:
-        try:
-            detail = response.json().get("detail")
-        except ValueError:
-            detail = None
-        return self.scrubbed(str(detail or response.text[:300] or response.status_code))

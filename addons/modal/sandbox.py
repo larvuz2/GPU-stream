@@ -719,6 +719,9 @@ def cutroom_image() -> modal.Image:
       with its MIT license beside it, and the clang that builds them.
     - **The scripts,** `cutroom/scripts`, at `CUTROOM_ROOT/scripts`, each run
       as `cutroom NAME` from any directory (`cutroom/run.sh`).
+    - **The cinematic guide renderer**, compiled at build time from the
+      Cut Room's C++ sources. It consumes plans validated by the same
+      module as the control plane.
     - **v2,** for the versions of a cut and the page that shows them
       (`with_v2`), with the browser that page opens in: Chrome for Testing
       at HyperFrames' pin, shown as HyperFrames shows its preview
@@ -746,7 +749,17 @@ def cutroom_image() -> modal.Image:
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
         .add_local_file(HERE / "hyperframes" / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
         .add_local_dir(cutroom / "scripts", f"{CUTROOM_ROOT}/scripts", copy=True, ignore=["**/__pycache__"])
+        .add_local_file(cutroom_guide_plan(), f"{CUTROOM_ROOT}/lib/guide_plan.py", copy=True)
+        .dockerfile_commands(f"RUN sh {SHARE}/cutroom/install.sh guide")
     )
+
+
+def cutroom_guide_plan() -> Path:
+    """The guide schema, from the checkout or the deployed control plane."""
+    for path in (HERE.parent.parent / "moody" / "control" / "guide_plan.py", HERE.parent / "guide_plan.py"):
+        if path.is_file():
+            return path
+    raise FileNotFoundError("could not find the control plane's guide plan module")
 
 
 def cutroom_fonts() -> str:
