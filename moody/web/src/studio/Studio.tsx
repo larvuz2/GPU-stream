@@ -44,6 +44,10 @@
  * of them offers anything. A return from a payment page (`?billing=`) is settled as the studio opens and
  * celebrated once (`billing/useCheckoutReturn.ts`, `billing/Celebration.tsx`).
  *
+ * Once the account is read, the studio reports how the person first arrived and, once per account,
+ * asks them in one quiet dialog how they found the product (`SourceQuestion.tsx`), never over the
+ * work: not while a turn runs or anything else is open.
+ *
  * An Unreal game is published or shared only once the person agreed to Epic's license, which one
  * small dialog asks at that moment (`UnrealAgreement.tsx`), through a gate the studio gives its
  * parts in a context.
@@ -81,6 +85,7 @@ import { NewChat } from './NewChat';
 import { ErrorNotice, Notice } from './Notice';
 import { Placeholder } from './Placeholder';
 import { SettingsDialog } from './settings/SettingsDialog';
+import { SourceQuestion } from './SourceQuestion';
 import { AGENT, BILLING, CONNECTIONS, MEMORY, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
@@ -235,6 +240,8 @@ export function Studio({
   const [paneCollapsed, setPaneCollapsed] = usePreference('pane-collapsed', false, isBoolean);
   const [paneWidth, setPaneWidth] = usePreference('pane-width', PANE_DEFAULT, isNumber);
   const returned = useCheckoutReturn(client, account.accept);
+  // Whether a turn of the open project is running, which the question of how the person found us waits out.
+  const [turnRunning, setTurnRunning] = useState(false);
   // A plan picked on the public page before signing up, which opens the plans on it once.
   const [planChoice] = useState(() => planChoiceIn(window.location.search));
   // What the dialog for more credits offers while it is open.
@@ -673,6 +680,7 @@ export function Studio({
                       }
                 }
                 standIn={standIn}
+                onRunning={setTurnRunning}
               />
             )}
           </div>
@@ -710,6 +718,22 @@ export function Studio({
             choice={planChoice}
           />
           {returned.outcome === null ? null : <Celebration outcome={returned.outcome} onDone={returned.dismiss} />}
+          <SourceQuestion
+            client={client}
+            me={account.me}
+            demo={demo}
+            busy={
+              turnRunning ||
+              settings !== null ||
+              creditsOffer !== null ||
+              returned.outcome !== null ||
+              handover !== null ||
+              drawerOpen
+            }
+            onSource={(source) => {
+              account.amend({ source });
+            }}
+          />
         </div>
       </UnrealAgreement>
     </CreditsWayContext>

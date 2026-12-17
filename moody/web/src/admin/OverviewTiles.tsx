@@ -133,7 +133,7 @@ interface BreakdownProps {
  * @param props The component's props.
  * @returns The list.
  */
-function Breakdown({ title, rows, empty }: BreakdownProps) {
+export function Breakdown({ title, rows, empty }: BreakdownProps) {
   return (
     <section className="admin-breakdown" aria-label={title}>
       <h3 className="admin-breakdown-title">{title}</h3>

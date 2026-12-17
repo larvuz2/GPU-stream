@@ -582,6 +582,21 @@ by which an operator lets an account connect one (`profiles.chatgpt_plan`).
 Apply it before deploying the control plane that reads it: without it, the
 account of every address in `MOODY_TEAM_EMAILS` fails to load.
 
+[`20261231000000_signup_source.sql`](supabase/migrations/20261231000000_signup_source.sql)
+adds where an account came from (`control/signup_source.py`): one row per
+account in `signup_sources`, holding what its browser saw on first landing on
+the site (the referring site's host, the `utm_source`, `utm_medium`,
+`utm_campaign`, and `ref` tags, the path it landed on, and when) and how the
+person said they found Moody, one of the catalog's `signup_sources`, or that
+they skipped the question. The page sends both after sign-in
+(`POST /v1/me/source`); the control plane cleans every value, keeps an arrival
+only where the browser recorded it before the account was made (its time no
+later than the account's making plus ten minutes), keeps the first such
+arrival and the first answer or skip, and answers whether the person was asked,
+as `GET /v1/me`'s `source` does. The operator's users table shows each
+account's row and a tally of the answers (`GET /v1/admin/users`'s `source` and
+`sources`). Without the migration nothing is kept and the page never asks.
+
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's
 publishable key, `sb_publishable_...`; a legacy `anon` key works too),
@@ -629,7 +644,9 @@ that says nothing, the agent's four memory tools, the proposals a save becomes
 in a project that took in outside content, the content withheld where that
 mark cannot be written, a note kept once however it was typed,
 the credentials and numbers it refuses and the links it keeps, and the
-person's skills offered on both loops.
+person's skills offered on both loops, and where an account came from: its
+first arrival and its first answer or skip kept once, cleaned, refused where
+the answer is not the catalog's, and tallied for the operator.
 `test_api.py` stands in for the Claude Agent SDK at its boundary
 (`scripted_loop.py`) and runs in seconds. `test_loop.py` runs the SDK as it
 ships, with the `claude` program its package carries as a child process and
@@ -676,7 +693,8 @@ limits of a turn are unset until it sets them, that an account's memory keeps
 its notes and skills within their sizes and caps, one note to a text however
 it was typed, and goes with the account, that a project's outside-content mark
 is never cleared, that a session's last compaction is found by either loop's
-entry, and that the keys a browser holds reach no row and no function.
+entry, that an account keeps one sign-up source within its bounds, and that
+the keys a browser holds reach no row and no function.
 
 ## What is not here yet
 
@@ -700,7 +718,8 @@ conformance suite, not against Supabase, and neither has the read of a library
 file the agent looks at (`Store.download`) or the write of an account's limits
 (`PATCH /v1/me`). An account's memory has run against the tests' database
 alone, so two of its writes at once have held its caps only there (PGlite has
-one connection). The charges of the agent's turns and calls have
+one connection). Where an account came from has been kept only in the tests'
+databases. The charges of the agent's turns and calls have
 run only against the tests' database, and only an Unreal engine clones the project's
 repository as it starts. The MCP endpoint has no project tools. A person's
 own Anthropic key has been checked and used only against stand-ins of

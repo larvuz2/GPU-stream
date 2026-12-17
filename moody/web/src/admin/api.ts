@@ -179,6 +179,54 @@ export interface UserRow extends Person {
   loop: string | null;
   /** The model of that turn, or `null`. */
   model: string | null;
+  /**
+   * How the account found the product, or `null` where nothing was recorded; absent from a control
+   * plane that records none.
+   */
+  source?: UserSource | null;
+}
+
+/**
+ * How an account found the product: where its browser first arrived from, and its answer to the
+ * studio's question. Each field is absent or `null` where it was not recorded.
+ */
+export interface UserSource {
+  /** The host of the site that linked to the first page. */
+  referrer?: string | null;
+  /** The first page's `utm_source`. */
+  utm_source?: string | null;
+  /** The first page's `utm_medium`. */
+  utm_medium?: string | null;
+  /** The first page's `utm_campaign`. */
+  utm_campaign?: string | null;
+  /** The first page's `ref`. */
+  ref?: string | null;
+  /** The path of the first page. */
+  landing?: string | null;
+  /** The answer, by the catalog's `signup_sources` identifier. */
+  answer?: string | null;
+  /** What the person wrote with the answer that asks where. */
+  detail?: string | null;
+  /** Whether the person skipped the question. */
+  skipped?: boolean | null;
+}
+
+/** How many accounts gave one answer, or skipped, or were never asked (`skipped`, `unasked`). */
+export interface SourceCount {
+  /** The answer's identifier, `skipped`, or `unasked`. */
+  id: string;
+  /** What the page calls it. */
+  name: string;
+  /** The accounts. */
+  count: number;
+}
+
+/** The users table, with the tally of how they found the product. */
+export interface UsersPage {
+  /** One row per account. */
+  users: UserRow[];
+  /** How many found it each way, most first; `null` from a control plane that records none. */
+  sources: SourceCount[] | null;
 }
 
 /** A tool and how often a turn called it. */
@@ -840,11 +888,11 @@ export interface AdminClient {
    */
   overview(days: Period): Promise<Overview>;
   /**
-   * Reads the users table.
+   * Reads the users table, with the tally of how they found the product.
    *
    * @throws AdminError For a refusal or no answer.
    */
-  users(days: Period): Promise<UserRow[]>;
+  users(days: Period): Promise<UsersPage>;
   /**
    * Reads the turns table, of one user's where `user` names one.
    *
@@ -987,6 +1035,19 @@ export class AdminError extends Error {
 const isNullableString = nullable(isString);
 const isNullableNumber = nullable(isNumber);
 
+/** The text fields of a {@link UserSource}. */
+const SOURCE_TEXTS = ['referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'ref', 'landing', 'answer', 'detail'];
+
+/** Checks a value into a {@link UserSource}, whose every field may be absent. */
+const isUserSource: Guard<UserSource> = (value): value is UserSource =>
+  isRecord(value) &&
+  SOURCE_TEXTS.every((name) => value[name] === undefined || isNullableString(value[name])) &&
+  (value.skipped === undefined || nullable(isBoolean)(value.skipped));
+
+/** Checks a value into a {@link SourceCount}. */
+const isSourceCount: Guard<SourceCount> = (value): value is SourceCount =>
+  isRecord(value) && isString(value.id) && isString(value.name) && isNumber(value.count);
+
 /**
  * Builds a guard for a value that is one of a fixed list.
  *
@@ -1093,7 +1154,8 @@ const isUserRow: Guard<UserRow> = (value): value is UserRow =>
     'engine_credits',
   ].every((name) => isNumber(value[name])) &&
   isNullableString(value.loop) &&
-  isNullableString(value.model);
+  isNullableString(value.model) &&
+  (value.source === undefined || nullable(isUserSource)(value.source));
 
 /** Checks a value into a {@link TurnRow}. */
 const isTurnRow: Guard<TurnRow> = (value): value is TurnRow =>
@@ -1467,14 +1529,17 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
 
   return {
     overview: (days) => ask('overview', { days: String(days) }, isOverview),
-    users: async (days) =>
-      (
-        await ask(
-          'users',
-          { days: String(days) },
-          (value: unknown): value is { users: UserRow[] } => isRecord(value) && arrayOf(isUserRow)(value.users),
-        )
-      ).users,
+    users: async (days) => {
+      const page = await ask(
+        'users',
+        { days: String(days) },
+        (value: unknown): value is { users: UserRow[]; sources?: SourceCount[] } =>
+          isRecord(value) &&
+          arrayOf(isUserRow)(value.users) &&
+          (value.sources === undefined || arrayOf(isSourceCount)(value.sources)),
+      );
+      return { users: page.users, sources: page.sources ?? null };
+    },
     turns: (days, user) =>
       ask(
         'turns',

@@ -203,6 +203,17 @@ export interface Category {
   engines: string[];
 }
 
+/** An answer to how a person found the product. */
+export interface SignupSource {
+  /** The identifier the control plane keeps. */
+  id: string;
+  /** The answer as shown. */
+  name: string;
+}
+
+/** The identifier of the answer that is written in rather than picked. */
+export const OTHER_SOURCE = 'other';
+
 /**
  * Something an agent is doing, as the page shows it: the pixel eyes play the expression of the
  * same identifier (`lib/moodyEyes.ts`) beside this label.
@@ -465,6 +476,11 @@ export interface Catalog {
   credit_usd: number;
   /** Credits a new account starts with. */
   signup_credits: number;
+  /**
+   * The answers a new account is offered to "How did you find" the product, in the order they are
+   * shown (`studio/SourceQuestion.tsx`); the one of id {@link OTHER_SOURCE} asks where.
+   */
+  signup_sources: SignupSource[];
   /** What an agent can be shown doing, each an expression of the pixel eyes. */
   activities: Activity[];
   /** The twelve top-level disciplines, in the order they are shown. */

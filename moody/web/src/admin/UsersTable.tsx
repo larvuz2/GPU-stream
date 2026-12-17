@@ -11,16 +11,71 @@
  * to what they did; beneath it are their address and whether the invite list names them. Beneath
  * a user's credits is the action that grants them more by hand (`GrantDialog.tsx`). A cell
  * that stacks two figures sorts by the first: spend by the model's and generations' together,
- * engines by their number.
+ * engines by their number. The source column says how the user found the product: their answer to
+ * the studio's question, by the catalog's name, with what they wrote beside it, or that they
+ * skipped it, and beneath it the site that linked their first visit and its `utm_source`; a
+ * control plane that records none leaves it empty. Above the table, {@link SourcesTally} counts the
+ * answers.
  * @module
  */
+import { catalog } from '../lib/catalog';
 import { creditCount, price, shortDate, shortDateTime, spanText, timestamp, tokenCount } from '../lib/format';
-import type { Person, UserRow } from './api';
+import type { Person, SourceCount, UserRow, UserSource } from './api';
+import { Breakdown } from './OverviewTiles';
 import { loopName, modelName, personName } from './present';
 import { Table, type Column } from './Table';
 
 /** Writes a whole number with thousands separators. */
 const whole = new Intl.NumberFormat('en-US');
+
+/**
+ * Names how a user found the product.
+ *
+ * @param source What was recorded, or absent or `null` for nothing.
+ * @returns The answer's name, with what was written beside it, or "Skipped"; empty for no answer.
+ */
+function answerText(source: UserSource | null | undefined): string {
+  if (source?.answer !== undefined && source.answer !== null) {
+    const answer = source.answer;
+    const name = catalog.signup_sources.find((option) => option.id === answer)?.name ?? answer;
+    return source.detail === undefined || source.detail === null || source.detail === '' ? name : `${name}: ${source.detail}`;
+  }
+  return source?.skipped === true ? 'Skipped' : '';
+}
+
+/**
+ * Says where a user's first visit came from.
+ *
+ * @param source What was recorded, or absent or `null` for nothing.
+ * @returns The referring site's host and the `utm_source`, those present, or empty for neither.
+ */
+function arrivalText(source: UserSource | null | undefined): string {
+  return [source?.referrer, source?.utm_source].filter((part) => typeof part === 'string' && part !== '').join(' · ');
+}
+
+/** Props of {@link SourcesTally}. */
+interface SourcesTallyProps {
+  /** How many found the product each way, most first. */
+  sources: SourceCount[];
+}
+
+/**
+ * Renders how many users found the product each way.
+ *
+ * @param props The component's props.
+ * @returns The tally.
+ */
+export function SourcesTally({ sources }: SourcesTallyProps) {
+  return (
+    <div className="admin-breakdowns mb-3">
+      <Breakdown
+        title="Where sign-ups came from"
+        rows={sources.map((source) => ({ name: source.name, figure: whole.format(source.count) }))}
+        empty="No sign-ups yet."
+      />
+    </div>
+  );
+}
 
 /** Props of {@link UsersTable}. */
 interface UsersTableProps {
@@ -136,6 +191,21 @@ export function UsersTable({ rows, onShowTurns, onGrant, empty }: UsersTableProp
           )}
         </span>
       ),
+    },
+    {
+      id: 'source',
+      label: 'Source',
+      sort: (row) => answerText(row.source).toLowerCase(),
+      render: (row) => {
+        const answer = answerText(row.source);
+        const arrival = arrivalText(row.source);
+        return (
+          <span className="admin-stack">
+            {answer === '' ? null : <span>{answer}</span>}
+            {arrival === '' ? null : <span className="admin-sub">{arrival}</span>}
+          </span>
+        );
+      },
     },
     {
       id: 'agent',

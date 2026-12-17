@@ -232,6 +232,7 @@ import made_with
 import memory
 import reading
 import relay
+import signup_source
 import socials
 import styles
 import thumbs
@@ -1102,6 +1103,8 @@ class Catalog:
         # What a person may set for themselves beyond the limits of a turn, by id (`Sessions.settings`)
         self.settings = {setting["id"]: setting for setting in self.data.get("settings", [])}
         self.signup_credits: int = self.data["signup_credits"]
+        # The answers to how a person found Moody, their names by id, in the order the page lists them (`signup_source.py`)
+        self.signup_sources: dict[str, str] = {source["id"]: source["name"] for source in self.data.get("signup_sources", [])}
         # The name a project made without one keeps until its first message names it (`naming.py`)
         self.untitled: str = self.data["untitled"]
         # What one credit is worth, in US dollars
@@ -2067,7 +2070,9 @@ class Sessions:
         `unreal_license` is Epic's license and whether the account agreed to
         its current version (`unreal_license`). `credits` is the balance, the
         extra credits; `usage` is the plan's week and those extra credits as
-        the page shows them (`usage`).
+        the page shows them (`usage`). `source.asked` is whether the person
+        answered or skipped how they found Moody (`source_asked`), which the
+        page asks until they have.
         """
         profile = self.profile(user)
         key = self.opened_key(profile)
@@ -2086,6 +2091,7 @@ class Sessions:
             "own_key": {"hint": profile.get("anthropic_key_hint") or key[-4:]} if key else None,
             "chatgpt": self.chatgpt_status(profile),
             "unreal_license": self.unreal_license(profile["id"]),
+            "source": {"asked": self.source_asked(profile["id"])},
         }
 
     @staticmethod
@@ -2344,6 +2350,100 @@ class Sessions:
         except Taken:
             pass
         return self.unreal_license(profile["id"])
+
+    # Where the account came from (`signup_source.py`)
+
+    def source_row(self, user_id: str) -> dict[str, Any] | None:
+        """An account's row of `signup_sources`, or `None` where it has none."""
+        rows = self.store.rows(signup_source.TABLE, user_id=f"eq.{user_id}", limit="1")
+        return rows[0] if rows else None
+
+    def source_asked(self, user_id: str) -> bool:
+        """Whether an account answered or skipped how it found Moody (`signup_source.asked`).
+
+        A database without the table says it was, so the page never asks a
+        question whose answer it cannot keep.
+        """
+        try:
+            return signup_source.asked(self.source_row(user_id))
+        except httpx.HTTPStatusError as error:
+            if not self.unmigrated(error):
+                raise
+            log.debug("the sign-up source of %s is not read: its migration has not run", user_id)
+            return True
+
+    def source_choice(self, answer: Any, detail: Any, skipped: Any) -> dict[str, Any]:
+        """The columns an answer or a skip writes, or none where the request carries neither.
+
+        An answer is one of the catalog's ids (`Catalog.signup_sources`), with
+        its detail cleaned (`signup_source.plain`); a skip is `skipped: true`,
+        and an answer given beside it is the one kept. A detail without an
+        answer is left out.
+
+        Raises:
+            Refused: 400 for an answer that is not one of the catalog's ids, a detail that is not text, or a skip
+                that is not a boolean.
+        """
+        if answer is not None and (not isinstance(answer, str) or answer not in self.catalog.signup_sources):
+            raise Refused(400, f"answer is one of: {', '.join(self.catalog.signup_sources)}.")
+        if detail is not None and not isinstance(detail, str):
+            raise Refused(400, "detail is text.")
+        if skipped is not None and not isinstance(skipped, bool):
+            raise Refused(400, "skipped is true or false.")
+        answered_at = self.clock().isoformat()
+        if answer is not None:
+            kept = signup_source.plain(detail, signup_source.DETAIL_MOST)
+            return {"answer": answer, "detail": kept, "skipped": False, "answered_at": answered_at}
+        if skipped:
+            return {"skipped": True, "answered_at": answered_at}
+        return {}
+
+    def record_source(self, user: User, arrival: Any = None, answer: Any = None, detail: Any = None, skipped: Any = None) -> dict[str, Any]:
+        """`POST /v1/me/source`: keep where the person came from and what they answered, each once; answers `{asked}`.
+
+        The arrival is cleaned (`signup_source.arrival`) and written only
+        where the account's row holds none yet, and the answer or skip
+        (`source_choice`) only where it holds neither; what the row already
+        holds is left as it is without a word. An arrival is kept only where
+        its time shows the browser recorded it before the account was made
+        (`signup_source.arrival`, against the profile's `created_at`), so an
+        account made before the page kept arrivals never records a later
+        visit as its first. Each write is filtered on the
+        row still lacking what it writes, and a row made at the same moment by
+        another request is updated instead (`Taken`), so two requests at once
+        keep the first. A database without the table keeps nothing and
+        answers asked, as `source_asked` does.
+
+        Raises:
+            Refused: 400 for an arrival that is not an object, or an answer, detail, or skip `source_choice` refuses.
+        """
+        if arrival is not None and not isinstance(arrival, dict):
+            raise Refused(400, "arrival is an object.")
+        choice = self.source_choice(answer, detail, skipped)
+        came: dict[str, str] = {}
+        if arrival:
+            made = datetime.fromisoformat(str(self.profile(user)["created_at"]))
+            came = signup_source.arrival(arrival, signup_source.site_host(self.config.site_url), self.clock(), made)
+        try:
+            row = self.source_row(user.id)
+            if not came and not choice:
+                return {"asked": signup_source.asked(row)}
+            if row is None:
+                try:
+                    return {"asked": signup_source.asked(self.store.insert(signup_source.TABLE, {"user_id": user.id, **came, **choice}))}
+                except Taken:
+                    row = self.source_row(user.id) or {}
+            if came and not signup_source.has_arrival(row):
+                empty = {column: "is.null" for column in signup_source.ARRIVAL_COLUMNS}
+                self.store.update(signup_source.TABLE, came, user_id=f"eq.{user.id}", **empty)
+            if choice and not signup_source.asked(row):
+                self.store.update(signup_source.TABLE, choice, user_id=f"eq.{user.id}", answer="is.null", skipped="eq.false")
+            return {"asked": signup_source.asked(row) or bool(choice)}
+        except httpx.HTTPStatusError as error:
+            if not self.unmigrated(error):
+                raise
+            log.debug("the sign-up source of %s is not kept: its migration has not run", user.id)
+            return {"asked": True}
 
     # The person's own Anthropic key
 

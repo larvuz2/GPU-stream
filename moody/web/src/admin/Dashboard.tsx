@@ -43,6 +43,7 @@ import {
   type Person,
   type Pricing,
   type SessionRow,
+  type SourceCount,
   type TurnsPage,
   type UserRow,
 } from './api';
@@ -54,7 +55,7 @@ import { dayText, PERIOD_NAMES, personName } from './present';
 import { PricingSection } from './PricingSection';
 import { SessionsTable } from './SessionsTable';
 import { TurnsTable } from './TurnsTable';
-import { UsersTable } from './UsersTable';
+import { SourcesTally, UsersTable } from './UsersTable';
 
 /** The tables, in the order of their tabs. */
 const TABS = ['users', 'turns', 'sessions'] as const;
@@ -102,6 +103,8 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
   const [period, setPeriod] = useState<Period>(opened.period);
   const [overview, setOverview] = useState<Overview>(opened.overview);
   const [users, setUsers] = useState<UserRow[] | null>(null);
+  // How the users found the product, or `null` where the control plane records none.
+  const [sources, setSources] = useState<SourceCount[] | null>(null);
   const [turns, setTurns] = useState<TurnsPage | null>(null);
   const [sessions, setSessions] = useState<SessionRow[] | null>(null);
   const [pricing, setPricing] = useState<Pricing | null>(null);
@@ -149,7 +152,8 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
           if (read !== null) {
             setOverview(read);
           }
-          setUsers(readUsers);
+          setUsers(readUsers.users);
+          setSources(readUsers.sources);
           setSessions(readSessions);
         }
       })
@@ -492,14 +496,17 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
               (users === null ? (
                 <p className="admin-empty">Reading the users…</p>
               ) : (
-                <UsersTable
-                  rows={shownUsers}
-                  onShowTurns={showTurns}
-                  onGrant={(row) => {
-                    setGranting(row.id);
-                  }}
-                  empty={emptyFor('users', 'No users yet.')}
-                />
+                <>
+                  {sources === null ? null : <SourcesTally sources={sources} />}
+                  <UsersTable
+                    rows={shownUsers}
+                    onShowTurns={showTurns}
+                    onGrant={(row) => {
+                      setGranting(row.id);
+                    }}
+                    empty={emptyFor('users', 'No users yet.')}
+                  />
+                </>
               ))}
             {tab === 'turns' &&
               (turns === null ? (

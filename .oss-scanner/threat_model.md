@@ -384,6 +384,20 @@
   revocation, keys, and API) is the catalog's. Refresh tokens rotate, so one refresh of one token set runs at a
   time under a lease the database grants to the service role alone, and a grant OpenAI no longer takes is cleared.
   Disconnecting revokes the grant at OpenAI before the row is deleted.
+- Moody's record of where an account came from (`moody/control/signup_source.py`, `Sessions.record_source`,
+  `Sessions.source_asked`; `POST /v1/me/source`, `GET /v1/me`'s `source`, `GET /v1/admin/users`'s `source` and
+  `sources`; the table `signup_sources`): what a person's browser saw on first landing on the site (the referring
+  site, the campaign tags of the address, the landing path, and when) and how they say they found Moody, one of the
+  catalog's `signup_sources` or a skip. Its writer is the signed-in account alone, and only its own row, by its id:
+  nothing in the body names an account. Everything in the body is untrusted, so it is bounded and cleaned before it is
+  kept: an answer is refused unless the catalog lists it, every text is stripped of control and format characters and
+  cut to the table's bounds (which its checks hold again), the referrer is kept only as a bare public host name and
+  the landing only as a path without its query or fragment. An arrival is kept only where its time shows the browser
+  recorded it before the account was made (no later than the account's making plus ten minutes, nor more than 90
+  days before it), so a later visit is never recorded as the first. The arrival, and the answer or skip, are each
+  written once, so a later request cannot rewrite them. The person's page
+  reads back only whether they were asked; only the operator reads the values, behind the admin password, and no
+  value is logged at INFO. The table has row-level security and no policy.
 - Moody's own voices (`moody/control/voices.py`, `voice_prepare.py`, the agent's `voice_clone`, `voice_delete`, and
   `generate_audio` kind `speech` with a voice that is not a stock one; the relay's ownership rules in `relay.py` and
   `Sessions.connector_names_owned` and `connector_answer_owned`; `Sessions.forget_orphans` in `reconcile`; the

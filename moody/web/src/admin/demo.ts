@@ -14,7 +14,9 @@
  * scene with generated images, cutting in FilmCraft, writing a song, researching on the web,
  * modeling in Blender, saving to GitHub), which fixes its tools, its connectors, and its
  * generations together, and the overview and the users table are counted from those turns and
- * engines as the control plane counts them, so the tiles, the charts, and the tables agree.
+ * engines as the control plane counts them, so the tiles, the charts, and the tables agree. How
+ * each person found the product is invented too ({@link SOURCE_OF}), and the tally above the users
+ * table is counted from it.
  *
  * Pricing is the catalog's, as the control plane's is: the priced items and their default margins,
  * the machines' costs, the plans, the top-ups, and the credits a new account starts with are read
@@ -54,9 +56,12 @@ import {
   type PricingPlan,
   type PricingTier,
   type SessionRow,
+  type SourceCount,
   type ToolCount,
   type TurnRow,
   type UserRow,
+  type UserSource,
+  type UsersPage,
 } from './api';
 import { createOffersDemo, type OffersDemo } from './demoOffers';
 
@@ -578,6 +583,51 @@ function overviewOf(days: Period): Overview {
 }
 
 /**
+ * How each demo person found the product, by their place in {@link PEOPLE}: invented answers,
+ * sites, and campaigns, with some skipped and some never asked.
+ */
+const SOURCE_OF: readonly (UserSource | null)[] = [
+  { answer: 'friend', referrer: null, utm_source: null, landing: '/' },
+  { answer: 'youtube', referrer: 'www.youtube.com', utm_source: null, landing: '/ai-video-maker/' },
+  { answer: 'x', referrer: 't.co', utm_source: 'x', utm_campaign: 'launch', landing: '/' },
+  { skipped: true, referrer: 'www.google.com', landing: '/pricing/' },
+  { answer: 'search', referrer: 'www.google.com', landing: '/' },
+  { answer: 'other', detail: 'A podcast about indie games', referrer: null, landing: '/' },
+  { answer: 'community', referrer: 'www.reddit.com', landing: '/' },
+  null,
+  { answer: 'assistant', referrer: 'chatgpt.com', utm_source: 'chatgpt.com', landing: '/' },
+  { skipped: true },
+  { answer: 'friend', ref: 'ines', landing: '/app/' },
+  null,
+  { answer: 'instagram_tiktok', referrer: 'l.instagram.com', utm_source: 'instagram', landing: '/' },
+  { answer: 'youtube', referrer: 'www.youtube.com', landing: '/' },
+];
+
+/** What the tally calls each way of finding the product that is not an answer of the catalog's. */
+const SOURCE_NAMES: Readonly<Record<string, string>> = { skipped: 'Skipped', unasked: 'Not asked' };
+
+/**
+ * Tallies how the users found the product, most first, as the control plane does.
+ *
+ * @param rows The users table.
+ * @returns One count per way.
+ */
+function sourcesOf(rows: readonly UserRow[]): SourceCount[] {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const id = row.source?.answer ?? (row.source?.skipped === true ? 'skipped' : 'unasked');
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return [...counts]
+    .map(([id, count]) => ({
+      id,
+      name: catalog.signup_sources.find((option) => option.id === id)?.name ?? SOURCE_NAMES[id] ?? id,
+      count,
+    }))
+    .sort((a, b) => b.count - a.count);
+}
+
+/**
  * Counts the users table of a period from the demo's people, turns, and engines.
  *
  * @param days The period.
@@ -585,7 +635,7 @@ function overviewOf(days: Period): Overview {
  */
 function usersOf(days: Period): UserRow[] {
   const since = periodStart(days);
-  return PEOPLE.map((person) => {
+  return PEOPLE.map((person, index) => {
     const theirs = TURNS.filter((turn) => turn.user.id === person.id);
     const inPeriod = theirs.filter((turn) => Date.parse(turn.started_at) >= since);
     const engines = ENGINES.filter((run) => run.user.id === person.id && Date.parse(run.created_at) >= since);
@@ -610,6 +660,7 @@ function usersOf(days: Period): UserRow[] {
       engine_credits: engines.reduce((sum, run) => sum + run.credits, 0),
       loop: lastAgent?.loop ?? null,
       model: lastAgent?.model ?? null,
+      source: SOURCE_OF[index] ?? null,
     };
   });
 }
@@ -856,9 +907,10 @@ export function createDemoClient(password: string): AdminClient {
         return overviewOf(days);
       }),
     users: (days) =>
-      later(() => {
+      later((): UsersPage => {
         check();
-        return usersOf(days);
+        const users = usersOf(days);
+        return { users, sources: sourcesOf(users) };
       }),
     turns: (days, user) =>
       later(() => {

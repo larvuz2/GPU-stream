@@ -67,7 +67,8 @@
  * account's memory starts on and empty, its notes and skills held to their kinds, shapes, and sizes and to 200 notes
  * and 30 skills by the functions that write them, a change answering what it replaced, a note whose text the account
  * keeps answering that note rather than adding one, a project's outside-content mark kept once set, a note outliving
- * its project and both going with the account, and that the keys a browser holds reach no row and no function. Two writes of one account
+ * its project and both going with the account, that an account keeps one sign-up source, held to its bounds and going with
+ * it, and that the keys a browser holds reach no row and no function. Two writes of one account
  * at once are not run here (PGlite has one connection); the profile's row lock the functions take is what holds the caps
  * there. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
@@ -1446,6 +1447,28 @@ check("an account has one connection", /duplicate key/.test(await refused(`inser
     && (await one("select count(*)::int n from account_skills where user_id=$1", [E])).n === 0);
 }
 
+// Where an account came from: one row an account, held to its bounds, going with the account.
+{
+  const S = "00000000-0000-0000-0000-0000000000d5";
+  await db.exec(`insert into auth.users values ('${S}','s@x.test')`);
+  const kept = await one(
+    "insert into signup_sources (user_id, referrer, utm_source, landing, answer, detail) values ($1,'youtube.com','yt','/films','friend','my sister') returning *",
+    [S],
+  );
+  check("a sign-up source starts unskipped and unanswered in time, made now", kept.skipped === false && kept.answered_at === null
+    && kept.created_at instanceof Date, kept);
+  check("an account has one sign-up source", /duplicate key/.test(await refused("insert into signup_sources (user_id) values ($1)", [S]) ?? ""));
+  for (const [why, column, value] of [["a referrer of 253 at most", "referrer", "a".repeat(254)], ["a tag of 100 at most", "utm_campaign", "c".repeat(101)],
+    ["a ref of 100 at most", "ref", "r".repeat(101)], ["a landing of 200 at most", "landing", "/" + "l".repeat(200)],
+    ["a landing that is a path", "landing", "films"], ["an answer of 40 at most", "answer", "a".repeat(41)],
+    ["a detail of 200 at most", "detail", "d".repeat(201)]]) {
+    check(`a sign-up source has ${why}`, /check/.test(await refused(`update signup_sources set ${column} = $2 where user_id = $1`, [S, value]) ?? ""));
+  }
+  check("a detail is kept only beside an answer", /check/.test(await refused("update signup_sources set answer = null where user_id = $1", [S]) ?? ""));
+  await db.exec(`delete from auth.users where id='${S}'`);
+  check("an account's sign-up source goes with it", (await one("select count(*)::int n from signup_sources where user_id=$1", [S])).n === 0);
+}
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -1463,7 +1486,8 @@ for (const role of ["anon", "authenticated"]) {
     "connector_usage", "connector_daily", "connector_resources", "connector_orphans", "margins", "credit_ledger", "fal_prices", "social_accounts",
     "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
-    "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections", "account_memories", "account_skills"]) {
+    "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections", "account_memories", "account_skills",
+    "signup_sources"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")

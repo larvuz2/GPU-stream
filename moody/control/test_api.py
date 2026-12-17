@@ -220,7 +220,7 @@ STATEMENT_BYTES = 8 * 1024 * 1024
 # The kinds of event the database keeps one of per request of a project (its unique indexes)
 ONE_PER_REQUEST = ("browser_claim", "browser_result")
 # The tables keyed by their user, one row each
-CONNECTIONS = ("github_connections", "epic_connections", "chatgpt_connections")
+CONNECTIONS = ("github_connections", "epic_connections", "chatgpt_connections", "signup_sources")
 # The memory migration's functions, each with the table whose absence means the migration has not run
 MEMORY_FUNCTIONS = {
     "moody_save_memory": "account_memories", "moody_save_skill": "account_skills", "moody_transcript_compacted": "account_memories",
@@ -234,6 +234,10 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "account_memories": {"project_id": None},
     "account_skills": {"enabled": True},
+    "signup_sources": {
+        "referrer": None, "utm_source": None, "utm_medium": None, "utm_campaign": None, "ref": None, "landing": None, "arrived_at": None,
+        "answer": None, "detail": None, "skipped": False, "answered_at": None,
+    },
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
     "agent_transcripts": {"subpath": "", "uuid": None},
@@ -368,7 +372,7 @@ class FakeStore:
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
                     "credit_ledger", "margins", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
-                    "account_memories", "account_skills", *OFFER_TABLES,
+                    "account_memories", "account_skills", "signup_sources", *OFFER_TABLES,
                 )
             },
         }
@@ -1315,6 +1319,9 @@ class FakeStore:
         row.setdefault("id", next(self.serial) if table in SERIAL_TABLES else str(uuid.uuid4()))
         if table == "assets":
             self.check_unique(row)
+        if table == "signup_sources" and row["user_id"] in self.tables[table]:
+            # One row per account (the table's primary key)
+            raise Taken(table)
         if table == "license_acceptances" and any(
             (other["user_id"], other["license"], other["version"]) == (row["user_id"], row["license"], row["version"])
             for other in self.tables[table].values()
@@ -2341,7 +2348,152 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
                   "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True,
                   "own_key": None, "unreal_license": {"version": UNREAL_LICENSE_VERSION, "url": UNREAL_LICENSE_URL, "accepted": True},
                   "usage": {"plan": None, "week": None, "extra": {"credits": CATALOG.signup_credits}}, "perks": [],
-                  "chatgpt": {"offered": False, "connected": False, "email": None}}
+                  "chatgpt": {"offered": False, "connected": False, "email": None}, "source": {"asked": False}}
+
+
+def post_source(client: TestClient, token: str, **body: Any) -> Any:
+    """`POST /v1/me/source` as a person's page sends it."""
+    return client.post("/v1/me/source", headers=auth(token), json=body)
+
+
+def landed(**fields: Any) -> dict[str, Any]:
+    """An arrival as a browser recorded it an hour ago, before its account was made."""
+    return {"at": (moment() - timedelta(hours=1)).isoformat(), **fields}
+
+
+def test_where_a_person_arrived_from_is_kept_once_and_a_later_arrival_is_left_out(world):
+    client, sessions, store, _ = world
+    at = (moment() - timedelta(days=2)).isoformat()
+    first = {"referrer": "https://www.youtube.com/watch?v=abc", "utm_source": " newsletter ", "utm_medium": "email",
+             "utm_campaign": "launch", "ref": "mara", "landing": "/films/?utm_source=newsletter#top", "at": at}
+    answered = post_source(client, "alice-token", arrival=first)
+    assert answered.status_code == 200 and answered.json() == {"source": {"asked": False}}, "an arrival is not an answer"
+    row = store.tables["signup_sources"][ALICE.id]
+    assert (row["referrer"], row["utm_source"], row["utm_medium"], row["utm_campaign"], row["ref"], row["landing"]) == (
+        "youtube.com", "newsletter", "email", "launch", "mara", "/films/")
+    assert datetime.fromisoformat(row["arrived_at"]) == datetime.fromisoformat(at)
+    again = post_source(client, "alice-token", arrival=landed(referrer="x.com", utm_source="ads", landing="/pricing"))
+    assert again.status_code == 200
+    kept = store.tables["signup_sources"][ALICE.id]
+    assert (kept["referrer"], kept["utm_source"], kept["landing"]) == ("youtube.com", "newsletter", "/films/"), "the first arrival stands"
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["source"] == {"asked": False}
+
+
+def test_an_arrival_is_kept_only_where_the_browser_recorded_it_before_the_account_was_made(world):
+    client, sessions, store, _ = world
+    client.get("/v1/me", headers=auth("alice-token"))
+    store.profiles[ALICE.id]["created_at"] = (moment() - timedelta(days=5)).isoformat()
+    stamped_now = post_source(client, "alice-token", arrival={"landing": "/app/", "at": moment().isoformat()}, answer="search")
+    assert stamped_now.json() == {"source": {"asked": True}}, "the answer beside it is still taken, and nothing is said"
+    row = store.tables["signup_sources"][ALICE.id]
+    assert row["answer"] == "search" and not any(row[column] for column in ("landing", "arrived_at")), (
+        "an account made days ago records no visit of now as its first"
+    )
+    undated = post_source(client, "alice-token", arrival={"referrer": "x.com", "landing": "/"})
+    assert undated.status_code == 200 and store.tables["signup_sources"][ALICE.id]["referrer"] is None, "an arrival with no time is left out"
+
+    before = (moment() - timedelta(minutes=30)).isoformat()
+    assert post_source(client, "bob-token", arrival={"referrer": "x.com", "landing": "/", "at": before}).status_code == 200
+    bob = store.tables["signup_sources"][BOB.id]
+    assert (bob["referrer"], bob["landing"]) == ("x.com", "/") and datetime.fromisoformat(bob["arrived_at"]) == datetime.fromisoformat(before), (
+        "a new account keeps the arrival its browser recorded before it was made"
+    )
+
+
+def test_an_answer_is_kept_once_with_its_detail_and_a_later_answer_or_skip_is_left_out(world):
+    client, sessions, store, _ = world
+    answered = post_source(client, "alice-token", answer="friend", detail="  my sister\u0007 told me ")
+    assert answered.json() == {"source": {"asked": True}}
+    row = store.tables["signup_sources"][ALICE.id]
+    assert (row["answer"], row["detail"], row["skipped"]) == ("friend", "my sister told me", False) and row["answered_at"]
+    for later in ({"answer": "youtube"}, {"skipped": True}):
+        assert post_source(client, "alice-token", **later).json() == {"source": {"asked": True}}
+    kept = store.tables["signup_sources"][ALICE.id]
+    assert (kept["answer"], kept["detail"], kept["skipped"]) == ("friend", "my sister told me", False), "the first answer stands"
+    arrived = post_source(client, "alice-token", arrival=landed(utm_source="late"))
+    assert arrived.status_code == 200 and store.tables["signup_sources"][ALICE.id]["utm_source"] == "late", (
+        "an arrival still joins a row that has an answer but no arrival"
+    )
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["source"] == {"asked": True}
+
+
+def test_a_skip_counts_as_asked_and_a_detail_without_an_answer_is_left_out(world):
+    client, sessions, store, _ = world
+    together = post_source(client, "alice-token", arrival=landed(landing="/"), skipped=True, detail="nothing to say")
+    assert together.json() == {"source": {"asked": True}}
+    row = store.tables["signup_sources"][ALICE.id]
+    assert (row["landing"], row["answer"], row["detail"], row["skipped"]) == ("/", None, None, True)
+    assert post_source(client, "alice-token", answer="search").json() == {"source": {"asked": True}}
+    assert store.tables["signup_sources"][ALICE.id]["answer"] is None, "an answer after a skip is left out"
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["source"] == {"asked": True}
+
+
+def test_an_answer_the_catalog_does_not_list_is_refused_and_nothing_is_kept(world):
+    client, sessions, store, _ = world
+    assert sessions.catalog.signup_sources and "other" in sessions.catalog.signup_sources, "the answers are the catalog's"
+    for body in ({"answer": "billboard"}, {"answer": 3}, {"answer": "friend", "detail": ["x"]}, {"skipped": "yes"},
+                 {"arrival": "https://x.com"}):
+        refused = post_source(client, "alice-token", **{"arrival": {"referrer": "x.com"}, **body})
+        assert refused.status_code == 400 and refused.json()["error"], body
+    assert store.tables["signup_sources"] == {}, "a refused request keeps nothing, its arrival included"
+
+
+def test_a_referrer_is_kept_as_a_bare_public_host_and_a_landing_as_a_path(world):
+    client, sessions, store, _ = world
+    sessions.config = replace(sessions.config, site_url="https://moody-studio.com/app/")
+    now = moment()
+    cases = [
+        ({"referrer": "HTTPS://Old.Reddit.com:443/r/blender?x=1", "landing": "/app?invite=abc"}, ("old.reddit.com", "/app")),
+        ({"referrer": "news.ycombinator.com", "landing": "/#pricing"}, ("news.ycombinator.com", "/")),
+        ({"referrer": "https://www.moody-studio.com/", "landing": "https://evil.test/x"}, (None, None)),
+        ({"referrer": "http://192.168.1.4/", "landing": "films"}, (None, None)),
+        ({"referrer": "http://localhost:3000/", "landing": "/" + "a" * 400}, (None, "/" + "a" * 199)),
+        ({"referrer": "javascript:alert(1)", "landing": " \u202e/x\u0000y "}, (None, "/xy")),
+        ({"referrer": 7, "landing": None, "utm_source": "  ", "ref": "r" * 300}, (None, None)),
+    ]
+    for index, (given, (host, landing)) in enumerate(cases):
+        user = User(id=f"00000000-0000-0000-0000-0000000001{index:02d}", email=f"p{index}@example.test")
+        TOKENS[f"case-{index}"] = user
+        try:
+            assert post_source(client, f"case-{index}", arrival={**landed(), **given}).status_code == 200
+        finally:
+            del TOKENS[f"case-{index}"]
+        row = store.tables["signup_sources"].get(user.id, {})
+        assert (row.get("referrer"), row.get("landing")) == (host, landing), given
+        if "ref" in given:
+            assert row["ref"] == "r" * 100 and row["utm_source"] is None, "a tag is cut to its bound and an empty one is nothing"
+    for at, kept in ((now - timedelta(days=89)).isoformat(), True), ((now - timedelta(days=91)).isoformat(), False), (
+            (now + timedelta(hours=1)).isoformat(), False), ("yesterday", False), (
+            (now - timedelta(days=1)).replace(tzinfo=None).isoformat(), True):
+        store.tables["signup_sources"].clear()
+        post_source(client, "alice-token", arrival={"at": at, "landing": "/"})
+        stored = store.tables["signup_sources"].get(ALICE.id, {}).get("arrived_at")
+        assert (stored is not None) is kept, at
+        assert kept or ALICE.id not in store.tables["signup_sources"], "an arrival without a usable time keeps nothing"
+
+
+def test_a_database_without_the_table_asks_nothing_and_keeps_nothing(world):
+    client, sessions, store, _ = world
+    store.absent.add("signup_sources")
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["source"] == {"asked": True}, (
+        "a page never asks a question whose answer cannot be kept"
+    )
+    for body in ({"answer": "friend"}, {"arrival": {"referrer": "x.com"}}, {}):
+        answered = post_source(client, "alice-token", **body)
+        assert answered.status_code == 200 and answered.json() == {"source": {"asked": True}}
+    assert post_source(client, "alice-token", answer="billboard").status_code == 400, "a wrong answer is still refused"
+
+
+def test_one_account_neither_writes_nor_reads_another_s_source(world):
+    client, sessions, store, _ = world
+    post_source(client, "alice-token", arrival=landed(referrer="youtube.com"))
+    assert post_source(client, "bob-token", answer="x", user_id=ALICE.id, arrival=landed(referrer="x.com")).json() == {"source": {"asked": True}}
+    alice, bob = store.tables["signup_sources"][ALICE.id], store.tables["signup_sources"][BOB.id]
+    assert (alice["referrer"], alice["answer"]) == ("youtube.com", None), "a request writes its own account's row alone"
+    assert (bob["referrer"], bob["answer"]) == ("x.com", "x")
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["source"] == {"asked": False}
+    assert "youtube" not in client.get("/v1/me", headers=auth("bob-token")).text, "an answer says whether, never what"
+    assert client.post("/v1/me/source", json={"answer": "x"}).status_code == 401
 
 
 def test_nobody_is_turned_away_by_an_invite_list_even_where_the_old_switch_is_still_set(world, monkeypatch):
@@ -12616,7 +12768,7 @@ def test_the_users_table_has_a_row_per_account_with_its_use_of_the_period(operat
         "id": ALICE.id, "email": ALICE.email, "name": "Alice Archer", "signed_up": ago(days=40), "last_active": ago(hours=2),
         "credits": 120, "invited": True, "projects": 1, "turns": 1, "input_tokens": 12000, "output_tokens": 3400,
         "model_usd": 0.5, "generation_usd": 0.15, "tool_calls": 4, "engine_sessions": 1, "engine_minutes": 10.0,
-        "engine_credits": 20, "loop": "claude_sdk", "model": "claude-opus-5-5",
+        "engine_credits": 20, "loop": "claude_sdk", "model": "claude-opus-5-5", "source": None,
     }
     assert (bob["turns"], bob["tool_calls"], bob["engine_sessions"], bob["engine_minutes"], bob["engine_credits"]) == (3, 2, 1, 25.0, 0)
     assert bob["invited"] is False and bob["model_usd"] == 1.35 and bob["generation_usd"] == 0.0
@@ -12624,6 +12776,35 @@ def test_the_users_table_has_a_row_per_account_with_its_use_of_the_period(operat
         "the loop and model of the latest turn of the last 30 days, even outside the period"
     )
     assert carol["last_active"] == ago(days=20)
+
+
+def test_the_users_table_says_where_each_account_came_from_and_tallies_the_answers(operated):
+    store = operated.store
+    store.tables["signup_sources"][ALICE.id] = {
+        **copy.deepcopy(DEFAULTS["signup_sources"]), "user_id": ALICE.id, "referrer": "youtube.com", "utm_source": "yt",
+        "landing": "/films", "answer": "youtube", "detail": "a tutorial", "answered_at": ago(days=39), "created_at": ago(days=40),
+    }
+    store.tables["signup_sources"][BOB.id] = {
+        **copy.deepcopy(DEFAULTS["signup_sources"]), "user_id": BOB.id, "skipped": True, "answered_at": ago(days=3), "created_at": ago(days=3),
+    }
+    answer = admin_get(operated.client, "users")
+    rows = {row["email"]: row["source"] for row in answer["users"]}
+    assert rows[ALICE.email] == {
+        "referrer": "youtube.com", "utm_source": "yt", "utm_medium": None, "utm_campaign": None, "ref": None, "landing": "/films",
+        "answer": "youtube", "detail": "a tutorial", "skipped": False,
+    }
+    assert rows[BOB.email]["skipped"] is True and rows[BOB.email]["answer"] is None
+    assert rows[CAROL.email] is None, "an account with no row has no source"
+    assert "answered_at" not in json.dumps(answer) and "arrived_at" not in json.dumps(answer)
+    assert answer["sources"] == [
+        {"id": "youtube", "name": CATALOG.signup_sources["youtube"], "count": 1},
+        {"id": "skipped", "name": "Skipped", "count": 1},
+        {"id": "unasked", "name": "Not asked yet", "count": 1},
+    ]
+    store.absent.add("signup_sources")
+    unmigrated = admin_get(operated.client, "users")
+    assert {row["source"] for row in unmigrated["users"]} == {None}
+    assert unmigrated["sources"] == [{"id": "unasked", "name": "Not asked yet", "count": 3}]
 
 
 def test_the_turns_table_tells_what_each_turn_was_for_what_it_used_and_how_it_ended(operated):

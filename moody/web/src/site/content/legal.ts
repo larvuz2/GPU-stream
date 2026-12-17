@@ -45,6 +45,7 @@ export const privacyPolicy: LegalDocument = {
         'Signed-out first prompts: if you write a prompt before signing in, we keep it and its reply for about an hour so that you can carry it into a new project when you sign in, and then delete it.',
         'Abuse limits: to limit how often free features can be used, we keep a keyed hash of your network address, and of your email address for the one-time free credits, instead of the address itself.',
         'Connected accounts and keys: if you connect a GitHub repository, a social account, an ad account, or another service, or add your own Anthropic API key, we keep what is needed to act on your behalf there. Your own key is stored encrypted and used only for your requests.',
+        'How you found us: when you sign up, we record the website that sent you to us, any campaign named in the link you followed, and your answer if you tell us how you found us.',
         'Messages you send us: if you write to us, we keep the message and our reply.',
       ],
     },
@@ -91,7 +92,7 @@ export const privacyPolicy: LegalDocument = {
     {
       heading: 'Cookies and browser storage',
       paragraphs: [
-        'We use the browser storage needed to keep you signed in and to remember your settings. Cloudflare Turnstile may set what it needs to tell people from bots. We do not use advertising cookies or third-party tracking.',
+        'We use the browser storage needed to keep you signed in, to remember your settings, and to note the website that sent you to us until you sign up. Cloudflare Turnstile may set what it needs to tell people from bots. We do not use advertising cookies or third-party tracking.',
       ],
     },
     {
