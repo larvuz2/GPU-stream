@@ -9,8 +9,8 @@
  * signed in, and one quiet question, asked once per account.
  *
  * The arrival (`lib/arrival.ts`) goes to the control plane (`POST /v1/me/source`) once the account
- * is read from a control plane that keeps one (`Me.source` is present), and is forgotten only once
- * that was accepted, so a failure leaves it for the next visit.
+ * is read from a control plane that keeps one (`Me.source` is present), and is settled only once
+ * that was accepted, so a failure leaves it for the next visit and an accepted one is not sent again.
  *
  * The question is asked where the account says it was not asked yet ({@link shouldAsk}), never in
  * the demo, and never over the work: not while a turn runs, while anything the studio opens over
@@ -28,7 +28,7 @@
  * @module
  */
 import { useEffect, useId, useRef, useState } from 'react';
-import { forgetArrival, readArrival } from '../lib/arrival';
+import { readArrival, settleArrival } from '../lib/arrival';
 import type { AccountSource, ControlPlane, Me, SourceReport } from '../lib/api';
 import { catalog, OTHER_SOURCE } from '../lib/catalog';
 import { Dialog } from '../components/Dialog';
@@ -78,7 +78,7 @@ export function SourceQuestion({ client, me, demo, busy, onSource }: SourceQuest
     }
     plane
       .reportSource({ arrival })
-      .then(forgetArrival)
+      .then(settleArrival)
       .catch(() => {
         // Kept for the next visit.
       });
