@@ -145,13 +145,20 @@ through five video models with one prompt that changed a garment and asked for e
 to stay, and each result was measured against the clip, shot by shot:
 `fal-ai/kling-video/o3/pro/video-to-video/edit` (listed as active on 2026-12-16) returned every
 cut on its original frame, `kling/v4/video-to-video/edit` returned the two shots after the first
-cut one frame late, and the other three, the one `media_edit` runs for `instruction_edit` among
-them, drifted by up to eight frames and changed the faces several times as much. That is one
-clip, and a model's name predicted none of it: where a job needs a model to keep time, measure
-its first run against the source before you build on it ([footage.md](footage.md)). When it
-drifts, change the call before you run it again (the prompt, a shorter input, fewer shots), and
-after about three runs take another model or another approach. Several models run side by side
-to choose between them is a comparison the person is offered first, as "Running" says.
+cut one frame late, and the other three, `fal-ai/wan/v2.7/edit-video` among them, drifted by up
+to eight frames and changed the faces several times as much. That is one clip, and a model's
+name predicted none of it: where a job needs a model to keep time, measure its first run against
+the source before you build on it ([footage.md](footage.md)). When it drifts, change the call
+before you run it again (the prompt, a shorter input, fewer shots), and after about three runs
+take another model or another approach. Several models run side by side to choose between them
+is a comparison the person is offered first, as "Running" says.
+
+`media_edit` with `instruction_edit` runs the first of these on a clip of 3 to 15 seconds, and
+`fal-ai/wan/v2.7/edit-video` on a clip of 2 to 3 seconds or with a setting only that one takes
+(`aspect_ratio`, `resolution`, `seed`, a duration). Its answer names the endpoint that ran, and
+`keep_audio: true` in `input` keeps the source's sound on either. The first one's schema asks
+for at least 720 pixels on each side and 23 frames a second: for a smaller or slower clip, give
+`endpoint` the second.
 
 ## Running
 

@@ -204,14 +204,15 @@ PY
     for filter in subtitles rubberband loudnorm ebur128 sidechaincompress acompressor alimiter deesser afftdn \
       aecho atempo adelay amix silenceremove dynaudnorm boxblur overlay select showinfo tile drawtext blackdetect \
       xfade acrossfade tpad reverse areverse eq colortemperature perspective curves colorchannelmixer gblur blend \
-      vignette noise maskedmerge lutyuv anoisesrc scale setsar metadata freezedetect scdet silencedetect; do
+      vignette noise maskedmerge lutyuv anoisesrc scale setsar metadata freezedetect scdet silencedetect \
+      crop setparams; do
       echo "${filters}" | grep -q " ${filter} " || {
         echo "cutroom: this FFmpeg has no ${filter} filter" >&2
         exit 1
       }
     done
     encoders="$(ffmpeg -hide_banner -encoders 2> /dev/null)"
-    for encoder in libx264 aac png; do
+    for encoder in libx264 aac png ffv1; do
       echo "${encoders}" | grep -q " ${encoder} " || {
         echo "cutroom: this FFmpeg has no ${encoder} encoder" >&2
         exit 1

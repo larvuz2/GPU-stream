@@ -15,11 +15,23 @@ from generation import Schema, Unfit, names_for, placed, reference_name
 
 @dataclass(frozen=True)
 class Candidate:
-    """A provider mode's exact role bindings and expected output kind."""
+    """A provider mode's exact role bindings and expected output kind.
+
+    `listed` are the single roles its endpoint takes in a list field, sent as
+    a list of one; every other single role needs a field that takes one file,
+    so a schema that turns it into a list is a drift, not a fit. `named` says
+    its prompt names the media by the endpoint's own reference names
+    (`@Video1`, `@Image1`) rather than by role words. `source_seconds` is the
+    role, shortest, and longest seconds its endpoint takes for a source clip,
+    where it differs from what the operation allows (`check_source_lengths`).
+    """
 
     endpoint: str
     makes: str
     fields: dict[str, str]
+    listed: frozenset[str] = frozenset()
+    named: bool = False
+    source_seconds: tuple[str, float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -162,16 +174,24 @@ OPERATIONS = {
         ("duration_seconds", "duration"),
         prompt="required",
     ),
+    # Kling first: on the one clip measured it kept every cut on its source frame, where Wan drifted by frames.
+    # Wan takes the shorter clips and the output settings Kling has none of. The lengths are each schema's own.
     "instruction_edit": Operation(
         (
             Candidate(
+                "fal-ai/kling-video/o3/pro/video-to-video/edit", "video",
+                {"source_video": "video_url", "reference_image": "image_urls"},
+                listed=frozenset(("reference_image",)), named=True, source_seconds=("source_video", 3, 15.05),
+            ),
+            Candidate(
                 "fal-ai/wan/v2.7/edit-video", "video",
                 {"source_video": "video_url", "reference_image": "reference_image_url"},
+                source_seconds=("source_video", 2, 10),
             ),
         ),
         ("source_video",),
         ("requested_change", "protected_content", "duration", "audio"),
-        ("aspect_ratio", "duration_seconds", "duration", "audio_setting", "resolution", "seed"),
+        ("aspect_ratio", "duration_seconds", "duration", "keep_audio", "audio_setting", "resolution", "seed"),
         prompt="required",
     ),
     "multimodal_reference": Operation(
@@ -237,7 +257,8 @@ TOOL_PROPERTIES = {
             "Edit settings only. Give aspect_ratio for reframe, one or more positive expand_left/right/top/bottom "
             "margins for outpaint, character_orientation ('image' or 'video') for motion_control, voice for "
             "voice_change, and target_lang for dubbing. For duration use duration_seconds where supported. "
-            "For extend, duration_seconds controls the length added to the source clip."
+            "For extend, duration_seconds controls the length added to the source clip. For instruction_edit, "
+            "keep_audio true keeps the source clip's sound."
         ),
     },
     "endpoint": {"type": "string", "description": "Exact curated fal endpoint id to pin. A pin is never substituted."},
@@ -321,6 +342,8 @@ def request(
         seconds = settings["duration_seconds"]
         if type(seconds) not in (int, float) or not 0 < seconds < math.inf or "duration" in settings:
             raise EditError("invalid_settings", "Give one positive finite duration_seconds value, without duration.")
+    if "keep_audio" in settings and (type(settings["keep_audio"]) is not bool or "audio_setting" in settings):
+        raise EditError("invalid_settings", "Give keep_audio as true or false, without audio_setting.")
     if name == "extend" and "duration" in settings:
         duration = settings["duration"]
         if type(duration) not in (int, float) or not 0 < duration < math.inf:
@@ -338,13 +361,19 @@ def request(
 
 
 def prompt_with_roles(prompt: str, requested: EditRequest, candidate: Candidate) -> str:
-    """Write library tags as role labels or ordered reference labels in a single pass."""
+    """Write library tags as role labels or ordered reference labels in a single pass.
+
+    A list role's tags, and every tag of a candidate whose endpoint names its
+    media itself (`Candidate.named`), become the endpoint's reference names by
+    kind and place (`@Video1`); a single role's tag otherwise becomes its role
+    words (`PROMPT_ROLES`).
+    """
     labels: dict[str, set[str]] = {}
     for role, tags in requested.media.items():
         for place, tag in enumerate(tags, start=1):
             label = (
                 reference_name(names_for(candidate.endpoint), ROLE_KINDS[role], place)
-                if role in LIST_ROLES else PROMPT_ROLES[role]
+                if role in LIST_ROLES or candidate.named else PROMPT_ROLES[role]
             )
             labels.setdefault(tag.lower(), set()).add(label)
 
@@ -363,16 +392,31 @@ def prompt_with_roles(prompt: str, requested: EditRequest, candidate: Candidate)
 def bind(
     requested: EditRequest, candidate: Candidate, schema: Schema,
 ) -> tuple[dict[str, Any], dict[str, list[str]]]:
-    """Translate semantic roles to fields whose kinds and cardinality still match the live schema."""
+    """Translate semantic roles to fields whose kinds and cardinality still match the live schema.
+
+    Keeping the source's sound is one setting across endpoints that spell it
+    differently: `keep_audio` goes to an endpoint with only an `audio_setting`
+    as `origin` (kept) or `auto` (the model decides), and an `audio_setting`
+    of `origin` to one with only `keep_audio` as true. An `auto` there has no
+    equivalent, so that endpoint is unfit rather than told to keep or drop
+    the sound the request left to the model.
+    """
     references = {}
     for role, tags in requested.media.items():
         name = candidate.fields[role]
         field = schema.fields.get(name)
-        if not field or field.takes != ROLE_KINDS[role] or field.many != (role in LIST_ROLES):
+        if not field or field.takes != ROLE_KINDS[role] or field.many != (role in LIST_ROLES or role in candidate.listed):
             raise Unfit(f"{candidate.endpoint} no longer takes {role} in {name}.")
         references[name] = tags
 
     arguments = dict(requested.controls)
+    if "keep_audio" in arguments and "keep_audio" not in schema.fields and "audio_setting" in schema.fields:
+        arguments["audio_setting"] = "origin" if arguments.pop("keep_audio") else "auto"
+    if "audio_setting" in arguments and "audio_setting" not in schema.fields and "keep_audio" in schema.fields:
+        if arguments["audio_setting"] != "origin":
+            raise Unfit(f"{candidate.endpoint} keeps or drops the source's sound and cannot take audio_setting {arguments['audio_setting']}.")
+        del arguments["audio_setting"]
+        arguments["keep_audio"] = True
     if requested.name in ("transition", "animate") and arguments.get("aspect_ratio") == "auto" and "aspect_ratio" not in schema.fields:
         arguments.pop("aspect_ratio")
     if requested.name == "outpaint" and "auto_crop" in schema.fields:
@@ -403,12 +447,20 @@ def bind(
     for name in arguments:
         field = schema.fields.get(name)
         if field is None or field.takes is not None or field.kind in ("object", "array"):
-            raise Unfit(f"{candidate.endpoint} no longer takes {name} as an edit setting.")
+            raise Unfit(f"{candidate.endpoint} does not take {name} as an edit setting.")
     return arguments, references
 
 
-def check_source_lengths(requested: EditRequest, roles: dict[str, list[Any]]) -> None:
-    """Apply documented reference and source runtime limits to measured library durations."""
+def check_source_lengths(requested: EditRequest, candidate: Candidate, roles: dict[str, list[Any]]) -> None:
+    """Apply documented reference and source runtime limits to measured library durations.
+
+    A candidate's own source range (`Candidate.source_seconds`) holds where it
+    has one, so a clip one endpoint of an operation cannot take is that
+    candidate's refusal and the next is tried; otherwise the operation's.
+
+    Raises:
+        EditError: `source_duration_unsupported` for a measured clip outside the range.
+    """
     known = {
         role: [seconds for seconds in durations if type(seconds) in (int, float) and 0 < seconds < math.inf]
         for role, durations in roles.items()
@@ -416,11 +468,11 @@ def check_source_lengths(requested: EditRequest, roles: dict[str, list[Any]]) ->
     checks = {
         "reframe": ("source_video", 0, 60),
         "extend": ("source_video", 2, 15),
-        "instruction_edit": ("source_video", 2, 10),
         "motion_control": ("motion_video", 0, 10 if requested.controls.get("character_orientation") == "image" else 30),
     }
-    if requested.name in checks:
-        role, minimum, maximum = checks[requested.name]
+    limit = candidate.source_seconds or checks.get(requested.name)
+    if limit:
+        role, minimum, maximum = limit
         if any(not minimum <= seconds <= maximum for seconds in known.get(role, ())):
             length = f"{minimum} to {maximum} seconds" if minimum else f"up to {maximum} seconds"
             raise EditError("source_duration_unsupported", f"{role} needs a clip {length}. Choose a clip in that range.")
