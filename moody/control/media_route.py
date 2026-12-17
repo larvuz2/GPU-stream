@@ -7,6 +7,14 @@ The agent interprets words in the person's language. This module checks the
 deliverable against the renderer and preserves the different jobs of the
 attached files. A plan suggests the next call. It grants no permission to
 spend and does not replace the selected tool's live preflight.
+
+A production (`PRODUCTIONS`) is developed with the person before anything is
+rendered: the story, the characters, the art style, and the places are agreed,
+the cast and the look are shown, then the shots are storyboarded and taken.
+Until the brief says `developed`, a production routes to `development`, unless
+the person asked for it made without stopping (`direct`). A camera rehearsal in
+gray shapes (`cinematic_guide`) is made only when the person asks for one
+(`preview`), and for a film or commercial only once its look is agreed.
 """
 
 from __future__ import annotations
@@ -31,7 +39,7 @@ WORKFLOWS = {
     "review": "Assess the existing clip. Use cutroom inspect and the review brief. Report evidence and unknowns.",
     "resume": "Check kept files and the previous job state. Rejoin pending work before attempting a new take.",
     "image": "Generate one image or reference-based variation.",
-    "clip": "Generate one shot, preserving the exact anchors and reference roles. Use preview for cinematic blocking.",
+    "clip": "Generate one shot, preserving the exact anchors and reference roles. Rehearse the camera only on request.",
     "speech": "Speak only the displayed words in the authorized voice.",
     "sound": "Make a sound effect.",
     "music": "Make a score or song.",
@@ -39,8 +47,10 @@ WORKFLOWS = {
     "edit": "Use Cut Room for a local change. For a specialized transformation preflight media_edit.",
     "dialogue": "Replace one line in a timeline shot using an approved audio tag and shot_dialogue.",
     "variants": "Keep one approved body and build only the requested hooks with cutroom variants.",
-    "commercial": "Resolve the product, approved claims, presenter and placement, then preview the shot list and motion.",
-    "film": "Preview the shot list and motion. Choose final takes by dialogue, runtime and geometry.",
+    "commercial": ("Resolve the product, approved claims, presenter, and placement. Agree on the story, characters, art style, "
+                   "and places, show the cast and look, storyboard, then make the takes. Rehearse the camera only on request."),
+    "film": ("Agree on the story, characters, art style, and places, show the cast and look, storyboard, then make the takes. "
+             "Choose finals by dialogue, runtime, and geometry. Rehearse the camera only on request."),
     "series": "Build a production library for an episode, series or multi-placement campaign.",
     "music_video": "Build shots to the supplied track and cut on its timing.",
     "explainer": "Plan drawn scenes around the narration with motion or code-film.",
@@ -56,6 +66,9 @@ DELIVERY_RATIOS = sorted(set(VIDEO_ASPECT_RATIOS) | set(IMAGE_ASPECT_RATIOS))
 PRESERVE = ["picture", "audio", "dialogue", "timing", "identity", "product", "logo", "text", "outside_mask", "boundaries"]
 MANY = {"cast", "wardrobe", *LIST_ROLES}
 GUIDE_INTENTS = {"clip", "film", "commercial"}
+PRODUCTIONS = {"film", "commercial", "series", "music_video"}
+DEVELOPMENT = ("Agree on the story, the characters, the art style, and the places with the person, and show them the cast "
+               "and one style frame per place. Then plan again with developed=true and their tags by role.")
 LOOK_ROLES = {"cast", "wardrobe", "product", "location", "style", "reference_image", "reference_images"}
 GUIDE_SECONDS = MAX_FRAMES / FPS
 PROPERTIES = {
@@ -86,8 +99,10 @@ PROPERTIES = {
     "model": {"type": "string", "description": "A model the person chose, including an earlier choice for this work."},
     "operation": {"type": "string", "enum": list(OPERATIONS), "description": "For a specialist edit, the media_edit operation to preflight."},
     "local_only": {"type": "boolean", "description": "Keep original pixels or tracks. No generative edit."},
-    "direct": {"type": "boolean", "description": "Skip the cinematic guide when the person asks to go straight to generation."},
-    "preview": {"type": "boolean", "description": "Use a cinematic guide for a single shot with directed camera or staging."},
+    "direct": {"type": "boolean", "description": "The person asked for it made without stopping to agree first."},
+    "preview": {"type": "boolean", "description": "The person asked for a camera rehearsal."},
+    "developed": {"type": "boolean", "description": "True once the person has agreed on the story, the characters, the art "
+                  "style, and the places for this production."},
 }
 
 
@@ -127,9 +142,15 @@ def resolve(
     operation: str | None = None, local_only: bool = False,
     width: int | None = None, height: int | None = None, fps: float | str | None = None,
     preserve: list[str] | None = None, language: str | None = None, output_format: str | None = None,
-    direct: bool = False, preview: bool = False,
+    direct: bool = False, preview: bool = False, developed: bool = False,
 ) -> dict[str, Any]:
-    """Return the next step and the constraints it must preserve. Routes never execute a tool."""
+    """Return the next step and the constraints it must preserve. Routes never execute a tool.
+
+    A production that is neither `developed` nor `direct` returns `development` once the brief is
+    valid, after the routes that only edit or extend existing work (`variants`, `local_only`,
+    `dialogue`). `preview` reaches `cinematic_guide` for a clip, and for a film or commercial
+    only when it is `developed`, whatever its length.
+    """
     if intent == "catalog":
         return {"workflows": WORKFLOWS, "operations": {
             key: {"roles": spec.required_roles, "one_of": spec.one_of, "controls": spec.required_controls}
@@ -172,15 +193,16 @@ def resolve(
     for value in (resolution, model, operation, language, output_format):
         if value is not None and (not isinstance(value, str) or not value.strip()):
             raise ValueError("Supply nonempty text for the selected model, operation, language and format settings.")
-    if not all(type(flag) is bool for flag in (local_only, on_camera, direct, preview)) or audio is not None and type(audio) is not bool:
-        raise ValueError("Use true or false for audio, on_camera, local_only, direct, and preview.")
+    if (not all(type(flag) is bool for flag in (local_only, on_camera, direct, preview, developed))
+            or audio is not None and type(audio) is not bool):
+        raise ValueError("Use true or false for audio, on_camera, local_only, direct, preview, and developed.")
     if direct and preview:
-        raise ValueError("Choose either a cinematic preview or direct generation.")
+        raise ValueError("Choose either a camera rehearsal or direct generation.")
     constraints = {name: value for name, value in {
         "seconds": seconds, "aspect_ratio": aspect_ratio, "resolution": resolution, "audio": audio, "model": model,
         "language": language, "output_format": output_format, "preserve": preserve,
         "width": width, "height": height, "fps": fps, "local_only": local_only or None, "on_camera": on_camera or None,
-        "direct": direct or None, "preview": preview or None,
+        "direct": direct or None, "preview": preview or None, "developed": developed or None,
     }.items() if value is not None}
     plan = {"intent": intent, "media": media, "constraints": constraints, "instruction": WORKFLOWS[intent]}
 
@@ -214,16 +236,22 @@ def resolve(
                           check="Verify the selected model supports the approved audio and preserves shot timing.")
         return choose("dialogue", "shot_dialogue", skill="cinematic", consent_required=True,
                       check="Verify voice rights, exact words, stems and sync.")
-    if intent in ("series", "music_video") or (intent in ("commercial", "film") and seconds and seconds > GUIDE_SECONDS):
+    if intent in PRODUCTIONS and not (developed or direct):
+        return choose("development", "Skill", skill="cinematic", reference="references/development.md",
+                      check=DEVELOPMENT + (" The camera rehearsal follows the agreed look." if preview else ""))
+    if intent in ("series", "music_video") or (
+        intent in ("commercial", "film") and seconds and seconds > GUIDE_SECONDS and not preview
+    ):
         return choose("production", "Skill", skill="movie", check=(
-            "Divide the production into sequences for local previews before generation. Preserve the requested delivery."
-            if intent in GUIDE_INTENTS and not direct else "Preserve the requested delivery and selected model."
+            "Preserve the requested delivery and selected model." if direct else
+            "With the story, characters, art style, and places agreed and the cast and look shown, storyboard each "
+            "sequence, then make its takes. Preserve the requested delivery. Rehearse the camera only on request."
         ))
     if intent in ("explainer", "animation"):
         return choose(intent, "Skill", skill="motion" if intent == "explainer" else "animated-short")
     if intent == "mesh":
         return choose("mesh", "fal_models")
-    if intent in GUIDE_INTENTS and (intent != "clip" or preview) and not direct and set(media) <= LOOK_ROLES:
+    if intent in GUIDE_INTENTS and preview and set(media) <= LOOK_ROLES:
         guide_settings: dict[str, Any] = {"action": "plan"}
         note = "Carry each look tag's role into the guide brief. Review the local preview before preparing a provider draft."
         if seconds is not None and seconds <= GUIDE_SECONDS:

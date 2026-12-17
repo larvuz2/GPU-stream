@@ -40,8 +40,11 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 | 7. Review | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
 | 8. Show | The glimpse with `preview`: the timeline appears on the Screen | |
 
-The movie's one pause (the skill's "The opening") is the cast card, once message 1 has landed,
-with the portraits shown; message 2 follows the faces the person locked. After message 8, the
+Message 1 comes after the treatment is agreed (development.md) and is the look: the portraits
+go on the cast card and the plates are shown as the style frames, and message 2 follows the faces
+and the look the person locked. On the development route the storyboards of message 3 are shown
+before message 4; on the direct route the cast card is the one pause (the skill's "The
+opening"). After message 8, the
 full render, inspection, and delivery. Make again the chunks with confirmed visual failures in
 one message before message 5.
 
@@ -239,8 +242,9 @@ edit keeper show`. A character whose look changed mid-story is a new entry and a
 
 ## Time
 
-At 720p a 45-second chunk takes upward of a quarter of an hour, and chunks sent together take
-about as long as the longest. Assembly is seconds a chunk, the first glimpse well under a
+The sheets and the storyboards take a minute or two each, sent together. At 720p a 45-second
+chunk takes upward of a quarter of an hour, and chunks sent together take about as long as the
+longest. Assembly is seconds a chunk, the first glimpse well under a
 minute, and the full render a minute or so for three minutes of movie. A `shot_redo` takes the
 generation's minutes and seconds more. Before message 4, post the beats of every chunk, one line
 a shot with its seconds and a label, and the usual wait.

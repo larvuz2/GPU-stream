@@ -22,11 +22,12 @@ __all__ = ["studio"]
     (dict(intent="clip", media={"start_frame": "@open", "end_frame": "@close"}), "specialist", "media_edit"),
     (dict(intent="clip", media={"cast": ["@actor"], "wardrobe": ["@coat"]}), "clip", "generate_video"),
     (dict(intent="clip", media={"subject_image": "@actor", "motion_video": "@dance"}), "specialist", "media_edit"),
-    (dict(intent="commercial", seconds=8, aspect_ratio="16:9", media={"product": "@jar"}), "cinematic_guide", "cinematic_guide"),
-    (dict(intent="film", audio=False, seconds=20), "cinematic_guide", "cinematic_guide"),
-    (dict(intent="film", on_camera=True, seconds=25), "cinematic_guide", "cinematic_guide"),
+    (dict(intent="commercial", seconds=8, aspect_ratio="16:9", media={"product": "@jar"}), "development", "Skill"),
+    (dict(intent="film", audio=False, seconds=20), "development", "Skill"),
+    (dict(intent="film", on_camera=True, seconds=25), "development", "Skill"),
     (dict(intent="film", seconds=20, direct=True), "minifilm", "Skill"),
-    (dict(intent="film", seconds=240), "production", "Skill"),
+    (dict(intent="film", seconds=240), "development", "Skill"),
+    (dict(intent="film", seconds=240, developed=True), "production", "Skill"),
     (dict(intent="dialogue", media={"dialogue_audio": "@line"}), "dialogue", "shot_dialogue"),
     (dict(intent="edit", local_only=True, operation="reframe", aspect_ratio="9:16"), "local_edit", "workspace"),
     (dict(intent="variants", seconds=15), "variants", "workspace"),
@@ -86,7 +87,7 @@ def test_incompatible_delivery_and_model_constraints_disqualify_the_default():
     assert resolve("film", direct=True, seconds=10)["route"] == "minifilm"
     assert resolve("film", direct=True, seconds=60, aspect_ratio="16:9")["route"] == "custom_cut"
     assert resolve("film", direct=True, seconds=180)["route"] == "acted"
-    assert resolve("film", seconds=181)["route"] == "production"
+    assert resolve("film", seconds=181, developed=True)["route"] == "production"
     assert resolve("clip", seconds=31)["next"] == "fal_models"
     assert resolve("music", seconds=301)["next"] == "fal_models"
     assert resolve("image", resolution="8K")["next"] == "fal_models"
@@ -99,7 +100,8 @@ def test_incompatible_delivery_and_model_constraints_disqualify_the_default():
 def test_agent_validates_project_assets_without_spending_or_logging_private_material(studio):
     project = new_project(studio.client)["id"]
     picture_entry(studio, project, "@bottle", "Private label")
-    good = use("media_route", intent="commercial", media={"product": "@bottle"}, seconds=8, aspect_ratio="16:9")
+    good = use("media_route", intent="commercial", media={"product": "@bottle"}, seconds=8, aspect_ratio="16:9",
+               developed=True, preview=True)
     wrong = use("media_route", intent="review", media={"source_video": "@bottle"})
     absent = use("media_route", intent="clip", media={"start_frame": "@missing"})
     studio.model.script(reply(good, wrong, absent), reply(say("I checked the source.")))
@@ -217,7 +219,8 @@ def test_edit_region_and_language_are_preserved_until_the_live_schema_check():
 
 def test_guide_keeps_look_roles_pin_and_delivery_constraints():
     media = {"cast": ["@traveler"], "location": "@station", "reference_images": ["@look"]}
-    plan = resolve("film", media=media, model="vendor/model", width=1080, height=1350, fps=30, seconds=8.3, audio=False)
+    plan = resolve("film", media=media, model="vendor/model", width=1080, height=1350, fps=30, seconds=8.3, audio=False,
+                   developed=True, preview=True)
     assert plan["next"] == "cinematic_guide" and plan["media"] == media
     assert plan["input"] == {"action": "plan", "seconds": 8.3, "aspect_ratio": "4:5"}
     assert plan["constraints"]["fps"] == 30 and "199 frames" in plan["check"]
@@ -232,3 +235,72 @@ def test_direct_and_anchored_clips_keep_their_original_provider_paths():
     assert resolve("clip", preview=True, media={"reference_videos": ["@dance"]})["operation"] == "multimodal_reference"
     with pytest.raises(ValueError, match="either"):
         resolve("clip", direct=True, preview=True)
+
+
+@pytest.mark.parametrize("intent", ["film", "commercial", "series", "music_video"])
+def test_a_production_is_developed_with_the_person_before_anything_is_rendered(intent):
+    plan = resolve(intent, seconds=30)
+    assert (plan["route"], plan["next"], plan["skill"]) == ("development", "Skill", "cinematic")
+    assert plan["reference"] == "references/development.md"
+    assert "art style" in plan["check"] and "developed=true" in plan["check"]
+
+
+DEVELOPED_ROUTES = [
+    (dict(intent="film", seconds=20), "minifilm"),
+    (dict(intent="film", audio=False, seconds=20), "minifilm"),
+    (dict(intent="film", on_camera=True, seconds=25), "acted"),
+    (dict(intent="film", seconds=180), "acted"),
+    (dict(intent="film", seconds=9), "custom_cut"),
+    (dict(intent="film", seconds=1), "custom_cut"),
+    (dict(intent="film", seconds=240), "production"),
+    (dict(intent="film", model="vendor/model"), "check_pin"),
+    (dict(intent="film", model="My named model"), "find_pin"),
+    (dict(intent="film", model="cinematic"), "check_pin"),
+    (dict(intent="commercial", on_camera=True, seconds=15), "acted"),
+    (dict(intent="commercial", seconds=15, aspect_ratio="4:5"), "spot"),
+    (dict(intent="commercial", seconds=8, aspect_ratio="16:9", media={"product": "@jar"}), "spot"),
+    (dict(intent="series"), "production"),
+    (dict(intent="music_video", media={"soundtrack": "@track"}), "production"),
+]
+
+
+@pytest.mark.parametrize(("brief", "route"), DEVELOPED_ROUTES)
+def test_a_developed_or_direct_production_reaches_the_route_its_delivery_selects(brief, route):
+    developed = resolve(**brief, developed=True)
+    assert developed["route"] == route == resolve(**brief, direct=True)["route"]
+    assert developed["media"] == brief.get("media", {})
+
+
+def test_a_camera_rehearsal_follows_the_agreed_look_and_only_on_request():
+    early = resolve("film", seconds=8, preview=True)
+    assert early["route"] == "development" and "rehearsal follows the agreed look" in early["check"]
+    assert resolve("commercial", seconds=8, preview=True)["route"] == "development"
+    rehearsal = resolve("film", seconds=8, preview=True, developed=True)
+    assert rehearsal["next"] == "cinematic_guide" and rehearsal["input"] == {"action": "plan", "seconds": 8}
+    assert resolve("commercial", seconds=8, preview=True, developed=True)["next"] == "cinematic_guide"
+    assert "first sequence" in resolve("film", seconds=240, preview=True, developed=True)["check"]
+    assert resolve("clip", seconds=5, preview=True)["next"] == "cinematic_guide"
+    assert resolve("film", seconds=8, developed=True)["next"] != "cinematic_guide"
+
+
+def test_development_keeps_the_delivery_constraints_and_roles():
+    media = {"cast": ["@lead"], "product": "@jar"}
+    plan = resolve("commercial", media=media, width=1080, height=1350, fps="30000/1001", audio=False, model="vendor/model",
+                   language="es", preserve=["logo"], seconds=15)
+    assert plan["route"] == "development" and plan["media"] == media
+    assert plan["constraints"] == dict(width=1080, height=1350, fps="30000/1001", aspect_ratio="4:5", audio=False,
+                                       model="vendor/model", language="es", preserve=["logo"], seconds=15)
+    assert "approved claims" in plan["delivery"] and "export" in plan["verify"]
+
+
+def test_edits_of_existing_work_and_invalid_briefs_are_not_diverted_to_development():
+    assert resolve("film", local_only=True)["route"] == "local_edit"
+    assert resolve("dialogue", media={"dialogue_audio": "@line"})["route"] == "dialogue"
+    assert resolve("variants", seconds=15)["route"] == "variants"
+    assert resolve("clip", media={"start_frame": "@a", "mask": "@m"})["route"] == "field_binding"
+    for intent in ("prompt", "library", "review", "resume"):
+        assert resolve(intent)["route"] == intent
+    with pytest.raises(ValueError, match="operation"):
+        resolve("film", operation="reframe")
+    with pytest.raises(ValueError, match="developed"):
+        resolve("film", developed="yes")

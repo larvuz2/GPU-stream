@@ -103,8 +103,9 @@ right, medium close-up, 50mm, eye level. He wipes the rain from his face, eyes o
 
 ## Showing it
 
-The grid is your own check: look at it, make again what fails, and go on to the take. It
-appears in the conversation by itself, and nothing is asked. A grid is made again into the same
+The grid is your check first: look at it and make again what fails. Then every chunk's grid is
+shown in one message with a plain line inviting changes. On the development route the takes
+start once the person says the boards are right; on the direct route they start at once. A grid is made again into the same
 entry with the change written into the one panel or rule it touches; the newest grid is the one
 used. A change to how a character looks is a change to their cast entry first (casting.md),
 then the grid.

@@ -37,11 +37,15 @@ deliverable. Use `variants` for several hooks with a shared body, including work
 from existing files. Use `series` and the `movie` skill for independent productions across
 placements using a shared library.
 
-New cinematic films and commercials use the [motion guide workflow](../cinematic/references/motion-guide.md).
-For a directed single shot, call `media_route(intent="clip", preview=true, ...)`.
-A person who asks to go straight to generation can skip the guide with `direct=true`.
-The existing direct preset serves generic single clips. Existing assets keep their
-assigned roles and specialist workflows.
+New cinematic films and commercials start with the `cinematic` skill's
+[development](../cinematic/references/development.md): a treatment agreed in conversation, then
+the cast and the look in pictures, then the storyboard, then the takes. `media_route` returns the
+`development` route until the person agrees (`developed=true`), or skips it with `direct=true`
+when they asked for the film made without stopping. A camera rehearsal in gray shapes
+([motion guide](../cinematic/references/motion-guide.md)) comes only when the person asks for
+one: `preview=true`, after the look is locked for a film, and for a directed single shot
+`media_route(intent="clip", preview=true, ...)`. The existing direct preset serves generic single
+clips. Existing assets keep their assigned roles and specialist workflows.
 
 | Result | How to proceed |
 |---|---|
@@ -84,8 +88,8 @@ The `studio` skill's "A video" holds for every video; for a short one in a Media
 comes to this. The person says what they want, and your first reply does one of two things:
 
 1. **A style is settled: start.** The state's "Video style: <id>" line, a style they named, an
-   ask whose road is its look (a cinematic story: the art style they brought, else photoreal; a
-   mini film: photoreal), footage they brought, or
+   ask whose road is its look (a cinematic story or a mini film: the style its treatment names),
+   footage they brought, or
    "just make it", "go", "you choose". Say in one line what you are making (the look, the road,
    the length, the frame, who it is for), show the words, and begin. The look and the frame are
    named even where you chose them, so the person knows what they are about to see, and the video
@@ -104,14 +108,13 @@ one question, first option "Use your own voice", asked with the script as the `s
 Where the message names no subject at all, that is the one question, asked in a line in place of
 the picker, and you choose the style from the answer.
 
-For a motion guide, show the words and timed shot list first. Ask for focused
-feedback unless the person has authorized going straight to the rehearsal.
-After showing the rendered guide, ask for their reaction and wait for approval
-of that revision before preparing look stills, sound, or a provider draft.
+A cinematic production's first reply is its treatment, in place of the line and the start
+above, and it waits for the person's reaction (the `cinematic` skill's development), unless they
+asked for it made without stopping.
 
 **The words are shown in the message that starts the work**: the narration, or the story in a
 few numbered lines with every line of dialogue, or the script table. Start
-work in the same turn. After any guide checkpoint, make the video with one voice
+work in the same turn. Make the video with one voice
 (the person's own where they have one) and one score when the brief calls for them.
 Assemble and render when the assets are ready. Deliver the finished video on a
 card with nothing to choose (`show_ui` with the file from the engine) and keep it with

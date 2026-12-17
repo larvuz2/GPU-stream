@@ -78,8 +78,8 @@ Answer what it can do from here, without starting an engine; the sections below 
 - **Shows a glimpse first**: every cut is made small and quick, shown, and made in full only when
   the person says it is right, except a video of about a minute or less made whole from the ask,
   or a `cinematic` movie, which is rendered in full and delivered.
-- **Renders a cinematic rehearsal** from a frame-timed plan with `cutroom guide`.
-  The result is a silent 24 fps MP4 and a shot sheet with the opening, middle, and
+- **Renders a cinematic camera rehearsal**, when the person asks for one, from a frame-timed
+  plan with `cutroom guide`. The result is a silent 24 fps MP4 and a shot sheet with the opening, middle, and
   last frame of each shot. Use [the guide commands](#cinematic-rehearsals) for
   revision and shot-only previews.
 - **Draws motion-graphics videos** with no footage, in a style made for the video, every piece
@@ -251,9 +251,11 @@ sheets/<name>/        contact sheets and check frames
 ## Cinematic rehearsals
 
 Use the workspace's `cutroom guide` for
-[the cinematic motion-guide workflow](../cinematic/references/motion-guide.md).
-The plan is strict JSON interpreted by the fixed C++ renderer. Each content
-revision keeps its own exact plan, shot times, sheet, and video.
+[the cinematic camera rehearsal](../cinematic/references/motion-guide.md), a silent run of gray
+shapes made only when the person asks to rehearse camera and timing, after the film's cast and
+look are locked; it is never a film's first deliverable. The plan is strict JSON interpreted by
+the fixed C++ renderer. Each content revision keeps its own exact plan, shot times, sheet, and
+video.
 
 ```sh
 cutroom guide save ice-lake --plan-file plans/ice-lake.json

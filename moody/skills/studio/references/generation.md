@@ -26,9 +26,11 @@ remains pinned. Inspect the live schema before using a new model. A route reserv
 - For a single image, clip or sound with no special operation use the matching generation tool.
   When using cast, wardrobe or location references, name every tag and what it controls in
   the prompt. Keep role-specific media on distinct tags when an entry holds several types.
-- Fresh cinematic productions use the [motion guide](../../cinematic/references/motion-guide.md)
-  before provider generation. The approved rehearsal sets staging and timing.
-  A requested direct run follows the existing tools and provider approvals.
+- A fresh cinematic production agrees its story, characters, art style, and places first
+  ([development](../../cinematic/references/development.md)), then locks the cast and the look
+  in pictures before any take. A camera rehearsal in gray shapes
+  ([motion guide](../../cinematic/references/motion-guide.md)) is made only when the person
+  asks for one; once approved, it sets the staging and timing of the takes.
 - For two anchors, use an explicit transition. For one opening, use `animate`. A character
   portrait can guide identity without dictating the first frame. For an ordered mix of
   reference pictures, clips and audio, use `multimodal_reference`. Retain the order of each

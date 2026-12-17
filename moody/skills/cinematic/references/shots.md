@@ -240,3 +240,9 @@ A note after delivery is a change to the plan or one file, then `build --preview
 pass at `out/preview.mp4` to show the change, and `build` once they like it: a shot longer or
 shorter is its `secs`; a new line is its take in `vo/`; a shot made again is its still or clip,
 replaced under the same name.
+
+## Time
+
+The cast sheet takes under a minute; the stills, the lines, and the score, sent together, about
+two minutes; the clips, sent together, several minutes; the `cutroom minifilm` steps seconds,
+and the build about twice the film's length.
