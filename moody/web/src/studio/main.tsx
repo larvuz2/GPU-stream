@@ -37,6 +37,9 @@
  * tab, forgets the last known screen, and so does another account signing in in another tab,
  * which reloads the page onto that account.
  *
+ * Before anything else, the page remembers how the visitor arrived where nothing is remembered yet,
+ * as every page of the site does (`lib/arrival.ts`), so one who lands here first is counted too.
+ *
  * `?demo` is the one other way in: it mounts the studio over fixtures (`studio/demo.ts`), never
  * over the HTTP client, so it shows nothing of an account and needs none. `?demo=offline` shows a
  * server with no integrations configured, `?demo=empty` an account with no projects,
@@ -80,6 +83,7 @@ import { createRoot } from 'react-dom/client';
 import '../styles.css';
 import './studio.css';
 import { createControlPlane, isAdPlatform, isHostedNetwork, type ControlPlane } from '../lib/api';
+import { rememberArrival } from '../lib/arrival';
 import { apiUrl } from '../lib/env';
 import { createGuestService } from '../lib/guest';
 import type { Session as AuthSession, SupabaseClient } from '@supabase/supabase-js';
@@ -466,6 +470,7 @@ function connect(): ControlPlane | null {
   return apiUrl === null ? null : createControlPlane(apiUrl, accessToken);
 }
 
+rememberArrival();
 const root = document.getElementById('root');
 if (root !== null) {
   const view = createRoot(root);

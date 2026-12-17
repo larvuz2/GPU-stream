@@ -213,6 +213,8 @@ interface WorkspaceProps {
   onMemory: () => void;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
+  /** Told whether a turn of the project is running, as that changes, and that none is once it closes. */
+  onRunning?: (running: boolean) => void;
 }
 
 /**
@@ -284,6 +286,17 @@ export function Workspace(props: WorkspaceProps) {
       local.engine.handle(request);
     },
   });
+  const { onRunning } = props;
+  const running = data.running;
+  useEffect(() => {
+    onRunning?.(running);
+  }, [onRunning, running]);
+  useEffect(
+    () => () => {
+      onRunning?.(false);
+    },
+    [onRunning],
+  );
   const game = useGameEngine(project, client, data.events);
   const shelf = useReadyMade(client);
   const projectId = project.id;

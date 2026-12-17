@@ -107,7 +107,8 @@ from typing import Any, Callable
 import httpx
 
 import offers
-from service import Catalog, Refused, Store, is_id
+import signup_source
+from service import Catalog, Refused, Sessions, Store, is_id
 from turn import STOPPED
 
 # The periods a report covers, in whole UTC days, today's included
@@ -452,6 +453,19 @@ class Period:
         return {row["id"]: row for row in rows}
 
     @cached_property
+    def signup_sources(self) -> dict[str, dict[str, Any]]:
+        """Every account's row of where it came from (`signup_source.py`), by its id; none where the table is not migrated."""
+        try:
+            rows = self.store.every(
+                signup_source.TABLE, select=f"user_id,{','.join(signup_source.VIEW_COLUMNS)}", order="user_id.asc"
+            )
+        except httpx.HTTPStatusError as error:
+            if not Sessions.unmigrated(error):
+                raise
+            return {}
+        return {row["user_id"]: row for row in rows}
+
+    @cached_property
     def projects(self) -> dict[str, dict[str, Any]]:
         """Every project, by its id: whose it is, what it is called and is, and when it was made and last changed."""
         rows = self.store.every("projects", select="id,user_id,name,discipline,format,created_at,updated_at", order="id.asc")
@@ -757,10 +771,13 @@ class Reports:
         which beginning a turn also is, and an engine it started in the
         period), the extra credits it has left (its balance, beside any
         plan's weekly allowance), its projects, whether the invite list
-        names it, and, for the period: its turns, their tokens and costs, its
-        tool calls, its engines and their minutes and credits. The loop and the
-        model are those of its latest turn of the last 30 days that reported
-        them.
+        names it, where it came from and how it said it found Moody
+        (`signup_source.view`, `None` where nothing is kept), and, for the
+        period: its turns, their tokens and costs, its tool calls, its engines
+        and their minutes and credits. The loop and the model are those of its
+        latest turn of the last 30 days that reported them. `sources` is how
+        many of these accounts gave each answer, skipped it, or were not asked
+        yet, most frequent first (`signup_source.tally`).
         """
         period = self.period(days)
         rows: dict[str, dict[str, Any]] = {}
@@ -771,6 +788,7 @@ class Reports:
                 "last_active": None,
                 "credits": float(profile.get("credits") or 0),
                 "invited": str(profile.get("email") or "").lower() in period.invited,
+                "source": signup_source.view(period.signup_sources.get(user_id)),
                 "projects": 0,
                 "turns": 0,
                 "input_tokens": 0,
@@ -819,7 +837,8 @@ class Reports:
             row["model_usd"], row["generation_usd"] = money(row["model_usd"]), money(row["generation_usd"])
             row["engine_minutes"] = round(row["engine_minutes"], 1)
         ordered = sorted(rows.values(), key=lambda row: (row["last_active"] or "", row["signed_up"] or ""), reverse=True)
-        return {"days": period.days, "users": ordered}
+        sources = signup_source.tally(period.signup_sources, rows, self.catalog.signup_sources)
+        return {"days": period.days, "users": ordered, "sources": sources}
 
     def turns(self, days: int = DEFAULT_PERIOD, user: str | None = None, limit: int = TURN_ROWS) -> dict[str, Any]:
         """One row per turn of the agent in the period, newest first, up to `limit`, of one user's where `user` names one.

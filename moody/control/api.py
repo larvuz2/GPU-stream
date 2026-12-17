@@ -386,6 +386,23 @@ class LicenseAcceptance(BaseModel):
     version: str
 
 
+class SignupSource(BaseModel):
+    """What `POST /v1/me/source` takes: where the person's browser first arrived from, and how they say they found Moody.
+
+    Every field may be left out. `arrival` is the browser's first landing
+    (`referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `ref`,
+    `landing`, `at`), `answer` one of the catalog's `signup_sources` ids with
+    an optional `detail`, and `skipped` true where the person skipped the
+    question. The service checks and cleans each (`Sessions.record_source`),
+    so a value it refuses is refused in its words.
+    """
+
+    arrival: Any = None
+    answer: Any = None
+    detail: Any = None
+    skipped: Any = None
+
+
 class MemorySettings(BaseModel):
     """What `PUT /v1/memory/settings` takes: the account's memory switch and its preferences, either left out as it is.
 
@@ -937,6 +954,11 @@ def create_app(
     def accept_unreal_license(body: LicenseAcceptance, who: Who) -> dict[str, Any]:
         """Record the person's agreement to Epic's license, answered as `GET /v1/me`'s `unreal_license` (`Sessions.accept_unreal_license`)."""
         return service().accept_unreal_license(who, body.version)
+
+    @app.post("/v1/me/source")
+    def record_source(body: SignupSource, who: Who) -> dict[str, Any]:
+        """Keep where the person came from and what they answered, each once, answered as `GET /v1/me`'s `source` (`Sessions.record_source`)."""
+        return {"source": service().record_source(who, body.arrival, body.answer, body.detail, body.skipped)}
 
     @app.delete("/v1/me/anthropic-key", status_code=204)
     def remove_own_key(who: Who) -> Response:

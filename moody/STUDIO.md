@@ -2340,6 +2340,16 @@ POST   /v1/me/licenses/unreal              {version} -> {version, url, accepted:
                                            agreeing again changes nothing. 409 for a version that is not the
                                            current one, which records nothing. Only the person's own request
                                            reaches it; no tool of the agent's does
+GET    /v1/me                              also {source: {asked}}: whether the person answered or skipped how
+                                           they found Moody; true where the database lacks `signup_sources`
+POST   /v1/me/source                       {arrival?: {referrer, utm_source, utm_medium, utm_campaign, ref,
+                                           landing, at}, answer?, detail?, skipped?} -> {source: {asked}}:
+                                           keeps where the person's browser first arrived from, only where its
+                                           `at` is before the account was made (plus ten minutes), and the
+                                           answer (one of the catalog's `signup_sources` ids, with a detail) or
+                                           skip, each once, later ones left out without a word; every value cleaned
+                                           (`signup_source.py`). 400 for an answer the catalog does not list or
+                                           a field of the wrong type, which keeps nothing
 POST   /v1/billing/checkout                {plan, interval?, version?, promotion?} or {pack}, one of them ->
                                            {url}: Stripe Checkout, a subscription for a plan at its current
                                            version on the interval (month unless said), with the promotion

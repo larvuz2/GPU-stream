@@ -3840,6 +3840,8 @@ export function createDemoControlPlane(
 
   return {
     health: () => Promise.resolve(health),
+    // The demo's account reads as asked, so the question of how it found the product never comes up.
+    reportSource: () => Promise.resolve({ asked: true }),
     me: () => (usageLoading(scene) ? new Promise<Me>(() => undefined) : Promise.resolve(me())),
     acceptUnrealLicense: (version) =>
       legacy

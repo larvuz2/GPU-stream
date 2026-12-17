@@ -23,7 +23,9 @@
  * lighter backdrop, and is a sheet from the bottom edge on a phone, so what it stands over stays
  * readable above it. A dialog that has to be answered (`required`) is not closed by a click
  * outside, which is easy to make by accident; Escape and its close button still close it, so the
- * keyboard is never held in it, and what closing leaves is the caller's to decide.
+ * keyboard is never held in it, and what closing leaves is the caller's to decide. A dialog whose
+ * corner holds a quieter way out of its own (`closeButton={false}`) leaves the close button out;
+ * Escape and a click outside still close it.
  *
  * A dialog may open another inside it (Settings opens a tab's own dialog): Escape and the close
  * button close the top one alone, and focus returns to what opened it in the one beneath. React
@@ -55,6 +57,8 @@ interface DialogProps {
   sheet?: boolean;
   /** Whether a click outside leaves the dialog open. */
   required?: boolean;
+  /** Whether the dialog draws its close button in the corner. */
+  closeButton?: boolean;
   /** The dialog's content, mounted only while it is open so its state starts fresh each time. */
   children: ReactNode;
 }
@@ -75,6 +79,7 @@ export function Dialog({
   describedBy,
   sheet = false,
   required = false,
+  closeButton = true,
   children,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -121,14 +126,16 @@ export function Dialog({
         <div className={page ? 'relative h-full' : 'relative p-6 sm:p-8'}>
           {children}
           {/* After the content, so the dialog opens with focus on its first control, not on this. */}
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={onClose}
-            className="btn btn-quiet absolute top-3 right-3 size-9 px-0"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
+          {closeButton ? (
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={onClose}
+              className="btn btn-quiet absolute top-3 right-3 size-9 px-0"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
       ) : null}
     </dialog>

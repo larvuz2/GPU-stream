@@ -3,6 +3,40 @@
   "untitled": "New project",
   "credit_usd": 0.01,
   "signup_credits": 300,
+  "signup_sources": [
+    {
+      "id": "friend",
+      "name": "A friend or colleague"
+    },
+    {
+      "id": "x",
+      "name": "X"
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube"
+    },
+    {
+      "id": "instagram_tiktok",
+      "name": "Instagram or TikTok"
+    },
+    {
+      "id": "community",
+      "name": "Reddit or Discord"
+    },
+    {
+      "id": "search",
+      "name": "A web search"
+    },
+    {
+      "id": "assistant",
+      "name": "An AI assistant"
+    },
+    {
+      "id": "other",
+      "name": "Somewhere else"
+    }
+  ],
   "activities": [
     {
       "id": "thinking",

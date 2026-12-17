@@ -61,6 +61,7 @@
  * is its HTTP implementation and the studio's demo (`studio/demo.ts`) its in-memory one.
  * @module
  */
+import type { Arrival } from './arrival';
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from './narrow';
 import {
   isMemory,
@@ -376,6 +377,33 @@ export interface Me {
   unreal_license?: UnrealLicense;
   /** How much of the week's allowance is used and what credits are left beside it; absent from a control plane without weekly allowances. */
   usage?: AccountUsage;
+  /**
+   * Whether the person has been asked how they found the product; absent from a control plane that
+   * keeps no answer, which reads as asked, so nothing is asked that could not be kept.
+   */
+  source?: AccountSource;
+}
+
+/** Where the account stands with the question of how the person found the product. */
+export interface AccountSource {
+  /** Whether it has an answer or a skip, so is not asked again. */
+  asked: boolean;
+}
+
+/**
+ * What the studio reports of how a person found the product (`POST /v1/me/source`). Every field is
+ * optional; the control plane keeps the first arrival and the first answer or skip, and ignores
+ * later ones.
+ */
+export interface SourceReport {
+  /** How the browser first arrived (`lib/arrival.ts`). */
+  arrival?: Arrival;
+  /** The answer picked, by the catalog's `signup_sources` identifier. */
+  answer?: string;
+  /** What the person wrote with the answer that asks where. */
+  detail?: string;
+  /** Whether the person chose not to answer. */
+  skipped?: true;
 }
 
 /** The plan an account's weekly allowance comes from, by the name it is shown under. */
@@ -2364,6 +2392,11 @@ export interface ControlPlane {
    */
   acceptUnrealLicense(version: string): Promise<UnrealLicense>;
   /**
+   * Reports how the person found the product and returns where the account stands with the
+   * question; rejects with status 404 from a control plane that keeps no answer.
+   */
+  reportSource(report: SourceReport): Promise<AccountSource>;
+  /**
    * Checks the person's Anthropic key and keeps it sealed; rejects with 400 where Anthropic
    * refuses it. The key is never returned, only its ending.
    */
@@ -3327,11 +3360,16 @@ const isAccountUsage: Guard<AccountUsage> = (value): value is AccountUsage =>
   isRecord(value.extra) &&
   isNumber(value.extra.credits);
 
+/** Checks a value into an {@link AccountSource}. */
+const isAccountSource: Guard<AccountSource> = (value): value is AccountSource =>
+  isRecord(value) && isBoolean(value.asked);
+
 /** Checks a value into a {@link Me}. */
 export const isMe: Guard<Me> = (value): value is Me =>
   isRecord(value) &&
   optional(isUnrealLicense)(value.unreal_license) &&
   optional(isAccountUsage)(value.usage) &&
+  optional(isAccountSource)(value.source) &&
   isString(value.id) &&
   isString(value.email) &&
   isNumber(value.credits) &&
@@ -4684,6 +4722,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       ),
     acceptUnrealLicense: async (version) =>
       expect(await request('POST', '/v1/me/licenses/unreal', { version }), isUnrealLicense),
+    reportSource: async (report) => field(await request('POST', '/v1/me/source', report), 'source', isAccountSource),
     setAnthropicKey: async (key) =>
       field(await request('PUT', '/v1/me/anthropic-key', { key }), 'own_key', isOwnKey),
     removeAnthropicKey: async () => {
