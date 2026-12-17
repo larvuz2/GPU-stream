@@ -120,7 +120,7 @@ curl -s "https://api.fal.ai/v1/models?q=<q>&category=<c>&limit=20"
 ```
 
 Each row was picked from what fal lists first for the job, by fal's own description; none was
-compared here.
+compared here, but for "A clip changed", which the note under the table measures.
 Endpoints are added every week and retired with notice (`retires_at` in the listing): search
 again with `fal_models` before you trust a row.
 
@@ -132,13 +132,26 @@ again with `fal_models` before you trust a row.
 | Background removal | `background` in `image-to-image` | `fal-ai/bria/background/remove`, `fal-ai/birefnet/v2`, `pixelcut/background-removal` |
 | A clip from words | `text-to-video` | `bytedance/seedance-2.5/us/text-to-video` (`standard` and `draft` from words alone), `bytedance/seedance-2.5/flash/text-to-video` (`fast`), `kling/v4/text-to-video`, `minimax/h3-max/text-to-video`, `fal-ai/veo3.1` |
 | A clip from a picture or references | `image-to-video` | `bytedance/seedance-2.5/reference-to-video` (`standard` and `draft` with references), `kling/v4/image-to-video`, `minimax/h3-max/image-to-video`, `fal-ai/veo3.1/fast/image-to-video` |
-| A clip changed | `video-to-video` | `kling/v4/video-to-video/edit` (by instruction, with references), `minimax/h3-max/recast` (the people replaced, the motion and the camera kept) |
+| A clip changed | `video-to-video` | `fal-ai/kling-video/o3/pro/video-to-video/edit` and `kling/v4/video-to-video/edit` (by instruction, with references), `minimax/h3-max/recast` (the people replaced, the motion and the camera kept) |
 | A 3D model from words | `text-to-3d` | `meshy/v7.1/text-to-3d`, `tripo3d/h3.1/text-to-3d`, `hunyuan-3d/v3.6/text-to-3d` |
 | A 3D model from pictures | `image-to-3d` | one picture: `meshy/v7.1/image-to-3d`, `tripo3d/h3.1/image-to-3d`, `hunyuan-3d/v3.6/image-to-3d`; several views of one object: `meshy/v7.1/multi-image-to-3d`, `tripo3d/h3.1/multiview-to-3d` |
 | Speech | `text-to-speech` | `google/gemini-3.8-flash-tts` (the `speech` kind), `elevenlabs/tts/eleven-v4`, `fal-ai/minimax/speech-2.8-hd` |
 | Music | `music` in `text-to-audio` | `minimax/music-3` (the `music` kind), `elevenlabs/music/v2.5`, `google/lyria-3.5` |
 | Sound effects | `sound effects` | `elevenlabs/sound-effects/v3` (the `sound` kind), `mirelo-ai/sfx2.0/text-to-audio`; for a clip, from its picture: `mirelo-ai/sfx2.0/video-to-audio` |
 | Lip sync | `lipsync` | a clip and a voice: `fal-ai/sync-lipsync/v3`, `fal-ai/heygen/v3/lipsync/precision`; a still and a voice: `minimax/h3-max/lip-sync/image-to-video` |
+
+One row has a measurement behind it. On one job, the same eight-second clip of three shots went
+through five video models with one prompt that changed a garment and asked for everything else
+to stay, and each result was measured against the clip, shot by shot:
+`fal-ai/kling-video/o3/pro/video-to-video/edit` (listed as active on 2026-12-16) returned every
+cut on its original frame, `kling/v4/video-to-video/edit` returned the two shots after the first
+cut one frame late, and the other three, the one `media_edit` runs for `instruction_edit` among
+them, drifted by up to eight frames and changed the faces several times as much. That is one
+clip, and a model's name predicted none of it: where a job needs a model to keep time, measure
+its first run against the source before you build on it ([footage.md](footage.md)). When it
+drifts, change the call before you run it again (the prompt, a shorter input, fewer shots), and
+after about three runs take another model or another approach. Several models run side by side
+to choose between them is a comparison the person is offered first, as "Running" says.
 
 ## Running
 

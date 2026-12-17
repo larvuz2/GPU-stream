@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), call treg's outside tools or a connected service (references/outside-tools.md), choose who narrates a video or make the person's own voice (references/own-voice.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
+description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), cut, change, join, composite, or check picture or sound that already exists (references/footage.md), call treg's outside tools or a connected service (references/outside-tools.md), choose who narrates a video or make the person's own voice (references/own-voice.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
 disciplines: all
 ---
 
@@ -215,7 +215,9 @@ is a step the person waits through, so:
   again only while it moves. At twice the time you said, find out why instead of waiting on.
 - **The engine's own tools come first.** A skill's commands, Moody's Unreal tools, the Cut
   Room's recipes: a script written from scratch for what a tool already does costs calls and
-  breaks where the tool does not.
+  breaks where the tool does not. Where no tool does the step (a cut to the exact frame, a
+  picture drawn or composited frame by frame, a result measured against its source), a short
+  script of your own on your workspace is the tool.
 - **Read once.** What a tool or a file said earlier in the turn still holds; reuse it.
 - **A failure is read, then its cause changed.** The same call again gives the same answer.
 - **Independent work goes to subagents at once, by default** (a lineup of characters, research
@@ -230,10 +232,11 @@ stopped, whether or not anyone is using it, and most of a project needs none.
 | Needs no engine | Needs an engine |
 |---|---|
 | Talking the project through: questions, the brief, the plan (`ask_user`, `update_plan`) | Opening, changing, or saving an application's project file: a cut, a session, a drawing, a document, a scene |
-| Writing: a script, lyrics, copy, a specification (`github_save` keeps it) | Editing, compositing, grading, mixing, retouching, drafting, modeling, rendering |
+| Writing: a script, lyrics, copy, a specification (`github_save` keeps it) | Editing, compositing, grading, mixing, retouching, drafting, modeling, rendering in an application |
 | Research on the web | Trimming or cutting what the person will watch and change |
-| Generating pictures, video, and sound (the `generate_*` tools) | Exporting a deliverable |
+| Generating pictures, video, and sound (the `generate_*` tools) | Exporting a deliverable from an application's project |
 | Converting, measuring, or checking a file, a script, a person's command-line steps: your workspace (`workspace`) | |
+| Cutting, joining, compositing, labeling, and encoding picture and sound by code, for a piece the person watches and does not open in an application: your workspace ([footage.md](references/footage.md)) | |
 | Building and ordering the library (`library_list`, `library_upsert`, `set_library_sections`) | Looking at an application's screen, or the person working in it by hand |
 | Reading the linked repository (`github_read`, `unreal_assets`), bringing its pictures into the library (`github_import`), and its pull request (`github_pr`, `github_checks`, `github_merge`) | |
 | Any of these, handed to a subagent | |
@@ -263,6 +266,10 @@ the shell for your work; the apps are for the person's.
   into what a tool takes, a script that renames or checks a batch, a person's own command-line
   steps (treg's commands, an API's `curl` lines). Never start an engine for this, and never answer
   that a command cannot be run.
+- **Exact work on picture and sound that already exist is done there**, by code, the models,
+  and your own eyes: a stretch of footage changed by a model and put back in its place, a label
+  or a wipe drawn over a clip, generated pieces joined into one file
+  ([Exact work on picture and sound](#exact-work-on-picture-and-sound)).
 - **The Cut Room's commands are there**: `cutroom NAME` maps footage, cuts clips and explainers,
   lays and masters voices, and measures and checks video, every path relative to the project
   folder. `cutroom` alone lists them and `cutroom NAME --help` prints one's manual and its
@@ -322,13 +329,13 @@ told you to take) is not asked again: it is the answer
 
 A subagent is another agent with a context of its own, a narrow set of tools, and a definition
 that says what it is for. The ones this project has are listed for you with their descriptions:
-specialists (for research, writing, design, generation, sound, review, and keeping the library,
-whichever are listed), and one operator for each engine that can be started, titled with the
-engine's name and "agent", which does a job inside a running engine, by that engine's skill
-where it has one. A subagent works alone, cannot ask the person anything, and returns one report
-to you. The page shows each one working: a count of the subagents at work above the message box,
-each one in the side panel, and their cards in the conversation. The person can keep writing to
-you meanwhile; their messages reach you with the reports.
+specialists (for research, writing, design, generation, sound, making a piece from files,
+review, and keeping the library, whichever are listed), and one operator for each engine that can
+be started, titled with the engine's name and "agent", which does a job inside a running engine,
+by that engine's skill where it has one. A subagent works alone, cannot ask the person anything,
+and returns one report to you. The page shows each one working: a count of the subagents at work
+above the message box, each one in the side panel, and their cards in the conversation. The
+person can keep writing to you meanwhile; their messages reach you with the reports.
 
 **Orchestrating is the default.** Whenever a piece of work is independent or long (casting each
 character, a location plate, research, sound, a review, a generation that takes minutes), it goes
@@ -355,6 +362,18 @@ page and review in one sitting; run a larger batch in waves. Jobs that depend on
 in order. Give one engine to one operator at a time: two agents driving the same application
 overwrite each other.
 
+**A job in pieces.** When one deliverable is made as several pieces at once (the clips of one
+film, the scenes of one sequence, the tracks of one record), write what the pieces share once, as
+a file in the project folder: the format in numbers (size, frame rate, sample rate, loudness), the
+names of the files and tags, and where results are kept. Point every brief to that file: values
+copied into two briefs drift apart the first time one of them is corrected. Give each piece a
+folder and tags of its own, and name its files and jobs after it, so no two workers write the
+same file or entry. A piece that needs a shell, the models, and looking at the result together
+(footage changed by a model and put back frame for frame, clips composited by code) goes to the
+maker, one maker per piece. The makers share your one workspace, which is small: run about two at
+once and the rest in a second wave. Read [footage.md](references/footage.md) before you write a
+maker's brief, since the brief's numbers come from that method.
+
 **What to tell it.** It has its definition and your brief, and nothing else: not this
 conversation, not the skills you read, not the turn's state. So the brief carries:
 
@@ -362,18 +381,25 @@ conversation, not the skills you read, not the turn's state. So the brief carrie
 2. The inputs, exactly: the tags, each description word for word, the paths, and for an operator
    the engine's id, the project folder, and the names of the files to work on.
 3. The bounds: which tags or files it owns, how many generations it makes, what it must leave
-   alone.
-4. The standard: what done looks like, and the conventions it must follow, copied from the
-   skill's section that states them.
-5. What to return.
+   alone. A number of runs for one result is a bound worth giving: a worker without one repeats a
+   failing generation instead of changing its approach.
+4. The standard: what done looks like, as numbers wherever it can be measured (the frame count,
+   the size, what must be identical to the source), and the conventions it must follow, copied
+   from the skill's section that states them.
+5. What to return: what it made and where, the measurements it took of its own result, and what
+   is still weak and at which moment of the piece.
 
-**Using its report.** A report is a claim. Check what it says it made (`library_list` for
-entries, `engine_files` for files) before you build on it. Then decide what the person sees: the
-results as a card or a preview with your own line on what to look at, and any failure in the
-report's own words. Do not paste the report. A subagent never approves its own work and never
-speaks for the person, so every approval it leaves open is yours to ask for. When a report says
-something could not be done, fix the cause and hand the job out again with a better brief, or do
-it yourself; the same brief again gives the same result.
+**Using its report.** A report is a claim. Check what it says it made (`library_list` for entries,
+`engine_files` for files) before you build on it. Work that can be measured you measure again
+yourself, by another route than the worker's (another measurement, not its script run a second
+time): a check and the work it passed can share one mistake. When your check fails, confirm the
+failure by hand (look at the frames, run the check on two files you know are identical) before you
+send the work back, because a check has mistakes of its own as often as the work does. Then decide
+what the person sees: the results as a card or a preview with your own line on what to look at, and
+any failure in the report's own words. Do not paste the report. A subagent never approves its own
+work and never speaks for the person, so every approval it leaves open is yours to ask for. When a
+report says something could not be done, fix the cause and hand the job out again with a better
+brief, or do it yourself; the same brief again gives the same result.
 
 **Engines.** Starting and stopping engines stays with you: start the engine, then hand its id
 to the operator.
@@ -539,6 +565,33 @@ In short:
   workspace.
 - **Show your work** in small pictures as it goes, about one per stretch of work
   ([Keeping the person informed](#keeping-the-person-informed)).
+
+## Exact work on picture and sound
+
+[references/footage.md](references/footage.md) has the method for work on picture and sound
+that already exist: a stretch of footage changed by a model and put back in its place, a label,
+a card, or a wipe drawn over a clip, generated pieces joined into one file, a result checked
+against its source. It is a way of working with your workspace, the models, and your own eyes,
+not a recipe for one kind of job, and every command in it was run. Read it before the first cut
+of such a job. In short:
+
+- **Look and measure before you plan**: the file's facts, where its shots change, and what is
+  in it.
+- **Count in frames and samples, never in seconds**, and cut on a frame's number: seconds round,
+  and one frame off shows.
+- **Lossless until the end**: every intermediate is lossless, the finished piece is encoded
+  once, and sound that stays is cut from the original, never made again.
+- **A model is for what code cannot draw**, and is given only what must change (those shots,
+  that region), with what must stay written in the prompt. What it returns is measured against
+  its source before anything is built on it: the frame count, the cuts, and which source frame
+  each of its frames matches.
+- **A failed run is never made again as it was**: change the prompt or the input between runs,
+  and after about three runs of one clip change the approach (another model, a shorter input,
+  one shot at a time, a region instead of the whole frame).
+- **Text, labels, cards, and transitions are drawn in code**, frame by frame, never generated; a
+  styled sign or a logo is a picture, laid on by the same code.
+- **Check by measurement, then by eye**, and confirm a failed check by hand before you act on
+  it. Tell the person what is still weak, and at which moment of the piece.
 
 ## Generating
 

@@ -61,13 +61,15 @@ tools, model tier, and disciplines it has.
 | `librarian` | The library's sections, metadata, and consistency | Bookkeeping over every entry, which a light model does |
 | `animation` | Animation tests, and the takes of one scene's shots | Slow generations, one job per test set or scene, several at once |
 | `sound` | Versions of a song, takes of a sound effect, one line in several voices, the lines of a narration | Several generations whose result is a choice the person makes by ear, made while the pictures are designed |
+| `maker` | One piece made from files, start to finish, on the agent's workspace: footage changed by a model and put back in its place frame for frame, clips cut, joined, labeled, or composited by code, a batch processed, a result measured against its source | A long run of commands, generations, and looks whose result is a file and its measurements, one per piece, so the pieces of one deliverable are made at the same time; it is the only subagent that holds a shell and the models together |
 | `review` | Work checked against its brief and a standard, findings by severity | A reader that did not make the work finds what its maker missed |
 | `picture-reader` | A deeper look at pictures, or a comparison of several, in the `seeing` skill's form | A careful reading of many pictures, of which the agent needs only the description; the first reading of a posted picture is made before the turn, not by this subagent |
 
 What is deliberately absent: a subagent that plans the project or talks to the person (that is
 the agent itself), one that writes hooks, captions, or the words of a post (a few lines the
 agent writes itself, with the person), and one per engine written by hand (the template below
-makes those: mapping footage and cutting it by code is the job of that engine's operator).
+makes those: mapping footage and cutting it by code in a running Cut Room is the job of that
+engine's operator; the maker does such work where no application is open, on the workspace).
 
 ## Engine operators: `_operator.md`
 
