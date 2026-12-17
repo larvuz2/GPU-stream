@@ -11,12 +11,14 @@ import pytest
 
 import media_edit
 from agent import Result, Turn
-from generation import Fal, Unfit, checked, schema_of
+from generation import Fal, Schema, Unfit, checked, schema_of
 from models import CLAUDE_SDK, MOODY
 from scripted_fal import ENDPOINTS, FILE, FILES, PROMPT, REFERENCE_URLS, ScriptedFal, openapi
 from scripted_loop import ScriptedLoop
 from service import PLAN_NEEDED_CALL
-from test_api import FAL_KEY, ended, fal_catalog, message, new_project, picture_entry, reply, say, studio, tool_results, use
+from test_api import (
+    FAL_KEY, ended, fal_catalog, media_entry, message, new_project, picture_entry, reply, say, studio, tool_results, use,
+)
 from test_own_loop import answered, moody, on, stand_in, text_of
 from test_plans import without_plan
 
@@ -26,6 +28,8 @@ KLING = "fal-ai/kling-video/v3/pro/image-to-video"
 SEEDANCE = "bytedance/seedance-2.5/us/image-to-video"
 SEEDANCE_REFERENCES = "bytedance/seedance-2.5/us/reference-to-video"
 VOICE_CHANGER = "fal-ai/elevenlabs/voice-changer"
+KLING_EDIT = "fal-ai/kling-video/o3/pro/video-to-video/edit"
+WAN_EDIT = "fal-ai/wan/v2.7/edit-video"
 CLIP_OUTPUT = {"video": FILE}
 KIND_URL = {"type": "string"}
 ANCHORED = {
@@ -33,6 +37,42 @@ ANCHORED = {
     "end_image_url": KIND_URL,
     "generate_audio": {"type": "boolean"},
 }
+# The instruction edits' inputs in the shapes fal's live schemas give them: Kling's reference images an optional list
+EDIT_INPUTS = {
+    KLING_EDIT: {
+        "prompt": {"type": "string", "maxLength": 2500, "description": "Text prompt for video generation. Reference video as @Video1."},
+        "video_url": {"type": "string", "_fal_ui_field": "video"},
+        "image_urls": {"anyOf": [{"type": "array", "items": {"type": "string", "_fal_ui_field": "image"}}, {"type": "null"}]},
+        "keep_audio": {"type": "boolean", "default": True},
+        "elements": {"anyOf": [{"type": "array", "items": {"type": "object"}}, {"type": "null"}]},
+        "shot_type": {"type": "string", "const": "customize", "default": "customize"},
+    },
+    WAN_EDIT: {
+        "prompt": {"type": "string", "minLength": 1},
+        "video_url": {"type": "string"},
+        "reference_image_url": {"anyOf": [{"type": "string", "ui": {"field": "image"}}, {"type": "null"}]},
+        "audio_setting": {"type": "string", "enum": ["auto", "origin"], "default": "auto"},
+        "aspect_ratio": {"anyOf": [{"type": "string", "enum": ["16:9", "9:16", "1:1", "4:3", "3:4"]}, {"type": "null"}]},
+        "resolution": {"type": "string", "enum": ["720p", "1080p"], "default": "1080p"},
+        "duration": {"type": "integer", "enum": [0, *range(2, 11)], "default": 0},
+        "seed": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+    },
+}
+
+
+def edit_schema(endpoint: str) -> Schema:
+    """An instruction edit's schema as `Fal.schema` reads it from its OpenAPI document."""
+    return schema_of(endpoint, openapi(endpoint, EDIT_INPUTS[endpoint], ["prompt", "video_url"], CLIP_OUTPUT))
+
+
+def instruction_edit(controls: dict[str, Any], endpoint: str | None = None, **media: str) -> media_edit.EditRequest:
+    """An instruction edit of `@shot` with these settings, guided by any other roles given."""
+    return media_edit.request("instruction_edit", {"source_video": "@shot", **media}, "Make @shot snowy.", controls, endpoint)
+
+
+def candidate_for(request: media_edit.EditRequest, endpoint: str) -> media_edit.Candidate:
+    """The request's candidate for one endpoint."""
+    return next(candidate for candidate in request.candidates if candidate.endpoint == endpoint)
 
 
 @pytest.fixture
@@ -163,7 +203,7 @@ def test_lip_sync_does_not_repurpose_a_delivery_toggle_as_a_timing_mode():
 def test_specialized_edits_bind_only_their_documented_input_fields(operation, roles, prompt, controls, fields):
     """Distinct editable sources, performance guides and new lines retain their purpose at submission."""
     request = media_edit.request(operation, roles, prompt, controls, None)
-    candidate, = request.candidates
+    candidate, = (candidate for candidate in request.candidates if set(fields) <= set(candidate.fields.values()))
     control_types = {
         "upscale_factor": {"type": "number"},
         "expand_left": {"type": "integer"},
@@ -193,7 +233,7 @@ def test_extension_duration_is_added_length_independent_of_source_length(duratio
     inputs = {"video_url": KIND_URL, "prompt": PROMPT, duration_field: {"type": "integer"}}
     schema = schema_of(candidate.endpoint, openapi(candidate.endpoint, inputs, [], CLIP_OUTPUT))
 
-    media_edit.check_source_lengths(request, {"source_video": [10]})
+    media_edit.check_source_lengths(request, candidate, {"source_video": [10]})
     settings, _ = media_edit.bind(request, candidate, schema)
     assert settings[duration_field] == duration
 
@@ -213,9 +253,131 @@ def test_documented_source_runtime_limits_apply_when_media_has_a_duration(operat
     """A clip outside the mode's documented input range is refused before pricing."""
     controls = {"aspect_ratio": "9:16"} if operation == "reframe" else {}
     request = media_edit.request(operation, {"source_video": "@shot"}, "Continue." if operation == "extend" else None, controls, None)
+    candidate, = request.candidates
     with pytest.raises(media_edit.EditError) as error:
-        media_edit.check_source_lengths(request, {"source_video": [seconds]})
+        media_edit.check_source_lengths(request, candidate, {"source_video": [seconds]})
     assert error.value.code == "source_duration_unsupported"
+
+
+def test_instruction_edit_tries_kling_first_and_keeps_wan_for_what_kling_cannot_take():
+    """The edit that keeps every cut on its frame runs first, and the other still takes the rest."""
+    assert [candidate.endpoint for candidate in instruction_edit({}).candidates] == [KLING_EDIT, WAN_EDIT]
+
+
+@pytest.mark.parametrize("pin", [KLING_EDIT, WAN_EDIT])
+def test_a_pinned_instruction_edit_runs_only_that_endpoint(pin):
+    """Either curated endpoint can be pinned, and the pin is the only candidate."""
+    assert [candidate.endpoint for candidate in instruction_edit({}, pin).candidates] == [pin]
+
+
+def test_the_live_kling_shape_takes_one_source_clip_and_a_list_of_reference_images():
+    """Kling's optional list of images reads as a list of image URLs, and its clip as one video URL."""
+    schema = edit_schema(KLING_EDIT)
+    clip, images = schema.fields["video_url"], schema.fields["image_urls"]
+    assert (clip.takes, clip.many) == ("video", False)
+    assert (images.takes, images.many) == ("image", True)
+
+
+def test_kling_takes_the_single_reference_image_as_a_one_item_list():
+    """One reference image goes to Kling's list field as a list of one, and the payload holds to its schema."""
+    request = instruction_edit({}, reference_image="@art")
+    schema = edit_schema(KLING_EDIT)
+    settings, references = media_edit.bind(request, candidate_for(request, KLING_EDIT), schema)
+    assert references == {"video_url": ["@shot"], "image_urls": ["@art"]}
+    payload = {**settings, "video_url": "https://storage.example/shot", "image_urls": ["https://storage.example/art"]}
+    assert checked(schema, payload) == payload
+
+
+def test_a_single_role_is_still_refused_where_its_candidate_does_not_send_it_as_a_list():
+    """Wan's reference image stays one image: a schema that turned it into a list is a drift, not a fit."""
+    request = instruction_edit({}, WAN_EDIT, reference_image="@art")
+    inputs = {**EDIT_INPUTS[WAN_EDIT], "reference_image_url": {"type": "array", "items": {"type": "string"}}}
+    schema = schema_of(WAN_EDIT, openapi(WAN_EDIT, inputs, ["prompt", "video_url"], CLIP_OUTPUT))
+    with pytest.raises(Unfit, match="reference_image in reference_image_url"):
+        media_edit.bind(request, request.candidates[0], schema)
+
+
+@pytest.mark.parametrize(
+    ("seconds", "fits"),
+    [(2.5, [WAN_EDIT]), (3, [KLING_EDIT, WAN_EDIT]), (10, [KLING_EDIT, WAN_EDIT]), (12, [KLING_EDIT]), (15, [KLING_EDIT]), (16, [])],
+)
+def test_each_instruction_edit_candidate_takes_only_the_source_lengths_its_endpoint_does(seconds, fits):
+    """Kling takes a clip of 3 to 15 seconds and Wan one of 2 to 10, so a clip one cannot take falls to the other."""
+    request = instruction_edit({})
+    taken = []
+    for candidate in request.candidates:
+        try:
+            media_edit.check_source_lengths(request, candidate, {"source_video": [seconds]})
+        except media_edit.EditError as error:
+            assert error.code == "source_duration_unsupported"
+        else:
+            taken.append(candidate.endpoint)
+    assert taken == fits
+
+
+@pytest.mark.parametrize(
+    ("controls", "endpoint", "sent"),
+    [
+        ({"keep_audio": True}, KLING_EDIT, {"keep_audio": True}),
+        ({"keep_audio": False}, KLING_EDIT, {"keep_audio": False}),
+        ({"keep_audio": True}, WAN_EDIT, {"audio_setting": "origin"}),
+        ({"keep_audio": False}, WAN_EDIT, {"audio_setting": "auto"}),
+        ({"audio_setting": "origin"}, KLING_EDIT, {"keep_audio": True}),
+        ({"audio_setting": "origin"}, WAN_EDIT, {"audio_setting": "origin"}),
+        ({"audio_setting": "auto"}, WAN_EDIT, {"audio_setting": "auto"}),
+    ],
+)
+def test_the_source_sound_setting_reaches_each_endpoint_in_its_own_field(controls, endpoint, sent):
+    """Keeping the source's sound is one setting, sent as a switch to Kling and as an audio mode to Wan."""
+    request = instruction_edit(controls)
+    schema = edit_schema(endpoint)
+    settings, _ = media_edit.bind(request, candidate_for(request, endpoint), schema)
+    assert {name: value for name, value in settings.items() if name != "prompt"} == sent
+    assert checked(schema, {**settings, "video_url": "https://storage.example/shot"})
+
+
+def test_letting_the_model_decide_the_sound_makes_kling_unfit():
+    """Kling can keep or drop the source's sound but has no mode where the model decides."""
+    request = instruction_edit({"audio_setting": "auto"})
+    with pytest.raises(Unfit, match="audio_setting auto"):
+        media_edit.bind(request, candidate_for(request, KLING_EDIT), edit_schema(KLING_EDIT))
+
+
+@pytest.mark.parametrize("controls", [{"keep_audio": True, "audio_setting": "origin"}, {"keep_audio": "yes"}])
+def test_the_source_sound_is_given_once_as_one_kind_of_setting(controls):
+    """Both sound settings at once, or a switch that is not a boolean, is refused before the provider is asked."""
+    with pytest.raises(media_edit.EditError) as error:
+        instruction_edit(controls)
+    assert error.value.code == "invalid_settings"
+
+
+@pytest.mark.parametrize(
+    "controls",
+    [{"aspect_ratio": "9:16"}, {"resolution": "720p"}, {"seed": 7}, {"duration_seconds": 4}, {"duration": 4}],
+)
+def test_a_setting_only_wan_takes_makes_kling_unfit_and_binds_on_wan(controls):
+    """A setting the first endpoint lacks moves the edit to the one that takes it, with a refusal true of either."""
+    request = instruction_edit(controls)
+    with pytest.raises(Unfit, match=f"{KLING_EDIT} (does not take|takes no)"):
+        media_edit.bind(request, candidate_for(request, KLING_EDIT), edit_schema(KLING_EDIT))
+    settings, _ = media_edit.bind(request, candidate_for(request, WAN_EDIT), edit_schema(WAN_EDIT))
+    assert settings["duration" if "duration_seconds" in controls else next(iter(controls))] == next(iter(controls.values()))
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "prompt", "sent"),
+    [
+        (KLING_EDIT, "Make @shot snowy, the sky of @art.", "Make @Video1 snowy, the sky of @Image1."),
+        (WAN_EDIT, "Make @shot snowy, the sky of @art.", "Make the source clip snowy, the sky of the reference image."),
+        (KLING_EDIT, "Make it snowy.", "Make it snowy."),
+        (WAN_EDIT, "Make it snowy.", "Make it snowy."),
+    ],
+)
+def test_an_instruction_edit_prompt_names_its_media_as_each_endpoint_does(endpoint, prompt, sent):
+    """Kling's prompt names its clip and image by its own reference names, and Wan's by their roles."""
+    request = media_edit.request("instruction_edit", {"source_video": "@shot", "reference_image": "@art"}, prompt, {}, None)
+    settings, _ = media_edit.bind(request, candidate_for(request, endpoint), edit_schema(endpoint))
+    assert settings["prompt"] == sent
 
 
 @pytest.mark.parametrize(
@@ -385,3 +547,45 @@ def test_media_edit_schema_and_preflight_survive_each_tool_bridge(
     *unbilled, completed = ended(moody.client, project["id"])
     assert len(unbilled) == 3 and all("credits" not in end for end in unbilled)
     assert completed["credits"] > 0 and completed["media"][0]["made_with"]
+
+
+def test_instruction_edit_runs_kling_and_falls_to_wan_for_a_clip_kling_cannot_take(studio, fal_catalog, monkeypatch):
+    """A 12-second clip runs on Kling with its image as a list, a 2.5-second one on Wan, and a 16-second one on neither."""
+    for endpoint in (KLING_EDIT, WAN_EDIT):
+        monkeypatch.setitem(ENDPOINTS, endpoint, {
+            "entry": (endpoint, "video-to-video", "", "active"),
+            "schema": (EDIT_INPUTS[endpoint], ["prompt", "video_url"], CLIP_OUTPUT),
+            "price": (0.1, "second"),
+        })
+        fal_catalog.answers[endpoint] = {"video": {"url": f"{FILES}/edited.mp4", "content_type": "video/mp4"}}
+    project = new_project(studio.client)
+    art = picture_entry(studio, project["id"], "@art", "Snowy sky")
+    clips = {seconds: media_entry(studio, project["id"], tag, tag, "video", seconds) for tag, seconds in (
+        ("@long", 12.0), ("@short", 2.5), ("@longer", 16.0),
+    )}
+    paid = use("media_edit", operation="instruction_edit", media={"source_video": "@long", "reference_image": "@art"},
+               prompt="Make @long snowy under the sky of @art.", input={"keep_audio": False},
+               save_to={"section": "Shots", "name": "Snowy", "tag": "@snowy"})
+    short = use("media_edit", operation="instruction_edit", media={"source_video": "@short"}, prompt="Make @short snowy.",
+                input={"keep_audio": True}, preflight=True)
+    longer = use("media_edit", operation="instruction_edit", media={"source_video": "@longer"}, prompt="Make it snowy.",
+                 preflight=True)
+    studio.model.script(reply(paid), reply(short), reply(longer), reply(say("Done.")))
+    message(studio.client, project["id"], "Make @long, @short and @longer snowy.")
+
+    (endpoint, body), = fal_catalog.runs
+    assert endpoint == KLING_EDIT, ended(studio.client, project["id"])
+    assert clips[12.0]["media"][0]["path"] in body["video_url"]
+    image, = body["image_urls"]
+    assert art["media"][0]["path"] in image
+    assert body["prompt"] == "Make @Video1 snowy under the sky of @Image1." and body["keep_audio"] is False
+
+    results = [json.loads(tool_results(studio.model.requests[place])[call["id"]]["content"].splitlines()[0])
+               for place, call in ((1, paid), (2, short), (3, longer))]
+    assert results[0]["status"] == "output_saved" and results[0]["rejected"] == []
+    assert results[1]["status"] == "validated" and results[1]["endpoint"] == WAN_EDIT
+    assert [(one["endpoint"], one["code"]) for one in results[1]["rejected"]] == [(KLING_EDIT, "source_duration_unsupported")]
+    assert results[2]["error"] == "no_eligible_endpoint"
+    assert [(one["endpoint"], one["code"]) for one in results[2]["rejected"]] == [
+        (KLING_EDIT, "source_duration_unsupported"), (WAN_EDIT, "source_duration_unsupported"),
+    ]
