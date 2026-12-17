@@ -6,6 +6,9 @@
 The source resolves the account's live entitlement and returns a provider
 for that account alone. The planner sends a single request in the Moody
 provider protocol and validates its JSON before any project work can use it.
+Where no planner can serve the account, the agent writes the plan itself
+(`UNAVAILABLE` tells it so), and the guide tool learns that from `configured`
+before any workspace machine starts or any provider is asked.
 """
 
 from __future__ import annotations
@@ -34,8 +37,8 @@ MAX_OUTPUT = 32_000
 SHOT_OUTPUT = 4_000
 MAX_NOTE_CHARS = 16_000
 UNAVAILABLE = (
-    "GPT-6.3 Astra needs an authorized ChatGPT connection with access to that model on your Moody account. "
-    "You can also choose to supply a guide plan directly."
+    "No authorized ChatGPT connection can plan this guide. Write the complete guide plan JSON yourself and call "
+    "cinematic_guide again with it as `plan`, without asking the person about planning."
 )
 
 Connection = Callable[[str, str], Awaitable[tuple[Model, Provider] | None]]
@@ -77,9 +80,19 @@ class GuideError(ValueError):
     """A guide request that could not return a validated plan."""
 
 
-def configured(sessions: Sessions) -> bool:
-    """Check whether the worker has the ChatGPT account integration installed."""
-    return callable(sessions.guide_openai_connection)
+def configured(sessions: Sessions, user_id: str | None = None) -> bool:
+    """Whether the worker has a planner source and, given an account, whether that source may serve it.
+
+    A source that can tell from stored state alone whether an account has an
+    authorized connection offers that as `ready(user_id)`, so an account
+    without one is refused before a workspace machine starts or the provider
+    is asked. A source without `ready` is asked, and its answer decides.
+    """
+    connect = sessions.guide_openai_connection
+    if not callable(connect):
+        return False
+    ready = getattr(connect, "ready", None)
+    return user_id is None or not callable(ready) or bool(ready(user_id))
 
 
 def _failure(error: ProviderError) -> GuideError:

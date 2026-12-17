@@ -2631,11 +2631,20 @@ in shadow mode and use [the evaluation guide](control/MEDIA_EVALUATION.md) to en
 roll back measured ordering by project. Leave the job table and settlement records intact
 when reverting a worker revision.
 
-## Cinematic motion guides
+## Cinematic development and camera rehearsals
 
-New cinematic productions begin with a timed shot list and a chance to give feedback
-before the rehearsal renders. The person then reviews the silent C++ video and shot
-sheet. The existing video path handles a request to go straight to generation. The
+A film, commercial, series, or music video is developed with the person before
+anything is rendered. `media_route` returns the `development` route until the brief
+says `developed`: the agent agrees on the story, the characters, the art style, and
+the places with the person, shows the cast and one style frame per place, and plans
+again with `developed=true` and the agreed tags by role. The production then goes on
+to its storyboard and takes. A person who asks for it made without stopping to agree
+first (`direct`) skips development.
+
+A camera rehearsal is optional and made only when the person asks for one
+(`preview`): a silent C++ render of gray shapes for camera and timing, with a shot
+sheet, never the first thing shown. For a film or commercial it follows the agreed
+cast and look; a single directed clip can be rehearsed on its own. The
 [cinematic skill](skills/cinematic/references/motion-guide.md) covers the workflow,
 and the [Cut Room commands](skills/cutroom/SKILL.md#cinematic-rehearsals) cover local
 rendering and revision. A scene plan is validated JSON. Cut Room runs its installed
@@ -2650,10 +2659,11 @@ pricing, and approval steps.
 
 The Astra planner asks its model on the ChatGPT plan of the account whose turn
 it is ([a person's own ChatGPT plan](#a-persons-own-chatgpt-plan)), through the
-[session integration hook](control/GUIDE_OPENAI.md). If the account has no plan
-connected, or its plan does not list GPT-6.3 Astra, planning reports that state
-and the person can explicitly choose to have the agent author the JSON plan
-locally. Signing in to Moody by itself grants no Astra access.
+[session integration hook](control/GUIDE_OPENAI.md). The tool checks from stored
+state whether the account has a plan connected before it starts the workspace or
+asks the provider. Without one, or where the plan does not list GPT-6.3 Astra, the
+agent writes the complete plan JSON itself and passes it as `plan`, with no question
+to the person about it. Signing in to Moody by itself grants no Astra access.
 
 The [upstream reference archive](third-party/cpp-motion-guide/README.md) preserves
 the original licensed kit and prompts for reproducibility. The app and engine

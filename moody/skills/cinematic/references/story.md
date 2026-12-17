@@ -12,9 +12,9 @@ at once and answered at the end, setups paid off), and a story the person brings
 what happens and their lines stay as they wrote them, sharpened only where they left a gap.
 
 Write one film, not a menu: from their ask, find a few stories in your head that differ in place
-and feeling, and write the strongest one out. The person sees the film itself, shown in the
-message that starts the work, and changes it, or asks for another story, after it is made (or,
-for a movie, at its one pause).
+and feeling, and write the strongest one out. The person meets it first as the treatment
+(development.md) and changes it there; the film written out is shown in the message that starts
+the pictures, and changed again after it is made.
 
 ## Short shots
 
@@ -115,11 +115,11 @@ It goes in the post's words, and `"title": true` on the last shot sets it on scr
 
 ## A movie
 
-1. **The frame**, decided from the ask and named in your first line with the look, never asked:
+1. **The frame**, decided from the ask and named in the treatment with the look:
    vertical, 9:16, unless they ask for horizontal or the material is plainly made for a wide
    screen (a trailer for a cinema, "widescreen", "like a cinema film"): 16:9, or 21:9 for a wide
    scope look. Every take and storyboard is made in the frame named. The look is named with
-   it: the art style the person brought, or photoreal (the skill's "The opening").
+   it: the art style agreed in the treatment (the skill's "The opening").
 2. **The premise in a line**, offered: their idea, written back sharper, or one of your own. A
    vertical drama's premise names the hook (what the first three seconds show) and the last
    image. An episode of a show is a movie of its own; where the person asks for it in one take,

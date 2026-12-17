@@ -363,7 +363,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any, Awaitable, Callable, Collection, Iterator, Protocol, get_args
+from typing import Any, Callable, Collection, Iterator, Protocol, get_args
 from urllib.parse import quote, urlsplit
 
 import anyio
@@ -1697,22 +1697,24 @@ TOOLS = [
     ),
     tool(
         "media_route",
-        "Plan a media request without spending. Interpret the request in its language and pass the deliverable, "
-        "duration, frame, on-camera speech, pinned model and existing library tags by role. Use before a production, "
-        "an ambiguous attachment, or a choice of models. Get available workflows with intent=catalog. "
-        "Follow the selected recipe and verify provider settings before generating.",
+        "Plan a media request before anything is made. Interpret the request in its language and pass the deliverable, "
+        "whether its story and look are agreed (developed), duration, frame, on-camera speech, pinned model and "
+        "existing library tags by role. Use before a production, an ambiguous attachment, or a choice of models. "
+        "Get available workflows with intent=catalog. Follow the selected recipe and verify provider settings "
+        "before generating.",
         media_route.PROPERTIES,
         ["intent"],
         activity="analyzing", reads=True,
     ),
     tool(
         "cinematic_guide",
-        "Plan and review blocking for a cinematic sequence before using a video model. Plan or revise the guide with "
-        "the person's connected ChatGPT Astra model. Show the shot list and invite direction, or proceed to a render "
-        "if they delegated planning or asked for a preview. Invite feedback on the render. Review can open "
+        "An optional camera rehearsal in gray shapes for camera and timing, made only when the person asks to "
+        "rehearse, after the cast and look are agreed, and never the first thing shown. Planning uses the person's "
+        "connected planner when there is one; otherwise supply the complete plan JSON yourself as plan, with no "
+        "opt-in step and no question to the person about it. Invite feedback on the render. Review can open "
         "earlier revisions. Show only a changed shot when reviewing its motion, and render the entire current "
         "revision before asking for handoff. Handoff keeps the approved guide and prepares a prompt and reference "
-        "tags for a separate generation decision. Workspace and planner charges follow the account's settings.",
+        "tags for a separate generation decision.",
         {
             "action": {"type": "string", "enum": ["plan", "revise", "render", "review", "handoff"]},
             "name": {"type": "string", "pattern": guide_plan.ID_PATTERN, "description": "Guide name such as last-train."},
@@ -1722,7 +1724,7 @@ TOOLS = [
             "revision": {"type": "string", "description": "Full revision ID. Required to revise, render, or hand off."},
             "feedback": {"type": "string", "description": "The person's changes for a revision."},
             "shot": {"type": "string", "pattern": guide_plan.ID_PATTERN, "description": "Restrict a revision or preview to this shot."},
-            "plan": {"type": "object", "description": "Complete guide plan JSON, only when the person opts into local planning."},
+            "plan": {"type": "object", "description": "Complete rehearsal plan JSON you write, when no connected planner serves the person."},
             "quality": {"type": "string", "enum": ["draft", "full"], "description": "Preview quality. Draft is the default."},
             "approved": {"type": "boolean", "description": "For handoff, true if the person already explicitly approved this preview."},
             "reference_tags": {"type": "object", "additionalProperties": STRING, "description": "Still tags by guide reference role."},
@@ -3476,7 +3478,7 @@ def deployed_providers(sessions: Sessions) -> Providers:
     return provider
 
 
-def guide_source(sessions: Sessions) -> Callable[[str, str], Awaitable[tuple[Model, Provider] | None]]:
+class GuideSource:
     """What the guide planner asks its model through (`guide_openai.Connection`): the asking account's own ChatGPT plan.
 
     The planner names an account and a model of a plan's form. It is given
@@ -3486,18 +3488,32 @@ def guide_source(sessions: Sessions) -> Callable[[str, str], Awaitable[tuple[Mod
     own, which the planner closes, asking on that account's tokens and no
     other's (`plan_token`). Anything less is nothing, which the planner
     reports as the model being unavailable. The lookup reads the database
-    and may ask OpenAI, so it runs off the event loop.
+    and may ask OpenAI, so it runs off the event loop. Whether the account
+    has a connection at all is read from the database alone (`ready`), which
+    the guide tool asks before it starts a workspace machine
+    (`guide_openai.configured`).
     """
 
-    async def resolve(user_id: str, model_id: str) -> tuple[Model, Provider] | None:
+    def __init__(self, sessions: Sessions) -> None:
+        self.sessions = sessions
+
+    def ready(self, user_id: str) -> bool:
+        """Whether the account may use a plan and has one connected, without asking OpenAI (`Sessions.plan_connection`)."""
+        return bool(user_id) and self.sessions.plan_connection(user_id) is not None
+
+    async def __call__(self, user_id: str, model_id: str) -> tuple[Model, Provider] | None:
         if not user_id:
             return None
+        sessions = self.sessions
         model = (await anyio.to_thread.run_sync(sessions.fresh_plan_models, user_id)).get(model_id)
         if model is None:
             return None
         return model, ChatGPTProvider(plan_token(sessions, user_id), sessions.models.provider(CHATGPT)["base_url"])
 
-    return resolve
+
+def guide_source(sessions: Sessions) -> GuideSource:
+    """The deployment's guide planner source, on each asking account's own ChatGPT plan (`GuideSource`)."""
+    return GuideSource(sessions)
 
 
 def recap(events: list[dict[str, Any]]) -> str:
@@ -6185,9 +6201,9 @@ class Agent:
             "voice_delete": "Deleting your voice",
             "media_route": "Checking the media brief",
             "cinematic_guide": {
-                "plan": "Planning the shots", "revise": "Revising the motion guide", "render": "Rendering the motion guide",
-                "review": "Reviewing the motion guide", "handoff": "Approve the motion guide for handoff",
-            }.get(arguments.get("action"), "Working on the motion guide"),
+                "plan": "Planning the shots", "revise": "Revising the camera rehearsal", "render": "Rendering the camera rehearsal",
+                "review": "Reviewing the camera rehearsal", "handoff": "Approve the camera rehearsal for handoff",
+            }.get(arguments.get("action"), "Working on the camera rehearsal"),
             "media_edit": ("Checking" if arguments.get("preflight") else "Applying") + " a media edit",
             "media_feedback": "Recording your choice",
             "shot_dialogue": "Replacing a line of dialogue",
@@ -7781,8 +7797,8 @@ class Agent:
                 direction = brief if action == "plan" else feedback or brief
                 if not direction or not direction.strip():
                     raise Refused(400, "Provide the brief or revision feedback, or supply a complete local plan.")
-                if not guide_openai.configured(self.sessions):
-                    raise Refused(409, "ChatGPT Astra is unavailable here. The person can opt into a local guide plan.")
+                if not guide_openai.configured(self.sessions, turn.user.id):
+                    raise Refused(409, guide_openai.UNAVAILABLE)
 
         _, sandbox = self.engine_sandbox(turn, WORKSPACE_ID)
         folder = project_folder(turn.project_id)
@@ -7939,7 +7955,7 @@ class Agent:
             )
             if verified["digests"] != digests:
                 raise Refused(409, "The guide media changed during preview. Render the revision again.")
-        self.show_preview(turn, WORKSPACE_ID, f"Motion guide · {label}", files, compare=False, version=label,
+        self.show_preview(turn, WORKSPACE_ID, f"Camera rehearsal · {label}", files, compare=False, version=label,
                           guide={"guide_key": f"{current['name']}/{revision}/{current['quality']}{scope}", "guide_digests": digests})
         try:
             return self.picture_block(picture_of(files[-1].data, "image"))
@@ -7992,7 +8008,7 @@ class Agent:
         if not agreed:
             allowed, told = self.wait_for_approval(
                 turn, "cinematic_guide", {"action": "handoff"}, None,
-                f"Keep the {quality} motion guide and shot sheet for {name}, revision {revision[:12]}, and prepare the handoff.", False,
+                f"Keep the {quality} camera rehearsal and shot sheet for {name}, revision {revision[:12]}, and prepare the handoff.", False,
             )
             if not allowed:
                 raise Refused(409, told)

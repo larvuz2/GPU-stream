@@ -8392,8 +8392,9 @@ def test_the_guide_planner_is_given_its_model_only_on_the_asking_accounts_own_pl
     def ask(user_id: str, model_id: str = astra) -> tuple[str, str, str, str] | None:
         return anyio.run(opened, user_id, model_id)
 
-    assert ask(ALICE.id) is None, "no plan is connected"
+    assert ask(ALICE.id) is None and not resolve.ready(ALICE.id), "no plan is connected"
     connect_plan(plan)
+    assert resolve.ready(ALICE.id) and not resolve.ready(BOB.id), "a connected plan is known without asking OpenAI"
     assert ask(ALICE.id) is None, "the plan's list has no such model"
     plan.chatgpt.listing.append(chatgpt_plan.Listed("gpt-6.3-astra", "GPT-6.3 Astra", 256_000, True, ("high", "medium", "low")))
     assert ask(ALICE.id) is None, "the list is read again only once its copy is an hour old"

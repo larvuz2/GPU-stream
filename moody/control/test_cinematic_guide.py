@@ -14,7 +14,8 @@ from typing import Any
 
 import pytest
 
-from agent import Shown
+import guide_openai
+from agent import Shown, guide_source
 from generation import HAPPY_WAN
 from scripted_fal import ScriptedFal
 from test_api import ALICE, ended, events, fal_catalog, message, new_project, picture_entry, reply, say, studio, tool_results, use
@@ -164,10 +165,23 @@ def test_guide_preview_revision_and_explicit_handoff(
 def test_guide_unavailable_and_invalid_local_plan_never_start_workspace(studio: SimpleNamespace, workspace: SimpleNamespace) -> None:
     project = new_project(studio.client)["id"]
     unavailable = run(studio, project, "Plan it with ChatGPT.", action="plan", brief="A traveler waits.")
-    assert "ChatGPT Astra is unavailable" in unavailable["content"]
+    assert "as `plan`" in unavailable["content"]
     malformed = run(studio, project, "Use this plan locally.", action="plan", plan={"code": "do anything"})
     assert "exactly these fields" in malformed["content"]
     assert not workspace.called and not studio.launcher.started and not studio.fal.calls
+
+
+def test_an_account_without_a_connected_planner_is_told_to_write_the_plan_before_any_machine_or_provider(
+    studio: SimpleNamespace, workspace: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    project = new_project(studio.client)["id"]
+    asked: list[str] = []
+    monkeypatch.setattr(studio.sessions, "fresh_plan_models", lambda user_id: asked.append(user_id) or {})
+    studio.sessions.guide_openai_connection = guide_source(studio.sessions)
+    for action, extra in (("plan", {}), ("revise", {"revision": "a" * 64, "feedback": "Slower"})):
+        refused = run(studio, project, "Rehearse the camera.", action=action, brief="A traveler waits.", **extra)
+        assert refused["content"].endswith(guide_openai.UNAVAILABLE) and "as `plan`" in refused["content"]
+    assert not asked and not workspace.called and not studio.launcher.started
 
 
 def test_countdown_cannot_approve_handoff(studio: SimpleNamespace, workspace: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:

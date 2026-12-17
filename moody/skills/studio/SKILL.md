@@ -81,19 +81,17 @@ The limits, which outrank everything above:
 
 Every skill that makes video holds to these, whatever its own steps say.
 
-For a new cinematic production, follow the [motion guide](../cinematic/references/motion-guide.md).
-Review the timed shot list first unless the person has authorized moving straight
-to the rehearsal. Show the rendered guide, ask for their reaction, and wait for
-approval of that revision before preparing cast, look stills, sound, or paid
-video. A request for direct generation uses the existing video tools and their
-usual approvals.
+A new cinematic production starts in conversation, as the `cinematic` skill's
+[development](../cinematic/references/development.md) says: a short treatment of the story, the
+characters, the art style, and the places comes before any picture, then the cast and the look
+in pictures, then the storyboard, then the takes. A camera rehearsal in gray shapes is made only
+when the person asks for one, after the cast and the look are locked.
 
 - **Words are shown before they are voiced or rendered.** Every word a video will speak or show
   (a script, a narration, dialogue, a subtitle, on-screen text) is shown to the person in the
   conversation, in full, before it is generated as a voice or drawn into a picture or a render:
   as the script, the numbered shots with their lines, or the beat table. Showing does not mean
-  waiting to start work. Follow the review steps above for guided production. A line changed
-  later is shown again before it is voiced.
+  waiting to start work. A line changed later is shown again before it is voiced.
 - **A video of about a minute or less is made whole from the ask.** On the direct route, at most
   one question comes before it is made: its look, where no style is chosen yet and the person did not say to just
   go (in a Media project the `video` skill's style picker; elsewhere the skill's directions on
@@ -604,8 +602,9 @@ made from a render or a drawing of what they are designing. In short:
   generating anything. Distinguish the editable source, identity, product, first and last
   frame, motion guide, voice and soundtrack. Use `media_edit` for supported specialist edits.
   One requested result needs only the smallest faithful operation. A route that
-  returns `cinematic_guide` starts local shot review. Handoff after approval
-  prepares the provider inputs, and the paid call uses the normal quote and consent.
+  returns `development` starts the `cinematic` skill's treatment, in conversation. A route
+  that returns `cinematic_guide`, which comes only when the person asked for a camera
+  rehearsal, starts it; its handoff after approval prepares the inputs of the takes.
 - A literal `approve @tag` or `reject @tag take 2` about a saved generation is a
   `media_feedback` command. Never infer a vote from a download, a save or a compliment.
 - **The presets are for speed** when the person named nothing. A model they name is found with
