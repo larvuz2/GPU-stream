@@ -650,6 +650,23 @@ full build takes about twice the film's length on a four-core machine (a 50 s fi
 100 s, inside the five minutes `engine_exec` gives; a slower machine runs it as a job), and a
 preview about two fifths of it. `out/work/` keeps the mix and the subtitles.
 
+### `offsets`, `splice`, `composite`, `same`, `lag`: frame-exact work on footage
+
+```text
+cutroom offsets SOURCE RUN [X:Y:W:H]
+cutroom splice SPEC.json OUT.mkv
+cutroom composite ORIGINAL OTHER ALPHA RATE TAGS SOUND OUT.mkv [START FRAMES]
+cutroom same ONE TWO
+cutroom lag SOURCE FINISHED [SECONDS] [MOST]
+```
+
+How many frames late a generated run is against its source, shot by shot (`offsets`); a
+lossless master assembled shot by shot from several inputs (`splice`); one picture laid over
+another where a mask says, the rest left exact (`composite`); two pictures compared plane for
+plane by frame index (`same`); and how many samples late a sound is (`lag`). The `studio`
+skill's `references/footage.md` has the method they serve and what each printed on measured
+footage; read it before the first of these commands.
+
 ## Drawing
 
 ### `motion`: a motion-graphics video drawn in code

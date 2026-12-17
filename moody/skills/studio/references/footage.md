@@ -12,18 +12,24 @@ work is done, never a way around what a skill has you ask the person first (a lo
 first cut).
 
 - **A job keeps its files in a folder of its own** under the project folder (`work/NAME/`). The
-  commands below write bare names, so start each `workspace` command with `cd work/NAME &&`, and
-  save each script once in `work/NAME/tools/`.
+  commands below write bare names, so start each `workspace` command with `cd work/NAME &&`. The
+  method's own commands are the Cut Room's `offsets`, `splice`, `composite`, `same`, and `lag`
+  (`cutroom NAME --help` prints each one's manual), which run from the project folder instead, as
+  every `cutroom` command does: give them paths from there (`work/NAME/window.mkv`), a splice
+  spec's inputs too. A workspace started before they were installed answers
+  `cutroom: no script named offsets`; left unused for ten minutes, it starts again with them.
 - **Three things write outside that folder unless told.** `cutroom` takes every path from the
   project folder wherever it runs, and its sheets go to `sheets/` there: give it
   `--out work/NAME/sheets`. `audio_stems` writes `stems/` in the project folder under the file's
   own name. `selkies-modal-job` knows a job by its name. Where several pieces are made at once,
   name files and jobs by piece (`NAME-window.wav`), or two pieces write over each other.
-- **The scripts carry 8-bit 4:2:0 limited-range picture of even size** (`pix_fmt` `yuv420p`,
-  range `tv`), which most delivery footage is. Read `pix_fmt` first. For 10 bits, 4:2:2, a full
-  range (`yuvj420p`, range `pc`), or an odd size, change the pipes' `-pix_fmt`, the bytes of a
-  frame, and the array type before you run them. `same.py` refuses such a picture, and
-  `splice.py` and `composite.py` an odd size or a full range, rather than convert it in silence.
+- **The commands carry 8-bit 4:2:0 limited-range picture of even size** (`pix_fmt` `yuv420p`,
+  range `tv`), which most delivery footage is. Read `pix_fmt` first. `same` refuses any other
+  picture, and `splice` and `composite` an odd size or a full range, rather than convert it in
+  silence. For 10 bits, 4:2:2, a full range (`yuvj420p`, range `pc`), or an odd size, copy the
+  command's source, `/opt/cutroom/scripts/NAME.py`, into `work/NAME/tools/`, change its pipes'
+  `-pix_fmt`, the bytes of a frame, and the array type, and run the copy with `python3` from
+  `work/NAME`: it imports nothing of the Cut Room's.
 - Placeholders are in capitals. Every command ran on 2026-12-16 on a synthetic clip of known
   cuts, frame numbers, and sound, on FFmpeg 6.1 with Python 3.13 and on the workspace's FFmpeg 8.0
   with Python 3.14; the numbers are what they measured, and differences are named.
@@ -123,7 +129,7 @@ endpoint's way, as `fal_model` shows. `media_edit` with `instruction_edit` runs 
   59 dB against the lossless window. Send only the shots that need the change: every shot sent
   is a shot the model can redraw.
 - **The result is probed, never assumed**: size, rate, and count can differ (183 frames at 24 fps
-  for 182). Scale it as you read it; map it by frame index once `offsets.py` measured it.
+  for 182). Scale it as you read it; map it by frame index once `cutroom offsets` measured it.
 - **References**: crops of the real material (the crop command, kept with `library_keep`; a whole
   frame is `video_frame`, whose `at` is in seconds: the middle of frame `n`,
   `(n + 0.5) × den / num`), then style frames, each named for what it controls. A result the
@@ -137,56 +143,21 @@ endpoint's way, as `fal_model` shows. `media_edit` with `instruction_edit` runs 
 
 ## Check every run before you build on it
 
-`offsets.py` reads the Y plane of both files at 160x90, prints each one's cuts, and per shot how
-many frames late the run is and the mean difference at -1, 0, and +1 against the source (`X:Y:W:H`
-an optional region, as fractions). It holds every frame it read (58 KB each): give it a window
-and its run, not a whole film. A file given as both prints that file's cuts.
-
-```python
-# python3 offsets.py SOURCE RUN [X:Y:W:H]: both files' cuts, and per shot how many frames late RUN is
-import collections, itertools, subprocess, sys
-import numpy as np
-FAR = 6                # frames searched either way: a shot that reads +FAR or -FAR may be further off
-def frames(path, box):
-    crop = "crop=iw*{2}:ih*{3}:iw*{0}:ih*{1},".format(*box.split(":")) if box else ""
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", crop + "scale=160:90:flags=area",
-                          "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], stdout=subprocess.PIPE)
-    while len(b := p.stdout.read(160 * 135)) == 160 * 135:
-        yield np.frombuffer(b, np.uint8)[:160 * 90].astype(np.float32)      # Y only: never read through gray
-def cuts(f):           # a new shot: a change three times the local median, and above 2 levels
-    d = np.array([0.0] + [np.abs(y - x).mean() for x, y in zip(f, f[1:])])
-    return [i for i in range(1, len(d)) if d[i] > 2 and d[i] > 3 * np.median(d[max(1, i - 8):i + 9])]
-src, run = (list(frames(path, (sys.argv[3:] or [""])[0])) for path in sys.argv[1:3])
-if not src or not run:
-    sys.exit(f"source {len(src)} frames, run {len(run)} frames: nothing to compare")
-print(f"source {len(src)} frames, cuts {cuts(src)}; run {len(run)} frames, cuts {cuts(run)}")
-bounds = [0] + cuts(src) + [len(run)]
-for a, b in zip(bounds, bounds[1:]):
-    per, mad = [], {k: [] for k in (-1, 0, 1)}
-    for j in range(a, min(b, len(run))):
-        near = sorted(range(-FAR, FAR + 1), key=abs)                         # 0 first: a tie is no shift
-        diff = {k: np.abs(run[j] - src[j - k]).mean() for k in near if 0 <= j - k < len(src)}
-        still = max(diff.values()) - min(diff.values()) < 0.1               # nothing moves: no shift can be told
-        per.append("still" if still else min(diff, key=diff.get))           # k > 0: k frames late; k < 0: early
-        for k in mad:
-            mad[k] += [diff[k]] if k in diff and a + 3 <= j < b - 3 else []
-    summary = "  ".join(f"at {k:+d}: diff {np.mean(v):.2f}" for k, v in mad.items() if v)
-    late = dict(collections.Counter(per)) or "nothing, the run ends before this shot"
-    print(f"frames {a}-{b - 1}: late by {late}  {summary}")
-    spans = [(k, len(list(g))) for k, g in itertools.groupby(per)]
-    if 1 < len(spans) <= 8:                                                  # the shift changes inside the shot: where
-        first = itertools.accumulate([a] + [n for _, n in spans])
-        print("  " + ", ".join(f"from frame {f}: {k}" for f, (k, _) in zip(first, spans)))
-```
+`cutroom offsets SOURCE RUN [X:Y:W:H]` reads the Y plane of both files at 160x90, prints each
+one's cuts (a change from the frame before three times the local median, and above 2 levels),
+and per shot how many frames late the run is and the mean difference at -1, 0, and +1 against
+the source (`X:Y:W:H` an optional region, as fractions). It holds every frame it read (58 KB
+each): give it a window and its run, not a whole film. A file given as both prints that file's
+cuts.
 
 Every shot must read `late by {0: ...}` and the cuts must equal the source's. A negative number
-is early, and the number is the `offset` `splice.py` takes to put that run back in step. `still`
-counts frames where nothing moves, so no shift can be told (a still picture against itself read
-`{'still': 60}`); a shot that reads 6 either way is at the edge of the search and may be further
-off. A run with a frame repeated read what its burned-in numbers said (`{0: 62, 1: 1}`, then
-`{1: 54}`), and where the shift changes inside a shot a second line says from which frame
-(`from frame 66: 0, from frame 128: 1`). A region the change must not touch differed by 0.4 to
-1.7 (of 255), the edit by 9 to 46.
+is early, and the number is the `offset` `cutroom splice` takes to put that run back in step.
+`still` counts frames where nothing moves, so no shift can be told (a still picture against
+itself read `{'still': 60}`); a shot that reads 6 either way is at the edge of the search and
+may be further off. A run with a frame repeated read what its burned-in numbers said
+(`{0: 62, 1: 1}`, then `{1: 54}`), and where the shift changes inside a shot a second line says
+from which frame (`from frame 66: 0, from frame 128: 1`). A region the change must not touch
+differed by 0.4 to 1.7 (of 255), the edit by 9 to 46.
 
 - **Trust the count, and measure where the picture moves.** On a background that barely moved,
   from a model that redrew its grain, the means at -1, 0, and +1 read 2.2, 2.0, and 2.0, while
@@ -203,96 +174,31 @@ off. A run with a frame repeated read what its burned-in numbers said (`{0: 62, 
 ## Take the best of several runs, shot by shot
 
 Join whole frames of runs and the source only at hard cuts: inside a shot two runs differ in
-texture, and the join shows. The spec is JSON: `width`, `height`, `rate`, `tags` (the source's
-`TAGS`), and `shots`. `offset` reads an input that many frames later (negative: earlier), which
-puts a run that is late or early back in step; `hold` repeats the last frame of an input one
-frame short, and a shorter one is refused. Shots from two runs and the source gave 182 frames in
-order, the same cuts, the source's shot bit-identical. The master it writes has no sound.
-
-```python
-# python3 splice.py SPEC.json OUT.mkv: a picture assembled shot by shot from several inputs, frame by frame
-import json, subprocess, sys
-spec = json.load(open(sys.argv[1]))
-W, H, rate, tags = spec["width"], spec["height"], spec["rate"], spec["tags"]   # tags: the source's, for setparams
-if W % 2 or H % 2 or "range=pc" in tags:
-    sys.exit("splice.py carries 8-bit 4:2:0 limited-range frames of even size: change its pipes for anything else")
-def frames(path):
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={W}:{H}:flags=lanczos", "-fps_mode",
-                          "passthrough", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], stdout=subprocess.PIPE)
-    try:
-        while len(b := p.stdout.read(W * H * 3 // 2)) == W * H * 3 // 2:
-            yield b
-    finally:
-        p.kill()
-enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{W}x{H}",
-                        "-r", rate, "-i", "-", "-vf", f"setparams={tags}", "-c:v", "ffv1", "-level", "3", sys.argv[2]],
-                       stdin=subprocess.PIPE)
-for shot in spec["shots"]:     # {"input", "first", "last", "offset": frames later in that input (negative: earlier), "hold": true}
-    lo, hi = shot["first"] + shot.get("offset", 0), shot["last"] + shot.get("offset", 0)
-    n, last = 0, b""
-    for k, b in zip(range(hi + 1), frames(shot["input"])):                # one frame held at a time
-        if k >= lo:
-            enc.stdin.write(b)
-            n, last = n + 1, b
-    short = hi - lo + 1 - n
-    if short and not (shot.get("hold") and short == 1 and last):
-        enc.kill()
-        sys.exit(f"{shot['input']} is {short} frames short for frames {shot['first']}-{shot['last']}: the output is not whole")
-    enc.stdin.write(last * short)
-enc.stdin.close(), sys.exit(enc.wait())
-```
+texture, and the join shows. `cutroom splice SPEC.json OUT.mkv` takes a JSON spec: `width`,
+`height`, `rate`, `tags` (the source's `TAGS`), and `shots`, each
+`{"input": ..., "first": ..., "last": ...}`, the output's frames `first` to `last` read from the
+same frames of `input`. `offset` reads an input that many frames later (negative: earlier), which
+puts a run that is late or early back in step; `hold: true` repeats the last frame of an input
+one frame short, and a shorter one is refused. Shots from two runs and the source gave 182
+frames in order, the same cuts, the source's shot bit-identical. The master it writes has no
+sound.
 
 ## Generated pixels only where they are needed
 
 Everything outside the change stays the original: a feathered mask (a gray PNG, 0 where the
 original stays) lays the generated region over it, and a small face can be generated on an
-enlarged crop and scaled back. `composite.py` streams a frame at a time, sound muxed in (`SOUND`
-`-` writes the picture alone, for a stretch that is spliced afterwards): every sample where the
-mask was 0 came out identical, the sound too. It peaked at 53 MB on 6.1 and 233 MB on the
-workspace, where numpy and cv2 alone load 223 MB: count 250 MB a script.
-
-```python
-# python3 composite.py ORIGINAL OTHER ALPHA RATE TAGS SOUND OUT.mkv [START FRAMES]: OTHER over ORIGINAL where ALPHA says
-import glob, subprocess, sys
-import cv2, numpy as np
-orig, other, alpha_in, rate, tags, sound, out = sys.argv[1:8]
-start, ramp = map(int, (sys.argv[8:10] + ["0", "0"])[:2])           # OTHER shows from frame START, fading in over FRAMES
-alphas = sorted(glob.glob(alpha_in + "/*.png")) or [alpha_in]     # a folder holds one alpha picture per frame
-def alpha(n):          # 0 keeps the original exactly: a gray mask, or a card's own alpha
-    a = cv2.imread(alphas[min(n, len(alphas) - 1)], cv2.IMREAD_UNCHANGED).astype(np.float32) / 255
-    return a[..., 3] if a.ndim == 3 else a
-H, W = alpha(0).shape
-if W % 2 or H % 2 or "range=pc" in tags:
-    sys.exit("composite.py carries 8-bit 4:2:0 limited-range frames of even size: change its pipes for anything else")
-matrix = "bt709" if "colorspace=bt709" in tags else "bt601"
-def frames(path):
-    still = path.endswith(".png")      # a picture is RGB: it becomes YUV by the footage's matrix, or its colors shift
-    scale = f"scale={W}:{H}:flags=lanczos" + f":out_color_matrix={matrix}:out_range=tv" * still
-    p = subprocess.Popen(["ffmpeg", "-v", "error", *["-loop", "1"] * still, "-i", path, "-vf", scale, "-fps_mode",
-                          "passthrough", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], stdout=subprocess.PIPE)
-    try:
-        while len(b := p.stdout.read(W * H * 3 // 2)) == W * H * 3 // 2:
-            yield np.frombuffer(b, np.uint8)
-    finally:
-        p.kill()
-track = [] if sound == "-" else ["-i", sound, "-map", "0:v", "-map", "1:a", "-c:a", "copy"]    # SOUND "-": picture alone
-enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{W}x{H}",
-                        "-r", rate, "-i", "-", *track, "-vf", f"setparams={tags}", "-c:v", "ffv1", "-level", "3", out],
-                       stdin=subprocess.PIPE)
-for n, (o, g) in enumerate(zip(frames(orig), frames(other))):
-    a = alpha(n) * (0.0 if n < start else min(1.0, (n - start + 1) / ramp) if ramp else 1.0)
-    half = cv2.resize(a, (W // 2, H // 2), interpolation=cv2.INTER_AREA).ravel()      # the chroma planes' alpha
-    al = np.concatenate([a.ravel(), half, half])                                       # Y, U, V
-    enc.stdin.write(np.where(al > 0, np.rint(o + al * (g.astype(np.float32) - o)), o).astype(np.uint8).tobytes())
-enc.stdin.close(), sys.exit(enc.wait())
-```
+enlarged crop and scaled back. `cutroom composite ORIGINAL OTHER ALPHA RATE TAGS SOUND OUT.mkv
+[START FRAMES]` lays `OTHER` over `ORIGINAL` where `ALPHA` says, a frame at a time, sound muxed
+in (`SOUND` `-` writes the picture alone, for a stretch that is spliced afterwards): every sample
+where the mask was 0 came out identical, the sound too. It peaked at 54 MB on 6.1 and 233 MB on
+the workspace, where numpy and cv2 alone load 223 MB: count 250 MB a command.
 
 - **A mask for something that moves** is a folder of PNGs, one per frame, made from the source:
   a key on its color, or the difference between the run and the source, grown a few pixels and
   blurred. Where neither separates it, look for a matting model with `fal_models`. Under such a
   mask everything around the change is the source, so runs may be joined inside a shot: put a
-  run back in step with `splice.py` first (its `offset`; one frame of another run fills a frame
-  a run lost), then composite that.
+  run back in step with `cutroom splice` first (its `offset`; one frame of another run fills a
+  frame a run lost), then composite that.
 - **Labels, cards, and wipes are drawn, never generated**: a model draws them differently on
   every frame. A card is a transparent PNG drawn with Pillow (`ImageDraw.rounded_rectangle`,
   `.text`; on the workspace's Pillow 11.3 too), given as `OTHER` and `ALPHA`. `START` is the
@@ -300,17 +206,17 @@ enc.stdin.close(), sys.exit(enc.wait())
   frame, and nothing outside it changed. To end it on a frame, composite that stretch alone and
   splice. A wipe is a folder of gray PNGs, one per frame, eased by `u * u * (3 - 2 * u)`. A
   styled sign or a logo is a picture, the person's own or one `generate_image` made, laid on
-  the same way. A picture is RGB, and `composite.py` turns it to YUV by the footage's matrix
-  (BT.709 where `TAGS` say so, else BT.601): with no matrix named, a red of (230, 30, 40) came
-  back (247, 50, 38) on BT.709 footage and a green of (20, 200, 60) came back (7, 175, 56);
-  with it, every color returned within 1.
+  the same way. A picture is RGB, and `cutroom composite` turns it to YUV by the footage's
+  matrix (BT.709 where `TAGS` say so, else BT.601): with no matrix named, a red of (230, 30, 40)
+  came back (247, 50, 38) on BT.709 footage and a green of (20, 200, 60) came back
+  (7, 175, 56); with it, every color returned within 1.
 
 **Pipe the source's own pixel format.** The untouched clip through a pipe and back, on both
 FFmpegs: `yuv420p` identical; `yuv444p` 0.008 mean difference; `rgb24` 1.66 (dark scenes 0.95
 levels darker), 0.66 and still 1.00 darker with BT.709 named both ways, and 0.007 only with
 `flags=bicubic+accurate_rnd+full_chroma_int` added to both `scale`s. On new footage, run the
 untouched round trip once (the first command under the final encode, `PIXFMT` the pipe's) and
-compare it with `same.py`: 480 of 480 frames identical.
+compare it with `cutroom same`: 480 of 480 frames identical.
 
 ## One final encode, with the original sound
 
@@ -336,75 +242,30 @@ ffmpeg -v error -y -i LOSSLESS -i SOUND -map 0:v -map 1:a -vf setparams=TAGS -c:
   holds loudness to a post's -17 to -13 LUFS: a piece that keeps its source's sound can fail
   that line honestly. `cutroom inspect FINISHED --size WxH --fps RATE` prints scene changes,
   freezes, black, and quiet stretches as JSON.
-- **Picture against its master**: `same.py ONE TWO` compares both by index at `ONE`'s size, and
-  says so when nothing was compared or the lengths differ. The final read 0.15 mean difference,
-  Y shift -0.01, and 55 dB on both FFmpegs.
-- **Against the source**: `offsets.py SOURCE FINISHED X:Y:W:H` on a region the edit left alone
-  and something moves in: the same cuts, and 0 clearly the best (0.06 to 0.21 against 1.0 to 3.1
-  at -1 and +1).
-- **Sound**: `lag.py` says per second how many samples late the finished sound is and how alike
-  (`r`): the final read `+0` with `r` from 0.9998, a planted lag of 37 `+37`. Then look, with
-  `cutroom sheet FINISHED --at ...` around each join, and crops.
-
-```python
-# python3 same.py ONE TWO: two pictures compared plane for plane, frame by frame by index, at ONE's size
-import itertools, subprocess, sys
-import numpy as np
-def size(path):        # refuse what the pipe would convert without a word: 10 bits, 4:2:2, full range, an odd size
-    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                          "stream=width,height,pix_fmt,color_range", "-of", "default=nw=1", path], capture_output=True, text=True).stdout
-    f = dict(line.split("=", 1) for line in out.split())
-    if f.get("pix_fmt") != "yuv420p" or f.get("color_range") == "pc" or int(f["width"]) % 2 or int(f["height"]) % 2:
-        sys.exit(f"{path}: {f or 'no picture'}. same.py reads 8-bit 4:2:0 limited range of even size: change its pipe first")
-    return int(f["width"]), int(f["height"])
-(w, h), _ = size(sys.argv[1]), size(sys.argv[2])
-def frames(path):
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={w}:{h}", "-fps_mode", "passthrough",
-                          "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], stdout=subprocess.PIPE)
-    while len(b := p.stdout.read(w * h * 3 // 2)) == w * h * 3 // 2:
-        yield np.frombuffer(b, np.uint8).astype(np.int32)
-n, same, sq, ab, dy = [0, 0], 0, 0.0, 0.0, 0.0
-for a, b in itertools.zip_longest(frames(sys.argv[1]), frames(sys.argv[2])):
-    n[0], n[1] = n[0] + (a is not None), n[1] + (b is not None)
-    if a is not None and b is not None:
-        d = b - a
-        same, sq, ab, dy = same + (not d.any()), sq + (d * d).mean(), ab + np.abs(d).mean(), dy + d[:w * h].mean()
-k = min(n)
-if not k:
-    sys.exit(f"frames {n[0]} and {n[1]}: nothing was compared")
-psnr = "inf" if sq == 0 else f"{10 * np.log10(255 ** 2 * k / sq):.2f}"
-print(f"frames {n[0]} and {n[1]}, identical {same}, mean |diff| {ab / k:.3f}, Y shift {dy / k:+.3f}, PSNR {psnr} dB")
-sys.exit("the two differ in length" if n[0] != n[1] else 0)
-```
-
-```python
-# python3 lag.py SOURCE FINISHED [SECONDS] [MOST]: per stretch, how many samples late the finished sound is
-import subprocess, sys
-import numpy as np
-from scipy import signal
-a, b = (np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-map", "0:a:0", "-ac", "1", "-ar", "48000",
-          "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32) for path in sys.argv[1:3])
-step, most = int(48000 * float((sys.argv[3:] or [1])[0])), int((sys.argv[4:] or [4800])[0])
-print(f"{len(a)} source samples, {len(b)} finished samples")
-for s in range(most, min(len(a), len(b)) - step - most + 1, step):
-    lag = int(np.argmax(signal.correlate(b[s - most:s + step + most], a[s:s + step], mode="valid", method="fft"))) - most
-    r = np.corrcoef(a[s:s + step], b[s + lag:s + lag + step])[0, 1]
-    print(f"{s / 48000:7.2f} s  late by {lag:+d} samples  r {r:.4f}" + "  AT THE EDGE OF THE SEARCH" * (abs(lag) == most))
-```
+- **Picture against its master**: `cutroom same ONE TWO` compares both by index at `ONE`'s
+  size, and says so when nothing was compared or the lengths differ. The final read 0.15 mean
+  difference, Y shift -0.01, and 55 dB on both FFmpegs.
+- **Against the source**: `cutroom offsets SOURCE FINISHED X:Y:W:H` on a region the edit left
+  alone and something moves in: the same cuts, and 0 clearly the best (0.06 to 0.21 against 1.0
+  to 3.1 at -1 and +1).
+- **Sound**: `cutroom lag SOURCE FINISHED [SECONDS] [MOST]` says per second (per `SECONDS`,
+  searching `MOST` samples either way, 4800 unless given) how many samples late the finished
+  sound is and how alike (`r`): the final read `+0` with `r` from 0.9998, a planted lag of 37
+  `+37`. Then look, with `cutroom sheet FINISHED --at ...` around each join, and crops.
 
 **Never measure through a conversion, and confirm a failure by hand.** Checkers are code, and
 these read wrong on pictures and sound that were right:
 
-- Reading frames as `-pix_fmt gray` converts, on 8.0 by the tags too: `offsets.py` read that way
+- Reading frames as `-pix_fmt gray` converts, on 8.0 by the tags too: `offsets` read that way
   put the finished file up to three frames late, differing by 1.4 to 4.8 where the truth was
   under 0.25, until it read the Y plane.
 - `psnr` read two copies of the same frames, one tagged and one not, at 40.6 dB on 8.0 (6.1:
   `inf`), and passed an encode that had moved the picture, its own conversion undoing the
-  encode's. Compare planes by index with `same.py`, and give `psnr` the same `setparams=TAGS` on
-  both inputs. (Sameness and timing are measured on the planes; what color a thing is, you read
-  in RGB.)
-- `lag.py` told to search 16 samples on a file 37 late reported -16 to +16, and now marks a lag
-  at the edge of its search. On sound that repeats (a steady tone, a loop) every shift by a
+  encode's. Compare planes by index with `cutroom same`, and give `psnr` the same
+  `setparams=TAGS` on both inputs. (Sameness and timing are measured on the planes; what color a
+  thing is, you read in RGB.)
+- `cutroom lag` told to search 16 samples on a file 37 late reported -16 to +16, and now marks a
+  lag at the edge of its search. On sound that repeats (a steady tone, a loop) every shift by a
   whole period matches: a tone against its own encode, in step, read `-3200`, `+1600`, and
   `+4800` with `r 1.0000`. Check such sound where it starts or ends: over that second, the
   shift with the smallest mean difference between the two is the lag (a copy made 144 samples
@@ -425,9 +286,9 @@ models, and looking together goes to the `maker` subagent, one per piece, its br
 folder and tags, the inputs exactly, the shared spec file (format, rate, size, `TAGS`, naming,
 windows by frame number), done as numbers, and its generation runs; it keeps `notes.md` and
 reports what it made, measured, ran, left weak, and could not do. Measure what returns yourself,
-by another route than the worker's (where it used `same.py`, a count of the frames, `psnr` with
-`setparams=TAGS` on both inputs, and your own look at each join): one script run twice shares
-its mistakes.
+by another route than the worker's (where it used `cutroom same`, a count of the frames, `psnr`
+with `setparams=TAGS` on both inputs, and your own look at each join): one command run twice
+shares its mistakes.
 
 The makers share your one workspace, which is small. `nproc` and `free` report the host (18 CPUs
 there), not the workspace: give a tool its threads (x264 `-threads 2`, as here), run a heavy

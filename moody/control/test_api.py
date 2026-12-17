@@ -11391,6 +11391,23 @@ def assert_calls_fit_the_tools(text: str, expected: set[str]) -> None:
         assert not whole or set(schema.get("required", [])) <= parameters, f"{name} is written without {set(schema.get('required', [])) - parameters}"
 
 
+CUTROOM_SCRIPTS = Path(__file__).resolve().parents[2] / "addons" / "modal" / "cutroom" / "scripts"
+
+
+def assert_cutroom_commands_exist(text: str, expected: set[str] | frozenset[str] = frozenset()) -> None:
+    """Every `cutroom NAME` the text runs is a script of the Cut Room's, by the name `cutroom` runs it under, and
+    it runs at least the `expected` ones.
+
+    `cutroom` (`addons/modal/cutroom/run.sh`) runs `scripts/NAME.py`, `inspect` being `inspect_media.py`, and
+    `versions` is its own; a name in capitals is a placeholder.
+    """
+    named = set(re.findall(r"\bcutroom ([a-z_]+)\b", text))
+    assert expected <= named, expected - named
+    missing = {name for name in named - {"versions"}
+               if not (CUTROOM_SCRIPTS / f"{'inspect_media' if name == 'inspect' else name}.py").is_file()}
+    assert not missing, f"no Cut Room script runs as cutroom {missing}"
+
+
 def test_the_studio_skill_sends_the_agent_to_one_method_for_exact_work_on_picture_and_sound():
     studio_skill = next(skill for skill in read_skills(skills_directory()) if skill.name == "studio")
     references = {f"references/{path.name}" for path in (studio_skill.directory / "references").glob("*.md")}
@@ -11406,10 +11423,11 @@ def test_the_studio_skill_sends_the_agent_to_one_method_for_exact_work_on_pictur
     named = set(re.findall(WORK_TOOLS, footage))
     assert {"workspace", "preview", "library_keep", "engine_import", "fal_model"} <= named <= set(TOOL_NAMES), named - set(TOOL_NAMES)
     assert_calls_fit_the_tools(footage, {"library_keep", "fal_run", "engine_import", "library_look"})
-    scripts = re.findall(r"```python\n(# python3 ([a-z]+\.py) .*?)```", footage, re.S)
-    assert {name for _, name in scripts} >= {"offsets.py", "splice.py", "composite.py", "same.py", "lag.py"}
-    for source, name in scripts:
-        ast.parse(source, filename=name)
+    assert_cutroom_commands_exist(footage, {"offsets", "splice", "composite", "same", "lag"})
+    for path in [studio_skill.directory / "SKILL.md", *(studio_skill.directory / "references").glob("*.md")]:
+        assert_cutroom_commands_exist(path.read_text())
+    assert not re.search(r"\b(?:offsets|splice|composite|same|lag)\.py\b", footage), \
+        "the method's commands are run as the Cut Room's, never written out as scripts"
     assert not re.search(PRICE_TALK, footage, re.I), "no price talk"
     assert not re.search(r"@(Image|Video|Audio)\d", footage), "a model's own names for its references are the tools' to write"
 
@@ -11435,6 +11453,7 @@ def test_the_maker_holds_a_shell_the_models_and_its_own_eyes_and_reads_the_metho
     prompt = " ".join(definition.prompt.split())
     assert "`confirmed: true`" in prompt and "never through `fal_run`" in prompt, "a voice or a likeness goes through the tool that holds the person's word"
     assert "notes.md" in prompt and "You never approve your own work" in prompt
+    assert_cutroom_commands_exist(definition.prompt)
 
 
 def test_the_skills_say_the_cut_rooms_commands_run_on_the_workspace_and_when_the_cut_room_is_started_instead():
