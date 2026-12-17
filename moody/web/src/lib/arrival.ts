@@ -12,7 +12,9 @@
  * studio), writes one record: the referring site's host, the `utm_source`, `utm_medium`,
  * `utm_campaign`, and `ref` of the address, the path landed on, and the time. The first record
  * wins and is never overwritten, so a later visit from elsewhere does not hide where the person
- * came from first; the studio removes it once the control plane has taken it.
+ * came from first. Once the control plane has taken it, the studio puts {@link REPORTED} in its
+ * place, so this browser neither records nor reports another: the next page would otherwise write
+ * a fresh record, which the studio would send on every visit for the control plane to leave out.
  *
  * It keeps no more than that: the referrer as a host alone, never its path or query, and nothing
  * at all where the referrer is the site itself; the landing path without its query; each value cut
@@ -43,6 +45,9 @@ export interface Arrival {
 
 /** The `localStorage` key the record is kept under. */
 const STORAGE_KEY = 'moody.arrival';
+
+/** What is kept in the record's place once the control plane has taken it. */
+const REPORTED = JSON.stringify('reported');
 
 /** The longest a kept value may be, in characters. */
 const VALUE_LIMIT = 200;
@@ -114,7 +119,8 @@ export const isArrival: Guard<Arrival> = (value): value is Arrival =>
 /**
  * Reads the remembered arrival.
  *
- * @returns The record, or `null` where none is kept, it is unreadable, or storage is refused.
+ * @returns The record, or `null` where none is kept, it was already reported, it is unreadable, or
+ *   storage is refused.
  */
 export function readArrival(): Arrival | null {
   try {
@@ -126,7 +132,7 @@ export function readArrival(): Arrival | null {
   }
 }
 
-/** Remembers how this page was arrived at, where nothing is remembered yet. */
+/** Remembers how this page was arrived at, where nothing is remembered or reported yet. */
 export function rememberArrival(): void {
   try {
     if (window.localStorage.getItem(STORAGE_KEY) !== null) {
@@ -139,11 +145,11 @@ export function rememberArrival(): void {
   }
 }
 
-/** Forgets the remembered arrival, once the control plane has taken it. */
-export function forgetArrival(): void {
+/** Replaces the remembered arrival with {@link REPORTED}, once the control plane has taken it. */
+export function settleArrival(): void {
   try {
-    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.setItem(STORAGE_KEY, REPORTED);
   } catch {
-    // Storage refused: there was nothing to forget.
+    // Storage refused: there was nothing to settle.
   }
 }
