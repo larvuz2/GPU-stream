@@ -174,13 +174,14 @@ OPERATIONS = {
         ("duration_seconds", "duration"),
         prompt="required",
     ),
-    # Kling keeps every cut on its source frame; Wan drifts by frames but takes shorter clips and output settings
+    # Kling first: on the one clip measured it kept every cut on its source frame, where Wan drifted by frames.
+    # Wan takes the shorter clips and the output settings Kling has none of. The lengths are each schema's own.
     "instruction_edit": Operation(
         (
             Candidate(
                 "fal-ai/kling-video/o3/pro/video-to-video/edit", "video",
                 {"source_video": "video_url", "reference_image": "image_urls"},
-                listed=frozenset(("reference_image",)), named=True, source_seconds=("source_video", 3, 15),
+                listed=frozenset(("reference_image",)), named=True, source_seconds=("source_video", 3, 15.05),
             ),
             Candidate(
                 "fal-ai/wan/v2.7/edit-video", "video",

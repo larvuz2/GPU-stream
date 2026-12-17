@@ -299,10 +299,10 @@ def test_a_single_role_is_still_refused_where_its_candidate_does_not_send_it_as_
 
 @pytest.mark.parametrize(
     ("seconds", "fits"),
-    [(2.5, [WAN_EDIT]), (3, [KLING_EDIT, WAN_EDIT]), (10, [KLING_EDIT, WAN_EDIT]), (12, [KLING_EDIT]), (15, [KLING_EDIT]), (16, [])],
+    [(2.5, [WAN_EDIT]), (3, [KLING_EDIT, WAN_EDIT]), (10, [KLING_EDIT, WAN_EDIT]), (12, [KLING_EDIT]), (15.015, [KLING_EDIT]), (15.1, []), (16, [])],
 )
 def test_each_instruction_edit_candidate_takes_only_the_source_lengths_its_endpoint_does(seconds, fits):
-    """Kling takes a clip of 3 to 15 seconds and Wan one of 2 to 10, so a clip one cannot take falls to the other."""
+    """Kling takes a clip of 3 to 15.05 seconds and Wan one of 2 to 10, so a clip one cannot take falls to the other."""
     request = instruction_edit({})
     taken = []
     for candidate in request.candidates:

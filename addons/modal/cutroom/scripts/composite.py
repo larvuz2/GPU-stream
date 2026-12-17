@@ -84,8 +84,13 @@ def opacity(n: int, start: int, ramp: int) -> float:
 
 def composite(orig: str, other: str, alpha: str, rate: str, tags: str, sound: str, out: str,
               start: int = 0, ramp: int = 0) -> int:
-    """Write the composite into `out` and return the encoder's exit status; an odd size or a full range ends the script."""
+    """Write the composite into `out` and return the encoder's exit status.
+
+    An alpha that is no picture, an odd size, or a full range ends the script.
+    """
     files = alpha_files(alpha)
+    if cv2.imread(files[0], cv2.IMREAD_UNCHANGED) is None:
+        sys.exit(f"no picture to read as alpha at {alpha} in {Path.cwd()}: give a PNG, or a folder of PNGs")
     height, width = alpha_of(files, 0).shape
     if width % 2 or height % 2 or "range=pc" in tags:
         sys.exit(f"composite carries 8-bit 4:2:0 limited-range frames of even size: for anything else copy "
@@ -108,15 +113,23 @@ def composite(orig: str, other: str, alpha: str, rate: str, tags: str, sound: st
     return enc.wait()
 
 
+def a_file(path: str) -> str:
+    """An argument naming a file to read: one that is not there is refused with the folder it was looked for in."""
+    if not Path(path).is_file():
+        raise argparse.ArgumentTypeError(f"no file {path} in {Path.cwd()}, the folder paths are read from")
+    return path
+
+
 def main() -> None:
     """Read the arguments and composite."""
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("original")
-    ap.add_argument("other")
+    ap.add_argument("original", type=a_file)
+    ap.add_argument("other", type=a_file)
     ap.add_argument("alpha", help="a PNG, or a folder of PNGs, one per frame")
     ap.add_argument("rate", help="the frame rate as a fraction: 24000/1001")
     ap.add_argument("tags", help="the source's color tags, as setparams takes them")
-    ap.add_argument("sound", help="a sound file to mux in, or - for the picture alone")
+    ap.add_argument("sound", type=lambda s: s if s == "-" else a_file(s),
+                    help="a sound file to mux in, or - for the picture alone")
     ap.add_argument("out", help="the master to write, .mkv")
     ap.add_argument("start", nargs="?", type=int, default=0, help="the frame OTHER first shows on")
     ap.add_argument("frames", nargs="?", type=int, default=0, help="frames it fades in over")

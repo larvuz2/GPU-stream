@@ -16,8 +16,7 @@ first cut).
   method's own commands are the Cut Room's `offsets`, `splice`, `composite`, `same`, and `lag`
   (`cutroom NAME --help` prints each one's manual), which run from the project folder instead, as
   every `cutroom` command does: give them paths from there (`work/NAME/window.mkv`), a splice
-  spec's inputs too. A workspace started before they were installed answers
-  `cutroom: no script named offsets`; left unused for ten minutes, it starts again with them.
+  spec's inputs too.
 - **Three things write outside that folder unless told.** `cutroom` takes every path from the
   project folder wherever it runs, and its sheets go to `sheets/` there: give it
   `--out work/NAME/sheets`. `audio_stems` writes `stems/` in the project folder under the file's
@@ -30,7 +29,7 @@ first cut).
   command's source, `/opt/cutroom/scripts/NAME.py`, into `work/NAME/tools/`, change its pipes'
   `-pix_fmt`, the bytes of a frame, and the array type, and run the copy with `python3` from
   `work/NAME`: it imports nothing of the Cut Room's.
-- Placeholders are in capitals. Every command ran on 2026-12-16 on a synthetic clip of known
+- Placeholders are in capitals. Every command ran on 2026-12-17 on a synthetic clip of known
   cuts, frame numbers, and sound, on FFmpeg 6.1 with Python 3.13 and on the workspace's FFmpeg 8.0
   with Python 3.14; the numbers are what they measured, and differences are named.
 
@@ -119,9 +118,10 @@ engine_import(engine_id="workspace", tags=["@shot3-r1"])
 `ENDPOINT` comes from `fal_models`; `fal_model` names `FIELD`, lengths, sizes, rates, and
 reference counts. In `generate_image` and `generate_video` you write tags in the prompt and the
 tool names them to the model; `fal_run` sends `input` as written, its prompt naming inputs the
-endpoint's way, as `fal_model` shows. `media_edit` with `instruction_edit` runs one model on 2 to
-10 seconds; any other endpoint is `fal_run` ("Good current choices" in
-[generation.md](generation.md) notes which video-edit endpoints kept time when measured).
+endpoint's way, as `fal_model` shows. `media_edit` with `instruction_edit` runs a clip of 2 to
+15 seconds through one of two endpoints and names the one that ran; any other endpoint is
+`fal_run` ("Good current choices" in [generation.md](generation.md) says which it runs when, and
+which video-edit endpoints kept time when measured).
 
 - **The input starts on a cut.** Where the shot goes on, it runs a few frames past the last frame
   you need (`E`), so the frames you keep are not its last; where the next frame is another shot,
@@ -190,7 +190,7 @@ original stays) lays the generated region over it, and a small face can be gener
 enlarged crop and scaled back. `cutroom composite ORIGINAL OTHER ALPHA RATE TAGS SOUND OUT.mkv
 [START FRAMES]` lays `OTHER` over `ORIGINAL` where `ALPHA` says, a frame at a time, sound muxed
 in (`SOUND` `-` writes the picture alone, for a stretch that is spliced afterwards): every sample
-where the mask was 0 came out identical, the sound too. It peaked at 54 MB on 6.1 and 233 MB on
+where the mask was 0 came out identical, the sound too. It peaked at 54 MB on 6.1 and 239 MB on
 the workspace, where numpy and cv2 alone load 223 MB: count 250 MB a command.
 
 - **A mask for something that moves** is a folder of PNGs, one per frame, made from the source:
@@ -264,12 +264,13 @@ these read wrong on pictures and sound that were right:
   encode's. Compare planes by index with `cutroom same`, and give `psnr` the same
   `setparams=TAGS` on both inputs. (Sameness and timing are measured on the planes; what color a
   thing is, you read in RGB.)
-- `cutroom lag` told to search 16 samples on a file 37 late reported -16 to +16, and now marks a
-  lag at the edge of its search. On sound that repeats (a steady tone, a loop) every shift by a
-  whole period matches: a tone against its own encode, in step, read `-3200`, `+1600`, and
-  `+4800` with `r 1.0000`. Check such sound where it starts or ends: over that second, the
-  shift with the smallest mean difference between the two is the lag (a copy made 144 samples
-  late read 144 there, and an encode in step read 0).
+- `cutroom lag` told to search 16 samples on a file 37 late reported -16 to +16. A lag at the
+  edge of the search is marked `AT THE EDGE OF THE SEARCH` and may be further off: search wider.
+  On sound that repeats (a steady tone, a loop) every shift by a whole period matches: a tone
+  against its own encode, in step, read `-3200`, `+1600`, and `+4800` with `r 1.0000`. Check
+  such sound where it starts or ends: over that second, the shift with the smallest mean
+  difference between the two is the lag (a copy made 144 samples late read 144 there, and an
+  encode in step read 0).
 
 ## Notes, and saying what is not perfect
 

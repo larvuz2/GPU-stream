@@ -43,6 +43,7 @@ import collections
 import itertools
 import subprocess
 import sys
+from pathlib import Path
 from typing import Iterator
 
 import numpy as np
@@ -100,11 +101,18 @@ def shot(src: list[np.ndarray], run: list[np.ndarray], a: int, b: int) -> list[s
     return lines
 
 
+def a_file(path: str) -> str:
+    """An argument naming a file to read: one that is not there is refused with the folder it was looked for in."""
+    if not Path(path).is_file():
+        raise argparse.ArgumentTypeError(f"no file {path} in {Path.cwd()}, the folder paths are read from")
+    return path
+
+
 def main() -> None:
     """Read both files and print their cuts and each shot's offsets."""
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("source")
-    ap.add_argument("run")
+    ap.add_argument("source", type=a_file)
+    ap.add_argument("run", type=a_file)
     ap.add_argument("box", nargs="?", default="", help="a region to read, as fractions: X:Y:W:H")
     a = ap.parse_args()
     src, run = (list(frames(path, a.box)) for path in (a.source, a.run))

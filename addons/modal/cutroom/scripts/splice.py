@@ -65,6 +65,9 @@ def splice(spec: dict[str, Any], out: str) -> int:
     if width % 2 or height % 2 or "range=pc" in tags:
         sys.exit(f"splice carries 8-bit 4:2:0 limited-range frames of even size: for anything else copy "
                  f"{Path(__file__).resolve()} into your work folder and change its pipes")
+    for shot in spec["shots"]:
+        if not Path(shot["input"]).is_file():
+            sys.exit(f"no file {shot['input']} in {Path.cwd()}, the folder a spec's inputs are read from")
     enc = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{width}x{height}",
          "-r", rate, "-i", "-", "-vf", f"setparams={tags}", "-c:v", "ffv1", "-level", "3", out],
@@ -88,10 +91,17 @@ def splice(spec: dict[str, Any], out: str) -> int:
     return enc.wait()
 
 
+def a_file(path: str) -> str:
+    """An argument naming a file to read: one that is not there is refused with the folder it was looked for in."""
+    if not Path(path).is_file():
+        raise argparse.ArgumentTypeError(f"no file {path} in {Path.cwd()}, the folder paths are read from")
+    return path
+
+
 def main() -> None:
     """Read the spec and splice."""
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("spec", help="the JSON spec")
+    ap.add_argument("spec", type=a_file, help="the JSON spec")
     ap.add_argument("out", help="the master to write, .mkv")
     a = ap.parse_args()
     sys.exit(splice(json.loads(Path(a.spec).read_text(encoding="utf-8")), a.out))

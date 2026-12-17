@@ -83,11 +83,18 @@ def compare(one: str, two: str) -> int | str:
     return "the two differ in length" if n[0] != n[1] else 0
 
 
+def a_file(path: str) -> str:
+    """An argument naming a file to read: one that is not there is refused with the folder it was looked for in."""
+    if not Path(path).is_file():
+        raise argparse.ArgumentTypeError(f"no file {path} in {Path.cwd()}, the folder paths are read from")
+    return path
+
+
 def main() -> None:
     """Read the arguments and compare."""
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("one", help="the file whose size both are compared at")
-    ap.add_argument("two")
+    ap.add_argument("one", type=a_file, help="the file whose size both are compared at")
+    ap.add_argument("two", type=a_file)
     a = ap.parse_args()
     sys.exit(compare(a.one, a.two))
 

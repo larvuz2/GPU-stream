@@ -264,10 +264,33 @@ def test_same_fails_on_different_lengths_and_refuses_ten_bits_and_a_full_range(c
            folder=clip)
     ffmpeg("-i", "src.mkv", "-frames:v", "4", "-vf", "scale=out_range=full", "-color_range", "pc", "-pix_fmt",
            "yuvj420p", "-c:v", "libx264", "-crf", "10", "full.mp4", folder=clip)
-    for path in ("ten.mkv", "full.mp4", "missing.mkv"):
+    for path in ("ten.mkv", "full.mp4"):
         done = run("same", path, path, folder=clip, ok=False)
         assert done.returncode == 1 and not done.stdout, path
         assert "reads 8-bit 4:2:0 limited range of even size" in done.stderr and str(SCRIPTS / "same.py") in done.stderr
+
+
+def test_every_command_refuses_a_file_that_is_not_there_and_names_the_folder_it_looked_in(clip: Path) -> None:
+    pytest.importorskip("cv2", reason="composite.py reads its alpha with OpenCV")
+    png("mask.png", np.zeros((H, W), np.uint8), clip)
+    spec = {"width": W, "height": H, "rate": RATE, "tags": TAGS, "shots": [{"input": "missing.mkv", "first": 0, "last": 3}]}
+    (clip / "spec.json").write_text(json.dumps(spec))
+    for name, *args in (
+        ("offsets", "missing.mkv", "src.mkv"),
+        ("offsets", "src.mkv", "missing.mkv"),
+        ("same", "src.mkv", "missing.mkv"),
+        ("lag", "missing.mkv", "src.mkv"),
+        ("splice", "missing.json", "no.mkv"),
+        ("splice", "spec.json", "no.mkv"),
+        ("composite", "src.mkv", "missing.mkv", "mask.png", RATE, TAGS, "-", "no.mkv"),
+        ("composite", "src.mkv", "src.mkv", "mask.png", RATE, TAGS, "missing.wav", "no.mkv"),
+    ):
+        done = run(name, *args, folder=clip, ok=False)
+        assert done.returncode != 0 and not done.stdout, (name, args)
+        assert re.search(rf"no file missing\.\w+ in {re.escape(str(clip.resolve()))}, the folder", done.stderr), done.stderr
+    done = run("composite", "src.mkv", "src.mkv", "missing.png", RATE, TAGS, "-", "no.mkv", folder=clip, ok=False)
+    assert done.returncode == 1 and "no picture to read as alpha at missing.png" in done.stderr
+    assert not (clip / "no.mkv").exists()
 
 
 @pytest.fixture

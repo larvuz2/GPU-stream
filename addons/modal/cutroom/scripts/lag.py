@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 
@@ -75,11 +76,18 @@ def lags(a: np.ndarray, b: np.ndarray, step: int, most: int) -> list[str]:
     return lines
 
 
+def a_file(path: str) -> str:
+    """An argument naming a file to read: one that is not there is refused with the folder it was looked for in."""
+    if not Path(path).is_file():
+        raise argparse.ArgumentTypeError(f"no file {path} in {Path.cwd()}, the folder paths are read from")
+    return path
+
+
 def main() -> None:
     """Read both sounds and print each stretch's lag."""
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("source")
-    ap.add_argument("finished")
+    ap.add_argument("source", type=a_file)
+    ap.add_argument("finished", type=a_file)
     ap.add_argument("seconds", nargs="?", type=float, default=1.0, help="the length of a stretch")
     ap.add_argument("most", nargs="?", type=int, default=4800, help="samples searched either way")
     a = ap.parse_args()
