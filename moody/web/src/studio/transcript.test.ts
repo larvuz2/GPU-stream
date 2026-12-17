@@ -26,7 +26,7 @@
  */
 import { parseEvent, type StudioEvent } from '../lib/api';
 import { planStepShown } from './present';
-import { buildTranscript, STOPPED_SUMMARY, versionName, versions, type TranscriptItem } from './transcript';
+import { buildTranscript, firstDelivery, STOPPED_SUMMARY, versionName, versions, type TranscriptItem } from './transcript';
 
 /** The checks that ran, by name. */
 const passed: string[] = [];
@@ -270,6 +270,25 @@ check('a file kept to take away is the answer after the reply, and a picture or 
   expect(kinds.join(' ') === 'user library library agent files end', `the order is ${kinds.join(' ')}`);
   const files = items.find((item) => item.type === 'files');
   expect(files?.assets.length === 1 && files.assets[0]?.media[0]?.size === 12_500_000, 'the file is there once, as it last changed');
+});
+
+check('only the first finished delivery gets a live greeting', () => {
+  const events = logOf([
+    { kind: 'text', data: { text: 'Getting it ready.' } },
+    { kind: 'preview', data: { items: [{ kind: 'video', url: '/draft.mp4' }] } },
+    { kind: 'ui', data: cutCard({ submit: 'Choose' }) },
+    { kind: 'ui', data: cutCard({ input: { type: 'slider', id: 'warmth', min: 0, max: 10 } }) },
+    { kind: 'ui', data: { ...cutCard(), media: [] } },
+    { kind: 'ui', data: cutCard() },
+    { kind: 'library', data: { asset: entry('export', { kind: 'file', url: '/cut.zip' }) } },
+  ]);
+  expect(firstDelivery(events.slice(0, 5), 1) === null, 'drafts, choices and empty cards stay quiet');
+  expect(firstDelivery(events, 1) === '6', 'the finished media gets the greeting');
+  expect(firstDelivery(events, null) === null, 'opening history stays quiet');
+  expect(firstDelivery(events, 7) === null, 'a later delivery cannot replay the first');
+  expect(firstDelivery(events.slice(6), 7) === 'files:7', 'a download uses its grouped file row');
+  const page = logOf([{ kind: 'artifact', data: { name: 'home', title: 'Home', url: '/home', path: 'home', media: [] } }]);
+  expect(firstDelivery(page, 1) === '1', 'a published page gets a greeting');
 });
 
 console.log(`${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);

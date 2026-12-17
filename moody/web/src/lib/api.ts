@@ -50,13 +50,37 @@
  * plan's models then join the agent's offer (provider `chatgpt`, identifiers `chatgpt:<slug>`), and
  * a turn that ran on one says so in its `usage` the way a turn on their own key does. The account's secrets ({@link Secret}) are named values the
  * agent reads in every project; only their names come back, and a value is sent once, in a request
- * body, never in an address.
+ * body, never in an address. The account's memory (`memory.ts`) is read and written under
+ * `/v1/memory`; a control plane from before it answers those routes with 404, and one whose database
+ * does not hold memory yet answers its read with `migrated: false` and every write with 503, which
+ * the Memory tab reads as memory not being available. A project from either has no `memory` field,
+ * so its menu offers no memory switch. Each change the agent makes to the memory, or proposes
+ * making, is a `memory` event in the log.
  *
  * {@link ControlPlane} is the interface the studio is written against; {@link createControlPlane}
  * is its HTTP implementation and the studio's demo (`studio/demo.ts`) its in-memory one.
  * @module
  */
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from './narrow';
+import {
+  isMemory,
+  isMemoryExport,
+  isMemorySettings,
+  isSkill,
+  toAccountMemory,
+  toMemoryEvent,
+  unwrapped,
+  type AccountMemory,
+  type Memory,
+  type MemoryChanges,
+  type MemoryEventData,
+  type MemoryExport,
+  type MemoryKind,
+  type MemorySource,
+  type MemorySettings,
+  type Skill,
+  type SkillFields,
+} from './memory';
 import { isBillingInterval, isOffers, type BillingInterval, type Offers, type PlanOrder } from './offers';
 
 /** The states a session passes through, in order; `ended` and `failed` are final. */
@@ -660,6 +684,11 @@ export interface Project {
    * from an older control plane) for none.
    */
   brand?: BrandKit | null;
+  /**
+   * Whether the agent uses the account's memory in this project (on unless the person turned it
+   * off); absent from a control plane without memory.
+   */
+  memory?: boolean;
 }
 
 /** One color of a {@link BrandKit}'s palette. */
@@ -823,6 +852,8 @@ export interface ProjectChanges {
   library_sections?: string[];
   /** Every tool the person always allows; one left out is asked about again. */
   permissions?: Record<string, typeof ALWAYS>;
+  /** Whether the agent uses the account's memory in the project. */
+  memory?: boolean;
 }
 
 /** The kinds of media a library asset or a tool's result carries. */
@@ -1946,6 +1977,7 @@ export type StudioEvent = EventEnvelope &
     | { kind: 'unreal_handover'; data: UnrealHandover }
     | { kind: 'browser_request'; data: BrowserRequest }
     | { kind: 'game'; data: GameManifest }
+    | { kind: 'memory'; data: MemoryEventData }
     | { kind: 'turn_end'; data: Record<string, unknown> }
     | { kind: 'error'; data: ErrorData }
   );
@@ -2362,6 +2394,40 @@ export interface ControlPlane {
   setSecret(name: string, value: string): Promise<Secret>;
   /** Forgets a secret. */
   removeSecret(name: string): Promise<void>;
+  /**
+   * Reads the account's memory: its switch, preferences, notes, skills, and limits; rejects with
+   * 404 from a control plane without memory.
+   */
+  memory(): Promise<AccountMemory>;
+  /**
+   * Turns memory on or off for the account, or changes its preferences, and returns both; rejects
+   * with 400 for preferences past their limit or that look like a secret, and 503 where the
+   * control plane's database does not hold memory yet.
+   */
+  setMemorySettings(changes: Partial<MemorySettings>): Promise<MemorySettings>;
+  /**
+   * Adds a note: the person's, or, with `source`, one the agent proposed in a project and the person
+   * accepted; rejects with 400 for a text out of bounds or that looks like a secret, and 409 at the
+   * account's limit of notes.
+   */
+  addMemory(kind: MemoryKind, text: string, source?: MemorySource): Promise<Memory>;
+  /** Changes a note's kind or text; rejects as {@link ControlPlane.addMemory} does, and 404 for one gone. */
+  changeMemory(id: string, changes: MemoryChanges): Promise<Memory>;
+  /** Forgets a note. */
+  forgetMemory(id: string): Promise<void>;
+  /** Forgets every note; the preferences and skills stay. */
+  forgetAllMemories(): Promise<void>;
+  /** Reads a skill, body and all; rejects with 404 for none of that name. */
+  readSkill(name: string): Promise<Skill>;
+  /**
+   * Saves a skill under its name, in place of one of that name; rejects with 400 for a name or a
+   * field out of bounds, and 409 at the account's limit of skills or for a name a deployed skill has.
+   */
+  saveSkill(name: string, fields: SkillFields): Promise<Skill>;
+  /** Deletes a skill. */
+  deleteSkill(name: string): Promise<void>;
+  /** Reads everything the account's memory holds, for the person to download. */
+  exportMemory(): Promise<MemoryExport>;
   /** Lists the account's projects, most recently updated first. */
   listProjects(): Promise<Project[]>;
   /** Creates a project. */
@@ -2370,7 +2436,7 @@ export interface ControlPlane {
   getProject(id: string): Promise<Project>;
   /** Clears what a project asks of its person, once they look at it, and returns it so. */
   markSeen(id: string): Promise<Project>;
-  /** Changes a project's name, pin, or library sections. */
+  /** Changes a project's name, pin, library sections, permissions, or use of the account's memory. */
   updateProject(id: string, changes: ProjectChanges): Promise<Project>;
   /** Deletes a project. */
   deleteProject(id: string): Promise<void>;
@@ -3384,7 +3450,8 @@ export const isProjectReport: Guard<ProjectReport> = (value): value is ProjectRe
   isPlan(value.plan) &&
   optional(isAnswers)(value.permissions) &&
   optional(nullable(oneOf(ATTENTIONS)))(value.attention) &&
-  optional(nullable(isUnrealHandover))(value.unreal_handover);
+  optional(nullable(isUnrealHandover))(value.unreal_handover) &&
+  optional(isBoolean)(value.memory);
 
 /** Checks a file's {@link Media.made_with}: absent, `null`, or the record's identifier. */
 const isMadeWithId = optional(nullable(isString));
@@ -4045,6 +4112,10 @@ export function parseEvent(value: unknown): StudioEvent | null {
       return isBrowserRequest(data) ? { ...envelope, kind: 'browser_request', data } : null;
     case 'game':
       return isGameReport(data) ? { ...envelope, kind: 'game', data: toGame(data) } : null;
+    case 'memory': {
+      const memory = toMemoryEvent(data);
+      return memory === null ? null : { ...envelope, kind: 'memory', data: memory };
+    }
     case 'turn_end':
       return { ...envelope, kind: 'turn_end', data };
     case 'error':
@@ -4513,6 +4584,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
    * @returns The path.
    */
   const projectPath = (projectId: string, rest = ''): string => `/v1/projects/${encodeURIComponent(projectId)}${rest}`;
+  const memoryItemPath = (id: string): string => `/v1/memory/items/${encodeURIComponent(id)}`;
+  const skillPath = (name: string): string => `/v1/memory/skills/${encodeURIComponent(name)}`;
 
   /**
    * Builds the path of a route of an app in the person's tab.
@@ -4628,6 +4701,32 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     removeSecret: async (name) => {
       await request('DELETE', `/v1/secrets/${encodeURIComponent(name)}`);
     },
+    memory: async () => {
+      const memory = toAccountMemory(await request('GET', '/v1/memory'));
+      if (memory === null) {
+        throw new ApiError(502, 'The control plane sent a response this page does not understand.');
+      }
+      return memory;
+    },
+    setMemorySettings: async (changes) =>
+      expect(unwrapped(await request('PUT', '/v1/memory/settings', changes), 'settings'), isMemorySettings),
+    addMemory: async (kind, text, source) =>
+      expect(unwrapped(await request('POST', '/v1/memory/items', { kind, text, ...source }), 'memory'), isMemory),
+    changeMemory: async (id, changes) =>
+      expect(unwrapped(await request('PATCH', memoryItemPath(id), changes), 'memory'), isMemory),
+    forgetMemory: async (id) => {
+      await request('DELETE', memoryItemPath(id));
+    },
+    forgetAllMemories: async () => {
+      await request('DELETE', '/v1/memory/items');
+    },
+    readSkill: async (name) => expect(unwrapped(await request('GET', skillPath(name)), 'skill'), isSkill),
+    saveSkill: async (name, fields) =>
+      expect(unwrapped(await request('PUT', skillPath(name), fields), 'skill'), isSkill),
+    deleteSkill: async (name) => {
+      await request('DELETE', skillPath(name));
+    },
+    exportMemory: async () => expect(await request('GET', '/v1/memory/export'), isMemoryExport),
     listProjects: async () =>
       field(await request('GET', '/v1/projects'), 'projects', arrayOf(isProjectReport)).map(toProject),
     createProject: async (project) =>

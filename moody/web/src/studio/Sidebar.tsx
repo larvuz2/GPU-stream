@@ -43,6 +43,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
+  Brain,
   Coins,
   Ellipsis,
   LogOut,
@@ -671,6 +672,9 @@ function ProjectLists({ projects, pinned, recent, search, selectedId, onSelect, 
       onPin={async (pin) => {
         await projects.update(project.id, { pinned: pin });
       }}
+      onMemory={async (memory) => {
+        await projects.update(project.id, { memory });
+      }}
     />
   );
   // The search's row is the Recent heading's, which is there whenever a project is not pinned.
@@ -721,15 +725,22 @@ interface ProjectRowProps {
   onRename: (name: string) => Promise<void>;
   /** Pins or unpins it. */
   onPin: (pinned: boolean) => Promise<void>;
+  /** Turns the use of the account's memory in it on or off. */
+  onMemory: (memory: boolean) => Promise<void>;
 }
 
 /**
  * Renders one project of the list, with its menu, or the field that renames it.
  *
+ * The menu pins, renames, and deletes the project, and, from a control plane that keeps the
+ * account's memory (a project that reports `memory`), turns its use in the project on or off: off,
+ * the agent there neither reads nor saves memory. A project from a control plane without memory
+ * says nothing of it, and the menu offers nothing.
+ *
  * @param props The component's props.
  * @returns The list item.
  */
-function ProjectRow({ project, active, hidden, now, onSelect, onDelete, onRename, onPin }: ProjectRowProps) {
+function ProjectRow({ project, active, hidden, now, onSelect, onDelete, onRename, onPin, onMemory }: ProjectRowProps) {
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(project.name);
   const [error, setError] = useState<unknown>(null);
@@ -839,6 +850,18 @@ function ProjectRow({ project, active, hidden, now, onSelect, onDelete, onRename
                     setRenaming(true);
                   },
                 },
+                ...(project.memory === undefined
+                  ? []
+                  : [
+                      {
+                        label: 'Use my memory in this project',
+                        icon: <Brain aria-hidden="true" />,
+                        checked: project.memory,
+                        onSelect: () => {
+                          onMemory(project.memory !== true).catch(setError);
+                        },
+                      },
+                    ]),
                 {
                   label: 'Delete',
                   icon: <Trash2 aria-hidden="true" />,

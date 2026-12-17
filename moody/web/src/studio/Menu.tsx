@@ -8,12 +8,14 @@
  * A button that opens a menu of actions, and the GitHub mark the studio names GitHub with.
  *
  * The menu closes on Escape, which returns focus to its button, on a press anywhere outside, and
- * after any of its items is chosen. The arrow keys move between its items. Choosing an item gives
+ * after any of its items is chosen. The arrow keys move between its items. An item that is on or off
+ * (`checked`) is a checkbox item, with a check at its end while it is on. Choosing an item gives
  * the focus back to the button too, before the item's own work shows: a dialog the item opens
  * then returns the focus there as it closes, where the item itself is gone by then.
  * @module
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Check } from 'lucide-react';
 import { cx } from '../lib/cx';
 
 /** One action of a {@link Menu}. */
@@ -28,7 +30,12 @@ export interface MenuAction {
   danger?: boolean;
   /** Whether it cannot be chosen now. */
   disabled?: boolean;
+  /** Whether it is on, for an item that turns something on or off; absent for an action. */
+  checked?: boolean;
 }
+
+/** What finds every item of a menu, actions and checkbox items alike, that can be chosen. */
+const ENABLED_ITEMS = '[role^="menuitem"]:not(:disabled)';
 
 /** Props of {@link Menu}. */
 interface MenuProps {
@@ -83,7 +90,7 @@ export function Menu({ label, trigger, triggerClassName, items, placement = 'bel
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+    menu.current?.querySelector<HTMLElement>(ENABLED_ITEMS)?.focus();
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
@@ -100,7 +107,7 @@ export function Menu({ label, trigger, triggerClassName, items, placement = 'bel
       return;
     }
     event.preventDefault();
-    const enabled = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+    const enabled = [...(menu.current?.querySelectorAll<HTMLElement>(ENABLED_ITEMS) ?? [])];
     const at = enabled.findIndex((item) => item === document.activeElement);
     const step = event.key === 'ArrowDown' ? 1 : -1;
     enabled[(at + step + enabled.length) % enabled.length]?.focus();
@@ -131,7 +138,7 @@ export function Menu({ label, trigger, triggerClassName, items, placement = 'bel
           className={cx('menu', PLACEMENTS[placement], menuClassName)}
           onKeyDown={onMenuKey}
           onClick={(event) => {
-            if (event.target instanceof Element && event.target.closest('[role="menuitem"]') !== null) {
+            if (event.target instanceof Element && event.target.closest('[role^="menuitem"]') !== null) {
               setOpen(false);
               button.current?.focus();
             }
@@ -142,13 +149,15 @@ export function Menu({ label, trigger, triggerClassName, items, placement = 'bel
                 <button
                   key={item.label}
                   type="button"
-                  role="menuitem"
+                  role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+                  aria-checked={item.checked}
                   disabled={item.disabled}
                   className={cx('menu-item', item.danger === true && 'menu-item-danger')}
                   onClick={item.onSelect}
                 >
                   {item.icon}
                   {item.label}
+                  {item.checked === true ? <Check className="ml-auto size-4 text-lime" aria-hidden="true" /> : null}
                 </button>
               ))
             : items}

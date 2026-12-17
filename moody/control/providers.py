@@ -252,12 +252,15 @@ class Ended:
     `stop` is `tool_use` where the loop is to run `Called` calls, `pause`
     where the provider stopped a long turn of its own tools and is to be sent
     the conversation again as it stands, `context` where the conversation no
-    longer fits the model.
+    longer fits the model. `compacted` says the provider compacted the
+    conversation on its own side in this reply: what came before its
+    compaction block is not read by the model again.
     """
 
     message: Message
     stop: StopReason
     usage: Usage
+    compacted: bool = False
 
 
 Step = Began | Opened | Grew | Closed | Called | ServerCalled | ServerAnswered | Ended

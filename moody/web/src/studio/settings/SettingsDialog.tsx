@@ -10,8 +10,8 @@
  * It is a dialog that is a page of its own (`Dialog`'s `page`): the tabs down the side, the open
  * tab's content beside them, scrolling by itself. Below 768 pixels the tabs run across the top,
  * and on a phone the dialog fills the screen. The tabs and their order are `settingsTabs`
- * (`tabs.ts`): Profile, Billing, Agent, the catalog's own (Video editing), Connections, Secrets,
- * and API keys, each left out where it would hold nothing real.
+ * (`tabs.ts`): Profile, Billing, Agent, the catalog's own (Video editing), Memory, Connections,
+ * Secrets, and API keys, each left out where it would hold nothing real.
  *
  * The tabs are a tab list as assistive technology knows one: one stop for the Tab key, the arrow
  * keys, Home, and End move between them and open the one they land on, and the panel names the
@@ -22,8 +22,18 @@
  * address as it changes.
  * @module
  */
-import { useCallback, useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { Coins, Gauge, KeyRound, LockKeyhole, Plug, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react';
+import { useCallback, useEffect, useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Brain,
+  Coins,
+  Gauge,
+  KeyRound,
+  LockKeyhole,
+  Plug,
+  SlidersHorizontal,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
 import { Dialog } from '../../components/Dialog';
 import type { ControlPlane, SettingValue } from '../../lib/api';
 import type { EpicReturn, GitHubReturn } from '../EnvironmentPanel';
@@ -36,6 +46,7 @@ import { ApiKeysTab } from './ApiKeys';
 import { BillingTab } from './Billing';
 import { CatalogSettings } from './CatalogSettings';
 import { ConnectionsTab } from './Connections';
+import { MemoryTab, type MemoryPlane } from './Memory';
 import { Block, TabHeading } from './parts';
 import { ProfileTab } from './Profile';
 import { SecretsTab } from './Secrets';
@@ -44,6 +55,7 @@ import {
   BILLING,
   CONNECTIONS,
   KEYS,
+  MEMORY,
   PROFILE,
   SECRETS,
   settingsOn,
@@ -58,6 +70,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   [PROFILE.id]: UserRound,
   [BILLING.id]: Coins,
   [AGENT.id]: Gauge,
+  [MEMORY.id]: Brain,
   [CONNECTIONS.id]: Plug,
   [SECRETS.id]: LockKeyhole,
   [KEYS.id]: KeyRound,
@@ -301,6 +314,21 @@ function TabContent({
   const listSecrets = useCallback(() => connected(client).listSecrets(), [client]);
   const setSecret = useCallback((name: string, value: string) => connected(client).setSecret(name, value), [client]);
   const removeSecret = useCallback((name: string) => connected(client).removeSecret(name), [client]);
+  const memoryPlane = useMemo((): MemoryPlane => {
+    const plane = (): ControlPlane => connected(client);
+    return {
+      memory: () => plane().memory(),
+      setMemorySettings: (changes) => plane().setMemorySettings(changes),
+      addMemory: (kind, text) => plane().addMemory(kind, text),
+      changeMemory: (id, changes) => plane().changeMemory(id, changes),
+      forgetMemory: (id) => plane().forgetMemory(id),
+      forgetAllMemories: () => plane().forgetAllMemories(),
+      readSkill: (name) => plane().readSkill(name),
+      saveSkill: (name, fields) => plane().saveSkill(name, fields),
+      deleteSkill: (name) => plane().deleteSkill(name),
+      exportMemory: () => plane().exportMemory(),
+    };
+  }, [client]);
   const settings = settingsOn(tab);
   const catalogSettings =
     settings.length === 0 ? null : (
@@ -362,6 +390,8 @@ function TabContent({
           }}
         />
       );
+    case MEMORY.id:
+      return <MemoryTab plane={memoryPlane} />;
     case SECRETS.id:
       return <SecretsTab onList={listSecrets} onSet={setSecret} onRemove={removeSecret} />;
     case KEYS.id:

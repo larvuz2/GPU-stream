@@ -23,6 +23,11 @@ text is put before upstream's: what differs in Moody, said once, while the
 upstream text stays as its authors wrote it. A deployment reads both
 (`deployed_skills`), and a name may be one or the other's, never both's.
 
+A person's account may keep skills of its own, written or accepted by them
+(`memory.py`): rows, not files, made into skills as a turn begins
+(`account_skill`) and offered beside the deployed ones where the account's
+memory is on, never under a deployed skill's name (`account_skills`).
+
 A subagent is a file, `moody/agents/<name>.md`: front matter and the system
 prompt the subagent works under (`AgentSpec`, the contract's format in
 `moody/STUDIO.md`). A file whose name starts with `_` is a template, not an
@@ -52,6 +57,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
+import memory
 from service import STARTABLE, Catalog
 
 HERE = Path(__file__).resolve().parent
@@ -74,6 +80,8 @@ UPSTREAM_OVERLAYS = "overlays"
 # whatever puts the files in the workspace reads too
 SKILL_DIR_TOKEN = "{skill_dir}"
 WORKSPACE_SKILLS = "/opt/moody-skills"
+# Where an account's skill would have its files, which it has none of (`account_skill`)
+ACCOUNT_SKILLS = Path("/nonexistent/account-skills")
 
 
 @dataclass(frozen=True)
@@ -97,6 +105,8 @@ class Skill:
     directory: Path
     operator_tools: tuple[str, ...] = ()
     upstream: str = ""
+    # Whether it is one of the person's own skills, kept in their account rather than in the image (`account_skill`)
+    account: bool = False
 
 
 @dataclass(frozen=True)
@@ -270,6 +280,33 @@ def skill_document(skill: Skill) -> str:
     colon or a quote in it never breaks the front matter the SDK's loop reads.
     """
     return f"---\nname: {skill.name}\ndescription: {json.dumps(skill.description, ensure_ascii=False)}\n---\n\n{skill.body}\n"
+
+
+def account_skill(row: dict[str, Any]) -> Skill:
+    """A skill of the person's account (`memory.py`), as the loops offer it beside the deployed skills.
+
+    It is offered to every discipline, and has no files: its body is all of
+    it, framed as the person's own (`memory.skill_body`), and the SDK's loop
+    writes it as its `SKILL.md` (`skill_document`) where it copies a
+    deployed skill's directory. `directory` names no directory there is, so
+    a read of a file under it finds none. Its description is offered in the
+    list of skills both loops write, so its markup is replaced
+    (`memory.quoted`): no description can open or close a tag there.
+    """
+    return Skill(
+        name=row["name"],
+        description=memory.quoted(row["description"]),
+        disciplines=frozenset({EVERY_DISCIPLINE}),
+        body=memory.skill_body(row["body"]),
+        directory=ACCOUNT_SKILLS / row["name"],
+        account=True,
+    )
+
+
+def account_skills(rows: list[dict[str, Any]], deployed: list[Skill]) -> list[Skill]:
+    """The account's enabled skills a turn is offered: each but one whose name a deployed skill has, which a loop keys by."""
+    taken = {skill.name for skill in deployed}
+    return [account_skill(row) for row in rows if row.get("enabled", True) and row["name"] not in taken]
 
 
 def skills_for(skills: list[Skill], catalog: Catalog, discipline: str) -> list[Skill]:

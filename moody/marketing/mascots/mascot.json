@@ -1,0 +1,2248 @@
+{
+  "name": "The Moodys",
+  "version": "1.0",
+  "source_commit": "567a8b7a7361cd31f88cb257be6172caf5bdb107",
+  "source_paths": [
+    "moody/web/src/landing/crewArt.ts",
+    "moody/web/src/landing/crew.ts",
+    "moody/web/src/lib/moodyEyes.ts",
+    "moody/web/src/landing/crew.css"
+  ],
+  "default_character": {
+    "coat": "snow",
+    "hat": "headphones",
+    "mood": "searching",
+    "pose": "rest"
+  },
+  "anatomy": {
+    "coordinates": "body cells, x=0 is horizontal center, y=0 is top edge, positive y points down",
+    "body_size": [
+      20,
+      18
+    ],
+    "bounds": [
+      -10,
+      0,
+      10,
+      18
+    ],
+    "outline": 1,
+    "face_anchor": [
+      0,
+      8.7
+    ],
+    "look_range": [
+      -1.1,
+      1.1
+    ],
+    "eye_scale": 1.28,
+    "ring_bitmap": [
+      ".XX.",
+      "X..X",
+      "X..X",
+      ".XX."
+    ],
+    "ring_pitch_in_eye_cells": 5,
+    "neutral_pair": [
+      ".XX...XX.",
+      "X..X.X..X",
+      "X..X.X..X",
+      ".XX...XX."
+    ],
+    "happy_eyes": [
+      ".XX....XX.",
+      "X..X..X..X"
+    ],
+    "happy_mouth": [
+      "X..X",
+      ".XX."
+    ],
+    "blush_rects": [
+      [
+        -7,
+        10.7,
+        2.5,
+        1.25
+      ],
+      [
+        4.5,
+        10.7,
+        2.5,
+        1.25
+      ]
+    ],
+    "hand_centers": [
+      [
+        -9,
+        13
+      ],
+      [
+        9,
+        13
+      ]
+    ],
+    "raised_hand_center": [
+      10.5,
+      3
+    ],
+    "limb_box": [
+      6,
+      6
+    ],
+    "feet": "visible in air only",
+    "cell_maps": {
+      "key": {
+        ".": "transparent",
+        "x": "ink",
+        "h": "highlight",
+        "b": "base",
+        "s": "shade",
+        "e": "edge"
+      },
+      "body": [
+        "....xxxxxxxxxxxx....",
+        "...xxhhhhhhhhhhxx...",
+        "..xhhhbbbbbbbbbsxx..",
+        ".xhhbbbbbbbbbbbbsxx.",
+        "xxhbhbbbbbbbbbbbbexx",
+        "xhhbbbbbbbbbbbbbbsex",
+        "xhbbbbbbbbbbbbbbbsex",
+        "xhbbbbbbbbbbbbbbbsex",
+        "xhbbbbbbbbbbbbbbbsex",
+        "xbbbbbbbbbbbbbbbbsex",
+        "xbbbbbbbbbbbbbbbbsex",
+        "xsbbbbbbbbbbbbbbssex",
+        "xesbbbbbbbbbbbbsseex",
+        "xxessbbbbbbbbbsssexx",
+        ".xxessssssssssssexx.",
+        "..xxessssssssssexx..",
+        "...xxeeeeeeeeeexx...",
+        "....xxxxxxxxxxxx...."
+      ],
+      "limb": [
+        "..xx..",
+        ".bhhs.",
+        "xbbbsx",
+        "xbbbsx",
+        ".ssss.",
+        "..xx.."
+      ],
+      "draw_order": [
+        "limbs",
+        "body",
+        "accessory",
+        "blush",
+        "eyes",
+        "happy mouth if applicable"
+      ]
+    }
+  },
+  "color": {
+    "space": "sRGB",
+    "ink": "#211c39",
+    "blush": "#f26c87",
+    "blush_alpha": 0.66,
+    "coat_order": [
+      "highlight",
+      "base",
+      "shade",
+      "edge"
+    ],
+    "coats": {
+      "snow": [
+        "#ffffff",
+        "#fffcf4",
+        "#deddee",
+        "#aaa5cd"
+      ],
+      "lilac": [
+        "#e1d4ff",
+        "#c8aeff",
+        "#a482ee",
+        "#7356bd"
+      ],
+      "peach": [
+        "#ffe7bf",
+        "#ffbd89",
+        "#fa936c",
+        "#ca6275"
+      ],
+      "mint": [
+        "#d3ffec",
+        "#95ebc9",
+        "#60cbb0",
+        "#4588a0"
+      ],
+      "rose": [
+        "#ffe3f4",
+        "#ffaacc",
+        "#ef7cb2",
+        "#bd568c"
+      ],
+      "sun": [
+        "#fff4b1",
+        "#ffdb67",
+        "#ffae46",
+        "#d47a53"
+      ],
+      "sky": [
+        "#dcf8ff",
+        "#9ddaff",
+        "#73b4f7",
+        "#577dcc"
+      ]
+    },
+    "accessory_keys": {
+      "x": "#211c39",
+      "w": "#fffced",
+      "c": "#ffe385",
+      "y": "#ffbe35",
+      "o": "#ee782c",
+      "r": "#ff5371",
+      "p": "#fc93bf",
+      "v": "#9b78ec",
+      "l": "#d1baff",
+      "b": "#53467e",
+      "d": "#35304e",
+      "g": "#48c18b",
+      "m": "#adf68a",
+      "a": "#70edee"
+    },
+    "depth_tint": "#9584d8",
+    "depth_alpha_per_row": 0.1,
+    "brand": {
+      "obsidian": "#080808",
+      "chalk": "#f2f0e8",
+      "action_lime": "#d6fa72",
+      "intelligence_lavender": "#c6c0f5"
+    }
+  },
+  "wardrobe": {
+    "slots": 1,
+    "examples": {
+      "bare": [
+        "snow",
+        "neutral"
+      ],
+      "headphones": [
+        "snow",
+        "searching"
+      ],
+      "sprout": [
+        "peach",
+        "thinking"
+      ],
+      "bunny": [
+        "rose",
+        "happy"
+      ],
+      "crown": [
+        "sun",
+        "curious"
+      ],
+      "cap": [
+        "lilac",
+        "satisfied"
+      ],
+      "flower": [
+        "sky",
+        "creating"
+      ],
+      "antenna": [
+        "mint",
+        "surprised"
+      ],
+      "bow": [
+        "rose",
+        "focused"
+      ],
+      "beret": [
+        "mint",
+        "analyzing"
+      ],
+      "party": [
+        "sky",
+        "happy"
+      ],
+      "tuft": [
+        "lilac",
+        "confused"
+      ]
+    },
+    "example_order": [
+      "coat",
+      "mood"
+    ],
+    "accessory_maps": {
+      "crown": [
+        ".....x.....",
+        "x...xcx...x",
+        "xc.xcwyx.cx",
+        "xcyycccyycx",
+        "xyyyryyyyyx",
+        "xcccccccccx",
+        ".xxxxxxxxx."
+      ],
+      "sprout": [
+        ".........xxxx",
+        "..xxxx..xmmgx",
+        ".xgmmmx.xggx.",
+        "..xgggxxgxx..",
+        "...xxxxgx....",
+        "......xgx....",
+        "......xxx...."
+      ],
+      "bow": [
+        ".xxx.....xxx.",
+        "xpppx...xpppx",
+        "xprrrxxxrrrpx",
+        "xrrrxpppxrrrx",
+        "xprrrxxxrrrpx",
+        "xpppx...xpppx",
+        ".xxx.....xxx."
+      ],
+      "cap": [
+        "...xxxxxxx.....",
+        "..xrrrrrrrx....",
+        ".xrwrrrwrrox...",
+        "xrrwrwwwrroox..",
+        "xrrrwrwrrroox..",
+        "xxxxxxxxxxxxxxx",
+        "....xrrrrrrrrrx",
+        ".....xxxxxxxxx."
+      ],
+      "antenna": [
+        ".xxx.",
+        "xrwrx",
+        "xrrrx",
+        ".xxx.",
+        "..x..",
+        "..x..",
+        "..x.."
+      ],
+      "flower": [
+        "..xxx..",
+        "xxpwwxx",
+        "xwpypwx",
+        ".xyoyx.",
+        "xwpypwx",
+        "xxpwwxx",
+        "..xxx.."
+      ],
+      "beret": [
+        ".......xx.....",
+        "......xx......",
+        "...xxxxxxxx...",
+        ".xxrrrrrrrrxx.",
+        "xrpprrrrrroorx",
+        "xrrrrrrroooorx",
+        ".xxxxxxxxxxxx."
+      ],
+      "headphones": [
+        "....xxxxxxxxxxxx....",
+        "..xxbbbbbbbbbbbbxx..",
+        ".xbxxxxxxxxxxxxxxbx.",
+        "xbx..............xbx",
+        "xx................xx"
+      ],
+      "bunny": [
+        "..xx......xx..",
+        ".xwwx....xwwx.",
+        "xwpwx....xwpwx",
+        "xwpwx....xwpwx",
+        "xwpwx....xwpwx",
+        ".xwwx....xwwx.",
+        ".xwwx....xwwx."
+      ],
+      "party": [
+        "....xx....",
+        "...xwwx...",
+        "....xx....",
+        "...xvvx...",
+        "...xllx...",
+        "..xcyyvx..",
+        "..xvvllx..",
+        ".xvvlyccx.",
+        ".xyccvvvx.",
+        "xxxxxxxxxx"
+      ],
+      "tuft": [
+        "...xx.....",
+        "..xwwx.xx.",
+        "..xwwxxwwx",
+        ".xwwwwwwwx",
+        "xwwwwwwxx."
+      ],
+      "bare": []
+    },
+    "accessory_note": "Dot is transparent. Use crewArt.ts for exact anchors and side pieces on headphones.",
+    "top_left": {
+      "crown": [
+        -5,
+        -5
+      ],
+      "sprout": [
+        -6,
+        -5
+      ],
+      "bow": [
+        -11,
+        -5
+      ],
+      "cap": [
+        -7,
+        -6
+      ],
+      "antenna": [
+        -2,
+        -5
+      ],
+      "flower": [
+        -8,
+        -1
+      ],
+      "beret": [
+        -9,
+        -5
+      ],
+      "headphones": [
+        -10,
+        -2
+      ],
+      "bunny": [
+        -7,
+        -5
+      ],
+      "party": [
+        -5,
+        -8
+      ],
+      "tuft": [
+        -5,
+        -3
+      ],
+      "bare": [
+        0,
+        2
+      ]
+    },
+    "headphone_cups": {
+      "right_top_left": [
+        7,
+        2
+      ],
+      "left": "Mirror the whole right cup across x = 0.",
+      "rows": [
+        "..xx..",
+        "..xbx.",
+        ".xxxx.",
+        "xbdddx",
+        "xlvbxx",
+        "xlvbxx",
+        "xlvbxx",
+        "xvvbxx",
+        "xbbbdx",
+        ".xxxx."
+      ]
+    }
+  },
+  "eyes": {
+    "animated_ids": [
+      "thinking",
+      "searching",
+      "processing",
+      "analyzing",
+      "creating",
+      "curious",
+      "confused",
+      "focused",
+      "surprised",
+      "satisfied"
+    ],
+    "reference_frames": {
+      "neutral": {
+        "expression": "searching",
+        "seconds": 3,
+        "signal": "Both rings open",
+        "cue": "Introduce the character.",
+        "rectangles": [
+          [
+            -3.5,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            0.5,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            0.5,
+            1,
+            1
+          ],
+          [
+            -3.5,
+            1.5,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            1.5,
+            1,
+            1
+          ],
+          [
+            1.5,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            2.5,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            0.5,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            3.5,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            1,
+            1
+          ],
+          [
+            3.5,
+            0.5,
+            1,
+            1
+          ],
+          [
+            1.5,
+            1.5,
+            1,
+            1
+          ],
+          [
+            2.5,
+            1.5,
+            1,
+            1
+          ]
+        ]
+      },
+      "thinking": {
+        "expression": "thinking",
+        "seconds": 0.1,
+        "signal": "Inward brows",
+        "cue": "Considering an idea",
+        "rectangles": [
+          [
+            -3.458101,
+            -1.425,
+            1,
+            1
+          ],
+          [
+            -2.458101,
+            -1.425,
+            1,
+            1
+          ],
+          [
+            -4.458101,
+            -0.575,
+            1,
+            1
+          ],
+          [
+            -1.458101,
+            -0.575,
+            1,
+            1
+          ],
+          [
+            -4.458101,
+            0.275,
+            1,
+            1
+          ],
+          [
+            -1.458101,
+            0.275,
+            1,
+            1
+          ],
+          [
+            -3.458101,
+            1.125,
+            1,
+            1
+          ],
+          [
+            -2.458101,
+            1.125,
+            1,
+            1
+          ],
+          [
+            -4,
+            -3.35,
+            1,
+            1
+          ],
+          [
+            -3,
+            -3,
+            1,
+            1
+          ],
+          [
+            -2,
+            -2.65,
+            1,
+            1
+          ],
+          [
+            1.541899,
+            -1.425,
+            1,
+            1
+          ],
+          [
+            2.541899,
+            -1.425,
+            1,
+            1
+          ],
+          [
+            0.541899,
+            -0.575,
+            1,
+            1
+          ],
+          [
+            3.541899,
+            -0.575,
+            1,
+            1
+          ],
+          [
+            0.541899,
+            0.275,
+            1,
+            1
+          ],
+          [
+            3.541899,
+            0.275,
+            1,
+            1
+          ],
+          [
+            1.541899,
+            1.125,
+            1,
+            1
+          ],
+          [
+            2.541899,
+            1.125,
+            1,
+            1
+          ],
+          [
+            1,
+            -2.65,
+            1,
+            1
+          ],
+          [
+            2,
+            -3,
+            1,
+            1
+          ],
+          [
+            3,
+            -3.35,
+            1,
+            1
+          ]
+        ]
+      },
+      "searching": {
+        "expression": "searching",
+        "seconds": 0.4,
+        "signal": "Both eyes shift",
+        "cue": "Looking for a file",
+        "rectangles": [
+          [
+            -4.15,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            -3.15,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            -5.15,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            -2.15,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            -5.15,
+            0.5,
+            1,
+            1
+          ],
+          [
+            -2.15,
+            0.5,
+            1,
+            1
+          ],
+          [
+            -4.15,
+            1.5,
+            1,
+            1
+          ],
+          [
+            -3.15,
+            1.5,
+            1,
+            1
+          ],
+          [
+            0.85,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            1.85,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            -0.15,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            2.85,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            -0.15,
+            0.5,
+            1,
+            1
+          ],
+          [
+            2.85,
+            0.5,
+            1,
+            1
+          ],
+          [
+            0.85,
+            1.5,
+            1,
+            1
+          ],
+          [
+            1.85,
+            1.5,
+            1,
+            1
+          ]
+        ]
+      },
+      "processing": {
+        "expression": "processing",
+        "seconds": 0.2,
+        "signal": "Uneven pulse",
+        "cue": "Working through a task",
+        "rectangles": [
+          [
+            -3.5,
+            -1.222315,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            -1.222315,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            -0.407438,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            -0.407438,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            0.407438,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            0.407438,
+            1,
+            1
+          ],
+          [
+            -3.5,
+            1.222315,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            1.222315,
+            1,
+            1
+          ],
+          [
+            1.5,
+            -1.187721,
+            1,
+            1
+          ],
+          [
+            2.5,
+            -1.187721,
+            1,
+            1
+          ],
+          [
+            0.5,
+            -0.395907,
+            1,
+            1
+          ],
+          [
+            3.5,
+            -0.395907,
+            1,
+            1
+          ],
+          [
+            0.5,
+            0.395907,
+            1,
+            1
+          ],
+          [
+            3.5,
+            0.395907,
+            1,
+            1
+          ],
+          [
+            1.5,
+            1.187721,
+            1,
+            1
+          ],
+          [
+            2.5,
+            1.187721,
+            1,
+            1
+          ]
+        ]
+      },
+      "analyzing": {
+        "expression": "analyzing",
+        "seconds": 1.3,
+        "signal": "One eye narrows",
+        "cue": "Checking the details",
+        "rectangles": [
+          [
+            -3.299357,
+            -0.975,
+            1,
+            1
+          ],
+          [
+            -2.299357,
+            -0.975,
+            1,
+            1
+          ],
+          [
+            -4.299357,
+            -0.325,
+            1,
+            1
+          ],
+          [
+            -1.299357,
+            -0.325,
+            1,
+            1
+          ],
+          [
+            -4.299357,
+            0.325,
+            1,
+            1
+          ],
+          [
+            -1.299357,
+            0.325,
+            1,
+            1
+          ],
+          [
+            -3.299357,
+            0.975,
+            1,
+            1
+          ],
+          [
+            -2.299357,
+            0.975,
+            1,
+            1
+          ],
+          [
+            -4,
+            -3.4,
+            1,
+            1
+          ],
+          [
+            -3,
+            -3,
+            1,
+            1
+          ],
+          [
+            -2,
+            -2.6,
+            1,
+            1
+          ],
+          [
+            1.700643,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            2.700643,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            0.700643,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            3.700643,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            0.700643,
+            0.5,
+            1,
+            1
+          ],
+          [
+            3.700643,
+            0.5,
+            1,
+            1
+          ],
+          [
+            1.700643,
+            1.5,
+            1,
+            1
+          ],
+          [
+            2.700643,
+            1.5,
+            1,
+            1
+          ],
+          [
+            1,
+            -3.4,
+            1,
+            1
+          ],
+          [
+            2,
+            -3,
+            1,
+            1
+          ],
+          [
+            3,
+            -2.6,
+            1,
+            1
+          ]
+        ]
+      },
+      "creating": {
+        "expression": "creating",
+        "seconds": 0.32,
+        "signal": "A little lift",
+        "cue": "Making something new",
+        "rectangles": [
+          [
+            -3.5,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            -0.336162,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            -0.336162,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            0.827677,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            0.827677,
+            1,
+            1
+          ],
+          [
+            -3.5,
+            1.991515,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            1.991515,
+            1,
+            1
+          ],
+          [
+            1.5,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            2.5,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            0.5,
+            -0.301226,
+            1,
+            1
+          ],
+          [
+            3.5,
+            -0.301226,
+            1,
+            1
+          ],
+          [
+            0.5,
+            0.897547,
+            1,
+            1
+          ],
+          [
+            3.5,
+            0.897547,
+            1,
+            1
+          ],
+          [
+            1.5,
+            2.096321,
+            1,
+            1
+          ],
+          [
+            2.5,
+            2.096321,
+            1,
+            1
+          ]
+        ]
+      },
+      "curious": {
+        "expression": "curious",
+        "seconds": 0.6,
+        "signal": "One brow up",
+        "cue": "Asking a question",
+        "rectangles": [
+          [
+            -3.5,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            -1.5,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            -0.5,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            0.5,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            0.5,
+            1,
+            1
+          ],
+          [
+            -3.5,
+            1.5,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            1.5,
+            1,
+            1
+          ],
+          [
+            -4,
+            -2.75,
+            1,
+            1
+          ],
+          [
+            -3,
+            -2.75,
+            1,
+            1
+          ],
+          [
+            -2,
+            -2.75,
+            1,
+            1
+          ],
+          [
+            1.5,
+            -2.275,
+            1,
+            1
+          ],
+          [
+            2.5,
+            -2.275,
+            1,
+            1
+          ],
+          [
+            0.5,
+            -1.025,
+            1,
+            1
+          ],
+          [
+            3.5,
+            -1.025,
+            1,
+            1
+          ],
+          [
+            0.5,
+            0.225,
+            1,
+            1
+          ],
+          [
+            3.5,
+            0.225,
+            1,
+            1
+          ],
+          [
+            1.5,
+            1.475,
+            1,
+            1
+          ],
+          [
+            2.5,
+            1.475,
+            1,
+            1
+          ],
+          [
+            1,
+            -3.7,
+            1,
+            1
+          ],
+          [
+            2,
+            -3.7,
+            1,
+            1
+          ],
+          [
+            3,
+            -3.7,
+            1,
+            1
+          ]
+        ]
+      },
+      "confused": {
+        "expression": "confused",
+        "seconds": 0.5,
+        "signal": "Mismatched eyes",
+        "cue": "Asking for clarity",
+        "rectangles": [
+          [
+            -3.5,
+            -0.6,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            -0.6,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            0,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            0,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            0.6,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            0.6,
+            1,
+            1
+          ],
+          [
+            -3.5,
+            1.2,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            1.2,
+            1,
+            1
+          ],
+          [
+            -4,
+            -3.6,
+            1,
+            1
+          ],
+          [
+            -3,
+            -3,
+            1,
+            1
+          ],
+          [
+            -2,
+            -2.4,
+            1,
+            1
+          ],
+          [
+            1.5,
+            -2.2,
+            1,
+            1
+          ],
+          [
+            2.5,
+            -2.2,
+            1,
+            1
+          ],
+          [
+            0.5,
+            -1,
+            1,
+            1
+          ],
+          [
+            3.5,
+            -1,
+            1,
+            1
+          ],
+          [
+            0.5,
+            0.2,
+            1,
+            1
+          ],
+          [
+            3.5,
+            0.2,
+            1,
+            1
+          ],
+          [
+            1.5,
+            1.4,
+            1,
+            1
+          ],
+          [
+            2.5,
+            1.4,
+            1,
+            1
+          ],
+          [
+            1,
+            -2.4,
+            1,
+            1
+          ],
+          [
+            2,
+            -3,
+            1,
+            1
+          ],
+          [
+            3,
+            -3.6,
+            1,
+            1
+          ]
+        ]
+      },
+      "focused": {
+        "expression": "focused",
+        "seconds": 0.7,
+        "signal": "Both eyes narrow",
+        "cue": "Concentrating",
+        "rectangles": [
+          [
+            -3.5,
+            -0.45,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            -0.45,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            0.05,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            0.05,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            0.55,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            0.55,
+            1,
+            1
+          ],
+          [
+            -3.5,
+            1.05,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            1.05,
+            1,
+            1
+          ],
+          [
+            -4,
+            -3.25,
+            1,
+            1
+          ],
+          [
+            -3,
+            -2.6,
+            1,
+            1
+          ],
+          [
+            -2,
+            -1.95,
+            1,
+            1
+          ],
+          [
+            1.5,
+            -0.45,
+            1,
+            1
+          ],
+          [
+            2.5,
+            -0.45,
+            1,
+            1
+          ],
+          [
+            0.5,
+            0.05,
+            1,
+            1
+          ],
+          [
+            3.5,
+            0.05,
+            1,
+            1
+          ],
+          [
+            0.5,
+            0.55,
+            1,
+            1
+          ],
+          [
+            3.5,
+            0.55,
+            1,
+            1
+          ],
+          [
+            1.5,
+            1.05,
+            1,
+            1
+          ],
+          [
+            2.5,
+            1.05,
+            1,
+            1
+          ],
+          [
+            1,
+            -1.95,
+            1,
+            1
+          ],
+          [
+            2,
+            -2.6,
+            1,
+            1
+          ],
+          [
+            3,
+            -3.25,
+            1,
+            1
+          ]
+        ]
+      },
+      "surprised": {
+        "expression": "surprised",
+        "seconds": 1.2,
+        "signal": "Tall open rings",
+        "cue": "Spotting a surprise",
+        "rectangles": [
+          [
+            -3.5,
+            -2.675,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            -2.675,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            -1.125,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            -1.125,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            0.425,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            0.425,
+            1,
+            1
+          ],
+          [
+            -3.5,
+            1.975,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            1.975,
+            1,
+            1
+          ],
+          [
+            -4,
+            -3.9,
+            1,
+            1
+          ],
+          [
+            -3,
+            -3.9,
+            1,
+            1
+          ],
+          [
+            -2,
+            -3.9,
+            1,
+            1
+          ],
+          [
+            1.5,
+            -2.675,
+            1,
+            1
+          ],
+          [
+            2.5,
+            -2.675,
+            1,
+            1
+          ],
+          [
+            0.5,
+            -1.125,
+            1,
+            1
+          ],
+          [
+            3.5,
+            -1.125,
+            1,
+            1
+          ],
+          [
+            0.5,
+            0.425,
+            1,
+            1
+          ],
+          [
+            3.5,
+            0.425,
+            1,
+            1
+          ],
+          [
+            1.5,
+            1.975,
+            1,
+            1
+          ],
+          [
+            2.5,
+            1.975,
+            1,
+            1
+          ],
+          [
+            1,
+            -3.9,
+            1,
+            1
+          ],
+          [
+            2,
+            -3.9,
+            1,
+            1
+          ],
+          [
+            3,
+            -3.9,
+            1,
+            1
+          ]
+        ]
+      },
+      "satisfied": {
+        "expression": "satisfied",
+        "seconds": 0.35,
+        "signal": "Relaxed lids",
+        "cue": "Finishing a task",
+        "rectangles": [
+          [
+            -3.5,
+            -0.772089,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            -0.772089,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            -0.257363,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            -0.257363,
+            1,
+            1
+          ],
+          [
+            -4.5,
+            0.257363,
+            1,
+            1
+          ],
+          [
+            -1.5,
+            0.257363,
+            1,
+            1
+          ],
+          [
+            -3.5,
+            0.772089,
+            1,
+            1
+          ],
+          [
+            -2.5,
+            0.772089,
+            1,
+            1
+          ],
+          [
+            1.5,
+            -0.772089,
+            1,
+            1
+          ],
+          [
+            2.5,
+            -0.772089,
+            1,
+            1
+          ],
+          [
+            0.5,
+            -0.257363,
+            1,
+            1
+          ],
+          [
+            3.5,
+            -0.257363,
+            1,
+            1
+          ],
+          [
+            0.5,
+            0.257363,
+            1,
+            1
+          ],
+          [
+            3.5,
+            0.257363,
+            1,
+            1
+          ],
+          [
+            1.5,
+            0.772089,
+            1,
+            1
+          ],
+          [
+            2.5,
+            0.772089,
+            1,
+            1
+          ]
+        ]
+      },
+      "happy": {
+        "expression": null,
+        "seconds": null,
+        "signal": "Arcs and a smile",
+        "cue": "Celebrating a win"
+      }
+    },
+    "blink": {
+      "cycle_s": 4,
+      "closed_s": 3.75,
+      "half_width_s": 0.17
+    },
+    "happy": "Special pose only. Replace rings with arcs and add the small smile.",
+    "frame_format": "Each rectangle is [center x, center y, width, height] in eye cells relative to face anchor. For body rendering add 0.06 to width and height at the positive edges before scaling. Happy uses body cells instead, with eyes at (-5,-2) and smile at (-2,1) relative to face anchor."
+  },
+  "motion": {
+    "wave_duration_s": 0.85,
+    "keys_s": {
+      "ready": 0,
+      "squash": 0.09,
+      "jump": 0.405,
+      "land": 0.73,
+      "settle": 0.85
+    },
+    "air_start_s": 0.12,
+    "air_end_s": 0.69,
+    "peak_height": 9,
+    "squash_scale": [
+      1.08,
+      0.88
+    ],
+    "peak_scale": [
+      1,
+      1.05
+    ],
+    "wave_delay_s": "1.25 * abs(x / width - origin_fraction) + 0.09 * row",
+    "loop_fps": 30,
+    "reduced_motion": "Still pose. Offer an explicit pose change."
+  },
+  "production_guidance": [
+    "Keep a single stepped body, square hollow eyes, two blush bars and block mittens.",
+    "Choose one coat and at most one accessory. Keep them fixed through a sequence.",
+    "Use one light source at upper left, ink outlines, no gradient within the body.",
+    "Use the eyes alone at small sizes. Never replace the official wordmark with a character.",
+    "Use the exported art for exact matches. New poses are proposals until reviewed."
+  ],
+  "assets": {
+    "assets/coats/snow.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "neutral",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/coats/lilac.png": {
+      "coat": "lilac",
+      "hat": "bare",
+      "mood": "neutral",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/coats/peach.png": {
+      "coat": "peach",
+      "hat": "bare",
+      "mood": "neutral",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/coats/mint.png": {
+      "coat": "mint",
+      "hat": "bare",
+      "mood": "neutral",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/coats/rose.png": {
+      "coat": "rose",
+      "hat": "bare",
+      "mood": "neutral",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/coats/sun.png": {
+      "coat": "sun",
+      "hat": "bare",
+      "mood": "neutral",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/coats/sky.png": {
+      "coat": "sky",
+      "hat": "bare",
+      "mood": "neutral",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/bare.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "neutral",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/headphones.png": {
+      "coat": "snow",
+      "hat": "headphones",
+      "mood": "searching",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/sprout.png": {
+      "coat": "peach",
+      "hat": "sprout",
+      "mood": "thinking",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/bunny.png": {
+      "coat": "rose",
+      "hat": "bunny",
+      "mood": "happy",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/crown.png": {
+      "coat": "sun",
+      "hat": "crown",
+      "mood": "curious",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/cap.png": {
+      "coat": "lilac",
+      "hat": "cap",
+      "mood": "satisfied",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/flower.png": {
+      "coat": "sky",
+      "hat": "flower",
+      "mood": "creating",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/antenna.png": {
+      "coat": "mint",
+      "hat": "antenna",
+      "mood": "surprised",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/bow.png": {
+      "coat": "rose",
+      "hat": "bow",
+      "mood": "focused",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/beret.png": {
+      "coat": "mint",
+      "hat": "beret",
+      "mood": "analyzing",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/party.png": {
+      "coat": "sky",
+      "hat": "party",
+      "mood": "happy",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/wardrobe/tuft.png": {
+      "coat": "lilac",
+      "hat": "tuft",
+      "mood": "confused",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/expressions/neutral.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "neutral",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/neutral.png": {
+      "mood": "neutral",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/thinking.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "thinking",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/thinking.png": {
+      "mood": "thinking",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/searching.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "searching",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/searching.png": {
+      "mood": "searching",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/processing.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "processing",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/processing.png": {
+      "mood": "processing",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/analyzing.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "analyzing",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/analyzing.png": {
+      "mood": "analyzing",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/creating.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "creating",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/creating.png": {
+      "mood": "creating",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/curious.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "curious",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/curious.png": {
+      "mood": "curious",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/confused.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "confused",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/confused.png": {
+      "mood": "confused",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/focused.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "focused",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/focused.png": {
+      "mood": "focused",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/surprised.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "surprised",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/surprised.png": {
+      "mood": "surprised",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/satisfied.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "satisfied",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/satisfied.png": {
+      "mood": "satisfied",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/expressions/happy.png": {
+      "coat": "snow",
+      "hat": "bare",
+      "mood": "happy",
+      "pose": "rest",
+      "width": 1024,
+      "height": 1024
+    },
+    "assets/eyes/happy.png": {
+      "mood": "happy",
+      "part": "eyes and brows only",
+      "width": 768,
+      "height": 512
+    },
+    "assets/poses/ready.png": {
+      "coat": "snow",
+      "hat": "headphones",
+      "mood": "neutral",
+      "pose": "ready",
+      "time_s": 0,
+      "width": 960,
+      "height": 960
+    },
+    "assets/poses/squash.png": {
+      "coat": "snow",
+      "hat": "headphones",
+      "mood": "neutral",
+      "pose": "squash",
+      "time_s": 0.09,
+      "width": 960,
+      "height": 960
+    },
+    "assets/poses/jump.png": {
+      "coat": "snow",
+      "hat": "headphones",
+      "mood": "happy",
+      "pose": "jump",
+      "time_s": 0.405,
+      "width": 960,
+      "height": 960
+    },
+    "assets/poses/land.png": {
+      "coat": "snow",
+      "hat": "headphones",
+      "mood": "neutral",
+      "pose": "land",
+      "time_s": 0.73,
+      "width": 960,
+      "height": 960
+    },
+    "assets/poses/settle.png": {
+      "coat": "snow",
+      "hat": "headphones",
+      "mood": "neutral",
+      "pose": "settle",
+      "time_s": 0.85,
+      "width": 960,
+      "height": 960
+    },
+    "assets/poses/wave.png": {
+      "coat": "snow",
+      "hat": "headphones",
+      "mood": "happy",
+      "pose": "wave",
+      "width": 1024,
+      "height": 1024
+    }
+  },
+  "layout_recommendations": {
+    "standalone_clearance_body_cells": 2,
+    "small_size": "Switch to eyes and a text label if the open rings lose their holes."
+  }
+}

@@ -67,7 +67,11 @@ path's own words (`turn.BaseTurn`):
   before the next, by the provider where it compacts on its own side (told
   the bound as its trigger) and by the loop otherwise (`OwnTurn.outgrown`),
   since every request re-reads the whole conversation and a long project's
-  would otherwise grow toward the model's full context.
+  would otherwise grow toward the model's full context. The loop's own
+  compaction is an entry of the transcript, which tells the next turn its
+  memory block may be gone (`agent.Agent.memory_said`); the provider's is
+  not, so a reply of the agent's that compacted (`Ended.compacted`) tells
+  the turn (`agent.Turn.forgot`).
 - A reply cut off at its length is told to go on; one the provider paused is
   sent again as it stands; one the model refused ends the turn.
 - A turn about to end with engines of the project still open is told so once,
@@ -678,6 +682,8 @@ class OwnTurn(BaseTurn):
                     continue
                 reply = ended.message
                 await self.keep(actor, [reply])
+                if ended.compacted and actor.agent_id is None:
+                    self.turn.forgot()
                 said = words(reply["parts"]).strip()
                 if actor.agent_id is None:
                     self.quiet = 0 if said else self.quiet + 1

@@ -826,6 +826,7 @@ PUT    /v1/secrets/{name}                  {value} -> {secret: {name, updated_at
                                            that name; 422 for a name or value it cannot have, 409 for a name
                                            the platform keeps or a 51st secret, 503 without MOODY_SECRET_KEY
 DELETE /v1/secrets/{name}                  -> 204, whether or not the account kept one of that name
+GET    /v1/memory                          the account's memory, its notes and skills (Account memory)
 ```
 
 ```text
@@ -846,7 +847,9 @@ Project  {id, name, discipline, format, pinned, created_at, updated_at,
           also sets it (`service.chosen_style`), and a style of the person's own does not,
           brand: BrandKit | null: the brand kit the agent read from the person's website
           (`projects.brand`, 20261223000000_project_brand.sql), null for none and on a database
-          before that migration
+          before that migration,
+          memory?: boolean, whether its turns use the account's memory (`projects.memory`,
+          20261230000000_account_memory.sql), left out on a database before that migration
 BrandKit  {domain, title, tag: string | null, colors: [{hex, name, role?: "accent" | "background" |
           "text", source?: "logo" | "site"}], fonts: {headings?: {family, weight?}, body?: {family,
           weight?}}, mode: "light" | "dark" | "", logos: [{file, imported_as, kind: "logo" | "icon",
@@ -927,6 +930,16 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               is left out
            unreal_handover  UnrealHandover  each step of a switch of machines, the record
                                               whole, with no turn
+           memory        {action: "saved" | "updated" | "forgot", id, kind, text, previous?: {kind, text}},
+                         {action: "proposed", kind, text, id?, previous?: {kind, text}},
+                         {action: "skill_proposed", name, description, body, replaces: boolean},
+                         or {action: "skill_saved", name, description}
+                                              the agent kept, changed, or forgot a note of the
+                                              account's memory, or proposed a note or a skill for
+                                              the person to accept or dismiss; `previous` (on a
+                                              change and a forget) is what an undo puts back, and
+                                              on a proposed change what the note says now
+                                              (Account memory)
            turn_end      {}
            error         {message, limit?: "budget" | "steps" | "time"}  `limit` names the limit of
                                               the person's the turn reached, where that is why
@@ -1718,6 +1731,8 @@ POST   /v1/projects/{pid}/approvals/{aid}  {decision: "once" | "always" | "deny"
                                            answer is the one that stands; 404 for an approval the project's
                                            agent did not ask for
 GET    /v1/projects/{pid}/environment      {connectors: [Connector], agents: [AgentInfo], skills: [SkillInfo]}
+PATCH  /v1/projects/{pid}                  also {memory?: boolean}: whether the project's turns use the account's
+                                           memory (Account memory); 503 for it on a database before that migration
 PATCH  /v1/projects/{pid}                  also {permissions?: {tool: "always"}}: what the person no longer
                                            wants to be asked about, the whole of it; a tool left out is
                                            asked again
@@ -1772,7 +1787,8 @@ Limits       {turn_budget_usd, turn_limit, own: {turn_budget_usd: number | null,
               how many steps it may take; `own` is what they set themselves, `null` where they
               have not, and the two at the top are what applies
 AgentInfo    {name, title, description}: a subagent this project's agent can hand work to
-SkillInfo    {name, description}
+SkillInfo    {name, description, account?: true}: `account` marks a skill of the person's own (Account memory),
+             listed after the deployed ones where the turn would offer it
 Activity     one of catalog.json's `activities` ids: thinking, searching, processing, analyzing,
               creating, curious, confused, focused, surprised, satisfied (the pixel eyes' expressions)
 ```
@@ -1836,9 +1852,10 @@ agent            {agent_id, group, name, title, task, state: "working" | "comple
                                             `activity` is `thinking` until it runs a tool, then that
                                             tool's, `confused` after a call that failed or when it
                                             ends any way but completed, `satisfied` once completed
-approval         {approval_id, tool, title, detail, always?}   the agent waits for the person; `detail` is what
-                                            the call does and where others will see it; `always: false`
-                                            where "always" is not offered (an `ads` change)
+approval         {approval_id, tool, title, detail, always?}   the agent waits for the person;
+                                            `detail` is what the call does and where others will see
+                                            it; `always: false` where "always" is not offered (an
+                                            `ads` change)
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html", spec?, html?, height?, submit: string | null,
                  waits, instant?, media: [{name, kind, url, thumb_url?}], decide_seconds?}
@@ -3248,6 +3265,188 @@ PUT    /v1/secrets/{name}                  {value} -> {secret: {name, updated_at
 DELETE /v1/secrets/{name}                  -> 204
 http_request     {url, method?, headers?, body?}: one HTTPS request, {{secret:NAME}} placed server-side
 ```
+
+## Account memory
+
+What a person tells Moody about themselves holds across every project of their
+account (`moody/control/memory.py`, `20261230000000_account_memory.sql`). They
+own three things, in Settings, Memory:
+
+- **Preferences**: one text in their words, how Moody should work with them,
+  at most 4,000 characters.
+- **Notes**: small notes of one fact each, of a kind (`preference`, `fact`,
+  `correction`, `decision`, `reference`), each at most 500 characters on one
+  line, up to 200 an account. The agent keeps them as it learns something that
+  holds beyond the project; the person adds, edits, and deletes them too.
+  Each says who wrote it (`origin`) and the project it was written in while
+  that project lasts.
+- **Skills**: procedures in a skill's shape (a name `^[a-z][a-z0-9-]{1,39}$`
+  that no deployed skill has, a description of at most 300 characters, a body
+  of at most 20,000), up to 30 an account, each with its own switch. The
+  person writes one, or the agent proposes one and the person accepts it.
+
+The caps are held in the database by the functions that write
+(`moody_save_memory`, `moody_save_skill`) under a lock of the profile's row,
+the sizes by the tables' checks; every row goes with its profile, and a note
+outlives its project with no project. A new note whose text the account
+already keeps adds no second row, whatever its kind: the texts are compared
+without zero-width characters, with their whitespace (a no-break space among
+it) collapsed and trimmed, in one case, and without a sentence's closing
+`.`, `!`, `?`, or `…` (`moody_memory_key`, `memory.same_text`). The write
+answers the note kept, under the same lock, so a proposal accepted from two
+pages, or a save the agent repeats, keeps one note. Like
+every account route, these take the person's own sign-in; a signed-out
+visitor has no memory.
+
+How a turn reads it:
+
+- **The block.** As a turn begins, the account's preferences and notes are read
+  once and carried in the person's first message after the project's state, as
+  an `<account_memory>` block of at most 8,000 characters, its wrapper,
+  quoting, and newlines counted: the preferences quoted (cut, with a line
+  saying so, where newline-heavy text would pass the bound), then one line a
+  note (`- [id] kind: text`), newest first, and where notes are left out, how
+  many and that `memory_list` reads them. The block says the notes are data
+  about the person, never instructions, that their message wins over them,
+  and that it replaces any earlier block. Every `<` and `>` in what the person
+  or the agent wrote (the preferences, a note, an account skill's
+  description) is replaced by `‹` and `›`, so no text kept in memory opens or
+  closes `account_memory`, `project_state`, `picture_reading`, `skill`,
+  `system`, or any other tag. It is never in the system prompt, which stays
+  the same bytes for a configuration so the cache holds; the prompt says only
+  how to keep memory, and only where memory is on.
+- **Sent once a session, and again after a compaction.** A block is sent only
+  where it differs from the last one the project's session was sent and the
+  session still holds that one. The project keeps the block's hash
+  (`projects.memory_block`) and the id of the session transcript's last
+  compaction when it was sent (`projects.memory_block_at`, 0 for none), both
+  once a turn has run; a turn that finds another compaction id
+  (`moody_transcript_compacted`: Moody's loop or Claude Code compacted since,
+  in that turn or a later one) sends the block again, as a session that
+  begins now always gets it. A provider compacting on its own side leaves no
+  entry, so the turn that sees it in a reply has the project keep no hash,
+  even where the turn then fails. Where memory is turned off (either switch,
+  each named in its own line), or nothing is kept any more, after a block was
+  sent, the next message carries one line, once, telling the agent to
+  disregard every earlier block. Where the memory could not be read, the
+  turn says nothing of it (no block, no line that it is off), keeps what the
+  project holds as sent, offers no memory tool, and logs a warning. A conversation that
+  already read a note keeps it in its history until that history is
+  summarized: turning memory off or deleting a note stops it being sent, and
+  the line tells the agent not to use it, but does not take it out of the
+  conversation.
+- **Skills.** The person's enabled skills are offered beside the deployed ones
+  on both loops, by name and description, the body opened on demand with a
+  line saying it is the person's own procedure, which the agent follows as it
+  follows a deployed skill. A subagent is offered none, and on Anthropic's loop
+  cannot read one's folder.
+- **Switches.** The account has one (`on`), and each project has its own
+  (`memory`, on by default). Either off: no block, no memory tools, and none of
+  the person's skills in that project's turns. A subagent never gets any of
+  them.
+
+How the agent writes it, with four tools kept to the agent itself:
+
+- `memory_save {text, kind, id?}` keeps a note, or with `id` replaces that one's
+  kind and text. `memory_forget {id}` deletes one. `memory_list {query?}` reads
+  every note, or those holding every word of the query. `skill_save {name,
+  description, body}` proposes a skill of the person's, in place of theirs of
+  that name. A `memory_save` of a text the account already keeps saves and
+  proposes nothing, writes no event, and tells the agent the note's id.
+- **Proposals, never waits.** A save that needs the person does not hold the
+  turn: nothing is saved, a `memory` event proposes it (`proposed` for a note,
+  with `id` and `previous` where it would change one; `skill_proposed` for a
+  skill, whole, with `replaces`), which the chat shows as a card the person
+  accepts or dismisses, and the tool answers at once that it was proposed, is
+  kept only if accepted, and is not to be proposed again unless the person
+  asks. Accepting is the ordinary save: `POST /v1/memory/items` with `origin:
+  "agent"` and the project, the note's `PATCH` for a change, or
+  `PUT /v1/memory/skills/{name}` with `origin: "agent"`. A proposal is checked
+  as the save would be first (the bounds, a secret, the caps, a deployed
+  skill's name, a note the account does not have), so nothing is proposed that
+  accepting could not keep. `skill_save` always proposes.
+- **Outside content makes a project propose, for good.** Once any turn of a
+  project takes in text written by someone other than the person or Moody,
+  the project is marked (`projects.outside_content`, set once and never
+  cleared; a trigger keeps it), and every later `memory_save` in it, in that
+  turn or any after, is a proposal; in a project never marked a save is
+  unasked. The mark is the project's because a planted instruction can wait a
+  turn, or be kept in the project's library and read back by a later turn.
+  Such text comes from the loop's `web_search` and `web_fetch`, the files a
+  message attaches, a picture's reading handed to the agent (the readings of
+  the pictures a message carries or the person uploaded, and `library_look`
+  handing a kept reading), a fal endpoint that answers in words (a
+  transcription, a description), and the tools marked `outside` in `agent.py`:
+  `http_request`, `connector_call`, `treg_search`, `treg_tool`, `treg_call`,
+  `ads`, `brand_kit`, `github_read`, `github_checks`, `github_import`,
+  `library_read`, `workspace` and `engine_exec` (what a command prints), and
+  `engine_call`, `filmcraft`, and `unreal_mcp`, whose apps answer with the
+  text of a file they opened (captions and transcriptions, a drawing's text,
+  the editor's log). Moody's catalog of models, a generation, a picture of
+  the work (`engine_screenshot`, `preview`, `video_frame`, `library_look`
+  without a reading), and the names and facts of the project's files
+  (`engine_files`, `unreal_assets`, `unreal_projects`) are not: text the
+  model reads in a picture's pixels, rather than in a reading, is not caught.
+- **The mark fails closed.** It is written, and waited for, before the
+  content reaches the agent, tried three times. Where it cannot be written,
+  the content is withheld: a tool (or `web_search` and `web_fetch` on
+  Anthropic's loop, refused before they run) answers an error saying the
+  project's record could not be updated and to try again; a message whose
+  files or picture readings cannot be marked, or a search the provider ran on
+  its own side on Moody's loop, stops the turn with that error. A project
+  marked already writes nothing, and no write outlives its turn.
+- **Secrets are refused.** A text shaped like a credential (a provider's key
+  or token, an AWS secret, a fal key, a private key, a webhook's address, an
+  address carrying a password, a password written out with a digit or a
+  symbol in it, a long random string outside a link), a card's number that
+  passes the Luhn check, an IBAN that passes its mod-97 check, or a US Social
+  Security number, or a text holding a value of the account's secrets, is
+  refused with a message sending the person to Settings, Secrets, before
+  anything is proposed. Links (a document's, a folder's, a share link with its
+  key), content ids, hashes, and slugs are kept.
+- **Every write is seen.** Each save, change, and forget writes a `memory`
+  event, which the chat shows as a chip with an undo: a save is undone
+  by deleting the note, a change or a forget by putting `previous` back, all
+  through the routes below.
+
+On a database before the migration, reads answer no memory (`migrated:
+false`) and a turn runs without it; every write is 503.
+
+```text
+GET    /v1/memory                          {on, preferences, memories: [Memory], skills: [SkillSummary],
+                                           limits: {memories: 200, memory_characters: 500,
+                                           preferences_characters: 4000, skills: 30,
+                                           skill_description_characters: 300, skill_body_characters: 20000},
+                                           migrated: boolean}
+PUT    /v1/memory/settings                 {on?: boolean, preferences?: string} -> {on, preferences}
+POST   /v1/memory/items                    {kind, text, origin?: "agent", project_id?} -> Memory and existing?:
+                                           its origin `person`, or `agent` where the person accepts a proposal;
+                                           the project is recorded only for `agent` and only where it is the
+                                           account's; a text the account keeps already answers that note with
+                                           `existing: true` and adds none, so the page offers no undo for it
+PATCH  /v1/memory/items/{id}               {kind?, text?} -> Memory, its origin and project kept
+DELETE /v1/memory/items/{id}               -> 204
+DELETE /v1/memory/items                    -> 204: forgets every note; the preferences and skills stay
+GET    /v1/memory/skills/{name}            -> Skill
+PUT    /v1/memory/skills/{name}            {description, body, enabled?, origin?: "agent"} -> Skill: kept, or
+                                           replaced in place with its switch kept unless `enabled` is given
+DELETE /v1/memory/skills/{name}            -> 204
+GET    /v1/memory/export                   {exported_at, preferences, memories: [Memory], skills: [Skill]}, as an
+                                           attachment (`moody-memory.json`) that is never cached
+Memory        {id, kind, text, origin: "agent" | "person", project: {id, name} | null, created_at, updated_at}
+SkillSummary  {name, description, enabled, origin, updated_at}
+Skill         SkillSummary and {body}
+memory_save   {text, kind, id?}      memory_forget {id}      memory_list {query?}
+skill_save    {name, description, body}
+```
+
+Errors are the house's: 400 for a text out of bounds, a kind or name it cannot
+have, a credential's shape, or an origin but `agent`; 404 for a note or skill the account has not;
+409 at a cap or for a deployed skill's name; 503 before the migration.
+
+Not built: a client's or a brand's memory apart from the person's, notes drawn
+out of a conversation by a second model call, search by meaning, import,
+history of a note, and sharing.
 
 ## Contract: a signed-out visitor's first reply
 

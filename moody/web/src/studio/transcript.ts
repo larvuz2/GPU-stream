@@ -39,6 +39,10 @@
  *   where it is one of the options offered, and so is how long the person has before the page
  *   answers with it (`decide_seconds`), counted from the event's time.
  * - An `approval` is answered by its `approval_result`.
+ * - A `memory` event is an item of its own where it happened: a change the agent made to the
+ *   account's memory (a note saved, updated, or forgotten, a skill saved), which the person can
+ *   undo, or a note or a skill the agent proposes keeping, which the person accepts or dismisses
+ *   whenever they like; the turn does not wait on it.
  * - An `error` is a line of its own. One that names the `limit` of the person's the turn stopped
  *   at keeps it, since that line is no failure and offers the setting; so does one that stopped
  *   because the credits ran out (`credits`), which offers the way to more.
@@ -95,6 +99,7 @@ import type {
   VersionEdit,
 } from '../lib/api';
 import { cardMedia } from '../lib/api';
+import type { MemoryEventData } from '../lib/memory';
 import { fileKind, mediaName, takeAway } from './kinds';
 import { retakenShot } from './movie';
 import { CATALOG } from './ui/catalog';
@@ -242,6 +247,8 @@ export type TranscriptItem =
   | { type: 'engine'; key: string; engine: Session }
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
   | { type: 'linked'; key: string; repo: string }
+  /** A change the agent made to the account's memory, or one it proposes making. */
+  | { type: 'memory'; key: string; memory: MemoryEventData }
   | {
       type: 'end';
       key: string;
@@ -806,6 +813,9 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         });
         break;
       }
+      case 'memory':
+        items.push({ type: 'memory', key, memory: event.data });
+        break;
       case 'screen':
         break;
     }
@@ -1184,23 +1194,39 @@ export function versionName(version: Version): string {
 /** The kinds of file a version is played by, the first a preview holds winning. */
 const PLAYED_BY: readonly Media['kind'][] = ['video', 'audio', 'image'];
 
-/**
- * The video a card delivers, where the card is a delivery: one with nothing to send back (no
- * lock-in label, not instant) and no input, which the control plane counts as delivering the
- * files it shows (`Agent.tool_show_ui`, the `delivered` call).
- *
- * @param ui The card.
- * @returns Its first video, or `null` for a card that asks something or shows no video.
- */
-function deliveredVideo(ui: UiData): Media | null {
-  if (ui.submit !== null || instantOf(ui) || ui.kind !== 'components') {
-    return null;
+/** A finished media card has files to show and asks for no further input. */
+function deliversMedia(ui: UiData): boolean {
+  if (ui.submit !== null || instantOf(ui) || ui.media.length === 0 || ui.kind !== 'components') {
+    return false;
   }
   const root = readTree(ui.spec);
-  const asks = root !== null && walk(root).some((node) => idOf(node) !== null && CATALOG.components[node.type]?.input !== undefined);
-  if (asks) {
-    return null;
+  return root === null || !walk(root).some((node) => idOf(node) !== null && CATALOG.components[node.type]?.input !== undefined);
+}
+
+/**
+ * Finds the first finished result in log order. An earlier result in history consumes the
+ * greeting too, so opening a project or filling older pages cannot replay a celebration.
+ *
+ * @param events The conversation's ordered log.
+ * @param firstLiveId The first event since catching up, or null while reading history.
+ * @returns The delivery row's key if it arrived live, otherwise null.
+ */
+export function firstDelivery(events: readonly StudioEvent[], firstLiveId: number | null): string | null {
+  if (firstLiveId === null) return null;
+  for (const event of events) {
+    if (event.kind === 'library' && 'asset' in event.data && takeAway(event.data.asset) !== undefined) {
+      return event.id >= firstLiveId ? `files:${String(event.id)}` : null;
+    }
+    if (event.kind === 'artifact' || (event.kind === 'ui' && deliversMedia(event.data))) {
+      return event.id >= firstLiveId ? String(event.id) : null;
+    }
   }
+  return null;
+}
+
+/** The first video on a finished media card, for the version list. */
+function deliveredVideo(ui: UiData): Media | null {
+  if (!deliversMedia(ui)) return null;
   return ui.media.flatMap((file) => cardMedia(file) ?? []).find((media) => media.kind === 'video') ?? null;
 }
 

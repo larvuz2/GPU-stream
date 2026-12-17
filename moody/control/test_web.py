@@ -681,7 +681,16 @@ def test_unreal_publish_that_joins_a_sync_finding_nothing_changed_answers_with_t
     publish(studio, game["id"])
     share = web(studio, game["id"])["share"]
     studio.launcher.answers.insert(0, ("web-publish", published(changed=False)))
-    studio.launcher.durations["web-publish"] = 0.5
+    # The sync's publish answers only once the tool has joined it, whatever the machine's load
+    joined = studio.launcher.holds["web-publish"] = threading.Event()
+    requested = studio.sessions.request_publish
+
+    def join(*arguments: Any) -> dict[str, Any]:
+        answer = requested(*arguments)
+        joined.set()
+        return answer
+
+    monkeypatch.setattr(studio.sessions, "request_publish", join)
     sync = threading.Thread(target=studio.sessions.publish_web, args=(game["id"], True))
     sync.start()
     while web(studio, game["id"])["build"]["state"] != "building":

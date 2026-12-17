@@ -20,7 +20,7 @@
 import { useEffect, useRef } from 'react';
 import { cx } from '../lib/cx';
 import { onExpress } from '../lib/mood';
-import { FACE_VIEW, LOGO_VIEW, mountLogo, mountMotion, STAGE_VIEW, type View } from '../lib/moody';
+import { ANIMATION, FACE_VIEW, LOGO_VIEW, mountLogo, mountMotion, STAGE_VIEW, type View } from '../lib/moody';
 
 /** Props of {@link MoodyLogo}. */
 interface MoodyLogoProps {
@@ -49,7 +49,7 @@ export function MoodyLogo({ label, className, reactive = false, idleSeconds }: M
     if (canvas.current === null) {
       return undefined;
     }
-    const logo = mountLogo(canvas.current, { idleSeconds });
+    const logo = mountLogo(canvas.current, { idleSeconds, firstIdleSeconds: reactive ? (idleSeconds ?? 3) : undefined });
     const unsubscribe = reactive ? onExpress(logo.express) : undefined;
     return () => {
       unsubscribe?.();
@@ -72,10 +72,12 @@ export function MoodyLogo({ label, className, reactive = false, idleSeconds }: M
 interface MoodyFaceProps {
   /** Classes that size the canvas and may color it. */
   className?: string;
-  /** An expression (0 to 4) to keep playing while the agent is busy; resting when left out. */
+  /** An expression to keep playing while the agent is busy; resting when left out. */
   busy?: number;
   /** Whether a resting face plays an expression after every idle spell, as the wordmark does. */
   idle?: boolean;
+  /** Play one blush smile on arrival, then return to the resting eyes. */
+  celebrate?: boolean;
 }
 
 /** A face that never plays by itself cycles through no expressions. */
@@ -87,7 +89,7 @@ const NO_EXPRESSIONS: readonly number[] = [];
  * @param props The component's props.
  * @returns The canvas.
  */
-export function MoodyFace({ className, busy, idle = false }: MoodyFaceProps) {
+export function MoodyFace({ className, busy, idle = false, celebrate = false }: MoodyFaceProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (canvas.current === null) {
@@ -99,8 +101,9 @@ export function MoodyFace({ className, busy, idle = false }: MoodyFaceProps) {
       busy,
       order: idle ? undefined : NO_EXPRESSIONS,
     });
+    if (celebrate) face.express(ANIMATION.blush);
     return face.destroy;
-  }, [busy, idle]);
+  }, [busy, idle, celebrate]);
   return (
     <canvas
       ref={canvas}

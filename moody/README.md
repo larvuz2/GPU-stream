@@ -620,8 +620,16 @@ Epic connection the registry lets pull it and the user's own credential it is
 pulled with, the gate on agreeing to Epic's license before an Unreal game is
 published or shared (`test_licenses.py`), the GitHub App's token refreshed before it expires and its
 repositories read from its installations, the clone an Unreal engine of a
-linked project starts with and that no row keeps its token, and that GitHub's
-callbacks refuse a state they did not sign and a page off the site.
+linked project starts with and that no row keeps its token, that GitHub's
+callbacks refuse a state they did not sign and a page off the site, and an
+account's memory (`test_memory.py`): its routes, bounds, caps, and export, the
+block a turn reads, its bound, its quoting, and when it is sent again (after
+a compaction by either loop or the provider too) or set aside, a failed read
+that says nothing, the agent's four memory tools, the proposals a save becomes
+in a project that took in outside content, the content withheld where that
+mark cannot be written, a note kept once however it was typed,
+the credentials and numbers it refuses and the links it keeps, and the
+person's skills offered on both loops.
 `test_api.py` stands in for the Claude Agent SDK at its boundary
 (`scripted_loop.py`) and runs in seconds. `test_loop.py` runs the SDK as it
 ships, with the `claude` program its package carries as a child process and
@@ -664,8 +672,11 @@ is a percent from 0 to 100, that a profile starts with no plan and no two share 
 Stripe customer, that a project runs one agent turn at a time and a dead
 turn does not hold it, that the agent's transcript keeps its order and a batch
 sent twice is kept once, that an approval is answered once, that an account's
-limits of a turn are unset until it sets them, and that the keys a browser
-holds reach no row and no function.
+limits of a turn are unset until it sets them, that an account's memory keeps
+its notes and skills within their sizes and caps, one note to a text however
+it was typed, and goes with the account, that a project's outside-content mark
+is never cleared, that a session's last compaction is found by either loop's
+entry, and that the keys a browser holds reach no row and no function.
 
 ## What is not here yet
 
@@ -687,7 +698,9 @@ model's context window are unmeasured (`trial.py::real` is the first step).
 The transcript's store has run against the tests' database and the SDK's
 conformance suite, not against Supabase, and neither has the read of a library
 file the agent looks at (`Store.download`) or the write of an account's limits
-(`PATCH /v1/me`). The charges of the agent's turns and calls have
+(`PATCH /v1/me`). An account's memory has run against the tests' database
+alone, so two of its writes at once have held its caps only there (PGlite has
+one connection). The charges of the agent's turns and calls have
 run only against the tests' database, and only an Unreal engine clones the project's
 repository as it starts. The MCP endpoint has no project tools. A person's
 own Anthropic key has been checked and used only against stand-ins of

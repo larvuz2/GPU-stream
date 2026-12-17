@@ -209,6 +209,8 @@ interface WorkspaceProps {
   onConnections: () => void;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
   onLimits: ((reached: TurnLimit) => void) | null;
+  /** Opens Settings on the Memory tab. */
+  onMemory: () => void;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
 }
@@ -670,6 +672,8 @@ export function Workspace(props: WorkspaceProps) {
               onChoose={data.send}
               onApprove={data.approve}
               onLimits={props.onLimits}
+              memoryWrites={client}
+              onOpenMemory={props.onMemory}
               onLock={async (ui, value, attached) => {
                 // An answer that carries the files being attached sends those in the library, as the composer does.
                 const carried = attached === true ? attaching.items.filter((item) => item.asset !== null) : [];

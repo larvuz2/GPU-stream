@@ -26,7 +26,10 @@
  * for an earlier one. A change the agent made to the library or an engine reads as a line that
  * leads to it; an entry it added to the library reads as one quiet line with the square
  * that stands for the entry (`AssetThumb.tsx`), which opens it, and the icon that downloads its
- * newest file. A file a turn kept for the person to take away (an archive, a document) is no such
+ * newest file. A change the agent made to the account's memory reads as a line of what it
+ * remembered, changed, or forgot, with Undo and the way to the Memory tab (`MemoryLine.tsx`); one it
+ * proposes reads as a card the person accepts or dismisses at any time (`MemoryProposalCard.tsx`). A
+ * file a turn kept for the person to take away (an archive, a document) is no such
  * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`). A
  * message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
@@ -117,6 +120,7 @@ import { MoodyFace } from '../components/Moody';
 import { ArtifactCard } from './ArtifactViewer';
 import { MoodyEyes } from '../components/MoodyEyes';
 import type { AgentModels, ApprovalDecision, Asset, Project, Session, TurnLimit, UiData } from '../lib/api';
+import { applyUndo, isProposal, type MemoryWrites } from '../lib/memory';
 import { findApp, findTier, startersFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { chargeText, midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
@@ -127,6 +131,8 @@ import { useCreditsWay } from './billing/credits';
 import { ApprovalCard } from './ApprovalCard';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
+import { MemoryLine } from './MemoryLine';
+import { MemoryProposalCard } from './MemoryProposalCard';
 import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
@@ -152,6 +158,7 @@ import type { Attaching } from './useAttachments';
 import { UiCard } from './ui/UiCard';
 import {
   agentActivity,
+  firstDelivery,
   foldPreviews,
   openQuestion,
   sameAnswer,
@@ -427,6 +434,13 @@ interface ConversationProps {
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
   onLimits: ((reached: TurnLimit) => void) | null;
   /**
+   * Sends what undoes a change the agent made to the account's memory, or accepts one it proposed,
+   * or `null` where nothing can be sent.
+   */
+  memoryWrites: MemoryWrites | null;
+  /** Opens Settings on the Memory tab, or `null` where it cannot be opened. */
+  onOpenMemory: (() => void) | null;
+  /**
    * Locks an interactive card in with its state, as the person's next message.
    *
    * @param ui The card.
@@ -464,6 +478,7 @@ interface ConversationProps {
 export function Conversation(props: ConversationProps) {
   const { project, data, items, reveal, onStale, canSend } = props;
   const question = openQuestion(items);
+  const delivery = useMemo(() => firstDelivery(data.events, data.firstLiveId), [data.events, data.firstLiveId]);
   // Only the newest question or card counts down to its recommendation.
   const deciding = items.findLast((item) => item.type === 'ask' || item.type === 'ui')?.key ?? null;
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set());
@@ -742,6 +757,7 @@ export function Conversation(props: ConversationProps) {
                   <Entry
                     key={item.key}
                     item={item}
+                    celebrate={item.key === delivery}
                     open={item.key === question?.key}
                     deciding={item.key === deciding}
                     {...props}
@@ -1117,6 +1133,8 @@ function Welcome({ project, canSend, onSuggest, onPlay }: WelcomeProps) {
 interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
   /** The entry. */
   item: TranscriptItem;
+  /** Whether this entry is the first live delivery. */
+  celebrate: boolean;
   /** Whether it is the question the person has yet to answer. */
   open: boolean;
   /** Whether it is the newest question or card, the one that may count down to its recommendation. */
@@ -1131,6 +1149,7 @@ interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
  */
 function Entry({
   item,
+  celebrate,
   project,
   open,
   deciding,
@@ -1145,6 +1164,8 @@ function Entry({
   onChoose,
   onApprove,
   onLimits,
+  memoryWrites,
+  onOpenMemory,
   onLock,
   onUpload,
   attachments,
@@ -1200,7 +1221,7 @@ function Entry({
       const locked = item.locked ?? sent;
       const live = item.current && locked === null && canSend && !data.running;
       return (
-        <AgentRow first={item.first} entry={item.key} card>
+        <AgentRow first={item.first} celebrate={celebrate} entry={item.key} card>
           <UiEntry
             ui={item.ui}
             remember={`${project.id}:${item.ui.ui_id}`}
@@ -1216,7 +1237,7 @@ function Entry({
     }
     case 'artifact':
       return (
-        <AgentRow first={item.first} entry={item.key}>
+        <AgentRow first={item.first} celebrate={celebrate} entry={item.key}>
           <ArtifactCard artifact={item.artifact} onOpen={onOpenArtifact} />
         </AgentRow>
       );
@@ -1286,7 +1307,7 @@ function Entry({
       return <LibraryLine asset={item.asset} onOpenAsset={onOpenAsset} />;
     case 'files':
       return (
-        <AgentRow first={item.first} entry={item.key}>
+        <AgentRow first={item.first} celebrate={celebrate} entry={item.key}>
           <FileCards assets={item.assets} onOpenAsset={onOpenAsset} />
         </AgentRow>
       );
@@ -1294,6 +1315,23 @@ function Entry({
       return <EngineLine engine={item.engine} onShowEngine={onShowEngine} />;
     case 'linked':
       return <LinkedLine repo={item.repo} />;
+    case 'memory':
+      return isProposal(item.memory) ? (
+        <MemoryProposalCard
+          proposal={item.memory}
+          projectId={project.id}
+          remember={`${project.id}:${item.key}`}
+          writes={memoryWrites}
+          onOpen={onOpenMemory}
+        />
+      ) : (
+        <MemoryLine
+          memory={item.memory}
+          remember={`${project.id}:${item.key}`}
+          onUndo={memoryWrites === null ? null : (undo) => applyUndo(memoryWrites, undo)}
+          onOpen={onOpenMemory}
+        />
+      );
     case 'error': {
       const { limit } = item;
       if (limit === 'credits') {
@@ -1453,6 +1491,8 @@ function PlanStop({ message }: { message: string }) {
 interface AgentRowProps {
   /** Whether it starts a run of the agent's entries, which shows its mark. */
   first: boolean;
+  /** Give the first finished delivery its own face even midway through a run. */
+  celebrate?: boolean;
   /** What stands in the gutter instead of the mark: the eyes, for an entry still under way. */
   mark?: ReactNode;
   /** The entry's key, for an entry another part of the page can lead to. */
@@ -1469,14 +1509,14 @@ interface AgentRowProps {
  * @param props The component's props.
  * @returns The list item.
  */
-export function AgentRow({ first, mark, entry, card = false, children }: AgentRowProps) {
+export function AgentRow({ first, celebrate = false, mark, entry, card = false, children }: AgentRowProps) {
   return (
     <li className={cx('flex gap-3', first && 'mt-5 first:mt-0')} data-entry={entry} data-card={card ? '' : undefined}>
       {mark === undefined ? (
         <span className="w-7 flex-none pt-0.5">
-          {first ? (
+          {first || celebrate ? (
             <span className="agent-mark" title="Agent">
-              <MoodyFace className="h-6" />
+              <MoodyFace className={celebrate ? 'h-6 w-6.5' : 'h-6'} celebrate={celebrate} />
             </span>
           ) : null}
         </span>
