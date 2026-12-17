@@ -8330,7 +8330,7 @@ class Agent:
                     value = arguments[candidate.fields[role]]
                     urls = value if isinstance(value, list) else [value]
                     lengths[role] = [signed.get(url, {}).get("seconds") for url in urls]
-                media_edit.check_source_lengths(requested, lengths)
+                media_edit.check_source_lengths(requested, candidate, lengths)
                 try:
                     priced_first(generator, found.id)
                 except Refused as error:

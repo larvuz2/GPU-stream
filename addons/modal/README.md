@@ -1655,7 +1655,10 @@ word times, the moments worth cutting), cut vertical clips and explainers,
 horizontal or for a phone, with captions, titles, voices, and music, keep an edit of several
 clips that takes an editor's notes one command each (`cutroom edit`), master a
 voice, mute swearing, check a finished cut, and fit one to a size
-(`moody/skills/cutroom` has every command as it was run).
+(`moody/skills/cutroom` has every command as it was run); and they measure,
+assemble, composite, and compare footage frame for frame (`offsets`, `splice`,
+`composite`, `same`, and `lag`, the method of the studio skill's
+`references/footage.md`).
 
 `cutroom motion` draws a motion-graphics video in code (the `motionkit`
 package of the scripts): one world in a ready-made style or one made for the project, a camera across
