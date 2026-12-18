@@ -148,17 +148,19 @@ land; every sheet goes out once the faces are locked, and the storyboards after 
 5. **Each other age or costume** the story uses: from `@mara`, change one thing and say what
    stays ("the same woman, same face and hair, now in a black evening gown"), as its own entry.
 
-The cast card, with a line before it saying which you recommend for each and why; the notes
-say what differs in plain words, never in camera terms. Each character is one card like this one,
-sent together, and a face the person picks is locked:
+The cast card: its first line, a `text` component, says which face you recommend and why, and
+the `pick` starts on it; the notes say what differs in plain words, never in camera terms. Each
+character is one card like this one, sent together, and a face the person picks is locked:
 
 ```json
 {
   "title": "Who is Mara?",
-  "components": {"type": "pick", "id": "mara", "columns": 3, "options": [
-    {"value": "@mara-look-a", "label": "A", "image": "a", "note": "Sharper, wary"},
-    {"value": "@mara-look-b", "label": "B", "image": "b", "note": "Older, tired eyes"},
-    {"value": "@mara-look-c", "label": "C", "image": "c", "note": "Softer, quick to smile"}]},
+  "components": {"type": "stack", "children": [
+    {"type": "text", "text": "I recommend A: she already looks like someone who has waited too long."},
+    {"type": "pick", "id": "mara", "columns": 3, "value": "@mara-look-a", "options": [
+      {"value": "@mara-look-a", "label": "A", "image": "a", "note": "Sharper, wary"},
+      {"value": "@mara-look-b", "label": "B", "image": "b", "note": "Older, tired eyes"},
+      {"value": "@mara-look-c", "label": "C", "image": "c", "note": "Softer, quick to smile"}]}]},
   "submit": "Cast her",
   "waits": true,
   "media": [{"name": "a", "tag": "@mara-look-a"}, {"name": "b", "tag": "@mara-look-b"}, {"name": "c", "tag": "@mara-look-c"}]
@@ -218,12 +220,13 @@ generate_audio(kind="speech", prompt="I told you I'd wait. I didn't say I'd wait
 
 Where the person asks to choose, three candidates in Archive (`@mara-voice-a`, `-b`, `-c`), the same words and
 style in three voices, picked by ear on a card whose files say `"kind": "audio"`; then the same
-call with the picked voice saved as `@mara-voice`, and the candidates marked `rejected`:
+call with the picked voice saved as `@mara-voice`, and the candidates marked `rejected`. The
+`pick` starts on the voice you chose:
 
 ```json
 {
   "title": "Mara's voice",
-  "components": {"type": "pick", "id": "voice", "columns": 3, "options": [
+  "components": {"type": "pick", "id": "voice", "columns": 3, "value": "Kore", "options": [
     {"value": "Leda", "label": "A", "audio": "a", "note": "Lighter, quicker"},
     {"value": "Kore", "label": "B", "audio": "b", "note": "Low, steady"},
     {"value": "Despina", "label": "C", "audio": "c", "note": "Warm, a little rough"}]},

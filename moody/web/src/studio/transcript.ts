@@ -19,7 +19,9 @@
  *   event of that block where it stands, which is how an answer grows while it is written, and an
  *   entry is `streaming` while one of its blocks is `partial`.
  * - A `tool_start` opens a card and the `tool_end` naming its `call_id` closes it with its outcome
- *   and media; a call the person's Stop ended is stopped, never failed.
+ *   and media; a call the person's Stop ended is stopped, never failed. A picture among its media
+ *   that a `ui` card of the same turn shows, the same file in storage, is marked as the card's
+ *   (`onCard`), so the conversation draws it once, on the card.
  * - An `agent` event is a subagent's whole card. The subagents of one `group` are one block, where
  *   the first of them arrived, and the latest event for an `agent_id` is its card. A subagent's own
  *   `tool_start`, `tool_end`, `text`, and `thinking` events (those carrying its `agent_id`) are
@@ -98,7 +100,7 @@ import type {
   UsageData,
   VersionEdit,
 } from '../lib/api';
-import { cardMedia } from '../lib/api';
+import { cardMedia, fileAddress } from '../lib/api';
 import type { MemoryEventData } from '../lib/memory';
 import { fileKind, mediaName, takeAway } from './kinds';
 import { retakenShot } from './movie';
@@ -157,6 +159,11 @@ export type TranscriptItem =
       state: ToolState;
       summary: string | null;
       media: Media[];
+      /**
+       * The addresses, without their signatures ({@link fileAddress}), of the pictures among `media`
+       * that a card of the same turn shows, which the conversation then draws on the card alone.
+       */
+      onCard: readonly string[];
       first: boolean;
     }
   | {
@@ -271,6 +278,9 @@ export type TranscriptItem =
        */
       limit: StopLimit | null;
     };
+
+/** A tool call, as the conversation and a subagent's card hold it. */
+type ToolItem = Extract<TranscriptItem, { type: 'tool' }>;
 
 /** What a subagent's card unfolds to: its own tool calls, notes, and reasoning. */
 export type SubagentEntry = Extract<TranscriptItem, { type: 'agent' | 'thinking' | 'tool' }>;
@@ -602,6 +612,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           state: 'running',
           summary: null,
           media: [],
+          onCard: [],
           first: false,
         });
         break;
@@ -624,6 +635,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
             title: event.data.call_id,
             activity: TOOL_ACTIVITY,
             expectedSeconds: null,
+            onCard: [],
             first: false,
             ...ended,
           });
@@ -823,7 +835,12 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     turnOf.fill(event.turn_id, added);
   }
 
-  const [filed, filedTurns] = withFiles(items, turnOf, files);
+  const carded = cardPictures(items, turnOf);
+  const [filed, filedTurns] = withFiles(
+    items.map((item, index) => (item.type === 'tool' ? withOnCard(item, carded.get(turnOf[index] ?? null)) : item)),
+    turnOf,
+    files,
+  );
   const placed = withPlans(filed, filedTurns, plans, newestTurn, ended).filter(
     // Prose every block of which came to nothing has nothing to show.
     (item) => !((item.type === 'agent' || item.type === 'thinking') && item.text === '' && !item.streaming),
@@ -835,10 +852,68 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     const before = placed[index - 1];
     const first = before === undefined || !AGENT_TYPES.has(before.type);
     if (item.type === 'agents') {
-      return { ...item, first, agents: item.agents.map((agent) => ({ ...agent, entries: entriesOf(agent.id) })) };
+      const shown = carded.get(item.turn);
+      return {
+        ...item,
+        first,
+        agents: item.agents.map((agent) => ({
+          ...agent,
+          entries: entriesOf(agent.id).map((entry) => (entry.type === 'tool' ? withOnCard(entry, shown) : entry)),
+        })),
+      };
     }
     return { ...item, first };
   });
+}
+
+/**
+ * The pictures each turn's cards show, each by its address without its signature
+ * ({@link fileAddress}), which is its path in storage and so the same in every reading of the log.
+ *
+ * @param items The entries.
+ * @param turnOf The turn of each entry, by where it is.
+ * @returns The pictures, by turn; a turn that showed no card has none.
+ */
+function cardPictures(
+  items: readonly TranscriptItem[],
+  turnOf: readonly (TurnId | null)[],
+): Map<TurnId | null, ReadonlySet<string>> {
+  const shown = new Map<TurnId | null, Set<string>>();
+  items.forEach((item, index) => {
+    if (item.type !== 'ui') {
+      return;
+    }
+    const turn = turnOf[index] ?? null;
+    const pictures = shown.get(turn) ?? new Set<string>();
+    for (const file of item.ui.media) {
+      if (file.kind === 'image') {
+        pictures.add(fileAddress(file.url));
+      }
+    }
+    shown.set(turn, pictures);
+  });
+  return shown;
+}
+
+/**
+ * A call with the pictures it produced that a card of its turn shows marked as such (`onCard`), so
+ * a picture the person meets on the card is not also drawn large under the call that made it. The
+ * call keeps its media, which the library's Process tab and the versions read, and its row, which
+ * still says what the call did; while no card of the turn shows a picture yet, it is drawn under
+ * its call as it lands.
+ *
+ * @param item The call.
+ * @param shown The pictures the cards of the call's turn show, or `undefined` for none.
+ * @returns The call, marked where a card shows any of its pictures.
+ */
+function withOnCard(item: ToolItem, shown: ReadonlySet<string> | undefined): ToolItem {
+  if (shown === undefined) {
+    return item;
+  }
+  const onCard = item.media
+    .filter((file) => file.kind === 'image' && shown.has(fileAddress(file.url)))
+    .map((file) => fileAddress(file.url));
+  return onCard.length === 0 ? item : { ...item, onCard };
 }
 
 /** The files a turn kept to take away, as the fold gathers them. */

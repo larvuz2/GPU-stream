@@ -16,7 +16,7 @@
  * (`context.ts`). An `html` card is a document of the agent's own, run in a sandboxed frame
  * (`HtmlCard.tsx`).
  *
- * A card has three states, and says which it is in:
+ * A card has three states, and says which it is in, in a small label above its title:
  *
  * - **Open and live**: the controls change the card, and the lock-in button sends its state to
  *   `onSubmit`. A required choice not yet made holds the button and names what is missing. Once
@@ -26,8 +26,9 @@
  * - **Locked**: the controls show what was locked in and take no change, and the card lists it.
  *
  * A card that asks nothing (`asksAnything`), such as a delivery shown beside the voices and
- * pictures made for it, is none of these: it is there to look at and play, so it has no foot at
- * all, neither a button nor a line about locking in, and never counts down.
+ * pictures made for it, is none of these: it is there to look at and play, so it has no label
+ * above its title, which is its heading, and no foot at all, neither a button nor a line about
+ * locking in, and never counts down.
  *
  * A card that names a game's templates (`unreal_templates`) is drawn as the one instant pick it
  * reads as (`unrealTemplates.ts`), and keeps its own kind on the frame for the stylesheet.
@@ -128,7 +129,7 @@ export function UiCard({ ui: given, remember, locked, live, onSubmit, draft, onU
   const title = useId();
   const [touches, setTouches] = useState(0);
   const asks = asksAnything(ui);
-  const state = locked !== null ? 'Locked in' : !asks ? 'Take a look' : live ? 'Your call' : 'On hold';
+  const state = locked !== null ? 'Locked in' : !asks ? null : live ? 'Your call' : 'On hold';
   /** Counts an action of the person's inside the card, which stops its count for good. */
   const touch = (): void => {
     if (decide !== undefined) {
@@ -147,7 +148,7 @@ export function UiCard({ ui: given, remember, locked, live, onSubmit, draft, onU
       data-ui={ui.ui_id}
     >
       <header className="ui-card-head">
-        <p className="ai-label">{state}</p>
+        {state === null ? null : <p className="ai-label">{state}</p>}
         <h3 id={title} className="ui-card-title">
           {ui.title}
         </h3>

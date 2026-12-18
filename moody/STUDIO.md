@@ -1602,9 +1602,11 @@ every step re-reads the whole session; the next turn resumes from the summary.
   in its own text that it is recommended, is sent back to the agent and does
   not reach the person, so an option's text is only the option. In a report,
   the agent says which way it would go beside each decision it leaves to the
-  person. Interactive cards carry no recommendation: a card shows the thing
-  and its controls, opens on the starting values the agent gave it, and once
-  the person has changed something offers one way back, "Back to default".
+  person. Interactive cards carry no "(recommended)" mark: a card shows the
+  thing and its controls, opens on the starting values the agent gave it (its
+  recommendation, where it has one, said and argued in a `text` line on the
+  card), and once the person has changed something offers one way back, "Back
+  to default".
 - **A long job ends with a report.** After work of many steps the agent's last
   message is organized under short headings it chooses for what it has to
   say (what was done, what there is now, decisions that are the person's,

@@ -14,7 +14,8 @@
  * step that made it, and takes a card that delivers a video as the newest version, ahead of the
  * rough cuts before it, while a card that asks something is no version. A turn that ran out of
  * its time ends on that limit, its calls in flight read as stopped, and the plan it was on shows
- * no step under way once it has ended. The package has no test runner, so the file runs as a bundle:
+ * no step under way once it has ended. A picture a card of its turn shows is the card's alone,
+ * matched by its file in storage rather than by the signature of one reading. The package has no test runner, so the file runs as a bundle:
  *
  * ```sh
  * node_modules/.bin/rolldown src/studio/transcript.test.ts --file /tmp/transcript-test.mjs --platform node
@@ -289,6 +290,86 @@ check('only the first finished delivery gets a live greeting', () => {
   expect(firstDelivery(events.slice(6), 7) === 'files:7', 'a download uses its grouped file row');
   const page = logOf([{ kind: 'artifact', data: { name: 'home', title: 'Home', url: '/home', path: 'home', media: [] } }]);
   expect(firstDelivery(page, 1) === '1', 'a published page gets a greeting');
+});
+
+/**
+ * A picture in storage as one reading of the log signs it: the same path under another signature
+ * in each reading.
+ *
+ * @param path The file's path in storage.
+ * @param token The reading's signature.
+ * @returns The signed address.
+ */
+function signed(path: string, token: string): string {
+  return `https://storage.example/sign/library/u/p/${path}?token=${token}`;
+}
+
+/**
+ * A generation's call and its end, as the control plane logs them.
+ *
+ * @param callId The call's identifier.
+ * @param url The picture's address.
+ * @returns The two events' bodies.
+ */
+function generation(callId: string, url: string): Omit<StudioEvent, 'id' | 'created_at' | 'turn_id'>[] {
+  return [
+    { kind: 'tool_start', data: { call_id: callId, tool: 'generate_image', title: 'Generating 1 image' } },
+    { kind: 'tool_end', data: { call_id: callId, ok: true, summary: '1 image', media: [{ kind: 'image', url, name: `${callId}.png` }] } },
+  ];
+}
+
+/**
+ * A card that shows pictures to pick among, as the control plane logs one.
+ *
+ * @param urls The pictures' addresses.
+ * @returns The `ui` event's body.
+ */
+function pickCard(urls: readonly string[]): Omit<StudioEvent, 'id' | 'created_at' | 'turn_id'> {
+  return {
+    kind: 'ui',
+    data: {
+      ui_id: 'pick',
+      title: 'The look',
+      kind: 'components',
+      spec: { type: 'stack', children: [] },
+      submit: 'Lock in',
+      waits: true,
+      media: urls.map((url, index) => ({ name: `option-${String(index)}`, kind: 'image', url })),
+    },
+  };
+}
+
+/**
+ * The pictures each call of a conversation leaves to a card, by the call's title.
+ *
+ * @param items The conversation.
+ * @returns Each call's title and how many of its pictures a card shows.
+ */
+function carded(items: readonly TranscriptItem[]): Map<string, number> {
+  return new Map(items.flatMap((item) => (item.type === 'tool' ? [[item.summary ?? '', item.onCard.length] as const] : [])));
+}
+
+check('a picture a card of its turn shows is left to the card, whatever reading signed either', () => {
+  const made = [
+    { kind: 'tool_start', data: { call_id: 'a', tool: 'generate_image', title: 'Generating 1 image' } },
+    { kind: 'tool_end', data: { call_id: 'a', ok: true, summary: 'option a', media: [{ kind: 'image', url: signed('library/a.png', 'first'), name: 'a.png' }] } },
+    { kind: 'tool_start', data: { call_id: 'b', tool: 'generate_image', title: 'Generating 1 image' } },
+    { kind: 'tool_end', data: { call_id: 'b', ok: true, summary: 'option b', media: [{ kind: 'image', url: signed('library/b.png', 'first'), name: 'b.png' }] } },
+  ] as const;
+  const landing = carded(buildTranscript(logOf(made)));
+  expect(landing.get('option a') === 0 && landing.get('option b') === 0, 'before the card, each picture shows as it lands');
+  const items = buildTranscript(logOf([...made, pickCard([signed('library/a.png', 'second')])]));
+  const shown = carded(items);
+  expect(shown.get('option a') === 1, 'the picture the card shows, signed by another reading, is the card’s');
+  expect(shown.get('option b') === 0, 'a picture the card does not show stays under its call');
+  const call = items.find((item) => item.type === 'tool' && item.summary === 'option a');
+  expect(call?.type === 'tool' && call.media.length === 1, 'the call keeps its media for the library and its row');
+});
+
+check('a card of a later turn leaves the pictures of an earlier one where they are', () => {
+  const earlier = logOf(generation('a', signed('library/a.png', 'x')));
+  const later = logOf([pickCard([signed('library/a.png', 'y')])]).map((event) => ({ ...event, id: event.id + 10, turn_id: 't2' }));
+  expect(carded(buildTranscript([...earlier, ...later])).get('1 image') === 0, 'the earlier turn’s picture still shows');
 });
 
 console.log(`${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);
