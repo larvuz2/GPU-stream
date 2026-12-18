@@ -112,7 +112,8 @@ What a refusal looks like, and what to do:
 ## What a reference image must be
 
 One subject, on a plain mid-gray or other plain ground, in even soft light, with no text and
-nothing cropped. It ends with the film's style line, like every prompt.
+nothing cropped. It ends with the film's style line, like every prompt, and attaches `@look` as a
+reference for its style only, so the picture and the words both carry the style.
 
 - **A character:** a turnaround sheet (front, three-quarter, profile, and back in one 16:9
   image, full body, the same clothes in every view) is the entry's reference. A face close-up

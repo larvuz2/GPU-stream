@@ -16,10 +16,11 @@ over.
 
 ## The opening card
 
-A short story is made on its road with no card: a mini film, or a short drama or trailer of up
+A short story is made on its road with no opening card here: a mini film, or a short drama or trailer of up
 to three minutes, is the `cinematic` skill's (a cinematic story in long takes, or a mini film in
-short shots, its story, characters, and art style agreed first in a treatment, the skill's
-development), an animated story the `animated-short` skill's.
+short shots, opened by its preproduction: a short brief with the art style proposed as
+pictures, then the cast and places made in the style picked), an animated story the
+`animated-short` skill's.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what

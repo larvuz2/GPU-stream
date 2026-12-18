@@ -148,7 +148,7 @@ Every concept you pitch, three at once that differ in idea (never only in wordin
 first with why. Where the person brought a story, it is one of the three or the only one, as
 they prefer. A video of about a minute or less, or a `cinematic` movie of up to three minutes,
 is not pitched: write your pick in this form, check it, and make it, as the `studio` skill's "A video" says (a `cinematic`
-movie's pick is told first as its treatment, the `cinematic` skill's development); three are pitched in longer work
+movie's pick is told first as its short brief, the `cinematic` skill's preproduction); three are pitched in longer work
 or when the person asks for ideas.
 
 ```text

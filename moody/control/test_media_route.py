@@ -11,7 +11,7 @@ import pytest
 
 from generation import VIDEO_MODELS
 from media_edit import OPERATIONS
-from media_route import candidates, resolve
+from media_route import STYLE_TAG, candidates, resolve
 from test_api import ended, message, new_project, picture_entry, reply, say, studio, tool_results, use
 
 __all__ = ["studio"]
@@ -245,6 +245,12 @@ def test_a_production_is_developed_with_the_person_before_anything_is_rendered(i
     assert "art style" in plan["check"] and "developed=true" in plan["check"]
 
 
+def test_the_development_check_keeps_the_chosen_style_as_a_tagged_picture_attached_to_the_cast_and_places():
+    check = resolve("film", seconds=30)["check"]
+    assert check.count(STYLE_TAG) >= 2 and "developed=true" in check
+    assert check.index("art style") < check.index("cast") < check.index("developed=true"), "the style is chosen first"
+
+
 DEVELOPED_ROUTES = [
     (dict(intent="film", seconds=20), "minifilm"),
     (dict(intent="film", audio=False, seconds=20), "minifilm"),
@@ -271,9 +277,9 @@ def test_a_developed_or_direct_production_reaches_the_route_its_delivery_selects
     assert developed["media"] == brief.get("media", {})
 
 
-def test_a_camera_rehearsal_follows_the_agreed_look_and_only_on_request():
+def test_a_camera_rehearsal_belongs_to_production_after_the_storyboard_and_only_on_request():
     early = resolve("film", seconds=8, preview=True)
-    assert early["route"] == "development" and "rehearsal follows the agreed look" in early["check"]
+    assert early["route"] == "development" and "rehearsal belongs to production, after the storyboard" in early["check"]
     assert resolve("commercial", seconds=8, preview=True)["route"] == "development"
     rehearsal = resolve("film", seconds=8, preview=True, developed=True)
     assert rehearsal["next"] == "cinematic_guide" and rehearsal["input"] == {"action": "plan", "seconds": 8}

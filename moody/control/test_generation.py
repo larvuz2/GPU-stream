@@ -15,7 +15,9 @@ and what a finished call is charged; that a download is bounded and fal's key
 never comes back in a message; and that the presets that are endpoints of the
 catalog name references as their endpoints document, hold references to the
 limits only the documentation states, and count what fal bills. The
-tools that use this are tested through the agent in `test_api.py`.
+tools that use this are tested through the agent in `test_api.py`, except
+the reminder an image's result ends with where the project's style picture
+was left out of its references, which is tested here through the agent.
 """
 
 from __future__ import annotations
@@ -52,10 +54,15 @@ from generation import (
     runnable,
     top_models,
 )
+from media_route import STYLE_TAG
 from scripted_fal import (
     EDIT, FILES, HAPPY_WAN, IMAGE_TO_3D, MESH, MUSIC, REALTIME, RETIRED, STORYBOARD, STORYBOARD_EDIT, SUNBURST, TEXT_TO_3D,
     TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
 )
+
+from test_api import ended, fal_catalog, message, new_project, picture_entry, reply, say, studio, tool_results, use
+
+__all__ = ["fal_catalog", "studio"]
 
 KEY = "fal-key-that-never-shows"
 
@@ -440,3 +447,84 @@ def test_why_fal_refused_a_call_reads_as_its_messages_with_no_repr_no_link_and_n
             told = str(failed.value)
             assert told.endswith(f": {said}"), (where, told)
             assert KEY not in told and "http" not in told and "{" not in told and "loc" not in told, (where, told)
+
+
+# The double reference to a production's art style, through the agent's generate_image
+
+
+def made_images(studio: Any, project_id: str, *calls: dict[str, Any]) -> dict[str, str]:
+    """Run each call in a turn of its own step, in order, and give back the last line of each one's result by its id."""
+    studio.model.script(*(reply(call) for call in calls), reply(say("Done.")))
+    message(studio.client, project_id, "Pictures, please")
+    results: dict[str, Any] = {}
+    for request in studio.model.requests[-len(calls):]:
+        results.update(tool_results(request))
+    return {call["id"]: results[call["id"]]["content"].splitlines()[-1] for call in calls}
+
+
+def reminds(line: str) -> bool:
+    """Whether a result's last line is the reminder to attach the style picture and say its look."""
+    return f"style picture is {STYLE_TAG}" in line and "attach it and say the look in the prompt" in line
+
+
+def test_an_image_made_without_the_projects_style_picture_ends_with_a_reminder_to_attach_it_on_both_paths(studio, fal_catalog):
+    film = new_project(studio.client)["id"]
+    picture_entry(studio, film, STYLE_TAG, "Hand-drawn watercolor, soft ink lines")
+    picture_entry(studio, film, "@mara", "Mara")
+    preset = use("generate_image", prompt="@mara at the pier", references=["@mara"])
+    endpoint = use("generate_image", prompt="@mara at the pier", references=["@mara"], model=EDIT)
+    plain = use("generate_image", prompt="A pier at dusk")
+    lines = made_images(studio, film, preset, endpoint, plain)
+    assert all(reminds(line) for line in lines.values()), lines
+    assert len(fal_catalog.runs) == 3, "the reminder refused nothing"
+
+
+def test_no_reminder_follows_an_image_with_the_style_picture_attached_one_saving_it_or_one_in_a_project_without_it(studio, fal_catalog):
+    film = new_project(studio.client)["id"]
+    picture_entry(studio, film, STYLE_TAG, "Stop-motion, felt and clay")
+    picture_entry(studio, film, "@mara", "Mara")
+    attached = use("generate_image", prompt="@mara in @style", references=["@mara", "@Style"])
+    attached_on_endpoint = use("generate_image", prompt="@mara in @style", references=["@mara", STYLE_TAG], model=EDIT)
+    saving = use("generate_image", prompt="The pier in stop-motion, felt and clay", save_to={"tag": STYLE_TAG})
+    lines = made_images(studio, film, attached, attached_on_endpoint, saving)
+
+    elsewhere = new_project(studio.client)["id"]
+    picture_entry(studio, elsewhere, "@mara", "Mara")
+    unstyled = use("generate_image", prompt="@mara at the pier", references=["@mara"])
+    unstyled_on_endpoint = use("generate_image", prompt="@mara at the pier", references=["@mara"], model=EDIT)
+    lines.update(made_images(studio, elsewhere, unstyled, unstyled_on_endpoint))
+    assert not any(reminds(line) for line in lines.values()), lines
+    assert len(fal_catalog.runs) == 5
+
+
+def test_the_reminder_changes_nothing_of_what_is_generated_sent_or_charged(studio, fal_catalog):
+    sent, charged = [], []
+    for styled in (True, False):
+        project = new_project(studio.client)["id"]
+        if styled:
+            picture_entry(studio, project, STYLE_TAG, "Painterly, thick oil strokes")
+        picture_entry(studio, project, "@mara", "Mara")
+        calls = (use("generate_image", prompt="@mara at the pier", references=["@mara"], aspect_ratio="16:9"),
+                 use("generate_image", prompt="@mara at the pier", references=["@mara"], model=EDIT, count=2))
+        lines = made_images(studio, project, *calls)
+        assert [reminds(line) for line in lines.values()] == [styled, styled]
+        runs = fal_catalog.runs[-2:]
+        sent.append([(endpoint, {key: value for key, value in body.items() if key != "image_urls"}, len(body["image_urls"]))
+                     for endpoint, body in runs])
+        charged.append([(end["summary"], end["credits"]) for end in ended(studio.client, project)])
+    assert sent[0] == sent[1], "the same endpoints, arguments, and number of references"
+    assert charged[0] == charged[1], "the same charge"
+
+
+def test_a_style_kept_from_a_picked_option_brings_the_reminder_to_an_image_made_without_it(studio, fal_catalog):
+    film = new_project(studio.client)["id"]
+    picture_entry(studio, film, "@style-c", "Option C, stop-motion")
+    picture_entry(studio, film, "@mara", "Mara")
+    before = use("generate_image", prompt="@mara at the pier", references=["@mara"])
+    assert not any(reminds(line) for line in made_images(studio, film, before).values()), "no @style entry yet"
+    keep = use("library_upsert", section="Archive", name="Style", tag=STYLE_TAG, description="Stop-motion, felt and clay",
+               media_from="@style-c")
+    after = use("generate_image", prompt="@mara at the pier", references=["@mara"])
+    studio.model.script(reply(keep), reply(after), reply(say("Done.")))
+    message(studio.client, film, "Keep option C as the style, then Mara")
+    assert reminds(tool_results(studio.model.requests[-1])[after["id"]]["content"].splitlines()[-1])

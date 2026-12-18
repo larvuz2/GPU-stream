@@ -14,10 +14,10 @@ episode in long takes is the `cinematic` skill's.
 ## The opening card
 
 A show asked for as a cinematic story, one episode, or a short drama of up to three minutes is
-the `cinematic` skill's movie in long takes, with no style card: its treatment comes first (the
-skill's development), with the look read from the art style the person brought (a picture they
-posted as the style), or recommended where they brought none. Then the episode is shown as its
-chunks and lines, cut to one take where the
+the `cinematic` skill's movie in long takes, with no style picker: its preproduction comes
+first, a short brief with the art style proposed as pictures on one pick card, or read from the
+style picture the person posted. The cast and the places are made in the picked style, then the
+episode is shown as its chunks and lines, cut to one take where the
 person asks; the cast is locked on cards, the voices cast, each take made from one storyboard
 sheet of nine panels cut into panels, and each next episode begins from the last frame of the
 one before.
