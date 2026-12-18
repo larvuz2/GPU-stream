@@ -11,12 +11,16 @@ spend and does not replace the selected tool's live preflight.
 A production (`PRODUCTIONS`) is developed with the person in pictures before
 anything is animated. The art style comes first: three or four pictures of the
 person's own story in different types of art, of which the person chooses one,
-kept in the library as `STYLE_TAG` with a line of its look. The cast and the
-places are then made in that style, each with the style picture attached and
-its look said in the prompt, and the person locks them; then the shots are
-storyboarded, and only then does production make the takes. Until the brief
-says `developed`, a production routes to `development`, unless the person asked
-for it made without stopping (`direct`). A camera rehearsal in gray shapes
+kept in the library as `STYLE_TAG` with a line of its look. The characters'
+faces are then made in that style and the person locks them; once they are
+locked, each key place is offered as options of its own in that style, and the
+person picks and locks those. Every such picture has the style picture attached
+and its look said in the prompt. Then the shots are storyboarded, and only then
+does production make the takes. Until the brief says `developed`, a production
+routes to `development`, whose answer sends the agent to the cinematic skill's
+reference for those steps rather than standing in for it, unless the person
+asked for it made without stopping (`direct`). A film can have several places,
+so `location` takes one library tag or a list of them (`ONE_OR_MANY`). A camera rehearsal in gray shapes
 (`cinematic_guide`) belongs to production: it is made only when the person asks
 for one (`preview`), for a film or commercial once it is `developed`, after its
 storyboard is approved.
@@ -52,10 +56,11 @@ WORKFLOWS = {
     "edit": "Use Cut Room for a local change. For a specialized transformation preflight media_edit.",
     "dialogue": "Replace one line in a timeline shot using an approved audio tag and shot_dialogue.",
     "variants": "Keep one approved body and build only the requested hooks with cutroom variants.",
-    "commercial": ("Resolve the product, approved claims, presenter, and placement. Choose the art style from pictures, make the "
-                   "cast and places in that style, storyboard, then make the takes. Rehearse the camera only on request."),
-    "film": ("Choose the art style from pictures, make the cast and places in that style, storyboard, then make the takes. "
-             "Choose finals by dialogue, runtime, and geometry. Rehearse the camera only on request."),
+    "commercial": ("Resolve the product, approved claims, presenter, and placement. Choose the art style from pictures, lock "
+                   "the faces in that style, choose the places from options, storyboard, then make the takes. Rehearse the "
+                   "camera only on request."),
+    "film": ("Choose the art style from pictures, lock the faces in that style, choose the places from options, storyboard, "
+             "then make the takes. Choose finals by dialogue, runtime, and geometry. Rehearse the camera only on request."),
     "series": "Build a production library for an episode, series or multi-placement campaign.",
     "music_video": "Build shots to the supplied track and cut on its timing.",
     "explainer": "Plan drawn scenes around the narration with motion or code-film.",
@@ -70,14 +75,17 @@ ROLES = {
 DELIVERY_RATIOS = sorted(set(VIDEO_ASPECT_RATIOS) | set(IMAGE_ASPECT_RATIOS))
 PRESERVE = ["picture", "audio", "dialogue", "timing", "identity", "product", "logo", "text", "outside_mask", "boundaries"]
 MANY = {"cast", "wardrobe", *LIST_ROLES}
+# Roles that take one library tag as it is or several as a list: a film can have more than one place.
+ONE_OR_MANY = {"location"}
 GUIDE_INTENTS = {"clip", "film", "commercial"}
 PRODUCTIONS = {"film", "commercial", "series", "music_video"}
 # The library tag of the picture that holds a production's chosen art style
 STYLE_TAG = "@style"
-DEVELOPMENT = ("Propose three or four art styles as pictures of the person's own story in different types of art, such as "
-               "live action, 3D animation, hand-drawn 2D, or stop-motion, and let them choose; keep the choice in the library "
-               f"as {STYLE_TAG} with a one-sentence look line. Make the cast and the places in that style, each with "
-               f"{STYLE_TAG} attached and the look said in the prompt, and have the person lock them. Then plan again with "
+DEVELOPMENT = ("Read the cinematic skill's references/development.md before making anything, and take its steps one at a "
+               "time, each agreed with the person in pictures on a card: the brief; three or four art styles as pictures "
+               f"of their story, the pick kept as {STYLE_TAG} with a one-sentence look line; the characters' faces in that "
+               "style; then, once the faces are locked, three options for each key place in that style, on a card "
+               f"of their own. Attach {STYLE_TAG} to each picture and say the look in its prompt. Then plan again with "
                "developed=true and their tags by role, the style picture as style.")
 LOOK_ROLES = {"cast", "wardrobe", "product", "location", "style", "reference_image", "reference_images"}
 GUIDE_SECONDS = MAX_FRAMES / FPS
@@ -90,9 +98,12 @@ PROPERTIES = {
     "intent": {"type": "string", "enum": ["catalog", *WORKFLOWS]},
     "media": {
         "type": "object",
-        "description": "Existing library tags by intended role. Use start_frame for an exact opening and cast for identity.",
+        "description": "Existing library tags by intended role. Use start_frame for an exact opening, cast for identity, "
+                       "and location for one place or a list of several.",
         "properties": {
-            role: ({"type": "array", "items": {"type": "string"}, "minItems": 1} if role in MANY else {"type": "string"})
+            role: ({"type": "array", "items": {"type": "string"}, "minItems": 1} if role in MANY else
+                   {"type": ["string", "array"], "items": {"type": "string"}, "minItems": 1} if role in ONE_OR_MANY else
+                   {"type": "string"})
             for role in ROLES
         },
         "additionalProperties": False,
@@ -111,22 +122,28 @@ PROPERTIES = {
     "local_only": {"type": "boolean", "description": "Keep original pixels or tracks. No generative edit."},
     "direct": {"type": "boolean", "description": "The person asked for it made without stopping to agree first."},
     "preview": {"type": "boolean", "description": "The person asked for a camera rehearsal."},
-    "developed": {"type": "boolean", "description": "True once the person has chosen the art style and locked the cast and "
-                  "the places in pictures made in it."},
+    "developed": {"type": "boolean", "description": "True once the person has chosen the art style, locked the faces made "
+                  "in it, and then chosen and locked the places from options made in it."},
 }
 
 
 def bindings(media: dict[str, Any]) -> list[tuple[str, str]]:
-    """Validate role cardinality before resolving any library or model references."""
+    """Validate role cardinality before resolving any library or model references.
+
+    A role in `MANY` takes a list, a role in `ONE_OR_MANY` a bare tag or a list,
+    and any other role exactly one bare tag. Returns each role and tag in order.
+    """
     if not isinstance(media, dict):
         raise ValueError("Supply media as a map of roles to library tags.")
     found = []
     for role, value in media.items():
         if role not in ROLES:
             raise ValueError(f"Unknown media role {role}. Keep its purpose explicit.")
-        tags = value if role in MANY else [value]
+        tags = value if role in MANY or (role in ONE_OR_MANY and isinstance(value, list)) else [value]
         if not isinstance(tags, list) or not tags or not all(isinstance(tag, str) and TAG.fullmatch(tag) for tag in tags):
-            raise ValueError(f"{role} needs " + ("a list of @tags." if role in MANY else "exactly one @tag."))
+            raise ValueError(f"{role} needs " + ("a list of @tags." if role in MANY else
+                                                 "one @tag or a list of @tags." if role in ONE_OR_MANY else
+                                                 "exactly one @tag."))
         found.extend((role, tag) for tag in tags)
     return found
 
@@ -255,8 +272,9 @@ def resolve(
     ):
         return choose("production", "Skill", skill="movie", check=(
             "Preserve the requested delivery and selected model." if direct else
-            "With the art style chosen from pictures and the cast and places locked in it, storyboard each sequence, "
-            "then make its takes. Preserve the requested delivery. Rehearse the camera only on request."
+            "With the art style chosen from pictures, the faces locked in it, and then the places chosen from options "
+            "and locked, storyboard each sequence, then make its takes. Preserve the requested delivery. Rehearse the "
+            "camera only on request."
         ))
     if intent in ("explainer", "animation"):
         return choose(intent, "Skill", skill="motion" if intent == "explainer" else "animated-short")

@@ -2637,7 +2637,10 @@ when reverting a worker revision.
 
 A film, commercial, series, or music video has a preproduction, worked out with the
 person in pictures, before a production that animates it. `media_route` returns the
-`development` route until the brief says `developed`:
+`development` route until the brief says `developed`. Its answer names the cinematic
+skill's [development reference](skills/cinematic/references/development.md) and tells the
+agent to read it before anything is made and to take its steps one at a time, each
+agreed in pictures on a card, starting with the brief:
 
 1. The art style comes first, chosen from pictures: three or four pictures of the
    person's own story in different types of art (live action, 3D animation,
@@ -2648,13 +2651,18 @@ person in pictures, before a production that animates it. `media_route` returns 
    `library_upsert(tag="@style", description=..., media_from="@style-c")` gives the
    entry the picked option's newest picture as its own, copied inside Storage, with
    no machine, no generation, and no charge.
-3. The cast and the places are made in that style with a double reference: `@style`
-   attached as a reference and its look said in the prompt. When the project has a
-   `@style` entry and a `generate_image` call's references leave it out, the result
-   the agent reads ends with a reminder to attach it and say the look; nothing is
-   refused, attached, or charged differently for it. The person locks the cast and
-   the places, and the agent plans again with `developed=true` and their tags by
-   role, the style picture as `style`.
+3. The characters' faces are made in that style, picked on a card, and locked.
+4. Once the faces are locked, each key place is offered as options in that style,
+   picked on a card of its own, and locked. A film with several places passes them
+   all: `location` takes one library tag or a list of them.
+
+Every picture of steps 3 and 4 is made with a double reference: `@style` attached
+as a reference and its look said in the prompt. When the project has a `@style`
+entry and a `generate_image` call's references leave it out, the result the agent
+reads ends with a reminder to attach it and say the look; nothing is refused,
+attached, or charged differently for it. With the faces and the places locked, the
+agent plans again with `developed=true` and their tags by role, the style picture
+as `style`.
 
 With the brief developed, the shots are storyboarded from those pictures, the last
 step of preproduction, and production then makes the takes. A person who asks for it made without stopping to
