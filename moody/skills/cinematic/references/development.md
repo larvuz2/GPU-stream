@@ -28,8 +28,8 @@ media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
 **Preproduction**
 
 1. **The brief and the style, in pictures** (your first reply): the story in two or three lines,
-   the characters as a list of keywords, the structure in a line, and three or four style
-   options as pictures on one pick card.
+   the characters as a list of keywords, the structure as numbered parts, and three or four
+   style options as pictures on one pick card.
 2. **The style locked**: the pick saved as `@style`, its look line written into `cast.md`.
 3. **The characters, in that style**: candidate faces on pick cards; the person locks one each.
    Then the sheets.
@@ -68,7 +68,8 @@ Your first reply is short and fits on a phone screen, in the person's language:
 - **The story** in two or three lines: who, where, what goes wrong, how it ends.
 - **The characters** as a list: each a name and a handful of keywords (age, role, a few traits
   of look and manner).
-- **The structure** in a line or two: the length, the frame, and its parts.
+- **The structure**: the length and the frame in a line, then its parts as three to five numbered
+  lines, each what happens in it, the closing line last.
 - **The art style, as pictures.** Three or four style options, each the same telling moment of
   this story in the same composition, made in a different type of art, so only the style
   differs: for example live action, 3D animation, hand-drawn 2D or anime, stop-motion, or
@@ -77,7 +78,9 @@ Your first reply is short and fits on a phone screen, in the person's language:
   card with a few keywords of its art and cinematography (the medium, the palette, the light,
   the lens or the line).
 
-Send the brief with every option's `generate_image` in one message, at the film's frame, saved
+Write the brief as the words of this message, before the first call: the style card ends the
+turn, so nothing can be written after it, and a picture of a story the person has not read is
+held back. Then every option's `generate_image` in the same message, at the film's frame, saved
 to Archive as `@style-a`, `-b`, `-c`, `-d` with `look: true`. The prompts share every word but
 the style's:
 
@@ -209,11 +212,15 @@ Written here in English; you write it in the person's language.
 > - **The dog**: young, brown, one white ear, all ribs; wary, then devoted.
 > - **Tomas**: about 45, the boatman; broad, yellow oilskins; loud and kind.
 >
-> **The film**: 90 seconds, vertical 9:16, in two parts: the storm and the finding; the boat and
-> her choice.
+> **The film**: 90 seconds, vertical 9:16.
+>
+> 1. The storm, and Edda alone with the lamp.
+> 2. The dog on the rocks; she carries it up.
+> 3. The boat comes for it, and she finds a reason to wait.
+> 4. The boat leaves without it. "You'll want feeding, then."
 >
 > Here is one moment of it, Edda lifting the dog into the lamplight, in four styles. The people
 > in them are only a sketch; their faces come next, in the style you pick. I recommend C: the
 > watercolor keeps it quiet and warm, and the storm reads as weather on paper.
 
-Then the card above, with the four pictures.
+All of that is written before the pictures are made; then the card above, with the four pictures.
