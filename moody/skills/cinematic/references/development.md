@@ -79,6 +79,10 @@ card to read, the first call of the reply:
   card with a few keywords of its art and cinematography (the medium, the palette, the light,
   the lens or the line).
 
+The brief describes the film and nothing else: no tool, model, limit, or reason of the making is
+named in it, or anywhere in preproduction. A limit is met by a choice of the story and written as
+that choice: a child who does not speak is a character who says it with looks and gestures.
+
 Show the brief first, on a card with nothing to lock in, in a call of its own: `show_ui` with
 no `submit`, the film's title as its title, every line a `text` component, each numbered part a
 line of its own. A card is a call, so the person always sees it; words you only draft before
@@ -124,18 +128,20 @@ generate_image(prompt="The lamp room of a lighthouse at night. ... the lamp glow
 ```
 
 Look at the options when they land: the same moment and framing in each, the styles plainly
-different, no writing. Make again together any that fail. Then the card, after one line saying
-which you recommend and why, and that the figures in the options are only a first sketch: the
-characters' faces come next, in the style picked.
+different, no writing. Make again together any that fail. Then the card. Its first line, a
+`text` component, says which you recommend and why, and that the people in the options are only a
+sketch: their faces come next, in the style picked. The `pick` starts on the option you recommend.
 
 ```json
 {
   "title": "The look of the film",
-  "components": {"type": "pick", "id": "style", "columns": 2, "options": [
-    {"value": "@style-a", "label": "A", "image": "a", "note": "Live action: 35mm, amber lamp, cold sea, film grain"},
-    {"value": "@style-b", "label": "B", "image": "b", "note": "3D animation: soft rounded forms, warm bounce light"},
-    {"value": "@style-c", "label": "C", "image": "c", "note": "Hand-drawn 2D: ink lines, watercolor, slate and amber"},
-    {"value": "@style-d", "label": "D", "image": "d", "note": "Stop-motion: felt and clay, small practical lamps"}]},
+  "components": {"type": "stack", "children": [
+    {"type": "text", "text": "One moment of it, Edda lifting the dog into the lamplight, in four styles. The people in them are only a sketch; their faces come next, in the style you pick. I recommend C: the watercolor keeps it quiet and warm, and the storm reads as weather on paper."},
+    {"type": "pick", "id": "style", "columns": 2, "value": "@style-c", "options": [
+      {"value": "@style-a", "label": "A", "image": "a", "note": "Live action: 35mm, amber lamp, cold sea, film grain"},
+      {"value": "@style-b", "label": "B", "image": "b", "note": "3D animation: soft rounded forms, warm bounce light"},
+      {"value": "@style-c", "label": "C", "image": "c", "note": "Hand-drawn 2D: ink lines, watercolor, slate and amber"},
+      {"value": "@style-d", "label": "D", "image": "d", "note": "Stop-motion: felt and clay, small practical lamps"}]}]},
   "submit": "This is the look",
   "waits": true,
   "media": [{"name": "a", "tag": "@style-a"}, {"name": "b", "tag": "@style-b"}, {"name": "c", "tag": "@style-c"}, {"name": "d", "tag": "@style-d"}]
@@ -244,9 +250,15 @@ Written here in English; you write it in the person's language. First the brief 
 > 3. The boat comes for it, and she finds a reason to wait.
 > 4. The boat leaves without it. "You'll want feeding, then."
 
-Then, once the four pictures are made, one line and the style card:
+Then, once the four pictures are made, the style card:
 
-> Here is one moment of it, Edda lifting the dog into the lamplight, in four styles. The people
-> in them are only a sketch; their faces come next, in the style you pick. I recommend C: the
-> watercolor keeps it quiet and warm, and the storm reads as weather on paper.
+> **The look of the film**
+>
+> One moment of it, Edda lifting the dog into the lamplight, in four styles. The people in them
+> are only a sketch; their faces come next, in the style you pick. I recommend C: the watercolor
+> keeps it quiet and warm, and the storm reads as weather on paper.
+>
+> The four pictures, A to D, each with its keywords; C is marked.
+>
+> **This is the look**
 

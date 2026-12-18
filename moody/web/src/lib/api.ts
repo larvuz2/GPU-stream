@@ -928,6 +928,22 @@ export function isFullAddress(url: string): boolean {
 }
 
 /**
+ * A file's address without its signature: the part that names the same file from one reading of
+ * the log to the next.
+ *
+ * The control plane signs every file of an event as the log is read, so two readings give one file
+ * two addresses that differ in their query alone; what comes before the query is the file's path in
+ * storage, which the control plane reads back from a link the same way (`signed_path` in
+ * `moody/control/service.py`). An address with no query (one the page serves itself) is its own.
+ *
+ * @param url The address.
+ * @returns The address up to its query or fragment.
+ */
+export function fileAddress(url: string): string {
+  return url.split(/[?#]/, 1)[0] ?? url;
+}
+
+/**
  * The address that hands a media file to the person as a file to keep.
  *
  * A link's own `download` attribute saves only a file of the page's origin, which a signed

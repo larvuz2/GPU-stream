@@ -272,7 +272,8 @@ label, in plain words rather than the prompt, then the cast it uses and the usua
   takes lip sync is not guaranteed: short lines, the speaker facing the camera, and one speaker
   at a time help.
 - **No child's voice.** The speech model's voices are adult voices, so a child acts and never
-  speaks; give the line to an adult, or let a gesture say it.
+  speaks; give the line to an adult, or let a gesture say it. The person reads this as a choice
+  of the story, never as a limit (development.md).
 - **A short-shot clip is 4 to 30 seconds.** A shorter shot still makes a 4-second clip, which
   the edit cuts down; a clip that runs short is slowed by up to 15 percent, then held.
 - **One generation is at most 45 seconds**, and a movie at most 180: longer is the `movie`

@@ -7,7 +7,8 @@
 /**
  * The agent's work in the conversation: a stretch of steps as one quiet line ({@link StretchRow}),
  * and a tool call as a quiet row that unfolds to what it came to, with the media it produced
- * below it ({@link ToolCard}). The agent's own work and a subagent's, inside its card, are drawn
+ * below it ({@link ToolCard}); a picture a card of the same turn shows is left to the card, so it
+ * is not shown twice, while the row stays. The agent's own work and a subagent's, inside its card, are drawn
  * the same, but for the size of the media: `compact` keeps a subagent's small, so its card stays
  * a card.
  *
@@ -30,7 +31,7 @@
  */
 import { useState } from 'react';
 import { Check, ChevronRight, CircleStop, LoaderCircle, Sparkle, TriangleAlert, type LucideIcon } from 'lucide-react';
-import type { Media } from '../lib/api';
+import { fileAddress, type Media } from '../lib/api';
 import { cx } from '../lib/cx';
 import { clock, spanText } from '../lib/format';
 import { callOutcome, stretchLabel, type Call, type Step, type Stretch } from './calls';
@@ -87,13 +88,15 @@ interface ToolCardProps {
 }
 
 /**
- * Renders one tool call as a quiet row that unfolds to its outcome, with its media below.
+ * Renders one tool call as a quiet row that unfolds to its outcome, with its media below, but for
+ * the pictures a card of its turn shows (`onCard`), which the person meets on the card.
  *
  * @param props The component's props.
  * @returns The row.
  */
 export function ToolCard({ call, compact = false }: ToolCardProps) {
-  const { title, tool, state, media } = call;
+  const { title, tool, state, onCard } = call;
+  const media = call.media.filter((file) => !onCard.includes(fileAddress(file.url)));
   const outcome = callOutcome(call);
   return (
     <div>

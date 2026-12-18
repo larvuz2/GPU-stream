@@ -10,7 +10,9 @@
  * The person's messages sit on the right; the agent's entries share a gutter on the left, its mark
  * beside the first of each run: its prose, a block of cards for the subagents it handed work to
  * (`AgentsBlock.tsx`), its questions as a quiet list of small choices that answer by sending the
- * choice, the one the agent recommends marked as such, and the media its tools produced, inline. A
+ * choice, the one the agent recommends marked as such, and the media its tools produced, inline,
+ * but for a picture a card of the same turn shows, which is drawn on the card alone once the card
+ * is there (`onCard` in `transcript.ts`). A
  * question is the next step, not the answer, so an open one is the last and quietest entry of its
  * turn, after the words and media the turn showed whatever order they came in ({@link questionLast}).
  * The newest question or card of an ended turn that carries `decide_seconds` counts down to its

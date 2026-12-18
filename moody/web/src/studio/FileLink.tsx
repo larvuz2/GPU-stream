@@ -40,7 +40,7 @@
  */
 import { useContext, useMemo, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
-import { downloadAddress, isFullAddress, type ControlPlane, type Media } from '../lib/api';
+import { downloadAddress, fileAddress, isFullAddress, type ControlPlane, type Media } from '../lib/api';
 import { MintContext, PictureContext } from './freshAddress';
 import { openMintedTab } from './present';
 
@@ -80,7 +80,7 @@ export function FileLinks({ client, projectId, children }: FileLinksProps) {
         // A file the page holds itself, such as one picked to upload, is no file of the project's.
         return Promise.resolve(null);
       }
-      const file = url.split('?')[0] ?? url;
+      const file = fileAddress(url);
       const held = asked.get(file) ?? client.pictureLink(projectId, url).catch(() => null);
       asked.set(file, held);
       return held;
