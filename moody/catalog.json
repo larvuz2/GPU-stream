@@ -1443,7 +1443,7 @@
       "id": "compute",
       "name": "Machines",
       "about": "The cloud machines engines run on, by the minute.",
-      "percent": 30
+      "percent": 15
     }
   ],
   "socials": [
