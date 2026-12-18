@@ -3308,8 +3308,9 @@ LOOK_UNSETTLED = (
 WORDS_HELD = "Shown to the person first"
 # What a picture held for an unshown story is told when it is made again with nothing shown in between
 STORY_STILL_UNSHOWN = (
-    "This did not run: nothing was shown since it was held, and what you reason is never shown to the person. Write the "
-    "story as the words of your reply now, as numbered lines, then make this call again."
+    "This did not run: nothing was shown since it was held, and what you reason or draft is never shown to the person. "
+    "Show the story on a card now: `show_ui` with no `submit`, its components `text` lines, the story's parts as numbered "
+    "lines. Then make this call again."
 )
 # How a message shows a story: a line that opens on its number ("1.", "2)", "**3.**"), at least `STORY_LINES` of them
 NUMBERED_LINE = re.compile(r"^\s*(?:[*_]{1,2})?\d{1,2}[.)]", re.MULTILINE)
@@ -6552,7 +6553,8 @@ class Agent:
         again with nothing shown in between, it is held once more
         (`STORY_STILL_UNSHOWN`, `Turn.story_owed`), since a model that
         reasons the story out takes it for written, and it runs the third
-        time. The
+        time. That second refusal asks for the story on a card, which is a
+        call the model makes rather than words it may only have reasoned. The
         conversation is read once for each message or card the agent shows
         (`Turn.heard`), and a story once found is not looked for again
         that turn.

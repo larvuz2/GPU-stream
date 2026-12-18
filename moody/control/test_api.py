@@ -14066,6 +14066,18 @@ def test_a_story_films_picture_made_again_with_no_story_shown_is_held_once_more_
     assert not tool_results(model.requests[3])[third["id"]].get("is_error") and len(fal.calls) == 1, "a held turn never loops"
 
 
+def test_a_story_films_story_shown_on_a_card_lets_its_first_picture_run(studio):
+    client, fal, model = studio.client, studio.fal, studio.model
+    film = new_project(client, style="mf-photoreal")
+    parts = ["1. Mara lights the lamp.", "2. A boat drifts close.", "3. The boat turns to the light."]
+    brief = use("show_ui", title="The Keeper's Light", components={"type": "stack", "children": [
+        {"type": "text", "text": "A keeper brings the last boat home."}, *({"type": "text", "text": part} for part in parts)]})
+    picture = use("generate_image", prompt="Mara at the lamp, night", aspect_ratio="9:16")
+    model.script(reply(brief), reply(picture), reply(say("The first picture.")))
+    message(client, film["id"], "A short drama about a lighthouse keeper")
+    assert not tool_results(model.requests[2])[picture["id"]].get("is_error") and len(fal.calls) == 1, "a card's lines are shown words"
+
+
 def test_a_short_video_delivered_offers_its_changes_in_a_line_and_its_preview_points_to_a_delivery(studio):
     client, model, launcher = studio.client, studio.model, studio.launcher
     film = new_project(client)
