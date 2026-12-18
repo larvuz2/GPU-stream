@@ -39,12 +39,12 @@ placements using a shared library.
 
 New cinematic films and commercials start with the `cinematic` skill's
 [preproduction](../cinematic/references/development.md): a short brief with the art style as
-pictures, the picked style kept as `@style`, the cast and the places made in it and locked, then
-the structure and the storyboard; then the takes. `media_route` returns the `development` route
-until the style is chosen and the cast and places are locked (`developed=true`), or the person
-asked for the film made without stopping (`direct=true`). A camera rehearsal in gray shapes
-([motion guide](../cinematic/references/motion-guide.md)) comes only when the person asks for
-one: `preview=true`, after the storyboard is approved for a film, and for a directed single shot
+pictures, the picked style kept as `@style`, the faces made in it and locked, then the places
+picked from options in it, then the structure and the storyboard; then the takes. `media_route`
+returns the `development` route until the style is chosen and the faces and places are locked
+(`developed=true`), or the person asked for the film made without stopping (`direct=true`). A
+camera rehearsal in gray shapes ([motion guide](../cinematic/references/motion-guide.md)) comes
+only when the person asks for one: `preview=true`, after the storyboard is approved for a film, and for a directed single shot
 `media_route(intent="clip", preview=true, ...)`. The existing direct preset serves generic single
 clips. Existing assets keep their assigned roles and specialist workflows.
 

@@ -32,9 +32,9 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 | Message | The calls | Saved as |
 |---|---|---|
 | 1. Style | The brief and the style options; once picked, the pick kept as `@style` (development.md) | `@style-a`, `@style` |
-| 2. Pictures, voices, score | Three portraits a person (casting.md, "The look") and a plate a place, each with the double reference; a voice clip a speaker; the score at the movie's length; `update_plan`; `cast.md` written | `@mara-look-a`, `@kitchen-night`, `@mara-voice`, `@p1-score` |
-| 3. Structure, sheets | The chunks shown to be confirmed; each person's sheet from the face locked on the cast card | `@mara` |
-| 4. Storyboards | One storyboard sheet a chunk, nine panels; then one `workspace` command that cuts every sheet into its panels, and the panels kept (storyboard.md) | `@p1-c01-board`, `@p1-c01-board-1` |
+| 2. Faces, voices, score | Three portraits a person (casting.md, "The look"), each with the double reference; a voice clip a speaker; the score at the movie's length; `update_plan`; `cast.md` written | `@mara-look-a`, `@mara-voice`, `@p1-score` |
+| 3. Places, sheets | Three options a key place (casting.md, "A location plate"), each with the double reference; each person's sheet from the face locked on the cast card; once picked, the picks kept (development.md) | `@kitchen-night-a`, `@kitchen-night`, `@mara` |
+| 4. Structure, storyboards | The chunks shown to be confirmed; one storyboard sheet a chunk, nine panels; then one `workspace` command that cuts every sheet into its panels, and the panels kept (storyboard.md) | `@p1-c01-board`, `@p1-c01-board-1` |
 | 5. Chunks | Every chunk that does not continue the one before it, at once, each from its panels | `@p1-c01`, `@p1-c02` |
 | 6. Bring in, separate | `engine_import` of the chunks and the score; `audio_stems` a chunk, by its tag | `library/p1-c01/01-*.mp4`, `stems/p1-c01-dialogue.wav` |
 | 7. Assemble | One `workspace` command: `add` every chunk, `stems` every chunk, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
@@ -42,9 +42,9 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 | 9. Show | The glimpse with `preview`: the timeline appears on the Screen | |
 
 Messages 1 to 4 are preproduction (development.md): on the development route the person picks
-the style after message 1, locks the faces and places after message 2, and says the storyboards
-of message 4 are right before message 5. A camera rehearsal, only where they ask for one, comes
-between messages 4 and 5 (motion-guide.md). On the direct route nothing waits: you pick the style
+the style after message 1, locks the faces after message 2 and the places after message 3, and
+says the structure and the storyboards of message 4 are right before message 5. A camera
+rehearsal, only where they ask for one, comes between messages 4 and 5 (motion-guide.md). On the direct route nothing waits: you pick the style
 and make one face a character. After message 9, the full render, inspection, and delivery. Make
 again the chunks with confirmed visual failures in one message before message 6.
 
@@ -243,7 +243,7 @@ edit keeper show`. A character whose look changed mid-story is a new entry and a
 
 ## Time
 
-The sheets and the storyboards take a minute or two each, sent together. At 720p a 45-second
+The sheets, the place options, and the storyboards take a minute or two each. At 720p a 45-second
 chunk takes upward of a quarter of an hour, and chunks sent together take about as long as the
 longest. Assembly is seconds a chunk, the first glimpse well under a
 minute, and the full render a minute or so for three minutes of movie. A `shot_redo` takes the

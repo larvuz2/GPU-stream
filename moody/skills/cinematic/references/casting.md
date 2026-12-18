@@ -48,6 +48,7 @@ set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Storyboa
 | A voice | Voices | `@mara-voice` |
 | A prop | Props | `@locket` |
 | A location plate | Locations | `@kitchen-night` |
+| A place option | Locations | `@kitchen-night-a`, `@kitchen-night-b` |
 | A chunk's storyboard, one panel of it | Storyboards | `@p1-c03-board`, `@p1-c03-board-4` |
 | A chunk's key frame, where it has no storyboard | Key frames | `@p1-c03-key` |
 | A chunk | Chunks | `@p1-c03` |
@@ -116,8 +117,9 @@ library_keep(engine_id="workspace", path="minifilm/slice/refs/cook.png",
 ## A movie: a face the person locks, and a sheet a character
 
 The movie skill's library reference has the long form; here it is in short. Every portrait,
-plate, prop, and voice clip goes out in one message; the cast card follows when the portraits
-land; every sheet goes out once the faces are locked, and the storyboards after them.
+prop, and voice clip goes out in one message; the cast card follows when the portraits land;
+once the faces are locked, every sheet goes out with the place options (below), and the
+storyboards once the places are picked.
 
 1. **Describe** in one sentence and make the entry: `library_upsert(section="Cast", name="Mara",
    tag="@mara", description="Mara, 34, close-cropped black hair, a small scar through the left
@@ -171,8 +173,11 @@ character is one card like this one, sent together, and a face the person picks 
 plain light-gray ground, soft light, no hands, `aspect_ratio: "1:1"`, with the double reference,
 saved as `@locket`; one more held in a hand for scale where a chunk shows it close.
 
-**A location plate**, one a place and light: the place empty, at 21:9 whatever the film's
-frame, so it shows the whole layout the camera moves through, with the double reference. State
+**A location plate**, one a place and light: on the development route, three options of each key
+place, each a different idea of it, saved as `@kitchen-night-a`, `-b`, `-c` and picked on the
+places card (development.md, "4. The places"), the pick kept as `@kitchen-night`; where the person
+left the places to you, one plate saved as `@kitchen-night`. Each is the place empty, at 21:9
+whatever the film's frame, so it shows the whole layout the camera moves through, with the double reference. State
 the time of day, the key light and where it comes from, and the practical lights: the takes copy
 that light. It is the place's style frame. A 21:9 plate
 needs the `best` model (the default) or `storyboard`; `quick` returns 16:9. Write into its
@@ -185,7 +190,7 @@ generate_image(prompt="Empty small apartment kitchen at night, third floor. One 
   its medium, palette, light, and texture only; ignore its subject, its people, and its framing. [The look line,
   word for word.] No people, no text.",
   references=["@style"], aspect_ratio="21:9", look=true,
-  save_to={"section": "Locations", "name": "Kitchen, night", "tag": "@kitchen-night"})
+  save_to={"section": "Locations", "name": "Kitchen, night, option A", "tag": "@kitchen-night-a"})
 ```
 
 ## The voices

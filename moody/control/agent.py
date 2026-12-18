@@ -1704,10 +1704,10 @@ TOOLS = [
     tool(
         "media_route",
         "Plan a media request before anything is made. Interpret the request in its language and pass the deliverable, "
-        "whether its story and look are agreed (developed), duration, frame, on-camera speech, pinned model and "
-        "existing library tags by role. Use before a production, an ambiguous attachment, or a choice of models. "
-        "Get available workflows with intent=catalog. Follow the selected recipe and verify provider settings "
-        "before generating.",
+        "whether its style, its faces, and then its places are agreed in pictures (developed), duration, frame, "
+        "on-camera speech, pinned model and existing library tags by role. Use before a production, an ambiguous "
+        "attachment, or a choice of models. Get available workflows with intent=catalog. Follow the selected recipe "
+        "and verify provider settings before generating.",
         media_route.PROPERTIES,
         ["intent"],
         activity="analyzing", reads=True,

@@ -14,13 +14,14 @@ delivery. Nothing moves before preproduction is done, and the person sees their 
 pictures from the first reply.
 
 `media_route` returns the `development` route for a film, a commercial, a series, or a music
-video until the person has chosen the art style and locked the cast and the places in pictures
+video until the person has chosen the art style and locked the faces, then the places, in pictures
 made in it; pictures are made during that route. Then call it again with `developed=true` and
 the tags by role:
 
 ```text
 media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
-  media={"style": "@style", "cast": ["@edda-look-b", "@dog-look-a", "@tomas-look-c"], "location": "@lamp-room-night"})
+  media={"style": "@style", "cast": ["@edda-look-b", "@dog-look-a", "@tomas-look-c"],
+         "location": ["@lamp-room-night", "@rocks-storm", "@jetty-dawn"]})
 ```
 
 ## The order
@@ -32,8 +33,8 @@ media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
    parts; then three or four style options as pictures on one pick card.
 2. **The style locked**: the pick saved as `@style`, its look line written into `cast.md`.
 3. **The characters, in that style**: candidate faces on pick cards; the person locks one each.
-   Then the sheets.
-4. **The places, in that style**: one plate a key place. Steps 3 and 4 go out in one message.
+4. **The places, in that style**: once the faces are locked, three options a key place on one pick
+   card, sent with the sheets; the person picks one each.
 5. **The structure and the storyboard**: the parts and scenes confirmed, then each part's
    storyboard made and reviewed (storyboard.md).
 
@@ -43,7 +44,7 @@ media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
    camera and the timing, after the storyboard is approved (motion-guide.md).
 7. **The takes**, then the edit, the sound, and the delivery (movie.md, shots.md).
 
-A plan card for a film lists: style, characters and places, storyboard, takes, edit.
+A plan card for a film lists: style, characters, places, storyboard, takes, edit.
 
 ## The double reference
 
@@ -155,9 +156,9 @@ What the person brought decides what you read rather than make:
 
 - **A picture for the style**: no options. Their picture is the style. Say its reading in
   keywords (its medium, palette, light, and line), keep it as `@style` in Archive (casting.md,
-  "The person's own pictures"), and go straight on to steps 3 and 4 in the same turn.
+  "The person's own pictures"), and go straight on to step 3 in the same turn.
 - **A style named in words, or the project's video style**: one style frame of the telling
-  moment in it, not options, kept as `@style`, and steps 3 and 4 in the same turn.
+  moment in it, not options, kept as `@style`, and step 3 in the same turn.
 - **A script or a story**: the story and the characters are read from it, never invented over
   it. Their lines stay theirs. A gap you fill (an age, a costume) is said as your suggestion.
 
@@ -180,15 +181,13 @@ option's own style words. It is said word for word in every picture and take aft
 the style ("warmer", "less outline") is a new option made and picked the same way, never a word
 changed only in the line.
 
-## 3 and 4. The characters and the places, in that style
+## 3. The characters, in that style
 
 In the message after the pick, all at once (casting.md has each recipe):
 
 - **The characters**: three candidate portraits a character, made from the character's
   keywords, each with the double reference, on the pick cards of casting.md. The person locks a
-  face for each, or asks for changes; then each locked face's sheet.
-- **The places**: one plate a key place, with its light and time of day, with the double
-  reference. It shows the place and the style at once.
+  face for each, or asks for changes.
 - The voice clips and the score, which wait on nothing.
 
 One character's call, the double reference in full:
@@ -204,16 +203,65 @@ generate_image(prompt="A head-and-shoulders portrait of Edda, 61, a lighthouse k
   save_to={"section": "Archive", "name": "Edda, look A", "tag": "@edda-look-a"})
 ```
 
-A face or a place that misses the style is made again before anything else. Once every face and
-key place is locked, call `media_route` with `developed=true` (above).
+A face that misses the style is made again before anything else.
+
+## 4. The places, in that style
+
+In the message after the faces are locked, all at once: each locked face's sheet, and three
+options for each key place, each a different idea of it (its layout, its light and time of day,
+its mood), the place empty, with the double reference, in the frame of casting.md's "A location
+plate", saved to Locations as `@lamp-room-night-a`, `-b`, `-c` with `look: true`. A film with more
+than three key places has options for the three that hold the most screen time; each other place
+is one plate, made after the pick in the picked places' look.
+
+Look at the options when they land and make again together any that miss the style or show a
+person. Then one card for all the places. Its first line, a `text` component, says which option you
+recommend for each place and why; each place's `pick` is labeled with its name and starts on that
+option:
+
+```json
+{
+  "title": "The places",
+  "components": {"type": "stack", "children": [
+    {"type": "text", "text": "Three ideas of each place, in the watercolor. I recommend B for the lamp room: the lamp is the only warmth in a blue dark. A for the rocks: the lighthouse high above makes the climb look long. C for the jetty: the gray dawn leaves the boat small against the sea."},
+    {"type": "pick", "id": "lamp_room", "label": "The lamp room, at night", "columns": 3, "value": "@lamp-room-night-b", "options": [
+      {"value": "@lamp-room-night-a", "label": "A", "image": "lamp-a", "note": "Small and round, the lamp close overhead"},
+      {"value": "@lamp-room-night-b", "label": "B", "image": "lamp-b", "note": "Blue dark, the lamp the only warm light"},
+      {"value": "@lamp-room-night-c", "label": "C", "image": "lamp-c", "note": "Wide, the storm filling every window"}]},
+    {"type": "pick", "id": "rocks", "label": "The rocks, in the storm", "columns": 3, "value": "@rocks-storm-a", "options": [
+      {"value": "@rocks-storm-a", "label": "A", "image": "rocks-a", "note": "Low on the rocks, the lighthouse far above"},
+      {"value": "@rocks-storm-b", "label": "B", "image": "rocks-b", "note": "Close, waves breaking over black stone"},
+      {"value": "@rocks-storm-c", "label": "C", "image": "rocks-c", "note": "From above, the beam sweeping the spray"}]},
+    {"type": "pick", "id": "jetty", "label": "The jetty, at dawn", "columns": 3, "value": "@jetty-dawn-c", "options": [
+      {"value": "@jetty-dawn-a", "label": "A", "image": "jetty-a", "note": "Pink first light, a calm sea"},
+      {"value": "@jetty-dawn-b", "label": "B", "image": "jetty-b", "note": "Mist, the jetty fading into it"},
+      {"value": "@jetty-dawn-c", "label": "C", "image": "jetty-c", "note": "Gray and wide, the sea all around"}]}]},
+  "submit": "These are the places",
+  "waits": true,
+  "media": [{"name": "lamp-a", "tag": "@lamp-room-night-a"}, {"name": "lamp-b", "tag": "@lamp-room-night-b"}, {"name": "lamp-c", "tag": "@lamp-room-night-c"},
+            {"name": "rocks-a", "tag": "@rocks-storm-a"}, {"name": "rocks-b", "tag": "@rocks-storm-b"}, {"name": "rocks-c", "tag": "@rocks-storm-c"},
+            {"name": "jetty-a", "tag": "@jetty-dawn-a"}, {"name": "jetty-b", "tag": "@jetty-dawn-b"}, {"name": "jetty-c", "tag": "@jetty-dawn-c"}]
+}
+```
+
+When the person picks, keep each picked option under its place's own tag, as `@style` is kept, its
+description and frame sides with it, and mark the other options rejected:
+
+```text
+library_upsert(section="Locations", name="Lamp room, night", tag="@lamp-room-night", media_from="@lamp-room-night-b", description="...")
+library_upsert(section="Locations", name="Lamp room, night, option A", tag="@lamp-room-night-a", metadata={"status": "rejected"})
+```
+
+A person who wants something else for a place gets three new options for it, as for a face. Once
+every face and key place is locked, call `media_route` with `developed=true` (above).
 
 ## 5. The structure and the storyboard
 
 Show the film written out (story.md): its parts and scenes, each with its beats and seconds, and
-every line of dialogue in full, for the person to confirm with the locked faces. Then each part's
-storyboard sheet, made in the locked look with the cast, the place, and `@style` as references
-(storyboard.md), all shown in one message with a plain line inviting changes. The takes start
-once the person says the boards are right.
+every line of dialogue in full, for the person to confirm with the locked faces and places. Then
+each part's storyboard sheet, made in the locked look with the cast, the place, and `@style` as
+references (storyboard.md), all shown in one message with a plain line inviting changes. The
+takes start once the person says the boards are right.
 
 ## The direct route
 
@@ -262,3 +310,17 @@ Then, once the four pictures are made, the style card:
 >
 > **This is the look**
 
+Then a cast card for each character, and, once the faces are locked, the places card:
+
+> **The places**
+>
+> Three ideas of each place, in the watercolor. I recommend B for the lamp room: the lamp is the
+> only warmth in a blue dark. A for the rocks: the lighthouse high above makes the climb look
+> long. C for the jetty: the gray dawn leaves the boat small against the sea.
+>
+> The lamp room, the rocks, and the jetty, each with its three pictures, A to C; the recommended
+> one marked.
+>
+> **These are the places**
+
+Then the film written out, and its storyboards.

@@ -11,7 +11,7 @@ import pytest
 
 from generation import VIDEO_MODELS
 from media_edit import OPERATIONS
-from media_route import STYLE_TAG, candidates, resolve
+from media_route import PROPERTIES, STYLE_TAG, candidates, resolve
 from test_api import ended, message, new_project, picture_entry, reply, say, studio, tool_results, use
 
 __all__ = ["studio"]
@@ -245,10 +245,49 @@ def test_a_production_is_developed_with_the_person_before_anything_is_rendered(i
     assert "art style" in plan["check"] and "developed=true" in plan["check"]
 
 
-def test_the_development_check_keeps_the_chosen_style_as_a_tagged_picture_attached_to_the_cast_and_places():
+def test_the_development_check_keeps_the_chosen_style_as_a_tagged_picture_attached_to_the_faces_and_places():
     check = resolve("film", seconds=30)["check"]
     assert check.count(STYLE_TAG) >= 2 and "developed=true" in check
-    assert check.index("art style") < check.index("cast") < check.index("developed=true"), "the style is chosen first"
+    assert check.index("art style") < check.index("faces") < check.index("developed=true"), "the style is chosen first"
+
+
+def test_the_development_answer_sends_the_agent_to_the_skills_reference_before_anything_is_made():
+    plan = resolve("film", seconds=30)
+    check = plan["check"]
+    assert plan["reference"] in check, "the check names the reference the route returns, so it cannot stand in for it"
+    assert check.index("Read") < check.index(plan["reference"]) < check.index("art style"), "reading comes first"
+    assert check.index("brief") < check.index("art style"), "the brief is agreed before any style is shown"
+
+
+def test_the_places_are_chosen_from_options_after_the_faces_are_locked_before_the_film_is_developed():
+    check = resolve("film", seconds=30)["check"]
+    places = check.index("place", check.index("faces"))
+    assert "options" in check[check.index("faces"):places + 40], "each place is picked from options of its own"
+    assert places < check.index("developed=true")
+    developed = PROPERTIES["developed"]["description"]
+    assert developed.index("faces") < developed.index("places") and "options" in developed[developed.index("faces"):]
+    production = resolve("film", seconds=240, developed=True)["check"]
+    assert production.index("faces") < production.index("places") < production.index("storyboard")
+
+
+def test_a_film_with_two_places_plans_again_with_both_place_pictures_and_one_place_stays_a_bare_tag(studio):
+    project = new_project(studio.client)["id"]
+    for tag in ("@style", "@lead", "@harbor", "@lighthouse"):
+        picture_entry(studio, project, tag, "A picture made in the chosen style")
+    both = use("media_route", intent="film", seconds=20, developed=True,
+               media={"style": "@style", "cast": ["@lead"], "location": ["@harbor", "@lighthouse"]})
+    one = use("media_route", intent="film", seconds=20, developed=True,
+              media={"style": "@style", "cast": ["@lead"], "location": "@harbor"})
+    studio.model.script(reply(both, one), reply(say("Both are ready to storyboard.")))
+    message(studio.client, project, "The faces and the places are locked.")
+    results = tool_results(studio.model.requests[-1])
+    for call, places in ((both, ["@harbor", "@lighthouse"]), (one, "@harbor")):
+        assert not results[call["id"]].get("is_error"), results[call["id"]]["content"]
+        plan = json.loads(results[call["id"]]["content"])
+        assert plan["route"] == "minifilm" and plan["media"]["location"] == places
+    with pytest.raises(ValueError, match="location"):
+        resolve("film", developed=True, media={"location": []})
+    assert not studio.fal.calls
 
 
 DEVELOPED_ROUTES = [
