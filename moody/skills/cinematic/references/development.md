@@ -27,9 +27,9 @@ media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
 
 **Preproduction**
 
-1. **The brief and the style, in pictures** (your first reply): the story in two or three lines,
-   the characters as a list of keywords, the structure as numbered parts, and three or four
-   style options as pictures on one pick card.
+1. **The brief and the style, in pictures** (your first reply): a card to read with the story in
+   two or three lines, the characters as a list of keywords, and the structure as numbered
+   parts; then three or four style options as pictures on one pick card.
 2. **The style locked**: the pick saved as `@style`, its look line written into `cast.md`.
 3. **The characters, in that style**: candidate faces on pick cards; the person locks one each.
    Then the sheets.
@@ -63,7 +63,8 @@ cast or place reference.
 
 ## 1. The brief and the style, in pictures
 
-Your first reply is short and fits on a phone screen, in the person's language:
+Your first reply is short and fits on a phone screen, in the person's language. The brief is a
+card to read, the first call of the reply:
 
 - **The story** in two or three lines: who, where, what goes wrong, how it ends.
 - **The characters** as a list: each a name and a handful of keywords (age, role, a few traits
@@ -78,11 +79,32 @@ Your first reply is short and fits on a phone screen, in the person's language:
   card with a few keywords of its art and cinematography (the medium, the palette, the light,
   the lens or the line).
 
-Write the brief as the words of this message, before the first call: the style card ends the
-turn, so nothing can be written after it, and a picture of a story the person has not read is
-held back. Then every option's `generate_image` in the same message, at the film's frame, saved
-to Archive as `@style-a`, `-b`, `-c`, `-d` with `look: true`. The prompts share every word but
-the style's:
+Show the brief first, on a card with nothing to lock in, in a call of its own: `show_ui` with
+no `submit`, the film's title as its title, every line a `text` component, each numbered part a
+line of its own. A card is a call, so the person always sees it; words you only draft before
+your calls may never reach them, and a picture of a story the person has not read is held back.
+
+```json
+{
+  "title": "The Keeper's Dog",
+  "components": {"type": "stack", "children": [
+    {"type": "stack", "label": "The story", "children": [
+      {"type": "text", "text": "On her last winter at the lighthouse, Edda finds a half-drowned dog after a storm. The supply boat could take it to the mainland; she keeps finding reasons to say no. In the last scene the boat leaves without it."}]},
+    {"type": "stack", "label": "The characters", "children": [
+      {"type": "text", "text": "Edda: 61, the keeper; wiry, weathered, short gray hair, a patched navy sweater; few words, dry."},
+      {"type": "text", "text": "The dog: young, brown, one white ear, all ribs; wary, then devoted."},
+      {"type": "text", "text": "Tomas: about 45, the boatman; broad, yellow oilskins; loud and kind."}]},
+    {"type": "stack", "label": "The film: 90 seconds, vertical 9:16", "children": [
+      {"type": "text", "text": "1. The storm, and Edda alone with the lamp."},
+      {"type": "text", "text": "2. The dog on the rocks; she carries it up."},
+      {"type": "text", "text": "3. The boat comes for it, and she finds a reason to wait."},
+      {"type": "text", "text": "4. The boat leaves without it. \"You'll want feeding, then.\""}]}]}
+}
+```
+
+When the card has answered, every option's `generate_image` in one message, at the film's frame,
+saved to Archive as `@style-a`, `-b`, `-c`, `-d` with `look: true`. The prompts share every word
+but the style's:
 
 ```text
 set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Storyboards", "Key frames", "Chunks", "Music", "Frames", "Archive"])
@@ -120,8 +142,8 @@ characters' faces come next, in the style picked.
 }
 ```
 
-The brief is a message and the style is the one card in it: a style is a continuity decision of
-the whole project, so it is picked on a card, and the rest of the brief is changed in words.
+The brief is a card to read and the style the one card to pick: a style is a continuity decision
+of the whole project, so it is picked on a card, and the rest of the brief is changed in words.
 
 What the person brought decides what you read rather than make:
 
@@ -202,25 +224,29 @@ only new picture, made with the double reference.
 
 ## The example, as the person sees it
 
-Written here in English; you write it in the person's language.
+Written here in English; you write it in the person's language. First the brief card:
 
-> **The Keeper's Dog.** On her last winter at the lighthouse, Edda finds a half-drowned dog after
-> a storm. The supply boat could take it to the mainland; she keeps finding reasons to say no.
-> In the last scene the boat leaves without it.
+> **The Keeper's Dog**
 >
-> - **Edda**: 61, the keeper; wiry, weathered, short gray hair, a patched navy sweater; few words, dry.
-> - **The dog**: young, brown, one white ear, all ribs; wary, then devoted.
-> - **Tomas**: about 45, the boatman; broad, yellow oilskins; loud and kind.
+> **The story.** On her last winter at the lighthouse, Edda finds a half-drowned dog after a
+> storm. The supply boat could take it to the mainland; she keeps finding reasons to say no. In
+> the last scene the boat leaves without it.
 >
-> **The film**: 90 seconds, vertical 9:16.
+> **The characters.**
+> Edda: 61, the keeper; wiry, weathered, short gray hair, a patched navy sweater; few words, dry.
+> The dog: young, brown, one white ear, all ribs; wary, then devoted.
+> Tomas: about 45, the boatman; broad, yellow oilskins; loud and kind.
+>
+> **The film: 90 seconds, vertical 9:16.**
 >
 > 1. The storm, and Edda alone with the lamp.
 > 2. The dog on the rocks; she carries it up.
 > 3. The boat comes for it, and she finds a reason to wait.
 > 4. The boat leaves without it. "You'll want feeding, then."
->
+
+Then, once the four pictures are made, one line and the style card:
+
 > Here is one moment of it, Edda lifting the dog into the lamplight, in four styles. The people
 > in them are only a sketch; their faces come next, in the style you pick. I recommend C: the
 > watercolor keeps it quiet and warm, and the storm reads as weather on paper.
 
-All of that is written before the pictures are made; then the card above, with the four pictures.

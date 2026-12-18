@@ -109,8 +109,8 @@ one question, first option "Use your own voice", asked with the script as the `s
 Where the message names no subject at all, that is the one question, asked in a line in place of
 the picker, and you choose the style from the answer.
 
-A cinematic production's first reply is its brief with the style options as pictures on one
-pick card, in place of the line, the style picker, and the start above, and it waits for the
+A cinematic production's first reply is its brief on a card to read, then the style options as
+pictures on one pick card, in place of the line, the style picker, and the start above, and it waits for the
 person's pick (the `cinematic` skill's preproduction), unless they brought the style or asked for
 it made without stopping.
 

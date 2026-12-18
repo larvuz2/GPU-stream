@@ -14054,6 +14054,30 @@ def test_a_story_film_shows_its_numbered_story_before_its_first_picture_is_made(
     assert not tool_results(model.requests[2])[again["id"]].get("is_error") and len(fal.calls) == 1
 
 
+def test_a_story_films_picture_made_again_with_no_story_shown_is_held_once_more_and_then_runs(studio):
+    client, fal, model = studio.client, studio.fal, studio.model
+    film = new_project(client, style="mf-photoreal")
+    first, again, third = (use("generate_image", prompt="Mara at the lamp, night", aspect_ratio="9:16") for _ in range(3))
+    model.script(reply(first), reply(again), reply(third), reply(say("The first picture.")))
+    message(client, film["id"], "A short drama about a lighthouse keeper")
+    assert tool_results(model.requests[1])[first["id"]]["is_error"]
+    told = tool_results(model.requests[2])[again["id"]]
+    assert told["is_error"] and agent_module.STORY_STILL_UNSHOWN in told["content"], "a bare retry has shown nothing"
+    assert not tool_results(model.requests[3])[third["id"]].get("is_error") and len(fal.calls) == 1, "a held turn never loops"
+
+
+def test_a_story_films_story_shown_on_a_card_lets_its_first_picture_run(studio):
+    client, fal, model = studio.client, studio.fal, studio.model
+    film = new_project(client, style="mf-photoreal")
+    parts = ["1. Mara lights the lamp.", "2. A boat drifts close.", "3. The boat turns to the light."]
+    brief = use("show_ui", title="The Keeper's Light", components={"type": "stack", "children": [
+        {"type": "text", "text": "A keeper brings the last boat home."}, *({"type": "text", "text": part} for part in parts)]})
+    picture = use("generate_image", prompt="Mara at the lamp, night", aspect_ratio="9:16")
+    model.script(reply(brief), reply(picture), reply(say("The first picture.")))
+    message(client, film["id"], "A short drama about a lighthouse keeper")
+    assert not tool_results(model.requests[2])[picture["id"]].get("is_error") and len(fal.calls) == 1, "a card's lines are shown words"
+
+
 def test_a_short_video_delivered_offers_its_changes_in_a_line_and_its_preview_points_to_a_delivery(studio):
     client, model, launcher = studio.client, studio.model, studio.launcher
     film = new_project(client)

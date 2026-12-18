@@ -20,9 +20,9 @@ the lenses, and the pacing, and say what the person will see.
 
 **The order** of a cinematic production (a film, a commercial, a series or music video, a
 directed sequence; not a quick single clip), as [preproduction](references/development.md) has
-it. Preproduction: (1) your first reply, a short brief (the story in two or three lines, the
-characters as keywords, the structure) with three or four style options as pictures on one pick
-card; (2) the picked style kept as `@style`, its look line in `cast.md`; (3) the characters and
+it. Preproduction: (1) your first reply, a short brief shown on a card to read (the story in two
+or three lines, the characters as keywords, the structure), then three or four style options as
+pictures on one pick card; (2) the picked style kept as `@style`, its look line in `cast.md`; (3) the characters and
 (4) the places made in that style, in one message, and locked; (5) the structure confirmed and
 each part's storyboard made and reviewed. Production: (6) a camera rehearsal in gray shapes, only
 when the person asks, after the storyboard is approved (`media_route`'s `preview=true`, the
