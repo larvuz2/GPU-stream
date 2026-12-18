@@ -12,12 +12,13 @@ It is quick to make, it shows in a glance what the take would get wrong, and onc
 cut into its panels, which are both the plan of the take and the references the take follows.
 Its first panel is the chunk's key frame (movie.md).
 
-## Why a grid of the film's frames, not drawings
+## Why a grid of the film's frames, not sketches
 
 A sketch shows the order of shots and hides everything the take will get wrong: whether the two
-faces sit in one room, whether the light agrees, whether the close-up reads. A grid made with
-the cast sheets and the plate attached fails the way the take would fail, in one picture made in
-a minute. Fix it here, not in a take.
+faces sit in one room, whether the light agrees, whether the close-up reads, whether the style
+holds. A grid made with the cast sheets, the plate, and `@style` attached, in the film's own
+style, fails the way the take would fail, in one picture made in a minute. Fix it here, not in a
+take.
 
 ## Layout
 
@@ -48,7 +49,7 @@ nine frames share one picture. 8K is never needed here.
 
 ```text
 generate_image(model="storyboard", prompt="<the grid prompt>",
-  references=["@mara", "@mara-face", "@jonas", "@locket", "@kitchen-night"], aspect_ratio="9:16", resolution="4K",
+  references=["@style", "@mara", "@mara-face", "@jonas", "@locket", "@kitchen-night"], aspect_ratio="9:16", resolution="4K",
   save_to={"section": "Storyboards", "name": "P1 C02 storyboard", "tag": "@p1-c02-board"}, look=true)
 ```
 
@@ -56,8 +57,8 @@ generate_image(model="storyboard", prompt="<the grid prompt>",
   entry for anyone in close-up, the props that matter, and the location plate. Where the chunk
   continues an action from the one before, or opens an episode after the one before, add that
   chunk's or episode's end frame (`@p1-c01-end`, taken with `video_frame` as movie.md shows) so
-  the first panel picks up where it left off. A picture the person brought as the art style is
-  a reference too, for its style only.
+  the first panel picks up where it left off. `@style` is always one, first, for its style only
+  (the skill's double reference).
 - References are pictures only; the tool names each for the model, and you write tags.
 - `look: true`: check the panel count, the order, the faces against the sheets, and that no
   text but the numbers appeared, before you show it. Compare each panel's shot size with the
@@ -72,10 +73,10 @@ at that instant.
 
 ```text
 A cinematic storyboard sheet: a grid of [3 across and 3 down | 2 across and 2 down] equal panels separated by thin
-black lines, each panel a [9:16 vertical | 16:9 | 21:9] film frame. Every panel is a still from the finished film in
-[the look line from cast.md; with no style brought: photorealistic, a live action film shot on a cinema camera,
-natural skin texture], the same grade in every panel. Not a sketch, not a comic page.
-[@style, where the person brought a picture as the style: its medium, palette, and light only; ignore its subject and framing.]
+black lines, each panel a [9:16 vertical | 16:9 | 21:9] film frame. Every panel is a still from the finished film,
+the same style and grade in every panel. Not a sketch, not a comic page.
+Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its framing.
+[The look line from cast.md, word for word.]
 
 The same people and place in every panel:
 @mara is [her one-sentence description]: keep her face, hair, build, and costume exactly; ignore the reference's
@@ -105,7 +106,8 @@ right, medium close-up, 50mm, eye level. He wipes the rain from his face, eyes o
 
 The grid is your check first: look at it and make again what fails. Then every chunk's grid is
 shown in one message with a plain line inviting changes. On the development route the takes
-start once the person says the boards are right; on the direct route they start at once. A grid is made again into the same
+start once the person says the boards are right (after a camera rehearsal only where they ask
+for one, motion-guide.md); on the direct route they start at once. A grid is made again into the same
 entry with the change written into the one panel or rule it touches; the newest grid is the one
 used. A change to how a character looks is a change to their cast entry first (casting.md),
 then the grid.

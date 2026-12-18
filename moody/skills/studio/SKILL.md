@@ -81,11 +81,13 @@ The limits, which outrank everything above:
 
 Every skill that makes video holds to these, whatever its own steps say.
 
-A new cinematic production starts in conversation, as the `cinematic` skill's
-[development](../cinematic/references/development.md) says: a short treatment of the story, the
-characters, the art style, and the places comes before any picture, then the cast and the look
-in pictures, then the storyboard, then the takes. A camera rehearsal in gray shapes is made only
-when the person asks for one, after the cast and the look are locked.
+A new cinematic production starts with preproduction, as the `cinematic` skill's
+[preproduction](../cinematic/references/development.md) says: a short brief with the art style
+proposed as pictures (never photoreal by default), the picked style kept as `@style`, the cast
+and the places made and locked in it, then the structure and the storyboard; production follows
+with the takes. Every picture of the film attaches `@style` and says its look line. A camera
+rehearsal in gray shapes is a production step, made only when the person asks for one, after
+the storyboard is approved.
 
 - **Words are shown before they are voiced or rendered.** Every word a video will speak or show
   (a script, a narration, dialogue, a subtitle, on-screen text) is shown to the person in the
@@ -602,7 +604,7 @@ made from a render or a drawing of what they are designing. In short:
   generating anything. Distinguish the editable source, identity, product, first and last
   frame, motion guide, voice and soundtrack. Use `media_edit` for supported specialist edits.
   One requested result needs only the smallest faithful operation. A route that
-  returns `development` starts the `cinematic` skill's treatment, in conversation. A route
+  returns `development` starts the `cinematic` skill's preproduction: the brief and the style options as pictures. A route
   that returns `cinematic_guide`, which comes only when the person asked for a camera
   rehearsal, starts it; its handoff after approval prepares the inputs of the takes.
 - A literal `approve @tag` or `reject @tag take 2` about a saved generation is a

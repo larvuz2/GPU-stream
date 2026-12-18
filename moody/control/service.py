@@ -7353,7 +7353,38 @@ class Sessions:
             "size": len(data),
             **(facts or {}),
         }
-        item = self.thumbnailed(item, data)
+        return self.newest_media(project, row, self.thumbnailed(item, data))
+
+    def copy_media(self, project: dict[str, Any], row: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+        """Store a copy of another entry's media item as this entry's newest, copied inside Storage with its picture.
+
+        The bytes never pass through this process (`Store.copy`), and the copy
+        is a file of the entry's own folder, as `store_media` names one, so
+        deleting either entry leaves the other's file. The item keeps what is
+        known of the file, its record of what made it (`made_with`) included,
+        since the bytes are the same. Its picture is copied beside it; where
+        Storage refuses that copy, the item is kept without the mark, and the
+        next reading of the library asks a job to make the picture, as it does
+        for any file stored without one.
+
+        Raises:
+            httpx.HTTPStatusError: Storage refused to copy the file itself, a 4xx where it is gone.
+        """
+        path = f"{project['user_id']}/{project['id']}/{row['id']}/{uuid.uuid4().hex[:12]}-{safe_name(item['name'])}"
+        self.store.copy(LIBRARY_BUCKET, item["path"], LIBRARY_BUCKET, path)
+        copied = {**{key: value for key, value in item.items() if key != "thumb"}, "path": path}
+        if "thumb" in item and not item["thumb"]:
+            copied["thumb"] = item["thumb"]
+        elif item.get("thumb"):
+            try:
+                self.store.copy(LIBRARY_BUCKET, item["thumb"], LIBRARY_BUCKET, thumbs.path_of(path))
+                copied["thumb"] = thumbs.path_of(path)
+            except httpx.HTTPStatusError:
+                log.warning("The picture of a copied library file could not be copied", exc_info=True)
+        return self.newest_media(project, row, copied)
+
+    def newest_media(self, project: dict[str, Any], row: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+        """Put a stored file's item first among the entry's media, under the entry's lock (`library_lock`), and return the entry."""
         with self.library_lock(f"entry:{row['id']}"):
             # Read again after the picture, which takes up to seconds, so a job's marks written meanwhile are kept
             current = self.store.rows("assets", id=f"eq.{row['id']}")

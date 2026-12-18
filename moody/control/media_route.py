@@ -8,13 +8,18 @@ deliverable against the renderer and preserves the different jobs of the
 attached files. A plan suggests the next call. It grants no permission to
 spend and does not replace the selected tool's live preflight.
 
-A production (`PRODUCTIONS`) is developed with the person before anything is
-rendered: the story, the characters, the art style, and the places are agreed,
-the cast and the look are shown, then the shots are storyboarded and taken.
-Until the brief says `developed`, a production routes to `development`, unless
-the person asked for it made without stopping (`direct`). A camera rehearsal in
-gray shapes (`cinematic_guide`) is made only when the person asks for one
-(`preview`), and for a film or commercial only once its look is agreed.
+A production (`PRODUCTIONS`) is developed with the person in pictures before
+anything is animated. The art style comes first: three or four pictures of the
+person's own story in different types of art, of which the person chooses one,
+kept in the library as `STYLE_TAG` with a line of its look. The cast and the
+places are then made in that style, each with the style picture attached and
+its look said in the prompt, and the person locks them; then the shots are
+storyboarded, and only then does production make the takes. Until the brief
+says `developed`, a production routes to `development`, unless the person asked
+for it made without stopping (`direct`). A camera rehearsal in gray shapes
+(`cinematic_guide`) belongs to production: it is made only when the person asks
+for one (`preview`), for a film or commercial once it is `developed`, after its
+storyboard is approved.
 """
 
 from __future__ import annotations
@@ -47,9 +52,9 @@ WORKFLOWS = {
     "edit": "Use Cut Room for a local change. For a specialized transformation preflight media_edit.",
     "dialogue": "Replace one line in a timeline shot using an approved audio tag and shot_dialogue.",
     "variants": "Keep one approved body and build only the requested hooks with cutroom variants.",
-    "commercial": ("Resolve the product, approved claims, presenter, and placement. Agree on the story, characters, art style, "
-                   "and places, show the cast and look, storyboard, then make the takes. Rehearse the camera only on request."),
-    "film": ("Agree on the story, characters, art style, and places, show the cast and look, storyboard, then make the takes. "
+    "commercial": ("Resolve the product, approved claims, presenter, and placement. Choose the art style from pictures, make the "
+                   "cast and places in that style, storyboard, then make the takes. Rehearse the camera only on request."),
+    "film": ("Choose the art style from pictures, make the cast and places in that style, storyboard, then make the takes. "
              "Choose finals by dialogue, runtime, and geometry. Rehearse the camera only on request."),
     "series": "Build a production library for an episode, series or multi-placement campaign.",
     "music_video": "Build shots to the supplied track and cut on its timing.",
@@ -67,8 +72,13 @@ PRESERVE = ["picture", "audio", "dialogue", "timing", "identity", "product", "lo
 MANY = {"cast", "wardrobe", *LIST_ROLES}
 GUIDE_INTENTS = {"clip", "film", "commercial"}
 PRODUCTIONS = {"film", "commercial", "series", "music_video"}
-DEVELOPMENT = ("Agree on the story, the characters, the art style, and the places with the person, and show them the cast "
-               "and one style frame per place. Then plan again with developed=true and their tags by role.")
+# The library tag of the picture that holds a production's chosen art style
+STYLE_TAG = "@style"
+DEVELOPMENT = ("Propose three or four art styles as pictures of the person's own story in different types of art, such as "
+               "live action, 3D animation, hand-drawn 2D, or stop-motion, and let them choose; keep the choice in the library "
+               f"as {STYLE_TAG} with a one-sentence look line. Make the cast and the places in that style, each with "
+               f"{STYLE_TAG} attached and the look said in the prompt, and have the person lock them. Then plan again with "
+               "developed=true and their tags by role, the style picture as style.")
 LOOK_ROLES = {"cast", "wardrobe", "product", "location", "style", "reference_image", "reference_images"}
 GUIDE_SECONDS = MAX_FRAMES / FPS
 PROPERTIES = {
@@ -101,8 +111,8 @@ PROPERTIES = {
     "local_only": {"type": "boolean", "description": "Keep original pixels or tracks. No generative edit."},
     "direct": {"type": "boolean", "description": "The person asked for it made without stopping to agree first."},
     "preview": {"type": "boolean", "description": "The person asked for a camera rehearsal."},
-    "developed": {"type": "boolean", "description": "True once the person has agreed on the story, the characters, the art "
-                  "style, and the places for this production."},
+    "developed": {"type": "boolean", "description": "True once the person has chosen the art style and locked the cast and "
+                  "the places in pictures made in it."},
 }
 
 
@@ -238,14 +248,15 @@ def resolve(
                       check="Verify voice rights, exact words, stems and sync.")
     if intent in PRODUCTIONS and not (developed or direct):
         return choose("development", "Skill", skill="cinematic", reference="references/development.md",
-                      check=DEVELOPMENT + (" The camera rehearsal follows the agreed look." if preview else ""))
+                      check=DEVELOPMENT + (" The camera rehearsal belongs to production, after the storyboard is approved."
+                                           if preview else ""))
     if intent in ("series", "music_video") or (
         intent in ("commercial", "film") and seconds and seconds > GUIDE_SECONDS and not preview
     ):
         return choose("production", "Skill", skill="movie", check=(
             "Preserve the requested delivery and selected model." if direct else
-            "With the story, characters, art style, and places agreed and the cast and look shown, storyboard each "
-            "sequence, then make its takes. Preserve the requested delivery. Rehearse the camera only on request."
+            "With the art style chosen from pictures and the cast and places locked in it, storyboard each sequence, "
+            "then make its takes. Preserve the requested delivery. Rehearse the camera only on request."
         ))
     if intent in ("explainer", "animation"):
         return choose(intent, "Skill", skill="motion" if intent == "explainer" else "animated-short")

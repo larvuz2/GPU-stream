@@ -26,7 +26,9 @@ writes it into the prompt in the form the model reads; you write tags, never pos
 storyboard's panels (`@p1-c02-board-1`, ...) are the chunk's shots as stills, the first its key
 frame (storyboard.md); a chunk that continues an action from the one before also takes that
 chunk's last lit frame (`@p1-c01-end`, taken with `video_frame`), and an episode's first chunk
-the last frame of the episode before (`@p1-end`). Video
+the last frame of the episode before (`@p1-end`). `@style` is not among a take's references:
+the panels and the cast and place pictures, all made in the style, carry it, and LOOK names it.
+Video
 references are 2 to 45 seconds each and 45 in all; all voices together are at most 45 seconds. `duration_seconds` is the chunk's length, which the SHOTS add up to: always give it,
 since left out the take is 5 seconds. Leave `audio` out (on): the take's own sound carries the
 dialogue and the room. Before the call, the person reads the chunk's beats, not this prompt: one
@@ -49,6 +51,10 @@ REFERENCES
 @[piece]-[chunk-before]-end - Only where an action runs on from the chunk before: its last frame. Continue from it: the same positions, light, and costume.
 @[piece]-end - Only in an episode's first chunk: the last frame of the episode before. Begin from it: the same positions, light, and costume.
 @[character]-voice - [Name]'s voice. Voice, pitch, and manner only; ignore its words.
+
+LOOK
+[The look line from cast.md, word for word.] The same style in every shot, as the panels and the cast and place
+pictures show it.
 
 STAGING
 [Name] is always frame left, [Name] always frame right. [Where each stands or sits, what is between them, where
@@ -93,6 +99,8 @@ watermarks. No one speaks but the characters named in DIALOGUE.
   every take of a chunk.
 - **REFERENCES.** One line per reference, its tag, then its "take this, ignore that" line from
   `cast.md`, word for word. Only what is in this chunk.
+- **LOOK.** The look line, word for word, as in every picture of the film: the medium first,
+  then the palette, the light, the lens, and the texture.
 - **STAGING.** Sides of frame fixed for the whole chunk, and the same as in the chunks before
   with the same pair (`cast.md`, "Side"). Say where the furniture and the doors are.
 - **ACTING.** Never an emotion. "She is sad" gives the model a face to pull; "she keeps her
@@ -293,6 +301,10 @@ REFERENCES
 @mara-voice - Mara's voice. Voice, pitch, and manner only; ignore its words.
 @jonas-voice - Jonas's voice. Voice, pitch, and manner only; ignore its words.
 
+LOOK
+Live action, 35mm lens, fine film grain, natural skin, warm lamplight against cold window light. The same style in
+every shot, as the panels and the cast and place pictures show it.
+
 STAGING
 Mara is always frame left, at the counter, the rain-streaked window behind her. Jonas is always frame right, in the
 back door and then one step inside it. The kitchen table is between them. The camera stays on the window side of the
@@ -375,6 +387,10 @@ REFERENCES
 @p2-c04-board-1 - Storyboard panel 1. The framing and staging of shot 1 only; ignore its number and edges.
 @p2-c04-board-4 - Storyboard panel 4. The framing and staging of shot 4 only; ignore its number and edges.
 
+LOOK
+Painterly 2D animation: thick gouache brushwork, bleached white salt and rust red, a hard low sun, wide anamorphic
+framing. The same style in every shot, as the panels and the cast and place pictures show it.
+
 STAGING
 Nora runs from frame left to frame right in every shot. The railway runs across the far horizon; the train comes from
 frame right. The low sun is behind the tracks, so she is backlit and her shadow falls toward camera. The camera stays
@@ -448,3 +464,4 @@ Change one thing per retake, and say which, so the person learns with you what m
 | The camera does another move | The move right after the size and lens, once, and "locked off" on the shots that have none |
 | Too much happens at once | One action per shot with its start and its end |
 | The light changes between shots | The light in words in STAGING, and the plate's line in REFERENCES |
+| The style drifts from the film's | The look line in LOOK word for word, the medium first; the panels and cast pictures made with `@style` |

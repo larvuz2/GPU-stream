@@ -10,7 +10,8 @@ A short-shot film lives in one run folder in the project's folder, `minifilm/<sl
 Cut Room's `cutroom minifilm` command reads it: it checks the plan, cuts the cast sheet, checks
 the stills, and makes the edit. It generates nothing and calls no outside service; the `cutroom`
 skill's commands.md has its parameters, and `cutroom minifilm --help` prints them. The cast
-sheet and the voices are in casting.md.
+sheet and the voices are in casting.md; the style, `@style`, and its look line come from
+preproduction (development.md).
 
 ## Where the commands run
 
@@ -81,7 +82,7 @@ and keep it current: every later step reads it.
 
 | What | Tool | Model | Settings |
 |---|---|---|---|
-| A still | `generate_image` | `best`, the default (Nano Banana Pro, its edit endpoint with references) | `aspect_ratio: "9:16"`, `resolution: "2K"`, the shot's people as `references` (14 at most), `count: 1` |
+| A still | `generate_image` | `best`, the default (Nano Banana Pro, its edit endpoint with references) | `aspect_ratio: "9:16"`, `resolution: "2K"`, the shot's people and `@style` as `references` (14 at most), `count: 1` |
 | A clip | `generate_video` | `"bytedance/seedance-2.5/image-to-video"` (its still as the first frame) | the still's tag as the one reference, `duration_seconds` 4 to 30, `resolution: "720p"`, `audio: false`, no `aspect_ratio` |
 | A line | `generate_audio` | `kind: "speech"` | the chosen `voice`, its `style` (casting.md) |
 | The score | `generate_audio` | `kind: "music"` | `lyrics` a sheet of structure tags and no `instrumental` (below), `seconds` a little over the film's length, up to 300 |
@@ -93,11 +94,14 @@ every clip's `generate_video`. Never one after another.
 
 ### The look sentence
 
-One sentence of look words, written into `plan.json` as `style` and pasted word for word at the
-end of every still's prompt (the example above). It fixes the film stock, the light, and the
-frame, and forbids writing and bands at the edges, which an image model may add to a tall
-picture. Change the light words to suit the film (low sun, overcast, neon at night); keep its
-last two sentences in every film.
+The film's look line, in the style chosen in preproduction (development.md), written into
+`plan.json` as `style` and pasted word for word at the end of every still's prompt, after the
+style sentence that names `@style` (the skill's double reference). It names the medium first,
+then the light and the frame, and forbids writing and bands at the edges, which an image model
+may add to a tall picture. The example above is a film picked in live action; a film in
+watercolor, clay, or 3D animation says its own medium and texture instead. Change the light
+words to suit the film (low sun, overcast, neon at night); keep its last two sentences in every
+film.
 
 ### A still
 
@@ -112,12 +116,13 @@ generate_image(prompt="Close on @slice-cook, a broad man of 55 with olive skin, 
   burn scar across the back of his left wrist, a chipped front tooth, a gray apron over a white T-shirt, setting a
   plate with a slice of cherry pie on a worn diner counter, his scarred wrist toward the camera. A small all-night
   diner, chrome stools, a rain-streaked window behind him. Warm light from a lamp over the counter, cold blue night
-  in the window. Photoreal still from a film shot on 35mm, ... No words, letters, numbers, signs, or logos anywhere.",
-  references=["@slice-cook"], aspect_ratio="9:16", resolution="2K",
+  in the window. Style from @style: its medium, palette, light, and texture only; ignore its subject, its people,
+  and its framing. Photoreal still from a film shot on 35mm, ... No words, letters, numbers, signs, or logos anywhere.",
+  references=["@slice-cook", "@style"], aspect_ratio="9:16", resolution="2K",
   save_to={"section": "Mini film", "name": "The Extra Slice, s03", "tag": "@slice-s03"})
 ```
 
-- **A shot with nobody in it** has no references and says "nobody in the frame"; frame it with
+- **A shot with nobody in it** has `@style` as its one reference and says "nobody in the frame"; frame it with
   something that can move: rain on the window, a flame, steam, a curtain, a page, dust in a beam.
 - **A photograph of a person in the shot** names who is in it by tag and references them: an
   unnamed face in a photograph comes back as a stranger.

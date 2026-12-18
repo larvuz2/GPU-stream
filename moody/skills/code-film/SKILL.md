@@ -40,7 +40,7 @@ film; `cf-503` there is style 503 here.
   at night, a logo idea in papel picado.
 
 Not here: video generated from pictures by a model is `animated-short`'s (and `movie`'s,
-`cinematic`'s for a photoreal short with people); motion graphics where words and icons land on a
+`cinematic`'s for an acted short with people, in any art style); motion graphics where words and icons land on a
 voice are `motion`'s; one GLSL fragment shader live in the browser, an abstract loop or a
 raymarched scene, is `shaders`'; a model at real size, the person's own 3D file, or a product
 rendered from its CAD is `blender`'s. A code film can still be a shot of their work: render it and

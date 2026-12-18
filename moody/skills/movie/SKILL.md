@@ -309,7 +309,8 @@ GitHub) keeps the script and the plans safe outside the studio.
 late, leave early. Show a reaction before you explain it.
 
 **Look.** One style line for the whole film. A look is chosen from pictures, not from adjectives,
-so show two or three that differ in idea, never ten that differ in detail.
+so show two or three that differ in idea, never ten that differ in detail, and never photoreal
+by default: at least one of them is another kind of art.
 
 **Shots.** Establish, then move in as tension rises; save the tightest close-up for the turn. One
 idea and at most one motivated camera move per shot. Keep eyelines and screen direction consistent

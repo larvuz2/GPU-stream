@@ -162,7 +162,9 @@
   migration `20261222000000_generation_inputs.sql`; the route `GET /v1/projects/{id}/made-with/{record}`): one row of
   `generation_inputs` per run on fal from a tool, holding the prompt, the settings, and each reference by its library
   entry and path in the bucket or a machine file's name and the path of its picture; a generated file's media item
-  carries the row's id (`made_with`) and nothing else of it. The table has row-level security on with no policy. A
+  carries the row's id (`made_with`) and nothing else of it; a copy `library_upsert` makes of another entry's newest
+  file (`media_from`, `Sessions.copy_media`, inside Storage into the entry's own folder) keeps that id, and its source
+  is found among the turn's own project's entries alone, so the id never crosses projects. The table has row-level security on with no policy. A
   record must never hold a credential: every URL the call signed is replaced by what it stands for, every other URL is
   reduced to its host and file name (its query and path can carry another service's signature, and a last segment
   that does not end as a file's name is dropped, since a hook's address ends in its secret), a `data:` URI to its

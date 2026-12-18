@@ -360,7 +360,7 @@ import traceback
 import unicodedata
 import uuid
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Collection, Iterator, Protocol, get_args
@@ -1655,13 +1655,19 @@ TOOLS = [
     tool(
         "library_upsert",
         "Add an entry to the library, or change the one with this tag (an untagged entry is found by section and "
-        "name). Metadata is merged into what the entry has.",
+        "name). Metadata is merged into what the entry has. With media_from, it takes another entry's newest file "
+        "with no machine and no generation.",
         {
             "section": STRING,
             "name": STRING,
             "tag": {"type": "string", "description": "How prompts name it, like @mara: letters, digits, - and _."},
             "description": {"type": "string", "description": "What it is and how it looks, for prompts and people."},
             "metadata": {"type": "object", "description": "Anything else worth keeping, as JSON."},
+            "media_from": {
+                "type": "string",
+                "description": "Tag of another entry of this project whose newest picture or file this entry takes as "
+                "its own, like a picked option.",
+            },
         },
         ["section", "name"],
         activity="creating",
@@ -1708,8 +1714,9 @@ TOOLS = [
     ),
     tool(
         "cinematic_guide",
-        "An optional camera rehearsal in gray shapes for camera and timing, made only when the person asks to "
-        "rehearse, after the cast and look are agreed, and never the first thing shown. Planning uses the person's "
+        "An optional camera rehearsal in gray shapes for camera and timing, a production step made only when the "
+        "person asks to rehearse, for a film or commercial after its storyboard is approved, and never the first "
+        "thing shown. Planning uses the person's "
         "connected planner when there is one; otherwise supply the complete plan JSON yourself as plan, with no "
         "opt-in step and no question to the person about it. Invite feedback on the render. Review can open "
         "earlier revisions. Show only a changed shot when reviewing its motion, and render the entire current "
@@ -1772,7 +1779,8 @@ TOOLS = [
     tool(
         "generate_image",
         "Generate images on fal, with a preset or any fal endpoint that makes images. With references, their tags' "
-        "images guide the result (a character sheet, a location, a product): write each reference's tag in the prompt "
+        f"images guide the result (a character sheet, a location, a product, a film's style picture {media_route.STYLE_TAG}): "
+        "write each reference's tag in the prompt "
         "where it belongs, and it reaches the model named by its place among the references, @Image1, @Image2 (Image "
         "1, Image 2 on storyboard), in the order of `references`; never write those names yourself. An endpoint "
         "that takes no references is swapped for its sibling that does (its edit), and the answer says so. Returns "
@@ -1796,7 +1804,7 @@ TOOLS = [
                 "description": f"best, the default: Nano Banana Pro ({IMAGE_MODELS['best'][0]}, its /edit with "
                 f"references). quick: Seedream 5.5 ({IMAGE_MODELS['quick'][0]}, its /edit with references), faster, for drafts "
                 f"and many variations. storyboard: Nano Banana 3 ({IMAGE_PRESETS['storyboard'].referenced} with "
-                f"references, {IMAGE_PRESETS['storyboard'].plain} without), for a realistic storyboard grid of a "
+                f"references, {IMAGE_PRESETS['storyboard'].plain} without), for a storyboard grid of a "
                 "scene's shots made from its cast's and places' pictures. Or any fal endpoint id of an image model, "
                 "like openai/gpt-image-2.5/flare/edit: the prompt, references, aspect ratio, resolution, and count go "
                 "to its fields for each.",
@@ -6856,14 +6864,43 @@ class Agent:
         tag: str | None = None,
         description: str | None = None,
         metadata: dict[str, Any] | None = None,
+        media_from: str | None = None,
     ) -> Result:
+        """Add or change a library entry, and with `media_from` give it another entry's newest file as its own.
+
+        `media_from` is how a picked option becomes the canonical entry (a
+        chosen `@style-c` kept as `@style`) without a machine: the source is
+        found among the turn's project's entries alone (`assets_by_tags`), and
+        everything it can be refused for is settled before the entry is
+        written. The file is copied inside Storage (`Sessions.copy_media`), held
+        to the size any kept file is held to, and nothing is generated or
+        charged.
+
+        Raises:
+            Refused: 400 where `media_from` is the entry's own tag, 404 where no entry of the project has it,
+                409 where that entry has no file yet, 413 for a file over `Config.library_file_limit_bytes`;
+                and as `upsert_asset` does.
+        """
+        source = None
+        if media_from is not None:
+            if tag is not None and normal_tag(media_from) == normal_tag(tag):
+                raise Refused(400, f"media_from names another entry; {media_from} is this entry's own tag.")
+            (source,) = self.sessions.assets_by_tags(turn.project, [media_from])
+            if not source["media"]:
+                raise Refused(409, f"{source['tag']} has no picture or file to take yet.")
+            limit = self.sessions.config.library_file_limit_bytes
+            if source["media"][0].get("size", 0) > limit:
+                raise Refused(413, f"{source['tag']}'s newest file is over the {readable_size(limit)} the library keeps.")
         row, created = self.sessions.upsert_asset(turn.project, section, name, tag, description, metadata)
+        answer = {"id": row["id"], "tag": row["tag"], "section": row["section"], "name": row["name"], "created": created}
+        if source is not None:
+            if row["id"] == source["id"]:
+                raise Refused(400, f"media_from names another entry; {source['tag']} is the entry being written.")
+            row = self.sessions.copy_media(turn.project, row, source["media"][0])
+            answer["media_from"] = {"tag": source["tag"], "kept": {key: row["media"][0][key] for key in ("name", "kind")}}
         turn.event("library", {"asset": self.sessions.kept_asset(row)})
         label = row["tag"] or row["name"]
-        return Result(
-            json.dumps({"id": row["id"], "tag": row["tag"], "section": row["section"], "name": row["name"], "created": created}),
-            f"{'Added' if created else 'Updated'} {label} in {row['section']}",
-        )
+        return Result(json.dumps(answer), f"{'Added' if created else 'Updated'} {label} in {row['section']}")
 
     # Generation
 
@@ -7445,7 +7482,8 @@ class Agent:
             self.reserve(turn, endpoint, "image", asked_units(arguments, "image"))
             target = self.save_target(turn, save_to)
             ran = self.submitted(turn, endpoint, arguments, IMAGE_SECONDS)
-            return self.endpoint_generated(turn, "image", endpoint, [ran], [url for _, _, url in chosen], target, told, look, {})
+            result = self.endpoint_generated(turn, "image", endpoint, [ran], [url for _, _, url in chosen], target, told, look, {})
+            return self.noted(result, self.style_reminder(turn, references or [], save_to))
         if input:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         if len(references or []) > IMAGE_REFERENCES[model]:
@@ -7466,7 +7504,44 @@ class Agent:
         credits = turn.charged("images", call_cost(generator, endpoint, billed, made_now), endpoint=endpoint, units=made_now)
         stem = ((target or {}).get("tag") or "image").lstrip("@")
         target, media, files = self.keep(turn, [image["url"] for image in output["images"]], target, stem)
-        return self.generated("image", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
+        result = self.generated("image", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
+        return self.noted(result, self.style_reminder(turn, references or [], save_to))
+
+    def style_reminder(self, turn: Turn, references: list[str], save_to: dict[str, Any] | None) -> str | None:
+        """The line that ends an image's result where the project's style picture was left out of its references.
+
+        A picture of a production fits the film it is for only with a double
+        reference to its art style: the style picture (`media_route.STYLE_TAG`)
+        attached and its look said in the prompt. The agent is reminded after
+        the image is made, never refused, and nothing is attached for it, so
+        what is generated and charged is the call's own. No line is due where
+        the style picture is among the references or is the entry being saved,
+        or where the project has no entry so tagged, which one count of the
+        library tells without reading a row. The count only advises: where it
+        fails, that is logged and the result goes without the line.
+        """
+        style = media_route.STYLE_TAG
+        if style in {normal_tag(tag) for tag in references} or normal_tag((save_to or {}).get("tag")) == style:
+            return None
+        try:
+            held = self.store.count("assets", project_id=f"eq.{turn.project_id}", tag=f"eq.{style}")
+        except Exception:
+            log.warning("Whether the project has a style picture could not be read", exc_info=True)
+            return None
+        if not held:
+            return None
+        return (f"This project's style picture is {style} and it was not among the references: attach it and say the "
+                "look in the prompt so the picture matches the film.")
+
+    @staticmethod
+    def noted(result: Result, line: str | None) -> Result:
+        """A tool's result with `line` ending the text the model reads, where there is a line; its pictures and page line as they were."""
+        if line is None:
+            return result
+        if isinstance(result.content, str):
+            return replace(result, content=f"{result.content}\n{line}")
+        *pictures, words = result.content
+        return replace(result, content=[*pictures, {**words, "text": f"{words['text']}\n{line}"}])
 
     def tool_generate_video(
         self,

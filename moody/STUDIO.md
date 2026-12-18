@@ -2633,19 +2633,36 @@ when reverting a worker revision.
 
 ## Cinematic development and camera rehearsals
 
-A film, commercial, series, or music video is developed with the person before
-anything is rendered. `media_route` returns the `development` route until the brief
-says `developed`: the agent agrees on the story, the characters, the art style, and
-the places with the person, shows the cast and one style frame per place, and plans
-again with `developed=true` and the agreed tags by role. The production then goes on
-to its storyboard and takes. A person who asks for it made without stopping to agree
-first (`direct`) skips development.
+A film, commercial, series, or music video has a preproduction, worked out with the
+person in pictures, before a production that animates it. `media_route` returns the
+`development` route until the brief says `developed`:
 
-A camera rehearsal is optional and made only when the person asks for one
-(`preview`): a silent C++ render of gray shapes for camera and timing, with a shot
-sheet, never the first thing shown. For a film or commercial it follows the agreed
-cast and look; a single directed clip can be rehearsed on its own. The
-[cinematic skill](skills/cinematic/references/motion-guide.md) covers the workflow,
+1. The art style comes first, chosen from pictures: three or four pictures of the
+   person's own story in different types of art (live action, 3D animation,
+   hand-drawn 2D, stop-motion, painterly, and so on), since not every film is
+   photorealistic.
+2. The chosen picture is kept in the library under the tag `@style`
+   (`media_route.STYLE_TAG`), with a one-sentence line of its look:
+   `library_upsert(tag="@style", description=..., media_from="@style-c")` gives the
+   entry the picked option's newest picture as its own, copied inside Storage, with
+   no machine, no generation, and no charge.
+3. The cast and the places are made in that style with a double reference: `@style`
+   attached as a reference and its look said in the prompt. When the project has a
+   `@style` entry and a `generate_image` call's references leave it out, the result
+   the agent reads ends with a reminder to attach it and say the look; nothing is
+   refused, attached, or charged differently for it. The person locks the cast and
+   the places, and the agent plans again with `developed=true` and their tags by
+   role, the style picture as `style`.
+
+With the brief developed, the shots are storyboarded from those pictures, the last
+step of preproduction, and production then makes the takes. A person who asks for it made without stopping to
+agree first (`direct`) skips preproduction.
+
+A camera rehearsal belongs to production and is optional, made only when the person
+asks for one (`preview`): a silent C++ render of gray shapes for camera and timing,
+with a shot sheet, never the first thing shown. For a film or commercial it comes
+after the storyboard is approved; a single directed clip can be rehearsed on its own.
+The [cinematic skill](skills/cinematic/references/motion-guide.md) covers the workflow,
 and the [Cut Room commands](skills/cutroom/SKILL.md#cinematic-rehearsals) cover local
 rendering and revision. A scene plan is validated JSON. Cut Room runs its installed
 renderer on the regular project workspace, where the existing compute costs apply.

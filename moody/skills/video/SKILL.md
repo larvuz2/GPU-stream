@@ -38,12 +38,13 @@ from existing files. Use `series` and the `movie` skill for independent producti
 placements using a shared library.
 
 New cinematic films and commercials start with the `cinematic` skill's
-[development](../cinematic/references/development.md): a treatment agreed in conversation, then
-the cast and the look in pictures, then the storyboard, then the takes. `media_route` returns the
-`development` route until the person agrees (`developed=true`), or skips it with `direct=true`
-when they asked for the film made without stopping. A camera rehearsal in gray shapes
+[preproduction](../cinematic/references/development.md): a short brief with the art style as
+pictures, the picked style kept as `@style`, the cast and the places made in it and locked, then
+the structure and the storyboard; then the takes. `media_route` returns the `development` route
+until the style is chosen and the cast and places are locked (`developed=true`), or the person
+asked for the film made without stopping (`direct=true`). A camera rehearsal in gray shapes
 ([motion guide](../cinematic/references/motion-guide.md)) comes only when the person asks for
-one: `preview=true`, after the look is locked for a film, and for a directed single shot
+one: `preview=true`, after the storyboard is approved for a film, and for a directed single shot
 `media_route(intent="clip", preview=true, ...)`. The existing direct preset serves generic single
 clips. Existing assets keep their assigned roles and specialist workflows.
 
@@ -67,8 +68,8 @@ where a failure would invalidate later work. Keep that take in the finished cut.
 | The ask | The road | Skill |
 |---|---|---|
 | "Explain X", how something works, a lesson, a tip, facts or numbers, a map, a quote; a short drawn explanation with no actors | Drawn in code in a look from the style catalog. Motion graphics where words, maps, charts, a whiteboard, or paper puppets carry it; a 3D film drawn in code in one of 630 looks where a subject is shown | `motion`; `code-film` |
-| Cinematic picked, a cinematic story or film, a short drama, a trailer, an acted scene with dialogue, an episode of a vertical show: a generated, acted movie of up to three minutes | Generated in long acted takes, in the art style they brought or photoreal, vertical unless asked: the default way of `cinematic` | `cinematic` |
-| Short shots or subtitles asked for, a mini film, or the style `mf-photoreal` | Generated photoreal, short shots with subtitles | `cinematic` |
+| Cinematic picked, a cinematic story or film, a short drama, a trailer, an acted scene with dialogue, an episode of a vertical show: a generated, acted movie of up to three minutes | Generated in long acted takes, in the art style they brought or picked from pictures, vertical unless asked: the default way of `cinematic` | `cinematic` |
+| Short shots or subtitles asked for, a mini film, or the style `mf-photoreal` | Generated short shots with subtitles, in the style chosen (photoreal in `mf-photoreal`) | `cinematic` |
 | An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | `animated-short` |
 | Footage, recordings or photos the person wants edited directly | Their material edited by code | the engine's skill ([A video edited by code](#a-video-edited-by-code)) |
 | Longer work: over three minutes, a series planned as a whole, independent spots sharing a production library, a music video | Generated shot by shot from a library, with the person as director | `movie` |
@@ -88,7 +89,7 @@ The `studio` skill's "A video" holds for every video; for a short one in a Media
 comes to this. The person says what they want, and your first reply does one of two things:
 
 1. **A style is settled: start.** The state's "Video style: <id>" line, a style they named, an
-   ask whose road is its look (a cinematic story or a mini film: the style its treatment names),
+   ask whose road is its look (a mini film in `mf-photoreal`),
    footage they brought, or
    "just make it", "go", "you choose". Say in one line what you are making (the look, the road,
    the length, the frame, who it is for), show the words, and begin. The look and the frame are
@@ -108,9 +109,10 @@ one question, first option "Use your own voice", asked with the script as the `s
 Where the message names no subject at all, that is the one question, asked in a line in place of
 the picker, and you choose the style from the answer.
 
-A cinematic production's first reply is its treatment, in place of the line and the start
-above, and it waits for the person's reaction (the `cinematic` skill's development), unless they
-asked for it made without stopping.
+A cinematic production's first reply is its brief with the style options as pictures on one
+pick card, in place of the line, the style picker, and the start above, and it waits for the
+person's pick (the `cinematic` skill's preproduction), unless they brought the style or asked for
+it made without stopping.
 
 **The words are shown in the message that starts the work**: the narration, or the story in a
 few numbered lines with every line of dialogue, or the script table. Start

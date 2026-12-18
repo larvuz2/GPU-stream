@@ -12,9 +12,10 @@ at once and answered at the end, setups paid off), and a story the person brings
 what happens and their lines stay as they wrote them, sharpened only where they left a gap.
 
 Write one film, not a menu: from their ask, find a few stories in your head that differ in place
-and feeling, and write the strongest one out. The person meets it first as the treatment
-(development.md) and changes it there; the film written out is shown in the message that starts
-the pictures, and changed again after it is made.
+and feeling, and write the strongest one out. The person meets it first as the brief
+(development.md): the story in two or three lines, the characters as keywords, the structure.
+The film written out is shown once the style is picked (short shots with their cast sheet, a
+movie with its locked cast), and changed again after it is made.
 
 ## Short shots
 
@@ -115,24 +116,26 @@ It goes in the post's words, and `"title": true` on the last shot sets it on scr
 
 ## A movie
 
-1. **The frame**, decided from the ask and named in the treatment with the look:
-   vertical, 9:16, unless they ask for horizontal or the material is plainly made for a wide
-   screen (a trailer for a cinema, "widescreen", "like a cinema film"): 16:9, or 21:9 for a wide
-   scope look. Every take and storyboard is made in the frame named. The look is named with
-   it: the art style agreed in the treatment (the skill's "The opening").
+1. **The frame**, decided from the ask and named in the brief: vertical, 9:16, unless they ask
+   for horizontal or the material is plainly made for a wide screen (a trailer for a cinema,
+   "widescreen", "like a cinema film"): 16:9, or 21:9 for a wide scope look. Every style option,
+   storyboard, and take is made in the frame named. The look is the style picked from pictures
+   (development.md).
 2. **The premise in a line**, offered: their idea, written back sharper, or one of your own. A
    vertical drama's premise names the hook (what the first three seconds show) and the last
    image. An episode of a show is a movie of its own; where the person asks for it in one take,
    it is one chunk of up to 45 seconds.
-3. **The cast**, two to four people, a line each: a name, an age, how they look, what they want.
+3. **The cast**, two to four people, each a name and a handful of keywords: age, role, a few
+   traits of look and manner, what they want.
 4. **The chunks.** Break the story into chunks of up to 45 seconds, each with a beginning, a
    turn, and an end that pulls into the next one, and the seconds adding up to the length asked
    (at most 180). Write the list plainly, one line a chunk: where, who, what changes, how many
    seconds, its lines of dialogue, and its shots numbered with their starts in seconds. Give
    each chunk the length its beat needs: never pad one toward 45 seconds, never squeeze a beat
    to fit. prompt.md ("Timing a chunk") has the timing.
-5. **Show it** in the message that starts the pictures, every line in full; the pause, where
-   it applies, is the skill's "The opening".
+5. **Show it**, every line in full, with the locked cast, and have it confirmed before the
+   storyboards (development.md, step 5); on the direct route, in the message that starts the
+   work.
 
 Start `cast.md` (casting.md, "The cast list") with the premise, the frame, the look line, and
 the chunk list. The next episode of a show adds its chunks to the same `cast.md` and begins from

@@ -27,9 +27,9 @@ A tag is `@` and lowercase letters, digits, and dashes; unique, never reused, ne
 Check `library_list` before you make one, so there is never a second `@mara`. A reference to a
 tag sends the entry's newest media, so a variant is always an entry of its own.
 
-- **Short shots**: every tag starts with the film's short name, its slug, which also names the
-  run folder `minifilm/<slug>` (shots.md): `@slice-cook`, `@slice-s03`, `@slice-s03-clip`. Its
-  entries go in a `Mini film` section.
+- **Short shots**: every tag but `@style` starts with the film's short name, its slug, which
+  also names the run folder `minifilm/<slug>` (shots.md): `@slice-cook`, `@slice-s03`,
+  `@slice-s03-clip`. Its entries go in a `Mini film` section.
 - **A movie**: set the sections once the story is settled, then tag by this scheme, which
   holds across sessions:
 
@@ -39,6 +39,8 @@ set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Storyboa
 
 | Entry | Section | Tag |
 |---|---|---|
+| The film's style, the picked option (development.md) | Archive | `@style` |
+| A style option | Archive | `@style-a`, `@style-b` |
 | A character's sheet, first costume | Cast | `@mara` |
 | A costume, age, or state of them | Cast | `@mara-wet`, `@mara-age8` |
 | Their portrait, the face for close shots | Cast | `@mara-face` |
@@ -59,7 +61,8 @@ number; tags are never renumbered.
 ## Short shots: one cast sheet
 
 One picture with every person side by side, made in one call so they share light and grain,
-and so two ages of one person come out as one face. Its grid follows the cast:
+and so two ages of one person come out as one face, with the double reference: `@style` attached
+and the look sentence of `plan.json` at the end of the prompt. Its grid follows the cast:
 
 | People | Grid (`cast_sheet` in `plan.json`) | `aspect_ratio` |
 |---|---|---|
@@ -70,16 +73,17 @@ and so two ages of one person come out as one face. Its grid follows the cast:
 `order` lists the ids left to right, then top to bottom, exactly as the prompt places them.
 
 ```text
-generate_image(prompt="A cast sheet: a 2 by 2 grid of four separate head-and-shoulders portrait photographs, divided by
+generate_image(prompt="A cast sheet: a 2 by 2 grid of four separate head-and-shoulders portraits, divided by
   thin plain white gaps, the four portraits filling the whole picture to its edges: not a print, a page, or a board
   lying on a surface. Each person alone in their own cell on the same plain warm gray backdrop, soft window light from
   the left, each looking just past the camera with a calm face. Top left: a girl of 15, slight, light brown skin,
   long dark braid, a dusting of freckles over her nose, a small mole under her right eye, an oversized green school
   cardigan. Top right: the same girl at 35, clearly the same face, the same freckles and the same mole under her
   right eye, hair cut to the shoulders, a charcoal wool coat. Bottom left: a broad man of 55 ... Bottom right: the
-  same man at 75, clearly the same face, ... the same burn scar and chipped tooth. Photoreal, 35mm film, fine grain,
-  real skin. No words, letters, numbers, or logos.",
-  aspect_ratio="3:4",
+  same man at 75, clearly the same face, ... the same burn scar and chipped tooth. Style from @style: its medium,
+  palette, light, and texture only; ignore its subject, its people, and its framing. [The look sentence, word for
+  word.] No words, letters, numbers, or logos.",
+  references=["@style"], aspect_ratio="3:4",
   save_to={"section": "Mini film", "name": "The Extra Slice, cast sheet A", "tag": "@slice-cast-a"})
 ```
 
@@ -118,15 +122,27 @@ land; every sheet goes out once the faces are locked, and the storyboards after 
 1. **Describe** in one sentence and make the entry: `library_upsert(section="Cast", name="Mara",
    tag="@mara", description="Mara, 34, close-cropped black hair, a small scar through the left
    eyebrow, a red knee-length raincoat", metadata={"approved": false})`.
-2. **The look.** Three portraits, head and shoulders, at `aspect_ratio: "3:4"`, in the film's
-   look line (photographic where the person brought no style), on a plain gray ground, that
-   differ within the sentence, saved to Archive as `@mara-look-a`, `-b`, `-c` with `look: true`,
-   and put on the cast card (below), one pick a character, where the person locks one. The
-   locked tag then stands wherever these recipes say `@mara-face`: it is her face in every close
-   shot. Where the person left the cast to you, make one, saved as `@mara-face`.
-3. **The sheet**: with the portrait as the only reference, a turnaround of front, three-quarter,
-   profile, and back, full body, same clothes in every view, plain mid-gray, even light, 16:9,
-   saved into `@mara` with `look: true` to check every view is there.
+2. **The look.** Three portraits, head and shoulders, at `aspect_ratio: "3:4"`, made from the
+   character's keywords with the double reference (`@style` attached, the look line in the
+   prompt), on a plain ground, that differ within the sentence, saved to Archive as
+   `@mara-look-a`, `-b`, `-c` with `look: true`, and put on the cast card (below), one pick a
+   character, where the person locks one. The locked tag then stands wherever these recipes say
+   `@mara-face`: it is her face in every close shot. Where the person left the cast to you, make
+   one, saved as `@mara-face`.
+
+   ```text
+   generate_image(prompt="A head-and-shoulders portrait of Mara, 34: close-cropped black hair, a small scar
+     through the left eyebrow, a red knee-length raincoat; wary, she looks just past the viewer. Plain mid-gray
+     ground, even soft light. Style from @style: its medium, palette, light, and texture only; ignore its subject,
+     its people, and its framing. [The look line, word for word.] No words, letters, numbers, or logos.",
+     references=["@style"], aspect_ratio="3:4", look=true,
+     save_to={"section": "Archive", "name": "Mara, look A", "tag": "@mara-look-a"})
+   ```
+
+3. **The sheet**: with the portrait and `@style` as references and the look line in the prompt,
+   a turnaround of front, three-quarter, profile, and back, full body, same clothes in every
+   view, plain mid-gray, even light, 16:9, saved into `@mara` with `look: true` to check every
+   view is there.
 4. **Approval**: the person's lock on the card, or your own look where they left it to you.
    Then `metadata: {"approved": true}` on both, `status: "rejected"` on any other candidates.
 5. **Each other age or costume** the story uses: from `@mara`, change one thing and say what
@@ -150,21 +166,24 @@ sent together, and a face the person picks is locked:
 ```
 
 **A prop** the story turns on (what a hand holds, gives, hides, or breaks): clean views on
-plain light-gray ground, soft light, no hands, `aspect_ratio: "1:1"`, saved as `@locket`; one
-more held in a hand for scale where a chunk shows it close.
+plain light-gray ground, soft light, no hands, `aspect_ratio: "1:1"`, with the double reference,
+saved as `@locket`; one more held in a hand for scale where a chunk shows it close.
 
 **A location plate**, one a place and light: the place empty, at 21:9 whatever the film's
-frame, so it shows the whole layout the camera moves through. State the time of day, the key
-light and where it comes from, and the practical lights: the takes copy that light. A 21:9 plate
+frame, so it shows the whole layout the camera moves through, with the double reference. State
+the time of day, the key light and where it comes from, and the practical lights: the takes copy
+that light. It is the place's style frame. A 21:9 plate
 needs the `best` model (the default) or `storyboard`; `quick` returns 16:9. Write into its
 metadata which wall is frame left and which frame right: STAGING reads it.
 
 ```text
-generate_image(prompt="Empty small apartment kitchen at night, third floor, photographed as a film set. One amber
-  pendant lamp over a worn wooden counter is the key light, from above; cold blue light from a rain-streaked window
-  on the right; a back door on the left wall. Wide establishing view from the doorway at eye level, 24mm, deep
-  focus. [The film's look line; with no style brought: realistic, cinematic.] No people, no text.",
-  aspect_ratio="21:9", save_to={"section": "Locations", "name": "Kitchen, night", "tag": "@kitchen-night"})
+generate_image(prompt="Empty small apartment kitchen at night, third floor. One amber pendant lamp over a worn
+  wooden counter is the key light, from above; cold blue light from a rain-streaked window on the right; a back
+  door on the left wall. Wide establishing view from the doorway at eye level, 24mm, deep focus. Style from @style:
+  its medium, palette, light, and texture only; ignore its subject, its people, and its framing. [The look line,
+  word for word.] No people, no text.",
+  references=["@style"], aspect_ratio="21:9", look=true,
+  save_to={"section": "Locations", "name": "Kitchen, night", "tag": "@kitchen-night"})
 ```
 
 ## The voices
@@ -237,7 +256,8 @@ With a repository linked, `github_save` it too.
 
 Premise: a woman waits all night for the brother who left; he comes back for the one thing she kept.
 Frame: vertical, 9:16, 720p. Movie: P1, edit `key`, 1:30.
-Look: photoreal, 35mm film, fine grain, real skin, warm lamplight against cold window light.
+Look: live action, 35mm lens, fine film grain, natural skin, warm lamplight against cold window light.
+Style: @style, option A of four, picked.
 
 ## Cast
 | Tag | What it is | Take this, ignore that | Voice | Side |
@@ -267,10 +287,11 @@ they share with another (prompt.md, STAGING).
 
 ## The person's own pictures
 
-A picture posted as the art style sets the film's look: the look line in `cast.md` says its
-medium, palette, and light in words (its reading, which arrives with the message, names them),
-and the picture is a reference of every portrait, plate, and storyboard for its style only,
-saved as `@style` in Archive. It is never a cast or place reference.
+A picture posted as the art style is the film's style, with no options made: the look line in
+`cast.md` says its medium, palette, and light in words (its reading, which arrives with the
+message, names them), and the picture is kept as `@style` in Archive, as a picked option is
+(development.md, "The style locked"), a reference of every portrait, sheet, prop, plate, and
+storyboard for its style only. It is never a cast or place reference.
 
 A photograph of a real person, place, or thing becomes a reference like a generated one, through
 a card with an `upload`. Before a real person's likeness, ask whose it is and whether they
