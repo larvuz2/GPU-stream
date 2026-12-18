@@ -2284,7 +2284,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     client = world[0]
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
-        "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
+        "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 44, "t4": 171}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
         "outside_tools": False, "moody": [], "socials": {}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
 
@@ -4724,7 +4724,7 @@ def test_health_says_which_integrations_are_configured(studio, world):
     moody = health.pop("moody")
     assert health == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
-        "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
+        "tiers": ["cpu", "t4"], "rates": {"cpu": 44, "t4": 171}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
         "socials": {"discord": ["webhook"]}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
     assert [group["id"] for group in moody] == ["images", "video", "sound", "3d"], "generation alone: Moody's model groups"
@@ -12907,7 +12907,7 @@ def test_an_admins_margin_replaces_the_catalogs_default_for_the_next_charge(oper
 
 def test_a_machines_hourly_price_follows_the_compute_margin(operated):
     client, store = operated.client, operated.store
-    assert client.get("/v1/health").json()["rates"] == {"cpu": 49, "t4": 194}, "Modal's price plus 30%, in whole credits an hour"
+    assert client.get("/v1/health").json()["rates"] == {"cpu": 44, "t4": 171}, "Modal's price plus 15%, in whole credits an hour"
     assert set_margin(client, "compute", 0).status_code == 200
     assert client.get("/v1/health").json()["rates"] == {"cpu": 38, "t4": 149}, "at no margin, what the machine costs Moody"
     started = client.post("/v1/sessions", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
@@ -12935,7 +12935,7 @@ def test_the_admin_pricing_report_adds_up_by_item(operated):
     assert items["compute"]["cost_usd"] == round(10 * 0.38 / 60, 4), "its ten minutes at what a Starter machine costs an hour"
     assert items["videos"]["charges"] == 0 and items["videos"]["percent"] == items["videos"]["default"] == 15
     assert round(sum(item["revenue_usd"] for item in report["items"]), 4) == round(sum(item["credits"] for item in report["items"]) * 0.01, 4)
-    assert report["tiers"][0] == {"id": "cpu", "name": "Starter", "cost_usd_hour": 0.38, "hour_credits": 49, "usd_hour": 0.49}
+    assert report["tiers"][0] == {"id": "cpu", "name": "Starter", "cost_usd_hour": 0.38, "hour_credits": 44, "usd_hour": 0.44}
     assert {plan["id"]: plan["subscribers"] for plan in report["plans"]} == {"lite": 1, "plus": 1, "ultra": 0}
     assert [pack["id"] for pack in report["packs"]] == [pack["id"] for pack in CATALOG.data["credit_packs"]]
     assert report["granted"] == {"plan": 2000, "purchase": 1000, "signup": 0} and report["credit_usd"] == 0.01
