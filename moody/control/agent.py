@@ -3306,6 +3306,11 @@ LOOK_UNSETTLED = (
     "said to choose, name the look you take in a line."
 )
 WORDS_HELD = "Shown to the person first"
+# What a picture held for an unshown story is told when it is made again with nothing shown in between
+STORY_STILL_UNSHOWN = (
+    "This did not run: nothing was shown since it was held, and what you reason is never shown to the person. Write the "
+    "story as the words of your reply now, as numbered lines, then make this call again."
+)
 # How a message shows a story: a line that opens on its number ("1.", "2)", "**3.**"), at least `STORY_LINES` of them
 NUMBERED_LINE = re.compile(r"^\s*(?:[*_]{1,2})?\d{1,2}[.)]", re.MULTILINE)
 STORY_LINES = 3
@@ -4297,6 +4302,8 @@ class Turn:
         self.held_at: int | None = None
         self.held_calls = 0
         self.held: set[str] = set()
+        # The held calls whose story is still to be shown, each held once more if made again with nothing shown
+        self.story_owed: set[str] = set()
         self.words_done = False
         self.holding = threading.Lock()
         # The conversation `words_first` last read, with the count of `said` it was read at, and whether a story or
@@ -6540,7 +6547,12 @@ class Agent:
         message or a card (`Turn.said`) or a step's worth (`CALLS_AT_ONCE`)
         is held, and a call held once runs when it is made again as it was
         (`Turn.held`), so a held turn never loops; after that nothing is
-        held in the project again, which its log says (`told_before`). The
+        held in the project again, which its log says (`told_before`). A
+        call held for an unshown story is the exception by one step: made
+        again with nothing shown in between, it is held once more
+        (`STORY_STILL_UNSHOWN`, `Turn.story_owed`), since a model that
+        reasons the story out takes it for written, and it runs the third
+        time. The
         conversation is read once for each message or card the agent shows
         (`Turn.heard`), and a story once found is not looked for again
         that turn.
@@ -6561,6 +6573,11 @@ class Agent:
             return
         call = json.dumps([name, arguments], sort_keys=True, default=str)
         if call in turn.held:
+            with turn.holding:
+                owed = call in turn.story_owed
+                turn.story_owed.discard(call)
+            if owed:
+                raise Refused(409, STORY_STILL_UNSHOWN, WORDS_HELD)
             turn.words_done = True
             return
         speech = (
@@ -6597,6 +6614,8 @@ class Agent:
                 turn.held_at = turn.said
             turn.held_calls += 1
             turn.held.add(call)
+            if STORY_UNSHOWN in unshown:
+                turn.story_owed.add(call)
         raise Refused(409, f"This did not run. {' '.join(why)} Then make this call again: showing does not mean waiting.", WORDS_HELD)
 
     def conversation(self, turn: Turn) -> list[str]:
