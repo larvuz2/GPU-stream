@@ -194,9 +194,12 @@ null for those:
 insert into invites (email, credits, note) values ('mara@example.com', 1000, 'first testers');
 ```
 
-It is read once, when the person first signs in. To let an account start cloud
-engines and make video without a plan (a tester, a partner), set its
-`profiles.plan_free` in the table editor. Until Stripe's keys are in the
+It is read once, when the person first signs in. An account opens cloud
+engines and video with a plan, or once credits are granted to it (the admin
+page's grant) or bought; the free sign-up credits do not open them, and the
+agent's own workspace needs only credits. To let an account open them with
+none of these (a tester, a partner), set its `profiles.plan_free` in the table
+editor. Until Stripe's keys are in the
 Secret below, no account is asked for a plan.
 
 **Modal.** Edit the Secret named `moody` (the deploy below needs it to exist)
