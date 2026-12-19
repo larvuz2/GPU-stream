@@ -82,8 +82,9 @@ in the docblocks of [`control/agent.py`](control/agent.py),
 
 **What to configure.** Each part below says how; this is the whole list.
 
-1. A Supabase project with the seven migrations run, its Site URL and
-   redirect URL, and the ways to sign in turned on.
+1. A Supabase project with every migration in `supabase/migrations` run, in
+   the order of their names, its Site URL and redirect URL, and the ways to
+   sign in turned on.
 2. The Modal Secret `moody`: at least `SUPABASE_URL`, `SUPABASE_SECRET_KEY`,
    `MOODY_SITE_URL`, and `MOODY_SECRET_KEY`, then whichever integrations are
    wanted (the table). The agent needs `ANTHROPIC_API_KEY` and nothing else:
@@ -107,6 +108,9 @@ in the docblocks of [`control/agent.py`](control/agent.py),
    secret is `STRIPE_WEBHOOK_SECRET`.
 9. Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and
    `VITE_MOODY_API_URL`.
+10. Resend, to mail customers their welcome, their receipts, and a failed
+    payment: `RESEND_API_KEY` and `MOODY_MAIL_FROM`, on a domain verified in
+    Resend (Mail, below). Optional: without both no mail is sent.
 
 The order matters only in that the site needs the control plane's address and
 both need the Supabase project.
@@ -212,6 +216,7 @@ and set:
 | `MOODY_SITE_URL` | The site's address, which a finished payment returns to; without it no payment is taken, as without Stripe's keys |
 | `MOODY_PIN_REGIONS` | `false` to let Modal place every session; unset, a session whose user picked a region is pinned to it, which Modal bills at a higher rate, and one left on automatic is not |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe's secret key and the signing secret of the webhook endpoint made in the same mode (test or live), to sell plans and top-ups (below); without both, or without `MOODY_SITE_URL`, every billing route answers 503 |
+| `RESEND_API_KEY`, `MOODY_MAIL_FROM` | Resend's API key (`re_...`, with sending access) and who Moody's mail is from, such as `Moody <hello@moody.tools>`, on a domain verified in Resend (Mail, below); without both, or without `MOODY_SITE_URL`, no mail is sent. The key never leaves this Secret |
 | `MOODY_CHECKOUT_TERMS` | `1` to have a plan's Checkout ask the buyer to accept the terms of service; set a terms of service URL in Stripe's public details first, since Stripe refuses the request without one. Off unless set; the offer's terms are linked on the Checkout page either way |
 | `ANTHROPIC_API_KEY` | The Anthropic API key the Studio's agent runs on; without it a message to the agent is refused with 503. Its default model, Claude Fable 5.2, needs the key's organization to keep 30-day data retention (not zero data retention) |
 | `MOODY_AGENT_MODEL` | The agent's model, `claude-fable-5-2` unless set; another must be one the Claude Agent SDK's program knows, since it prices a turn's budget from its own table |
@@ -502,6 +507,13 @@ version: only an event's type and its object's id are read), at
 - `charge.refunded`
 - `charge.dispute.created`
 - `charge.dispute.closed`
+- `invoice.paid`
+- `invoice.payment_failed`
+
+The last two send mail alone (Mail, below), and are taken and left unread
+while mail is off. An endpoint made before them does not send them: add both
+to it in Workbench. The Offers page's button reports them missing until then;
+it only reports, and never changes the endpoint.
 
 A refund or a dispute made in Stripe moves no credits and no allowance: a
 refund in full or a dispute closed lost is recorded against its invoice
@@ -529,8 +541,8 @@ An event only tells the control plane what to read: it retrieves the
 checkout or subscription from Stripe in the one API version it pins
 (`2026-11-18.endive`) and settles it as the page's return from Stripe does
 (`POST /v1/billing/sync`), so a plan shows before its webhook arrives and an
-event delivered twice grants nothing twice. Any other event, `invoice.paid`
-from an endpoint made before, is taken and left.
+event delivered twice grants nothing twice. An invoice's event is read the same
+way, for its mail alone. Any other event is taken and left.
 
 A plan is a weekly allowance, not credits into the balance: each week it gives
 its version's `week_credits` (Lite 462, Plus 2,423, Ultra 5,077 in the
@@ -596,6 +608,51 @@ arrival and the first answer or skip, and answers whether the person was asked,
 as `GET /v1/me`'s `source` does. The operator's users table shows each
 account's row and a tally of the answers (`GET /v1/admin/users`'s `source` and
 `sources`). Without the migration nothing is kept and the page never asks.
+
+**Mail.** Moody mails a customer three times, through Resend
+(`control/mail.py`): a welcome when a new account is first read, if the
+auth server holds its sign-in address confirmed; a receipt for every payment of
+more than nothing, of three kinds: a plan's invoice Stripe holds paid (a new
+plan's first payment, a renewal, or a switch up's proration), and a paid
+top-up, which makes no invoice, so its receipt is sent when its Checkout is
+settled, names the pack as Checkout does ("1,000 Moody credits"), carries no
+invoice number, and links to Billing; and a note when a
+renewal's or a switch's payment fails, with a button to Billing
+(`<site>/app/?settings=billing`); a first payment declined at Checkout gets
+none, since the person is there to see it. Each goes to the account's own
+sign-in address, and once: a row of `mail_sends` claims each mail by its
+template and its key (the account, the invoice, or the top-up's Checkout)
+before Resend is asked, and
+keeps no address and no part of the mail. A mail Resend refuses (a key or a
+domain it does not accept) is marked failed and logged as an ERROR; one it
+could not take yet (its rate limit, its own error) answers an invoice's event
+with 502, so Stripe delivers it again; a top-up's receipt never fails its
+settling, so its credits are granted whatever mail does, and the next of
+Stripe's deliveries or the person's return to the app tries it again. Every mail is dark like the app, with the
+wordmark at its head (`web/public/logos/moody-mail.png`, served from the site),
+and ends with why it was sent and the postal address (`mail.POSTAL_ADDRESS`).
+To see the three with invented data, run
+`python -c "import mail; mail.write_samples('/tmp/moody-mail')"` in `control/`
+and open the files it writes.
+
+To turn mail on:
+
+1. Make a Resend account, and under Domains add the domain the mail is from
+   (`moody.tools`, or a subdomain of it such as `mail.moody.tools`).
+2. Add the DNS records Resend lists for it at the domain's DNS host: the DKIM
+   record (a `TXT` at `resend._domainkey`), and the SPF `TXT` and `MX` records
+   of the sending subdomain Resend names (`send` unless changed). Add a DMARC
+   record (`TXT` at `_dmarc`, `v=DMARC1; p=none;` to begin with) if the domain
+   has none. Wait for Resend to show the domain verified.
+3. Under API Keys, create a key with sending access only, limited to that
+   domain, and put it in the Modal Secret `moody` as `RESEND_API_KEY`, with
+   `MOODY_MAIL_FROM` set to the sender (`Moody <hello@moody.tools>`). The
+   sender's mailbox need not exist for Resend to send, but a reply goes there.
+4. Apply
+   [`20270101000000_mail_sends.sql`](supabase/migrations/20270101000000_mail_sends.sql);
+   without it no mail is sent and a WARNING says the migration has not run.
+5. Add `invoice.paid` and `invoice.payment_failed` to the Stripe webhook
+   endpoint (Stripe, above), and restart the service.
 
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's
@@ -693,13 +750,15 @@ limits of a turn are unset until it sets them, that an account's memory keeps
 its notes and skills within their sizes and caps, one note to a text however
 it was typed, and goes with the account, that a project's outside-content mark
 is never cleared, that a session's last compaction is found by either loop's
-entry, that an account keeps one sign-up source within its bounds, and that
-the keys a browser holds reach no row and no function.
+entry, that an account keeps one sign-up source within its bounds, that a
+mail is claimed once for its template and key and goes with its account, and
+that the keys a browser holds reach no row and no function.
 
 ## What is not here yet
 
 Plans and top-ups have run only against a scripted Stripe
-(`control/scripted_stripe.py`), not yet against Stripe itself. Regions are a
+(`control/scripted_stripe.py`), not yet against Stripe itself, and mail only
+against a scripted Resend (`control/scripted_resend.py`). Regions are a
 broad choice (`us`, `eu`, `ap`) the user makes; nothing measures latency to
 pick one. The GPU tiers are switched off until the Modal account can start
 GPUs; Unreal Engine builds on `builder` without one, and only the Unreal

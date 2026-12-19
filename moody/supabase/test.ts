@@ -1469,6 +1469,24 @@ check("an account has one connection", /duplicate key/.test(await refused(`inser
   check("an account's sign-up source goes with it", (await one("select count(*)::int n from signup_sources where user_id=$1", [S])).n === 0);
 }
 
+// The mail sent: one row a template and key, held to its bounds, going with the account.
+{
+  const M = "00000000-0000-0000-0000-0000000000d6";
+  await db.exec(`insert into auth.users values ('${M}','m@x.test')`);
+  const claimed = await one("insert into mail_sends (user_id, template, key) values ($1,'welcome',$2) returning *", [M, M]);
+  check("a mail starts claimed, not sent", claimed.status === "claimed" && claimed.sent_at === null && claimed.provider_id === null, claimed);
+  check("a template and key are claimed once", /duplicate key/.test(await refused("insert into mail_sends (user_id, template, key) values ($1,'welcome',$2)", [M, M]) ?? ""));
+  check("the same key under another template is its own mail",
+    (await refused("insert into mail_sends (user_id, template, key) values ($1,'payment_received',$2)", [M, M])) === null);
+  for (const [why, column, value] of [["a status of the three", "status", "queued"], ["a template of 40 at most", "template", "t".repeat(41)],
+    ["a key of 255 at most", "key", "k".repeat(256)], ["a provider id of 100 at most", "provider_id", "p".repeat(101)],
+    ["an error of 300 at most", "error", "e".repeat(301)]]) {
+    check(`a mail has ${why}`, /check/.test(await refused(`update mail_sends set ${column} = $2 where user_id = $1 and template = 'welcome'`, [M, value]) ?? ""));
+  }
+  await db.exec(`delete from auth.users where id='${M}'`);
+  check("an account's mail goes with it", (await one("select count(*)::int n from mail_sends where user_id=$1", [M])).n === 0);
+}
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -1523,6 +1541,7 @@ for (const role of ["anon", "authenticated"]) {
     (await one("select count(*)::int n from catalog_assets")).n === 0
     && (await one("select count(*)::int n from catalog_packs")).n === 0
     && /permission denied/.test(await refused("select moody_catalog_search('tree', null, null, 10, 0)") ?? ""));
+  check(`${role} sees no mail sent`, (await one("select count(*)::int n from mail_sends")).n === 0);
   check(`${role} sees no video style and cannot search them`,
     (await one("select count(*)::int n from video_styles")).n === 0
     && /permission denied/.test(await refused("select moody_video_styles_search('rain')") ?? ""));

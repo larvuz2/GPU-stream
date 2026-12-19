@@ -35,7 +35,9 @@ pays it), `renew` starts a subscription's next period with a paid invoice,
 `switch` moves a subscription to another price as the portal's configuration
 says (a decrease waits for the period's end where the configuration schedules
 one there, and anything else is invoiced at once with its proration),
-`cancel_at_period_end` and `end` cancel one, and `event` is the body of the
+`cancel_at_period_end` and `end` cancel one, `fail` renews one on a declined
+card into an `open` invoice after one attempt and `retry` attempts that
+invoice again, and `event` is the body of the
 webhook event that reports an object, in test mode as `KEY` is unless said
 otherwise, signed by `signature`. Every request is
 kept (`requests`), each with its form (`form`).
@@ -515,6 +517,13 @@ class ScriptedStripe:
             "status": "open",
             "payment_status": "unpaid",
             "expires_at": expires_at,
+            "created": now,
+            "currency": sent.get("line_items[0][price_data][currency]")
+            or (self.prices.get(price or "") or {}).get("currency", "usd"),
+            "amount_total": int(
+                sent.get("line_items[0][price_data][unit_amount]")
+                or (self.prices.get(price or "") or {}).get("unit_amount", 0)
+            ),
             "client_reference_id": sent.get("client_reference_id"),
             "customer": sent.get("customer"),
             "customer_email": sent.get("customer_email"),
@@ -986,6 +995,12 @@ class ScriptedStripe:
             "ending_balance": customer["balance"] if status == "paid" else starting,
             "amount_due": due,
             "amount_paid": due if status == "paid" else 0,
+            "currency": "usd",
+            "number": f"MOODY-{len(self.invoices) + 1:04d}",
+            "hosted_invoice_url": f"https://invoice.stripe.com/i/acct_scripted/{invoice_id}",
+            "created": moment,
+            "status_transitions": {"paid_at": moment if status == "paid" else None},
+            "attempt_count": 1 if status in ("paid", "open") and due > 0 else 0,
             "period_start": rows[0]["period"]["start"] if rows else START,
             "period_end": rows[0]["period"]["end"] if rows else START,
             "parent": {
@@ -1000,6 +1015,25 @@ class ScriptedStripe:
         }
         subscription["latest_invoice"] = invoice_id
         return self.shown(self.invoices[invoice_id], set())
+
+    def fail(self, subscription_id: str) -> dict[str, Any]:
+        """The subscription renews and its card is declined: its next period's invoice, `open` after one attempt."""
+        item = self.subscriptions[subscription_id]["items"]["data"][0]
+        start = item["current_period_end"]
+        end = start + PERIODS[item["price"]["recurring"]["interval"]]
+        return self.invoice(
+            subscription_id, "subscription_cycle", [self.line(item["price"]["id"], item["price"]["unit_amount"], start, end)], "open",
+        )
+
+    def retry(self, invoice_id: str, succeeds: bool = False) -> dict[str, Any]:
+        """Stripe tries an open invoice's payment again: one more attempt, which pays it where it `succeeds`."""
+        invoice = self.invoices[invoice_id]
+        invoice["attempt_count"] += 1
+        if succeeds:
+            invoice.update(status="paid", amount_paid=invoice["amount_due"])
+            invoice["status_transitions"]["paid_at"] = invoice["created"]
+            self.payments[self.new_id("pi")] = invoice_id
+        return self.shown(invoice, set())
 
     def discounted(self, coupon: dict[str, Any] | None, lines: list[dict[str, Any]]) -> list[int]:
         """What a Coupon takes off each line of an invoice, in its order.

@@ -55,7 +55,7 @@ import ast
 import base64
 import copy
 from contextlib import nullcontext
-from dataclasses import replace
+from dataclasses import fields, replace
 import io
 import itertools
 import json
@@ -279,6 +279,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "perk_usage": {"cost_usd": 0, "credits": 0, "project_id": None},
     "plan_grants": {"granted_at": None, "voided_at": None},
     "offer_settings": {"showcase": [], "default_interval": "month"},
+    "mail_sends": {"status": "claimed", "provider_id": None, "error": None, "sent_at": None},
 }
 # The columns of a version the migration's trigger keeps from changing once set (`moody_plan_version_frozen`)
 FROZEN = ("plan_id", "version", "monthly_cents", "credits", "week_credits", "effective_at", "month_lookup_key", "year_lookup_key")
@@ -372,7 +373,7 @@ class FakeStore:
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
                     "credit_ledger", "margins", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
-                    "account_memories", "account_skills", "signup_sources", *OFFER_TABLES,
+                    "account_memories", "account_skills", "signup_sources", "mail_sends", *OFFER_TABLES,
                 )
             },
         }
@@ -1322,6 +1323,11 @@ class FakeStore:
         if table == "signup_sources" and row["user_id"] in self.tables[table]:
             # One row per account (the table's primary key)
             raise Taken(table)
+        if table == "mail_sends" and any(
+            (other["template"], other["key"]) == (row["template"], row["key"]) for other in self.tables[table].values()
+        ):
+            # One mail per template and key (the table's unique index)
+            raise Taken(table)
         if table == "license_acceptances" and any(
             (other["user_id"], other["license"], other["version"]) == (row["user_id"], row["license"], row["version"])
             for other in self.tables[table].values()
@@ -2127,6 +2133,23 @@ def config(**changes: Any) -> Config:
         "tiers": frozenset({"cpu", "t4"}), "pin_regions": False, "approval_seconds": 5,
     }
     return Config(**{**values, **changes})
+
+
+# The string fields of `Config` that hold no secret, which its `repr` may show; every other is a key, token, password,
+# or signing secret. `agent_loop` is refused unless it names a loop, so it keeps its default in the test below.
+CONFIG_SHOWN = {
+    "supabase_url", "site_url", "agent_model", "agent_loop", "github_app_client_id", "github_app_slug", "epic_client_id",
+    "discord_client_id", "turnstile_site_key", "api_url", "play_url", "agent_effort", "agent_fallback_model",
+    "agent_model_balanced", "agent_model_light", "anthropic_base_url", "loop_root", "loop_cli", "mail_from",
+}
+
+
+def test_the_repr_of_a_configuration_shows_none_of_its_secrets():
+    marked = {one.name: f"marker-{one.name}" for one in fields(Config) if one.type == "str" and one.name != "agent_loop"}
+    shown = repr(config(**marked))
+    leaked = sorted(name for name, marker in marked.items() if name not in CONFIG_SHOWN and marker in shown)
+    assert not leaked, f"give each secret field repr=False: {leaked}"
+    assert all(marker in shown for name, marker in marked.items() if name in CONFIG_SHOWN), "only the secrets are hidden"
 
 
 @pytest.fixture
