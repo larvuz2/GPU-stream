@@ -613,8 +613,10 @@ ANY    /v1/relay/{connector}/{path}        a machine's request to a connected se
                                            token, 403 for another host or path, 402 at a limit or at no
                                            credits. A call treg names a cost for is charged it under what it
                                            made, as the agent's calls are
-POST   /v1/sessions                        a start without a plan is refused 402, "Cloud engines and video open
-                                           with a plan."; at no credits 402, "You are out of credits. Top up to
+POST   /v1/sessions                        a start by an account without a plan or credits bought or granted is
+                                           refused 402, "Cloud engines and video open with a plan or with
+                                           credits added to your account; free sign-up credits don't cover
+                                           them."; at no credits 402, "You are out of credits. Top up to
                                            start a session."
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named;
                                            404 for `Unreal` on an Unreal engine without the editor's picture
@@ -2174,17 +2176,26 @@ project's `Game`) is shown and named as it is, and only plays no game.
   of it. Accounts from before keep what they have. `invites` stays as data: an
   invite that names credits still sets what its account starts with, and the
   admin page still shows who was invited.
-- **Cloud engines, the agent's workspace, and video need a plan.** One check
-  decides it (`Sessions.has_plan`): a plan, a team address, or an account an
-  operator marked `profiles.plan_free`; a deployment without Stripe's keys
-  sells no plan and so asks for none. Without one, starting a machine (the
-  panel, `POST /v1/sessions`, the agent's `engine_start` on a machine tier, or
-  its workspace) and every video (`generate_video`, a video model through
-  `fal_run` or `treg_call`) is refused 402 (`PlanNeeded`) before anything is
-  started or reaches a provider. Engines in the person's own browser tab and the
-  in-browser game need none; nor do pictures, writing, or the conversation.
-  `GET /v1/me` says `has_plan`, which the page reads to offer a plan in place of
-  a start or a video.
+- **Credits open things; the free sign-up credits open all but cloud engines
+  and video.** The agent's own workspace (a machine without a GPU, charged by
+  the minute at its tier's price plus the machines' margin) opens on any
+  balance that pays a minute of it, so a PDF, a document, or any file the agent
+  builds with code is open to every account. Cloud engines and video open with
+  a plan, a team address, or an account an operator marked
+  `profiles.plan_free` (`Sessions.has_plan`; a deployment without Stripe's keys
+  sells no plan and so asks for none), or once credits were bought for or
+  granted to the account (`Sessions.funded`: the ledger's `purchase`, `grant`,
+  and `plan` rows add up to more than nothing; `signup` is not among them), one
+  check for both (`Sessions.paid_for`). Without either, starting a machine (the
+  panel, `POST /v1/sessions`, the agent's `engine_start` on a machine tier) and
+  every video (`generate_video`, a video model through `fal_run`, `media_edit`,
+  or `treg_call`) is refused 402 (`PlanNeeded`) before anything is started or
+  reaches a provider, and the conversation shows the refusal's words with the
+  way to a plan (`limit: 'plan'`). At a balance that pays nothing, the workspace
+  is refused as every spend is (`limit: 'credits'`). Engines in the person's own
+  browser tab and the in-browser game need nothing; pictures, writing, and the
+  conversation need credits alone. `GET /v1/me` says `has_plan` and
+  `engines_open` (`paid_for`).
 - **A game made with Unreal Engine leaves Moody only after the person agrees
   to Epic's license.** A person uses the hosted engine under Moody's own
   Terms, so starting Unreal asks nothing of the license; exporting what
@@ -2333,6 +2344,8 @@ GET    /v1/me                              also {plan: {id, status, renews_at, e
                                            null without a paid-up plan, and `extra.credits` the balance, the
                                            same number as `credits`; and {has_plan}:
                                            a plan, or an exempt account (`Sessions.has_plan`); and
+                                           {engines_open}: whether cloud engines and video are open, with a
+                                           plan or credits bought or granted (`Sessions.paid_for`); and
                                            {unreal_license: {version, url, accepted}}: Epic's license's current
                                            version and address, and whether this account agreed to that version;
                                            and {perks: [...]}: the account's live perk claims and the open perks

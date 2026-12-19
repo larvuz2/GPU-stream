@@ -2347,7 +2347,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
         "max": {"turn_budget_usd": 100.0, "turn_limit": 1000},
     }
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
-                  "settings": {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True,
+                  "settings": {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True, "engines_open": True,
                   "own_key": None, "unreal_license": {"version": UNREAL_LICENSE_VERSION, "url": UNREAL_LICENSE_URL, "accepted": True},
                   "usage": {"plan": None, "week": None, "extra": {"credits": CATALOG.signup_credits}}, "perks": [],
                   "chatgpt": {"offered": False, "connected": False, "email": None}, "source": {"asked": False}}

@@ -532,7 +532,7 @@
   the machine itself with `curl` from a URL `fal_url` holds to fal's own hosts, into the project's folder; the
   control plane never downloads it. Each fal call is priced first (no price, no call), reserved against the
   balance, and charged once as it answers, the later calls of one tool under references of their own, so a tool's
-  calls cannot be charged twice or left unpaid. `shot_redo` needs a plan, as video does. Every step before the
+  calls cannot be charged twice or left unpaid. `shot_redo` needs a plan or credits bought or granted, as video does. Every step before the
   editor's `replace` leaves the edit as it was; the editor's own per-edit lock serializes its changing verbs, and the
   same shot made again twice at once is refused within a worker.
 - Moody's project naming (`moody/control/naming.py`, `Sessions.name_soon`, the Modal function `name_job`):
@@ -579,12 +579,17 @@
   `moody_signup_grant`): sign-up is open to anyone Supabase Auth admits. A new account's free credits are granted
   once per inbox, the email lowercased with its `+tag` dropped and, for Gmail, its dots, keyed under
   `MOODY_SECRET_KEY`, and only a few times a day per network; an account that was invited with credits keeps those
-  instead, and accounts made before the grant keep what they have. Cloud engines, the agent's own cloud machine,
-  and every video generation (`generate_video`, and `fal_run` and `treg_call` on a video tool) are refused with a
-  402 for an account with no plan (`has_plan`: a public plan, the admin's `plan_free`, or the team's domain; a
+  instead, and accounts made before the grant keep what they have. Cloud engines and every video generation
+  (`generate_video`, and `fal_run`, `media_edit`, and `treg_call` on a video tool) are refused with a 402 to an
+  account that neither has a plan (`has_plan`: a public plan, the admin's `plan_free`, or the team's domain; a
   deployment without Stripe's keys or the site's address sells no plan and asks for none, credits still paying for
-  what runs), checked in the service and the agent before anything is started or charged; browser-tab engines and the
-  in-browser game are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
+  what runs) nor was ever bought or granted credits (`Sessions.funded`: its ledger's `purchase`, `grant`, and `plan`
+  rows, written only by the control plane from a paid checkout, the admin's grant, or an old plan invoice, add up to
+  more than nothing), checked in the service and the agent before anything is started or charged (`paid_for`), so
+  the free sign-up credits never pay for a GPU machine or a video. The agent's own workspace, a machine without a
+  GPU, is open to any account whose balance pays a minute of it, sign-up credits included, under the per-account
+  and pool caps (`Config.workspace_per_account`, `Config.workspace_capacity`) and the minute charge every machine
+  pays; browser-tab engines and the in-browser game are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
   speak of money. A plan's weekly allowance (`profiles.week_credits`, `Sessions.week_credits`) is written only by
   the control plane, from the price version of the subscription Stripe holds while it is active, trialing, or past
   due (`plan_versions.week_credits`, the catalog's where the offers are not migrated), never from a request's body,

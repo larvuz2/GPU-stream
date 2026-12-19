@@ -1437,7 +1437,15 @@ function planNeeded(at: number): Scheduled[] {
     },
     {
       at: at + 5 * SECOND,
-      event: { turn_id: turn, kind: 'error', data: { message: 'This step opens with a plan.', limit: 'plan' } },
+      event: {
+        turn_id: turn,
+        kind: 'error',
+        data: {
+          message:
+            "Cloud engines and video open with a plan or with credits added to your account; free sign-up credits don't cover them.",
+          limit: 'plan',
+        },
+      },
     },
     {
       at: at + 9 * SECOND,
