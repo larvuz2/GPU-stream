@@ -5575,13 +5575,13 @@ class Agent:
                 *self.game_state(turn),
                 *([f"A video edited by code is made in: {self.app_name(editor)} (app `{editor}`)"] if editor else []),
                 *(f'The person turned on "{label}" in Settings: follow the skill `{skill}`' for label, skill in asked),
-                "Your workspace: open (files, documents, and PDFs you build with code), its minutes paid from the credits",
+                "Your workspace: open (files, documents, and PDFs you build with code), whatever the account's plan",
                 "Cloud machines and video: "
                 + (
                     "open"
                     if account["engines_open"]
-                    else "not open for this account yet (they open with a plan or credits bought or granted, not the "
-                    "free sign-up credits, and the page shows the person how); a browser-tab engine is open"
+                    else "not open for this account yet (a plan opens them, or a purchase or grant on the account, "
+                    "not what it was given at sign-up, and the page shows the person how); a browser-tab engine is open"
                 ),
                 *self.unreal_license_state(project, account),
                 f"The person no longer wants to be asked before: {', '.join(always) or '(nothing; they are asked each time)'}",
