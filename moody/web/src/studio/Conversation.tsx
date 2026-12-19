@@ -51,8 +51,9 @@
  * `AgentModels`), and its subagents. A turn that stopped
  * at one of the person's own limits (an `error` that names the `limit`) is no failure: its line is
  * a caution, not an error, and offers the dialog where that limit is set, beside the message where
- * both fit on a line and under it on a phone. A step refused for want of a plan (`limit: 'plan'`:
- * a cloud engine, a video) is a quiet line with the way to one, since the turn goes on past it. An
+ * both fit on a line and under it on a phone. A cloud engine or a video refused to an account with
+ * neither a plan nor credits bought or granted (`limit: 'plan'`: its free sign-up credits do not
+ * open them) is a quiet line saying so, with the way to a plan, since the turn goes on past it. An
  * agent's publish or share of an Unreal game refused for want of the person's agreement to Epic's
  * license (`limit: 'unreal_license'`) is the same quiet line, whose action opens the agreement
  * through the studio's gate (`unrealGate.ts`), since only the person can agree. A turn that stopped

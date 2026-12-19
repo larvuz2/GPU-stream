@@ -185,10 +185,16 @@ PICTURE_NOTE = (
 # What a turn on Moody's key is told when the balance, not the person's own limit, is what stopped it, named in `limit`
 # so the page offers the way to more credits
 CREDITS_STOPPED = {"message": "You ran out of credits, so this turn stopped.", "limit": "credits"}
-# What the page is shown, once a turn that goes on, of a call refused at a balance of nothing and of one that needs a
-# plan the account does not have, named in `limit` so the page offers the way on (`agent.Agent.limited`)
+# What the page is shown, once a turn that goes on, of a call refused at a balance of nothing and of a cloud engine or
+# a video refused to an account without a plan or credits bought or granted (`service.Sessions.paid_for`), named in
+# `limit` so the page offers the way on (`agent.Agent.limited`); the second's words are also what a route refusing
+# the same answers (`service.PLAN_NEEDED`)
 CREDITS_NEEDED = {"message": "This step needs more credits.", "limit": "credits"}
-PLAN_STOPPED = {"message": "This step opens with a plan.", "limit": "plan"}
+PLAN_STOPPED = {
+    "message": "Cloud engines and video open with a plan or with credits added to your account; free sign-up credits "
+    "don't cover them.",
+    "limit": "plan",
+}
 # What the person is told of a turn that ran as long as its worker may (`agent.Turn.out_of_time`), named in `limit` as
 # the other limits are; no setting moves it, so it says only what happened and how to go on
 TIME_REACHED = {
