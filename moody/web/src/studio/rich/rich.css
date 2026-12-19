@@ -437,14 +437,6 @@
     object-fit: cover;
   }
 
-  .rich-picture-large {
-    display: block;
-    max-width: 100%;
-    max-height: 78vh;
-    margin: 0.75rem auto 0;
-    border-radius: 0.5rem;
-  }
-
   /* The frame of a video's player (`VideoPlayer.tsx`), which lays out the picture inside it. */
   /* Its width and shape are the clip's (`video-fit`, `video-shape`), no wider than 40rem (`Embeds.tsx`). */
   .rich-video {

@@ -473,6 +473,13 @@ class Approval(BaseModel):
     decision: str
 
 
+class TakePreview(BaseModel):
+    """What `POST /v1/projects/{pid}/takes/preview` takes: the take card's id and one of its takes as the person is editing it."""
+
+    ui_id: str
+    take: dict[str, Any]
+
+
 class BrowserState(BaseModel):
     """What `POST /v1/projects/{pid}/browser/state` takes: what the page's engine of an app is, and why where it failed."""
 
@@ -525,13 +532,17 @@ class HeldLink(BaseModel):
 
 
 class AssetChanges(BaseModel):
-    """What `PATCH /v1/projects/{pid}/library/{aid}` takes; only the fields sent change, and a blank tag clears it."""
+    """What `PATCH /v1/projects/{pid}/library/{aid}` takes; only the fields sent change, and a blank tag clears it.
+
+    `status` sets whether the project is built from the entry (`approval.STATUSES`) inside its metadata.
+    """
 
     section: str | None = None
     name: str | None = None
     tag: str | None = None
     description: str | None = None
     metadata: dict[str, Any] | None = None
+    status: str | None = None
 
 
 class Connect(BaseModel):
@@ -1263,6 +1274,11 @@ def create_app(
     @app.post("/v1/projects/{project_id}/approvals/{approval_id}")
     def answer_approval(project_id: str, approval_id: str, body: Approval, who: Who) -> dict[str, bool]:
         return {"recorded": service().answer_approval(who, project_id, approval_id, body.decision)}
+
+    @app.post("/v1/projects/{project_id}/takes/preview")
+    def take_preview(project_id: str, body: TakePreview, who: Who) -> dict[str, Any]:
+        """A take being edited on its card, as it would be sent: its prompt, what it makes, and its price (`Sessions.take_preview`)."""
+        return service().take_preview(who, project_id, body.ui_id, body.take)
 
     @app.get("/v1/projects/{project_id}/environment")
     def environment(project_id: str, who: Who) -> dict[str, Any]:

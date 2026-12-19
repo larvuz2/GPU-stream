@@ -1,5 +1,5 @@
 ---
-description: Work on PDF files in the workspace: merge, split, rotate, watermark, encrypt, fill a form, extract tables or images, OCR a scan, or make a new PDF in code. To only read a PDF from the library, library_read reads its pages; a designed poster or print piece is canvas-design's.
+description: Make or work on PDFs in the workspace: one PDF of pictures or pages (a storyboard, a lookbook), merge, split, rotate, watermark, encrypt, fill a form, extract tables or images, OCR a scan. To only read a library PDF, library_read gives its pages; a designed poster or print piece is canvas-design's.
 disciplines: all
 ---
 
@@ -24,6 +24,22 @@ section holds.
   English model, qpdf, Poppler (`pdftotext`, `pdftoppm`, `pdfimages`), ImageMagick (`magick`),
   and pdf-lib for Node. Not installed: pdftk (qpdf does the same), pdfjs-dist (use pdfplumber or
   pypdfium2), and Tesseract's other languages.
+- A PDF is always yours to make: the workspace opens on any account's credits, plan or no plan,
+  and is charged by the minute. Never tell the person a PDF needs a plan, and never hand them a
+  page to print to PDF themselves in place of the file.
+- One PDF from what you made, in the project's folder, into `exports/` (`mkdir -p exports previews` first):
+  - **Pictures** (storyboard frames, shots, a moodboard) a page each, with Pillow:
+    `python3 -c "import sys; from PIL import Image; p=[Image.open(f).convert('RGB') for f in sys.argv[2:]]; p[0].save(sys.argv[1], save_all=True, append_images=p[1:], resolution=150)" exports/storyboard.pdf library/storyboard/*.png`.
+    Bring the library's pictures in first with `engine_import` (engine `workspace`, the entries'
+    tags): each lands in `library/<tag>/`, numbered oldest first.
+  - **Laid-out pages** (captions, a title page, a grid of frames): write an HTML page with one
+    `<section style="break-after: page">` per page and `@page { size: A4 landscape; margin: 12mm }`,
+    pictures by relative path, and print it with your workspace's Chrome:
+    `/opt/hyperframes/chrome/chrome --headless=new --no-pdf-header-footer --print-to-pdf=exports/storyboard.pdf file://$PWD/storyboard.html`.
+  - **Several PDFs** into one: `qpdf --empty --pages a.pdf b.pdf -- exports/all.pdf`.
+  Then check it: `pdftoppm -png -r 60 -f 1 -l 1 exports/storyboard.pdf previews/page` draws its
+  first page to look at, and pypdf's `len(PdfReader(path).pages)` counts them. Keep it with
+  `library_keep` as below.
 - A PDF of the person's comes in with `engine_import` (engine `workspace`), under
   `library/<tag>/`. Reading its text needs no workspace: `library_read` gives its pages.
 - To look at a page yourself, render it to an image and `preview` it with `look` (with `step`

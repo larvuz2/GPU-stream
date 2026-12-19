@@ -1113,6 +1113,14 @@
       }
     },
     {
+      "id": "video_without_asking",
+      "tab": "Video editing",
+      "label": "Generate videos without asking",
+      "help": "Off, every video is first shown to you as a card of what happens second by second, with its references and its price, and is made only when you press Generate. On, the agent makes a video as soon as it has written it.",
+      "kind": "toggle",
+      "default": false
+    },
+    {
       "id": "agent_loop",
       "tab": "Agent",
       "label": "Agent engine",

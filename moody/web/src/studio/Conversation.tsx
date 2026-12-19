@@ -51,8 +51,9 @@
  * `AgentModels`), and its subagents. A turn that stopped
  * at one of the person's own limits (an `error` that names the `limit`) is no failure: its line is
  * a caution, not an error, and offers the dialog where that limit is set, beside the message where
- * both fit on a line and under it on a phone. A step refused for want of a plan (`limit: 'plan'`:
- * a cloud engine, a video) is a quiet line with the way to one, since the turn goes on past it. An
+ * both fit on a line and under it on a phone. A cloud engine or a video refused to an account with
+ * neither a plan nor credits bought or granted (`limit: 'plan'`: its free sign-up credits do not
+ * open them) is a quiet line saying so, with the way to a plan, since the turn goes on past it. An
  * agent's publish or share of an Unreal game refused for want of the person's agreement to Epic's
  * license (`limit: 'unreal_license'`) is the same quiet line, whose action opens the agreement
  * through the studio's gate (`unrealGate.ts`), since only the person can agree. A turn that stopped
@@ -62,8 +63,8 @@
  * A page the agent published (`artifact`) is a small card that opens it beside the conversation
  * (`ArtifactViewer.tsx`); the card of an older version opens the newest.
  *
- * An interactive card (`ui`) is drawn by `ui/UiCard.tsx`. This module decides when it can be
- * answered (it is the newest thing the agent showed, no turn is running, and it is not locked
+ * An interactive card (`ui`) is drawn by `ui/UiCard.tsx`, a take card (kind `take`) by
+ * `take/TakeCard.tsx`. This module decides when it can be answered (it is the newest thing the agent showed, no turn is running, and it is not locked
  * in), sends its state as the person's next message when they lock it in, and shows it locked
  * from that moment, before the log has the message. The message itself reads as one compact line
  * naming the card and what was chosen, never as the state's JSON.
@@ -158,6 +159,10 @@ import { useChosenStyle } from './useChosenStyle';
 import type { UploadFile } from './ui/context';
 import type { Attaching } from './useAttachments';
 import { UiCard } from './ui/UiCard';
+import { TakeCard } from './take/TakeCard';
+import { TakeServicesContext, type TakeServices } from './take/context';
+import { viewerItems } from './viewer/items';
+import { Viewable } from './viewer/Viewable';
 import {
   agentActivity,
   firstDelivery,
@@ -440,6 +445,8 @@ interface ConversationProps {
    * or `null` where nothing can be sent.
    */
   memoryWrites: MemoryWrites | null;
+  /** What a take card asks the control plane as the person edits it, or `null` where nothing can be asked. */
+  takeServices?: TakeServices | null;
   /** Opens Settings on the Memory tab, or `null` where it cannot be opened. */
   onOpenMemory: (() => void) | null;
   /**
@@ -999,6 +1006,56 @@ function UiEntry({ ui, remember, locked, live, onLock, onUpload, attachments, de
   );
 }
 
+/** Props of {@link TakeEntry}. */
+interface TakeEntryProps {
+  /** The card, of kind `take`. */
+  ui: UiData;
+  /** What the card's changes not yet sent are kept under in this browser. */
+  remember: string;
+  /** What the person locked in, or `null`. */
+  locked: Locked | null;
+  /** Whether the card can be answered now. */
+  live: boolean;
+  /** Whether its answer can be sent again now. */
+  again: boolean;
+  /** Locks the card in. */
+  onLock: ConversationProps['onLock'];
+  /** What the card asks the control plane, or `null`. */
+  services: TakeServices | null;
+}
+
+/**
+ * Renders a take card (`take/TakeCard.tsx`), and what sending its answer failed with, if it did.
+ *
+ * @param props The component's props.
+ * @returns The card.
+ */
+function TakeEntry({ ui, remember, locked, live, again, onLock, services }: TakeEntryProps) {
+  const [error, setError] = useState<unknown>(null);
+  return (
+    <TakeServicesContext value={services}>
+      <TakeCard
+        ui={ui}
+        remember={remember}
+        locked={locked}
+        live={live}
+        again={again}
+        onSubmit={(value) => {
+          setError(null);
+          onLock(ui, value).catch((failure: unknown) => {
+            setError(failure);
+          });
+        }}
+      />
+      {error === null ? null : (
+        <div className="mt-2">
+          <ErrorNotice error={error} />
+        </div>
+      )}
+    </TakeServicesContext>
+  );
+}
+
 /** Props of {@link TurnFooter}. */
 interface TurnFooterProps {
   /** The turn's end. */
@@ -1173,6 +1230,7 @@ function Entry({
   attachments,
   reveal,
   agent,
+  takeServices,
 }: EntryProps) {
   switch (item.type) {
     case 'user':
@@ -1222,6 +1280,21 @@ function Entry({
       const sent = data.pending?.ui?.ui_id === item.ui.ui_id ? { value: data.pending.ui.value } : null;
       const locked = item.locked ?? sent;
       const live = item.current && locked === null && canSend && !data.running;
+      if (item.ui.kind === 'take') {
+        return (
+          <AgentRow first={item.first} celebrate={celebrate} entry={item.key} card>
+            <TakeEntry
+              ui={item.ui}
+              remember={`${project.id}:${item.ui.ui_id}`}
+              locked={locked}
+              live={live}
+              again={locked !== null && canSend && !data.running && data.pending === null}
+              onLock={onLock}
+              services={takeServices ?? null}
+            />
+          </AgentRow>
+        );
+      }
       return (
         <AgentRow first={item.first} celebrate={celebrate} entry={item.key} card>
           <UiEntry
@@ -1669,15 +1742,24 @@ interface LibraryLineProps {
  * Renders the line that says the agent put an asset in the library: a quiet button, set as the
  * agent's reasoning and its calls are, that opens the entry, beside the square that stands for it,
  * its picture or the icon of what it is, and ended by the icon that downloads its newest file
- * where it has one.
+ * where it has one. Keeping a file in the library is a step of the work, so its picture stays that
+ * small square, which opens the entry's files in the media viewer (`viewer/`) where it has any the
+ * viewer shows, the words still opening the entry.
  *
  * @param props The component's props.
  * @returns The list item.
  */
 function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
   const [newest] = asset.media;
+  const files = viewerItems(asset.media, asset.name);
+  const thumb = <AssetThumb asset={asset} className="size-7 flex-none rounded-md" iconClassName="size-3.5" />;
   return (
     <li className="flex items-center gap-1 pl-10">
+      {files.length === 0 ? null : (
+        <Viewable items={files} className="flex-none rounded-md" label={`Open ${asset.name} larger`}>
+          {thumb}
+        </Viewable>
+      )}
       <button
         type="button"
         className="library-line min-w-0"
@@ -1685,7 +1767,7 @@ function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
           onOpenAsset(asset.id);
         }}
       >
-        <AssetThumb asset={asset} className="size-7 flex-none rounded-md" iconClassName="size-3.5" />
+        {files.length === 0 ? thumb : null}
         <span className="min-w-0 truncate">
           Added <span className="library-line-name">{asset.name}</span>
           {asset.tag === null || asset.tag === '' ? null : (

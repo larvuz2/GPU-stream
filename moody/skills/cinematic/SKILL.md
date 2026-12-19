@@ -257,16 +257,24 @@ Check silently; fix what fails before you call, and say only what the person mus
 
 ## Time
 
-How long each step takes is in shots.md ("Time") and movie.md ("Time"). Before each take or batch of clips, post the beats, one line a shot, with its seconds and a
-label, in plain words rather than the prompt, then the cast it uses and the usual wait:
+How long each step takes is in shots.md ("Time") and movie.md ("Time"). Before each take or batch of clips, show them
+with `show_take`, a take a chunk and every chunk of the batch on one card, and say the usual wait. Its references are
+the character, place, and style entries the library marks approved, never one it marks rejected unless the person
+names it. Each beat is a shot of
+SHOTS with its seconds, written for the person to read and edit: who, by tag, does what where and how they act it; the
+camera's size, lens, move, and speed; what is heard, a line of dialogue in full:
 
 ```text
-0-4 s hook: Mara's hand freezes on the locket
-4-12 s establishing: the kitchen at night, Jonas in the doorway
-12-30 s the argument: he wants the locket back; she will not look at him
-30-38 s turn: she opens it, and the photo is not hers
-38-45 s cliffhanger: a knock at the door behind him
+0-4 s hook: @mara's hand freezes on the locket. Insert, 100mm, locked off. A clock ticks.
+4-12 s establishing: the kitchen at night, @jonas in the doorway. Wide, 24mm, slow push-in.
+12-30 s the argument: he wants the locket back; she will not look at him. Two-shot, 50mm, held.
+30-38 s turn: she opens it, and the photo is not hers. Close-up, 85mm, rack focus to the photo.
+38-45 s cliffhanger: a knock at the door behind him. Medium, 35mm, whip pan to the door.
 ```
+
+The take's standing paragraphs carry LOOK (the style's line word for word), the camera discipline, the acting, the
+continuity, and what to avoid (NO MUSIC among it). The card shows the exact prompt; nothing is made until
+the person presses Generate, and then `generate_video` with the take's `take_id` sends it as approved.
 
 ## What is not possible yet
 

@@ -12,11 +12,18 @@
  * `{id}`. A before and after pair is two pictures under one divider, the after picture carrying
  * the look, which is how a card compares a grade with what it started from; the divider is a
  * native range input laid over the pair, so it moves by pointer, touch, and the arrow keys.
+ *
+ * Every picture and video a card draws opens in the studio's media viewer (`viewer/`), at full
+ * size, with zoom and pan: a picture and a gallery's tile are themselves the button that opens it
+ * (`Viewable`), the gallery's pictures one set the viewer's arrows move through; a video, whose
+ * press plays it, and a before and after pair, whose press moves the divider, open it by a corner
+ * button of their own (`ExpandButton`), the pair as its two pictures. The card is the result the
+ * agent shows the person, so its pictures are drawn large, unlike a step of the work under its
+ * call (`ToolCard.tsx`).
  * @module
  */
-import { useId, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Maximize2 } from 'lucide-react';
-import { Dialog } from '../../../components/Dialog';
 import { isString } from '../../../lib/narrow';
 import { lookOf, type Look } from '../adjust';
 import { useCard } from '../context';
@@ -24,10 +31,26 @@ import { fill, items, number, text, type UiMedia } from '../tree';
 import type { ViewProps } from '../view';
 import { VideoStill } from '../../VideoPlayer';
 import { useVideoShape } from '../../videoShape';
+import { viewerItem, viewerItems, type ViewerItem } from '../../viewer/items';
+import { ExpandButton, Viewable } from '../../viewer/Viewable';
 import { Adjusted, Missing } from './Adjusted';
 
 /** A look that changes nothing. */
 const PLAIN: Look = { filters: [], scale: [1, 1, 1], lift: 0, grain: 0, vignette: 0 };
+
+/**
+ * The viewer's set of one card file, under the name the card gives it.
+ *
+ * @param media The file, or `null` where the card does not carry it.
+ * @param name Its caption, where the card gives one.
+ * @returns The set, empty for a file the viewer does not show.
+ */
+function useOneItem(media: UiMedia | null, name: string | null) {
+  return useMemo(() => {
+    const item = media === null ? null : viewerItem({ ...media, name: name ?? media.name });
+    return item === null ? [] : [item];
+  }, [media, name]);
+}
 
 /** The shape a frame takes until its picture has loaded and said its own. */
 const DEFAULT_ASPECT = '16 / 9';
@@ -87,19 +110,20 @@ export function Image({ node }: ViewProps) {
   const card = useCard();
   const media = card.media(node.props.src);
   const caption = text(node, 'caption');
+  const items = useOneItem(media, caption);
   if (media === null) {
     return <Missing name={text(node, 'src') ?? 'A picture'} />;
   }
   return (
     <Captioned caption={caption}>
-      <div className="ui-frame">
+      <Viewable items={items} className="ui-frame ui-frame-open">
         <Adjusted
           media={media}
           look={lookOf(node.props.adjust, card.state)}
           alt={caption ?? media.name}
           className="ui-picture"
         />
-      </div>
+      </Viewable>
     </Captioned>
   );
 }
@@ -116,12 +140,14 @@ export function Video({ node }: ViewProps) {
   const media = card.media(node.props.src);
   const caption = text(node, 'caption');
   const shape = useVideoShape(media?.url ?? '');
+  const items = useOneItem(media, caption);
   if (media === null) {
     return <Missing name={text(node, 'src') ?? 'A video'} />;
   }
   return (
     <Captioned caption={caption}>
-      <div className="ui-frame video-fit [--video-tall:26rem]" style={shape.style}>
+      <div className="ui-frame group video-fit [--video-tall:26rem]" style={shape.style}>
+        <ExpandButton items={items} className="top-1.5 right-1.5" />
         <Adjusted
           media={media}
           look={lookOf(node.props.adjust, card.state)}
@@ -141,76 +167,65 @@ interface ThumbnailProps {
   media: UiMedia;
   /** The words under it, or `null`. */
   caption: string | null;
+  /** The gallery's files, as the viewer moves through them. */
+  items: readonly ViewerItem[];
+  /** Which of them this is. */
+  index: number;
 }
 
 /**
- * Renders one picture of a gallery, which opens larger in a dialog.
+ * Renders one picture of a gallery, which opens in the viewer among the gallery's others.
  *
  * @param props The component's props.
- * @returns The thumbnail and its dialog.
+ * @returns The thumbnail.
  */
-function Thumbnail({ media, caption }: ThumbnailProps) {
-  const [open, setOpen] = useState(false);
-  const title = useId();
-  const name = caption ?? media.name;
+function Thumbnail({ media, caption, items, index }: ThumbnailProps) {
   return (
     <figure className="ui-figure">
-      <button
-        type="button"
-        className="ui-frame ui-thumb group"
-        aria-label={`Open ${name} larger`}
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
+      <Viewable items={items} index={index} className="ui-frame ui-thumb group">
         {media.kind === 'video' ? (
           <VideoStill src={media.url} poster={media.thumb_url} className="ui-cover" />
         ) : (
-          <img src={media.url} alt="" loading="lazy" decoding="async" className="ui-cover" />
+          <img src={media.thumb_url ?? media.url} alt="" loading="lazy" decoding="async" className="ui-cover" />
         )}
         <span className="ui-badge right-1.5 bottom-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">
           <Maximize2 className="size-3" aria-hidden="true" />
         </span>
-      </button>
+      </Viewable>
       {caption === null ? null : <figcaption className="ui-caption">{caption}</figcaption>}
-      <Dialog
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        labelledBy={title}
-        wide
-      >
-        <p id={title} className="mono truncate pr-10 text-xs text-muted">
-          {name}
-        </p>
-        <div className="mt-3">
-          <Adjusted media={media} look={PLAIN} alt={name} className="max-h-[72dvh] w-full rounded-lg bg-ink-800 object-contain" />
-        </div>
-      </Dialog>
     </figure>
   );
 }
 
 /**
- * Renders pictures in a grid.
+ * Renders pictures in a grid, each opening the viewer, whose arrows move through the gallery.
  *
  * @param props The component's props.
  * @returns The gallery.
  */
 export function Gallery({ node }: ViewProps) {
   const card = useCard();
+  const pictures = items(node, 'items', 'picture').map((item) => {
+    const media = card.media(item.src);
+    const caption = isString(item.caption) ? item.caption : null;
+    return { item, media, caption };
+  });
+  const set = viewerItems(
+    pictures.flatMap(({ media, caption }) => (media === null ? [] : [{ ...media, name: caption ?? media.name }])),
+  );
+  // Where each picture is in the viewer's set, which leaves out what the card does not carry.
+  const places = pictures.map(
+    (_, index) => pictures.slice(0, index).filter(({ media }) => media !== null && viewerItem(media) !== null).length,
+  );
   return (
     <div className="ui-grid" data-columns={number(node, 'columns') ?? 3}>
-      {items(node, 'items', 'picture').map((item, index) => {
-        const media = card.media(item.src);
+      {pictures.map(({ item, media, caption }, index) => {
         // A gallery's pictures never reorder, and two of them may be the same file.
         const key = `${index}:${isString(item.src) ? item.src : ''}`;
-        return media === null ? (
-          <Missing key={key} name={isString(item.src) ? item.src : 'A picture'} />
-        ) : (
-          <Thumbnail key={key} media={media} caption={isString(item.caption) ? item.caption : null} />
-        );
+        if (media === null) {
+          return <Missing key={key} name={isString(item.src) ? item.src : 'A picture'} />;
+        }
+        return <Thumbnail key={key} media={media} caption={caption} items={set} index={places[index] ?? 0} />;
       })}
     </div>
   );
@@ -228,11 +243,15 @@ export function Compare({ node }: ViewProps) {
   const [aspect, setAspect] = useState(DEFAULT_ASPECT);
   const before = card.media(node.props.before);
   const after = card.media(node.props.after);
+  const pair = useMemo(
+    () => viewerItems([before, after].flatMap((media, at) => (media === null ? [] : [{ ...media, name: `${at === 0 ? 'Before' : 'After'}: ${media.name}` }]))),
+    [before, after],
+  );
   if (before === null || after === null) {
     return <Missing name="The before and after pair" />;
   }
   return (
-    <div className="ui-frame ui-compare" style={{ aspectRatio: aspect }}>
+    <div className="ui-frame ui-compare group" style={{ aspectRatio: aspect }}>
       <Adjusted
         media={after}
         look={lookOf(node.props.adjust, card.state)}
@@ -265,6 +284,7 @@ export function Compare({ node }: ViewProps) {
           setSplit(event.target.valueAsNumber);
         }}
       />
+      <ExpandButton items={pair} index={1} label="Open the pair larger" className="right-1.5 bottom-1.5" />
     </div>
   );
 }

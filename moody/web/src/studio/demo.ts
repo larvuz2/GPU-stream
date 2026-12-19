@@ -92,7 +92,10 @@
  * ({@link X_POST_ID}). `export`, `exports`, and `exports-many` are the film with a last turn that
  * kept files to take away, one, three, and six of them (`demoExport.ts`), and `shapes` the film
  * with a last turn that cut the teaser as a vertical, a wide, a square, and an ultra-wide video
- * (`demoShapes.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
+ * (`demoShapes.ts`), `take` the film with a last turn that showed its first shot as a take card
+ * before making it (`demoTake.ts`), and `viewer` the film with a last turn that shows every kind of file the
+ * media viewer opens, a board on a card as a session in production showed one, a gallery card, a
+ * video, and a PDF (`demoViewer.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
  * does, and `usage` is the film on Plus at the share of it its `usage` parameter picks, or with no
  * plan (`demoUsage.ts`). `decide` is the film
  * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
@@ -132,9 +135,13 @@
  * `timeline-16x9` and `timeline-21x9` are the same movie wide, and `timeline-time` the upright one
  * with a later turn that ran out of its time; `versions` opens on that short
  * video with two versions of its first clip on the Screen over their tracks.
- * `catalog` opens on a new Three.js game with an empty library and a ready-made shelf of two dozen
- * pieces in three packs, drawn in code (`demoShelf.ts`); every other scene's shelf is empty, so it
- * offers none. A piece added there goes to the library alone: the demo's game has no world to place it in.
+ * `library` opens on a short film whose library was filed before its entries carried a status
+ * (`demoLibrary.ts`): style options beside the style chosen, a character's sheet beside her looks and
+ * six expressions each an entry of its own, two places, a storyboard, a take, its cut, and the
+ * script as a PDF, for the Library panel's Project view to read. `catalog` opens on a new Three.js
+ * game with an empty library and a ready-made shelf of two dozen pieces in three packs, drawn in
+ * code (`demoShelf.ts`), which the library offers only on a site built with the shelf switched on
+ * (`readyMadeShelf` in `lib/env.ts`); every other scene's shelf is empty, so it offers none. A piece added there goes to the library alone: the demo's game has no world to place it in.
  * The account's secrets are kept as names alone (`demoSecrets.ts`). Its memory, the notes,
  * preferences, and skills Moody keeps across projects, is a few weeks' worth (`demoMemory.ts`),
  * none in `empty`, and on a database without it yet in `memory-unmigrated`; every project uses it.
@@ -295,7 +302,9 @@ import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
 import { EXPORT_SCENES, exportedAssets, exportTurn } from './demoExport';
+import { demoTakePreview, TAKE_SCENE, takeLibrary, takeOpening, takeReply } from './demoTake';
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
+import { VIEWER_SCENE, viewerAssets, viewerTurn } from './demoViewer';
 import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
 import {
   STYLE_START_PROJECT,
@@ -323,6 +332,7 @@ import {
 } from './demoMovie';
 import { claimDemoGuestReply } from './demoGuest';
 import { demoShelfItem, demoShelfPage, EMPTY_SHELF, shelfProject } from './demoShelf';
+import { LIBRARY_PROJECT, LIBRARY_SCENE, libraryAssets, libraryProject } from './demoLibrary';
 import { normalizeTag } from './present';
 import { STOPPED_SUMMARY } from './transcript';
 
@@ -1435,7 +1445,15 @@ function planNeeded(at: number): Scheduled[] {
     },
     {
       at: at + 5 * SECOND,
-      event: { turn_id: turn, kind: 'error', data: { message: 'This step opens with a plan.', limit: 'plan' } },
+      event: {
+        turn_id: turn,
+        kind: 'error',
+        data: {
+          message:
+            "Cloud engines and video open with a plan or with credits added to your account; free sign-up credits don't cover them.",
+          limit: 'plan',
+        },
+      },
     },
     {
       at: at + 9 * SECOND,
@@ -2736,6 +2754,7 @@ export function createDemoControlPlane(
   const styleStart = scene === 'style-picker' || scene === 'versions';
   const ownVoice = scene === 'own-voice';
   const shelf = scene === 'catalog';
+  const filed = scene === LIBRARY_SCENE;
   // The shape of the movie a timeline scene opens on, or `null` in any other scene.
   const timelineShape = scene === null ? null : (TIMELINE_SCENES[scene] ?? null);
   let projects = fresh
@@ -2747,10 +2766,16 @@ export function createDemoControlPlane(
         ...(styleStart ? [styleStartProject(opened)] : []),
         ...(ownVoice ? [ownVoiceProject(opened)] : []),
         ...(shelf ? [shelfProject(opened)] : []),
+        ...(filed ? [libraryProject(opened)] : []),
         ...demoProjects(opened),
       ];
   const exported = exportedAssets(scene === null ? 0 : (EXPORT_SCENES[scene] ?? 0), opened - 2 * MINUTE);
-  const libraries = new Map<string, Asset[]>([['demo-film', [...filmLibrary(opened), ...exported]]]);
+  const viewing = scene === VIEWER_SCENE ? viewerAssets(opened - 3 * MINUTE) : [];
+  const withTakeStatuses = (library: Asset[]): Asset[] => (scene === TAKE_SCENE ? takeLibrary(library) : library);
+  const libraries = new Map<string, Asset[]>([
+    ['demo-film', withTakeStatuses([...filmLibrary(opened), ...exported, ...viewing])],
+    ...(filed ? [[LIBRARY_PROJECT, libraryAssets(opened)] as const] : []),
+  ]);
   const filmSimulation: Simulation = {
     id: 'demo-engine-1',
     project: 'demo-film',
@@ -2873,6 +2898,9 @@ export function createDemoControlPlane(
   if (scene === SHAPES_SCENE) {
     logs.get('demo-film')?.push(...shapesTurn(filmSimulation.id, opened - 3 * MINUTE));
   }
+  if (scene === VIEWER_SCENE) {
+    logs.get('demo-film')?.push(...viewerTurn(opened - 3 * MINUTE));
+  }
   if (scene === 'broke') {
     logs.get('demo-film')?.push(...creditsRanOut(opened - 3 * MINUTE));
   }
@@ -2884,6 +2912,9 @@ export function createDemoControlPlane(
   }
   if (exported.length > 0) {
     logs.get('demo-film')?.push(...exportTurn(exported, opened - 3 * MINUTE));
+  }
+  if (scene === TAKE_SCENE) {
+    logs.get('demo-film')?.push(...takeOpening(libraries.get('demo-film') ?? [], opened - 2 * MINUTE));
   }
   if (scene === 'sessions') {
     logs.set('demo-film', [...earlierTurns(opened - 3 * DAY), ...log('demo-film')]);
@@ -4184,6 +4215,7 @@ export function createDemoControlPlane(
         const kind = answered === null ? null : chosenKind(answered, ui?.value);
         const project = kind === null ? find(projectId) : takeKind(projectId, kind);
         const answer =
+          takeReply(answered, ui?.value, libraries.get(projectId) ?? [], turn, now) ??
           ownVoiceTurn(projectId, answered, ui?.value, text, turn, now, (tag) => soundOf(projectId, tag)) ??
           openingTurn(project, answered, ui?.value, text, turn, now) ??
           (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16', text, entries) : null) ??
@@ -4194,6 +4226,14 @@ export function createDemoControlPlane(
         change(projectId, { updated_at: new Date(now).toISOString() });
         nameSoon(projectId, text);
         return { turn_id: turn, queued: false };
+      }),
+    previewTake: (projectId, uiId, take) =>
+      soon(() => {
+        find(projectId);
+        if (!log(projectId).some(({ event }) => event.kind === 'ui' && event.data.ui_id === uiId && event.data.kind === 'take')) {
+          throw new ApiError(404, 'This project has no such take card.');
+        }
+        return demoTakePreview(take, libraries.get(projectId) ?? []);
       }),
     warmAgent: () => Promise.resolve(),
     stopTurn: (projectId) =>
@@ -4375,6 +4415,15 @@ export function createDemoControlPlane(
         );
         return { entry: store(projectId, entry), placed: null };
       }, 500),
+    setAssetStatus: (projectId, assetId, status) =>
+      soon(() => {
+        const entry = findAsset(projectId, assetId);
+        return store(projectId, {
+          ...entry,
+          metadata: { ...entry.metadata, status },
+          updated_at: new Date().toISOString(),
+        });
+      }, 250),
     deleteAsset: (projectId, assetId) =>
       soon(() => {
         findAsset(projectId, assetId);

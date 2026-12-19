@@ -235,6 +235,7 @@ from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsp
 import httpx
 
 import account_secrets
+import approval
 import billing
 import chatgpt_plan
 import genui
@@ -247,6 +248,7 @@ import relay
 import signup_source
 import socials
 import styles
+import takes
 import thumbs
 import timeline
 from guest import inbox_key, network_key, secret_hash
@@ -259,7 +261,7 @@ from pipeboard import NotConnected, Pipeboard, PipeboardError
 from provider_anthropic import KeyUnchecked, key_accepted
 from socials import Discord, DiscordError, Upload, Webhook
 from treg import DATA_GROUPS
-from turn import PRIORITIES, Unmarked
+from turn import PLAN_STOPPED, PRIORITIES, Unmarked
 import unreal
 import uploadpost
 from uploadpost import UploadPost, UploadPostError
@@ -305,23 +307,31 @@ SPENDING_WORDS = (
 CLONING_ELSEWHERE = (
     "A voice is made from recordings only with the agent's voice_clone, which holds them to the person's own voice."
 )
-# What the agent is told of a call refused at a balance of nothing, and of one that needs a plan the account does not
-# have: the page shows the person the notice and the way on (`agent.Agent.run_tool`), so the agent says once, plainly,
-# what could not run, that it waits on them, and what it does instead, and never talks about money; of a plan it says
-# only that one is needed and that the page shows how
+# What the agent is told of a call refused at a balance of nothing, and of one that needs a plan or credits added to
+# the account, which it does not have: the page shows the person the notice and the way on (`agent.Agent.run_tool`),
+# so the agent says once, plainly, what could not run, that it waits on them, and what it does instead, and never
+# talks about money; of what opens it, it says only that and that the page shows how. The agent's own workspace is
+# not among them (`Sessions.workspace`), so a file it builds with code, a PDF among them, is always its to make
 OUT_OF_CREDITS_CALL = (
     "This step did not run, and the page is showing the person why. Do not mention credits, prices, plans, or "
     "budgets. Say in one line that this step is waiting on them, make no more calls that need it, and go on with what "
     "you can do without it or end the turn."
 )
 PLAN_NEEDED_CALL = (
-    "This step did not run: cloud engines and video need a plan this account does not have yet, and the page is "
-    "showing the person how to get one. Say so once, in one plain sentence: what you could not do, that it needs a "
-    "plan and is waiting on them, and what you will do instead. Say nothing more of plans, and never mention prices, "
-    "credits, or budgets. Make no more calls that need it."
+    "This step did not run: cloud engines and video need a plan, or credits bought for or granted to the account, "
+    "and this account has neither yet; the free credits it started with do not cover them. The page is "
+    "showing the person how to get there. Say so once, in one plain sentence: what you could not do, that it is "
+    "waiting on them, and what you will do instead. Say nothing more of it, and never mention prices or budgets. "
+    "Make no more calls that need it. Your workspace is open: files, documents, and PDFs you make with code do not "
+    "wait on this."
 )
-# What the page is told where a cloud engine, the agent's workspace, or a video needs a plan the account does not have
-PLAN_NEEDED = "Cloud engines and video open with a plan."
+# What the page is told where a cloud engine or a video needs a plan, or credits bought or granted, that the account
+# does not have: the words the conversation shows of the same refusal
+PLAN_NEEDED = PLAN_STOPPED["message"]
+# The ledger's reasons for credits that were paid for or given to an account (`Sessions.funded`): a credit pack, a
+# plan's invoice from before the weekly allowance, and an operator's grant. The free sign-up credits (`signup`) are
+# not among them, and neither is a refund, which gives back credits a charge took
+FUNDED = ("purchase", "plan", "grant")
 # Epic's license for Unreal Engine, which an account agrees to before a game with engine code leaves Moody
 # (`Sessions.unreal_license`): its name among the licenses an acceptance names, its version (the date Epic's text
 # carries), and where Epic publishes it. A new version of Epic's text is a new version here, and every account agrees
@@ -653,7 +663,7 @@ class Refused(Exception):
 
 
 class PlanNeeded(Refused):
-    """A refusal of something only an account with a plan does: a cloud engine, the agent's workspace, or a video.
+    """A refusal of a cloud engine or a video to an account without a plan or credits bought or granted (`Sessions.paid_for`).
 
     It is a 402, the status the page pairs with its way on (choosing a plan
     where the account has none), and the agent is told it apart from a
@@ -2108,9 +2118,11 @@ class Sessions:
     def me(self, user: User) -> dict[str, Any]:
         """The user's profile, made the first time it is asked for with its invite's credits, or the sign-up credits.
 
-        `has_plan` is whether cloud engines and video are open to the account
-        (`has_plan`), which the page reads to offer a plan in their place;
-        `plan` is the subscription alone. `own_key` names the person's own Anthropic key by its last four
+        `has_plan` is whether the account has a plan or is exempt from one
+        (`has_plan`), and `engines_open` whether cloud engines and video are
+        open to it (`paid_for`: that, or credits bought or granted), which the
+        page reads to offer a plan in their place; `plan` is the subscription
+        alone. `own_key` names the person's own Anthropic key by its last four
         characters where one is kept that this deployment can open
         (`opened_key`), and is `None` otherwise; the key itself is never in it.
         `chatgpt` is the person's own ChatGPT plan as the page shows it
@@ -2135,6 +2147,7 @@ class Sessions:
             "settings": self.settings(profile),
             "plan": self.public_plan(profile),
             "has_plan": self.has_plan(profile),
+            "engines_open": self.paid_for(profile),
             "perks": self.account_perks(profile),
             "own_key": {"hint": profile.get("anthropic_key_hint") or key[-4:]} if key else None,
             "chatgpt": self.chatgpt_status(profile),
@@ -2301,17 +2314,13 @@ class Sessions:
         return listed
 
     def has_plan(self, profile: dict[str, Any]) -> bool:
-        """Whether cloud engines, the agent's workspace, and video are open to an account.
+        """Whether an account has a plan, or is exempt from needing one, for what a plan opens (`paid_for`).
 
-        They are with a plan (`held_plan`), and for an account that is
-        exempt: a team address (`Config.team_emails`), or one an operator
-        marked `plan_free`. A deployment that cannot sell a plan
-        (`Config.billing` is off: no Stripe keys, or no site to return to) asks for none, since
-        nobody could get one; an account's credits still pay for what it
-        runs. Engines in the person's own browser tab and the
-        in-browser game need none, since they cost nothing; neither do
-        pictures, writing, or the conversation, which the sign-up credits pay
-        for.
+        It has with a plan (`held_plan`), and is exempt with a team address
+        (`Config.team_emails`), or one an operator marked `plan_free`. A
+        deployment that cannot sell a plan (`Config.billing` is off: no Stripe
+        keys, or no site to return to) asks for none, since nobody could get
+        one; an account's credits still pay for what it runs.
         """
         return (
             not self.config.billing
@@ -2320,13 +2329,43 @@ class Sessions:
             or str(profile.get("email") or "").lower() in self.config.team_emails
         )
 
-    def plan_needed(self, user: User) -> None:
-        """Refuse what needs a plan to an account that has none (`has_plan`).
+    def funded(self, user_id: str) -> bool:
+        """Whether credits were bought for or granted to an account: its ledger's rows of `FUNDED` add up to more than nothing.
+
+        The ledger keeps every grant under its reason, so the free sign-up
+        credits (`signup`) are told apart from a credit pack (`purchase`), an
+        operator's grant (`grant`, a negative one taking a grant back), and an
+        old plan's invoice (`plan`). The balance is one pool, so which credits
+        a charge spent is not kept: an account funded once stays funded, and
+        what it may still run is the balance's to decide, as for any account.
+        """
+        rows = self.store.every(
+            "credit_ledger", user_id=f"eq.{user_id}", reason=f"in.({','.join(FUNDED)})", select="delta", order="id.asc"
+        )
+        return sum(float(row["delta"]) for row in rows) > 0
+
+    def paid_for(self, profile: dict[str, Any]) -> bool:
+        """Whether cloud engines and video are open to an account: a plan or an exemption (`has_plan`), or credits bought or granted (`funded`).
+
+        Credits are what open them, and the one thing kept from an account is
+        spending only the free sign-up credits on them, since a throwaway
+        account would otherwise run GPU machines and video on credits nobody
+        paid for. The agent's own workspace, a machine without a GPU, needs
+        none of this: any balance that pays a minute of it opens it
+        (`workspace`). Engines in the person's own browser tab and the
+        in-browser game need nothing, since they cost nothing; neither do
+        pictures, writing, or the conversation, which the sign-up credits pay
+        for.
+        """
+        return self.has_plan(profile) or self.funded(profile["id"])
+
+    def paid_needed(self, user: User) -> None:
+        """Refuse a cloud engine or a video to an account they are not open to (`paid_for`).
 
         Raises:
-            PlanNeeded: The account has no plan and is not exempt.
+            PlanNeeded: The account has no plan, is not exempt, and was never bought or granted credits.
         """
-        if not self.has_plan(self.profile(user)):
+        if not self.paid_for(self.profile(user)):
             raise PlanNeeded()
 
     # Epic's license for Unreal Engine
@@ -3756,14 +3795,14 @@ class Sessions:
         The tier `browser` is no machine and is refused: an engine of it is hosted by the
         project's page in the person's own tab, so no session is ever recorded for one. So is
         a game app (`Catalog.game_apps`) on any tier: it plays only in the page. A machine
-        opens only for an account with a plan (`has_plan`); the tab's engines and the game
-        need none. What the database checks as it records the start (the credits, the caps,
+        opens only for an account with a plan or credits bought or granted (`paid_for`); the
+        tab's engines and the game need neither. What the database checks as it records the start (the credits, the caps,
         the seats) is not checked here.
 
         Raises:
             Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
                 browser or a game app, or a tier with less memory than the app needs, 402 without a plan
-                (`PlanNeeded`), 403 for a team app outside the team, 409 for a tier that is switched off.
+                or credits bought or granted (`PlanNeeded`), 403 for a team app outside the team, 409 for a tier that is switched off.
         """
         if tier == BROWSER_TIER:
             raise Refused(
@@ -3786,7 +3825,7 @@ class Sessions:
         profile = self.profile(user)
         if offered["status"] == "team" and (profile["email"] or user.email).lower() not in self.config.team_emails:
             raise Refused(403, f"{offered['name']} is open to the team's accounts only.")
-        if not self.has_plan(profile):
+        if not self.paid_for(profile):
             raise PlanNeeded()
         return offered
 
@@ -5879,16 +5918,20 @@ class Sessions:
         reconciler closes one (`ended_reason`), and another is asked for, so a
         command never goes to a machine that is gone.
 
-        A new one opens only for an account with a plan (`has_plan`), as every
-        cloud machine does. An account whose credits do not pay a minute of it is
+        A new one opens for any account whose credits pay a minute of it, the
+        free sign-up credits included: it is a machine without a GPU, charged by
+        the minute at its tier's price as every machine is, and the agent makes
+        every file it builds with code there (a PDF, a document, an archive),
+        so no plan is asked for it (`paid_for` gates the cloud engines and video
+        alone). An account whose credits do not pay a minute of it is
         refused a new one by the database (`insufficient_credits`), which the
         agent is told as it is told every spend refused at a balance of nothing
         (`OUT_OF_CREDITS_CALL`); one already open is handed back as it stands.
 
         Raises:
             Refused: 404 for a project that is not the user's, 409 where the account has open all the
-                workspaces it may, 402 without a plan (`PlanNeeded`), or (`OUT_OF_CREDITS_CALL`) where its
-                credits do not pay a minute of a new one.
+                workspaces it may, or 402 (`OUT_OF_CREDITS_CALL`) where its credits do not pay a minute of a
+                new one.
         """
         project = self.owned_project(user, project_id)
         rows = self.store.rows(
@@ -5902,7 +5945,6 @@ class Sessions:
             self.store.rpc("moody_end_session", p_session=rows[0]["id"], p_reason=reason, p_failed=crashed)
         elif rows:
             return rows[0]
-        self.plan_needed(user)
         entry = self.catalog.workspace
         asked = str(uuid.uuid4())
         try:
@@ -7422,7 +7464,7 @@ class Sessions:
                 "name": cleaned,
                 "tag": tag,
                 "description": description[:4000],
-                "metadata": metadata,
+                "metadata": approval.settled_metadata(metadata),
             },
         )
         self.add_section(project, sections[0])
@@ -7452,8 +7494,14 @@ class Sessions:
     def change_asset(self, project: dict[str, Any], row: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
         """Change the fields of an entry that `changes` names, a blank tag clearing the tag, and return the entry.
 
+        Metadata is stored settled (`approval.settled_metadata`), and a
+        `status` sets the entry's status in it over whatever else it holds
+        (`approval.with_status`), which is how the person approves an entry
+        or moves it to the proposals from the library.
+
         Raises:
-            Refused: 400 for a blank section or name or a malformed tag, 409 for a tag another entry has.
+            Refused: 400 for a blank section or name, a malformed tag, or a status that is none of
+                `approval.STATUSES`, 409 for a tag another entry has.
         """
         update: dict[str, Any] = {}
         if "section" in changes:
@@ -7472,7 +7520,12 @@ class Sessions:
         if "description" in changes:
             update["description"] = (changes["description"] or "")[:4000]
         if "metadata" in changes:
-            update["metadata"] = changes["metadata"] or {}
+            update["metadata"] = approval.settled_metadata(changes["metadata"] or {})
+        if changes.get("status") is not None:
+            try:
+                update["metadata"] = approval.with_status(update.get("metadata", row["metadata"]), changes["status"])
+            except ValueError as wrong:
+                raise Refused(400, str(wrong)) from None
         if not update:
             return row
         update["updated_at"] = now()
@@ -7713,7 +7766,8 @@ class Sessions:
 
         Without a tag, the entry is the section's of that name. Metadata given
         is merged into what the entry has, so the agent can add a field
-        without restating the rest.
+        without restating the rest, and its status is stored settled
+        (`approval.settled_metadata`).
         """
         tag = normal_tag(tag)
         for row in self.project_assets(project):
@@ -8010,7 +8064,9 @@ class Sessions:
         that locks a card in may have no words of its own, and is never
         queued: a card that waits ends its turn. A card whose style picker
         answers with a style of the library makes it the project's video style
-        (`chosen_style`) before the turn reads the project. `attachments` are the IDs of
+        (`chosen_style`) before the turn reads the project, and one whose
+        picks choose between library entries marks them approved and rejected
+        (`mark_picks`) the same way. `attachments` are the IDs of
         entries of the project's library the message attaches (`attach` makes
         one of a file), kept on its event in the order given, whether it starts
         a turn or is queued; a message of attachments alone may have no words
@@ -8072,9 +8128,30 @@ class Sessions:
         if style is not None:
             # As for the kind: the turn the pick starts reads the project with its style
             self.store.update("projects", {"video_style": style, "updated_at": now()}, id=f"eq.{project['id']}")
+        if locked:
+            self.mark_picks(project, card, locked["value"])
         self.run_turn(project["id"], turn_id)
         self.name_soon(project, text)
         return {"turn_id": turn_id, "queued": False}
+
+    def mark_picks(self, project: dict[str, Any], card: dict[str, Any], value: Any) -> None:
+        """Approve the library entries a locked card's picks chose and reject the others they offered (`approval.pick_statuses`).
+
+        It runs after the turn is the project's and before its job reads the
+        project, as the kind and the style do, so the turn's agent reads the
+        library with the person's choice in it. An entry already of the status
+        it takes is not written again. A write that fails is logged and the
+        turn still runs: the agent is told the pick in words either way, and
+        can mark it itself.
+        """
+        rows = {row["tag"]: row for row in self.project_assets(project) if row["tag"]}
+        marks = approval.pick_statuses(card, value, rows.keys())
+        try:
+            for tag, status in marks.items():
+                if rows[tag]["metadata"].get(approval.STATUS) != status:
+                    self.change_asset(project, rows[tag], {"status": status})
+        except Exception:
+            log.warning("the picks of card %s in project %s could not be marked", card.get("ui_id"), project["id"], exc_info=True)
 
     def name_soon(self, project: dict[str, Any], text: str) -> None:
         """Have an unnamed project named from the person's words, beside the turn they start and never before it.
@@ -8188,7 +8265,90 @@ class Sessions:
         card = next((row["data"] for row in shown if row["data"].get("ui_id") == ui_id), None)
         if card is None:
             raise Refused(404, "This project has no such card.")
+        if card.get("kind") == takes.CARD_KIND:
+            self.checked_takes(project, ui["value"], card)
         return {"ui_id": ui_id, "value": ui["value"]}, card
+
+    def checked_takes(self, project: dict[str, Any], value: Any, card: dict[str, Any]) -> takes.Answer:
+        """An answer to a take card, checked whole against the card and the project's library before it starts a turn.
+
+        A take card may be answered again after it was (a person who presses
+        Generate again on what was made), so its answer is checked the same
+        way every time: each take readable as one (`takes.read_answer`), and
+        each reference an entry of the library.
+
+        Raises:
+            Refused: 400 for an answer that is not one, with what is wrong; 404 for a reference no entry has.
+        """
+        try:
+            answer = takes.read_answer(value, card)
+        except takes.Invalid as invalid:
+            raise Refused(400, invalid.message) from None
+        self.assets_by_tags(project, list(dict.fromkeys(tag for take in answer.takes for tag in take.tags())))
+        return answer
+
+    def take_names(self, project: dict[str, Any]) -> dict[str, str]:
+        """Every tagged entry's name by its tag, which a take's prompt names its references by (`takes.assemble`)."""
+        return {row["tag"]: str(row.get("name") or row["tag"]) for row in self.project_assets(project) if row["tag"]}
+
+    def take_history(self, project: dict[str, Any], take_id: str) -> takes.Standing | None:
+        """Where a take stands in the project's log (`takes.standing_of`): its cards and the answers to them, oldest first."""
+        events = self.store.rows("project_events", project_id=f"eq.{project['id']}", kind="in.(ui,user_message)", order="id.asc")
+        return takes.standing_of(events, take_id, self.take_names(project))
+
+    def take_credits(self, fal: Generator, take: takes.Take, rows: list[dict[str, Any]]) -> float | None:
+        """What a take will be charged in credits, as the video tool reserves and charges it, or nothing where fal gives no price.
+
+        `rows` are its references' entries: their newest files' kinds decide
+        the endpoint (`takes.endpoint_of`), and the length of their newest
+        clips the seconds the cinematic preset bills. The dollars
+        (`takes.quote`) are priced under the margin of videos (`price`), as
+        the generation's charge is.
+        """
+        newest = [next(iter(row.get("media") or []), {}) for row in rows]
+        referenced = any(item.get("kind") in ("image", "video", "audio") for item in newest)
+        clips = sum(float(item.get("seconds") or 0) for item in newest if item.get("kind") == "video")
+        _, _, usd = takes.quote(take, fal.price, clips, referenced)
+        return None if usd is None or usd <= 0 else self.price("videos", usd)
+
+    def take_preview(self, user: User, project_id: str, ui_id: str, take: Any) -> dict[str, Any]:
+        """A take as the person is editing it on its card: the prompt it would be sent as, what it makes, and its price.
+
+        The card asks this as the person edits, so the exact prompt it shows
+        and its price come from the one assembly (`takes.assemble`) and the one
+        quote (`take_credits`) the generation uses. Nothing is written and
+        nothing is spent. A take that does not read as one is answered with
+        what is wrong (`problem`) rather than refused, so the card can say it
+        while the person is still typing.
+
+        Raises:
+            Refused: 404 for a project that is not the user's or a card it never showed as takes; 503 where
+                generation is not configured.
+        """
+        project = self.owned_project(user, project_id)
+        shown = self.store.rows("project_events", project_id=f"eq.{project['id']}", kind="eq.ui", **{"data->>ui_id": f"eq.{ui_id}"})
+        card = next((row["data"] for row in shown if row["data"].get("kind") == takes.CARD_KIND), None)
+        if card is None:
+            raise Refused(404, "This project has no such take card.")
+        fal = self.fal()
+        if fal is None:
+            raise Refused(503, "Video generation is not configured on this deployment.")
+        try:
+            read = takes.read_take(take)
+        except takes.Invalid as invalid:
+            return {"problem": invalid.message}
+        assets = {row["tag"]: row for row in self.project_assets(project) if row["tag"]}
+        missing = [tag for tag in read.tags() if tag not in assets]
+        if missing:
+            return {"problem": f"No library entry is tagged {missing[0]}."}
+        names = {tag: str(row.get("name") or tag) for tag, row in assets.items()}
+        return {
+            "prompt": takes.assemble(read, names),
+            "family": takes.family_for(read.model).name,
+            "headline": takes.headline(read),
+            "model_label": takes.model_label(read.model),
+            "credits": self.take_credits(fal, read, [assets[tag] for tag in read.tags()]),
+        }
 
     def answer_approval(self, user: User, project_id: str, approval_id: str, decision: str) -> bool:
         """Record the person's answer to an approval the agent of their project waits on; returns whether it stands.

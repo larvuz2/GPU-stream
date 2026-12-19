@@ -25,7 +25,10 @@ saying whose older or younger self it is.
 
 A tag is `@` and lowercase letters, digits, and dashes; unique, never reused, never changed.
 Check `library_list` before you make one, so there is never a second `@mara`. A reference to a
-tag sends the entry's newest media, so a variant is always an entry of its own.
+tag sends the entry's newest media, so a variant is always an entry of its own, which names the
+entry it is a variant of in `variant_of` and what it is of it in `view` (`sheet`, `portrait`,
+`expression`, `costume`, `reference`): the library shows the person one character, or one place,
+with every picture of it laid out under it, instead of a tile for each expression.
 
 - **Short shots**: every tag but `@style` starts with the film's short name, its slug, which
   also names the run folder `minifilm/<slug>` (shots.md): `@slice-cook`, `@slice-s03`,
@@ -123,7 +126,7 @@ storyboards once the places are picked.
 
 1. **Describe** in one sentence and make the entry: `library_upsert(section="Cast", name="Mara",
    tag="@mara", description="Mara, 34, close-cropped black hair, a small scar through the left
-   eyebrow, a red knee-length raincoat", metadata={"approved": false})`.
+   eyebrow, a red knee-length raincoat", metadata={"view": "sheet"})`.
 2. **The look.** Three portraits, head and shoulders, at `aspect_ratio: "3:4"`, made from the
    character's keywords with the double reference (`@style` attached, the look line in the
    prompt), on a plain ground, that differ within the sentence, saved to Archive as
@@ -146,9 +149,14 @@ storyboards once the places are picked.
    view, plain mid-gray, even light, 16:9, saved into `@mara` with `look: true` to check every
    view is there.
 4. **Approval**: the person's lock on the card, or your own look where they left it to you.
-   Then `metadata: {"approved": true}` on both, `status: "rejected"` on any other candidates.
-5. **Each other age or costume** the story uses: from `@mara`, change one thing and say what
-   stays ("the same woman, same face and hair, now in a black evening gown"), as its own entry.
+   The pick on the cast card marks the locked look approved and the other candidates rejected
+   by itself; then `status="approved"` on `@mara` (`library_upsert`), and on the look too where
+   you chose it yourself. The person's library shows the approved faces; the others stay among
+   its proposals.
+5. **Each other age, costume, or expression** the story uses: from `@mara`, change one thing and
+   say what stays ("the same woman, same face and hair, now in a black evening gown"), as its own
+   entry in Cast with `metadata={"variant_of": "@mara", "view": "costume"}` (or `"expression"`),
+   so it shows under Mara rather than as another character.
 
 The cast card: its first line, a `text` component, says which face you recommend and why, and
 the `pick` starts on it; the notes say what differs in plain words, never in camera terms. Each

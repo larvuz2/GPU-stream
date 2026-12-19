@@ -31,9 +31,12 @@ the panels and the cast and place pictures, all made in the style, carry it, and
 Video
 references are 2 to 45 seconds each and 45 in all; all voices together are at most 45 seconds. `duration_seconds` is the chunk's length, which the SHOTS add up to: always give it,
 since left out the take is 5 seconds. Leave `audio` out (on): the take's own sound carries the
-dialogue and the room. Before the call, the person reads the chunk's beats, not this prompt: one
-line a shot of SHOTS, its seconds and a label (hook, establishing, turn, cliffhanger), in plain
-words (the skill's "Time"). `resolution` left out is 720p, the movie's; `"1080p"` only when the
+dialogue and the room. Before the call, the person reads and approves the chunk as a take on a
+`show_take` card (the skill's "Time"): its references with what to take from each (the `note`
+of a reference, this template's REFERENCES line), one beat a shot of SHOTS with its seconds, its
+camera, and its sound, and the standing paragraphs for LOOK, CAMERA, ACTING, and CONSTRAINTS.
+The card assembles this template from them (`takes.TimedFamily`), so the call is
+`generate_video` with the approved `take`, never the prompt written again. `resolution` left out is 720p, the movie's; `"1080p"` only when the
 person asks.
 
 ## The template
