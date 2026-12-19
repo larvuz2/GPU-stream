@@ -92,7 +92,8 @@
  * ({@link X_POST_ID}). `export`, `exports`, and `exports-many` are the film with a last turn that
  * kept files to take away, one, three, and six of them (`demoExport.ts`), and `shapes` the film
  * with a last turn that cut the teaser as a vertical, a wide, a square, and an ultra-wide video
- * (`demoShapes.ts`), and `viewer` the film with a last turn that shows every kind of file the
+ * (`demoShapes.ts`), `take` the film with a last turn that showed its first shot as a take card
+ * before making it (`demoTake.ts`), and `viewer` the film with a last turn that shows every kind of file the
  * media viewer opens, a board on a card as a session in production showed one, a gallery card, a
  * video, and a PDF (`demoViewer.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
  * does, and `usage` is the film on Plus at the share of it its `usage` parameter picks, or with no
@@ -301,6 +302,7 @@ import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
 import { EXPORT_SCENES, exportedAssets, exportTurn } from './demoExport';
+import { demoTakePreview, TAKE_SCENE, takeLibrary, takeOpening, takeReply } from './demoTake';
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
 import { VIEWER_SCENE, viewerAssets, viewerTurn } from './demoViewer';
 import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
@@ -2769,8 +2771,9 @@ export function createDemoControlPlane(
       ];
   const exported = exportedAssets(scene === null ? 0 : (EXPORT_SCENES[scene] ?? 0), opened - 2 * MINUTE);
   const viewing = scene === VIEWER_SCENE ? viewerAssets(opened - 3 * MINUTE) : [];
+  const withTakeStatuses = (library: Asset[]): Asset[] => (scene === TAKE_SCENE ? takeLibrary(library) : library);
   const libraries = new Map<string, Asset[]>([
-    ['demo-film', [...filmLibrary(opened), ...exported, ...viewing]],
+    ['demo-film', withTakeStatuses([...filmLibrary(opened), ...exported, ...viewing])],
     ...(filed ? [[LIBRARY_PROJECT, libraryAssets(opened)] as const] : []),
   ]);
   const filmSimulation: Simulation = {
@@ -2909,6 +2912,9 @@ export function createDemoControlPlane(
   }
   if (exported.length > 0) {
     logs.get('demo-film')?.push(...exportTurn(exported, opened - 3 * MINUTE));
+  }
+  if (scene === TAKE_SCENE) {
+    logs.get('demo-film')?.push(...takeOpening(libraries.get('demo-film') ?? [], opened - 2 * MINUTE));
   }
   if (scene === 'sessions') {
     logs.set('demo-film', [...earlierTurns(opened - 3 * DAY), ...log('demo-film')]);
@@ -4209,6 +4215,7 @@ export function createDemoControlPlane(
         const kind = answered === null ? null : chosenKind(answered, ui?.value);
         const project = kind === null ? find(projectId) : takeKind(projectId, kind);
         const answer =
+          takeReply(answered, ui?.value, libraries.get(projectId) ?? [], turn, now) ??
           ownVoiceTurn(projectId, answered, ui?.value, text, turn, now, (tag) => soundOf(projectId, tag)) ??
           openingTurn(project, answered, ui?.value, text, turn, now) ??
           (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16', text, entries) : null) ??
@@ -4219,6 +4226,14 @@ export function createDemoControlPlane(
         change(projectId, { updated_at: new Date(now).toISOString() });
         nameSoon(projectId, text);
         return { turn_id: turn, queued: false };
+      }),
+    previewTake: (projectId, uiId, take) =>
+      soon(() => {
+        find(projectId);
+        if (!log(projectId).some(({ event }) => event.kind === 'ui' && event.data.ui_id === uiId && event.data.kind === 'take')) {
+          throw new ApiError(404, 'This project has no such take card.');
+        }
+        return demoTakePreview(take, libraries.get(projectId) ?? []);
       }),
     warmAgent: () => Promise.resolve(),
     stopTurn: (projectId) =>

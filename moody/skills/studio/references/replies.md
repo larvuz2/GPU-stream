@@ -15,7 +15,8 @@ diagrams are drawn inertly.
 
 - Headings (`#` to `######`), **bold**, *italic*, ~~struck~~, `code`, links, and quotes.
 - Lists nest by indentation. `- [ ]` and `- [x]` make a checklist.
-- A timed beat list, written before a video or any long job, is a list with one line a beat:
+- A timed beat list, written before any long job, is a list with one line a beat (a video's beats
+  go on its take card, `show_take`, instead):
   `- 0-4 s **hook**: the door bursts open`, then `establishing`, `turn`, and on to the
   `cliffhanger` or the end.
 - A quote that opens with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, or `[!CAUTION]` is a

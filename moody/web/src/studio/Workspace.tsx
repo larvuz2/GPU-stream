@@ -130,6 +130,7 @@ import { boardPictures, useHandover, type HandoverCalls } from './unrealEditor';
 import { useNaming } from './useNaming';
 import { useProject } from './useProject';
 import { useSocials } from './useSocials';
+import { takeServices } from './take/context';
 
 /** A module of the right column, by the id it folds under. */
 type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'library';
@@ -568,6 +569,8 @@ export function Workspace(props: WorkspaceProps) {
     }
   }
 
+  const takes = useMemo(() => takeServices(client, project.id), [client, project.id]);
+
   const toggle = (name: Module) => () => {
     folds.toggle(name);
   };
@@ -688,6 +691,7 @@ export function Workspace(props: WorkspaceProps) {
               onApprove={data.approve}
               onLimits={props.onLimits}
               memoryWrites={client}
+              takeServices={takes}
               onOpenMemory={props.onMemory}
               onLock={async (ui, value, attached) => {
                 // An answer that carries the files being attached sends those in the library, as the composer does.

@@ -197,6 +197,15 @@
   that needs a decoder the frame does not load), every picture a RIFF WebP, and every size within its bound. A
   model that passes can still be hostile to a parser it reaches; the frame that parses it holds no credential of
   Moody's beyond the studio page's own origin, as with any model the generators return.
+- Moody's take cards (`moody/control/takes.py`, `Agent.tool_show_take`, `Agent.approved_take`, `Sessions.checked_takes`,
+  `Sessions.take_preview`; the route `POST /v1/projects/{id}/takes/preview`; a `take` card's answer on
+  `POST /v1/projects/{id}/messages`): no video is generated until the project's owner approves its take. The preview
+  route answers the project's owner alone (404 for anyone else and for a card that is not a take card of the project),
+  reads only, and spends nothing: it checks the take whole (`takes.read_take`: bounded lengths, at most 16 beats, a
+  timeline from 0 to the length, tags that are the take's references) and resolves its tags in the owner's own library.
+  An answer is checked the same way before its turn starts, and is an approval only of the content hash of the takes it
+  carries; `generate_video` refuses a take whose content as it stands in the log no unspent approval covers, so neither
+  a model's call nor a crafted message from another principal makes a video the owner did not approve.
 - Moody's catalog of video styles (`moody/control/styles.py`, its bundled copy `video_styles.json`; the migration
   `20261221000000_video_styles.sql`; the agent's `video_styles`; the `style` field of `POST /v1/projects` and of
   `POST /v1/guest/replies`; a `style_picker` card's answer on `POST /v1/projects/{id}/messages`): every style Moody can make, each with an example film, partly third-party (the code

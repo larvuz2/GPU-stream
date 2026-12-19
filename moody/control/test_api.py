@@ -2190,6 +2190,8 @@ def studio(tmp_path: Path) -> SimpleNamespace:
     # The heartbeat's thread stays quiet: the beats a turn makes at its start and before each tool are what a test drives
     agent.heartbeat_seconds = 3600
     agent.approval_poll_seconds = 0.01
+    # The tools' own tests make videos straight away; the take that comes first has tests of its own (`test_takes.py`)
+    agent.takes_first = False
     jobs.agent = agent
     with TestClient(create_app(sessions, settings, CATALOG, skills, agents, derived)) as client:
         yield SimpleNamespace(client=client, sessions=sessions, store=store, launcher=launcher, jobs=jobs,
@@ -2345,7 +2347,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
         "max": {"turn_budget_usd": 100.0, "turn_limit": 1000},
     }
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
-                  "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True, "engines_open": True,
+                  "settings": {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True, "engines_open": True,
                   "own_key": None, "unreal_license": {"version": UNREAL_LICENSE_VERSION, "url": UNREAL_LICENSE_URL, "accepted": True},
                   "usage": {"plan": None, "week": None, "extra": {"credits": CATALOG.signup_credits}}, "perks": [],
                   "chatgpt": {"offered": False, "connected": False, "email": None}, "source": {"asked": False}}
@@ -2529,17 +2531,17 @@ def test_settings_are_the_persons_each_one_of_the_catalogs_and_on_its_default_un
         "kind": "toggle", "default": False, "apps": {"on": "hyperframes", "off": "cutroom"},
     } and "Cut Room" in entry["help"] and len(entry["help"]) < 140
     assert set(entry["apps"].values()) <= set(CATALOG.apps), "the setting names the engine each of its values stands for"
-    assert (mine()["name"], mine()["settings"]) == ("", {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}), "everyone sees it, and it is off"
+    assert (mine()["name"], mine()["settings"]) == ("", {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}), "everyone sees it, and it is off"
 
     changed = change(name="  Mara   Films ", settings={"video_hyperframes": True})
     assert changed.status_code == 200 and changed.json() == mine(), "the answer is the profile"
-    assert (mine()["name"], mine()["settings"]) == ("Mara Films", {"video_hyperframes": True, "video_versions": False, **AGENT_DEFAULTS})
-    assert mine("bob-token")["settings"] == {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS} and mine("bob-token")["name"] == ""
+    assert (mine()["name"], mine()["settings"]) == ("Mara Films", {"video_hyperframes": True, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS})
+    assert mine("bob-token")["settings"] == {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS} and mine("bob-token")["name"] == ""
     assert change(turn_limit=300).status_code == 200
-    assert (mine()["name"], mine()["settings"], mine()["limits"]["turn_limit"]) == ("Mara Films", {"video_hyperframes": True, "video_versions": False, **AGENT_DEFAULTS}, 300), (
+    assert (mine()["name"], mine()["settings"], mine()["limits"]["turn_limit"]) == ("Mara Films", {"video_hyperframes": True, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}, 300), (
         "what a change leaves out is left as it is"
     )
-    assert change(settings={}).status_code == 200 and mine()["settings"] == {"video_hyperframes": True, "video_versions": False, **AGENT_DEFAULTS}
+    assert change(settings={}).status_code == 200 and mine()["settings"] == {"video_hyperframes": True, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}
     for refused in ({"settings": {"video_hyperframe": True}}, {"settings": {"video_hyperframes": "yes"}}, {"settings": {"video_hyperframes": 1}},
                     {"settings": [True]}, {"name": 7}, {"settings": {"video_hyperframes": False, "nope": True}, "name": "Other"},
                     {"settings": {"video_hyperframes": False, "video_versions": False}, "turn_limit": 0}):
@@ -2549,7 +2551,7 @@ def test_settings_are_the_persons_each_one_of_the_catalogs_and_on_its_default_un
     assert change(settings={"video_hyperframe": True}).json()["detail"] == "There is no setting video_hyperframe."
     assert change(settings={"video_hyperframes": "on"}).json()["detail"] == "video_hyperframes is true or false, or null for its default."
     assert change(settings={"video_hyperframes": None}, name=None).status_code == 200
-    assert (mine()["name"], mine()["settings"], store.profiles[ALICE.id]["settings"]) == ("", {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, {}), (
+    assert (mine()["name"], mine()["settings"], store.profiles[ALICE.id]["settings"]) == ("", {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}, {}), (
         "null puts a setting back on its default, and the profile keeps only what the person changed"
     )
     assert len(change(name="x" * 200).json()["name"]) == 80
@@ -2558,13 +2560,13 @@ def test_settings_are_the_persons_each_one_of_the_catalogs_and_on_its_default_un
     captions = {"id": "captions", "tab": "Video editing", "label": "Captions", "help": "How a video carries its words.", "kind": "choice",
                 "options": [{"value": "burned", "label": "Burned in"}, {"value": "file", "label": "A file beside it"}], "default": "burned"}
     monkeypatch.setitem(CATALOG.settings, "captions", captions)
-    assert mine()["settings"] == {"video_hyperframes": False, "video_versions": False, "captions": "burned", **AGENT_DEFAULTS}
+    assert mine()["settings"] == {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, "captions": "burned", **AGENT_DEFAULTS}
     assert change(settings={"captions": "file"}).status_code == 200 and mine()["settings"]["captions"] == "file"
     assert change(settings={"captions": "sung"}).json()["detail"] == "captions is burned, file, or null for its default."
     monkeypatch.setitem(CATALOG.settings, "captions", {**captions, "options": captions["options"][:1]})
     assert mine()["settings"]["captions"] == "burned" and store.profiles[ALICE.id]["settings"] == {"captions": "file"}
     monkeypatch.delitem(CATALOG.settings, "captions")
-    assert mine()["settings"] == {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}
+    assert mine()["settings"] == {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}
 
     # A turn's state names the engine a video is edited by code in, of the engines the catalog has
     film = new_project(client)
@@ -8449,7 +8451,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "unreal_assets", "unreal_projects", "media_route", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
         "connectors", "credits", "memory_list"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
-        "ask_user", "media_feedback", "cinematic_guide", "voice_clone", "voice_delete", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script",
+        "ask_user", "media_feedback", "cinematic_guide", "show_take", "voice_clone", "voice_delete", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script",
         "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "ads", "unreal_templates",
         "memory_save", "memory_forget", "memory_list", "skill_save"]
     fewer = tmp_path / "catalog.json"

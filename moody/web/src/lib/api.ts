@@ -1896,11 +1896,125 @@ export interface ApprovalResultData {
 }
 
 /**
- * How an interactive card is built: from the page's own components, as a document of its own, or
- * as the choice of an Unreal game's template, whose tiles the page draws from the entries it
- * carries.
+ * How an interactive card is built: from the page's own components, as a document of its own, as
+ * the choice of an Unreal game's template, whose tiles the page draws from the entries it carries,
+ * or as the takes of a video before it is made (`take`), which the page draws as their editor.
  */
-const UI_KINDS = ['components', 'html', 'unreal_templates'] as const;
+const UI_KINDS = ['components', 'html', 'unreal_templates', 'take'] as const;
+
+/** A library entry a take names, and what it is to the take. */
+export interface TakeReference {
+  /** Its library tag, such as `@mara`, as the take's words write it. */
+  tag: string;
+  /** What it is to the take: `character`, `place`, `style`, `frame`, `prop`, `voice`, or `other`. */
+  role: string;
+  /** What the model takes from it and ignores, such as "Facial features only."; empty for its role alone. */
+  note?: string;
+  /** The entry's name, as the card shows it; absent on a take the page sends back. */
+  name?: string;
+  /** The library section it is kept in; absent on a take the page sends back. */
+  section?: string | null;
+  /** The entry's library status where it has one (`AssetStatus`), as the card was shown; absent on a take the page sends back. */
+  status?: AssetStatus | null;
+}
+
+/** A stretch of a take's time and what happens in it. */
+export interface TakeBeat {
+  /** Where it starts, in seconds from the take's start. */
+  start: number;
+  /** Where it ends. */
+  end: number;
+  /** Who, where, what they do, and how they act it. */
+  action: string;
+  /** What the camera does. */
+  camera: string;
+  /** What is heard. */
+  sound: string;
+}
+
+/**
+ * A take as the person edits it and the answer sends it back (`takes.Take.as_data` in
+ * `moody/control/takes.py`): everything the prompt and the price are made from.
+ */
+export interface TakeFields {
+  /** Its identifier, which `generate_video`'s `take` names. */
+  take_id: string;
+  /** Its name, such as "The knock". */
+  title: string;
+  /** The model it is made on: a preset (`standard`, `fast`, `draft`, `cinematic`) or a fal endpoint. */
+  model: string;
+  /** How long it runs, in whole seconds. */
+  duration_seconds: number;
+  /** Its frame, such as `9:16`. */
+  aspect_ratio: string;
+  /** Its resolution, such as `720p`. */
+  resolution: string;
+  /** Whether it is made with sound, or `null` for the model's own default. */
+  audio: boolean | null;
+  /** What it names of the library. */
+  references: TakeReference[];
+  /** Its beats, from 0 to its length with no gap or overlap. */
+  beats: TakeBeat[];
+  /** Its standing paragraphs, by key: `look`, `camera`, `acting`, `continuity`, and `avoid`. */
+  standing: Record<string, string>;
+}
+
+/** A model a take card offers, with what it makes. */
+export interface TakeModel {
+  /** What the take's `model` names. */
+  id: string;
+  /** Its name on the card. */
+  label: string;
+  /** The shortest and the longest take it makes, in seconds. */
+  seconds: number[];
+  /** The resolutions it makes. */
+  resolutions: string[];
+}
+
+/** A take as its card shows it: its fields, with what it makes and costs as the agent wrote it. */
+export interface ShownTake extends TakeFields {
+  /** What it makes, in plain words: "A 10-second video on Seedance 2.5, 9:16 at 720p". */
+  headline: string;
+  /** Its model's name. */
+  model_label: string;
+  /** The models it may be switched to. */
+  models: TakeModel[];
+  /** The exact prompt it would be sent as. */
+  prompt: string;
+  /** The way of writing a prompt its model takes: `timed` or `paragraph`. */
+  family: string;
+  /** Its price in credits. */
+  credits: number;
+}
+
+/** A standing paragraph of a take card: its key, its label, and the house's words for it. */
+export interface TakeStanding {
+  /** Its key in {@link TakeFields.standing}. */
+  key: string;
+  /** Its heading, such as "Look and quality". */
+  label: string;
+  /** What "Reset this section" puts back. */
+  default: string;
+}
+
+/**
+ * A take as the person is editing it, assembled and priced by the control plane
+ * ({@link ControlPlane.previewTake}): either what it makes and costs, or what is wrong with it.
+ */
+export interface TakePreview {
+  /** What keeps it from being made, such as a gap in its timeline; the rest is absent with it. */
+  problem?: string;
+  /** The exact prompt it would be sent as. */
+  prompt?: string;
+  /** The way of writing a prompt its model takes. */
+  family?: string;
+  /** What it makes, in plain words. */
+  headline?: string;
+  /** Its model's name. */
+  model_label?: string;
+  /** Its price in credits. */
+  credits?: number;
+}
 
 /**
  * One of the Unreal templates a card of kind `unreal_templates` offers: an entry of the template
@@ -1947,6 +2061,14 @@ export interface UiData {
   html?: string;
   /** The templates to choose among, in the registry's order, for a card of kind `unreal_templates`. */
   templates?: UnrealTemplate[];
+  /** The takes to approve, for a card of kind `take`: one video, or the shots of one sequence. */
+  takes?: ShownTake[];
+  /** The standing paragraphs every take of a `take` card has, in the order the card shows them. */
+  standing?: TakeStanding[];
+  /** What a reference may be to a take, for a card of kind `take`. */
+  roles?: string[];
+  /** The frames a take may be made in, for a card of kind `take`. */
+  aspects?: string[];
   /** The height it asks for, in CSS pixels. */
   height?: number;
   /** The lock-in button's label, or `null` for a card with nothing to send back. */
@@ -2547,6 +2669,16 @@ export interface ControlPlane {
     attachments?: readonly string[],
     screen?: ScreenPointer,
   ): Promise<SentMessage>;
+  /**
+   * Assembles and prices a take of a take card as the person is editing it, writing nothing and
+   * spending nothing (`POST /v1/projects/{id}/takes/preview`).
+   *
+   * @param projectId The project.
+   * @param uiId The take card the take is on.
+   * @param take The take as it stands on the card.
+   * @returns The exact prompt and the price, or what keeps the take from being made.
+   */
+  previewTake(projectId: string, uiId: string, take: TakeFields): Promise<TakePreview>;
   /**
    * Keeps a file the person attaches to a message as a library entry of its own, under Attachments.
    *
@@ -4057,6 +4189,67 @@ const isApprovalResult: Guard<ApprovalResultData> = (value): value is ApprovalRe
 const isUnrealTemplate: Guard<UnrealTemplate> = (value): value is UnrealTemplate =>
   isRecord(value) && isString(value.id) && isString(value.name) && isString(value.line);
 
+/** Checks a value into a {@link TakeReference}. */
+const isTakeReference: Guard<TakeReference> = (value): value is TakeReference =>
+  isRecord(value) &&
+  isString(value.tag) &&
+  isString(value.role) &&
+  optional(isString)(value.note) &&
+  optional(isString)(value.name) &&
+  optional(isNullableString)(value.section) &&
+  (value.status === undefined || value.status === null || oneOf(ASSET_STATUSES)(value.status));
+
+/** Checks a value into a {@link TakeBeat}. */
+const isTakeBeat: Guard<TakeBeat> = (value): value is TakeBeat =>
+  isRecord(value) &&
+  isNumber(value.start) &&
+  isNumber(value.end) &&
+  isString(value.action) &&
+  isString(value.camera) &&
+  isString(value.sound);
+
+/** Checks a value into a {@link TakeModel}. */
+const isTakeModel: Guard<TakeModel> = (value): value is TakeModel =>
+  isRecord(value) && isString(value.id) && isString(value.label) && arrayOf(isNumber)(value.seconds) && isStrings(value.resolutions);
+
+/** Checks a value into a record of words by key, as a take's standing paragraphs are. */
+const isWordsByKey: Guard<Record<string, string>> = (value): value is Record<string, string> =>
+  isRecord(value) && Object.values(value).every(isString);
+
+/** Checks a value into a {@link ShownTake}. */
+const isShownTake: Guard<ShownTake> = (value): value is ShownTake =>
+  isRecord(value) &&
+  isString(value.take_id) &&
+  isString(value.title) &&
+  isString(value.model) &&
+  isNumber(value.duration_seconds) &&
+  isString(value.aspect_ratio) &&
+  isString(value.resolution) &&
+  isNullableBoolean(value.audio) &&
+  arrayOf(isTakeReference)(value.references) &&
+  arrayOf(isTakeBeat)(value.beats) &&
+  isWordsByKey(value.standing) &&
+  isString(value.headline) &&
+  isString(value.model_label) &&
+  arrayOf(isTakeModel)(value.models) &&
+  isString(value.prompt) &&
+  isString(value.family) &&
+  isNumber(value.credits);
+
+/** Checks a value into a {@link TakeStanding}. */
+const isTakeStanding: Guard<TakeStanding> = (value): value is TakeStanding =>
+  isRecord(value) && isString(value.key) && isString(value.label) && isString(value.default);
+
+/** Checks a value into a {@link TakePreview}. */
+const isTakePreview: Guard<TakePreview> = (value): value is TakePreview =>
+  isRecord(value) &&
+  optional(isString)(value.problem) &&
+  optional(isString)(value.prompt) &&
+  optional(isString)(value.family) &&
+  optional(isString)(value.headline) &&
+  optional(isString)(value.model_label) &&
+  optional(isNumber)(value.credits);
+
 /** Checks a value into a {@link UiMedia}. */
 const isUiMedia: Guard<UiMedia> = (value): value is UiMedia =>
   isRecord(value) &&
@@ -4087,6 +4280,10 @@ const isUi: Guard<UiData> = (value): value is UiData =>
   oneOf(UI_KINDS)(value.kind) &&
   optional(isString)(value.html) &&
   optional(arrayOf(isUnrealTemplate))(value.templates) &&
+  optional(arrayOf(isShownTake))(value.takes) &&
+  optional(arrayOf(isTakeStanding))(value.standing) &&
+  optional(isStrings)(value.roles) &&
+  optional(isStrings)(value.aspects) &&
   optional(isNumber)(value.height) &&
   isNullableString(value.submit) &&
   optional(isBoolean)(value.instant) &&
@@ -4865,6 +5062,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         }),
         isSentMessage,
       ),
+    previewTake: async (projectId, uiId, take) =>
+      expect(await request('POST', projectPath(projectId, '/takes/preview'), { ui_id: uiId, take }), isTakePreview),
     attach: async (projectId, file, progress, signal) => {
       const form = new FormData();
       form.append('file', file, file.name);

@@ -1,0 +1,589 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * A take card's own styles (`TakeCard.tsx`), on the site's tokens as every card's are (`ui.css`):
+ * the frame is the intelligence's lavender, what the person can do is lime, and everything else is
+ * the neutral scale. A take card is as wide as the conversation lets it be, wider than a question
+ * card, since it is read like a page; its rows wrap under its own width.
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  .take-card {
+    max-width: 46rem;
+    min-width: 0;
+  }
+
+  .take-beat,
+  .take-fields,
+  .take-fields dd {
+    min-width: 0;
+  }
+
+  .take-card .ui-card-head .ui-hint {
+    margin-top: 0.25rem;
+  }
+
+  .take {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 0.7rem;
+    margin-top: 0.9rem;
+    padding: 0.8rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.6rem;
+    background: rgb(8 8 8 / 0.5);
+  }
+
+  .take[data-approved="false"] {
+    opacity: 0.6;
+  }
+
+  .take-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .take-approve input {
+    accent-color: var(--color-lime);
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .take-heading {
+    width: 100%;
+    margin-left: -0.3rem;
+    font-size: inherit;
+  }
+
+  .take-title[hidden] {
+    display: none;
+  }
+
+  .take-credits {
+    margin-left: auto;
+  }
+
+  .take-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.15rem 0.3rem;
+    border: 1px solid transparent;
+    border-radius: 0.3rem;
+    background: transparent;
+    color: var(--color-fg);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .take-title:hover:not(:disabled),
+  .take-title:focus-visible {
+    border-color: var(--color-line-strong);
+    outline: none;
+  }
+
+  .take-credits,
+  .take-price {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .take-credits {
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.3rem;
+    color: var(--color-lime);
+  }
+
+  .take-credits[data-pending] {
+    color: var(--color-faint);
+  }
+
+  .take-price {
+    margin-left: 0.2rem;
+    opacity: 0.75;
+  }
+
+  .take-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .take-spec {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .take-spec-label {
+    color: var(--color-faint);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .take-spec select,
+  .take-ref-role {
+    min-height: 1.75rem;
+    padding: 0 0.4rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.3rem;
+    background: var(--color-ink-900);
+    color: var(--color-fg);
+    font-size: 0.75rem;
+  }
+
+  .take-refs {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .take-ref-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .take-ref {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    max-width: 100%;
+    gap: 0.25rem;
+    padding: 0.15rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.45rem;
+    background: var(--color-ink-900);
+  }
+
+  .take-ref-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-right: 0.25rem;
+    border-radius: 0.35rem;
+    color: var(--color-fg);
+    font-size: 0.75rem;
+    max-width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+    cursor: zoom-in;
+  }
+
+  .take-ref-name,
+  .take-library-entry > span:not(.take-approved) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .take-ref-chip .take-approved,
+  .take-ref-chip .take-rejected,
+  .take-library-entry .take-approved {
+    flex: none;
+  }
+
+  .take-library > li:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .take-ref-chip img {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.3rem;
+    object-fit: cover;
+  }
+
+  .take-ref-tag {
+    color: var(--color-lavender);
+  }
+
+  .take-ref-role {
+    min-height: 1.4rem;
+    font-size: 0.6875rem;
+  }
+
+  .take-ref-note {
+    flex: 1 1 8rem;
+    width: 11rem;
+    min-width: 0;
+    min-height: 1.4rem;
+    padding: 0 0.35rem;
+    border: 1px solid transparent;
+    border-radius: 0.3rem;
+    background: transparent;
+    color: var(--color-soft);
+    font-size: 0.6875rem;
+  }
+
+  .take-ref-note:hover:not(:disabled),
+  .take-ref-note:focus-visible {
+    border-color: var(--color-line-strong);
+    outline: none;
+  }
+
+  .take-ref-note:disabled:placeholder-shown {
+    display: none;
+  }
+
+  .take-library {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.35rem;
+    max-height: 14rem;
+    overflow-y: auto;
+  }
+
+  .take-library-typed {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.25rem;
+  }
+
+  .take-library-typed input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.2rem 0.4rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--color-fg);
+    font-size: 0.75rem;
+  }
+
+  .take-library-entry {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.4rem;
+    color: var(--color-fg);
+    font-size: 0.75rem;
+    text-align: left;
+  }
+
+  .take-library-entry:hover {
+    border-color: var(--color-lime);
+  }
+
+  .take-approved {
+    margin-left: auto;
+    color: var(--color-lime);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .take-ref-chip .take-approved,
+  .take-rejected {
+    margin-left: 0.25rem;
+  }
+
+  .take-rejected {
+    color: var(--color-warn);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .take-library-entry img {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.3rem;
+    object-fit: cover;
+  }
+
+  .take-timeline {
+    display: flex;
+    gap: 2px;
+    height: 1.25rem;
+  }
+
+  .take-stretch {
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+    padding-inline: 0.3rem;
+    border-radius: 0.2rem;
+    background: rgb(198 192 245 / 0.18);
+    color: var(--color-soft);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .take-stretch:nth-child(even) {
+    background: rgb(198 192 245 / 0.1);
+  }
+
+  .take-beats {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .take-beat {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.55rem 0.6rem;
+    border-left: 2px solid var(--color-lavender);
+    border-radius: 0 0.4rem 0.4rem 0;
+    background: var(--color-ink-900);
+  }
+
+  .take-beat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .take-time {
+    color: var(--color-lavender);
+    font-size: 0.75rem;
+  }
+
+  .take-time-input {
+    width: 3.6rem;
+    margin-right: 0.1rem;
+    padding: 0 0.25rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.25rem;
+    background: var(--color-ink-950);
+    color: var(--color-fg);
+    font: inherit;
+  }
+
+  .take-beat-tools {
+    display: inline-flex;
+    gap: 0.15rem;
+  }
+
+  .take-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.3rem;
+    color: var(--color-muted);
+  }
+
+  .take-icon:hover:not(:disabled) {
+    background: var(--color-ink-700);
+    color: var(--color-fg);
+  }
+
+  .take-icon:disabled {
+    opacity: 0.35;
+  }
+
+  .take-fields {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .take-fields > div {
+    display: grid;
+    grid-template-columns: 4.2rem minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+
+  /* On a narrow card a field's label stands over its words, which keep the full width. */
+  @container (max-width: 28rem) {
+    .take-fields > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.1rem;
+    }
+  }
+
+  .take-fields dt {
+    color: var(--color-faint);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .take-text {
+    min-height: 1.5rem;
+    padding: 0.15rem 0.3rem;
+    border: 1px solid transparent;
+    border-radius: 0.3rem;
+    color: var(--color-fg);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .take-text[contenteditable="true"]:hover {
+    border-color: var(--color-line);
+  }
+
+  .take-text:focus-visible {
+    border-color: var(--color-line-strong);
+    outline: none;
+    background: var(--color-ink-950);
+  }
+
+  .take-text:empty::before {
+    content: "—";
+    color: var(--color-faint);
+  }
+
+  .take-chip {
+    display: inline-block;
+    margin-inline: 0.05rem;
+    padding: 0 0.35rem;
+    border: 1px solid rgb(198 192 245 / 0.45);
+    border-radius: 0.3rem;
+    background: rgb(198 192 245 / 0.14);
+    color: var(--color-lavender);
+    font-size: 0.75rem;
+    line-height: 1.35rem;
+    cursor: zoom-in;
+    user-select: none;
+  }
+
+  .take-standing,
+  .take-prompt {
+    border-top: 1px solid var(--color-line);
+    padding-top: 0.5rem;
+  }
+
+  .take-standing summary,
+  .take-prompt summary {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .take-standing summary::-webkit-details-marker,
+  .take-prompt summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .take-caret {
+    transform: rotate(-90deg);
+    transition: transform 120ms ease;
+  }
+
+  details[open] > summary .take-caret {
+    transform: none;
+  }
+
+  .take-paragraph {
+    display: grid;
+    gap: 0.2rem;
+    margin-top: 0.55rem;
+  }
+
+  .take-paragraph header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .take-paragraph h4 {
+    color: var(--color-soft);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .take-prompt pre {
+    max-height: 22rem;
+    margin-top: 0.5rem;
+    overflow: auto;
+    padding: 0.6rem;
+    border-radius: 0.4rem;
+    background: var(--color-ink-950);
+    color: var(--color-soft);
+    font-size: 0.6875rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+
+  .take-problem {
+    color: var(--color-warn);
+    font-size: 0.75rem;
+  }
+
+  .take-bar .ui-default:disabled {
+    opacity: 0.4;
+  }
+
+  .take-bar .take-history {
+    display: inline-flex;
+    gap: 0.35rem;
+  }
+
+  .take-ask {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.5rem;
+    align-items: end;
+    width: 100%;
+  }
+
+  .take-ask label {
+    grid-column: 1 / -1;
+  }
+
+  .take-note {
+    min-height: 3rem;
+    resize: vertical;
+  }
+
+  .take-peek {
+    position: fixed;
+    z-index: 60;
+    display: grid;
+    gap: 0.3rem;
+    padding: 0.35rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.5rem;
+    background: var(--color-ink-900);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+    color: var(--color-soft);
+    font-size: 0.75rem;
+  }
+
+  .take-peek-open {
+    display: grid;
+    gap: 0.3rem;
+    width: 100%;
+    color: inherit;
+    text-align: left;
+    cursor: zoom-in;
+  }
+
+  .take-peek img {
+    width: 100%;
+    max-height: 18rem;
+    border-radius: 0.35rem;
+    object-fit: contain;
+    background: var(--color-ink-950);
+  }
+}

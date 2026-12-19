@@ -19,6 +19,7 @@ import { isRecord } from '../../lib/narrow';
 import { COMPONENTS } from './registry';
 import { flag, holds, idOf, instantOf, readTree, show, text, walk, type UiData, type UiNode, type UiState } from './tree';
 import { isEmpty, sameValue } from './values';
+import { answerWords } from '../take/take';
 import { cardOf } from './unrealTemplates';
 
 /** One input's value, in words. */
@@ -248,6 +249,9 @@ export function summarizeValue(value: unknown): AnswerLine[] {
  *   an instant card.
  */
 export function describeAnswer(given: UiData, value: unknown): string {
+  if (given.kind === 'take') {
+    return answerWords(given.title, value);
+  }
   const ui = cardOf(given);
   const root = ui.kind === 'components' ? readTree(ui.spec) : null;
   const lines =
