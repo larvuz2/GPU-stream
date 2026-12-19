@@ -14,103 +14,163 @@
  * again on a fresh card. The prompt and the price the card asks for as it is edited are this
  * module's stand-in for the control plane's (`demoTakePreview`): the same sections, in the same
  * order, as `takes.TimedFamily` writes them, at the demo's price of 9.2 credits a second at 720p.
+ * The film's library carries statuses in this scene (`takeLibrary`), so the card's chips and its
+ * "Add from the library" picker show the approved entries first and leave a rejected one out.
  * @module
  */
-import type { Asset, ShownTake, TakeFields, TakePreview, TakeStanding, TurnId, UiData, UiMedia } from '../lib/api';
-import { SECOND, type Scheduled, type Script } from './demoKit';
-import { readAnswer, secondsSaid } from './take/take';
+import {
+  assetStatus,
+  type Asset,
+  type AssetStatus,
+  type ShownTake,
+  type TakeFields,
+  type TakePreview,
+  type TakeStanding,
+  type TurnId,
+  type UiData,
+  type UiMedia,
+} from "../lib/api";
+import { SECOND, type Scheduled, type Script } from "./demoKit";
+import { readAnswer, secondsSaid } from "./take/take";
 
 /** The scene this module plays. */
-export const TAKE_SCENE = 'take';
+export const TAKE_SCENE = "take";
 
 /** The standing paragraphs, with the house's words, as `takes.STANDING` has them. */
 const STANDING: TakeStanding[] = [
   {
-    key: 'look',
-    label: 'Look and quality',
+    key: "look",
+    label: "Look and quality",
     default:
-      'The same style in every shot, as the references show it: the medium first, then the palette, the light, the lens, and the texture. Clean, detailed frames with steady exposure and color from the first second to the last.',
+      "The same style in every shot, as the references show it: the medium first, then the palette, the light, the lens, and the texture. Clean, detailed frames with steady exposure and color from the first second to the last.",
   },
   {
-    key: 'camera',
-    label: 'Camera discipline',
+    key: "camera",
+    label: "Camera discipline",
     default:
-      'One camera move a shot, named after its size and lens and done once, smoothly, at the speed written; a shot with no move is locked off. Cut only where a beat begins, as a hard cut with no dissolve, and keep the camera on one side of the line between the characters.',
+      "One camera move a shot, named after its size and lens and done once, smoothly, at the speed written; a shot with no move is locked off. Cut only where a beat begins, as a hard cut with no dissolve, and keep the camera on one side of the line between the characters.",
   },
   {
-    key: 'acting',
-    label: 'Acting and motion',
+    key: "acting",
+    label: "Acting and motion",
     default:
-      'Natural, motivated movement with weight and follow-through: the eyes lead each turn, eyelines match across cuts, and each beat is one clear action with its start and its end. Lips move only on a spoken line, in sync with it.',
+      "Natural, motivated movement with weight and follow-through: the eyes lead each turn, eyelines match across cuts, and each beat is one clear action with its start and its end. Lips move only on a spoken line, in sync with it.",
   },
   {
-    key: 'continuity',
-    label: 'Continuity',
+    key: "continuity",
+    label: "Continuity",
     default:
       "The same faces, bodies, costumes, props, and place as the references in every shot. Each character keeps their side of the frame, and the light stays the place's.",
   },
   {
-    key: 'avoid',
-    label: 'Avoid',
+    key: "avoid",
+    label: "Avoid",
     default:
-      'No music. No text, subtitles, logos, or watermarks. No morphing, melting, extra limbs or fingers, flicker, or warping. No one speaks but the characters named, and nothing happens that the beats do not say.',
+      "No music. No text, subtitles, logos, or watermarks. No morphing, melting, extra limbs or fingers, flicker, or warping. No one speaks but the characters named, and nothing happens that the beats do not say.",
   },
 ];
 
 /** The roles a reference may have, as `takes.ROLES` has them. */
-const ROLES = ['character', 'place', 'style', 'frame', 'prop', 'voice', 'other'];
+const ROLES = [
+  "character",
+  "place",
+  "style",
+  "frame",
+  "prop",
+  "voice",
+  "other",
+];
 
 /** The models the card offers, as `takes.models_offered` has them. */
 const MODELS = [
-  { id: 'standard', label: 'Seedance 2.5', seconds: [4, 30], resolutions: ['480p', '720p', '1080p', '4k'] },
-  { id: 'fast', label: 'Seedance 2.5 Flash', seconds: [4, 30], resolutions: ['480p', '720p'] },
-  { id: 'draft', label: 'Seedance 2.5 draft (480p)', seconds: [4, 30], resolutions: ['480p'] },
-  { id: 'cinematic', label: 'Happy Wan (cinematic)', seconds: [2, 45], resolutions: ['720p', '1080p'] },
+  {
+    id: "standard",
+    label: "Seedance 2.5",
+    seconds: [4, 30],
+    resolutions: ["480p", "720p", "1080p", "4k"],
+  },
+  {
+    id: "fast",
+    label: "Seedance 2.5 Flash",
+    seconds: [4, 30],
+    resolutions: ["480p", "720p"],
+  },
+  {
+    id: "draft",
+    label: "Seedance 2.5 draft (480p)",
+    seconds: [4, 30],
+    resolutions: ["480p"],
+  },
+  {
+    id: "cinematic",
+    label: "Happy Wan (cinematic)",
+    seconds: [2, 45],
+    resolutions: ["720p", "1080p"],
+  },
 ];
 
 /** The demo's credits a second of video, by resolution, at the model's own rate. */
-const PER_SECOND: Readonly<Record<string, number>> = { '480p': 4.6, '720p': 9.2, '1080p': 20.7, '4k': 41.4 };
+const PER_SECOND: Readonly<Record<string, number>> = {
+  "480p": 4.6,
+  "720p": 9.2,
+  "1080p": 20.7,
+  "4k": 41.4,
+};
 
 /** How much less a second costs on each model than on standard. */
-const MODEL_RATE: Readonly<Record<string, number>> = { standard: 1, fast: 0.6, draft: 0.4, cinematic: 1.15 };
+const MODEL_RATE: Readonly<Record<string, number>> = {
+  standard: 1,
+  fast: 0.6,
+  draft: 0.4,
+  cinematic: 1.15,
+};
 
 /** The take the agent shows. */
 const TAKE: TakeFields = {
-  take_id: 'cold-open-1',
-  title: 'The knock',
-  model: 'standard',
+  take_id: "cold-open-1",
+  title: "The knock",
+  model: "standard",
   duration_seconds: 10,
-  aspect_ratio: '9:16',
-  resolution: '720p',
+  aspect_ratio: "9:16",
+  resolution: "720p",
   audio: true,
   references: [
-    { tag: '@mara', role: 'character', note: 'Her face, coat, and build; ignore the background.' },
-    { tag: '@glasshouse', role: 'place', note: '' },
+    {
+      tag: "@mara",
+      role: "character",
+      note: "Her face, coat, and build; ignore the background.",
+    },
+    { tag: "@glasshouse", role: "place", note: "" },
   ],
   beats: [
     {
       start: 0,
       end: 3,
-      action: '@mara stands at the door of @glasshouse at blue hour, coat buttoned to the chin, and lifts her hand.',
-      camera: 'Wide, eye level; a slow push in.',
-      sound: 'Wind over the cliff, glass ticking in the cold.',
+      action:
+        "@mara stands at the door of @glasshouse at blue hour, coat buttoned to the chin, and lifts her hand.",
+      camera: "Wide, eye level; a slow push in.",
+      sound: "Wind over the cliff, glass ticking in the cold.",
     },
     {
       start: 3,
       end: 7,
-      action: 'She knocks three times and waits, breath fogging; her eyes go to the dark panes.',
-      camera: 'Medium on her face, held.',
-      sound: 'Three knocks, then nothing.',
+      action:
+        "She knocks three times and waits, breath fogging; her eyes go to the dark panes.",
+      camera: "Medium on her face, held.",
+      sound: "Three knocks, then nothing.",
     },
     {
       start: 7,
       end: 10,
-      action: 'A light comes on deep inside @glasshouse; @mara steps back, half a smile.',
-      camera: 'Over her shoulder toward the light; a gentle rack focus.',
-      sound: 'A latch, far off.',
+      action:
+        "A light comes on deep inside @glasshouse; @mara steps back, half a smile.",
+      camera: "Over her shoulder toward the light; a gentle rack focus.",
+      sound: "A latch, far off.",
     },
   ],
-  standing: Object.fromEntries(STANDING.map((paragraph) => [paragraph.key, paragraph.default])),
+  standing: Object.fromEntries(
+    STANDING.map((paragraph) => [paragraph.key, paragraph.default]),
+  ),
 };
 
 /**
@@ -120,7 +180,14 @@ const TAKE: TakeFields = {
  * @returns Its credits.
  */
 function priceOf(take: TakeFields): number {
-  return Math.round(take.duration_seconds * (PER_SECOND[take.resolution] ?? 9.2) * (MODEL_RATE[take.model] ?? 1) * 10) / 10;
+  return (
+    Math.round(
+      take.duration_seconds *
+        (PER_SECOND[take.resolution] ?? 9.2) *
+        (MODEL_RATE[take.model] ?? 1) *
+        10,
+    ) / 10
+  );
 }
 
 /**
@@ -130,30 +197,74 @@ function priceOf(take: TakeFields): number {
  * @param names Each tag's name.
  * @returns The prompt.
  */
-function promptOf(take: TakeFields, names: ReadonlyMap<string, string>): string {
-  const standing = (key: string): string => take.standing[key] ?? STANDING.find((paragraph) => paragraph.key === key)?.default ?? '';
-  const sentence = (words: string): string => (/[.!?]$/.test(words.trim()) ? words.trim() : `${words.trim()}.`);
-  const span = (start: number, end: number): string => `[${secondsSaid(start)}-${secondsSaid(end)}s]`;
-  const sounds = take.beats.filter((beat) => beat.sound.trim() !== '');
+function promptOf(
+  take: TakeFields,
+  names: ReadonlyMap<string, string>,
+): string {
+  const standing = (key: string): string =>
+    take.standing[key] ??
+    STANDING.find((paragraph) => paragraph.key === key)?.default ??
+    "";
+  const sentence = (words: string): string =>
+    /[.!?]$/.test(words.trim()) ? words.trim() : `${words.trim()}.`;
+  const span = (start: number, end: number): string =>
+    `[${secondsSaid(start)}-${secondsSaid(end)}s]`;
+  const sounds = take.beats.filter((beat) => beat.sound.trim() !== "");
   return [
     `[${take.title.toUpperCase()} - ${String(take.duration_seconds)}s - ${String(take.beats.length)} SHOTS]`,
-    ['REFERENCES', ...take.references.map(
-        (reference) =>
-          `${reference.tag} - ${names.get(reference.tag) ?? reference.tag} (${reference.role}).${reference.note === undefined || reference.note === '' ? '' : ` ${sentence(reference.note)}`}`,
-      ),].join('\n'),
-    `LOOK\n${standing('look')}`,
-    `CAMERA\n${standing('camera')}`,
-    `ACTING\n${standing('acting')}`,
     [
-      'SHOTS',
+      "REFERENCES",
+      ...take.references.map(
+        (reference) =>
+          `${reference.tag} - ${names.get(reference.tag) ?? reference.tag} (${reference.role}).${reference.note === undefined || reference.note === "" ? "" : ` ${sentence(reference.note)}`}`,
+      ),
+    ].join("\n"),
+    `LOOK\n${standing("look")}`,
+    `CAMERA\n${standing("camera")}`,
+    `ACTING\n${standing("acting")}`,
+    [
+      "SHOTS",
       ...take.beats.map(
         (beat, index) =>
-          `${String(index + 1)}. ${span(beat.start, beat.end)} ${beat.camera.trim() === '' ? '' : `${sentence(beat.camera)} `}${sentence(beat.action)}`,
+          `${String(index + 1)}. ${span(beat.start, beat.end)} ${beat.camera.trim() === "" ? "" : `${sentence(beat.camera)} `}${sentence(beat.action)}`,
       ),
-    ].join('\n'),
-    ...(sounds.length === 0 ? [] : [['SOUND', ...sounds.map((beat) => `${span(beat.start, beat.end)} ${sentence(beat.sound)}`)].join('\n')]),
-    `CONSTRAINTS\n${standing('continuity')} ${standing('avoid')}`,
-  ].join('\n\n');
+    ].join("\n"),
+    ...(sounds.length === 0
+      ? []
+      : [
+          [
+            "SOUND",
+            ...sounds.map(
+              (beat) => `${span(beat.start, beat.end)} ${sentence(beat.sound)}`,
+            ),
+          ].join("\n"),
+        ]),
+    `CONSTRAINTS\n${standing("continuity")} ${standing("avoid")}`,
+  ].join("\n\n");
+}
+
+/** The statuses the film's entries carry in this scene: Mara, the glasshouse, and the peaks approved, Pip proposed, Spire City rejected. */
+const STATUSES: Readonly<Record<string, AssetStatus>> = {
+  "@mara": "approved",
+  "@glasshouse": "approved",
+  "@ember-peaks": "approved",
+  "@pip": "proposed",
+  "@spire-city": "rejected",
+};
+
+/**
+ * The film's library as this scene has it, each entry in {@link STATUSES} marked with its status.
+ *
+ * @param library The film's library.
+ * @returns The library, the marked entries' metadata carrying their status.
+ */
+export function takeLibrary(library: readonly Asset[]): Asset[] {
+  return library.map((entry) => {
+    const status = entry.tag === null ? undefined : STATUSES[entry.tag];
+    return status === undefined
+      ? entry
+      : { ...entry, metadata: { ...entry.metadata, status } };
+  });
 }
 
 /**
@@ -163,7 +274,23 @@ function promptOf(take: TakeFields, names: ReadonlyMap<string, string>): string 
  * @returns Each tagged entry's name.
  */
 function namesOf(library: readonly Asset[]): Map<string, string> {
-  return new Map(library.flatMap((entry) => (entry.tag === null ? [] : [[entry.tag, entry.name]])));
+  return new Map(
+    library.flatMap((entry) =>
+      entry.tag === null ? [] : [[entry.tag, entry.name]],
+    ),
+  );
+}
+
+/**
+ * The library status of the entry a tag names, as the control plane puts it on a card's reference.
+ *
+ * @param library The project's library.
+ * @param tag The entry's tag.
+ * @returns Its status, or null where it has none.
+ */
+function statusOf(library: readonly Asset[], tag: string): AssetStatus | null {
+  const entry = library.find((each) => each.tag === tag);
+  return entry === undefined ? null : assetStatus(entry);
 }
 
 /**
@@ -175,19 +302,22 @@ function namesOf(library: readonly Asset[]): Map<string, string> {
  */
 function shownTake(take: TakeFields, library: readonly Asset[]): ShownTake {
   const names = namesOf(library);
-  const label = MODELS.find((model) => model.id === take.model)?.label ?? take.model;
+  const label =
+    MODELS.find((model) => model.id === take.model)?.label ?? take.model;
   return {
     ...take,
     references: take.references.map((reference) => ({
       ...reference,
       name: names.get(reference.tag) ?? reference.tag,
-      section: library.find((entry) => entry.tag === reference.tag)?.section ?? null,
+      section:
+        library.find((entry) => entry.tag === reference.tag)?.section ?? null,
+      status: statusOf(library, reference.tag),
     })),
     headline: `A ${String(take.duration_seconds)}-second video on ${label}, ${take.aspect_ratio} at ${take.resolution}`,
     model_label: label,
     models: MODELS,
     prompt: promptOf(take, names),
-    family: 'timed',
+    family: "timed",
     credits: priceOf(take),
   };
 }
@@ -200,21 +330,43 @@ function shownTake(take: TakeFields, library: readonly Asset[]): ShownTake {
  * @param library The project's library.
  * @returns The card.
  */
-function takeCard(uiId: string, takes: readonly TakeFields[], library: readonly Asset[]): UiData {
-  const tags = [...new Set(takes.flatMap((take) => take.references.map((reference) => reference.tag)))];
+function takeCard(
+  uiId: string,
+  takes: readonly TakeFields[],
+  library: readonly Asset[],
+): UiData {
+  const tags = [
+    ...new Set(
+      takes.flatMap((take) =>
+        take.references.map((reference) => reference.tag),
+      ),
+    ),
+  ];
   const media = tags.flatMap((tag): UiMedia[] => {
     const file = library.find((entry) => entry.tag === tag)?.media[0];
-    return file === undefined ? [] : [{ name: tag, kind: file.kind, url: file.url, ...(file.thumb_url === undefined ? {} : { thumb_url: file.thumb_url }) }];
+    return file === undefined
+      ? []
+      : [
+          {
+            name: tag,
+            kind: file.kind,
+            url: file.url,
+            ...(file.thumb_url === undefined
+              ? {}
+              : { thumb_url: file.thumb_url }),
+          },
+        ];
   });
   return {
     ui_id: uiId,
-    title: takes.length === 1 ? (takes[0]?.title ?? 'The video') : 'The cold open',
-    kind: 'take',
+    title:
+      takes.length === 1 ? (takes[0]?.title ?? "The video") : "The cold open",
+    kind: "take",
     takes: takes.map((take) => shownTake(take, library)),
     standing: STANDING,
     roles: ROLES,
-    aspects: ['auto', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
-    submit: 'Generate',
+    aspects: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+    submit: "Generate",
     waits: true,
     media,
   };
@@ -228,28 +380,64 @@ function takeCard(uiId: string, takes: readonly TakeFields[], library: readonly 
  * @param at When the person wrote.
  * @returns The events, with their times.
  */
-export function takeOpening(library: readonly Asset[], at: number): Scheduled[] {
-  const turn = 'turn-take';
+export function takeOpening(
+  library: readonly Asset[],
+  at: number,
+): Scheduled[] {
+  const turn = "turn-take";
   return [
     {
       at,
-      event: { turn_id: turn, kind: 'user_message', data: { text: 'The boards are approved. Animate the first shot of the cold open.' } },
+      event: {
+        turn_id: turn,
+        kind: "user_message",
+        data: {
+          text: "The boards are approved. Animate the first shot of the cold open.",
+        },
+      },
     },
     {
       at: at + 4 * SECOND,
       event: {
         turn_id: turn,
-        kind: 'text',
-        data: { text: 'Here is the first shot before I make it: ten seconds, three beats. Change anything, then press Generate.' },
+        kind: "text",
+        data: {
+          text: "Here is the first shot before I make it: ten seconds, three beats. Change anything, then press Generate.",
+        },
       },
     },
     {
       at: at + 5 * SECOND,
-      event: { turn_id: turn, kind: 'tool_start', data: { call_id: 'k1', tool: 'show_take', title: 'Showing The knock before it is made' } },
+      event: {
+        turn_id: turn,
+        kind: "tool_start",
+        data: {
+          call_id: "k1",
+          tool: "show_take",
+          title: "Showing The knock before it is made",
+        },
+      },
     },
-    { at: at + 5 * SECOND, event: { turn_id: turn, kind: 'ui', data: takeCard('take-knock', [TAKE], library) } },
-    { at: at + 5 * SECOND, event: { turn_id: turn, kind: 'tool_end', data: { call_id: 'k1', ok: true, summary: 'Showed The knock' } } },
-    { at: at + 6 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
+    {
+      at: at + 5 * SECOND,
+      event: {
+        turn_id: turn,
+        kind: "ui",
+        data: takeCard("take-knock", [TAKE], library),
+      },
+    },
+    {
+      at: at + 5 * SECOND,
+      event: {
+        turn_id: turn,
+        kind: "tool_end",
+        data: { call_id: "k1", ok: true, summary: "Showed The knock" },
+      },
+    },
+    {
+      at: at + 6 * SECOND,
+      event: { turn_id: turn, kind: "turn_end", data: {} },
+    },
   ];
 }
 
@@ -270,43 +458,74 @@ export function takeReply(
   turn: TurnId,
   start: number,
 ): Script | null {
-  if (answered?.kind !== 'take') {
+  if (answered?.kind !== "take") {
     return null;
   }
   const answer = readAnswer(value);
   const takes = Array.isArray(answered.takes) ? answered.takes : [];
-  if (answer?.action === 'revise') {
+  if (answer?.action === "revise") {
     return {
       events: [
         {
           at: start + 3 * SECOND,
-          event: { turn_id: turn, kind: 'text', data: { text: `Revised: ${answer.note} Here it is again.` } },
+          event: {
+            turn_id: turn,
+            kind: "text",
+            data: { text: `Revised: ${answer.note} Here it is again.` },
+          },
         },
         {
           at: start + 4 * SECOND,
-          event: { turn_id: turn, kind: 'ui', data: takeCard(`${answered.ui_id}-r`, takes, library) },
+          event: {
+            turn_id: turn,
+            kind: "ui",
+            data: takeCard(`${answered.ui_id}-r`, takes, library),
+          },
         },
-        { at: start + 5 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
+        {
+          at: start + 5 * SECOND,
+          event: { turn_id: turn, kind: "turn_end", data: {} },
+        },
       ],
     };
   }
-  const made = takes.filter((take) => answer?.approve.includes(take.take_id) ?? false);
+  const made = takes.filter(
+    (take) => answer?.approve.includes(take.take_id) ?? false,
+  );
   const events: Scheduled[] = [];
   made.forEach((take, index) => {
     const call = `v${String(index + 1)}`;
     const at = start + (2 + index) * SECOND;
     events.push(
-      { at, event: { turn_id: turn, kind: 'tool_start', data: { call_id: call, tool: 'generate_video', title: `Making ${take.title}` } } },
+      {
+        at,
+        event: {
+          turn_id: turn,
+          kind: "tool_start",
+          data: {
+            call_id: call,
+            tool: "generate_video",
+            title: `Making ${take.title}`,
+          },
+        },
+      },
       {
         at: at + 6 * SECOND,
         event: {
           turn_id: turn,
-          kind: 'tool_end',
+          kind: "tool_end",
           data: {
             call_id: call,
             ok: true,
             summary: `${take.title} · ${String(take.duration_seconds)} s · ${take.aspect_ratio}`,
-            media: [{ kind: 'video', url: '/media/preview-boards.mp4', thumb_url: '/media/preview-boards-poster.webp', name: `${take.take_id}.mp4` }],
+            media: [
+              {
+                kind: "video",
+                url: "/media/preview-boards.mp4",
+                thumb_url: "/media/preview-boards-poster.webp",
+                name: `${take.take_id}.mp4`,
+              },
+            ],
           },
         },
       },
@@ -314,8 +533,17 @@ export function takeReply(
   });
   const end = start + (8 + made.length) * SECOND;
   events.push(
-    { at: end, event: { turn_id: turn, kind: 'text', data: { text: 'Made it as you approved it. Generate again on the card makes another.' } } },
-    { at: end, event: { turn_id: turn, kind: 'turn_end', data: {} } },
+    {
+      at: end,
+      event: {
+        turn_id: turn,
+        kind: "text",
+        data: {
+          text: "Made it as you approved it. Generate again on the card makes another.",
+        },
+      },
+    },
+    { at: end, event: { turn_id: turn, kind: "turn_end", data: {} } },
   );
   return { events };
 }
@@ -327,12 +555,23 @@ export function takeReply(
  * @param library The project's library.
  * @returns Its prompt and price, or what is wrong.
  */
-export function demoTakePreview(take: TakeFields, library: readonly Asset[]): TakePreview {
+export function demoTakePreview(
+  take: TakeFields,
+  library: readonly Asset[],
+): TakePreview {
   const names = namesOf(library);
-  const missing = take.references.find((reference) => !names.has(reference.tag));
+  const missing = take.references.find(
+    (reference) => !names.has(reference.tag),
+  );
   if (missing !== undefined) {
     return { problem: `No library entry is tagged ${missing.tag}.` };
   }
   const shown = shownTake(take, library);
-  return { prompt: shown.prompt, family: shown.family, headline: shown.headline, model_label: shown.model_label, credits: shown.credits };
+  return {
+    prompt: shown.prompt,
+    family: shown.family,
+    headline: shown.headline,
+    model_label: shown.model_label,
+    credits: shown.credits,
+  };
 }

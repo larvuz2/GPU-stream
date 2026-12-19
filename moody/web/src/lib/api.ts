@@ -1914,6 +1914,8 @@ export interface TakeReference {
   name?: string;
   /** The library section it is kept in; absent on a take the page sends back. */
   section?: string | null;
+  /** The entry's library status where it has one (`AssetStatus`), as the card was shown; absent on a take the page sends back. */
+  status?: AssetStatus | null;
 }
 
 /** A stretch of a take's time and what happens in it. */
@@ -4194,7 +4196,8 @@ const isTakeReference: Guard<TakeReference> = (value): value is TakeReference =>
   isString(value.role) &&
   optional(isString)(value.note) &&
   optional(isString)(value.name) &&
-  optional(isNullableString)(value.section);
+  optional(isNullableString)(value.section) &&
+  (value.status === undefined || value.status === null || oneOf(ASSET_STATUSES)(value.status));
 
 /** Checks a value into a {@link TakeBeat}. */
 const isTakeBeat: Guard<TakeBeat> = (value): value is TakeBeat =>

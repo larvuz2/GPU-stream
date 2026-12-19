@@ -3110,7 +3110,7 @@ for every model, and for subagents.
    "takes": [{"take_id": "p1-c01", "title": "...", "model": "standard", "duration_seconds": 10,
               "aspect_ratio": "9:16", "resolution": "720p", "audio": null,
               "references": [{"tag": "@mara", "role": "character", "note": "Facial features only.",
-                              "name": "Mara", "section": "Characters"}],
+                              "name": "Mara", "section": "Characters", "status": "approved"}],
               "beats": [{"start": 0, "end": 3, "action": "...", "camera": "...", "sound": "..."}],
               "standing": {"look": "...", "camera": "...", "acting": "...", "continuity": "...", "avoid": "..."},
               "headline": "A 10-second video on Seedance 2.5, 9:16 at 720p", "model_label": "Seedance 2.5",
@@ -3125,7 +3125,12 @@ for every model, and for subagents.
   A take's beats run from 0 to its length with no gap or overlap, each at
   least half a second (at most 16 beats); every tag a beat names is one of its
   references, and each reference is a library entry (`media` carries its
-  picture under its tag). The standing paragraphs left out take the house
+  picture under its tag). References are put in the library's order of
+  standing (`takes.approved_first`): entries whose `metadata.status` is
+  `approved` first, then proposed and unmarked, then rejected; each carries its
+  `status`, and a rejected one is kept (the person may name it) and named to
+  the agent. The card's "Add from the library" lists approved entries first
+  and leaves rejected ones out; typing a tag adds any entry. The standing paragraphs left out take the house
   defaults (`takes.STANDING`, the one place they live). `prompt` is
   `takes.assemble`, one function behind one interface per model family:
   `timed` (Seedance and Happy Wan, the cinematic skill's shot list) and

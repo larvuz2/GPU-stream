@@ -1918,8 +1918,9 @@ TOOLS = [
     tool(
         "show_take",
         "Before any video is generated, show the person what it will be, second by second, on one card they edit and "
-        "approve: a take. Write it for this project: the references it uses (each a library tag with its role, the "
-        "approved character, place, and style first, the storyboard frame where there is one), its beats covering "
+        "approve: a take. Write it for this project: the references it uses (each a library tag with its role: the "
+        "character, place, and style entries the library marks approved, first, never one it marks rejected unless "
+        "the person names it, and the storyboard frame where there is one), its beats covering "
         "0 to the length with no gap (each specific: who, by tag, does what where, with which acting; the camera's "
         "size, angle, lens, move, and speed; what is heard, a line of dialogue in full), and the standing paragraphs "
         "that hold for the whole clip, written for this film (the look line word for word, the camera discipline, the "
@@ -7870,6 +7871,13 @@ class Agent:
         tag, which the reading of the log signs. The card is the one question
         of its turn, and ends it.
 
+        A take's references are put in the library's order of standing
+        (`takes.approved_first`), approved entries first, and each carries the
+        `status` its entry's metadata settles to (`approval.settled_metadata`),
+        so the card and the prompt lead with what the project is built from; a
+        rejected entry is kept, last, and named in the answer, since the person
+        can name one on purpose.
+
         Raises:
             Refused: 409 for a second question or card in one turn, 400 for a take that is not one, and as
                 `Sessions.assets_by_tags` and `library_file` do for a reference.
@@ -7886,6 +7894,9 @@ class Agent:
         catalog = genui.catalog()
         tags = list(dict.fromkeys(tag for take in proposed for tag in take.tags()))
         rows = {row["tag"]: row for row in self.sessions.assets_by_tags(turn.project, tags)}
+        statuses = {tag: approval.settled_metadata(row.get("metadata") or {}).get(approval.STATUS) for tag, row in rows.items()}
+        proposed = [takes_module.approved_first(take, statuses) for take in proposed]
+        rejected = [tag for tag in tags if approval.normal_status(statuses.get(tag)) == approval.STATUSES[2]]
         files = [self.library_file(turn, catalog, genui.MediaRequest(name=tag, tag=tag)) for tag in tags]
         names = {tag: str(row.get("name") or tag) for tag, row in rows.items()}
         generator = self.require_generator()
@@ -7894,7 +7905,12 @@ class Agent:
             shown.append({
                 **take.as_data(),
                 "references": [
-                    {**reference_data, "name": names[reference_data["tag"]], "section": rows[reference_data["tag"]].get("section")}
+                    {
+                        **reference_data,
+                        "name": names[reference_data["tag"]],
+                        "section": rows[reference_data["tag"]].get("section"),
+                        "status": approval.normal_status(statuses.get(reference_data["tag"])),
+                    }
                     for reference_data in take.as_data()["references"]
                 ],
                 "headline": takes_module.headline(take),
@@ -7925,6 +7941,9 @@ class Agent:
             "note": "The person sees the takes. Your turn ends here: their next message says which takes they approved, "
             "with their edits, or what they want changed. For each approved take call generate_video with its take_id, "
             "all in one step; for changes, show the takes again with the same take_ids, revised.",
+            **({"rejected": rejected, "rejected_note": "These references are library entries the person rejected; "
+                "the card shows them last. Use one only where the person asked for it, and say so after they answer."}
+               if rejected else {}),
         }
         return Result(json.dumps(answer), f"Showed {data['title']}"[:200], ends_turn=True)
 

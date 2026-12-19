@@ -302,7 +302,7 @@ import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
 import { EXPORT_SCENES, exportedAssets, exportTurn } from './demoExport';
-import { demoTakePreview, TAKE_SCENE, takeOpening, takeReply } from './demoTake';
+import { demoTakePreview, TAKE_SCENE, takeLibrary, takeOpening, takeReply } from './demoTake';
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
 import { VIEWER_SCENE, viewerAssets, viewerTurn } from './demoViewer';
 import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
@@ -2771,8 +2771,9 @@ export function createDemoControlPlane(
       ];
   const exported = exportedAssets(scene === null ? 0 : (EXPORT_SCENES[scene] ?? 0), opened - 2 * MINUTE);
   const viewing = scene === VIEWER_SCENE ? viewerAssets(opened - 3 * MINUTE) : [];
+  const withTakeStatuses = (library: Asset[]): Asset[] => (scene === TAKE_SCENE ? takeLibrary(library) : library);
   const libraries = new Map<string, Asset[]>([
-    ['demo-film', [...filmLibrary(opened), ...exported, ...viewing]],
+    ['demo-film', withTakeStatuses([...filmLibrary(opened), ...exported, ...viewing])],
     ...(filed ? [[LIBRARY_PROJECT, libraryAssets(opened)] as const] : []),
   ]);
   const filmSimulation: Simulation = {

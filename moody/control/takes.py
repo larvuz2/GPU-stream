@@ -12,6 +12,9 @@ with `take`). A take is plain data the agent writes and the person edits:
   resolution, and whether it has its own sound;
 - the references it uses, each a library tag with the part it plays
   (`ROLES`: a character, the place, the style, a storyboard frame, ...);
+  A take's references are sent approved library entries first
+  (`approved_first`), so the faces, place, and style the project is built
+  from lead what the model is given;
 - its beats (`Beat`): a timeline from 0 to the length with no gap and no
   overlap, each saying who does what where (tags written in the text), the
   camera (size, angle, lens, move, speed), and what is heard;
@@ -44,9 +47,11 @@ import hashlib
 import json
 import math
 import re
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from typing import Any, Callable, Protocol
 
+from approval import STATUSES, normal_status
 from generation import (
     VIDEO_ASPECT_RATIOS,
     VIDEO_FRAME,
@@ -363,6 +368,21 @@ def read_takes(raw: Any) -> list[Take]:
     if len(set(ids)) != len(ids):
         raise Invalid("Each take on a card has its own take_id.")
     return takes
+
+
+def approved_first(take: Take, statuses: Mapping[str, Any]) -> Take:
+    """The take with its references in the library's order of standing: approved, then proposed and unmarked, then rejected.
+
+    `statuses` maps a tag to the `status` of its entry's metadata
+    (`approval.STATUSES`, synonyms read as `normal_status` reads them). The
+    sort is stable, so the agent's order holds within each standing, and a
+    rejected entry the person named still goes in, last.
+    """
+    def rank(reference: Reference) -> int:
+        status = normal_status(statuses.get(reference.tag))
+        return {STATUSES[0]: 0, STATUSES[2]: 2}.get(status or "", 1)
+
+    return replace(take, references=tuple(sorted(take.references, key=rank)))
 
 
 # Prompt families

@@ -258,7 +258,9 @@ Check silently; fix what fails before you call, and say only what the person mus
 ## Time
 
 How long each step takes is in shots.md ("Time") and movie.md ("Time"). Before each take or batch of clips, show them
-with `show_take`, a take a chunk and every chunk of the batch on one card, and say the usual wait. Each beat is a shot of
+with `show_take`, a take a chunk and every chunk of the batch on one card, and say the usual wait. Its references are
+the character, place, and style entries the library marks approved, never one it marks rejected unless the person
+names it. Each beat is a shot of
 SHOTS with its seconds, written for the person to read and edit: who, by tag, does what where and how they act it; the
 camera's size, lens, move, and speed; what is heard, a line of dialogue in full:
 

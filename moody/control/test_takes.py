@@ -277,6 +277,33 @@ def test_the_card_previews_an_edited_take_with_the_prompt_and_price_it_would_be_
                        json={"ui_id": card["ui_id"], "take": door()}).status_code == 404, "another person's card is not found"
 
 
+def test_a_takes_references_lead_with_the_approved_entries_and_keep_a_rejected_one_last():
+    take = takes.read_take(door(references=[
+        {"tag": "@mara", "role": "character"}, {"tag": "@kitchen", "role": "place"}, {"tag": "@paint", "role": "style"},
+    ]))
+    ordered = takes.approved_first(take, {"@mara": "rejected", "@paint": "selected"})
+    assert ordered.tags() == ["@paint", "@kitchen", "@mara"], "approved, then unmarked, then rejected, a synonym read as its status"
+    assert takes.approved_first(take, {}).tags() == take.tags(), "with no statuses the agent's order stands"
+
+
+def test_the_card_shows_each_references_library_status_with_the_approved_first_and_names_a_rejected_one(studio):
+    client, model = studio.client, studio.model
+    studio.agent.takes_first = True
+    film = film_with_cast(studio)
+    base = f"/v1/projects/{film['id']}/library"
+    entries = {row["tag"]: row for row in client.get(base, headers=auth("alice-token")).json()["assets"]}
+    for tag, status in (("@mara", "rejected"), ("@kitchen", "approved")):
+        assert client.patch(f"{base}/{entries[tag]['id']}", headers=auth("alice-token"), json={"status": status}).status_code == 200
+    model.script(reply(use("show_take", title="The knock", takes=[door()])))
+    message(client, film["id"], "Animate Mara hearing the knock")
+    (shown,) = card_of(studio, film)["takes"]
+    assert [(reference["tag"], reference["status"]) for reference in shown["references"]] == [("@kitchen", "approved"), ("@mara", "rejected")]
+    assert shown["prompt"].index("@kitchen - ") < shown["prompt"].index("@mara - "), "the prompt is sent in the card's order"
+    model.script(reply(say("Noted.")))
+    message(client, film["id"], "Why is Mara last?")
+    assert "library entries the person rejected" in str(model.requests[-1]), "the agent is told a reference was rejected"
+
+
 @pytest.mark.parametrize("loop", [CLAUDE_SDK, MOODY])
 def test_a_video_waits_for_its_approved_take_on_either_loop(moody, loop):
     moody.agent.takes_first = True

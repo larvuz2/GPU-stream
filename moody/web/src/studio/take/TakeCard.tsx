@@ -32,25 +32,63 @@
  * is, so a reload loses nothing.
  * @module
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronDown, Lock, MessageSquare, Plus, Redo2, RotateCcw, Scissors, Undo2, X } from 'lucide-react';
-import type { Asset, ShownTake, TakeFields, TakeModel, TakePreview, TakeStanding, UiData, UiMedia } from '../../lib/api';
-import { chargeText } from '../../lib/format';
-import { arrayOf, isRecord } from '../../lib/narrow';
-import { readPreference, writePreference } from '../hooks';
-import { useSending } from '../ui/hooks';
-import { describeError } from '../messages';
-import { PictureDialog } from '../PictureDialog';
-import type { Locked } from '../transcript';
-import { useTakeServices } from './context';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  Lock,
+  MessageSquare,
+  Plus,
+  Redo2,
+  RotateCcw,
+  Scissors,
+  Undo2,
+  X,
+} from "lucide-react";
+import {
+  assetStatus,
+  cardMedia,
+  type Asset,
+  type AssetStatus,
+  type Media,
+  type ShownTake,
+  type TakeFields,
+  type TakeModel,
+  type TakePreview,
+  type TakeStanding,
+  type UiData,
+  type UiMedia,
+} from "../../lib/api";
+import { chargeText } from "../../lib/format";
+import { arrayOf, isRecord } from "../../lib/narrow";
+import { readPreference, writePreference } from "../hooks";
+import { useSending } from "../ui/hooks";
+import { describeError } from "../messages";
+import { PictureDialog } from "../PictureDialog";
+import { useViewer } from "../viewer/context";
+import { viewerItems } from "../viewer/items";
+import type { Locked } from "../transcript";
+import { useTakeServices } from "./context";
 import {
   addReference,
+  entryTagged,
   fieldsOf,
   historyOf,
   isTakeFields,
   moveBeat,
   moveBoundary,
   namedTags,
+  pickable,
   pushed,
   readAnswer,
   redone,
@@ -65,8 +103,8 @@ import {
   undone,
   type History,
   type Segment,
-} from './take';
-import './take.css';
+} from "./take";
+import "./take.css";
 
 /** How long the card waits after an edit before asking for the take's prompt and price, in milliseconds. */
 const PREVIEW_DELAY_MS = 400;
@@ -79,7 +117,26 @@ interface Pictured {
   url: string | null;
   /** Its small picture. */
   thumb: string | null;
+  /** The file the viewer opens, or `null` for an entry with no picture. */
+  file: Media | null;
+  /** The entry's library status, as the card was shown or the entry added, or `null` for none. */
+  status: AssetStatus | null;
 }
+
+/** Where a reference's larger picture shows, and whether a tap holds it open. */
+interface Peeking {
+  /** The reference's tag. */
+  tag: string;
+  /** The middle of the chip's lower edge, in the window. */
+  x: number;
+  /** Its lower edge. */
+  y: number;
+  /** Whether a tap opened it, so it stays until a second tap or a tap elsewhere. */
+  pinned: boolean;
+}
+
+/** How long the larger picture outlives the pointer leaving its chip, so the pointer can reach it, in milliseconds. */
+const PEEK_GRACE_MS = 200;
 
 /** Props of {@link TakeCard}. */
 export interface TakeCardProps {
@@ -111,12 +168,17 @@ const isTakes = arrayOf(isTakeFields);
  * @param shown The takes the card showed.
  * @returns The takes as the person left them, or `null`.
  */
-function lockedTakes(value: unknown, shown: readonly ShownTake[]): TakeFields[] | null {
+function lockedTakes(
+  value: unknown,
+  shown: readonly ShownTake[],
+): TakeFields[] | null {
   if (!isRecord(value) || !isTakes(value.takes)) {
     return null;
   }
   const ids = new Set(shown.map((take) => take.take_id));
-  return value.takes.every((take) => ids.has(take.take_id)) ? value.takes : null;
+  return value.takes.every((take) => ids.has(take.take_id))
+    ? value.takes
+    : null;
 }
 
 /**
@@ -125,68 +187,200 @@ function lockedTakes(value: unknown, shown: readonly ShownTake[]): TakeFields[] 
  * @param props The component's props.
  * @returns The card.
  */
-export function TakeCard({ ui, remember, locked, live, again, onSubmit }: TakeCardProps) {
+export function TakeCard({
+  ui,
+  remember,
+  locked,
+  live,
+  again,
+  onSubmit,
+}: TakeCardProps) {
   const title = useId();
   const shown = useMemo(() => ui.takes ?? [], [ui.takes]);
   const opened = useMemo(() => shown.map(fieldsOf), [shown]);
   const kept = `card.${remember}`;
-  const [history, setHistory] = useState<History<TakeFields[]>>(() => historyOf(readPreference(kept, isTakes) ?? opened));
+  const [history, setHistory] = useState<History<TakeFields[]>>(() =>
+    historyOf(readPreference(kept, isTakes) ?? opened),
+  );
   const frozen = locked !== null;
-  const takes = frozen ? (lockedTakes(locked.value, shown) ?? opened) : history.present;
+  const takes = frozen
+    ? (lockedTakes(locked.value, shown) ?? opened)
+    : history.present;
   const answer = frozen ? readAnswer(locked.value) : null;
-  const [approve, setApprove] = useState<ReadonlySet<string>>(() => new Set(shown.map((take) => take.take_id)));
+  const [approve, setApprove] = useState<ReadonlySet<string>>(
+    () => new Set(shown.map((take) => take.take_id)),
+  );
   const [asking, setAsking] = useState(false);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState("");
   const [sending, sent] = useSending();
   const [viewing, setViewing] = useState<Pictured | null>(null);
-  const [peek, setPeek] = useState<{ tag: string; x: number; y: number } | null>(null);
+  const [peek, setPeek] = useState<Peeking | null>(null);
+  const view = useViewer();
+  // How the last press inside the card was made: a touch toggles a chip's picture, a click opens the viewer.
+  const pointer = useRef("mouse");
+  const closing = useRef<number | undefined>(undefined);
   const [added, setAdded] = useState<ReadonlyMap<string, Pictured>>(new Map());
   const previews = usePreviews(ui.ui_id, takes, opened, shown);
-  const changed = history.present !== opened && JSON.stringify(history.present) !== JSON.stringify(opened);
+  const changed =
+    history.present !== opened &&
+    JSON.stringify(history.present) !== JSON.stringify(opened);
 
   useEffect(() => {
     writePreference(kept, !frozen && changed ? history.present : undefined);
   }, [kept, frozen, changed, history.present]);
 
   const pictures = useMemo(() => {
-    const files = new Map(ui.media.map((file): [string, UiMedia] => [file.name.toLowerCase(), file]));
+    const files = new Map(
+      ui.media.map((file): [string, UiMedia] => [
+        file.name.toLowerCase(),
+        file,
+      ]),
+    );
     const map = new Map<string, Pictured>(added);
     for (const take of shown) {
       for (const reference of take.references) {
         const file = files.get(reference.tag.toLowerCase());
         map.set(reference.tag.toLowerCase(), {
           name: reference.name ?? reference.tag,
-          url: file?.kind === 'image' ? file.url : (file?.thumb_url ?? null),
-          thumb: file?.thumb_url ?? (file?.kind === 'image' ? file.url : null),
+          url: file?.kind === "image" ? file.url : (file?.thumb_url ?? null),
+          thumb: file?.thumb_url ?? (file?.kind === "image" ? file.url : null),
+          file: file === undefined ? null : (cardMedia(file) ?? null),
+          status: reference.status ?? null,
         });
       }
     }
     return map;
   }, [ui.media, shown, added]);
 
-  const edit = (index: number, change: (take: TakeFields) => TakeFields, replace = false): void => {
+  useEffect(() => {
+    if (peek?.pinned !== true) {
+      return;
+    }
+    // A tap anywhere but on the picture or a chip puts a picture a tap opened away.
+    const away = (event: PointerEvent): void => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest(".take-peek, .take-ref-chip, .take-chip") === null
+      ) {
+        setPeek(null);
+      }
+    };
+    document.addEventListener("pointerdown", away);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+    };
+  }, [peek?.pinned]);
+
+  /** Shows a reference's larger picture under its chip, or, with `null`, lets it go a moment later unless a tap holds it. */
+  const peekAt = (
+    shown: { tag: string; x: number; y: number } | null,
+  ): void => {
+    window.clearTimeout(closing.current);
+    if (shown !== null) {
+      setPeek((current) =>
+        current?.tag === shown.tag
+          ? { ...current, ...shown }
+          : { ...shown, pinned: false },
+      );
+      return;
+    }
+    closing.current = window.setTimeout(() => {
+      setPeek((current) => (current?.pinned === true ? current : null));
+    }, PEEK_GRACE_MS);
+  };
+  /** Opens the references of the take a tag is in, in the viewer, on that tag's picture. */
+  const open = (tag: string): void => {
+    const take = takes.find((each) =>
+      each.references.some((reference) => reference.tag.toLowerCase() === tag),
+    );
+    const tags = (take?.references ?? []).map((reference) =>
+      reference.tag.toLowerCase(),
+    );
+    const named = tags.flatMap((each) => {
+      const picture = pictures.get(each);
+      return picture?.file == null
+        ? []
+        : [{ tag: each, media: { ...picture.file, name: picture.name } }];
+    });
+    const items = viewerItems(named.map((each) => each.media));
+    const index = Math.max(
+      0,
+      named.findIndex((each) => each.tag === tag),
+    );
+    setPeek(null);
+    if (view !== null && items.length > 0) {
+      view({ items, index });
+    } else {
+      setViewing(pictures.get(tag) ?? null);
+    }
+  };
+  /** A chip pressed: a tap shows or hides its picture, a click opens it in the viewer. */
+  const press = (tag: string, element: Element): void => {
+    if (pointer.current !== "touch") {
+      open(tag);
+      return;
+    }
+    const box = element.getBoundingClientRect();
+    setPeek((current) =>
+      current?.tag === tag && current.pinned
+        ? null
+        : { tag, x: box.left + box.width / 2, y: box.bottom, pinned: true },
+    );
+  };
+
+  const edit = (
+    index: number,
+    change: (take: TakeFields) => TakeFields,
+    replace = false,
+  ): void => {
     if (frozen) {
       return;
     }
     setHistory((current) => {
-      const next = current.present.map((take, at) => (at === index ? change(take) : take));
+      const next = current.present.map((take, at) =>
+        at === index ? change(take) : take,
+      );
       return replace ? { ...current, present: next } : pushed(current, next);
     });
   };
-  const problems = takes.map((take, index) => timelineProblem(take.beats, take.duration_seconds) ?? previews[index]?.problem ?? null);
+  const problems = takes.map(
+    (take, index) =>
+      timelineProblem(take.beats, take.duration_seconds) ??
+      previews[index]?.problem ??
+      null,
+  );
   const chosen = takes.filter((take) => approve.has(take.take_id));
-  const total = takes.reduce((sum, take, index) => sum + (approve.has(take.take_id) ? (previews[index]?.credits ?? 0) : 0), 0);
-  const blocked = chosen.length === 0 ? 'Choose at least one take to make.' : (problems.find((problem, index) => problem !== null && approve.has(takes[index]?.take_id ?? '')) ?? null);
+  const total = takes.reduce(
+    (sum, take, index) =>
+      sum + (approve.has(take.take_id) ? (previews[index]?.credits ?? 0) : 0),
+    0,
+  );
+  const blocked =
+    chosen.length === 0
+      ? "Choose at least one take to make."
+      : (problems.find(
+          (problem, index) =>
+            problem !== null && approve.has(takes[index]?.take_id ?? ""),
+        ) ?? null);
   const send = (value: unknown): void => {
     sent();
     onSubmit(value);
   };
-  const state = frozen ? (answer?.action === 'revise' ? 'Changes asked' : 'Approved') : live ? 'Your call' : 'On hold';
+  const state = frozen
+    ? answer?.action === "revise"
+      ? "Changes asked"
+      : "Approved"
+    : live
+      ? "Your call"
+      : "On hold";
 
   return (
     <section
       className="ai-card ui-card take-card"
       aria-labelledby={title}
+      onPointerDownCapture={(event) => {
+        pointer.current = event.pointerType;
+      }}
       data-kind="take"
       data-locked={frozen}
       data-ui={ui.ui_id}
@@ -194,12 +388,26 @@ export function TakeCard({ ui, remember, locked, live, again, onSubmit }: TakeCa
       <header className="ui-card-head">
         <p className="ai-label">{state}</p>
         <h3 id={title} className="ui-card-title">
-          {ui.title}
+          {/* One take is the card: its title is the card's heading, said once, and edited there. */}
+          {takes.length === 1 && takes[0] !== undefined ? (
+            <input
+              className="take-title take-heading"
+              aria-label="Take title"
+              value={takes[0].title}
+              disabled={frozen}
+              onChange={(event) => {
+                const value = event.target.value;
+                edit(0, (each) => ({ ...each, title: value }));
+              }}
+            />
+          ) : (
+            ui.title
+          )}
         </h3>
         <p className="ui-hint">
           {frozen
-            ? 'The takes as they were sent.'
-            : 'Nothing is made until you press Generate. Edit any word; times, tags, and the price follow.'}
+            ? "The takes as they were sent."
+            : "Nothing is made until you press Generate. Edit any word; times, tags, and the price follow."}
         </p>
       </header>
       {takes.map((take, index) => {
@@ -216,6 +424,7 @@ export function TakeCard({ ui, remember, locked, live, again, onSubmit }: TakeCa
             aspects={ui.aspects ?? [take.aspect_ratio]}
             frozen={frozen}
             batch={takes.length > 1}
+            titled={takes.length > 1}
             approved={approve.has(take.take_id)}
             onApprove={(yes) => {
               setApprove((current) => {
@@ -233,27 +442,44 @@ export function TakeCard({ ui, remember, locked, live, again, onSubmit }: TakeCa
               edit(index, change, replace);
             }}
             onAdd={(asset, role) => {
-              const media = asset.media.find((file) => file.kind === 'image');
+              const media = asset.media.find((file) => file.kind === "image");
               setAdded((current) =>
-                new Map(current).set((asset.tag ?? '').toLowerCase(), {
+                new Map(current).set((asset.tag ?? "").toLowerCase(), {
                   name: asset.name,
                   url: media?.url ?? asset.thumbnail_url,
-                  thumb: asset.thumbnail_url ?? media?.thumb_url ?? media?.url ?? null,
+                  thumb:
+                    asset.thumbnail_url ??
+                    media?.thumb_url ??
+                    media?.url ??
+                    null,
+                  file: media ?? null,
+                  status: assetStatus(asset),
                 }),
               );
-              edit(index, (each) => addReference(each, { tag: asset.tag ?? '', role }));
+              edit(index, (each) =>
+                addReference(each, { tag: asset.tag ?? "", role }),
+              );
             }}
-            onPeek={setPeek}
-            onView={(tag) => {
-              const picture = pictures.get(tag);
-              if (picture?.url !== null && picture !== undefined) {
-                setViewing(picture);
-              }
-            }}
+            onPeek={peekAt}
+            onView={press}
           />
         );
       })}
-      {peek === null ? null : <Peek at={peek} picture={pictures.get(peek.tag) ?? null} />}
+      {peek === null ? null : (
+        <Peek
+          at={peek}
+          picture={pictures.get(peek.tag) ?? null}
+          onStay={() => {
+            window.clearTimeout(closing.current);
+          }}
+          onLeave={() => {
+            peekAt(null);
+          }}
+          onOpen={() => {
+            open(peek.tag);
+          }}
+        />
+      )}
       {viewing?.url == null ? null : (
         <PictureDialog
           open
@@ -270,12 +496,12 @@ export function TakeCard({ ui, remember, locked, live, again, onSubmit }: TakeCa
             <p className="ui-locked-line">
               <Lock className="size-3.5 flex-none" aria-hidden="true" />
               <span>
-                {answer?.action === 'revise'
-                  ? `You asked for changes${answer.note === '' ? '' : `: ${answer.note}`}`
-                  : 'You approved these takes.'}
+                {answer?.action === "revise"
+                  ? `You asked for changes${answer.note === "" ? "" : `: ${answer.note}`}`
+                  : "You approved these takes."}
               </span>
             </p>
-            {answer?.action === 'generate' && locked.value !== undefined ? (
+            {answer?.action === "generate" && locked.value !== undefined ? (
               <button
                 type="button"
                 className="btn btn-sm take-again"
@@ -317,8 +543,9 @@ export function TakeCard({ ui, remember, locked, live, again, onSubmit }: TakeCa
             </div>
             <p className="ui-hint" role="status">
               {!live
-                ? 'This cannot be sent right now: the agent is working, or the conversation has moved past it.'
-                : (blocked ?? `Makes ${String(chosen.length)} ${chosen.length === 1 ? 'video' : 'videos'} for ${chargeText(total)}.`)}
+                ? "This cannot be sent right now: the agent is working, or the conversation has moved past it."
+                : (blocked ??
+                  `Makes ${String(chosen.length)} ${chosen.length === 1 ? "video" : "videos"} for ${chargeText(total)}.`)}
             </p>
             <button
               type="button"
@@ -337,11 +564,19 @@ export function TakeCard({ ui, remember, locked, live, again, onSubmit }: TakeCa
               className="btn btn-primary btn-sm"
               disabled={!live || blocked !== null || sending}
               onClick={() => {
-                send({ action: 'generate', takes: takes.map(fieldsOf), approve: chosen.map((take) => take.take_id) });
+                send({
+                  action: "generate",
+                  takes: takes.map(fieldsOf),
+                  approve: chosen.map((take) => take.take_id),
+                });
               }}
             >
-              {sending ? <span className="spinner size-3.5" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />}
-              {ui.submit ?? 'Generate'}
+              {sending ? (
+                <span className="spinner size-3.5" aria-hidden="true" />
+              ) : (
+                <Check className="size-4" aria-hidden="true" />
+              )}
+              {ui.submit ?? "Generate"}
               <span className="take-price">{chargeText(total)}</span>
             </button>
             {asking ? (
@@ -349,7 +584,12 @@ export function TakeCard({ ui, remember, locked, live, again, onSubmit }: TakeCa
                 className="take-ask"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  send({ action: 'revise', takes: takes.map(fieldsOf), approve: [], note: note.trim() });
+                  send({
+                    action: "revise",
+                    takes: takes.map(fieldsOf),
+                    approve: [],
+                    note: note.trim(),
+                  });
                 }}
               >
                 <label className="ui-hint" htmlFor={`${title}-note`}>
@@ -365,7 +605,11 @@ export function TakeCard({ ui, remember, locked, live, again, onSubmit }: TakeCa
                   }}
                   placeholder="Slower at the start, and end on her face."
                 />
-                <button type="submit" className="btn btn-sm" disabled={!live || sending || note.trim() === ''}>
+                <button
+                  type="submit"
+                  className="btn btn-sm"
+                  disabled={!live || sending || note.trim() === ""}
+                >
                   Send
                 </button>
               </form>
@@ -389,16 +633,27 @@ export function TakeCard({ ui, remember, locked, live, again, onSubmit }: TakeCa
  * @param shown The takes as the agent wrote them, with their prompts and prices.
  * @returns Each take's prompt and price, in order.
  */
-function usePreviews(uiId: string, takes: readonly TakeFields[], opened: readonly TakeFields[], shown: readonly ShownTake[]): (TakePreview | null)[] {
+function usePreviews(
+  uiId: string,
+  takes: readonly TakeFields[],
+  opened: readonly TakeFields[],
+  shown: readonly ShownTake[],
+): (TakePreview | null)[] {
   const services = useTakeServices();
   // Each answer by the take's words it answers, in the order they arrived, with the take it is of.
-  const [answers, setAnswers] = useState<ReadonlyMap<string, { take: string; preview: TakePreview }>>(new Map());
+  const [answers, setAnswers] = useState<
+    ReadonlyMap<string, { take: string; preview: TakePreview }>
+  >(new Map());
   const wanted = useMemo(
     () =>
       takes.map((take) => {
         const said = JSON.stringify(fieldsOf(take));
         const original = opened.find((each) => each.take_id === take.take_id);
-        return { take, said, same: original !== undefined && JSON.stringify(original) === said };
+        return {
+          take,
+          said,
+          same: original !== undefined && JSON.stringify(original) === said,
+        };
       }),
     [takes, opened],
   );
@@ -406,7 +661,9 @@ function usePreviews(uiId: string, takes: readonly TakeFields[], opened: readonl
     if (services === null) {
       return;
     }
-    const asked = wanted.filter((each) => !each.same && !answers.has(each.said));
+    const asked = wanted.filter(
+      (each) => !each.same && !answers.has(each.said),
+    );
     if (asked.length === 0) {
       return;
     }
@@ -424,7 +681,9 @@ function usePreviews(uiId: string, takes: readonly TakeFields[], opened: readonl
             keep(each.said, each.take.take_id, preview);
           })
           .catch((failure: unknown) => {
-            keep(each.said, each.take.take_id, { problem: describeError(failure) });
+            keep(each.said, each.take.take_id, {
+              problem: describeError(failure),
+            });
           });
       }
     }, PREVIEW_DELAY_MS);
@@ -436,15 +695,24 @@ function usePreviews(uiId: string, takes: readonly TakeFields[], opened: readonl
   return wanted.map((each) => {
     const original = shown.find((take) => take.take_id === each.take.take_id);
     if (each.same && original !== undefined) {
-      return { prompt: original.prompt, credits: original.credits, headline: original.headline, model_label: original.model_label };
+      return {
+        prompt: original.prompt,
+        credits: original.credits,
+        headline: original.headline,
+        model_label: original.model_label,
+      };
     }
     const exact = answers.get(each.said);
     if (exact !== undefined) {
       return exact.preview;
     }
     // The take's last answer stands while the one for its newest words is on its way.
-    const earlier = [...answers.values()].filter((answer) => answer.take === each.take.take_id).at(-1);
-    return earlier === undefined ? null : { ...earlier.preview, problem: undefined };
+    const earlier = [...answers.values()]
+      .filter((answer) => answer.take === each.take.take_id)
+      .at(-1);
+    return earlier === undefined
+      ? null
+      : { ...earlier.preview, problem: undefined };
   });
 }
 
@@ -468,6 +736,8 @@ interface TakeViewProps {
   frozen: boolean;
   /** Whether it is one of several takes, each approved on its own. */
   batch: boolean;
+  /** Whether it shows its own title: on a card of several; a card of one has it as its heading. */
+  titled: boolean;
   /** Whether it is to be made. */
   approved: boolean;
   /** Sets whether it is to be made. */
@@ -480,8 +750,8 @@ interface TakeViewProps {
   onAdd: (asset: Asset, role: string) => void;
   /** Shows a reference's larger picture beside a point, or hides it with `null`. */
   onPeek: (peek: { tag: string; x: number; y: number } | null) => void;
-  /** Opens a reference's picture. */
-  onView: (tag: string) => void;
+  /** A reference's chip was pressed: a tap shows its picture, a click opens it in the viewer. */
+  onView: (tag: string, element: Element) => void;
 }
 
 /**
@@ -501,6 +771,7 @@ function TakeView({
   aspects,
   frozen,
   batch,
+  titled,
   approved,
   onApprove,
   pictures,
@@ -512,15 +783,30 @@ function TakeView({
   const named = useMemo(() => namedTags(take), [take]);
   const models = shown?.models ?? [];
   const model = models.find((each) => each.id === take.model);
-  const [shortest = take.duration_seconds, longest = take.duration_seconds] = model?.seconds ?? [];
-  const lengths = Array.from({ length: longest - shortest + 1 }, (_, at) => shortest + at);
+  const [shortest = take.duration_seconds, longest = take.duration_seconds] =
+    model?.seconds ?? [];
+  const lengths = Array.from(
+    { length: longest - shortest + 1 },
+    (_, at) => shortest + at,
+  );
   const label = preview?.model_label ?? model?.label ?? take.model;
-  const chip = (tag: string): Pictured => pictures.get(tag) ?? { name: tag, url: null, thumb: null };
+  const chip = (tag: string): Pictured =>
+    pictures.get(tag) ?? {
+      name: tag,
+      url: null,
+      thumb: null,
+      file: null,
+      status: null,
+    };
   const peekAt = (tag: string, element: Element): void => {
     const box = element.getBoundingClientRect();
     onPeek({ tag, x: box.left + box.width / 2, y: box.bottom });
   };
-  const text = (value: string, where: string, change: (each: TakeFields, text: string) => TakeFields): ReactNode => (
+  const text = (
+    value: string,
+    where: string,
+    change: (each: TakeFields, text: string) => TakeFields,
+  ): ReactNode => (
     <ChipText
       value={value}
       named={named}
@@ -562,13 +848,17 @@ function TakeView({
           aria-label="Take title"
           value={take.title}
           disabled={frozen}
+          hidden={!titled}
           onChange={(event) => {
             const value = event.target.value;
             onEdit((each) => ({ ...each, title: value }));
           }}
         />
-        <span className="take-credits" data-pending={preview === null ? true : undefined}>
-          {preview?.credits === undefined ? '…' : chargeText(preview.credits)}
+        <span
+          className="take-credits"
+          data-pending={preview === null ? true : undefined}
+        >
+          {preview?.credits === undefined ? "…" : chargeText(preview.credits)}
         </span>
       </div>
       <div className="take-specs">
@@ -595,13 +885,17 @@ function TakeView({
             value={take.model}
             disabled={frozen || models.length < 2}
             onChange={(event) => {
-              const picked: TakeModel | undefined = models.find((each) => each.id === event.target.value);
+              const picked: TakeModel | undefined = models.find(
+                (each) => each.id === event.target.value,
+              );
               if (picked !== undefined) {
                 onEdit((each) => setModel(each, picked));
               }
             }}
           >
-            {models.length === 0 ? <option value={take.model}>{label}</option> : null}
+            {models.length === 0 ? (
+              <option value={take.model}>{label}</option>
+            ) : null}
             {models.map((each) => (
               <option key={each.id} value={each.id}>
                 {each.label}
@@ -636,11 +930,13 @@ function TakeView({
               onEdit((each) => ({ ...each, resolution }));
             }}
           >
-            {[...new Set([take.resolution, ...(model?.resolutions ?? [])])].map((resolution) => (
-              <option key={resolution} value={resolution}>
-                {resolution}
-              </option>
-            ))}
+            {[...new Set([take.resolution, ...(model?.resolutions ?? [])])].map(
+              (resolution) => (
+                <option key={resolution} value={resolution}>
+                  {resolution}
+                </option>
+              ),
+            )}
           </select>
         </Spec>
       </div>
@@ -668,7 +964,7 @@ function TakeView({
             <li key={index} className="take-beat">
               <div className="take-beat-head">
                 <span className="take-time mono">
-                  {secondsSaid(beat.start)}s –{' '}
+                  {secondsSaid(beat.start)}s –{" "}
                   {last ? (
                     `${secondsSaid(beat.end)}s`
                   ) : (
@@ -684,7 +980,10 @@ function TakeView({
                         disabled={frozen}
                         onChange={(event) => {
                           const seconds = Number(event.target.value);
-                          onEdit((each) => ({ ...each, beats: moveBoundary(each.beats, index, seconds) }));
+                          onEdit((each) => ({
+                            ...each,
+                            beats: moveBoundary(each.beats, index, seconds),
+                          }));
                         }}
                       />
                       s
@@ -697,7 +996,10 @@ function TakeView({
                       label={`Move beat ${String(index + 1)} earlier`}
                       disabled={index === 0}
                       onClick={() => {
-                        onEdit((each) => ({ ...each, beats: moveBeat(each.beats, index, -1) }));
+                        onEdit((each) => ({
+                          ...each,
+                          beats: moveBeat(each.beats, index, -1),
+                        }));
                       }}
                     >
                       <ArrowUp className="size-3.5" aria-hidden="true" />
@@ -706,7 +1008,10 @@ function TakeView({
                       label={`Move beat ${String(index + 1)} later`}
                       disabled={last}
                       onClick={() => {
-                        onEdit((each) => ({ ...each, beats: moveBeat(each.beats, index, 1) }));
+                        onEdit((each) => ({
+                          ...each,
+                          beats: moveBeat(each.beats, index, 1),
+                        }));
                       }}
                     >
                       <ArrowDown className="size-3.5" aria-hidden="true" />
@@ -715,7 +1020,10 @@ function TakeView({
                       label={`Split beat ${String(index + 1)} in two`}
                       disabled={beat.end - beat.start < 1}
                       onClick={() => {
-                        onEdit((each) => ({ ...each, beats: splitBeat(each.beats, index) }));
+                        onEdit((each) => ({
+                          ...each,
+                          beats: splitBeat(each.beats, index),
+                        }));
                       }}
                     >
                       <Scissors className="size-3.5" aria-hidden="true" />
@@ -724,7 +1032,10 @@ function TakeView({
                       label={`Remove beat ${String(index + 1)}`}
                       disabled={take.beats.length === 1}
                       onClick={() => {
-                        onEdit((each) => ({ ...each, beats: removeBeat(each.beats, index) }));
+                        onEdit((each) => ({
+                          ...each,
+                          beats: removeBeat(each.beats, index),
+                        }));
                       }}
                     >
                       <X className="size-3.5" aria-hidden="true" />
@@ -736,28 +1047,46 @@ function TakeView({
                 <div>
                   <dt>Action</dt>
                   <dd>
-                    {text(beat.action, `Beat ${String(index + 1)}: action`, (each, value) => ({
-                      ...each,
-                      beats: each.beats.map((item, at) => (at === index ? { ...item, action: value } : item)),
-                    }))}
+                    {text(
+                      beat.action,
+                      `Beat ${String(index + 1)}: action`,
+                      (each, value) => ({
+                        ...each,
+                        beats: each.beats.map((item, at) =>
+                          at === index ? { ...item, action: value } : item,
+                        ),
+                      }),
+                    )}
                   </dd>
                 </div>
                 <div>
                   <dt>Camera</dt>
                   <dd>
-                    {text(beat.camera, `Beat ${String(index + 1)}: camera`, (each, value) => ({
-                      ...each,
-                      beats: each.beats.map((item, at) => (at === index ? { ...item, camera: value } : item)),
-                    }))}
+                    {text(
+                      beat.camera,
+                      `Beat ${String(index + 1)}: camera`,
+                      (each, value) => ({
+                        ...each,
+                        beats: each.beats.map((item, at) =>
+                          at === index ? { ...item, camera: value } : item,
+                        ),
+                      }),
+                    )}
                   </dd>
                 </div>
                 <div>
                   <dt>Sound</dt>
                   <dd>
-                    {text(beat.sound, `Beat ${String(index + 1)}: sound`, (each, value) => ({
-                      ...each,
-                      beats: each.beats.map((item, at) => (at === index ? { ...item, sound: value } : item)),
-                    }))}
+                    {text(
+                      beat.sound,
+                      `Beat ${String(index + 1)}: sound`,
+                      (each, value) => ({
+                        ...each,
+                        beats: each.beats.map((item, at) =>
+                          at === index ? { ...item, sound: value } : item,
+                        ),
+                      }),
+                    )}
                   </dd>
                 </div>
               </dl>
@@ -768,7 +1097,8 @@ function TakeView({
       <details className="take-standing">
         <summary>
           <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
-          How every second is made: look, camera, acting, continuity, and what to avoid
+          How every second is made: look, camera, acting, continuity, and what
+          to avoid
         </summary>
         {standing.map((paragraph) => {
           const value = take.standing[paragraph.key] ?? paragraph.default;
@@ -781,7 +1111,13 @@ function TakeView({
                     type="button"
                     className="ui-default"
                     onClick={() => {
-                      onEdit((each) => ({ ...each, standing: { ...each.standing, [paragraph.key]: paragraph.default } }));
+                      onEdit((each) => ({
+                        ...each,
+                        standing: {
+                          ...each.standing,
+                          [paragraph.key]: paragraph.default,
+                        },
+                      }));
                     }}
                   >
                     <RotateCcw className="size-3" aria-hidden="true" />
@@ -789,7 +1125,10 @@ function TakeView({
                   </button>
                 )}
               </header>
-              {text(value, paragraph.label, (each, next) => ({ ...each, standing: { ...each.standing, [paragraph.key]: next } }))}
+              {text(value, paragraph.label, (each, next) => ({
+                ...each,
+                standing: { ...each.standing, [paragraph.key]: next },
+              }))}
             </section>
           );
         })}
@@ -804,7 +1143,7 @@ function TakeView({
           <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
           See the prompt that will be sent
         </summary>
-        <pre className="mono">{preview?.prompt ?? 'Putting it together…'}</pre>
+        <pre className="mono">{preview?.prompt ?? "Putting it together…"}</pre>
       </details>
     </article>
   );
@@ -853,7 +1192,14 @@ interface IconButtonProps {
  */
 function IconButton({ label, disabled, onClick, children }: IconButtonProps) {
   return (
-    <button type="button" className="take-icon" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+    <button
+      type="button"
+      className="take-icon"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
       {children}
     </button>
   );
@@ -875,22 +1221,22 @@ interface ReferencesProps {
   onAdd: (asset: Asset, role: string) => void;
   /** Shows or hides a reference's larger picture. */
   onPeek: (tag: string | null, element: Element | null) => void;
-  /** Opens a reference's picture. */
-  onView: (tag: string) => void;
+  /** A reference's chip was pressed: a tap shows its picture, a click opens it in the viewer. */
+  onView: (tag: string, element: Element) => void;
 }
 
 /** The role a library section's entries most likely are to a take. */
 const SECTION_ROLES: Readonly<Record<string, string>> = {
-  characters: 'character',
-  cast: 'character',
-  environments: 'place',
-  places: 'place',
-  locations: 'place',
-  style: 'style',
-  'art direction': 'style',
-  storyboards: 'frame',
-  props: 'prop',
-  voices: 'voice',
+  characters: "character",
+  cast: "character",
+  environments: "place",
+  places: "place",
+  locations: "place",
+  style: "style",
+  "art direction": "style",
+  storyboards: "frame",
+  props: "prop",
+  voices: "voice",
 };
 
 /**
@@ -899,11 +1245,35 @@ const SECTION_ROLES: Readonly<Record<string, string>> = {
  * @param props The component's props.
  * @returns The references.
  */
-function References({ take, roles, frozen, chip, onEdit, onAdd, onPeek, onView }: ReferencesProps) {
+function References({
+  take,
+  roles,
+  frozen,
+  chip,
+  onEdit,
+  onAdd,
+  onPeek,
+  onView,
+}: ReferencesProps) {
   const services = useTakeServices();
   const [library, setLibrary] = useState<Asset[] | null>(null);
   const [adding, setAdding] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [unknown, setUnknown] = useState<string | null>(null);
   const named = namedTags(take);
+  const addTyped = (): void => {
+    const entry = library === null ? null : entryTagged(library, typed);
+    if (entry === null) {
+      setUnknown(
+        `No library entry is tagged ${typed.trim().startsWith("@") ? typed.trim() : `@${typed.trim()}`}.`,
+      );
+      return;
+    }
+    onAdd(entry, SECTION_ROLES[entry.section.toLowerCase()] ?? "other");
+    setTyped("");
+    setUnknown(null);
+    setAdding(false);
+  };
   return (
     <div className="take-refs">
       <ul className="take-ref-list">
@@ -915,8 +1285,8 @@ function References({ take, roles, frozen, chip, onEdit, onAdd, onPeek, onView }
                 type="button"
                 className="take-ref-chip"
                 aria-label={`${pictured.name} (${reference.tag}): open the picture`}
-                onClick={() => {
-                  onView(reference.tag);
+                onClick={(event) => {
+                  onView(reference.tag.toLowerCase(), event.currentTarget);
                 }}
                 onPointerEnter={(event) => {
                   onPeek(reference.tag, event.currentTarget);
@@ -931,9 +1301,17 @@ function References({ take, roles, frozen, chip, onEdit, onAdd, onPeek, onView }
                   onPeek(null, null);
                 }}
               >
-                {pictured.thumb === null ? null : <img src={pictured.thumb} alt="" />}
+                {pictured.thumb === null ? null : (
+                  <img src={pictured.thumb} alt="" />
+                )}
                 <span className="take-ref-tag mono">{reference.tag}</span>
                 <span className="take-ref-name">{pictured.name}</span>
+                {pictured.status === "approved" ? (
+                  <span className="take-approved">Approved</span>
+                ) : null}
+                {pictured.status === "rejected" ? (
+                  <span className="take-rejected">Rejected</span>
+                ) : null}
               </button>
               <select
                 aria-label={`What ${pictured.name} is to the take`}
@@ -944,7 +1322,9 @@ function References({ take, roles, frozen, chip, onEdit, onAdd, onPeek, onView }
                   const role = event.target.value;
                   onEdit((each) => ({
                     ...each,
-                    references: each.references.map((item) => (item.tag === reference.tag ? { ...item, role } : item)),
+                    references: each.references.map((item) =>
+                      item.tag === reference.tag ? { ...item, role } : item,
+                    ),
                   }));
                 }}
               >
@@ -958,13 +1338,15 @@ function References({ take, roles, frozen, chip, onEdit, onAdd, onPeek, onView }
                 className="take-ref-note"
                 aria-label={`What to take from ${pictured.name}`}
                 placeholder="What to take from it"
-                value={reference.note ?? ''}
+                value={reference.note ?? ""}
                 disabled={frozen}
                 onChange={(event) => {
                   const note = event.target.value;
                   onEdit((each) => ({
                     ...each,
-                    references: each.references.map((item) => (item.tag === reference.tag ? { ...item, note } : item)),
+                    references: each.references.map((item) =>
+                      item.tag === reference.tag ? { ...item, note } : item,
+                    ),
                   }));
                 }}
               />
@@ -972,7 +1354,9 @@ function References({ take, roles, frozen, chip, onEdit, onAdd, onPeek, onView }
                 <IconButton
                   label={`Take ${pictured.name} out of the take`}
                   onClick={() => {
-                    onEdit((each) => removeReference(each, reference.tag, pictured.name));
+                    onEdit((each) =>
+                      removeReference(each, reference.tag, pictured.name),
+                    );
                   }}
                 >
                   <X className="size-3" aria-hidden="true" />
@@ -1012,25 +1396,63 @@ function References({ take, roles, frozen, chip, onEdit, onAdd, onPeek, onView }
           {library === null ? (
             <li className="ui-hint">Reading the library…</li>
           ) : (
-            library
-              .filter((asset) => asset.tag !== null && !named.has(asset.tag.toLowerCase()))
-              .map((asset) => (
-                <li key={asset.id}>
-                  <button
-                    type="button"
-                    className="take-library-entry"
-                    onClick={() => {
-                      onAdd(asset, SECTION_ROLES[asset.section.toLowerCase()] ?? 'other');
-                      setAdding(false);
-                    }}
-                  >
-                    {asset.thumbnail_url === null ? null : <img src={asset.thumbnail_url} alt="" />}
-                    <span>{asset.name}</span>
-                    <span className="mono ui-hint">{asset.tag}</span>
-                  </button>
-                </li>
-              ))
+            pickable(library, named).map(({ asset, standing }) => (
+              <li key={asset.id}>
+                <button
+                  type="button"
+                  className="take-library-entry"
+                  onClick={() => {
+                    onAdd(
+                      asset,
+                      SECTION_ROLES[asset.section.toLowerCase()] ?? "other",
+                    );
+                    setAdding(false);
+                  }}
+                >
+                  {asset.thumbnail_url === null ? null : (
+                    <img src={asset.thumbnail_url} alt="" />
+                  )}
+                  <span>{asset.name}</span>
+                  <span className="mono ui-hint">{asset.tag}</span>
+                  {standing === "approved" ? (
+                    <span className="take-approved">Approved</span>
+                  ) : null}
+                </button>
+              </li>
+            ))
           )}
+          <li>
+            <form
+              className="take-library-typed"
+              onSubmit={(event) => {
+                event.preventDefault();
+                addTyped();
+              }}
+            >
+              <input
+                className="mono"
+                aria-label="Add an entry by its tag"
+                placeholder="Or type a tag, like @mara"
+                value={typed}
+                onChange={(event) => {
+                  setTyped(event.target.value);
+                  setUnknown(null);
+                }}
+              />
+              <button
+                type="submit"
+                className="ui-default"
+                disabled={typed.trim() === "" || library === null}
+              >
+                Add
+              </button>
+            </form>
+            {unknown === null ? null : (
+              <p className="take-problem" role="status">
+                {unknown}
+              </p>
+            )}
+          </li>
         </ul>
       ) : null}
     </div>
@@ -1054,7 +1476,11 @@ function Timeline({ take }: TimelineProps) {
   return (
     <div className="take-timeline" aria-hidden="true">
       {take.beats.map((beat, index) => (
-        <span key={index} className="take-stretch" style={{ flexGrow: Math.max(beat.end - beat.start, 0) / total }}>
+        <span
+          key={index}
+          className="take-stretch"
+          style={{ flexGrow: Math.max(beat.end - beat.start, 0) / total }}
+        >
           {secondsSaid(beat.start)}–{secondsSaid(beat.end)}s
         </span>
       ))}
@@ -1068,24 +1494,48 @@ interface PeekProps {
   at: { x: number; y: number };
   /** The picture. */
   picture: Pictured | null;
+  /** The pointer came onto it, so it stays. */
+  onStay: () => void;
+  /** The pointer left it. */
+  onLeave: () => void;
+  /** Opens the picture in the viewer. */
+  onOpen: () => void;
 }
 
 /**
- * Renders a reference's larger picture under the chip the pointer or the focus is on.
+ * Renders a reference's larger picture under the chip the pointer, the focus, or a tap is on; a
+ * press on it opens the picture in the viewer.
  *
  * @param props The component's props.
  * @returns The picture.
  */
-function Peek({ at, picture }: PeekProps) {
+function Peek({ at, picture, onStay, onLeave, onOpen }: PeekProps) {
   if (picture === null) {
     return null;
   }
   const width = 224;
-  const left = Math.min(Math.max(at.x - width / 2, 8), window.innerWidth - width - 8);
+  const left = Math.min(
+    Math.max(at.x - width / 2, 8),
+    window.innerWidth - width - 8,
+  );
   return (
-    <div className="take-peek" role="tooltip" style={{ left, top: at.y + 6, width }}>
-      {picture.url === null && picture.thumb === null ? null : <img src={picture.url ?? picture.thumb ?? ''} alt="" />}
-      <span>{picture.name}</span>
+    <div
+      className="take-peek"
+      style={{ left, top: at.y + 6, width }}
+      onPointerEnter={onStay}
+      onPointerLeave={onLeave}
+    >
+      <button
+        type="button"
+        className="take-peek-open"
+        aria-label={`Open ${picture.name} larger`}
+        onClick={onOpen}
+      >
+        {picture.url === null && picture.thumb === null ? null : (
+          <img src={picture.url ?? picture.thumb ?? ""} alt="" />
+        )}
+        <span>{picture.name}</span>
+      </button>
     </div>
   );
 }
@@ -1111,8 +1561,8 @@ interface ChipTextProps {
   onChange: (text: string, first: boolean) => void;
   /** Shows or hides a chip's larger picture. */
   onPeek: (tag: string | null, element: Element | null) => void;
-  /** Opens a chip's picture. */
-  onView: (tag: string) => void;
+  /** A chip was pressed: a tap shows its picture, a click opens it in the viewer. */
+  onView: (tag: string, element: Element) => void;
 }
 
 /**
@@ -1122,15 +1572,19 @@ interface ChipTextProps {
  * @param segments The runs.
  * @param chip A tag's name.
  */
-function draw(element: HTMLElement, segments: readonly Segment[], chip: (tag: string) => Pictured): void {
+function draw(
+  element: HTMLElement,
+  segments: readonly Segment[],
+  chip: (tag: string) => Pictured,
+): void {
   element.replaceChildren(
     ...segments.map((segment) => {
-      if (segment.kind === 'text') {
+      if (segment.kind === "text") {
         return document.createTextNode(segment.text);
       }
-      const span = document.createElement('span');
-      span.className = 'take-chip';
-      span.contentEditable = 'false';
+      const span = document.createElement("span");
+      span.className = "take-chip";
+      span.contentEditable = "false";
       span.dataset.tag = segment.tag;
       span.textContent = chip(segment.tag).name;
       return span;
@@ -1145,16 +1599,16 @@ function draw(element: HTMLElement, segments: readonly Segment[], chip: (tag: st
  * @returns The words.
  */
 function read(node: Node): string {
-  let text = '';
+  let text = "";
   node.childNodes.forEach((child) => {
     if (child instanceof HTMLElement && child.dataset.tag !== undefined) {
       text += child.dataset.tag;
     } else if (child instanceof HTMLBRElement) {
-      text += ' ';
+      text += " ";
     } else if (child instanceof HTMLElement) {
       text += read(child);
     } else {
-      text += child.textContent ?? '';
+      text += child.textContent ?? "";
     }
   });
   return text;
@@ -1170,7 +1624,16 @@ function read(node: Node): string {
  * @param props The component's props.
  * @returns The words.
  */
-function ChipText({ value, named, chip, label, disabled, onChange, onPeek, onView }: ChipTextProps) {
+function ChipText({
+  value,
+  named,
+  chip,
+  label,
+  disabled,
+  onChange,
+  onPeek,
+  onView,
+}: ChipTextProps) {
   const ref = useRef<HTMLDivElement>(null);
   const typing = useRef(false);
   const changed = useRef(false);
@@ -1197,22 +1660,29 @@ function ChipText({ value, named, chip, label, disabled, onChange, onPeek, onVie
       }}
       onBlur={(event) => {
         typing.current = false;
-        draw(event.currentTarget, segmentsOf(read(event.currentTarget), named), chip);
+        draw(
+          event.currentTarget,
+          segmentsOf(read(event.currentTarget), named),
+          chip,
+        );
       }}
       onInput={(event) => {
         onChange(read(event.currentTarget), !changed.current);
         changed.current = true;
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') {
+        if (event.key === "Enter") {
           event.preventDefault();
         }
       }}
       onPaste={(event) => {
         event.preventDefault();
-        const words = event.clipboardData.getData('text/plain').replace(/\s*\n\s*/g, ' ');
+        const words = event.clipboardData
+          .getData("text/plain")
+          .replace(/\s*\n\s*/g, " ");
         const selection = window.getSelection();
-        const range = selection?.rangeCount === 0 ? null : selection?.getRangeAt(0);
+        const range =
+          selection?.rangeCount === 0 ? null : selection?.getRangeAt(0);
         if (range === null || range === undefined) {
           return;
         }
@@ -1227,16 +1697,25 @@ function ChipText({ value, named, chip, label, disabled, onChange, onPeek, onVie
         changed.current = true;
       }}
       onPointerOver={(event) => {
-        const target = event.target instanceof Element ? event.target.closest('[data-tag]') : null;
-        onPeek(target instanceof HTMLElement ? (target.dataset.tag ?? null) : null, target);
+        const target =
+          event.target instanceof Element
+            ? event.target.closest("[data-tag]")
+            : null;
+        onPeek(
+          target instanceof HTMLElement ? (target.dataset.tag ?? null) : null,
+          target,
+        );
       }}
       onPointerLeave={() => {
         onPeek(null, null);
       }}
       onClick={(event) => {
-        const target = event.target instanceof Element ? event.target.closest('[data-tag]') : null;
+        const target =
+          event.target instanceof Element
+            ? event.target.closest("[data-tag]")
+            : null;
         if (target instanceof HTMLElement && target.dataset.tag !== undefined) {
-          onView(target.dataset.tag);
+          onView(target.dataset.tag, target);
         }
       }}
     />

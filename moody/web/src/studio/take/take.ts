@@ -23,11 +23,26 @@
  * a second, as the control plane reads them. {@link timelineProblem} says what is wrong where a
  * take arrives broken.
  *
- * {@link History} keeps the takes as they were before each edit, for undo and redo.
+ * {@link History} keeps the takes as they were before each edit, for undo and redo, and
+ * {@link pickable} orders the library entries a reference is added from: approved first.
  * @module
  */
-import type { TakeBeat, TakeFields, TakeModel, TakeReference } from '../../lib/api';
-import { arrayOf, isBoolean, isNumber, isRecord, isString, recordOf } from '../../lib/narrow';
+import type {
+  Asset,
+  TakeBeat,
+  TakeFields,
+  TakeModel,
+  TakeReference,
+} from "../../lib/api";
+import {
+  arrayOf,
+  isBoolean,
+  isNumber,
+  isRecord,
+  isString,
+  recordOf,
+} from "../../lib/narrow";
+import { standingOf, tagsInUse, type Standing } from "../libraryView";
 
 /** The shortest a beat runs, in seconds, as `takes.SHORTEST_BEAT` holds it. */
 export const SHORTEST_BEAT = 0.5;
@@ -39,7 +54,9 @@ export const MOST_BEATS = 16;
 const TAG = /@[A-Za-z0-9][A-Za-z0-9_-]{0,47}/g;
 
 /** A run of a take's words: plain text, or a tag the take names, which the card shows as a chip. */
-export type Segment = { kind: 'text'; text: string } | { kind: 'tag'; tag: string };
+export type Segment =
+  | { kind: "text"; text: string }
+  | { kind: "tag"; tag: string };
 
 /**
  * A take's words as runs of text and the tags the take names.
@@ -48,17 +65,20 @@ export type Segment = { kind: 'text'; text: string } | { kind: 'tag'; tag: strin
  * @param named The tags the take names, lowercase with their `@`.
  * @returns The runs, in order; text runs never sit side by side.
  */
-export function segmentsOf(text: string, named: ReadonlySet<string>): Segment[] {
+export function segmentsOf(
+  text: string,
+  named: ReadonlySet<string>,
+): Segment[] {
   const segments: Segment[] = [];
   const words = (piece: string): void => {
-    if (piece === '') {
+    if (piece === "") {
       return;
     }
     const last = segments.at(-1);
-    if (last?.kind === 'text') {
+    if (last?.kind === "text") {
       last.text += piece;
     } else {
-      segments.push({ kind: 'text', text: piece });
+      segments.push({ kind: "text", text: piece });
     }
   };
   let at = 0;
@@ -66,7 +86,7 @@ export function segmentsOf(text: string, named: ReadonlySet<string>): Segment[] 
     const tag = match[0].toLowerCase();
     words(text.slice(at, match.index));
     if (named.has(tag)) {
-      segments.push({ kind: 'tag', tag });
+      segments.push({ kind: "tag", tag });
     } else {
       words(match[0]);
     }
@@ -83,7 +103,9 @@ export function segmentsOf(text: string, named: ReadonlySet<string>): Segment[] 
  * @returns The text, each tag written as itself.
  */
 export function textOf(segments: readonly Segment[]): string {
-  return segments.map((segment) => (segment.kind === 'tag' ? segment.tag : segment.text)).join('');
+  return segments
+    .map((segment) => (segment.kind === "tag" ? segment.tag : segment.text))
+    .join("");
 }
 
 /**
@@ -93,7 +115,9 @@ export function textOf(segments: readonly Segment[]): string {
  * @returns Each reference's tag, lowercase.
  */
 export function namedTags(take: TakeFields): Set<string> {
-  return new Set(take.references.map((reference) => reference.tag.toLowerCase()));
+  return new Set(
+    take.references.map((reference) => reference.tag.toLowerCase()),
+  );
 }
 
 /**
@@ -124,7 +148,10 @@ export function secondsSaid(seconds: number): string {
  * @param lengths How long each runs.
  * @returns The beats re-flowed.
  */
-function laid(beats: readonly TakeBeat[], lengths: readonly number[]): TakeBeat[] {
+function laid(
+  beats: readonly TakeBeat[],
+  lengths: readonly number[],
+): TakeBeat[] {
   let start = 0;
   return beats.map((beat, index) => {
     const end = tenth(start + (lengths[index] ?? 0));
@@ -152,14 +179,29 @@ function lengthsOf(beats: readonly TakeBeat[]): number[] {
  * @param seconds Where it is asked to end; held so both beats keep {@link SHORTEST_BEAT}.
  * @returns The beats; unchanged for the last beat, whose end is the take's length.
  */
-export function moveBoundary(beats: readonly TakeBeat[], index: number, seconds: number): TakeBeat[] {
+export function moveBoundary(
+  beats: readonly TakeBeat[],
+  index: number,
+  seconds: number,
+): TakeBeat[] {
   const beat = beats[index];
   const next = beats[index + 1];
   if (beat === undefined || next === undefined || !Number.isFinite(seconds)) {
     return [...beats];
   }
-  const end = tenth(Math.min(Math.max(seconds, beat.start + SHORTEST_BEAT), next.end - SHORTEST_BEAT));
-  return beats.map((each, at) => (at === index ? { ...each, end } : at === index + 1 ? { ...each, start: end } : each));
+  const end = tenth(
+    Math.min(
+      Math.max(seconds, beat.start + SHORTEST_BEAT),
+      next.end - SHORTEST_BEAT,
+    ),
+  );
+  return beats.map((each, at) =>
+    at === index
+      ? { ...each, end }
+      : at === index + 1
+        ? { ...each, start: end }
+        : each,
+  );
 }
 
 /**
@@ -179,13 +221,21 @@ export function setDuration(take: TakeFields, duration: number): TakeFields {
   const lastLength = (lengths[last] ?? 0) + duration - total;
   let scaled: number[];
   if (lastLength >= SHORTEST_BEAT) {
-    scaled = lengths.map((length, index) => (index === last ? tenth(lastLength) : length));
+    scaled = lengths.map((length, index) =>
+      index === last ? tenth(lastLength) : length,
+    );
   } else {
-    scaled = lengths.map((length) => Math.max(SHORTEST_BEAT, tenth((length * duration) / (total || 1))));
+    scaled = lengths.map((length) =>
+      Math.max(SHORTEST_BEAT, tenth((length * duration) / (total || 1))),
+    );
     const rest = scaled.slice(0, last).reduce((sum, length) => sum + length, 0);
     scaled[last] = tenth(duration - rest);
   }
-  return { ...take, duration_seconds: duration, beats: laid(take.beats, scaled) };
+  return {
+    ...take,
+    duration_seconds: duration,
+    beats: laid(take.beats, scaled),
+  };
 }
 
 /**
@@ -196,14 +246,32 @@ export function setDuration(take: TakeFields, duration: number): TakeFields {
  * @returns The beats; unchanged where the beat is too short to split or the take has
  *   {@link MOST_BEATS}.
  */
-export function splitBeat(beats: readonly TakeBeat[], index: number): TakeBeat[] {
+export function splitBeat(
+  beats: readonly TakeBeat[],
+  index: number,
+): TakeBeat[] {
   const beat = beats[index];
-  if (beat === undefined || beats.length >= MOST_BEATS || beat.end - beat.start < 2 * SHORTEST_BEAT) {
+  if (
+    beat === undefined ||
+    beats.length >= MOST_BEATS ||
+    beat.end - beat.start < 2 * SHORTEST_BEAT
+  ) {
     return [...beats];
   }
   const middle = tenth((beat.start + beat.end) / 2);
-  const added: TakeBeat = { start: middle, end: beat.end, action: '', camera: '', sound: '' };
-  return [...beats.slice(0, index), { ...beat, end: middle }, added, ...beats.slice(index + 1)];
+  const added: TakeBeat = {
+    start: middle,
+    end: beat.end,
+    action: "",
+    camera: "",
+    sound: "",
+  };
+  return [
+    ...beats.slice(0, index),
+    { ...beat, end: middle },
+    added,
+    ...beats.slice(index + 1),
+  ];
 }
 
 /**
@@ -213,7 +281,10 @@ export function splitBeat(beats: readonly TakeBeat[], index: number): TakeBeat[]
  * @param index The beat to remove.
  * @returns The beats; unchanged for a take's only beat.
  */
-export function removeBeat(beats: readonly TakeBeat[], index: number): TakeBeat[] {
+export function removeBeat(
+  beats: readonly TakeBeat[],
+  index: number,
+): TakeBeat[] {
   if (beats.length <= 1 || beats[index] === undefined) {
     return [...beats];
   }
@@ -234,12 +305,17 @@ export function removeBeat(beats: readonly TakeBeat[], index: number): TakeBeat[
  * @param by `-1` for earlier, `1` for later.
  * @returns The beats; unchanged where the beat cannot move that way.
  */
-export function moveBeat(beats: readonly TakeBeat[], index: number, by: -1 | 1): TakeBeat[] {
+export function moveBeat(
+  beats: readonly TakeBeat[],
+  index: number,
+  by: -1 | 1,
+): TakeBeat[] {
   const other = index + by;
   if (beats[index] === undefined || beats[other] === undefined) {
     return [...beats];
   }
-  const swapped = (at: number): number => (at === index ? other : at === other ? index : at);
+  const swapped = (at: number): number =>
+    at === index ? other : at === other ? index : at;
   const lengths = lengthsOf(beats);
   return laid(
     beats.map((beat, at) => beats[swapped(at)] ?? beat),
@@ -254,10 +330,13 @@ export function moveBeat(beats: readonly TakeBeat[], index: number, by: -1 | 1):
  * @param duration The take's length.
  * @returns The first problem, in words.
  */
-export function timelineProblem(beats: readonly TakeBeat[], duration: number): string | null {
+export function timelineProblem(
+  beats: readonly TakeBeat[],
+  duration: number,
+): string | null {
   const first = beats[0];
   if (first === undefined) {
-    return 'A take has at least one beat.';
+    return "A take has at least one beat.";
   }
   if (first.start !== 0) {
     return `The first beat starts at 0, not ${secondsSaid(first.start)}s.`;
@@ -278,7 +357,7 @@ export function timelineProblem(beats: readonly TakeBeat[], duration: number): s
     return `The beats end at ${secondsSaid(last.end)}s and the take runs ${String(duration)}s.`;
   }
   for (const [index, beat] of beats.entries()) {
-    if (beat.action.trim() === '') {
+    if (beat.action.trim() === "") {
       return `Beat ${String(index + 1)} says nothing of what happens.`;
     }
   }
@@ -293,13 +372,18 @@ export function timelineProblem(beats: readonly TakeBeat[], duration: number): s
  * @returns The take, its beats re-flowed where its length changed.
  */
 export function setModel(take: TakeFields, model: TakeModel): TakeFields {
-  const [shortest = take.duration_seconds, longest = take.duration_seconds] = model.seconds;
+  const [shortest = take.duration_seconds, longest = take.duration_seconds] =
+    model.seconds;
   const duration = Math.min(Math.max(take.duration_seconds, shortest), longest);
   const resolution = model.resolutions.includes(take.resolution)
     ? take.resolution
-    : (model.resolutions.find((each) => each === '720p') ?? model.resolutions[0] ?? take.resolution);
+    : (model.resolutions.find((each) => each === "720p") ??
+      model.resolutions[0] ??
+      take.resolution);
   const switched = { ...take, model: model.id, resolution };
-  return duration === take.duration_seconds ? switched : setDuration(switched, duration);
+  return duration === take.duration_seconds
+    ? switched
+    : setDuration(switched, duration);
 }
 
 /**
@@ -309,12 +393,18 @@ export function setModel(take: TakeFields, model: TakeModel): TakeFields {
  * @param reference The entry's tag and its role to the take.
  * @returns The take; unchanged where it names the tag already.
  */
-export function addReference(take: TakeFields, reference: TakeReference): TakeFields {
+export function addReference(
+  take: TakeFields,
+  reference: TakeReference,
+): TakeFields {
   const tag = reference.tag.toLowerCase();
   if (namedTags(take).has(tag)) {
     return take;
   }
-  return { ...take, references: [...take.references, { tag, role: reference.role }] };
+  return {
+    ...take,
+    references: [...take.references, { tag, role: reference.role }],
+  };
 }
 
 /**
@@ -326,12 +416,21 @@ export function addReference(take: TakeFields, reference: TakeReference): TakeFi
  * @param name The entry's name, which its tag becomes in the words.
  * @returns The take.
  */
-export function removeReference(take: TakeFields, tag: string, name: string): TakeFields {
+export function removeReference(
+  take: TakeFields,
+  tag: string,
+  name: string,
+): TakeFields {
   const dropped = tag.toLowerCase();
-  const plain = (text: string): string => text.replace(TAG, (found) => (found.toLowerCase() === dropped ? name : found));
+  const plain = (text: string): string =>
+    text.replace(TAG, (found) =>
+      found.toLowerCase() === dropped ? name : found,
+    );
   return {
     ...take,
-    references: take.references.filter((reference) => reference.tag.toLowerCase() !== dropped),
+    references: take.references.filter(
+      (reference) => reference.tag.toLowerCase() !== dropped,
+    ),
     beats: take.beats.map((beat) => ({
       ...beat,
       action: plain(beat.action),
@@ -339,6 +438,56 @@ export function removeReference(take: TakeFields, tag: string, name: string): Ta
       sound: plain(beat.sound),
     })),
   };
+}
+
+/** Where an entry stands in the picker: approved first, then proposed, then the rest. */
+const PICK_ORDER: Readonly<Record<Standing, number>> = {
+  approved: 0,
+  proposed: 1,
+  unmarked: 2,
+  rejected: 3,
+};
+
+/**
+ * The library entries a take may add, approved ones first; a rejected one is left out, and stays
+ * usable by typing its tag.
+ *
+ * @param library The project's library.
+ * @param named The tags the take names already.
+ * @returns The entries with their standing, in the order the picker lists them.
+ */
+export function pickable(
+  library: readonly Asset[],
+  named: ReadonlySet<string>,
+): { asset: Asset; standing: Standing }[] {
+  const inUse = tagsInUse(library);
+  return library
+    .filter(
+      (asset) => asset.tag !== null && !named.has(asset.tag.toLowerCase()),
+    )
+    .map((asset) => ({ asset, standing: standingOf(asset, inUse) }))
+    .filter(({ standing }) => standing !== "rejected")
+    .sort((a, b) => PICK_ORDER[a.standing] - PICK_ORDER[b.standing]);
+}
+
+/**
+ * The library entry a typed tag names, whatever its standing, a rejected one included: the way to
+ * add an entry the picker leaves out.
+ *
+ * @param library The project's library.
+ * @param typed What the person typed, with or without its `@`.
+ * @returns The entry, or `null` where no entry has the tag.
+ */
+export function entryTagged(
+  library: readonly Asset[],
+  typed: string,
+): Asset | null {
+  const word = typed.trim().toLowerCase();
+  if (word === "" || word === "@") {
+    return null;
+  }
+  const tag = word.startsWith("@") ? word : `@${word}`;
+  return library.find((asset) => asset.tag?.toLowerCase() === tag) ?? null;
 }
 
 /** Checks a value into a {@link TakeBeat}. */
@@ -352,7 +501,10 @@ const isBeat = (value: unknown): value is TakeBeat =>
 
 /** Checks a value into a {@link TakeReference}. */
 const isReference = (value: unknown): value is TakeReference =>
-  isRecord(value) && isString(value.tag) && isString(value.role) && (value.note === undefined || isString(value.note));
+  isRecord(value) &&
+  isString(value.tag) &&
+  isString(value.role) &&
+  (value.note === undefined || isString(value.note));
 
 /**
  * Checks a value into {@link TakeFields}, as a card keeps a take it is editing and an answer
@@ -393,8 +545,18 @@ export function fieldsOf(take: TakeFields): TakeFields {
     aspect_ratio: take.aspect_ratio,
     resolution: take.resolution,
     audio: take.audio,
-    references: take.references.map(({ tag, role, note }) => ({ tag, role, note: note ?? '' })),
-    beats: take.beats.map(({ start, end, action, camera, sound }) => ({ start, end, action, camera, sound })),
+    references: take.references.map(({ tag, role, note }) => ({
+      tag,
+      role,
+      note: note ?? "",
+    })),
+    beats: take.beats.map(({ start, end, action, camera, sound }) => ({
+      start,
+      end,
+      action,
+      camera,
+      sound,
+    })),
     standing: { ...take.standing },
   };
 }
@@ -402,7 +564,7 @@ export function fieldsOf(take: TakeFields): TakeFields {
 /** What a take card's answer is: generate the takes it approves, or ask for changes in words. */
 export interface TakeAnswer {
   /** `generate` or `revise`. */
-  action: 'generate' | 'revise';
+  action: "generate" | "revise";
   /** Every take, as the person left it. */
   takes: TakeFields[];
   /** The takes to make, for `generate`. */
@@ -417,12 +579,20 @@ export interface TakeAnswer {
  * @param value What the card was locked in with.
  * @returns The answer's action, what it approved, and its note, or `null`.
  */
-export function readAnswer(value: unknown): { action: string; approve: string[]; note: string } | null {
+export function readAnswer(
+  value: unknown,
+): { action: string; approve: string[]; note: string } | null {
   if (!isRecord(value) || !isString(value.action)) {
     return null;
   }
-  const approve = Array.isArray(value.approve) ? value.approve.filter(isString) : [];
-  return { action: value.action, approve, note: isString(value.note) ? value.note : '' };
+  const approve = Array.isArray(value.approve)
+    ? value.approve.filter(isString)
+    : [];
+  return {
+    action: value.action,
+    approve,
+    note: isString(value.note) ? value.note : "",
+  };
 }
 
 /**
@@ -434,11 +604,15 @@ export function readAnswer(value: unknown): { action: string; approve: string[];
  */
 export function answerWords(title: string, value: unknown): string {
   const answer = readAnswer(value);
-  if (answer?.action === 'revise') {
-    return answer.note.trim() === '' ? `Changes to ${title}.` : `Changes to ${title}: ${answer.note.trim()}`;
+  if (answer?.action === "revise") {
+    return answer.note.trim() === ""
+      ? `Changes to ${title}.`
+      : `Changes to ${title}: ${answer.note.trim()}`;
   }
   const count = answer?.approve.length ?? 0;
-  return count > 1 ? `Generate ${String(count)} takes of ${title}.` : `Generate ${title}.`;
+  return count > 1
+    ? `Generate ${String(count)} takes of ${title}.`
+    : `Generate ${title}.`;
 }
 
 /**
@@ -479,7 +653,11 @@ export function pushed<T>(history: History<T>, next: T): History<T> {
   if (Object.is(next, history.present)) {
     return history;
   }
-  return { past: [...history.past, history.present].slice(-KEPT_STATES), present: next, future: [] };
+  return {
+    past: [...history.past, history.present].slice(-KEPT_STATES),
+    present: next,
+    future: [],
+  };
 }
 
 /**
@@ -493,7 +671,11 @@ export function undone<T>(history: History<T>): History<T> {
   if (before === undefined) {
     return history;
   }
-  return { past: history.past.slice(0, -1), present: before, future: [...history.future, history.present] };
+  return {
+    past: history.past.slice(0, -1),
+    present: before,
+    future: [...history.future, history.present],
+  };
 }
 
 /**
@@ -507,5 +689,9 @@ export function redone<T>(history: History<T>): History<T> {
   if (after === undefined) {
     return history;
   }
-  return { past: [...history.past, history.present], present: after, future: history.future.slice(0, -1) };
+  return {
+    past: [...history.past, history.present],
+    present: after,
+    future: history.future.slice(0, -1),
+  };
 }

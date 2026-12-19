@@ -12,8 +12,13 @@
  * no way to add a reference.
  * @module
  */
-import { createContext, useContext } from 'react';
-import type { ControlPlane, Library, TakeFields, TakePreview } from '../../lib/api';
+import { createContext, useContext } from "react";
+import type {
+  ControlPlane,
+  Library,
+  TakeFields,
+  TakePreview,
+} from "../../lib/api";
 
 /** The control plane's answers a take card uses, for one project. */
 export interface TakeServices {
@@ -43,7 +48,10 @@ export const TakeServicesContext = createContext<TakeServices | null>(null);
  * @param projectId The project.
  * @returns The services, or `null` without a control plane.
  */
-export function takeServices(client: ControlPlane | null, projectId: string): TakeServices | null {
+export function takeServices(
+  client: ControlPlane | null,
+  projectId: string,
+): TakeServices | null {
   if (client === null) {
     return null;
   }
