@@ -62,8 +62,8 @@
  * A page the agent published (`artifact`) is a small card that opens it beside the conversation
  * (`ArtifactViewer.tsx`); the card of an older version opens the newest.
  *
- * An interactive card (`ui`) is drawn by `ui/UiCard.tsx`. This module decides when it can be
- * answered (it is the newest thing the agent showed, no turn is running, and it is not locked
+ * An interactive card (`ui`) is drawn by `ui/UiCard.tsx`, a take card (kind `take`) by
+ * `take/TakeCard.tsx`. This module decides when it can be answered (it is the newest thing the agent showed, no turn is running, and it is not locked
  * in), sends its state as the person's next message when they lock it in, and shows it locked
  * from that moment, before the log has the message. The message itself reads as one compact line
  * naming the card and what was chosen, never as the state's JSON.
@@ -158,6 +158,8 @@ import { useChosenStyle } from './useChosenStyle';
 import type { UploadFile } from './ui/context';
 import type { Attaching } from './useAttachments';
 import { UiCard } from './ui/UiCard';
+import { TakeCard } from './take/TakeCard';
+import { TakeServicesContext, type TakeServices } from './take/context';
 import {
   agentActivity,
   firstDelivery,
@@ -440,6 +442,8 @@ interface ConversationProps {
    * or `null` where nothing can be sent.
    */
   memoryWrites: MemoryWrites | null;
+  /** What a take card asks the control plane as the person edits it, or `null` where nothing can be asked. */
+  takeServices?: TakeServices | null;
   /** Opens Settings on the Memory tab, or `null` where it cannot be opened. */
   onOpenMemory: (() => void) | null;
   /**
@@ -999,6 +1003,56 @@ function UiEntry({ ui, remember, locked, live, onLock, onUpload, attachments, de
   );
 }
 
+/** Props of {@link TakeEntry}. */
+interface TakeEntryProps {
+  /** The card, of kind `take`. */
+  ui: UiData;
+  /** What the card's changes not yet sent are kept under in this browser. */
+  remember: string;
+  /** What the person locked in, or `null`. */
+  locked: Locked | null;
+  /** Whether the card can be answered now. */
+  live: boolean;
+  /** Whether its answer can be sent again now. */
+  again: boolean;
+  /** Locks the card in. */
+  onLock: ConversationProps['onLock'];
+  /** What the card asks the control plane, or `null`. */
+  services: TakeServices | null;
+}
+
+/**
+ * Renders a take card (`take/TakeCard.tsx`), and what sending its answer failed with, if it did.
+ *
+ * @param props The component's props.
+ * @returns The card.
+ */
+function TakeEntry({ ui, remember, locked, live, again, onLock, services }: TakeEntryProps) {
+  const [error, setError] = useState<unknown>(null);
+  return (
+    <TakeServicesContext value={services}>
+      <TakeCard
+        ui={ui}
+        remember={remember}
+        locked={locked}
+        live={live}
+        again={again}
+        onSubmit={(value) => {
+          setError(null);
+          onLock(ui, value).catch((failure: unknown) => {
+            setError(failure);
+          });
+        }}
+      />
+      {error === null ? null : (
+        <div className="mt-2">
+          <ErrorNotice error={error} />
+        </div>
+      )}
+    </TakeServicesContext>
+  );
+}
+
 /** Props of {@link TurnFooter}. */
 interface TurnFooterProps {
   /** The turn's end. */
@@ -1173,6 +1227,7 @@ function Entry({
   attachments,
   reveal,
   agent,
+  takeServices,
 }: EntryProps) {
   switch (item.type) {
     case 'user':
@@ -1222,6 +1277,21 @@ function Entry({
       const sent = data.pending?.ui?.ui_id === item.ui.ui_id ? { value: data.pending.ui.value } : null;
       const locked = item.locked ?? sent;
       const live = item.current && locked === null && canSend && !data.running;
+      if (item.ui.kind === 'take') {
+        return (
+          <AgentRow first={item.first} celebrate={celebrate} entry={item.key} card>
+            <TakeEntry
+              ui={item.ui}
+              remember={`${project.id}:${item.ui.ui_id}`}
+              locked={locked}
+              live={live}
+              again={locked !== null && canSend && !data.running && data.pending === null}
+              onLock={onLock}
+              services={takeServices ?? null}
+            />
+          </AgentRow>
+        );
+      }
       return (
         <AgentRow first={item.first} celebrate={celebrate} entry={item.key} card>
           <UiEntry

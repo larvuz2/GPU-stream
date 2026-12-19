@@ -1,0 +1,338 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The demo's `take` scene: the film with a last turn in which the person asked to animate the
+ * cold open's first shot, and the agent showed it as a take card (`take/TakeCard.tsx`) before
+ * making anything: ten seconds of Mara at the glasshouse door, in three beats, with its references,
+ * its standing paragraphs, and its price.
+ *
+ * Generate answers with the made video beside the card, and "Ask for changes" with the take shown
+ * again on a fresh card. The prompt and the price the card asks for as it is edited are this
+ * module's stand-in for the control plane's (`demoTakePreview`): the same sections, in the same
+ * order, as `takes.TimedFamily` writes them, at the demo's price of 9.2 credits a second at 720p.
+ * @module
+ */
+import type { Asset, ShownTake, TakeFields, TakePreview, TakeStanding, TurnId, UiData, UiMedia } from '../lib/api';
+import { SECOND, type Scheduled, type Script } from './demoKit';
+import { readAnswer, secondsSaid } from './take/take';
+
+/** The scene this module plays. */
+export const TAKE_SCENE = 'take';
+
+/** The standing paragraphs, with the house's words, as `takes.STANDING` has them. */
+const STANDING: TakeStanding[] = [
+  {
+    key: 'look',
+    label: 'Look and quality',
+    default:
+      'The same style in every shot, as the references show it: the medium first, then the palette, the light, the lens, and the texture. Clean, detailed frames with steady exposure and color from the first second to the last.',
+  },
+  {
+    key: 'camera',
+    label: 'Camera discipline',
+    default:
+      'One camera move a shot, named after its size and lens and done once, smoothly, at the speed written; a shot with no move is locked off. Cut only where a beat begins, as a hard cut with no dissolve, and keep the camera on one side of the line between the characters.',
+  },
+  {
+    key: 'acting',
+    label: 'Acting and motion',
+    default:
+      'Natural, motivated movement with weight and follow-through: the eyes lead each turn, eyelines match across cuts, and each beat is one clear action with its start and its end. Lips move only on a spoken line, in sync with it.',
+  },
+  {
+    key: 'continuity',
+    label: 'Continuity',
+    default:
+      "The same faces, bodies, costumes, props, and place as the references in every shot. Each character keeps their side of the frame, and the light stays the place's.",
+  },
+  {
+    key: 'avoid',
+    label: 'Avoid',
+    default:
+      'No music. No text, subtitles, logos, or watermarks. No morphing, melting, extra limbs or fingers, flicker, or warping. No one speaks but the characters named, and nothing happens that the beats do not say.',
+  },
+];
+
+/** The roles a reference may have, as `takes.ROLES` has them. */
+const ROLES = ['character', 'place', 'style', 'frame', 'prop', 'voice', 'other'];
+
+/** The models the card offers, as `takes.models_offered` has them. */
+const MODELS = [
+  { id: 'standard', label: 'Seedance 2.5', seconds: [4, 30], resolutions: ['480p', '720p', '1080p', '4k'] },
+  { id: 'fast', label: 'Seedance 2.5 Flash', seconds: [4, 30], resolutions: ['480p', '720p'] },
+  { id: 'draft', label: 'Seedance 2.5 draft (480p)', seconds: [4, 30], resolutions: ['480p'] },
+  { id: 'cinematic', label: 'Happy Wan (cinematic)', seconds: [2, 45], resolutions: ['720p', '1080p'] },
+];
+
+/** The demo's credits a second of video, by resolution, at the model's own rate. */
+const PER_SECOND: Readonly<Record<string, number>> = { '480p': 4.6, '720p': 9.2, '1080p': 20.7, '4k': 41.4 };
+
+/** How much less a second costs on each model than on standard. */
+const MODEL_RATE: Readonly<Record<string, number>> = { standard: 1, fast: 0.6, draft: 0.4, cinematic: 1.15 };
+
+/** The take the agent shows. */
+const TAKE: TakeFields = {
+  take_id: 'cold-open-1',
+  title: 'The knock',
+  model: 'standard',
+  duration_seconds: 10,
+  aspect_ratio: '9:16',
+  resolution: '720p',
+  audio: true,
+  references: [
+    { tag: '@mara', role: 'character', note: 'Her face, coat, and build; ignore the background.' },
+    { tag: '@glasshouse', role: 'place', note: '' },
+  ],
+  beats: [
+    {
+      start: 0,
+      end: 3,
+      action: '@mara stands at the door of @glasshouse at blue hour, coat buttoned to the chin, and lifts her hand.',
+      camera: 'Wide, eye level; a slow push in.',
+      sound: 'Wind over the cliff, glass ticking in the cold.',
+    },
+    {
+      start: 3,
+      end: 7,
+      action: 'She knocks three times and waits, breath fogging; her eyes go to the dark panes.',
+      camera: 'Medium on her face, held.',
+      sound: 'Three knocks, then nothing.',
+    },
+    {
+      start: 7,
+      end: 10,
+      action: 'A light comes on deep inside @glasshouse; @mara steps back, half a smile.',
+      camera: 'Over her shoulder toward the light; a gentle rack focus.',
+      sound: 'A latch, far off.',
+    },
+  ],
+  standing: Object.fromEntries(STANDING.map((paragraph) => [paragraph.key, paragraph.default])),
+};
+
+/**
+ * The demo's price of a take.
+ *
+ * @param take The take.
+ * @returns Its credits.
+ */
+function priceOf(take: TakeFields): number {
+  return Math.round(take.duration_seconds * (PER_SECOND[take.resolution] ?? 9.2) * (MODEL_RATE[take.model] ?? 1) * 10) / 10;
+}
+
+/**
+ * A take's prompt, as the timed family writes one.
+ *
+ * @param take The take.
+ * @param names Each tag's name.
+ * @returns The prompt.
+ */
+function promptOf(take: TakeFields, names: ReadonlyMap<string, string>): string {
+  const standing = (key: string): string => take.standing[key] ?? STANDING.find((paragraph) => paragraph.key === key)?.default ?? '';
+  const sentence = (words: string): string => (/[.!?]$/.test(words.trim()) ? words.trim() : `${words.trim()}.`);
+  const span = (start: number, end: number): string => `[${secondsSaid(start)}-${secondsSaid(end)}s]`;
+  const sounds = take.beats.filter((beat) => beat.sound.trim() !== '');
+  return [
+    `[${take.title.toUpperCase()} - ${String(take.duration_seconds)}s - ${String(take.beats.length)} SHOTS]`,
+    ['REFERENCES', ...take.references.map(
+        (reference) =>
+          `${reference.tag} - ${names.get(reference.tag) ?? reference.tag} (${reference.role}).${reference.note === undefined || reference.note === '' ? '' : ` ${sentence(reference.note)}`}`,
+      ),].join('\n'),
+    `LOOK\n${standing('look')}`,
+    `CAMERA\n${standing('camera')}`,
+    `ACTING\n${standing('acting')}`,
+    [
+      'SHOTS',
+      ...take.beats.map(
+        (beat, index) =>
+          `${String(index + 1)}. ${span(beat.start, beat.end)} ${beat.camera.trim() === '' ? '' : `${sentence(beat.camera)} `}${sentence(beat.action)}`,
+      ),
+    ].join('\n'),
+    ...(sounds.length === 0 ? [] : [['SOUND', ...sounds.map((beat) => `${span(beat.start, beat.end)} ${sentence(beat.sound)}`)].join('\n')]),
+    `CONSTRAINTS\n${standing('continuity')} ${standing('avoid')}`,
+  ].join('\n\n');
+}
+
+/**
+ * The library's names, by tag.
+ *
+ * @param library The project's library.
+ * @returns Each tagged entry's name.
+ */
+function namesOf(library: readonly Asset[]): Map<string, string> {
+  return new Map(library.flatMap((entry) => (entry.tag === null ? [] : [[entry.tag, entry.name]])));
+}
+
+/**
+ * A take as the card shows it.
+ *
+ * @param take The take.
+ * @param library The project's library.
+ * @returns The take, with what it makes and costs.
+ */
+function shownTake(take: TakeFields, library: readonly Asset[]): ShownTake {
+  const names = namesOf(library);
+  const label = MODELS.find((model) => model.id === take.model)?.label ?? take.model;
+  return {
+    ...take,
+    references: take.references.map((reference) => ({
+      ...reference,
+      name: names.get(reference.tag) ?? reference.tag,
+      section: library.find((entry) => entry.tag === reference.tag)?.section ?? null,
+    })),
+    headline: `A ${String(take.duration_seconds)}-second video on ${label}, ${take.aspect_ratio} at ${take.resolution}`,
+    model_label: label,
+    models: MODELS,
+    prompt: promptOf(take, names),
+    family: 'timed',
+    credits: priceOf(take),
+  };
+}
+
+/**
+ * A take card of the takes.
+ *
+ * @param uiId The card's identifier.
+ * @param takes The takes.
+ * @param library The project's library.
+ * @returns The card.
+ */
+function takeCard(uiId: string, takes: readonly TakeFields[], library: readonly Asset[]): UiData {
+  const tags = [...new Set(takes.flatMap((take) => take.references.map((reference) => reference.tag)))];
+  const media = tags.flatMap((tag): UiMedia[] => {
+    const file = library.find((entry) => entry.tag === tag)?.media[0];
+    return file === undefined ? [] : [{ name: tag, kind: file.kind, url: file.url, ...(file.thumb_url === undefined ? {} : { thumb_url: file.thumb_url }) }];
+  });
+  return {
+    ui_id: uiId,
+    title: takes.length === 1 ? (takes[0]?.title ?? 'The video') : 'The cold open',
+    kind: 'take',
+    takes: takes.map((take) => shownTake(take, library)),
+    standing: STANDING,
+    roles: ROLES,
+    aspects: ['auto', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+    submit: 'Generate',
+    waits: true,
+    media,
+  };
+}
+
+/**
+ * The film's last turn in the `take` scene: the person asks to animate the first shot, and the
+ * agent shows it as a take card and waits.
+ *
+ * @param library The film's library.
+ * @param at When the person wrote.
+ * @returns The events, with their times.
+ */
+export function takeOpening(library: readonly Asset[], at: number): Scheduled[] {
+  const turn = 'turn-take';
+  return [
+    {
+      at,
+      event: { turn_id: turn, kind: 'user_message', data: { text: 'The boards are approved. Animate the first shot of the cold open.' } },
+    },
+    {
+      at: at + 4 * SECOND,
+      event: {
+        turn_id: turn,
+        kind: 'text',
+        data: { text: 'Here is the first shot before I make it: ten seconds, three beats. Change anything, then press Generate.' },
+      },
+    },
+    {
+      at: at + 5 * SECOND,
+      event: { turn_id: turn, kind: 'tool_start', data: { call_id: 'k1', tool: 'show_take', title: 'Showing The knock before it is made' } },
+    },
+    { at: at + 5 * SECOND, event: { turn_id: turn, kind: 'ui', data: takeCard('take-knock', [TAKE], library) } },
+    { at: at + 5 * SECOND, event: { turn_id: turn, kind: 'tool_end', data: { call_id: 'k1', ok: true, summary: 'Showed The knock' } } },
+    { at: at + 6 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  ];
+}
+
+/**
+ * The agent's answer to a take card: the video made from the approved take, or the take shown again.
+ *
+ * @param answered The card the message answers, or `null`.
+ * @param value What it was locked in with.
+ * @param library The project's library.
+ * @param turn The turn the answer starts.
+ * @param start When it starts.
+ * @returns The turn, or `null` for a message that answers no take card.
+ */
+export function takeReply(
+  answered: UiData | null,
+  value: unknown,
+  library: readonly Asset[],
+  turn: TurnId,
+  start: number,
+): Script | null {
+  if (answered?.kind !== 'take') {
+    return null;
+  }
+  const answer = readAnswer(value);
+  const takes = Array.isArray(answered.takes) ? answered.takes : [];
+  if (answer?.action === 'revise') {
+    return {
+      events: [
+        {
+          at: start + 3 * SECOND,
+          event: { turn_id: turn, kind: 'text', data: { text: `Revised: ${answer.note} Here it is again.` } },
+        },
+        {
+          at: start + 4 * SECOND,
+          event: { turn_id: turn, kind: 'ui', data: takeCard(`${answered.ui_id}-r`, takes, library) },
+        },
+        { at: start + 5 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
+      ],
+    };
+  }
+  const made = takes.filter((take) => answer?.approve.includes(take.take_id) ?? false);
+  const events: Scheduled[] = [];
+  made.forEach((take, index) => {
+    const call = `v${String(index + 1)}`;
+    const at = start + (2 + index) * SECOND;
+    events.push(
+      { at, event: { turn_id: turn, kind: 'tool_start', data: { call_id: call, tool: 'generate_video', title: `Making ${take.title}` } } },
+      {
+        at: at + 6 * SECOND,
+        event: {
+          turn_id: turn,
+          kind: 'tool_end',
+          data: {
+            call_id: call,
+            ok: true,
+            summary: `${take.title} · ${String(take.duration_seconds)} s · ${take.aspect_ratio}`,
+            media: [{ kind: 'video', url: '/media/preview-boards.mp4', thumb_url: '/media/preview-boards-poster.webp', name: `${take.take_id}.mp4` }],
+          },
+        },
+      },
+    );
+  });
+  const end = start + (8 + made.length) * SECOND;
+  events.push(
+    { at: end, event: { turn_id: turn, kind: 'text', data: { text: 'Made it as you approved it. Generate again on the card makes another.' } } },
+    { at: end, event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  );
+  return { events };
+}
+
+/**
+ * The demo's stand-in for the control plane's assembly and price of a take as it is edited.
+ *
+ * @param take The take as it stands.
+ * @param library The project's library.
+ * @returns Its prompt and price, or what is wrong.
+ */
+export function demoTakePreview(take: TakeFields, library: readonly Asset[]): TakePreview {
+  const names = namesOf(library);
+  const missing = take.references.find((reference) => !names.has(reference.tag));
+  if (missing !== undefined) {
+    return { problem: `No library entry is tagged ${missing.tag}.` };
+  }
+  const shown = shownTake(take, library);
+  return { prompt: shown.prompt, family: shown.family, headline: shown.headline, model_label: shown.model_label, credits: shown.credits };
+}

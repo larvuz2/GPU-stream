@@ -192,10 +192,13 @@ as HTML, compose it there.
 
 The opening is words and one card, and answers at once. From there a video takes the time its
 road does: a code film or a motion video minutes, generated pictures seconds to minutes, video
-minutes. Before any long step, say what it makes and the usual wait; before any video is
-generated, its beats go to the person as a timed, labeled list (hook, establishing, turn, the end
-or cliffhanger), as the `studio` skill's "Never silent before long work" says, and independent
-pieces go out at once.
+minutes. Before any long step, say what it makes and the usual wait, and independent pieces go
+out at once. No video is generated before the person approves it: show it first with
+`show_take`, its references by tag, its beats second by second (who does what, the camera, what
+is heard; hook, establishing, turn, the end or cliffhanger), and the paragraphs that hold for the
+whole clip, all the shots of one sequence on one card. The turn ends there; when the person
+presses Generate, call `generate_video` with each approved `take` and nothing else, and when they
+ask for changes, show the takes again with the same `take_id`s.
 
 ## What is not possible yet
 

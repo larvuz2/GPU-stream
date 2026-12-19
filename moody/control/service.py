@@ -235,6 +235,7 @@ import relay
 import signup_source
 import socials
 import styles
+import takes
 import thumbs
 import timeline
 from guest import inbox_key, network_key, secret_hash
@@ -7942,7 +7943,90 @@ class Sessions:
         card = next((row["data"] for row in shown if row["data"].get("ui_id") == ui_id), None)
         if card is None:
             raise Refused(404, "This project has no such card.")
+        if card.get("kind") == takes.CARD_KIND:
+            self.checked_takes(project, ui["value"], card)
         return {"ui_id": ui_id, "value": ui["value"]}, card
+
+    def checked_takes(self, project: dict[str, Any], value: Any, card: dict[str, Any]) -> takes.Answer:
+        """An answer to a take card, checked whole against the card and the project's library before it starts a turn.
+
+        A take card may be answered again after it was (a person who presses
+        Generate again on what was made), so its answer is checked the same
+        way every time: each take readable as one (`takes.read_answer`), and
+        each reference an entry of the library.
+
+        Raises:
+            Refused: 400 for an answer that is not one, with what is wrong; 404 for a reference no entry has.
+        """
+        try:
+            answer = takes.read_answer(value, card)
+        except takes.Invalid as invalid:
+            raise Refused(400, invalid.message) from None
+        self.assets_by_tags(project, list(dict.fromkeys(tag for take in answer.takes for tag in take.tags())))
+        return answer
+
+    def take_names(self, project: dict[str, Any]) -> dict[str, str]:
+        """Every tagged entry's name by its tag, which a take's prompt names its references by (`takes.assemble`)."""
+        return {row["tag"]: str(row.get("name") or row["tag"]) for row in self.project_assets(project) if row["tag"]}
+
+    def take_history(self, project: dict[str, Any], take_id: str) -> takes.Standing | None:
+        """Where a take stands in the project's log (`takes.standing_of`): its cards and the answers to them, oldest first."""
+        events = self.store.rows("project_events", project_id=f"eq.{project['id']}", kind="in.(ui,user_message)", order="id.asc")
+        return takes.standing_of(events, take_id, self.take_names(project))
+
+    def take_credits(self, fal: Generator, take: takes.Take, rows: list[dict[str, Any]]) -> float | None:
+        """What a take will be charged in credits, as the video tool reserves and charges it, or nothing where fal gives no price.
+
+        `rows` are its references' entries: their newest files' kinds decide
+        the endpoint (`takes.endpoint_of`), and the length of their newest
+        clips the seconds the cinematic preset bills. The dollars
+        (`takes.quote`) are priced under the margin of videos (`price`), as
+        the generation's charge is.
+        """
+        newest = [next(iter(row.get("media") or []), {}) for row in rows]
+        referenced = any(item.get("kind") in ("image", "video", "audio") for item in newest)
+        clips = sum(float(item.get("seconds") or 0) for item in newest if item.get("kind") == "video")
+        _, _, usd = takes.quote(take, fal.price, clips, referenced)
+        return None if usd is None or usd <= 0 else self.price("videos", usd)
+
+    def take_preview(self, user: User, project_id: str, ui_id: str, take: Any) -> dict[str, Any]:
+        """A take as the person is editing it on its card: the prompt it would be sent as, what it makes, and its price.
+
+        The card asks this as the person edits, so the exact prompt it shows
+        and its price come from the one assembly (`takes.assemble`) and the one
+        quote (`take_credits`) the generation uses. Nothing is written and
+        nothing is spent. A take that does not read as one is answered with
+        what is wrong (`problem`) rather than refused, so the card can say it
+        while the person is still typing.
+
+        Raises:
+            Refused: 404 for a project that is not the user's or a card it never showed as takes; 503 where
+                generation is not configured.
+        """
+        project = self.owned_project(user, project_id)
+        shown = self.store.rows("project_events", project_id=f"eq.{project['id']}", kind="eq.ui", **{"data->>ui_id": f"eq.{ui_id}"})
+        card = next((row["data"] for row in shown if row["data"].get("kind") == takes.CARD_KIND), None)
+        if card is None:
+            raise Refused(404, "This project has no such take card.")
+        fal = self.fal()
+        if fal is None:
+            raise Refused(503, "Video generation is not configured on this deployment.")
+        try:
+            read = takes.read_take(take)
+        except takes.Invalid as invalid:
+            return {"problem": invalid.message}
+        assets = {row["tag"]: row for row in self.project_assets(project) if row["tag"]}
+        missing = [tag for tag in read.tags() if tag not in assets]
+        if missing:
+            return {"problem": f"No library entry is tagged {missing[0]}."}
+        names = {tag: str(row.get("name") or tag) for tag, row in assets.items()}
+        return {
+            "prompt": takes.assemble(read, names),
+            "family": takes.family_for(read.model).name,
+            "headline": takes.headline(read),
+            "model_label": takes.model_label(read.model),
+            "credits": self.take_credits(fal, read, [assets[tag] for tag in read.tags()]),
+        }
 
     def answer_approval(self, user: User, project_id: str, approval_id: str, decision: str) -> bool:
         """Record the person's answer to an approval the agent of their project waits on; returns whether it stands.

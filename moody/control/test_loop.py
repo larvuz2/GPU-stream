@@ -191,6 +191,8 @@ def backend(
     agent = Agent(sessions, sdk_loop, fal, skills, agents, derived)
     agent.heartbeat_seconds = 0.2
     agent.approval_poll_seconds = 0.05
+    # The tools' own tests make videos straight away; the take that comes first has tests of its own (`test_takes.py`)
+    agent.takes_first = False
     jobs.agent = agent
     app = create_app(sessions, settings, CATALOG, skills, agents, derived)
     return SimpleNamespace(

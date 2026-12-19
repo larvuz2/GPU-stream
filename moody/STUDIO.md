@@ -1859,7 +1859,7 @@ approval         {approval_id, tool, title, detail, always?}   the agent waits f
                                             it; `always: false` where "always" is not offered (an
                                             `ads` change)
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
-ui               {ui_id, title, kind: "components" | "html", spec?, html?, height?, submit: string | null,
+ui               {ui_id, title, kind: "components" | "html" | "unreal_templates" | "take", spec?, html?, height?, submit: string | null,
                  waits, instant?, media: [{name, kind, url, thumb_url?}], decide_seconds?}
                                             an interactive card. `spec` is a tree of the components
                                             `moody/ui.json` defines; `html` is a document the page
@@ -3075,6 +3075,75 @@ they play.
   line naming the template and the call it asks for, and the agent calls
   `unreal_new` with it; an answer typed in words is read the same way. Like a
   question, the card is one per turn.
+
+## Contract: a video is approved on a take card before it is made
+
+Generating video is the most expensive thing Moody does, so no video is made
+before the person has seen, second by second, what it will be, and pressed
+Generate on it. The rule lives in the tools, so it holds on both agent loops,
+for every model, and for subagents.
+
+- **The card.** `show_take` (main agent only, one question a turn, ends the
+  turn) writes one `ui` event of kind `take`; one card carries one video or
+  every take of one sequence (at most 12). Its data:
+
+  ```json
+  {"ui_id": "9f2c1a0b3d4e", "title": "The knock", "kind": "take", "submit": "Generate", "waits": true,
+   "takes": [{"take_id": "p1-c01", "title": "...", "model": "standard", "duration_seconds": 10,
+              "aspect_ratio": "9:16", "resolution": "720p", "audio": null,
+              "references": [{"tag": "@mara", "role": "character", "note": "Facial features only.",
+                              "name": "Mara", "section": "Characters"}],
+              "beats": [{"start": 0, "end": 3, "action": "...", "camera": "...", "sound": "..."}],
+              "standing": {"look": "...", "camera": "...", "acting": "...", "continuity": "...", "avoid": "..."},
+              "headline": "A 10-second video on Seedance 2.5, 9:16 at 720p", "model_label": "Seedance 2.5",
+              "models": [{"id": "standard", "label": "Seedance 2.5", "seconds": [4, 30], "resolutions": ["480p", "..."]}],
+              "prompt": "<the exact prompt>", "family": "timed", "credits": 92.0, "save_to": {}}],
+   "standing": [{"key": "look", "label": "Look and quality", "default": "..."}],
+   "roles": ["character", "place", "style", "frame", "prop", "voice", "other"],
+   "aspects": ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+   "media": [{"name": "@mara", "kind": "image", "url": "...", "thumb_url": "..."}]}
+  ```
+
+  A take's beats run from 0 to its length with no gap or overlap, each at
+  least half a second (at most 16 beats); every tag a beat names is one of its
+  references, and each reference is a library entry (`media` carries its
+  picture under its tag). The standing paragraphs left out take the house
+  defaults (`takes.STANDING`, the one place they live). `prompt` is
+  `takes.assemble`, one function behind one interface per model family:
+  `timed` (Seedance and Happy Wan, the cinematic skill's shot list) and
+  `paragraph` (any other endpoint). `credits` is the price `generate_video`
+  charges for it (`Sessions.take_credits`, the same quote the charge uses).
+- **Editing.** The page (`web/src/studio/take/TakeCard.tsx`) edits every
+  field in place and asks
+  `POST /v1/projects/{pid}/takes/preview {ui_id, take} -> {prompt, family, headline, model_label, credits}`,
+  or `{problem}` for a take that does not read as one, as the person edits.
+  The route answers the project's owner (404 otherwise, and for a card that
+  is no take card of the project), writes nothing, spends nothing, and is 503
+  where generation is not configured.
+- **The answer.** An ordinary message that locks the card:
+  `{text, ui: {ui_id, value: {action: "generate" | "revise", takes: [<take as edited>], approve: [take_id], note?}}}`.
+  It is checked whole before the turn starts (400 with what is wrong, 404 for
+  a tag no entry has). `generate` approves the listed takes as they stand:
+  the approval is the content hash (`takes.content_hash`: the prompt, the
+  model, the length, the frame, the resolution, the sound, and the
+  references), recorded by the message's event id. `revise` carries `note`,
+  and the agent shows the takes again with the same `take_id`s. A card may be
+  answered again (Generate again) with the same answer, which is a new
+  approval.
+- **Enforcement.** `generate_video` takes `take` (a `take_id`) and nothing
+  else of its own; without one it is refused with 409 while the person asks
+  before videos. With one, the take as it stands in the log (the last card
+  that showed it, as the last answer edited it) must hash to an approval not
+  yet spent: one approval makes one video, its `tool_end` recording `take`
+  and `approval`. A take the agent showed again changed needs a new approval;
+  one shown again unchanged keeps its own. `media_edit` takes the same `take`
+  for an edit that makes video, and `fal_run` refuses a video endpoint while
+  asking. A subagent cannot show a card: it reports the take, which the agent
+  shows, or makes one already approved. Person-directed redos
+  (`shot_redo`, `shot_dialogue`) are not held to it.
+- **The setting.** `video_without_asking` (catalog `settings`, a toggle, off
+  by default): on, videos are made as soon as the agent has written them, as
+  before.
 
 ## Contract: Unreal Engine without a picture, and the Unreal Editor
 

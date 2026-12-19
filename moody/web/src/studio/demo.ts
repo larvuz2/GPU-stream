@@ -92,7 +92,8 @@
  * ({@link X_POST_ID}). `export`, `exports`, and `exports-many` are the film with a last turn that
  * kept files to take away, one, three, and six of them (`demoExport.ts`), and `shapes` the film
  * with a last turn that cut the teaser as a vertical, a wide, a square, and an ultra-wide video
- * (`demoShapes.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
+ * (`demoShapes.ts`); `take` is the film with a last turn that showed its first shot as a take card
+ * before making it (`demoTake.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
  * does, and `usage` is the film on Plus at the share of it its `usage` parameter picks, or with no
  * plan (`demoUsage.ts`). `decide` is the film
  * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
@@ -295,6 +296,7 @@ import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
 import { EXPORT_SCENES, exportedAssets, exportTurn } from './demoExport';
+import { demoTakePreview, TAKE_SCENE, takeOpening, takeReply } from './demoTake';
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
 import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
 import {
@@ -2885,6 +2887,9 @@ export function createDemoControlPlane(
   if (exported.length > 0) {
     logs.get('demo-film')?.push(...exportTurn(exported, opened - 3 * MINUTE));
   }
+  if (scene === TAKE_SCENE) {
+    logs.get('demo-film')?.push(...takeOpening(libraries.get('demo-film') ?? [], opened - 2 * MINUTE));
+  }
   if (scene === 'sessions') {
     logs.set('demo-film', [...earlierTurns(opened - 3 * DAY), ...log('demo-film')]);
     projects = projects.map((project) =>
@@ -4184,6 +4189,7 @@ export function createDemoControlPlane(
         const kind = answered === null ? null : chosenKind(answered, ui?.value);
         const project = kind === null ? find(projectId) : takeKind(projectId, kind);
         const answer =
+          takeReply(answered, ui?.value, libraries.get(projectId) ?? [], turn, now) ??
           ownVoiceTurn(projectId, answered, ui?.value, text, turn, now, (tag) => soundOf(projectId, tag)) ??
           openingTurn(project, answered, ui?.value, text, turn, now) ??
           (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16', text, entries) : null) ??
@@ -4194,6 +4200,14 @@ export function createDemoControlPlane(
         change(projectId, { updated_at: new Date(now).toISOString() });
         nameSoon(projectId, text);
         return { turn_id: turn, queued: false };
+      }),
+    previewTake: (projectId, uiId, take) =>
+      soon(() => {
+        find(projectId);
+        if (!log(projectId).some(({ event }) => event.kind === 'ui' && event.data.ui_id === uiId && event.data.kind === 'take')) {
+          throw new ApiError(404, 'This project has no such take card.');
+        }
+        return demoTakePreview(take, libraries.get(projectId) ?? []);
       }),
     warmAgent: () => Promise.resolve(),
     stopTurn: (projectId) =>

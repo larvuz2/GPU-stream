@@ -167,6 +167,7 @@ MODULES = (
     # The check of the vendored skills, which the launcher runs on the agent's workspace image as it builds it
     "upstream_skills.py",
     "generation.py",
+    "takes.py",
     "guide_plan.py",
     "guide_openai.py",
     "guide_handoff.py",
