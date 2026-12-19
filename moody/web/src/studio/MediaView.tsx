@@ -16,7 +16,8 @@
  * caller whose box takes the clip's shape is told it (`onShape`, `videoShape.ts`).
  *
  * A document is a row whose link is stretched over all of it, so the whole row opens the file but
- * for a control the caller puts at its end.
+ * for a control the caller puts at its end: a PDF in the studio's media viewer (`viewer/`), where
+ * its pages scroll and zoom, and any other document in a tab of its own.
  * @module
  */
 import { useState, type ReactNode } from 'react';
@@ -26,6 +27,8 @@ import { cx } from '../lib/cx';
 import { FileLink } from './FileLink';
 import { LiveAudio } from './LiveAudio';
 import { VideoPlayer } from './VideoPlayer';
+import { viewerItem } from './viewer/items';
+import { Viewable } from './viewer/Viewable';
 
 /** Props of {@link MediaView}. */
 interface MediaViewProps {
@@ -108,7 +111,19 @@ export function MediaView({ media, label, className, cover = false, onPlayer, ti
           <LiveAudio ref={onPlayer} src={media.url} controls preload="metadata" className="w-full" onError={fail} />
         </div>
       );
-    case 'file':
+    case 'file': {
+      const pdf = viewerItem(media, label);
+      if (pdf !== null) {
+        return (
+          <div className={cx('relative flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] p-3 text-sm', className)}>
+            <Viewable items={[pdf]} className="flex min-w-0 flex-1 items-center gap-2 text-left after:absolute after:inset-0">
+              <FileText className="size-4 flex-none text-muted" aria-hidden="true" />
+              <span className="truncate">{name}</span>
+            </Viewable>
+            {aside}
+          </div>
+        );
+      }
       return (
         <div className={cx('relative flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] p-3 text-sm', className)}>
           <FileLink
@@ -124,5 +139,6 @@ export function MediaView({ media, label, className, cover = false, onPlayer, ti
           {aside}
         </div>
       );
+    }
   }
 }

@@ -91,6 +91,7 @@ import { AgentEnvironment } from './EnvironmentAgent';
 import { EngineSection, GitHubSection, type EpicReturn, type GitHubReturn } from './EnvironmentPanel';
 import { GitHubMark } from './Menu';
 import { FileLinks } from './FileLink';
+import { ViewerHost } from './viewer/ViewerHost';
 import { MadeWithViews } from './MadeWith';
 import { FoldsContext, useFolds } from './folds';
 import { useNow } from './hooks';
@@ -578,6 +579,7 @@ export function Workspace(props: WorkspaceProps) {
     <FoldsContext value={folds}>
       <FileLinks client={client} projectId={project.id}>
         <MadeWithViews client={client} projectId={project.id}>
+          <ViewerHost />
           <main
             className="studio-center"
             aria-label={project.name}

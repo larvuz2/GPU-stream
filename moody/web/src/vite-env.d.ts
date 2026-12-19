@@ -23,6 +23,8 @@ declare global {
     readonly VITE_MOODY_API_URL?: string;
     /** The Cloudflare Turnstile site key a signed-out visitor's first prompt is checked with. */
     readonly VITE_TURNSTILE_SITE_KEY?: string;
+    /** `on` to offer the ready-made shelf in the studio's library; anything else hides it. */
+    readonly VITE_READY_MADE_SHELF?: string;
   }
 
   interface Window {

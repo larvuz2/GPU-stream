@@ -14,6 +14,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../../styles.css';
 import '../../studio.css';
+import { ViewerHost } from '../../viewer/ViewerHost';
 import { Gallery } from './Gallery';
 
 const root = document.getElementById('root');
@@ -21,6 +22,7 @@ if (root !== null) {
   createRoot(root).render(
     <StrictMode>
       <Gallery />
+      <ViewerHost />
     </StrictMode>,
   );
 }

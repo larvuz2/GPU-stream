@@ -168,11 +168,12 @@ generate_video(prompt="Wide shot, eye level, 24mm. @mara, ..., stands alone at t
   save_to={"section": "Shots", "name": "S01 SH10 T1", "tag": "@s01-sh10-t1"})
 library_upsert(section="Shots", name="S01 SH10 T1", tag="@s01-sh10-t1",
   metadata={"scene": "S01", "shot": "S01-SH10", "take": 1, "prompt": "...", "references": ["@mara", "@kitchen-night"],
-            "duration_s": 6, "resolution": "720p", "model": "...", "seed": ..., "status": "candidate"})
+            "duration_s": 6, "resolution": "720p", "model": "...", "seed": ...}, status="proposed")
 ```
 
-- `status` is `candidate`, `selected`, or `rejected`. The person selects; you recommend. Set
-  `selected` on their word, and write the tag into the shot list's Selected column.
+- `status` is `proposed`, `approved`, or `rejected` (`library_upsert`'s `status`). The person
+  selects; you recommend. Set `approved` on their word, and write the tag into the shot list's
+  Selected column; the library then shows the kept take and leaves the others among its proposals.
 - **Reviewing a take.** `look: true` on the call, or `library_look` afterwards, hands you four
   frames of the clip: check the face against the sheet, hands, and text. Frames show no motion
   and no sound, so tell the person what is theirs to check: the movement, physics, screen

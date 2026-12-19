@@ -164,15 +164,18 @@ What the person brought decides what you read rather than make:
 
 ## 2. The style locked
 
-When the person picks, keep the picked option as `@style`, the look line as its description,
-and mark the other options rejected. `media_from` gives `@style` the picked option's picture with
-no engine and nothing made again; a picture the person posted as the style is kept the same way,
-from its own tag:
+When the person picks, keep the picked option as `@style`, approved, with the look line as its
+description. The pick itself marks the picked option approved and the others rejected in the
+library, so the person's library shows the one style the film is made in and keeps the others
+among its proposals; a style chosen in words is marked the same way with `status`. `media_from`
+gives `@style` the picked option's picture with no engine and nothing made again, and records
+where it came from; a picture the person posted as the style is kept the same way, from its own
+tag:
 
 ```text
-library_upsert(section="Archive", name="Style", tag="@style", media_from="@style-c",
+library_upsert(section="Archive", name="Style", tag="@style", media_from="@style-c", status="approved",
   description="Hand-drawn 2D animation: ink outlines of varying weight, flat watercolor washes on textured paper, slate blue and sea gray against warm amber lamplight, soft edges")
-library_upsert(section="Archive", name="Style option A, live action", tag="@style-a", metadata={"status": "rejected"})
+library_upsert(section="Archive", name="Style option A, live action", tag="@style-a", status="rejected")
 ```
 
 Write `cast.md` (casting.md, "The cast list") with the premise, the frame, and the **look line**:
@@ -244,12 +247,15 @@ option:
 }
 ```
 
-When the person picks, keep each picked option under its place's own tag, as `@style` is kept, its
-description and frame sides with it, and mark the other options rejected:
+When the person picks, keep each picked option under its place's own tag, approved, as `@style` is
+kept, its description and frame sides with it; the pick has marked the other options rejected
+(a place chosen in words is marked with `status`). Another plate of the same place (another
+angle, another time of day) is an entry of its own with `variant_of` naming the place, so the
+library shows one place with all its pictures:
 
 ```text
-library_upsert(section="Locations", name="Lamp room, night", tag="@lamp-room-night", media_from="@lamp-room-night-b", description="...")
-library_upsert(section="Locations", name="Lamp room, night, option A", tag="@lamp-room-night-a", metadata={"status": "rejected"})
+library_upsert(section="Locations", name="Lamp room, night", tag="@lamp-room-night", media_from="@lamp-room-night-b", status="approved", description="...")
+library_upsert(section="Locations", name="Lamp room, night, option A", tag="@lamp-room-night-a", status="rejected")
 ```
 
 A person who wants something else for a place gets three new options for it, as for a face. Once

@@ -452,6 +452,7 @@ from generation import (
 )
 from github_client import BRANCH_PREFIX, GitHubError, agent_branch
 import account_secrets
+import approval
 import brand
 import chatgpt_plan
 import browser
@@ -1674,13 +1675,25 @@ TOOLS = [
         "library_upsert",
         "Add an entry to the library, or change the one with this tag (an untagged entry is found by section and "
         "name). Metadata is merged into what the entry has. With media_from, it takes another entry's newest file "
-        "with no machine and no generation.",
+        "with no machine and no generation. The library shows the person what the project is built from: mark the "
+        "style, face, place, voice, or take chosen approved and the options not chosen rejected (a pick on a card "
+        "marks its options itself), and file a variant of a character or place (an expression, a costume, a "
+        "portrait, another angle) as its own entry with metadata variant_of naming the main entry's tag, so it "
+        "shows under it.",
         {
             "section": STRING,
             "name": STRING,
             "tag": {"type": "string", "description": "How prompts name it, like @mara: letters, digits, - and _."},
             "description": {"type": "string", "description": "What it is and how it looks, for prompts and people."},
-            "metadata": {"type": "object", "description": "Anything else worth keeping, as JSON."},
+            "metadata": {"type": "object", "description": "Anything else worth keeping, as JSON. variant_of: the tag of "
+                         "the entry this is a variant of; view: what it is of that entry (sheet, portrait, expression, "
+                         "costume, reference)."},
+            "status": {
+                "type": "string",
+                "enum": list(approval.STATUSES),
+                "description": "approved: the project is built from it; proposed: an option still open; rejected: an "
+                "option not chosen.",
+            },
             "media_from": {
                 "type": "string",
                 "description": "Tag of another entry of this project whose newest picture or file this entry takes as "
@@ -7001,8 +7014,15 @@ class Agent:
         description: str | None = None,
         metadata: dict[str, Any] | None = None,
         media_from: str | None = None,
+        status: str | None = None,
     ) -> Result:
         """Add or change a library entry, and with `media_from` give it another entry's newest file as its own.
+
+        `status` is the entry's status (`approval.STATUSES`), written into its
+        metadata over any status there. An entry given another's file records
+        where it came from as `picked_from` where its metadata names nothing
+        there, so the library shows the chosen option once, as the entry that
+        took it.
 
         `media_from` is how a picked option becomes the canonical entry (a
         chosen `@style-c` kept as `@style`) without a machine: the source is
@@ -7027,6 +7047,11 @@ class Agent:
             limit = self.sessions.config.library_file_limit_bytes
             if source["media"][0].get("size", 0) > limit:
                 raise Refused(413, f"{source['tag']}'s newest file is over the {readable_size(limit)} the library keeps.")
+        if status is not None:
+            # The tool's schema has held it to `approval.STATUSES`
+            metadata = approval.with_status(metadata or {}, status)
+        if source is not None and "picked_from" not in (metadata or {}):
+            metadata = {**(metadata or {}), "picked_from": source["tag"]}
         row, created = self.sessions.upsert_asset(turn.project, section, name, tag, description, metadata)
         answer = {"id": row["id"], "tag": row["tag"], "section": row["section"], "name": row["name"], "created": created}
         if source is not None:

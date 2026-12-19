@@ -24,6 +24,11 @@
  * through: the arrow keys of a radio group would choose, and so lock the card, on the way to
  * the option meant.
  *
+ * A press on a picture tile chooses it, so the picture opens in the studio's media viewer by a
+ * small button at its top left corner instead (`ExpandButton`), beside the control that chooses
+ * rather than inside it, shown while the pointer or the keyboard is on the tile and always on a
+ * touch screen; the viewer moves through the card's pictures in order.
+ *
  * `reorder` moves an item three ways that all end in the same change of the list. Dragging its
  * handle follows the pointer, the item changing places with the neighbor whose middle the pointer
  * crosses, so the list is always a valid order and letting go needs no drop target. The arrow
@@ -36,6 +41,8 @@ import { ArrowDown, ArrowRight, ArrowUp, Check, GripVertical } from 'lucide-reac
 import { useCard } from '../context';
 import { flag, number, options, type Scalar, type UiOption } from '../tree';
 import { useInput, type ViewProps } from '../view';
+import { viewerItems } from '../../viewer/items';
+import { ExpandButton } from '../../viewer/Viewable';
 import { Missing } from './Adjusted';
 import { Sound } from './Audio';
 import { PixelIcon } from './PixelIcon';
@@ -52,6 +59,13 @@ export function Pick({ node }: ViewProps) {
   const many = flag(node, 'many');
   const choices = options(node, 'tile');
   const chosen: unknown[] = Array.isArray(input.value) ? input.value : [input.value];
+  // The tiles' pictures, one set the viewer moves through, each under its option's words.
+  const pictures = viewerItems(
+    choices.flatMap((choice) => {
+      const media = choice.icon === null && choice.audio === null ? card.media(choice.image) : null;
+      return media === null ? [] : [{ ...media, name: choice.label }];
+    }),
+  );
 
   /**
    * Chooses an option, or with `many` adds or removes it.
@@ -164,7 +178,7 @@ export function Pick({ node }: ViewProps) {
                 {words}
               </span>
             );
-          return input.instant ? (
+          const tile = input.instant ? (
             <button
               key={String(choice.value)}
               {...press}
@@ -182,6 +196,17 @@ export function Pick({ node }: ViewProps) {
                 <Check className="size-3" />
               </span>
             </label>
+          );
+          if (kind !== 'image' || media === null) {
+            return tile;
+          }
+          // A press on the picture chooses it, so it opens larger by a button of its own beside the choice.
+          const at = pictures.findIndex((item) => item.url === media.url);
+          return (
+            <div key={String(choice.value)} className="ui-pick-cell group">
+              {tile}
+              <ExpandButton items={pictures} index={Math.max(0, at)} label={`Open ${choice.label} larger`} className="top-1.5 left-1.5" />
+            </div>
           );
         })}
       </div>

@@ -49,6 +49,14 @@ export const supabaseConfig: SupabaseConfig | null =
 export const apiUrl: string | null = setting(import.meta.env.VITE_MOODY_API_URL)?.replace(/\/+$/, '') ?? null;
 
 /**
+ * Whether the studio offers the ready-made shelf of free pieces (`studio/ReadyMadeShelf.tsx`):
+ * only where `VITE_READY_MADE_SHELF` is `on`. It is off by default, so a project's library shows
+ * what the project is made of rather than a catalog of pieces for games; a piece a project already
+ * added stays in its library as any other entry either way.
+ */
+export const readyMadeShelf: boolean = setting(import.meta.env.VITE_READY_MADE_SHELF) === 'on';
+
+/**
  * The Cloudflare Turnstile site key that checks a signed-out visitor before the control plane
  * writes them a first reply, or `null` when none is set: the visitor then signs in before any
  * reply is written.

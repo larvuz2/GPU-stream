@@ -10,7 +10,10 @@
  * below it ({@link ToolCard}); a picture a card of the same turn shows is left to the card, so it
  * is not shown twice, while the row stays. The agent's own work and a subagent's, inside its card, are drawn
  * the same, but for the size of the media: `compact` keeps a subagent's small, so its card stays
- * a card.
+ * a card. A call whose turn presents a result of its own (a card, a preview, a page, files to take
+ * away: `process` in `transcript.ts`) draws its pictures and videos as small thumbnails, since they
+ * are steps of the work and the result is what is drawn large; every picture and video opens in the
+ * studio's media viewer (`viewer/`).
  *
  * A line is set as the agent's reasoning is (`ThinkingNote.tsx`), at the size, color, and height of
  * that line and in its column, with no border or ground of its own: the agent's words and what it
@@ -30,7 +33,7 @@
  * @module
  */
 import { useState } from 'react';
-import { Check, ChevronRight, CircleStop, LoaderCircle, Sparkle, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Check, ChevronRight, CircleStop, LoaderCircle, Play, Sparkle, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { fileAddress, type Media } from '../lib/api';
 import { cx } from '../lib/cx';
 import { clock, spanText } from '../lib/format';
@@ -40,7 +43,9 @@ import { useNow } from './hooks';
 import { MadeWithButton } from './MadeWith';
 import { MediaView } from './MediaView';
 import { useVideoShape } from './videoShape';
-import { PictureDialog } from './PictureDialog';
+import { VideoStill } from './VideoPlayer';
+import { viewerItems, type ViewerItem } from './viewer/items';
+import { ExpandButton, Viewable } from './viewer/Viewable';
 import { StepPictures } from './PreviewCard';
 import { noteHead, noteTail } from './present';
 import { ThinkingNote } from './ThinkingNote';
@@ -97,6 +102,7 @@ interface ToolCardProps {
 export function ToolCard({ call, compact = false }: ToolCardProps) {
   const { title, tool, state, onCard } = call;
   const media = call.media.filter((file) => !onCard.includes(fileAddress(file.url)));
+  const set = viewerItems(media);
   const outcome = callOutcome(call);
   return (
     <div>
@@ -119,10 +125,17 @@ export function ToolCard({ call, compact = false }: ToolCardProps) {
         </div>
       </details>
       {media.length === 0 ? null : (
-        <div className={cx('mt-2 grid gap-2', media.length > 1 && 'grid-cols-2', compact && 'max-w-64')}>
+        <div
+          className={cx(
+            'mt-2',
+            call.process ? 'flex flex-wrap gap-2' : 'grid gap-2',
+            !call.process && media.length > 1 && 'grid-cols-2',
+            compact && 'max-w-64',
+          )}
+        >
           {media.map((file, index) => (
             // A call's files never reorder, and two of them may share an address.
-            <MediaTile key={`${index}:${file.url}`} media={file} single={media.length === 1} />
+            <MediaTile key={`${index}:${file.url}`} media={file} single={media.length === 1} process={call.process} set={set} />
           ))}
         </div>
       )}
@@ -280,22 +293,35 @@ interface MediaTileProps {
   media: Media;
   /** Whether it is the only one, shown larger. */
   single: boolean;
+  /** Whether it is a step of the work, drawn as a small thumbnail ({@link Call.process}). */
+  process: boolean;
+  /** The call's files as the viewer moves through them. */
+  set: readonly ViewerItem[];
 }
 
 /**
- * Renders one file a tool produced: an image opens larger in a dialog over the page ({@link PictureDialog}), a video plays inline,
- * in a box of the clip's own shape that the icon under it follows (`videoShape.ts`).
+ * Renders one file a tool produced.
+ *
+ * A picture is the button that opens it in the studio's media viewer, among the call's other
+ * pictures and videos ({@link Viewable}). A step of the work (its turn presents a result of its own)
+ * is a small thumbnail, a video's its still with a play mark, so what the agent presents stays the
+ * largest thing on screen; otherwise a picture is drawn large and a video plays inline, in a box of
+ * the clip's own shape that the icon under it follows (`videoShape.ts`), with a corner button that
+ * opens it larger. A PDF's row opens it in the viewer ({@link MediaView}).
  * While it shows, each can be kept by a faint icon ({@link SaveLink}): at the end of a sound's or
  * a document's row, and under the corner of a picture or a video.
  *
  * @param props The component's props.
  * @returns The tile.
  */
-function MediaTile({ media, single }: MediaTileProps) {
+function MediaTile({ media, single, process, set }: MediaTileProps) {
   const [gone, setGone] = useState(false);
-  const [large, setLarge] = useState(false);
   const shape = useVideoShape(media.url);
   const name = media.name ?? media.kind;
+  const index = Math.max(
+    0,
+    set.findIndex((item) => item.url === media.url),
+  );
   const fail = (): void => {
     setGone(true);
   };
@@ -317,40 +343,40 @@ function MediaTile({ media, single }: MediaTileProps) {
       </div>
     );
   }
+  if (process) {
+    return (
+      <Viewable items={set} index={index} className={cx('process-shot group', frame)} title={name}>
+        {media.kind === 'image' ? (
+          <MediaView media={media} cover className="size-full" onFail={fail} />
+        ) : (
+          <>
+            <VideoStill src={media.url} poster={media.thumb_url} className="size-full object-cover" onError={fail} />
+            <span className="process-play" aria-hidden="true">
+              <Play className="size-3.5" />
+            </span>
+          </>
+        )}
+      </Viewable>
+    );
+  }
   return (
     <div
       className={cx('min-w-0', width, media.kind === 'video' && 'video-fit')}
       style={media.kind === 'video' ? shape.style : undefined}
     >
       {media.kind === 'image' ? (
-        <>
-          <button
-            type="button"
-            className={cx('block w-full', frame)}
-            aria-label={`Open ${name} larger`}
-            onClick={() => {
-              setLarge(true);
-            }}
-          >
-            <MediaView
-              media={media}
-              cover
-              className="aspect-[3/2] w-full transition-transform duration-300 hover:scale-[1.02]"
-              onFail={fail}
-            />
-          </button>
-          <PictureDialog
-            open={large}
-            onClose={() => {
-              setLarge(false);
-            }}
-            url={media.url}
-            name={name}
+        <Viewable items={set} index={index} className={cx('block w-full', frame)}>
+          <MediaView
+            media={media}
+            cover
+            className="aspect-[3/2] w-full transition-transform duration-300 hover:scale-[1.02]"
+            onFail={fail}
           />
-        </>
+        </Viewable>
       ) : (
-        <div className={frame}>
+        <div className={cx('group relative', frame)}>
           <MediaView media={media} className="video-shape" onFail={fail} onShape={shape.onShape} />
+          <ExpandButton items={set} index={index} className="top-1.5 left-1.5" />
         </div>
       )}
       {gone ? null : (
