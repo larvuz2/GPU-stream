@@ -281,8 +281,15 @@
   }
 
   @media (max-width: 639.98px) {
+    /* A bar carrying actions of its own puts the title on a line of its own, so it never truncates to a letter. */
     .viewer-bar {
+      flex-wrap: wrap;
+      justify-content: flex-end;
       padding-left: 0.75rem;
+    }
+
+    .viewer-title {
+      flex-basis: 10rem;
     }
 
     .viewer-step {

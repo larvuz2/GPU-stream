@@ -525,13 +525,17 @@ class HeldLink(BaseModel):
 
 
 class AssetChanges(BaseModel):
-    """What `PATCH /v1/projects/{pid}/library/{aid}` takes; only the fields sent change, and a blank tag clears it."""
+    """What `PATCH /v1/projects/{pid}/library/{aid}` takes; only the fields sent change, and a blank tag clears it.
+
+    `status` sets whether the project is built from the entry (`approval.STATUSES`) inside its metadata.
+    """
 
     section: str | None = None
     name: str | None = None
     tag: str | None = None
     description: str | None = None
     metadata: dict[str, Any] | None = None
+    status: str | None = None
 
 
 class Connect(BaseModel):

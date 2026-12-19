@@ -1066,6 +1066,28 @@ export interface Asset {
   thumbnail_url: string | null;
 }
 
+/**
+ * The statuses an entry's metadata carries under `status`, as the control plane stores them
+ * (`moody/control/approval.py`): `approved` the project is built from it, `proposed` an option
+ * still open, `rejected` an option not chosen. An entry without one says nothing either way, and
+ * the library reads it (`libraryView.ts`).
+ */
+export const ASSET_STATUSES = ['approved', 'proposed', 'rejected'] as const;
+
+/** One of {@link ASSET_STATUSES}. */
+export type AssetStatus = (typeof ASSET_STATUSES)[number];
+
+/**
+ * The status an entry's metadata records, where it records one of {@link ASSET_STATUSES}.
+ *
+ * @param asset The entry.
+ * @returns The status, or `null` for none, or for a word that is none of them.
+ */
+export function assetStatus(asset: Asset): AssetStatus | null {
+  const status = asset.metadata?.status;
+  return ASSET_STATUSES.find((known) => known === status) ?? null;
+}
+
 /** What an asset is created with. */
 export interface NewAsset {
   /** The section it goes in; a new name makes a new section. */
@@ -2589,6 +2611,16 @@ export interface ControlPlane {
   uploadMedia(projectId: string, assetId: string, file: File): Promise<Asset>;
   /** Deletes an asset. */
   deleteAsset(projectId: string, assetId: string): Promise<void>;
+  /**
+   * Sets whether a project is built from an asset (`PATCH .../library/{aid}` with `status`), which
+   * the control plane writes into its metadata.
+   *
+   * @param projectId The project.
+   * @param assetId The asset.
+   * @param status Its status.
+   * @returns The asset as it now is.
+   */
+  setAssetStatus(projectId: string, assetId: string, status: AssetStatus): Promise<Asset>;
   /**
    * Reads a page of the ready-made shelf: free pieces anyone may add to a project.
    *
@@ -4868,6 +4900,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     deleteAsset: async (projectId, assetId) => {
       await request('DELETE', assetPath(projectId, assetId));
     },
+    setAssetStatus: async (projectId, assetId, status) =>
+      field(await request('PATCH', assetPath(projectId, assetId), { status }), 'asset', isAsset),
     catalog: async (query) => expect(await request('GET', `/v1/catalog${readyMadeSearch(query)}`), isReadyMadePage),
     addFromCatalog: async (projectId, id, place) =>
       expect(await request('POST', projectPath(projectId, '/catalog'), { id, place }), isReadyMadeAdded),

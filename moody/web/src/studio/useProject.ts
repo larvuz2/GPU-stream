@@ -119,6 +119,7 @@ import {
   type StudioEvent,
   type TurnId,
   type ReadyMadeAdded,
+  type AssetStatus,
   type ScreenPointer,
   type UiLock,
   type UnrealProject,
@@ -411,6 +412,8 @@ export interface ProjectData {
   uploadMedia: (assetId: string, file: File) => Promise<Asset>;
   /** Deletes an asset. Rejects with an `ApiError`. */
   deleteAsset: (assetId: string) => Promise<void>;
+  /** Sets whether the project is built from an entry of its library. */
+  setAssetStatus: (assetId: string, status: AssetStatus) => Promise<Asset>;
   /** Adds a section to the library. Rejects with an `ApiError`. */
   addSection: (name: string) => Promise<void>;
   /**
@@ -1269,6 +1272,15 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     [client, projectId],
   );
 
+  const setAssetStatus = useCallback(
+    async (assetId: string, status: AssetStatus): Promise<Asset> => {
+      const asset = await connected(client).setAssetStatus(projectId, assetId, status);
+      putAsset(asset);
+      return asset;
+    },
+    [client, projectId, putAsset],
+  );
+
   const addFromCatalog = useCallback(
     async (id: string, place: boolean): Promise<ReadyMadeAdded> => {
       const added = await connected(client).addFromCatalog(projectId, id, place);
@@ -1340,6 +1352,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     createAsset,
     uploadMedia,
     deleteAsset,
+    setAssetStatus,
     addSection,
     addFromCatalog,
   };

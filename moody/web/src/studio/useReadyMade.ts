@@ -24,6 +24,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ControlPlane, ReadyMadeItem, ReadyMadePage, ReadyMadeQuery } from '../lib/api';
+import { readyMadeShelf } from '../lib/env';
 
 /** How many pieces one read asks for: four rows of a wide grid, a dozen of a phone's. */
 export const SHELF_PAGE = 36;
@@ -67,7 +68,9 @@ function probe(client: ControlPlane): Promise<ReadyMadePage | null> {
 }
 
 /**
- * Holds the shelf the library offers.
+ * Holds the shelf the library offers, which is none at all while the site's switch keeps it hidden
+ * (`readyMadeShelf` in `lib/env.ts`): nothing is then read, and every place that offers the shelf
+ * offers nothing.
  *
  * @param client The control plane, or `null` while there is none.
  * @returns The shelf, or `null` while it is read and where there is none to offer.
@@ -75,7 +78,7 @@ function probe(client: ControlPlane): Promise<ReadyMadePage | null> {
 export function useReadyMade(client: ControlPlane | null): ReadyMadeShelf | null {
   const [found, setFound] = useState<{ client: ControlPlane; first: ReadyMadePage } | null>(null);
   useEffect(() => {
-    if (client === null) {
+    if (client === null || !readyMadeShelf) {
       return;
     }
     let live = true;
