@@ -625,6 +625,34 @@
   charged in full, never run free. Every offer table has row level security on and no policy, and its functions
   are executable by `service_role` alone. A deployment without the migration, or with empty offer tables, sells
   the catalog's plans on their existing Prices and lookup keys.
+- Moody's Stripe webhook and its mail (`moody/control/service.py`, `Sessions.stripe_event`, `Sessions.settle_invoice`,
+  `Sessions.mail_top_up`, `Sessions.welcome`, `Sessions.mail_once`; `moody/control/mail.py`; `20270101000000_mail_sends.sql`):
+  `POST /v1/billing/webhook` takes no credential; Stripe's `v1` signature over the exact body, under
+  `STRIPE_WEBHOOK_SECRET` and within five minutes, admits it, and an event of the other mode than the key is refused.
+  An admitted event is only a hint: it names an object by an id that must look like Stripe's, which is retrieved
+  from Stripe with the deployment's key and settled as Stripe holds it, so a replayed or reordered event settles
+  nothing new. Its events are the checkout, subscription, refund, and dispute events above, and `invoice.paid` and
+  `invoice.payment_failed`, which only send mail and are not read while mail is off. Mail goes out through Resend
+  (`api.resend.com`, an outbound service) with the deployment's key (`RESEND_API_KEY`), a credential that can send
+  mail from Moody's verified domain to any address; it lives only in the control plane's environment and goes only to
+  Resend's constant host. Resend receives a mail's recipient (an account's address), the account's name where it
+  has one, and for a payment the receipt of one of three kinds (a plan's first payment, a renewal or a plan change,
+  each by its paid invoice; or a paid top-up, by its Checkout Session, which makes no invoice): what was bought, the
+  amount, and for an invoice its number and Stripe's hosted page of it.
+  The rules the code holds: a mail goes only to the account's own address, the one its sign-in carried, never one a
+  request, an event, or Stripe's `customer_email` names; the welcome goes only to an address the auth server stamped
+  confirmed (`email_confirmed_at`, an anonymous user never counting), so a reading by an API key or a job sends
+  none; each mail is sent at most once for its template and key (the account, the Stripe invoice, or the top-up's
+  Checkout Session), claimed in
+  `mail_sends` under a unique index before Resend is asked and sent with an idempotency key, however often Stripe
+  delivers or retries; a mail carries no secret, token, or credential, and its only link off the site is Stripe's
+  hosted invoice, taken only on `https://invoice.stripe.com/`; every value from a person or from Stripe is
+  HTML-escaped, and the mail loads nothing but the site's own wordmark (no tracking pixel); and `mail_sends` keeps
+  no address and no part of a mail, has row-level security on and no policy, and is revoked from `anon` and
+  `authenticated`. A failure of mail never fails the request it rides on: the welcome runs on a thread of its own
+  and only logs, and an invoice's mail that Resend could not take yet answers Stripe 502 so the event is delivered
+  again, while any other refusal is logged and acknowledged; a top-up's receipt never raises out of its settling, so
+  no failure of mail can stop or undo the top-up's credits.
 - Moody's new Unreal game (`moody/control/agent.py`, `Agent.tool_unreal_new`): a tool that runs a machine command
   built from model-chosen values, `selkies-modal-unreal-tool new TEMPLATE NAME [--play]` (`--play` only where the
   engine streams the editor's picture), on the project's own Unreal engine, from the project's folder. Both values

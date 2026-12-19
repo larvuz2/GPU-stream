@@ -70,7 +70,7 @@ holds its worker for that long and no other.
 
 Everything the deployment is configured with is the environment of the Modal
 Secret `moody`, read once per container (`config`). The Supabase secret key,
-the Anthropic, OpenRouter, fal, and Upload-Post keys, the GitHub App's and the Epic OAuth App's client
+the Anthropic, OpenRouter, fal, Upload-Post, and Resend keys, the GitHub App's and the Epic OAuth App's client
 secrets, the secret that seals GitHub's tokens and a person's own Anthropic key, the Cloudflare Turnstile secret
 (`MOODY_TURNSTILE_SECRET`, without which no signed-out visitor's first reply is written, `guest.py`), and the operator's
 admin password (`MOODY_ADMIN_PASSWORD`, without which the admin routes are off, `admin.py`) live only there; Modal's own credentials are the function's identity,
@@ -130,6 +130,7 @@ MODULES = (
     "voice_prepare.py",
     "pipeboard.py",
     "billing.py",
+    "mail.py",
     "offers.py",
     "api.py",
     "admin.py",
@@ -354,6 +355,8 @@ def config() -> Any:
         supabase_key=os.environ.get("SUPABASE_SECRET_KEY", ""),
         stripe_key=os.environ.get("STRIPE_SECRET_KEY", ""),
         stripe_webhook_secret=os.environ.get("STRIPE_WEBHOOK_SECRET", ""),
+        resend_key=os.environ.get("RESEND_API_KEY", ""),
+        mail_from=os.environ.get("MOODY_MAIL_FROM", "").strip(),
         site_url=os.environ.get("MOODY_SITE_URL", "").rstrip("/"),
         capacity=int(os.environ.get("MOODY_CAPACITY", "10")),
         tiers=frozenset(filter(None, os.environ.get("MOODY_TIERS", "cpu").split(","))),

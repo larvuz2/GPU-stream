@@ -117,6 +117,8 @@ INTERVALS = ("month", "year")
 MOODY_COUPON_PREFIX = "moody-promo-"
 # How long past a promotion's end its Coupon may still be redeemed: longer than a Checkout opened before the end lasts
 COUPON_GRACE_SECONDS = 3600
+# The path an invoice is retrieved from, whose events are read only for the mail they may send (`Sessions.settle_invoice`)
+INVOICES = "/v1/invoices"
 # What the webhook settles, each by the path its object is retrieved from: the events Stripe's endpoint must send, which
 # the admin sync checks against the account's endpoints (`Sessions.sync_stripe_offers`), and the README lists
 EVENT_OBJECTS = {
@@ -128,6 +130,8 @@ EVENT_OBJECTS = {
     "charge.refunded": "/v1/charges",
     "charge.dispute.created": "/v1/disputes",
     "charge.dispute.closed": "/v1/disputes",
+    "invoice.paid": INVOICES,
+    "invoice.payment_failed": INVOICES,
 }
 # The path of Moody's webhook route, by which the sync knows its endpoint among the account's
 WEBHOOK_PATH = "/v1/billing/webhook"

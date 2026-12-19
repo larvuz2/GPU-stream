@@ -199,6 +199,17 @@ Every checkout is on the account's one Stripe customer, made before its first
 (`billing_customer`), and is allowed or refused on the subscriptions Stripe
 holds for it then. A refund or a dispute made in Stripe moves no credits: it
 is recorded and logged for the operator (`settle_payment_reversal`).
+
+Moody mails a customer three times, through Resend (`mail.py`), only where the
+deployment set Resend's key, the sender, and the site (`Config.mail`): a
+welcome on the first reading of a new profile whose sign-in address the auth
+server says was confirmed (`profile`, `welcome`), a receipt for an invoice
+Stripe holds paid for more than nothing (a plan's first payment, a renewal,
+or a plan change, `settle_invoice`) and for a paid top-up, which makes no
+invoice (`mail_top_up`), and a note for a renewal or a plan change whose
+payment failed (`settle_invoice`). Each goes to the account's own
+address, never one a request names, and at most once for its template and key
+(`mail_once`, `public.mail_sends`), however often its moment comes round.
 """
 
 from __future__ import annotations
@@ -230,6 +241,7 @@ import chatgpt_plan
 import genui
 import offers
 import made_with
+import mail
 import memory
 import reading
 import relay
@@ -602,6 +614,10 @@ UNIQUE_VIOLATION = "23505"
 # What a Stripe object's id looks like, which is what makes one safe in a request's path, and a Checkout's in particular
 STRIPE_ID = re.compile(r"[A-Za-z0-9_]{1,255}")
 CHECKOUT_ID = re.compile(r"cs_[A-Za-z0-9_]{1,250}")
+# The send log of the mail Moody sends (`mail_once`), and how long a claim on a mail may stand before another try takes
+# it over: far past a send's bound (`mail.TIMEOUT_SECONDS`), so only a container that ended mid-send leaves one that old
+MAIL_SENDS = "mail_sends"
+MAIL_CLAIM_SECONDS = 600
 # The purpose a person's own Anthropic key is sealed under (`github_client.seal`), apart from every other credential
 OWN_KEY = "anthropic key"
 # The purposes a ChatGPT plan's tokens and a sign-in to it under way are sealed under, apart from each other and from
@@ -819,12 +835,17 @@ class User:
     `address` is the client's address as the API reads it
     (`guest.client_address`); it decides which network a new account's free
     credits count under (`Sessions.profile`), and is empty for a call that
-    is not a person's request, such as a job's.
+    is not a person's request, such as a job's. `email_confirmed` is whether
+    the auth server holds `email` confirmed for a signed-in person
+    (`Store.user_of_token`), the only proof the account holds its inbox; it
+    is false for every other reading (an API key's, a job's), which never
+    learns it.
     """
 
     id: str
     email: str
     address: str = ""
+    email_confirmed: bool = False
 
 
 @dataclass(frozen=True)
@@ -866,13 +887,18 @@ class Clone:
 
 @dataclass(frozen=True)
 class Config:
-    """What the deployment is configured with; every value comes from the environment (`app.py`)."""
+    """What the deployment is configured with; every value comes from the environment (`app.py`).
+
+    Every key, token, password, and signing secret is left out of the `repr`
+    (`field(repr=False)`), so a configuration that reaches a log or a
+    traceback shows none of them.
+    """
 
     supabase_url: str
     # The project's secret key (`sb_secret_...`), or its legacy `service_role` key
-    supabase_key: str
-    stripe_key: str
-    stripe_webhook_secret: str
+    supabase_key: str = field(repr=False)
+    stripe_key: str = field(repr=False)
+    stripe_webhook_secret: str = field(repr=False)
     site_url: str
     # Sessions that may run at once across all users; more are queued
     capacity: int
@@ -882,45 +908,45 @@ class Config:
     pin_regions: bool
     # The Anthropic API key the agent runs Claude on, and the model, of either provider, a turn runs on where its person
     # chose none; empty is the catalog's `agent.default_model` (`Models.default`)
-    anthropic_key: str = ""
+    anthropic_key: str = field(default="", repr=False)
     agent_model: str = ""
     # OpenRouter's API key, with which the Moody loop runs the models of OpenRouter's list (`models.py`)
-    openrouter_key: str = ""
+    openrouter_key: str = field(default="", repr=False)
     # The loops a person may choose for their agent's turns (`models.LOOPS`): `claude_sdk` alone switches the Moody
     # loop off for everyone
     agent_loops: frozenset[str] = frozenset(LOOPS)
     # The loop a turn runs on where the person chose none, or one `agent_loops` does not allow (`Sessions.settings`)
     agent_loop: str = CLAUDE_SDK
     # fal.ai's key, for image and video generation
-    fal_key: str = ""
+    fal_key: str = field(default="", repr=False)
     # treg's team token, with which the agent searches and calls treg's catalog of outside tools (`treg.py`)
-    treg_token: str = ""
+    treg_token: str = field(default="", repr=False)
     # ElevenLabs' API key, which the connector relay alone sends (`relay.py`); unset leaves ElevenLabs off
-    elevenlabs_key: str = ""
+    elevenlabs_key: str = field(default="", repr=False)
     # The GitHub App users connect their accounts through: its client, and its name in its pages' address
     github_app_client_id: str = ""
-    github_app_client_secret: str = ""
+    github_app_client_secret: str = field(default="", repr=False)
     github_app_slug: str = ""
     # The OAuth App that reads packages, through which a user's Epic link pulls their copy of Unreal Engine
     epic_client_id: str = ""
-    epic_client_secret: str = ""
+    epic_client_secret: str = field(default="", repr=False)
     # The Discord application through which a person connects a channel on Discord's own page (`socials.py`); without
     # it a channel is connected by pasting a webhook's address
     discord_client_id: str = ""
-    discord_client_secret: str = ""
+    discord_client_secret: str = field(default="", repr=False)
     # Upload-Post's API key, through which a project posts to Instagram, TikTok, YouTube, and X (`uploadpost.py`); unset
     # leaves those networks off
-    upload_post_key: str = ""
+    upload_post_key: str = field(default="", repr=False)
     # Pipeboard's partner key, through which a project connects its Meta Ads and Google Ads accounts and its agent
     # manages them (`pipeboard.py`); unset leaves ads off
-    pipeboard_key: str = ""
+    pipeboard_key: str = field(default="", repr=False)
     # Signs GitHub's `state` and seals the tokens it grants and a person's own Anthropic key; any long random string
-    secret_key: str = ""
+    secret_key: str = field(default="", repr=False)
     # The accounts, by email in lowercase, that may start apps of status `team`
     team_emails: frozenset[str] = field(default_factory=frozenset)
     # Cloudflare Turnstile's secret and its public site key, without both of which no guest reply is admitted
     # (`guest.Guests.open`); the site key is served to the page by `/v1/health`
-    turnstile_secret: str = ""
+    turnstile_secret: str = field(default="", repr=False)
     turnstile_site_key: str = ""
     # The guest replies' caps (`guest.py`): replies per network an hour and a day, and dollars a day across everyone
     guest_hour_cap: int = 3
@@ -990,6 +1016,10 @@ class Config:
     # Whether a plan's Checkout asks the person to accept the terms of service. Stripe refuses every such Checkout
     # until a terms URL is set in the account's public details, so it is on only once the operator has set one
     checkout_terms: bool = False
+    # Resend's API key, and who the mail is from (`Moody <hello@example.com>`, on a domain verified in Resend); without
+    # both no mail is sent (`mail`)
+    resend_key: str = field(default="", repr=False)
+    mail_from: str = ""
 
     def __post_init__(self) -> None:
         """Refuse a configuration under which no turn could run, at startup rather than at a person's first message.
@@ -1033,6 +1063,11 @@ class Config:
         built on `site_url`, so without it every payment would fail at Stripe.
         """
         return bool(self.stripe_key and self.stripe_webhook_secret and self.site_url)
+
+    @property
+    def mail(self) -> bool:
+        """Whether mail is sent: Resend's key, the sender, and the site every mail's links and wordmark are on."""
+        return bool(self.resend_key and self.mail_from and self.site_url)
 
     @property
     def agent(self) -> bool:
@@ -1277,12 +1312,18 @@ class Store:
             attempt += 1
 
     def user_of_token(self, token: str) -> User | None:
-        """The user a Supabase access token belongs to, as its auth server says, or nobody."""
+        """The user a Supabase access token belongs to, as its auth server says, or nobody.
+
+        Its address counts as confirmed where the auth server stamped it so
+        (`email_confirmed_at`: a confirmation link, a magic link, or a sign-in
+        provider that vouched for it) and the user is not an anonymous one.
+        """
         response = self.read("GET", "/auth/v1/user", headers={"Authorization": f"Bearer {token}"})
         if response.status_code != 200:
             return None
         body = response.json()
-        return User(id=body["id"], email=body.get("email") or "")
+        confirmed = bool(body.get("email_confirmed_at")) and body.get("is_anonymous") is not True
+        return User(id=body["id"], email=body.get("email") or "", email_confirmed=confirmed)
 
     def rpc(self, function: str, **arguments: Any) -> Any:
         """Call one of the database's functions and return what it returned; one that only reads, as a read (`read`)."""
@@ -1977,6 +2018,7 @@ class Sessions:
         pipeboard_client: Pipeboard | None = None,
         guide_openai_connection: GuideOpenAIConnection | None = None,
         chatgpt: ChatGPT | None = None,
+        resend: mail.Resend | None = None,
     ) -> None:
         self.config = config
         self.catalog = catalog
@@ -1992,6 +2034,12 @@ class Sessions:
         self.pipeboard = pipeboard_client or Pipeboard(config.pipeboard_key)
         # Stripe, reached only once `Config.billing` says it is configured
         self.stripe = stripe or billing.Stripe(config.stripe_key)
+        # Resend, reached only once `Config.mail` says it is configured; and how work that need not hold the request it
+        # rides on is run, a thread of its own in this container (`welcome`), which a test runs in place
+        self.resend = resend or mail.Resend(config.resend_key)
+        self.in_background: Callable[[Callable[[], None]], None] = lambda work: threading.Thread(
+            target=work, daemon=True
+        ).start()
         # The connector relay's way out, made at its first use (`relay`)
         self.relayer: relay.Relay | None = None
         # fal's client, made at its first use (`fal`)
@@ -4327,7 +4375,9 @@ class Sessions:
         (`guest.network_key`), else none, and no word of it: the account works
         all the same. The decision is made once, so every later reading costs
         nothing more. A reading with no address (a job's, an API key's) leaves
-        the network out of it.
+        the network out of it. That one reading also sends the account's
+        welcome (`welcome`), on a thread of its own so that Resend's answer
+        holds neither this request nor any other.
 
         The weekly allowance the database spends (`profiles.week_credits`) is
         brought in line with the plan here as well (`week_credits`), where it
@@ -4338,6 +4388,9 @@ class Sessions:
         profile = self.store.rpc("moody_ensure_profile", p_user=user.id, p_email=user.email, p_signup_credits=0)
         if not profile.get("signup_decided", True):
             profile = self.signup_grant(user, profile)
+            if self.config.mail and user.email and user.email_confirmed:
+                name = str(profile.get("name") or "")
+                self.in_background(lambda: self.welcome(user, name))
         week = self.week_credits(profile)
         if "week_credits" in profile and float(profile["week_credits"] or 0) != week:
             self.store.update("profiles", {"week_credits": week}, id=f"eq.{user.id}")
@@ -4355,6 +4408,10 @@ class Sessions:
             p_credits=self.catalog.signup_credits,
             p_network_day_cap=self.config.signup_grants_per_network,
         )
+
+    def pack_name(self, credits: int) -> str:
+        """What a top-up is called, on its Checkout line and on its receipt: "1,000 Moody credits"."""
+        return f"{credits:,} {self.brand()} credits"
 
     def brand(self) -> str:
         """The name the plans' Products carry before each plan's name."""
@@ -4625,7 +4682,7 @@ class Sessions:
                 "success_url": f"{site}/app/?billing=topup&session_id={{CHECKOUT_SESSION_ID}}",
                 "line_items[0][price_data][currency]": "usd",
                 "line_items[0][price_data][unit_amount]": str(round(pack["usd"] * 100)),
-                "line_items[0][price_data][product_data][name]": f"{pack['credits']:,} {self.catalog.data['brand']} credits",
+                "line_items[0][price_data][product_data][name]": self.pack_name(int(pack["credits"])),
                 "metadata[pack]": pack["id"],
                 "metadata[credits]": str(pack["credits"]),
             }
@@ -4802,7 +4859,9 @@ class Sessions:
         through what `sync` uses, by the kind of object it is; a checkout
         paid by a delayed method is settled again when its payment succeeds,
         and a refund or a dispute is recorded and logged for the operator,
-        moving no credits (`settle_payment_reversal`). An event not among
+        moving no credits (`settle_payment_reversal`). An invoice is settled
+        only for the mail it may send (`settle_invoice`), so its events are
+        taken and left unread while mail is off. An event not among
         `billing.EVENT_OBJECTS` is taken and left, and so is one naming an
         object Stripe does not find, with a WARNING.
 
@@ -4816,7 +4875,8 @@ class Sessions:
         Raises:
             Refused: 503 while billing is off; 413 for a body over `billing.WEBHOOK_LIMIT_BYTES`; 400 for a
                 signature that does not verify; 500 for an event of the other mode than the key; 502 where Stripe
-                fails. Stripe answers a 5xx by delivering the event again.
+                fails, or an invoice's mail failed in a way a later delivery may not (`settle_invoice`). Stripe answers
+                a 5xx by delivering the event again.
         """
         self.billing_on()
         if len(payload) > billing.WEBHOOK_LIMIT_BYTES:
@@ -4839,6 +4899,8 @@ class Sessions:
             raise Refused(500, "This event is not from the mode of the account's key.")
         if kind not in billing.EVENT_OBJECTS or not isinstance(object_id, str) or not STRIPE_ID.fullmatch(object_id):
             return
+        if billing.EVENT_OBJECTS[kind] == billing.INVOICES and not self.config.mail:
+            return
         with self.stripe_refusal():
             try:
                 found = self.stripe.get(f"{billing.EVENT_OBJECTS[kind]}/{object_id}")
@@ -4853,6 +4915,7 @@ class Sessions:
                 "subscription": self.settle_subscription,
                 "charge": self.settle_payment_reversal,
                 "dispute": self.settle_payment_reversal,
+                "invoice": self.settle_invoice,
             }.get(found.get("object", ""))
             if settle is not None:
                 settle(found)
@@ -4927,6 +4990,15 @@ class Sessions:
         operator, who decides in Stripe which to cancel and refund. A plan's
         checkout that carried a promotion is recorded once as its redemption,
         with what its first invoice was discounted (`promotion_redemptions`).
+
+        A paid top-up for more than nothing then gets its receipt
+        (`mail_top_up`), once by the checkout's id, after its credits are
+        granted; a plan's checkout gets none, since its first invoice carries
+        the plan's receipt (`settle_invoice`). The receipt never raises here:
+        both the webhook and the page's return settle a checkout, so a failure
+        worth trying again leaves no claim and the other of the two, or
+        Stripe's next delivery, is the later try, and no failure of mail can
+        stop or undo the credits.
         """
         if checkout.get("status") != "complete":
             return
@@ -4953,6 +5025,31 @@ class Sessions:
                 self.store.rpc(
                     "moody_add_credits", p_user=profile["id"], p_delta=int(credits), p_reason="purchase", p_reference=checkout["id"]
                 )
+                self.mail_top_up(checkout, profile, int(credits))
+
+    def mail_top_up(self, checkout: dict[str, Any], profile: dict[str, Any], credits: int) -> None:
+        """Mail a paid top-up's receipt once, by its checkout's id; a failure is logged, never raised.
+
+        The receipt names the pack as its Checkout line does (`pack_name`), the
+        checkout's `amount_total` in its `currency`, and the day the checkout
+        was opened (`created`), since a Checkout Session keeps no time of
+        payment and a later try of the same mail has to say the same as the
+        first, which Resend's idempotency key holds it to; it has no invoice
+        number, and its button is the Billing page, as a top-up makes no
+        invoice. One for nothing is not sent.
+        """
+        amount = int(checkout.get("amount_total") or 0)
+        if not self.config.mail or amount <= 0:
+            return
+        message = mail.payment_received(self.config.site_url, str(profile.get("name") or ""), mail.Receipt(
+            self.pack_name(credits), datetime.fromtimestamp(int(checkout.get("created") or time.time()), timezone.utc), amount,
+            str(checkout.get("currency") or "usd"),
+        ))
+        try:
+            self.mail_once("payment_received", str(checkout["id"]), profile["id"], str(profile.get("email") or ""), message)
+        except Exception:
+            log.exception("The receipt of top-up %s for account %s was not sent; a later settle tries again",
+                          checkout.get("id"), profile.get("id"))
 
     def record_redemption(self, checkout: dict[str, Any], user_id: str) -> None:
         """Record a plan checkout's promotion once, by the checkout, with its first invoice's discount."""
@@ -5121,6 +5218,155 @@ class Sessions:
                 pass
         log.warning("Stripe %s %s reverses %s; no credits move, so adjust the account by hand", kind, found.get("id"),
                     f"invoice {invoice_id}" if invoice_id else "a payment no invoice made")
+
+    # Mail (`mail.py`)
+
+    def mail_once(self, template: str, key: str, user_id: str, to: str, message: mail.Message) -> bool:
+        """Send a mail once for its template and key, to the account's address; whether this call sent it.
+
+        The pair is claimed first, by inserting its row of `MAIL_SENDS`
+        (`claim_mail`): a pair already claimed, sent, or failed sends nothing,
+        so of two tries at once only one reaches Resend. The send carries
+        `Idempotency-Key: <template>/<key>`, so a try that takes over a claim
+        a dead container left (`claim_mail`) does not send a second copy of
+        one Resend already took. Once sent, the row keeps Resend's id. A
+        failure worth trying again (`mail.MailError.retry`) gives the claim
+        back, so a later try takes it, and is raised for the caller to decide
+        when that is; any other is kept on the row as `failed`, with its short
+        reason, and logged as an ERROR, since the same mail would be refused
+        again until the operator fixes what Resend said. Nothing is sent while
+        mail is off, nor on a database without the send log's migration,
+        which is logged as a WARNING for the operator. The row keeps no
+        address and no part of the mail.
+
+        Raises:
+            mail.MailError: A failure worth trying again; nothing was sent and nothing is claimed.
+        """
+        if not self.config.mail or not to:
+            return False
+        try:
+            claim = self.claim_mail(template, key, user_id)
+        except httpx.HTTPStatusError as error:
+            if not self.unmigrated(error):
+                raise
+            log.warning("Mail %s for account %s is not sent: the mail_sends migration has not run", template, user_id)
+            return False
+        if claim is None:
+            return False
+        try:
+            sent = self.resend.send(self.config.mail_from, to, message, f"{template}/{key}")
+        except mail.MailError as failed:
+            if failed.retry:
+                self.store.delete(MAIL_SENDS, id=f"eq.{claim['id']}", status="eq.claimed")
+                log.warning("Mail %s for account %s (%s) failed and will be tried again: %s", template, user_id, key, failed)
+                raise
+            self.store.update(MAIL_SENDS, {"status": "failed", "error": failed.detail}, id=f"eq.{claim['id']}")
+            log.error("Mail %s for account %s (%s) was refused and will not be sent: %s; fix the Resend setup it names",
+                      template, user_id, key, failed)
+            return False
+        self.store.update(MAIL_SENDS, {"status": "sent", "provider_id": sent[:100], "sent_at": now()}, id=f"eq.{claim['id']}")
+        log.info("Mail %s sent to account %s (%s)", template, user_id, key)
+        return True
+
+    def claim_mail(self, template: str, key: str, user_id: str) -> dict[str, Any] | None:
+        """Claim a mail's template and key by inserting its row of `MAIL_SENDS`, or `None` where another holds them.
+
+        A claim still `claimed` after `MAIL_CLAIM_SECONDS` was left by a try
+        that never finished (its container ended mid-send): it is deleted, by
+        its id and while still claimed, and the pair claimed afresh, so of two
+        tries taking it over only one gets it.
+        """
+        row = {"user_id": user_id, "template": template, "key": key, "status": "claimed"}
+        try:
+            return self.store.insert(MAIL_SENDS, row)
+        except Taken:
+            pass
+        held = self.store.rows(MAIL_SENDS, template=f"eq.{template}", key=f"eq.{key}", limit="1")
+        if not held or held[0].get("status") != "claimed":
+            return None
+        since = datetime.now(timezone.utc) - datetime.fromisoformat(str(held[0]["created_at"]))
+        if since < timedelta(seconds=MAIL_CLAIM_SECONDS):
+            return None
+        self.store.delete(MAIL_SENDS, id=f"eq.{held[0]['id']}", status="eq.claimed")
+        try:
+            return self.store.insert(MAIL_SENDS, row)
+        except Taken:
+            return None
+
+    def welcome(self, user: User, name: str) -> None:
+        """Send a new account its welcome (`mail.welcome`), once; a failure of any kind is logged and goes no further.
+
+        It runs off the request that read the profile first (`profile`), so it
+        never raises into one. A failure worth trying again leaves no claim,
+        but nothing tries it again: the welcome belongs to the first reading,
+        which is past.
+        """
+        try:
+            self.mail_once("welcome", user.id, user.id, user.email, mail.welcome(self.config.site_url, name))
+        except Exception:
+            log.exception("The welcome of account %s was not sent", user.id)
+
+    def invoice_item(self, invoice: dict[str, Any]) -> str:
+        """What an invoice is for, as a mail names it: its plan's Product name (`billing.product_name`), else Moody's plan.
+
+        The plan is the one the Price of its first line that charges something
+        belongs to (`price_offer`); a plan change's invoice says so.
+        """
+        lines = (invoice.get("lines") or {}).get("data") or []
+        charged = next((line for line in lines if int(line.get("amount") or 0) > 0), lines[0] if lines else {})
+        price = ((charged.get("pricing") or {}).get("price_details") or {}).get("price")
+        price_id = price.get("id") if isinstance(price, dict) else price
+        offer = self.price_offer(price_id) if isinstance(price_id, str) else None
+        plan = self.offers().plans.get(offer.plan) if offer is not None else None
+        item = (
+            billing.product_name(str(plan.get("name") or offer.plan), self.brand(), offer.interval)
+            if plan is not None and offer is not None else f"your {self.brand()} plan"
+        )
+        return f"{item} (plan change)" if invoice.get("billing_reason") == "subscription_update" else item
+
+    def settle_invoice(self, invoice: dict[str, Any]) -> None:
+        """Mail an account what Stripe holds of an invoice: a receipt once it is paid, or a note once its payment failed.
+
+        The invoice is as Stripe holds it now, never as the event said. A
+        receipt (`payment_received`) goes for one `paid` for more than nothing
+        (`amount_paid`); a note (`payment_failed`) for one still `open` after
+        at least one failed attempt, except the first invoice of a
+        subscription (`subscription_create`), whose payer is at the Checkout
+        and sees its refusal there. Each is sent once per invoice
+        (`mail_once`), however often Stripe reports it or retries the
+        payment. The account is the one that holds the invoice's customer
+        (`billing_profile`), and the mail goes to the address its profile
+        keeps, which is its sign-in address; Stripe's `customer_email` is
+        never used. Nothing else is settled from an invoice.
+
+        Raises:
+            Refused: 502 where the mail failed in a way a later delivery may not, so Stripe delivers the event again.
+        """
+        status, attempts = invoice.get("status"), int(invoice.get("attempt_count") or 0)
+        if status == "paid" and int(invoice.get("amount_paid") or 0) > 0:
+            template = "payment_received"
+        elif status == "open" and attempts > 0 and invoice.get("billing_reason") != "subscription_create":
+            template = "payment_failed"
+        else:
+            return
+        parent = (invoice.get("parent") or {}).get("subscription_details") or {}
+        profile = self.billing_profile(invoice, invoice.get("customer"), (parent.get("metadata") or {}).get("user_id"))
+        if profile is None:
+            return
+        site, name, currency = self.config.site_url, str(profile.get("name") or ""), str(invoice.get("currency") or "usd")
+        item = self.invoice_item(invoice)
+        if template == "payment_received":
+            paid_at = (invoice.get("status_transitions") or {}).get("paid_at") or invoice.get("created") or time.time()
+            message = mail.payment_received(site, name, mail.Receipt(
+                item, datetime.fromtimestamp(int(paid_at), timezone.utc), int(invoice["amount_paid"]), currency,
+                invoice.get("number"), invoice.get("hosted_invoice_url"),
+            ))
+        else:
+            message = mail.payment_failed(site, name, item, int(invoice.get("amount_due") or 0), currency)
+        try:
+            self.mail_once(template, str(invoice["id"]), profile["id"], str(profile.get("email") or ""), message)
+        except mail.MailError as failed:
+            raise Refused(502, "The mail of this invoice was not sent yet. Deliver the event again.") from failed
 
     def sync_stripe_offers(self) -> dict[str, Any]:
         """Make in Stripe everything the offers sell now, and report each: Products, Prices, Coupons, and the portal.

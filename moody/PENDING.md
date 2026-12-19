@@ -20,6 +20,18 @@ the agent has no `ads` tool.
 - **Open decision:** what a connected ad account costs a client. Pipeboard charges about $10 a month for each;
   nothing is charged in credits yet (`ads_charge` in `control/agent.py` is where a charge goes).
 
+## Mail through Resend
+
+The welcome, the receipt, and the failed payment's note (`control/mail.py`) are deployed switched off: without
+`RESEND_API_KEY` and `MOODY_MAIL_FROM` no mail is sent.
+
+- **Waits on:** a Resend account with Moody's sending domain verified, the send log's migration, and the Stripe
+  endpoint sending the invoice events.
+- **When ready:** the steps under Mail in the README: the domain's DNS records, the key and the sender in the Modal
+  Secret `moody`, `20270101000000_mail_sends.sql` applied, and `invoice.paid` and `invoice.payment_failed` added to
+  the Stripe endpoint. Then sign up with a new address, pay for a plan in test mode, and see one welcome and one
+  receipt arrive, and nothing more when Stripe resends the event; then buy a top-up and see its one receipt.
+
 ## Unreal Engine without a GPU
 
 - **Not yet tried by a person:** the hand-over between the Builder machine and the Unreal Editor's GPU machine,
