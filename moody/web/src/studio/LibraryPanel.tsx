@@ -8,10 +8,19 @@
  * The Library panel's body: the project's assets under a tab per section, everything the session
  * showed under Process, an asset's detail, and adding one.
  *
- * The tabs are "All", then the project's own sections (`useProject`, `sections`), then "Process".
- * A film has characters, environments, and props, a commercial products and shots, and the agent
- * adds sections as the work needs them, so nothing here names one: a tab appears when its section
- * does. The tabs and the grid are as quiet as the rest of the column: plain words, the selected
+ * The tabs are "Project", "All files", then the project's own sections (`useProject`, `sections`),
+ * then "Process". A film has characters, environments, and props, a commercial products and shots,
+ * and the agent adds sections as the work needs them, so nothing here names one: a tab appears
+ * when its section does.
+ *
+ * Project is what the project is built from, read from the library (`libraryView.ts`): the art
+ * style chosen, one tile for each character and each place, with a count of its pictures, that
+ * opens it with every picture of it laid out by what it is ({@link GroupDialog}), then the other
+ * sections' entries in use. What was proposed and not chosen is under Proposals at its end, folded
+ * until opened, and All files is the whole library as it is, every entry under its section, the
+ * proposals marked as such, so nothing is ever out of reach. An entry is approved, or moved to the
+ * proposals, from its dialog or its detail (`setAssetStatus`), as the control plane also marks it
+ * when the person picks an option on a card. The tabs and the grid are as quiet as the rest of the column: plain words, the selected
  * tab underlined, and each asset its picture with its name and `@tag` under it, with no card
  * around it. An asset's detail shows its media, description, and metadata, and takes more media.
  *
@@ -30,7 +39,7 @@
  * reading brought another address for it, and otherwise says it is no longer available. The
  * library opens on Process where the session has shown a file, and on All where it has shown
  * none, since an empty tab is a poor first sight; the tab a person picks holds while the panel
- * stays open.
+ * stays open. A library with entries opens on Project instead, the project as it stands.
  *
  * Pressing a tab never moves the column. The tabs sit above what they show, so a shorter tab
  * would shorten the column under a person scrolled down to it, and the browser, which cannot
@@ -52,15 +61,19 @@
  * in place, and nothing of it is fetched before play is pressed. The library plays one sound at
  * a time: starting one pauses the one playing.
  *
- * Above the tabs, where the control plane has a ready-made shelf, one control opens it
- * (`ReadyMadeShelf.tsx`): free pieces a person adds with a press, which then stand in the library
- * as any other entry, and in a Three.js game's world as well.
+ * Above the tabs, where the site offers the ready-made shelf (`readyMadeShelf` in `lib/env.ts`,
+ * off by default) and the control plane has one, one control opens it (`ReadyMadeShelf.tsx`): free
+ * pieces a person adds with a press, which then stand in the library as any other entry, and in a
+ * Three.js game's world as well.
  * @module
  */
-import { useEffect, useId, useMemo, useRef, useState, type SubmitEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import {
   ArrowLeft,
+  Check,
+  ChevronDown,
   Download,
+  Images,
   ImageOff,
   ImagePlus,
   MessageSquare,
@@ -71,10 +84,10 @@ import {
   Upload,
 } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
-import type { Asset, Media, NewAsset, ReadyMadeAdded } from '../lib/api';
+import type { Asset, AssetStatus, Media, NewAsset, ReadyMadeAdded } from '../lib/api';
 import { cx } from '../lib/cx';
 import { isRecord } from '../lib/narrow';
-import { clock, detailRows, shortDateTime, tagText } from '../lib/format';
+import { clock, countOf, detailRows, shortDateTime, tagText } from '../lib/format';
 import { AssetThumb, MediaThumb } from './AssetThumb';
 import { FileLink } from './FileLink';
 import { MadeWithButton } from './MadeWith';
@@ -88,6 +101,16 @@ import { Prose } from './Prose';
 import { ReadyMadeDialog, ReadyMadeEntry } from './ReadyMadeShelf';
 import type { ReadyMadeShelf } from './useReadyMade';
 import { leadOf, type Lead, type LibraryLeads } from './leads';
+import {
+  groupShelves,
+  projectView,
+  sectionRole,
+  standingOf,
+  tagsInUse,
+  type EntryGroup,
+  type ProjectView,
+  type Standing,
+} from './libraryView';
 import type { ProcessEntry } from './transcript';
 import type { ProjectData } from './useProject';
 import { VideoStill } from './VideoPlayer';
@@ -174,9 +197,23 @@ interface LibraryBodyProps {
   inGame: boolean;
 }
 
-/** The tab that shows every section, and the tab that shows what the session showed. */
+/** The tab of what the project is built from, the tab of every section, and the tab of what the session showed. */
+const PROJECT_TAB = '\u0000project';
 const ALL_TAB = '\u0000all';
 const PROCESS_TAB = '\u0000process';
+
+/**
+ * Whether the project's view counts an entry as part of the project: approved, or unmarked in a
+ * section shown as it is (`libraryView.ts`), which the person moves to the proposals from its
+ * dialog; anything else they approve.
+ *
+ * @param asset The entry.
+ * @param standing What it is to the project ({@link standingOf}).
+ * @returns Whether it is in the project.
+ */
+function inProject(asset: Asset, standing: Standing): boolean {
+  return standing === 'approved' || (standing === 'unmarked' && sectionRole(asset.section) === 'other');
+}
 
 /**
  * Renders the library.
@@ -202,6 +239,8 @@ export function LibraryBody({
   // What each ready-made piece added while the library is open became, which the shelf marks.
   const [readyAdded, setReadyAdded] = useState<ReadonlyMap<string, ReadyMadeAdded>>(new Map());
   const [viewing, setViewing] = useState<Viewing | null>(null);
+  // The character or place open, by its main entry, which stays open under a picture opened from it
+  const [groupId, setGroupId] = useState<string | null>(null);
   // The least height the body keeps since a tab was pressed, so the column stays where it was.
   const [floor, setFloor] = useState(0);
   const [floorFor, setFloorFor] = useState(openAssetId);
@@ -221,6 +260,14 @@ export function LibraryBody({
   };
   const assets = useMemo(() => data.library?.assets ?? [], [data.library]);
   const open = openAssetId === null ? undefined : assets.find((asset) => asset.id === openAssetId);
+  const view = useMemo(() => projectView(data.sections, assets), [data.sections, assets]);
+  const inUse = useMemo(() => tagsInUse(assets), [assets]);
+  const everyGroup = useMemo(
+    () => [...view.characters, ...view.places, ...view.proposals.flatMap((entries) => entries.groups)],
+    [view],
+  );
+  const group = everyGroup.find((candidate) => candidate.root.id === groupId) ?? null;
+  const standing = (asset: Asset): Standing => standingOf(asset, inUse);
 
   /**
    * Shows a tab, keeping the column where it was.
@@ -293,9 +340,28 @@ export function LibraryBody({
       }}
       onDetails={(id) => {
         setViewing(null);
+        setGroupId(null);
         onOpenAsset(id);
       }}
       onStale={data.refreshLinks}
+      entryOf={(id) => assets.find((asset) => asset.id === id)}
+      standing={standing}
+      onStatus={data.setAssetStatus}
+    />
+  );
+  const groupDialog = (
+    <GroupDialog
+      group={group}
+      assets={assets}
+      onClose={() => {
+        setGroupId(null);
+      }}
+      onView={viewAsset}
+      onDetails={(id) => {
+        setGroupId(null);
+        onOpenAsset(id);
+      }}
+      onStatus={data.setAssetStatus}
     />
   );
 
@@ -327,29 +393,40 @@ export function LibraryBody({
           await data.deleteAsset(open.id);
           onOpenAsset(null);
         }}
+        included={inProject(open, standing(open))}
+        onStatus={data.setAssetStatus}
       />
     );
   }
 
-  // A section that is gone leaves its tab's viewer on All.
-  const first = process.length > 0 ? PROCESS_TAB : ALL_TAB;
-  const tab = picked === null ? first : picked === PROCESS_TAB || data.sections.includes(picked) ? picked : ALL_TAB;
-  const shown = tab === ALL_TAB || tab === PROCESS_TAB ? null : tab;
-  const groups = (shown === null ? data.sections : [shown]).map((section) => {
-    const inSection = assets.filter((asset) => asset.section === section);
-    return {
-      section,
-      assets: inSection,
-      tiles: inSection.filter((asset) => entrySound(asset) === undefined),
-      sounds: inSection.flatMap((asset) => {
-        const sound = entrySound(asset);
-        return sound === undefined ? [] : [{ asset, sound }];
-      }),
-    };
-  });
+  // A section that is gone leaves its tab's viewer on All files.
+  const first = assets.length > 0 || process.length === 0 ? PROJECT_TAB : PROCESS_TAB;
+  const tab =
+    picked === null
+      ? first
+      : picked === PROJECT_TAB || picked === PROCESS_TAB || data.sections.includes(picked)
+        ? picked
+        : ALL_TAB;
+  const shown = tab === ALL_TAB || tab === PROCESS_TAB || tab === PROJECT_TAB ? null : tab;
+  const lists: EntryHandlers = {
+    leadOf: assetLead,
+    onView: viewAsset,
+    onOpenGroup: (opened) => {
+      setGroupId(opened.root.id);
+    },
+    onShow: onShowInConversation,
+    onPlay: claim,
+    onStale: data.refreshLinks,
+  };
+  // Under All files a proposal says it is one, so the vault reads the same as the project's view
+  const markOf = (asset: Asset): string | null => {
+    const now = standing(asset);
+    return now === 'rejected' ? 'Not chosen' : inProject(asset, now) ? null : 'Proposal';
+  };
   return (
     <div ref={body} className="@container" style={floor > 0 ? { minHeight: floor } : undefined}>
       {dialog}
+      {groupDialog}
       {shelf === null ? null : (
         <>
           <ReadyMadeEntry
@@ -414,63 +491,220 @@ export function LibraryBody({
           onStale={data.refreshLinks}
           onPlay={claim}
         />
-      ) : data.sections.length === 0 ? (
+      ) : data.sections.length === 0 && assets.length === 0 ? (
         <p id={panelId} role="tabpanel" className="mt-3 text-sm text-faint">
           Nothing here yet. The agent fills the library as the work takes shape: characters, places, products, whatever
           the project needs.
         </p>
+      ) : tab === PROJECT_TAB ? (
+        <ProjectPanel id={panelId} view={view} lists={lists} />
       ) : (
         <div id={panelId} role="tabpanel" className="mt-3 grid grid-cols-1 gap-5">
-          {groups.map((group) => (
-            <section key={group.section} aria-label={group.section}>
-              {shown === null ? (
-                <h4 className="mb-2 flex items-baseline gap-2 text-xs text-muted">
-                  {group.section}
-                  <span className="text-faint tabular-nums">{group.assets.length}</span>
-                </h4>
-              ) : null}
-              {group.assets.length === 0 ? (
-                <p className="text-xs text-faint">Nothing yet.</p>
-              ) : null}
-              {group.tiles.length === 0 ? null : (
-                <ul className="grid grid-cols-2 gap-x-3 gap-y-4 @[30rem]:grid-cols-3">
-                  {group.tiles.map((asset) => (
-                    <li key={asset.id}>
-                      <AssetCard
-                        asset={asset}
-                        lead={assetLead(asset, entryCover(asset) ?? asset.media[0])}
-                        onOpen={() => {
-                          viewAsset(asset);
-                        }}
-                        onShow={onShowInConversation}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {group.sounds.length === 0 ? null : (
-                <ul className={cx(group.tiles.length > 0 && 'mt-3')}>
-                  {group.sounds.map(({ asset, sound }) => (
-                    <li key={asset.id}>
-                      <SoundRow
-                        media={sound}
-                        name={asset.name}
-                        tag={asset.tag === null || asset.tag === '' ? null : tagText(asset.tag)}
-                        lead={assetLead(asset, sound)}
-                        onOpen={() => {
-                          viewAsset(asset, sound);
-                        }}
-                        onShow={onShowInConversation}
-                        onPlay={claim}
-                        onStale={data.refreshLinks}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ))}
+          {(shown === null ? data.sections : [shown]).map((section) => {
+            const inSection = assets.filter((asset) => asset.section === section);
+            return (
+              <section key={section} aria-label={section}>
+                {shown === null ? <ShelfHeading label={section} count={inSection.length} /> : null}
+                {inSection.length === 0 ? <p className="text-xs text-faint">Nothing yet.</p> : null}
+                <EntryList assets={inSection} groups={[]} lists={lists} markOf={markOf} />
+              </section>
+            );
+          })}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** What every list of entries does with a press, a lead, and a sound. */
+interface EntryHandlers {
+  /** The entry of the conversation an item leads to, where its file showed. */
+  leadOf: (asset: Asset, media: Media | undefined) => Lead | null;
+  /** Opens an entry's files in the media dialog, from one of them where given. */
+  onView: (asset: Asset, first?: Media) => void;
+  /** Opens a character or a place with every picture of it. */
+  onOpenGroup: (group: EntryGroup) => void;
+  /** Leads to where a file showed in the conversation. */
+  onShow: (lead: Lead) => void;
+  /** Reports a sound starting, so the one playing pauses. */
+  onPlay: (audio: HTMLAudioElement) => void;
+  /** Reports that a file failed to load, as an expired address does. */
+  onStale: () => void;
+}
+
+/** Props of {@link ShelfHeading}. */
+interface ShelfHeadingProps {
+  /** What the shelf holds. */
+  label: string;
+  /** How many items it holds. */
+  count: number;
+}
+
+/**
+ * Renders the small heading over a section of the library, with how many it holds.
+ *
+ * @param props The component's props.
+ * @returns The heading.
+ */
+function ShelfHeading({ label, count }: ShelfHeadingProps) {
+  return (
+    <h4 className="mb-2 flex items-baseline gap-2 text-xs text-muted">
+      {label}
+      <span className="text-faint tabular-nums">{count}</span>
+    </h4>
+  );
+}
+
+/** Props of {@link EntryList}. */
+interface EntryListProps {
+  /** The entries, pictures as squares and sounds as rows. */
+  assets: readonly Asset[];
+  /** The characters or places, each one square, listed before the entries. */
+  groups: readonly EntryGroup[];
+  /** What a press does. */
+  lists: EntryHandlers;
+  /** A few words under an entry that is not part of the project, where the list says so. */
+  markOf?: (asset: Asset) => string | null;
+}
+
+/**
+ * Renders a list of the library: its characters or places and its pictures as squares, then its
+ * sounds as rows that play.
+ *
+ * @param props The component's props.
+ * @returns The list, or nothing for an empty one.
+ */
+function EntryList({ assets, groups, lists, markOf }: EntryListProps) {
+  const tiles = assets.filter((asset) => entrySound(asset) === undefined);
+  const sounds = assets.flatMap((asset) => {
+    const sound = entrySound(asset);
+    return sound === undefined ? [] : [{ asset, sound }];
+  });
+  return (
+    <>
+      {tiles.length + groups.length === 0 ? null : (
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-4 @[30rem]:grid-cols-3">
+          {groups.map((group) => (
+            <li key={group.root.id}>
+              <GroupCard
+                group={group}
+                lead={lists.leadOf(group.cover, entryCover(group.cover) ?? group.cover.media[0])}
+                onOpen={() => {
+                  lists.onOpenGroup(group);
+                }}
+                onShow={lists.onShow}
+              />
+            </li>
+          ))}
+          {tiles.map((asset) => (
+            <li key={asset.id}>
+              <AssetCard
+                asset={asset}
+                lead={lists.leadOf(asset, entryCover(asset) ?? asset.media[0])}
+                mark={markOf?.(asset) ?? null}
+                onOpen={() => {
+                  lists.onView(asset);
+                }}
+                onShow={lists.onShow}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {sounds.length === 0 ? null : (
+        <ul className={cx(tiles.length + groups.length > 0 && 'mt-3')}>
+          {sounds.map(({ asset, sound }) => (
+            <li key={asset.id}>
+              <SoundRow
+                media={sound}
+                name={asset.name}
+                tag={asset.tag === null || asset.tag === '' ? null : tagText(asset.tag)}
+                mark={markOf?.(asset) ?? null}
+                lead={lists.leadOf(asset, sound)}
+                onOpen={() => {
+                  lists.onView(asset, sound);
+                }}
+                onShow={lists.onShow}
+                onPlay={lists.onPlay}
+                onStale={lists.onStale}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+/** Props of {@link ProjectPanel}. */
+interface ProjectPanelProps {
+  /** The identifier the tabs control. */
+  id: string;
+  /** The project's view of its library. */
+  view: ProjectView;
+  /** What a press does. */
+  lists: EntryHandlers;
+}
+
+/**
+ * Renders what the project is built from: the art style, the characters, the places, then every
+ * other section's entries in use, and at the end the proposals, folded until opened.
+ *
+ * @param props The component's props.
+ * @returns The tab's body.
+ */
+function ProjectPanel({ id, view, lists }: ProjectPanelProps) {
+  const [proposalsOpen, setProposalsOpen] = useState(false);
+  const proposalsId = useId();
+  const parts = [
+    { label: 'Art style', assets: view.style, groups: [] },
+    { label: 'Characters', assets: [], groups: view.characters },
+    { label: 'Places', assets: [], groups: view.places },
+    ...view.sections.map((entries) => ({ label: entries.section, assets: entries.assets, groups: [] })),
+  ].filter((part) => part.assets.length + part.groups.length > 0);
+  return (
+    <div id={id} role="tabpanel" aria-label="Project" className="mt-3 grid grid-cols-1 gap-5">
+      {parts.length === 0 ? (
+        <p className="text-sm text-faint">
+          Nothing is chosen yet. What you pick, the style, the faces, the places, gathers here; every option stays under
+          Proposals and All files.
+        </p>
+      ) : null}
+      {parts.map((part) => (
+        <section key={part.label} aria-label={part.label}>
+          <ShelfHeading label={part.label} count={part.assets.length + part.groups.length} />
+          <EntryList assets={part.assets} groups={part.groups} lists={lists} />
+        </section>
+      ))}
+      {view.proposalCount === 0 ? null : (
+        <section aria-label="Proposals" className="border-t border-line pt-3">
+          <h4 className="fold-title">
+            <button
+              type="button"
+              className="fold-head"
+              aria-expanded={proposalsOpen}
+              aria-controls={proposalsId}
+              onClick={() => {
+                setProposalsOpen(!proposalsOpen);
+              }}
+            >
+              <span className="text-muted">Proposals</span>
+              <span className="tabular-nums">{view.proposalCount}</span>
+              <ChevronDown className="fold-arrow" aria-hidden="true" />
+            </button>
+          </h4>
+          {proposalsOpen ? (
+            <div id={proposalsId} className="mt-2 grid grid-cols-1 gap-4">
+              <p className="text-xs text-faint">The options not chosen, and the archive. Open one to approve it.</p>
+              {view.proposals.map((entries) => (
+                <section key={entries.section} aria-label={`${entries.section}, proposals`}>
+                  <ShelfHeading label={entries.section} count={entries.assets.length + entries.groups.length} />
+                  <EntryList assets={entries.assets} groups={entries.groups} lists={lists} />
+                </section>
+              ))}
+            </div>
+          ) : null}
+        </section>
       )}
     </div>
   );
@@ -480,7 +714,7 @@ export function LibraryBody({
 interface SectionTabsProps {
   /** The sections. */
   sections: string[];
-  /** The tab shown: a section, {@link ALL_TAB}, or {@link PROCESS_TAB}. */
+  /** The tab shown: a section, {@link PROJECT_TAB}, {@link ALL_TAB}, or {@link PROCESS_TAB}. */
   selected: string;
   /** The element the tabs control. */
   panelId: string;
@@ -495,7 +729,7 @@ interface SectionTabsProps {
 }
 
 /**
- * Renders the library's tabs (All, the project's sections, Process), the control that adds a
+ * Renders the library's tabs (Project, All files, the project's sections, Process), the control that adds a
  * section, and at the row's end the upload button that opens the form adding an entry.
  *
  * @param props The component's props.
@@ -524,7 +758,8 @@ function SectionTabs({ sections, selected, panelId, onSelect, onAddSection, addi
   }
 
   const tabs = [
-    { id: ALL_TAB, label: 'All' },
+    { id: PROJECT_TAB, label: 'Project' },
+    { id: ALL_TAB, label: 'All files' },
     ...sections.map((section) => ({ id: section, label: section })),
     { id: PROCESS_TAB, label: 'Process' },
   ];
@@ -804,6 +1039,8 @@ interface SoundRowProps {
   name: string;
   /** The entry's tag as written, or `null` for none. */
   tag: string | null;
+  /** A few words after the name, such as that it is a proposal, or `null` for none. */
+  mark?: string | null;
   /** The entry of the conversation that showed the sound, or `null` where none is known. */
   lead: Lead | null;
   /** Opens the sound in the dialog. */
@@ -830,7 +1067,7 @@ interface SoundRowProps {
  * @param props The component's props.
  * @returns The row.
  */
-function SoundRow({ media, name, tag, lead, onOpen, onShow, onPlay, onStale }: SoundRowProps) {
+function SoundRow({ media, name, tag, mark = null, lead, onOpen, onShow, onPlay, onStale }: SoundRowProps) {
   const element = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -884,6 +1121,7 @@ function SoundRow({ media, name, tag, lead, onOpen, onShow, onPlay, onStale }: S
       >
         <span className="truncate">{name}</span>
         {tag === null ? null : <span className="mono truncate text-[0.6875rem] text-faint">{tag}</span>}
+        {mark === null ? null : <span className="flex-none text-[0.6875rem] text-faint">{mark}</span>}
       </button>
       {failed === media.url ? (
         <span className="text-[0.6875rem] text-faint">Could not play</span>
@@ -946,6 +1184,8 @@ interface AssetCardProps {
   asset: Asset;
   /** The entry of the conversation that showed its picture, or `null` where none is known. */
   lead: Lead | null;
+  /** A few words under its name, such as that it is a proposal, or `null` for none. */
+  mark?: string | null;
   /** Opens it in the dialog, or its detail where it has no file. */
   onOpen: () => void;
   /** Leads to where its picture showed in the conversation. */
@@ -958,7 +1198,7 @@ interface AssetCardProps {
  * @param props The component's props.
  * @returns The card.
  */
-function AssetCard({ asset, lead, onOpen, onShow }: AssetCardProps) {
+function AssetCard({ asset, lead, mark = null, onOpen, onShow }: AssetCardProps) {
   return (
     <div className="library-item">
       <button type="button" className="group block w-full min-w-0 rounded-lg text-left" onClick={onOpen}>
@@ -972,8 +1212,57 @@ function AssetCard({ asset, lead, onOpen, onShow }: AssetCardProps) {
         {asset.tag === null || asset.tag === '' ? null : (
           <span className="mono mt-0.5 block truncate text-[0.6875rem] text-faint">{tagText(asset.tag)}</span>
         )}
+        {mark === null ? null : <span className="mt-0.5 block text-[0.6875rem] text-faint">{mark}</span>}
       </button>
       <LeadButton lead={lead} name={asset.name} onShow={onShow} />
+    </div>
+  );
+}
+
+/** Props of {@link GroupCard}. */
+interface GroupCardProps {
+  /** The character or the place. */
+  group: EntryGroup;
+  /** The entry of the conversation that showed its picture, or `null` where none is known. */
+  lead: Lead | null;
+  /** Opens it with every picture of it. */
+  onOpen: () => void;
+  /** Leads to where its picture showed in the conversation. */
+  onShow: (lead: Lead) => void;
+}
+
+/**
+ * Renders a character or a place as one square of the grid: its picture, how many files it holds
+ * at the square's corner, its name and its tag.
+ *
+ * @param props The component's props.
+ * @returns The card.
+ */
+function GroupCard({ group, lead, onOpen, onShow }: GroupCardProps) {
+  const { root, cover, files } = group;
+  return (
+    <div className="library-item">
+      <button
+        type="button"
+        className="group block w-full min-w-0 rounded-lg text-left"
+        aria-label={`${root.name}, ${countOf(files, 'file')}`}
+        onClick={onOpen}
+      >
+        <span className="relative block">
+          <AssetThumb asset={cover} className="rounded-lg transition-opacity group-hover:opacity-85" iconClassName="size-5" />
+          {files > 1 ? (
+            <span className="preview-badge right-1.5 bottom-1.5 gap-1 px-1.5 text-[0.6875rem] tabular-nums">
+              <Images className="size-3" aria-hidden="true" />
+              {files}
+            </span>
+          ) : null}
+        </span>
+        <span className="mt-1.5 block truncate text-[0.8125rem] leading-tight">{root.name}</span>
+        {root.tag === null || root.tag === '' ? null : (
+          <span className="mono mt-0.5 block truncate text-[0.6875rem] text-faint">{tagText(root.tag)}</span>
+        )}
+      </button>
+      <LeadButton lead={lead} name={root.name} onShow={onShow} />
     </div>
   );
 }
@@ -1071,6 +1360,12 @@ interface MediaDialogProps {
   onDetails: (assetId: string) => void;
   /** Reports that a file failed to load, as an expired address does. */
   onStale: () => void;
+  /** The library entry of an identifier as it is now, which the dialog's status reads. */
+  entryOf: (assetId: string) => Asset | undefined;
+  /** What an entry is to the project. */
+  standing: (asset: Asset) => Standing;
+  /** Sets an entry's status. */
+  onStatus: (assetId: string, status: AssetStatus) => Promise<Asset>;
 }
 
 /**
@@ -1081,8 +1376,9 @@ interface MediaDialogProps {
  * @param props The component's props.
  * @returns The dialog.
  */
-function MediaDialog({ viewing, onClose, onShow, onDetails, onStale }: MediaDialogProps) {
+function MediaDialog({ viewing, onClose, onShow, onDetails, onStale, entryOf, standing, onStatus }: MediaDialogProps) {
   const titleId = useId();
+  const entry = viewing?.assetId === null || viewing === null ? undefined : entryOf(viewing.assetId);
   return (
     <Dialog open={viewing !== null} onClose={onClose} labelledBy={titleId} wide>
       {viewing === null ? null : (
@@ -1092,9 +1388,70 @@ function MediaDialog({ viewing, onClose, onShow, onDetails, onStale }: MediaDial
           onShow={onShow}
           onDetails={onDetails}
           onStale={onStale}
+          status={
+            entry === undefined ? null : (
+              <StatusButton assetId={entry.id} included={inProject(entry, standing(entry))} onStatus={onStatus} />
+            )
+          }
         />
       )}
     </Dialog>
+  );
+}
+
+/** Props of {@link StatusButton}. */
+interface StatusButtonProps {
+  /** The entry it marks. */
+  assetId: string;
+  /** Whether the project is built from it now: the button moves it to the proposals, else approves it. */
+  included: boolean;
+  /** Sets its status. */
+  onStatus: (assetId: string, status: AssetStatus) => Promise<Asset>;
+}
+
+/**
+ * Renders the button that approves an entry for the project, or moves it to the proposals, and
+ * says in a word where that could not be done.
+ *
+ * @param props The component's props.
+ * @returns The button.
+ */
+function StatusButton({ assetId, included, onStatus }: StatusButtonProps) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  /** Sets the other status. */
+  async function change(): Promise<void> {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onStatus(assetId, included ? 'proposed' : 'approved');
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <span className="flex items-center gap-2">
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm h-8 px-3 text-xs"
+        disabled={busy}
+        onClick={() => {
+          void change();
+        }}
+      >
+        {busy ? (
+          <span className="spinner size-3" aria-hidden="true" />
+        ) : included ? null : (
+          <Check className="size-3.5" aria-hidden="true" />
+        )}
+        {included ? 'Move to proposals' : 'Approve'}
+      </button>
+      {failed ? <span className="text-xs text-bad">Could not change it. Try again.</span> : null}
+    </span>
   );
 }
 
@@ -1110,6 +1467,8 @@ interface MediaDialogBodyProps {
   onDetails: (assetId: string) => void;
   /** Reports that a file failed to load. */
   onStale: () => void;
+  /** The control that approves the entry or moves it to the proposals, or `null` for a file of no entry. */
+  status: ReactNode;
 }
 
 /**
@@ -1121,7 +1480,7 @@ interface MediaDialogBodyProps {
  * @param props The component's props.
  * @returns The dialog's content.
  */
-function MediaDialogBody({ viewing, titleId, onShow, onDetails, onStale }: MediaDialogBodyProps) {
+function MediaDialogBody({ viewing, titleId, onShow, onDetails, onStale, status }: MediaDialogBodyProps) {
   const [shown, setShown] = useState(viewing.start);
   const index = Math.min(shown, viewing.files.length - 1);
   const media = viewing.files[index];
@@ -1159,17 +1518,20 @@ function MediaDialogBody({ viewing, titleId, onShow, onDetails, onStale }: Media
           ))}
         </ul>
       ) : null}
-      <div className="mt-3 flex items-center justify-end gap-1">
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-1">
         {assetId === null ? null : (
-          <button
-            type="button"
-            className="btn btn-quiet btn-sm mr-auto h-8 px-2.5 text-xs"
-            onClick={() => {
-              onDetails(assetId);
-            }}
-          >
-            Details
-          </button>
+          <span className="mr-auto flex items-center gap-1">
+            {status}
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm h-8 px-2.5 text-xs"
+              onClick={() => {
+                onDetails(assetId);
+              }}
+            >
+              Details
+            </button>
+          </span>
         )}
         {lead === null ? null : (
           <button
@@ -1197,6 +1559,96 @@ function MediaDialogBody({ viewing, titleId, onShow, onDetails, onStale }: Media
   );
 }
 
+/** Props of {@link GroupDialog}. */
+interface GroupDialogProps {
+  /** The character or the place open, or `null` while none is. */
+  group: EntryGroup | null;
+  /** Every entry of the library, for what later work names. */
+  assets: readonly Asset[];
+  /** Closes the dialog. */
+  onClose: () => void;
+  /** Opens one of its entries' files in the media dialog, over this one. */
+  onView: (asset: Asset, first: Media) => void;
+  /** Opens its main entry's detail, closing the dialog. */
+  onDetails: (assetId: string) => void;
+  /** Sets an entry's status. */
+  onStatus: (assetId: string, status: AssetStatus) => Promise<Asset>;
+}
+
+/**
+ * Renders a character or a place with every picture of it, laid out by what each is (its sheet or
+ * plates, portrait, expressions, looks, costumes, references, and the options not chosen;
+ * `groupShelves`), each opening the media dialog over this one, which closing returns to.
+ *
+ * @param props The component's props.
+ * @returns The dialog.
+ */
+function GroupDialog({ group, assets, onClose, onView, onDetails, onStatus }: GroupDialogProps) {
+  const titleId = useId();
+  const places = group !== null && sectionRole(group.root.section) === 'places';
+  const shelves = useMemo(() => (group === null ? [] : groupShelves(group, assets, places)), [group, assets, places]);
+  return (
+    <Dialog open={group !== null} onClose={onClose} labelledBy={titleId} wide>
+      {group === null ? null : (
+        <div>
+          <h2 id={titleId} className="flex min-w-0 items-baseline gap-2 pr-10 text-sm font-semibold">
+            <span className="truncate">{group.root.name}</span>
+            {group.root.tag === null || group.root.tag === '' ? null : (
+              <span className="mono truncate text-xs font-normal text-faint">{tagText(group.root.tag)}</span>
+            )}
+          </h2>
+          {group.root.description === null || group.root.description === '' ? null : (
+            <div className="mt-1.5 text-[0.8125rem] leading-relaxed text-muted">
+              <Prose text={group.root.description} />
+            </div>
+          )}
+          <div className="mt-4 grid grid-cols-1 gap-4">
+            {shelves.map((shelf) => (
+              <section key={shelf.label} aria-label={shelf.label}>
+                <ShelfHeading label={shelf.label} count={shelf.files.length} />
+                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  {shelf.files.map(({ asset, media }, at) => (
+                    // Media are only added at the end, and two files may share an address.
+                    <li key={`${asset.id}:${String(at)}:${media.url}`}>
+                      <button
+                        type="button"
+                        className="group block w-full min-w-0 rounded-lg text-left"
+                        aria-label={`Open ${asset.name}`}
+                        onClick={() => {
+                          onView(asset, media);
+                        }}
+                      >
+                        <MediaThumb
+                          media={media}
+                          className="aspect-square rounded-lg transition-opacity group-hover:opacity-85"
+                          iconClassName="size-5"
+                        />
+                        <span className="mt-1 block truncate text-[0.6875rem] leading-tight text-muted">{asset.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-1">
+            <StatusButton assetId={group.root.id} included={group.standing === 'approved'} onStatus={onStatus} />
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm h-8 px-2.5 text-xs"
+              onClick={() => {
+                onDetails(group.root.id);
+              }}
+            >
+              Details
+            </button>
+          </div>
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
 /** Props of {@link AssetDetail}. */
 interface AssetDetailProps {
   /** The asset. */
@@ -1209,10 +1661,15 @@ interface AssetDetailProps {
   onDelete: () => Promise<void>;
   /** Reports that one of its files failed to load, as an expired address does. */
   onStale: () => void;
+  /** Whether the project is built from it now. */
+  included: boolean;
+  /** Sets its status. */
+  onStatus: (assetId: string, status: AssetStatus) => Promise<Asset>;
 }
 
 /**
- * Renders an asset's detail: its media, description, and metadata.
+ * Renders an asset's detail: its media, description, and metadata, and the control that approves it
+ * or moves it to the proposals.
  *
  * An asset opened from far down the grid would open scrolled past its top, so the detail brings
  * its first line into view as it opens, and leaves the column where it is when that line shows.
@@ -1225,7 +1682,7 @@ interface AssetDetailProps {
  * @param props The component's props.
  * @returns The detail.
  */
-function AssetDetail({ asset, onBack, onUpload, onDelete, onStale }: AssetDetailProps) {
+function AssetDetail({ asset, onBack, onUpload, onDelete, onStale, included, onStatus }: AssetDetailProps) {
   const [shown, setShown] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -1366,6 +1823,7 @@ function AssetDetail({ asset, onBack, onUpload, onDelete, onStale }: AssetDetail
           )}
           {uploading ? 'Uploading…' : 'Upload media'}
         </label>
+        <StatusButton assetId={asset.id} included={included} onStatus={onStatus} />
         <input
           id={fileId}
           type="file"

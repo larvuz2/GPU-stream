@@ -132,9 +132,13 @@
  * `timeline-16x9` and `timeline-21x9` are the same movie wide, and `timeline-time` the upright one
  * with a later turn that ran out of its time; `versions` opens on that short
  * video with two versions of its first clip on the Screen over their tracks.
- * `catalog` opens on a new Three.js game with an empty library and a ready-made shelf of two dozen
- * pieces in three packs, drawn in code (`demoShelf.ts`); every other scene's shelf is empty, so it
- * offers none. A piece added there goes to the library alone: the demo's game has no world to place it in.
+ * `library` opens on a short film whose library was filed before its entries carried a status
+ * (`demoLibrary.ts`): style options beside the style chosen, a character's sheet beside her looks and
+ * six expressions each an entry of its own, two places, a storyboard, a take, its cut, and the
+ * script as a PDF, for the Library panel's Project view to read. `catalog` opens on a new Three.js
+ * game with an empty library and a ready-made shelf of two dozen pieces in three packs, drawn in
+ * code (`demoShelf.ts`), which the library offers only on a site built with the shelf switched on
+ * (`readyMadeShelf` in `lib/env.ts`); every other scene's shelf is empty, so it offers none. A piece added there goes to the library alone: the demo's game has no world to place it in.
  * The account's secrets are kept as names alone (`demoSecrets.ts`). Its memory, the notes,
  * preferences, and skills Moody keeps across projects, is a few weeks' worth (`demoMemory.ts`),
  * none in `empty`, and on a database without it yet in `memory-unmigrated`; every project uses it.
@@ -323,6 +327,7 @@ import {
 } from './demoMovie';
 import { claimDemoGuestReply } from './demoGuest';
 import { demoShelfItem, demoShelfPage, EMPTY_SHELF, shelfProject } from './demoShelf';
+import { LIBRARY_PROJECT, LIBRARY_SCENE, libraryAssets, libraryProject } from './demoLibrary';
 import { normalizeTag } from './present';
 import { STOPPED_SUMMARY } from './transcript';
 
@@ -2736,6 +2741,7 @@ export function createDemoControlPlane(
   const styleStart = scene === 'style-picker' || scene === 'versions';
   const ownVoice = scene === 'own-voice';
   const shelf = scene === 'catalog';
+  const filed = scene === LIBRARY_SCENE;
   // The shape of the movie a timeline scene opens on, or `null` in any other scene.
   const timelineShape = scene === null ? null : (TIMELINE_SCENES[scene] ?? null);
   let projects = fresh
@@ -2747,10 +2753,14 @@ export function createDemoControlPlane(
         ...(styleStart ? [styleStartProject(opened)] : []),
         ...(ownVoice ? [ownVoiceProject(opened)] : []),
         ...(shelf ? [shelfProject(opened)] : []),
+        ...(filed ? [libraryProject(opened)] : []),
         ...demoProjects(opened),
       ];
   const exported = exportedAssets(scene === null ? 0 : (EXPORT_SCENES[scene] ?? 0), opened - 2 * MINUTE);
-  const libraries = new Map<string, Asset[]>([['demo-film', [...filmLibrary(opened), ...exported]]]);
+  const libraries = new Map<string, Asset[]>([
+    ['demo-film', [...filmLibrary(opened), ...exported]],
+    ...(filed ? [[LIBRARY_PROJECT, libraryAssets(opened)] as const] : []),
+  ]);
   const filmSimulation: Simulation = {
     id: 'demo-engine-1',
     project: 'demo-film',
@@ -4375,6 +4385,15 @@ export function createDemoControlPlane(
         );
         return { entry: store(projectId, entry), placed: null };
       }, 500),
+    setAssetStatus: (projectId, assetId, status) =>
+      soon(() => {
+        const entry = findAsset(projectId, assetId);
+        return store(projectId, {
+          ...entry,
+          metadata: { ...entry.metadata, status },
+          updated_at: new Date().toISOString(),
+        });
+      }, 250),
     deleteAsset: (projectId, assetId) =>
       soon(() => {
         findAsset(projectId, assetId);
