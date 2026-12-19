@@ -131,7 +131,7 @@ reference for its style only, so the picture and the words both carry the style.
 Each step is one checkpoint or one call. The same order makes an environment or a prop, with the
 views above.
 
-1. **Describe.** Write the entry with its one-sentence description and `approved: false`
+1. **Describe.** Write the entry with its one-sentence description and no status yet
    (`library_upsert`, as above). The sentence was settled with the person in the brief.
 2. **Candidates.** Two to four looks that differ within the description (the face, the hair, the
    bearing), each in its own call and its own entry, so the pick has a tag of its own:
@@ -165,11 +165,11 @@ views above.
 6. **Approval.** Ask the person whether this is Mara. On yes:
 
    ```text
-   library_upsert(section="Characters", name="Mara", tag="@mara",
-     metadata={"approved": true, "picked_from": "@mara-look-b"})
-   library_upsert(section="Characters", name="Mara, face", tag="@mara-face",
-     metadata={"variant_of": "@mara", "approved": true})
-   library_upsert(section="Archive", name="Mara, look A", tag="@mara-look-a", metadata={"status": "rejected"})
+   library_upsert(section="Characters", name="Mara", tag="@mara", status="approved",
+     metadata={"picked_from": "@mara-look-b"})
+   library_upsert(section="Characters", name="Mara, face", tag="@mara-face", status="approved",
+     metadata={"variant_of": "@mara", "view": "portrait"})
+   library_upsert(section="Archive", name="Mara, look A", tag="@mara-look-a", status="rejected")
    ```
 
    On no: say what you will change, generate the sheet again into the same entry (the new one
@@ -190,10 +190,13 @@ what stays:
 ```text
 generate_image(prompt="@mara, the same woman, same hair and face, now soaked from rain, ...", references=["@mara"],
   save_to={"section": "Characters", "name": "Mara, soaked", "tag": "@mara-wet"})
-library_upsert(section="Characters", name="Mara, soaked", tag="@mara-wet", metadata={"variant_of": "@mara", "approved": false})
+library_upsert(section="Characters", name="Mara, soaked", tag="@mara-wet", metadata={"variant_of": "@mara", "view": "costume"})
 ```
 
-Never save a variant into the base entry: it would become the base's reference.
+Never save a variant into the base entry: it would become the base's reference. `variant_of` is
+what shows it under Mara in the person's library, with her sheet and her other pictures, rather
+than as a character of its own; `view` says what it is of her (`sheet`, `portrait`, `expression`,
+`costume`, `reference`).
 
 ## Logos
 
@@ -217,8 +220,10 @@ likeness or a brand's mark, ask whose it is and whether they may use it.
 
 ## Metadata by kind
 
-Every entry has `approved` (false until the person approves its reference image) and `scenes`
-(where it appears, once the breakdown exists). A variant has `variant_of`. The rest, by kind:
+Every entry has a `status` once it is decided (`library_upsert`'s `status`: `approved` once the
+person approves its reference image, `rejected` for a candidate not chosen, `proposed` for one
+still open; an older `approved` flag is kept in step with it) and `scenes` (where it appears,
+once the breakdown exists). A variant has `variant_of`. The rest, by kind:
 
 **Character:**
 

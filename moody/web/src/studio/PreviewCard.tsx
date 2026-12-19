@@ -10,8 +10,9 @@
  * The card is the intelligence's, so it is lavender (`.ai-card`, `.ai-label`), compact, and
  * labeled "Work in progress": it must never read as a deliverable, which is the plain bordered
  * tile a tool's finished media gets. It shows whatever the agent chose to render, of any kind
- * and length: a picture that opens larger, sound and video that play in place, a before and
- * after pair, and any other file as a row that opens it. Every file of a card can be kept while it
+ * and length: a picture that opens larger in the studio's media viewer (`viewer/`), sound and
+ * video that play in place, a video opening larger by its corner button, a before and after pair,
+ * a PDF as a row that opens it in the viewer, and any other file as a row that opens it in a tab. Every file of a card can be kept while it
  * shows: a faint icon ({@link SaveLink}) ends a row, and sits under the corner of a picture or a
  * video. A frame is as tall as a preview may be at most, so a vertical video is narrower than the
  * card: on a phone, where a card's media spans the card, it stands in the card's middle
@@ -35,7 +36,7 @@
  * why it carries no icon to keep it by.
  * @module
  */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { FileText, ImageOff, Maximize2, Music } from 'lucide-react';
 import type { PreviewItem } from '../lib/api';
 import { cx } from '../lib/cx';
@@ -43,9 +44,10 @@ import type { Picture } from './calls';
 import { FileLink, SaveLink } from './FileLink';
 import { MadeWithButton } from './MadeWith';
 import { LiveAudio } from './LiveAudio';
-import { PictureDialog } from './PictureDialog';
 import { VideoPlayer } from './VideoPlayer';
 import { aspectOf, useVideoShape } from './videoShape';
+import { viewerItem } from './viewer/items';
+import { ExpandButton, Viewable } from './viewer/Viewable';
 
 /** How far outside the view, in CSS pixels, a card's sound and video are given their address. */
 const NEAR_VIEW_MARGIN = '600px';
@@ -285,7 +287,25 @@ function PreviewFile({ file, save = false }: PreviewFileProps) {
       return <PreviewSound file={file} save={save} />;
     case 'video':
       return <PreviewVideo file={file} save={save} />;
-    case 'file':
+    case 'file': {
+      const pdf = viewerItem(file);
+      if (pdf !== null) {
+        return (
+          <div className="preview-row relative hover:border-white/25">
+            <Viewable items={[pdf]} className="flex min-w-0 flex-1 items-center gap-2 text-left after:absolute after:inset-0">
+              <FileText className="size-4 flex-none text-muted" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{file.name}</span>
+              <span className="text-xs text-faint">Open</span>
+            </Viewable>
+            {save ? (
+              <>
+                <MadeWithButton media={file} quiet />
+                <SaveLink media={file} />
+              </>
+            ) : null}
+          </div>
+        );
+      }
       return (
         <div className="preview-row relative hover:border-white/25">
           <FileLink
@@ -307,6 +327,7 @@ function PreviewFile({ file, save = false }: PreviewFileProps) {
           ) : null}
         </div>
       );
+    }
   }
 }
 
@@ -318,21 +339,16 @@ function PreviewFile({ file, save = false }: PreviewFileProps) {
  */
 function PreviewPicture({ file, save }: PreviewFileProps) {
   const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState(false);
+  const items = useMemo(() => {
+    const item = viewerItem(file, file.name, file.width === undefined || file.height === undefined ? undefined : `${file.width} × ${file.height}`);
+    return item === null ? [] : [item];
+  }, [file]);
   if (failed) {
     return <Gone name={file.name} />;
   }
   return (
     <div className="min-w-0">
-      <button
-        type="button"
-        className="preview-frame group relative block"
-        style={framed(file)}
-        aria-label={`Open ${file.name} larger`}
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
+      <Viewable items={items} className="preview-frame group relative block" style={framed(file)}>
         <img
           src={file.url}
           alt={file.name}
@@ -346,22 +362,13 @@ function PreviewPicture({ file, save }: PreviewFileProps) {
         <span className="preview-badge right-1.5 bottom-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           <Maximize2 className="size-3" aria-hidden="true" />
         </span>
-      </button>
+      </Viewable>
       {save ? (
         <div className="mt-2 flex justify-end">
           <MadeWithButton media={file} quiet />
           <SaveLink media={file} />
         </div>
       ) : null}
-      <PictureDialog
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        url={file.url}
-        name={file.name}
-        detail={file.width === undefined || file.height === undefined ? undefined : `${file.width} × ${file.height}`}
-      />
     </div>
   );
 }
@@ -416,13 +423,18 @@ function PreviewVideo({ file, save }: PreviewFileProps) {
   const [frame, near] = useNearView<HTMLDivElement>();
   const [failed, setFailed] = useState(false);
   const shape = useVideoShape(file.url, aspectOf(file.width, file.height));
+  const items = useMemo(() => {
+    const item = viewerItem(file);
+    return item === null ? [] : [item];
+  }, [file]);
   if (failed) {
     return <Gone name={file.name} />;
   }
   const ratio = String(shape.aspect);
   return (
     <div className="min-w-0">
-      <div ref={frame} className="preview-frame relative" style={{ aspectRatio: ratio, '--preview-aspect': ratio }}>
+      <div ref={frame} className="preview-frame group relative" style={{ aspectRatio: ratio, '--preview-aspect': ratio }}>
+        <ExpandButton items={items} className="top-1.5 left-1.5" />
         <VideoPlayer
           src={near ? file.url : undefined}
           poster={file.thumb_url}

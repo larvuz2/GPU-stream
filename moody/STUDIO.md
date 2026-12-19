@@ -709,7 +709,12 @@ DELETE /v1/projects/{pid}/unreal/editor    202 {handover, engine}: close the Unr
 GET    /v1/projects/{pid}/library          {sections: [string], assets: [Asset]}
 POST   /v1/projects/{pid}/library          {section, name, tag?, description?, metadata?} -> {asset}
 POST   /v1/projects/{pid}/library/{aid}/media   multipart file -> {asset}
-PATCH  /v1/projects/{pid}/library/{aid}    {section?, name?, tag?, description?, metadata?} -> {asset}
+PATCH  /v1/projects/{pid}/library/{aid}    {section?, name?, tag?, description?, metadata?, status?} -> {asset}:
+                                           `status` is approved, proposed, or rejected and is kept in
+                                           `metadata.status` (400 for another word); a pick on a card whose
+                                           options are library tags marks the chosen one approved and the rest
+                                           rejected. The studio's Library shows the approved entries first,
+                                           one tile per character and place, and the rest under Proposals
 DELETE /v1/projects/{pid}/library/{aid}    204
 GET    /v1/catalog?q=&kind=&pack=&limit=&offset=
                                            {items: [{id, kind, name, pack, pack_name, source, tags, thumb, file,

@@ -159,6 +159,8 @@ import { useChosenStyle } from './useChosenStyle';
 import type { UploadFile } from './ui/context';
 import type { Attaching } from './useAttachments';
 import { UiCard } from './ui/UiCard';
+import { viewerItems } from './viewer/items';
+import { Viewable } from './viewer/Viewable';
 import {
   agentActivity,
   firstDelivery,
@@ -1670,15 +1672,24 @@ interface LibraryLineProps {
  * Renders the line that says the agent put an asset in the library: a quiet button, set as the
  * agent's reasoning and its calls are, that opens the entry, beside the square that stands for it,
  * its picture or the icon of what it is, and ended by the icon that downloads its newest file
- * where it has one.
+ * where it has one. Keeping a file in the library is a step of the work, so its picture stays that
+ * small square, which opens the entry's files in the media viewer (`viewer/`) where it has any the
+ * viewer shows, the words still opening the entry.
  *
  * @param props The component's props.
  * @returns The list item.
  */
 function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
   const [newest] = asset.media;
+  const files = viewerItems(asset.media, asset.name);
+  const thumb = <AssetThumb asset={asset} className="size-7 flex-none rounded-md" iconClassName="size-3.5" />;
   return (
     <li className="flex items-center gap-1 pl-10">
+      {files.length === 0 ? null : (
+        <Viewable items={files} className="flex-none rounded-md" label={`Open ${asset.name} larger`}>
+          {thumb}
+        </Viewable>
+      )}
       <button
         type="button"
         className="library-line min-w-0"
@@ -1686,7 +1697,7 @@ function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
           onOpenAsset(asset.id);
         }}
       >
-        <AssetThumb asset={asset} className="size-7 flex-none rounded-md" iconClassName="size-3.5" />
+        {files.length === 0 ? thumb : null}
         <span className="min-w-0 truncate">
           Added <span className="library-line-name">{asset.name}</span>
           {asset.tag === null || asset.tag === '' ? null : (

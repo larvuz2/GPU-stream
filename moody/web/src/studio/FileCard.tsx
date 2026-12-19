@@ -10,7 +10,9 @@
  *
  * Each is a card: the square that stands for its entry, the file's name, a line with its type and
  * size where the library recorded one, and a Download that is always in view. The card's body
- * opens the entry in the library, as the quiet line for any other entry does. A turn that kept
+ * opens a picture, a video, or a PDF in the studio's media viewer (`viewer/`), as large as the
+ * window allows, since the file is the turn's result, and any other file's entry in the library,
+ * as the quiet line for any other entry does. A turn that kept
  * more than {@link CARDS_AT_MOST} is one card that lists them, a download on each row, so a long
  * export stays short to scroll past.
  *
@@ -19,9 +21,12 @@
  * @module
  */
 import { Download } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { Asset, Media } from '../lib/api';
 import { sizeText } from '../lib/format';
 import { AssetThumb } from './AssetThumb';
+import { viewerItem } from './viewer/items';
+import { Viewable } from './viewer/Viewable';
 import { FileLink } from './FileLink';
 import { takeAway, typeText } from './kinds';
 
@@ -104,24 +109,55 @@ function FileCard({ asset, media, onOpenAsset }: FileCardProps) {
   const name = media.name ?? asset.name;
   return (
     <div className="file-card">
-      <button
-        type="button"
-        className="file-card-open"
-        onClick={() => {
-          onOpenAsset(asset.id);
-        }}
-      >
+      <OpenFile asset={asset} media={media} onOpenAsset={onOpenAsset}>
         <AssetThumb asset={asset} className="size-10 flex-none rounded-lg" iconClassName="size-4.5" />
         <span className="min-w-0 flex-1">
           <span className="file-card-name">{name}</span>
           <span className="block truncate text-xs text-faint">{factsOf(media)}</span>
         </span>
-      </button>
+      </OpenFile>
       <FileLink download={media} className="btn btn-ghost btn-sm flex-none" aria-label={`Download ${name}`}>
         <Download className="size-4" aria-hidden="true" />
         Download
       </FileLink>
     </div>
+  );
+}
+
+/** Props of {@link OpenFile}. */
+interface OpenFileProps extends Kept {
+  /** Opens the entry in the library. */
+  onOpenAsset: (id: string) => void;
+  /** What the button shows. */
+  children: ReactNode;
+}
+
+/**
+ * Renders the press that opens a file to take away: a picture, a video, or a PDF in the studio's
+ * media viewer (`viewer/`), where it is seen at full size, and anything else as its library entry.
+ *
+ * @param props The component's props.
+ * @returns The button.
+ */
+function OpenFile({ asset, media, onOpenAsset, children }: OpenFileProps) {
+  const item = viewerItem(media, asset.name);
+  if (item !== null) {
+    return (
+      <Viewable items={[item]} className="file-card-open">
+        {children}
+      </Viewable>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="file-card-open"
+      onClick={() => {
+        onOpenAsset(asset.id);
+      }}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -148,17 +184,11 @@ function FileList({ kept, onOpenAsset }: FileListProps) {
           const name = media.name ?? asset.name;
           return (
             <li key={asset.id} className="flex items-center gap-1">
-              <button
-                type="button"
-                className="file-card-open"
-                onClick={() => {
-                  onOpenAsset(asset.id);
-                }}
-              >
+              <OpenFile asset={asset} media={media} onOpenAsset={onOpenAsset}>
                 <AssetThumb asset={asset} className="size-7 flex-none rounded-md" iconClassName="size-3.5" />
                 <span className="file-card-name min-w-0 flex-1">{name}</span>
                 <span className="flex-none text-xs text-faint">{factsOf(media)}</span>
-              </button>
+              </OpenFile>
               <FileLink download={media} className="icon-btn flex-none" aria-label={`Download ${name}`} title={`Download ${name}`}>
                 <Download aria-hidden="true" />
               </FileLink>
