@@ -21,7 +21,8 @@
  * of the window and 26rem so a vertical clip stands in the panel's middle rather than filling its
  * width.
  * A document the agent named a version shows a preview in the player's place
- * ({@link DocumentPreview}).
+ * ({@link DocumentPreview}). A picture or a PDF opens in the studio's media viewer (`viewer/`) by
+ * the button at the frame's corner, where it zooms, and a PDF's pages scroll.
  *
  * Full screen is the browser's own, asked of the player's frame: a video, a picture, or a
  * document fills the screen, and a sound, which has nothing to fill it with, is shown under the
@@ -51,6 +52,8 @@ import { Menu } from './Menu';
 import { Prose } from './Prose';
 import { versionName, type Version } from './transcript';
 import { useVideoShape } from './videoShape';
+import { viewerItems } from './viewer/items';
+import { ExpandButton } from './viewer/Viewable';
 
 /** The icon that says what kind of file a version is. */
 const KIND_ICONS: Readonly<Record<Media['kind'], LucideIcon>> = {
@@ -104,10 +107,11 @@ export function LatestBody({ versions, onShow }: LatestBodyProps) {
     <div className="grid grid-cols-1 gap-2">
       <div
         ref={frame}
-        className={cx('latest-frame', video && 'video-fit mx-auto [--video-tall:min(60dvh,26rem)]')}
+        className={cx('latest-frame group relative', video && 'video-fit mx-auto [--video-tall:min(60dvh,26rem)]')}
         style={video ? shape.style : undefined}
         data-kind={playing.media.kind}
       >
+        {video ? null : <ExpandButton items={viewerItems([playing.media], name)} className="top-2 right-2" />}
         <p className="latest-name text-2xl font-semibold tracking-tight">{name}</p>
         {playing.media.kind === 'file' ? (
           <DocumentPreview key={playing.key} media={playing.media} name={name} />

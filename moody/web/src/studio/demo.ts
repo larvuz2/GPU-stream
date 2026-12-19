@@ -92,7 +92,9 @@
  * ({@link X_POST_ID}). `export`, `exports`, and `exports-many` are the film with a last turn that
  * kept files to take away, one, three, and six of them (`demoExport.ts`), and `shapes` the film
  * with a last turn that cut the teaser as a vertical, a wide, a square, and an ultra-wide video
- * (`demoShapes.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
+ * (`demoShapes.ts`), and `viewer` the film with a last turn that shows every kind of file the
+ * media viewer opens, a board on a card as a session in production showed one, a gallery card, a
+ * video, and a PDF (`demoViewer.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
  * does, and `usage` is the film on Plus at the share of it its `usage` parameter picks, or with no
  * plan (`demoUsage.ts`). `decide` is the film
  * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
@@ -296,6 +298,7 @@ import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
 import { EXPORT_SCENES, exportedAssets, exportTurn } from './demoExport';
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
+import { VIEWER_SCENE, viewerAssets, viewerTurn } from './demoViewer';
 import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
 import {
   STYLE_START_PROJECT,
@@ -2750,7 +2753,8 @@ export function createDemoControlPlane(
         ...demoProjects(opened),
       ];
   const exported = exportedAssets(scene === null ? 0 : (EXPORT_SCENES[scene] ?? 0), opened - 2 * MINUTE);
-  const libraries = new Map<string, Asset[]>([['demo-film', [...filmLibrary(opened), ...exported]]]);
+  const viewing = scene === VIEWER_SCENE ? viewerAssets(opened - 3 * MINUTE) : [];
+  const libraries = new Map<string, Asset[]>([['demo-film', [...filmLibrary(opened), ...exported, ...viewing]]]);
   const filmSimulation: Simulation = {
     id: 'demo-engine-1',
     project: 'demo-film',
@@ -2872,6 +2876,9 @@ export function createDemoControlPlane(
   }
   if (scene === SHAPES_SCENE) {
     logs.get('demo-film')?.push(...shapesTurn(filmSimulation.id, opened - 3 * MINUTE));
+  }
+  if (scene === VIEWER_SCENE) {
+    logs.get('demo-film')?.push(...viewerTurn(opened - 3 * MINUTE));
   }
   if (scene === 'broke') {
     logs.get('demo-film')?.push(...creditsRanOut(opened - 3 * MINUTE));

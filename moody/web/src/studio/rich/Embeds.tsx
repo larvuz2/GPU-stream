@@ -8,7 +8,7 @@
  * Files a reply shows in place: pictures and GIFs, video, sound, and documents to open.
  *
  * A paragraph that is nothing but pictures, or one link to a file, is an embed (`markdown.ts`).
- * Pictures sit in a row that wraps, each opening larger in a dialog; a video shows its first frame
+ * Pictures sit in a row that wraps, each opening larger in the studio's media viewer (`viewer/`); a video shows its first frame
  * and plays only when asked, in the studio's own player with its controls out of the picture
  * (`VideoPlayer.tsx`), in a box of the clip's own shape (`videoShape.ts`); sound gets the browser's own player; and anything else (a PDF, a
  * spreadsheet, a deck) is a row naming the file that opens it in a new tab. Every address is the
@@ -19,13 +19,14 @@
  * shows ten clips does not download ten files.
  * @module
  */
-import { useId, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ExternalLink, FileText, ImageOff } from 'lucide-react';
-import { Dialog } from '../../components/Dialog';
 import type { Embed } from '../markdown';
 import { LiveAudio } from '../LiveAudio';
 import { VideoPlayer } from '../VideoPlayer';
 import { useVideoShape } from '../videoShape';
+import { viewerItem } from '../viewer/items';
+import { Viewable } from '../viewer/Viewable';
 
 /** Props of {@link Embeds}. */
 interface EmbedsProps {
@@ -71,47 +72,27 @@ interface FileProps {
  * @returns The picture.
  */
 function Picture({ item }: FileProps) {
-  const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
-  const title = useId();
+  const items = useMemo(() => {
+    const shown = viewerItem({ kind: 'image', url: item.url, name: item.label });
+    return shown === null ? [] : [shown];
+  }, [item.url, item.label]);
   if (failed) {
     return <Missing item={item} />;
   }
   return (
-    <>
-      <button
-        type="button"
-        className="rich-picture"
-        aria-label={`Open ${item.label} larger`}
-        onClick={() => {
-          setOpen(true);
+    <Viewable items={items} className="rich-picture" label={`Open ${item.label} larger`}>
+      <img
+        src={item.url}
+        alt={item.label}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => {
+          setFailed(true);
         }}
-      >
-        <img
-          src={item.url}
-          alt={item.label}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => {
-            setFailed(true);
-          }}
-        />
-      </button>
-      <Dialog
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        labelledBy={title}
-        wide
-      >
-        <p id={title} className="mono truncate pr-10 text-xs text-muted">
-          {item.label}
-        </p>
-        <img src={item.url} alt={item.label} className="rich-picture-large" referrerPolicy="no-referrer" />
-      </Dialog>
-    </>
+      />
+    </Viewable>
   );
 }
 

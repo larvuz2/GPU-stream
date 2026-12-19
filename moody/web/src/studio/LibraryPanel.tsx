@@ -38,9 +38,11 @@
  * therefore keeps, through the press, the height that holds the column where it was
  * ({@link heldHeight}): a shorter tab leaves room below itself instead.
  *
- * Pressing a file, an entry's picture, or a sound's name opens it large in a dialog
- * ({@link MediaDialog}) with the studio's own viewers, where it downloads, and where an entry's
- * other files, and its detail (description, metadata, more media, deleting it), are a press away.
+ * Pressing a file, an entry's picture, or a sound's name opens it large ({@link MediaDialog}): a
+ * picture, a video, or a PDF in the studio's media viewer (`viewer/`), where it zooms and pans, the
+ * entry's other such files are its arrows away, and its bar leads to the entry's detail and the
+ * conversation, and anything else in a dialog with the studio's own players. Either downloads it,
+ * and the entry's detail (description, metadata, more media, deleting it) is a press away.
  * An entry with no file yet opens its detail at once, where a file is added. Where the
  * conversation showed the file (`leads.ts`), a quiet icon at the item's corner, shown
  * while the pointer or the keyboard is on it and in the dialog everywhere, leads to that entry of
@@ -92,6 +94,9 @@ import type { ProcessEntry } from './transcript';
 import type { ProjectData } from './useProject';
 import { VideoStill } from './VideoPlayer';
 import { useVideoShape } from './videoShape';
+import { isPdf, viewerIndex, viewerItem, viewerItems, type ViewerItem } from './viewer/items';
+import { MediaViewer } from './viewer/MediaViewer';
+import { Viewable } from './viewer/Viewable';
 
 /**
  * The height the library's body keeps through a press of a tab, so the column does not move.
@@ -986,6 +991,8 @@ interface FileViewProps {
   label: string;
   /** Whether it is drawn large, in the media dialog, rather than in the panel's detail. */
   large?: boolean;
+  /** The entry's files as the media viewer moves through them, where the picture opens among them. */
+  set?: readonly ViewerItem[];
 }
 
 /**
@@ -1004,7 +1011,7 @@ interface FileViewProps {
  * @param props The component's props.
  * @returns The file's view.
  */
-function FileView({ media, label, large = false }: FileViewProps) {
+function FileView({ media, label, large = false, set }: FileViewProps) {
   const [loaded, setLoaded] = useState(false);
   const [broken, setBroken] = useState(false);
   const shape = useVideoShape(media.url);
@@ -1015,7 +1022,7 @@ function FileView({ media, label, large = false }: FileViewProps) {
   };
   if (!broken && media.thumb_url !== undefined && media.kind === 'image') {
     return (
-      <div className="relative">
+      <Viewable items={set ?? viewerItems([media], label)} index={set === undefined ? 0 : viewerIndex(set.map((item) => item.media), media)} className="relative block w-full">
         <img src={media.thumb_url} alt="" className={cx('block w-full object-contain', height)} onError={fail} />
         <img
           src={media.url}
@@ -1027,7 +1034,14 @@ function FileView({ media, label, large = false }: FileViewProps) {
           }}
           onError={fail}
         />
-      </div>
+      </Viewable>
+    );
+  }
+  if (!broken && media.thumb_url !== undefined && media.kind === 'file' && isPdf(media)) {
+    return (
+      <Viewable items={viewerItems([media], label)} className="block w-full">
+        <img src={media.thumb_url} alt={`Open ${name}`} className={cx('block w-full object-contain', height)} onError={fail} />
+      </Viewable>
     );
   }
   if (!broken && media.thumb_url !== undefined && media.kind === 'file') {
@@ -1083,6 +1097,54 @@ interface MediaDialogProps {
  */
 function MediaDialog({ viewing, onClose, onShow, onDetails, onStale }: MediaDialogProps) {
   const titleId = useId();
+  const opened = viewing?.files[viewing.start];
+  const shows = opened !== undefined && viewing !== null && viewerItem(opened, viewing.name) !== null;
+  const items = useMemo(() => (viewing === null ? [] : viewerItems(viewing.files, viewing.name)), [viewing]);
+  if (shows) {
+    const files = viewing.files;
+    return (
+      <MediaViewer
+        items={items}
+        start={viewerIndex(files, opened)}
+        onClose={onClose}
+        actions={(item) => {
+          const at = files.findIndex((file) => file.url === item.url);
+          const media = files[at];
+          const lead = viewing.leads[at] ?? null;
+          const { assetId } = viewing;
+          return (
+            <>
+              {assetId === null ? null : (
+                <button
+                  type="button"
+                  className="btn btn-quiet btn-sm h-8 px-2.5 text-xs"
+                  onClick={() => {
+                    onDetails(assetId);
+                  }}
+                >
+                  Details
+                </button>
+              )}
+              {lead === null ? null : (
+                <button
+                  type="button"
+                  className="icon-btn viewer-icon"
+                  aria-label="Show in conversation"
+                  title="Show in conversation"
+                  onClick={() => {
+                    onShow(lead);
+                  }}
+                >
+                  <MessageSquare aria-hidden="true" />
+                </button>
+              )}
+              {media === undefined ? null : <MadeWithButton media={media} />}
+            </>
+          );
+        }}
+      />
+    );
+  }
   return (
     <Dialog open={viewing !== null} onClose={onClose} labelledBy={titleId} wide>
       {viewing === null ? null : (
@@ -1304,7 +1366,7 @@ function AssetDetail({ asset, onBack, onUpload, onDelete, onStale }: AssetDetail
         ) : (
           // A file's load error does not bubble, so the frame listens for it on the way down
           <div className="overflow-hidden rounded-lg bg-black/40" onErrorCapture={onStale}>
-            <FileView key={media.url} media={media} label={asset.name} />
+            <FileView key={media.url} media={media} label={asset.name} set={viewerItems(asset.media, asset.name)} />
           </div>
         )}
         {asset.media.length > 1 ? (

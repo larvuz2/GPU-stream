@@ -21,7 +21,9 @@
  * - A `tool_start` opens a card and the `tool_end` naming its `call_id` closes it with its outcome
  *   and media; a call the person's Stop ended is stopped, never failed. A picture among its media
  *   that a `ui` card of the same turn shows, the same file in storage, is marked as the card's
- *   (`onCard`), so the conversation draws it once, on the card.
+ *   (`onCard`), so the conversation draws it once, on the card. A call whose turn presents a result
+ *   of its own (a `ui` card, a preview that is no step, an artifact, or files to take away) is a
+ *   step of the work (`process`), whose pictures the conversation draws small beside that result.
  * - An `agent` event is a subagent's whole card. The subagents of one `group` are one block, where
  *   the first of them arrived, and the latest event for an `agent_id` is its card. A subagent's own
  *   `tool_start`, `tool_end`, `text`, and `thinking` events (those carrying its `agent_id`) are
@@ -164,6 +166,12 @@ export type TranscriptItem =
        * that a card of the same turn shows, which the conversation then draws on the card alone.
        */
       onCard: readonly string[];
+      /**
+       * Whether its media are steps of the work: its turn presents a result of its own (a card, a
+       * preview that is no step, a page, or files to take away), which is then what the
+       * conversation draws large, and this call's pictures small ({@link presentingTurns}).
+       */
+      process: boolean;
       first: boolean;
     }
   | {
@@ -613,6 +621,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           summary: null,
           media: [],
           onCard: [],
+          process: false,
           first: false,
         });
         break;
@@ -636,6 +645,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
             activity: TOOL_ACTIVITY,
             expectedSeconds: null,
             onCard: [],
+            process: false,
             first: false,
             ...ended,
           });
@@ -836,8 +846,15 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   }
 
   const carded = cardPictures(items, turnOf);
+  const presenting = presentingTurns(items, turnOf, files);
   const [filed, filedTurns] = withFiles(
-    items.map((item, index) => (item.type === 'tool' ? withOnCard(item, carded.get(turnOf[index] ?? null)) : item)),
+    items.map((item, index) => {
+      if (item.type !== 'tool') {
+        return item;
+      }
+      const turn = turnOf[index] ?? null;
+      return withOnCard(presenting.has(turn) ? { ...item, process: true } : item, carded.get(turn));
+    }),
     turnOf,
     files,
   );
@@ -893,6 +910,35 @@ function cardPictures(
     shown.set(turn, pictures);
   });
   return shown;
+}
+
+/**
+ * The turns that present a result of their own, whose calls' media are then steps of the work.
+ *
+ * The person sees two kinds of pictures in a turn: the steps the agent took on the way (what its
+ * tools generated, kept, or looked at) and what it presents as the outcome (a card it shows, a
+ * preview that is no step, a page it published, the files it kept to take away). Where a turn has
+ * the second, the conversation draws the first as small thumbnails under their calls and the
+ * outcome large, so the result reads as the result; a turn that presents nothing leaves its
+ * calls' media as they are, since they are then all the person has of it.
+ *
+ * @param items The entries.
+ * @param turnOf The turn of each entry, by where it is.
+ * @param files The files each turn kept to take away.
+ * @returns The turns.
+ */
+function presentingTurns(
+  items: readonly TranscriptItem[],
+  turnOf: readonly (TurnId | null)[],
+  files: ReadonlyMap<TurnId | null, TurnFiles>,
+): Set<TurnId | null> {
+  const turns = new Set<TurnId | null>(files.keys());
+  items.forEach((item, index) => {
+    if (item.type === 'ui' || item.type === 'artifact' || (item.type === 'preview' && !item.step)) {
+      turns.add(turnOf[index] ?? null);
+    }
+  });
+  return turns;
 }
 
 /**

@@ -11,8 +11,10 @@
  * A chip in the composer is the file's icon (or, for a picture, the picture itself), its name, and
  * its size, with how much of it has been sent while it is on its way and why it was refused where
  * it was; its remove button cancels it (`useAttachments.ts`). A sent message shows each entry it
- * attaches by the same chip, read from the library, and a picture as a thumbnail; either opens the
- * entry in the Library panel. An entry deleted since the message was sent is said to be gone.
+ * attaches by the same chip, read from the library, and a picture as a thumbnail. A picture, a
+ * video, or a PDF opens in the studio's media viewer (`viewer/`), with the entry's other files a
+ * press of its arrows away; any other file opens its entry in the Library panel. An entry deleted
+ * since the message was sent is said to be gone.
  * @module
  */
 import { X } from 'lucide-react';
@@ -21,6 +23,8 @@ import { percentage, sizeText } from '../lib/format';
 import { AssetThumb, KindIcon } from './AssetThumb';
 import { entryKind } from './kinds';
 import type { Attachment } from './useAttachments';
+import { viewerItem, viewerItems } from './viewer/items';
+import { Viewable } from './viewer/Viewable';
 
 /** Props of {@link AttachmentChips}. */
 interface AttachmentChipsProps {
@@ -133,17 +137,19 @@ export function MessageAttachments({ ids, assets, onOpen, pending = false }: Mes
         return (
           <li key={id}>
             {picture ? (
-              <button
-                type="button"
-                className="message-attachment-picture"
-                title={`Open ${name} in the library`}
-                aria-label={`Open ${name} in the library`}
-                onClick={() => {
-                  onOpen(id);
-                }}
-              >
+              <Viewable items={viewerItems(asset.media, asset.name)} className="message-attachment-picture" title={`Open ${name} larger`}>
                 <AssetThumb asset={asset} className="size-full" iconClassName="size-5" />
-              </button>
+              </Viewable>
+            ) : file !== undefined && viewerItem(file, asset.name) !== null ? (
+              <Viewable items={viewerItems(asset.media, asset.name)} className="attachment-chip" title={`Open ${name} larger`}>
+                <span className="attachment-chip-icon" aria-hidden="true">
+                  <KindIcon kind={entryKind(asset)} className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="attachment-chip-name">{name}</span>
+                  {file.size === undefined ? null : <span className="attachment-chip-meta">{sizeText(file.size)}</span>}
+                </span>
+              </Viewable>
             ) : (
               <button
                 type="button"

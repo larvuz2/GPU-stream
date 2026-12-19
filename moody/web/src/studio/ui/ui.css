@@ -295,6 +295,19 @@
     cursor: zoom-in;
   }
 
+  /* A card's picture that is itself the button opening it in the viewer (`viewer/Viewable.tsx`). */
+  button.ui-frame-open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    text-align: inherit;
+    cursor: zoom-in;
+  }
+
+  button.ui-frame-open:hover {
+    border-color: var(--color-line-strong);
+  }
+
   button.ui-thumb:hover {
     border-color: var(--color-line-strong);
   }
@@ -978,6 +991,13 @@
     height: 0.35rem;
     border-radius: inherit;
     background: var(--color-ink-950);
+  }
+
+  /* A picture tile with the button that opens its picture larger beside the choice (`pick.tsx`). */
+  .ui-pick-cell {
+    position: relative;
+    display: grid;
+    min-width: 0;
   }
 
   .ui-pick-art {

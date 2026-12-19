@@ -885,7 +885,7 @@ export interface ProjectChanges {
 }
 
 /** The kinds of media a library asset or a tool's result carries. */
-const MEDIA_KINDS = ['image', 'video', 'audio', 'file'] as const;
+export const MEDIA_KINDS = ['image', 'video', 'audio', 'file'] as const;
 
 /** One kind of media. */
 export type MediaKind = (typeof MEDIA_KINDS)[number];

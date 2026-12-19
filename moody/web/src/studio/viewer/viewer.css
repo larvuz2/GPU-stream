@@ -1,0 +1,294 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The media viewer (`MediaViewer.tsx`) and the buttons that open it (`Viewable.tsx`), on the site's
+ * tokens (`styles.css`).
+ *
+ * The viewer is the whole window: a near-black ground, a slim bar along the top, and the file's
+ * stage under it, which a picture, a video, or a PDF fills. The picture's frame is placed at the
+ * stage's center and moved by its transform alone (`ImageStage.tsx`), so nothing is laid out
+ * again while it zooms. The zoom controls float at the bottom center over the file, as a pill
+ * that reads on any picture. The rules are in the `components` layer, as the site's are, so a
+ * utility in the markup still overrides one; the layer order is stated here as well, since this
+ * sheet may load before the site's.
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  dialog.viewer {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgb(8 8 10 / 0.96);
+    color: var(--color-fg);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  dialog.viewer[open] {
+    animation: fade-in 0.16s ease;
+  }
+
+  dialog.viewer::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+
+  .viewer-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .viewer-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 3rem;
+    padding: 0.375rem 0.5rem 0.375rem 1rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.06);
+  }
+
+  .viewer-title {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: 0.6rem;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .viewer-detail {
+    flex: none;
+    color: var(--color-faint);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+
+  .viewer-icon {
+    color: var(--color-fg);
+  }
+
+  .viewer-icon:disabled {
+    opacity: 0.35;
+  }
+
+  .viewer-main {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .viewer-image,
+  .viewer-pdf {
+    position: absolute;
+    inset: 0;
+  }
+
+  .viewer-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .viewer-picture {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-origin: 50% 50%;
+  }
+
+  .viewer-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    pointer-events: none;
+  }
+
+  .viewer-full {
+    transition: opacity 0.15s ease;
+  }
+
+  .viewer-zoom {
+    position: absolute;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.25rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 999px;
+    background: rgb(20 20 24 / 0.82);
+    backdrop-filter: blur(8px);
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .viewer-percent {
+    min-width: 4.25rem;
+    padding-inline: 0.25rem;
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .viewer-note {
+    position: absolute;
+    top: 1rem;
+    left: 50%;
+    max-width: calc(100% - 2rem);
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.6rem;
+    background: rgb(20 20 24 / 0.9);
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    transform: translateX(-50%);
+  }
+
+  .viewer-step {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 999px;
+    background: rgb(20 20 24 / 0.7);
+    color: var(--color-fg);
+    transform: translateY(-50%);
+    transition: background-color 0.15s ease;
+  }
+
+  .viewer-step:hover {
+    background: rgb(40 40 46 / 0.9);
+  }
+
+  .viewer-step:focus-visible,
+  .viewer-expand:focus-visible,
+  .viewer-opener:focus-visible {
+    outline: 2px solid var(--color-lime, #c6f432);
+    outline-offset: 2px;
+  }
+
+  .viewer-step svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .viewer-step-back {
+    left: 0.75rem;
+  }
+
+  .viewer-step-next {
+    right: 0.75rem;
+  }
+
+  .viewer-video {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+  }
+
+  .viewer-video-player {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+  }
+
+  .viewer-video-picture {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .viewer-pdf-scroller {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-x pan-y;
+  }
+
+  .viewer-pdf-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: max-content;
+    min-width: 100%;
+    padding-bottom: 5rem;
+  }
+
+  .viewer-pdf-page {
+    flex: none;
+    background: #fff;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+  }
+
+  /* What opens the viewer: a magnifier over it, and nothing of a button's own look. */
+  .viewer-opener {
+    cursor: zoom-in;
+  }
+
+  .viewer-expand {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    width: 1.75rem;
+    height: 1.75rem;
+    place-items: center;
+    border-radius: 0.5rem;
+    background: rgb(10 10 12 / 0.72);
+    color: #fff;
+    opacity: 0;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+
+  .viewer-expand svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .group:hover .viewer-expand,
+  .group:focus-within .viewer-expand,
+  .viewer-expand:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .viewer-expand {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 639.98px) {
+    .viewer-bar {
+      padding-left: 0.75rem;
+    }
+
+    .viewer-step {
+      top: auto;
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      transform: none;
+    }
+  }
+}
