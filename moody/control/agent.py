@@ -717,8 +717,9 @@ SPENDING_TOOLS = frozenset({
 # The spending tools a perk can make free, which go past a balance of nothing while any perk is in reach
 # (`Sessions.perks_in_reach`), to be held to their own endpoint's room where they reserve (`Agent.reserve`)
 PERK_TOOLS = frozenset({"generate_image", "generate_video", "fal_run", "media_edit"})
-# The tools that need a plan whatever they are asked for (`Sessions.has_plan`); `fal_run` and `treg_call` need one for a
-# video model alone, and `engine_start` and `workspace` for a cloud machine, which each refuses where it knows
+# The tools that need a plan, or credits bought or granted, whatever they are asked for (`Sessions.paid_for`);
+# `fal_run`, `media_edit`, and `treg_call` need it for a video model alone, and `engine_start` for a cloud machine,
+# which each refuses where it knows. The agent's `workspace` needs none: any balance that pays its minutes opens it
 PLAN_TOOLS = frozenset({"generate_video", "shot_redo", "shot_dialogue"})
 # The margin item a generation tool's work is charged under, by what it makes
 MADE_ITEMS = {"image": "images", "video": "videos", "audio": "sound"}
@@ -5574,12 +5575,13 @@ class Agent:
                 *self.game_state(turn),
                 *([f"A video edited by code is made in: {self.app_name(editor)} (app `{editor}`)"] if editor else []),
                 *(f'The person turned on "{label}" in Settings: follow the skill `{skill}`' for label, skill in asked),
-                "Cloud machines, your workspace, and video: "
+                "Your workspace: open (files, documents, and PDFs you build with code), its minutes paid from the credits",
+                "Cloud machines and video: "
                 + (
                     "open"
-                    if account["has_plan"]
-                    else "not open for this account yet (they need a plan, which the page shows the person how to get); "
-                    "a browser-tab engine is open"
+                    if account["engines_open"]
+                    else "not open for this account yet (they open with a plan or credits bought or granted, not the "
+                    "free sign-up credits, and the page shows the person how); a browser-tab engine is open"
                 ),
                 *self.unreal_license_state(project, account),
                 f"The person no longer wants to be asked before: {', '.join(always) or '(nothing; they are asked each time)'}",
@@ -5838,8 +5840,8 @@ class Agent:
         charged (`Turn.charged`) is in its `tool_end` as the provider's cost
         (`cost_usd`) and the credits (`credits`), and what
         the result records for the operator (`Result.record`). A video
-        needs a plan (`PLAN_TOOLS`, and the tools that refuse `PlanNeeded`
-        themselves), and is refused before it reaches its provider too. A
+        needs a plan or credits bought or granted (`PLAN_TOOLS`, and the tools
+        that refuse `PlanNeeded` themselves), and is refused before it reaches its provider too. A
         generation of the agent's own waits, once in a project, for the words
         it voices or the story it makes to be shown first (`words_first`).
         What the call answers, refusals and failures included, has the account's
@@ -5871,7 +5873,7 @@ class Agent:
                 if spending and turn.spent_out() and not (name in PERK_TOOLS and self.sessions.perks_in_reach()):
                     raise Refused(402, OUT_OF_CREDITS_CALL)
                 if name in PLAN_TOOLS:
-                    self.sessions.plan_needed(turn.user)
+                    self.sessions.paid_needed(turn.user)
                 if name in OUTSIDE_TOOLS:
                     turn.took_in(name)
                 given = {key: value for key, value in arguments.items() if not (key == "description" and name in TITLED)}
@@ -8312,7 +8314,7 @@ class Agent:
         """
         found, arguments, sent = self.fal_input(turn, endpoint, input, references)
         if fal_item(found.category) == "videos":
-            self.sessions.plan_needed(turn.user)
+            self.sessions.paid_needed(turn.user)
         return self.fal_result(turn, found, arguments, sent, save_to)
 
     def fal_result(
@@ -8409,7 +8411,7 @@ class Agent:
                 record={"media_edit": {**recorded, **status}},
             )
         if needs_plan:
-            self.sessions.plan_needed(turn.user)
+            self.sessions.paid_needed(turn.user)
         self.reserve(turn, found.id, fal_item(found.category), asked_units(arguments, found.category.rsplit("-to-", 1)[-1]))
         result = self.fal_result(turn, found, arguments, sent, save_to)
         if not any(item["kind"] == candidate.makes for item in result.media):
@@ -10171,7 +10173,7 @@ class Agent:
 
         This is the one path every treg call of the agent's is made and paid
         through (`tool_treg_call`, `tool_brand_kit`): the person's and the
-        project's ids tag it in treg's ledger, a video tool needs a plan, and
+        project's ids tag it in treg's ledger, a video tool needs a plan or credits bought or granted, and
         what treg answers it cost is charged under the item of what the tool
         makes (`treg_item`), once under `reference` (the call's own unless
         given, `Turn.charged`), and given back where a task fails. The price
@@ -10180,14 +10182,14 @@ class Agent:
         Raises:
             Refused: 413 for uploads larger than one call sends; the call's refusal with treg's status (402 where
                 it would cost more than `max_usd`), nothing charged; 503 where treg did not answer.
-            PlanNeeded: a video tool, for an account without a plan.
+            PlanNeeded: a video tool, for an account without a plan or credits bought or granted.
         """
         meta = {"customer": turn.project["user_id"], "workspace": turn.project_id, "feature": "moody"}
         charged: list[float | None] = []
         try:
             item = self.treg_item(tool)
             if item == "videos":
-                self.sessions.plan_needed(turn.user)
+                self.sessions.paid_needed(turn.user)
             called = treg.call(
                 tool, given, max_usd, meta, turn.alive, TREG_WAIT_SECONDS, uploads=uploads or [], extra_headers=extra,
                 answered=lambda answer: charged.append(turn.charged(item, answer.cost_usd, reference)),
