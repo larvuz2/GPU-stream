@@ -7,22 +7,23 @@
 # A movie of up to three minutes
 
 How a movie in long takes is made in few waits, cut into its shots, and changed afterwards by
-time. Its story is story.md's, its cast casting.md's, and each chunk's prompt prompt.md's; this
+time. Its story is story.md's, its cast casting.md's, and each take's prompt prompt.md's; this
 file is the order of the work, the assembly, and the changes.
 
 ## The plan
 
 One piece, `p1`, and a short name, its slug (`keeper`), which names the edit. Write into
-`cast.md` (casting.md, "The cast list") the premise, the frame, and the chunks: each up to 45
-seconds, as long as its beat, with its shots numbered and timed to the second from the chunk's
-start, and its lines. Four chunks of 45 seconds make three minutes.
+`cast.md` (casting.md, "The cast list") the premise, the frame, and the takes: a movie of up to
+45 seconds is one take; a longer one the fewest takes that hold it, each cut where a scene
+changes, never shorter to make them easier. Each take has its shots numbered and timed to the
+second from its start, and its lines. Four takes of 45 seconds make three minutes.
 
 ```text
 P1 C02, 45 s: 1 [0-4] hook, 2 [4-10] establishing, 3 [10-17], 4 [17-24], 5 [24-31], 6 [31-38] turn, 7 [38-45]
 ```
 
 Those starts (`0,4,10,17,24,31,38`) are what `add --shots --expect` is given at assembly: the
-SHOTS of the chunk's prompt are written from this line and say the same seconds. A change to one
+SHOTS of the take's prompt are written from this line and say the same seconds. A change to one
 is made to the other.
 
 ## The work, message by message
@@ -33,43 +34,41 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 |---|---|---|
 | 1. Style | The brief and the style options; once picked, the pick kept as `@style` (development.md) | `@style-a`, `@style` |
 | 2. Faces, voices, score | Three portraits a person (casting.md, "The look"), each with the double reference; a voice clip a speaker; the score at the movie's length; `update_plan`; `cast.md` written | `@mara-look-a`, `@mara-voice`, `@p1-score` |
-| 3. Places, sheets | Three options a key place (casting.md, "A location plate"), each with the double reference; each person's sheet from the face locked on the cast card; once picked, the picks kept (development.md) | `@kitchen-night-a`, `@kitchen-night`, `@mara` |
-| 4. Structure, storyboards | The chunks shown to be confirmed; one storyboard sheet a chunk, nine panels; then one `workspace` command that cuts every sheet into its panels, and the panels kept (storyboard.md) | `@p1-c01-board`, `@p1-c01-board-1` |
-| 5. Chunks | Every chunk that does not continue the one before it, at once, each from its panels | `@p1-c01`, `@p1-c02` |
-| 6. Bring in, separate | `engine_import` of the chunks and the score; `audio_stems` a chunk, by its tag | `library/p1-c01/01-*.mp4`, `stems/p1-c01-dialogue.wav` |
-| 7. Assemble | One `workspace` command: `add` every chunk, `stems` every chunk, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
-| 8. Review | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
-| 9. Show | The glimpse with `preview`: the timeline appears on the Screen | |
+| 3. Sheets | The moment the faces are locked: each person's character sheet from their locked face, all at once (casting.md, "The sheet") | `@mara`, `@mara-sheet` |
+| 4. Places | Three options a key place (casting.md, "A location plate"), each with the double reference and the sheets of who is seen there; once picked, the picks kept (development.md) | `@kitchen-night-a`, `@kitchen-night` |
+| 5. Structure, storyboards | The takes shown to be confirmed; one storyboard sheet a take, nine panels, made with the sheets and the places (storyboard.md) | `@p1-c01-board` |
+| 6. Takes | Every take that does not continue the one before it, at once, its beats written from its panels, sent its characters (their sheets), its places, and its voices, never a panel | `@p1-c01`, `@p1-c02` |
+| 7. Bring in, separate | `engine_import` of the takes and the score; `audio_stems` a take, by its tag | `library/p1-c01/01-*.mp4`, `stems/p1-c01-dialogue.wav` |
+| 8. Assemble | One `workspace` command: `add` every take, `stems` every take, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
+| 9. Review | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
+| 10. Show | The glimpse with `preview`: the timeline appears on the Screen | |
 
-Messages 1 to 4 are preproduction (development.md): on the development route the person picks
-the style after message 1, locks the faces after message 2 and the places after message 3, and
-says the structure and the storyboards of message 4 are right before message 5. A camera
-rehearsal, only where they ask for one, comes between messages 4 and 5 (motion-guide.md). On the direct route nothing waits: you pick the style
-and make one face a character. After message 9, the full render, inspection, and delivery. Make
-again the chunks with confirmed visual failures in one message before message 6.
+Messages 1 to 5 are preproduction (development.md): on the development route the person picks
+the style after message 1, locks the faces after message 2 and the places after message 4, and
+says the structure and the storyboards of message 5 are right before message 6. A camera
+rehearsal, only where they ask for one, comes between messages 5 and 6 (motion-guide.md). On the direct route nothing waits: you pick the style
+and make one face and one sheet a character. After message 10, the full render, inspection, and delivery. Make
+again the takes with confirmed visual failures in one message before message 7.
 
 The score is one piece for the whole movie, made as shots.md's "The score" says, with `seconds`
 the movie's length plus about ten and more `[instrumental]` tags in its sheet the longer the
 movie runs.
 
-**The storyboard** is the chunk's shots as one sheet of nine panels in the film's look, made
-with `@style`, the locked cast, and the plate as references (storyboard.md), and cut into its panels. Its
-first panel is the chunk's key frame, and each shot's panel is that shot's reference for framing
-and staging ("@p1-c02-board-3 - Storyboard panel 3. The framing and staging of shot 3 only;
-ignore its number and edges."). Only where the person asks to skip the storyboards is a chunk
-made from a key frame alone: its first shot as a still, `generate_image` at the movie's
-`aspect_ratio` with `@style`, the cast, and the plate, the look line in its prompt, saved as
-`@p1-c02-key`.
+**The storyboard** is the take's shots as one sheet of nine panels in the film's look, made
+with `@style`, the character sheets, and the plate as references (storyboard.md). It is the plan
+the person approves, never a reference of the take: each panel is written into its shot's beat
+(who enters from where, the composition, the size and lens, the camera move). Where the person
+asks to skip the storyboards, the beats are written from the plan alone.
 
 ## At once, or one after another
 
-Chunks sent in one message run at the same time, so the movie takes about as long as its
-longest chunk. A chunk that starts from the last frame of the one before cannot be sent until
-that one is made, so every such link adds a whole chunk's wait. Continuity comes from what the
-chunks share instead: the same cast, plates, voice clips, and "take this, ignore that" lines,
-and a key frame each, made beforehand. Chain a chunk from the one before only where an action
+Takes sent in one message run at the same time, so the movie takes about as long as its
+longest take. A take that starts from the last frame of the one before cannot be sent until
+that one is made, so every such link adds a whole take's wait. Continuity comes from what the
+takes share instead: the same character sheets, places, voice clips, and "take this, ignore
+that" lines, made beforehand. Chain a take from the one before only where an action
 runs through the join (a walk through a door, a fall, a car in motion), and then only that pair
-waits: the rest go out in message 5, and the continuing chunk after its predecessor lands, from
+waits: the rest go out in message 6, and the continuing take after its predecessor lands, from
 its last lit frame:
 
 ```text
@@ -77,7 +76,7 @@ video_frame(tag="@p1-c02", save_to={"section": "Frames", "name": "P1 C02 end", "
 ```
 
 `video_frame` walks back past a fade to the last frame fully lit and says which second it took.
-Check the small picture it hands you: positions, light, and costume are what the next chunk
+Check the small picture it hands you: positions, light, and costume are what the next take
 continues from. Name the same room tone and weather in SOUND on both sides of every join.
 
 ## A show, episode by episode
@@ -86,24 +85,24 @@ A vertical show made here is a movie an episode: each its own piece (`p1`, `p2`,
 in the same `cast.md`, with the same `@style`, locked cast, voices, plates, and look line, so
 only the first episode has a style card and cast cards. An episode is as long as the person asks, often one take of up to
 45 seconds. Each episode begins from the last frame of the one before: once that episode is
-made, its last chunk's last lit frame is the first reference of the next episode's storyboard
-and of its first chunk ("@p1-end - The last frame of the episode before. Begin from it: the
+made, its last take's last lit frame is the first reference of the next episode's storyboard
+and of its first take ("@p1-end - The last frame of the episode before. Begin from it: the
 same positions, light, and costume."):
 
 ```text
 video_frame(tag="@p1-c01", save_to={"section": "Frames", "name": "P1 end", "tag": "@p1-end"})
 ```
 
-## The chunks
+## The takes
 
 `generate_video(model="cinematic", ...)` with the prompt in prompt.md's structure,
-`duration_seconds` the chunk's length, `aspect_ratio` the movie's, and `resolution` left out
-(720p) unless the person asked for 1080p. One take a chunk. NO MUSIC in SOUND and CONSTRAINTS:
-the score is laid in the edit. Save each as `@p1-c02` in a Chunks section, its prompt and
-references in its metadata, and write it into `cast.md`'s chunk row.
+`duration_seconds` the take's length, `aspect_ratio` the movie's, and `resolution` left out
+(720p) unless the person asked for 1080p. NO MUSIC in SOUND and CONSTRAINTS: the score is
+laid in the edit. Save each as `@p1-c02` in a Takes section, its prompt and
+references in its metadata, and write it into `cast.md`'s take row.
 
 Use `library_look` to check the sampled frames for the wrong face, unwanted text, or a missing
-character. For a confirmed fault, remake the chunk with one change (prompt.md, "Fixing a take")
+character. For a confirmed fault, remake the take with one change (prompt.md, "Fixing a take")
 and say what changed. Inspect sound and critical lines on the imported clip or the assembled
 glimpse using the checks below. After assembly, use a shot-level repair when the fault is
 confined to one shot.
@@ -148,7 +147,7 @@ workspace("cutroom edit keeper add library/p1-c01/01-p1-c01.mp4 --shots --expect
 ## Inspect the sound and words
 
 Use `cutroom inspect` on the actual movie export with its expected format and duration. Use the
-same checks on an imported chunk or glimpse when deciding whether it needs repair. This example
+same checks on an imported take or glimpse when deciding whether it needs repair. This example
 checks a 45-second vertical movie at 24 fps with audio.
 
 ```sh
@@ -163,7 +162,7 @@ frames. Leave claims about the contents or delivery of the audio unverified when
 evidence is unavailable.
 
 For word checks, save the approved spoken text as plain text. Compare it with a timed transcript
-from the same render or chunk, using the language spoken in the clip.
+from the same render or take, using the language spoken in the clip.
 
 ```sh
 mkdir -p review
@@ -244,8 +243,8 @@ edit keeper show`. A character whose look changed mid-story is a new entry and a
 ## Time
 
 The sheets, the place options, and the storyboards take a minute or two each. At 720p a 45-second
-chunk takes upward of a quarter of an hour, and chunks sent together take about as long as the
-longest. Assembly is seconds a chunk, the first glimpse well under a
+take takes upward of a quarter of an hour, and takes sent together take about as long as the
+longest. Assembly is seconds a take, the first glimpse well under a
 minute, and the full render a minute or so for three minutes of movie. A `shot_redo` takes the
-generation's minutes and seconds more. Before message 5, post the beats of every chunk, one line
+generation's minutes and seconds more. Before message 6, post the beats of every take, one line
 a shot with its seconds and a label, and the usual wait.

@@ -4175,6 +4175,30 @@
     position: relative;
   }
 
+  /*
+   * The library's tabs (`SectionTabs` in `LibraryPanel.tsx`): one row that scrolls sideways and
+   * never wraps, without a scrollbar of its own.
+   */
+  .library-tabs {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .library-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The dashed tile at the end of a section's tiles that adds an entry to it (`AddTile`). */
+  .library-add {
+    border: 1px dashed var(--color-line-strong);
+  }
+
+  .group:is(:hover, :focus-visible) .library-add,
+  button.library-add:is(:hover, :focus-visible) {
+    border-color: var(--color-muted);
+  }
+
   .library-lead {
     width: 1.5rem;
     height: 1.5rem;

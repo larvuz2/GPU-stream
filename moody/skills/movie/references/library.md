@@ -148,7 +148,8 @@ views above.
    options. None of them: change the description with the person and make new candidates.
 4. **The sheet.** With the pick as the only reference, generate the turnaround sheet into the
    character's own entry, with `look: true` so you can check that every view is there. It is
-   now what `@mara` sends to every prompt:
+   now what `@mara` sends to every prompt, and its `view` is `sheet` (step 6), which a take on
+   `model="cinematic"` requires of every character:
 
    ```text
    generate_image(prompt="Character turnaround sheet of @mara-look-b, the same woman as the reference, ...",
@@ -166,7 +167,7 @@ views above.
 
    ```text
    library_upsert(section="Characters", name="Mara", tag="@mara", status="approved",
-     metadata={"picked_from": "@mara-look-b"})
+     metadata={"picked_from": "@mara-look-b", "view": "sheet"})
    library_upsert(section="Characters", name="Mara, face", tag="@mara-face", status="approved",
      metadata={"variant_of": "@mara", "view": "portrait"})
    library_upsert(section="Archive", name="Mara, look A", tag="@mara-look-a", status="rejected")

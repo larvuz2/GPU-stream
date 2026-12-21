@@ -516,6 +516,7 @@ from service import (
     Catalog,
     Config,
     LicenseNeeded,
+    NotKept,
     PlanNeeded,
     Refused,
     Sessions,
@@ -1854,7 +1855,8 @@ TOOLS = [
         "makes video. Each reference tag's image (or else its video, or else its sound, such as a character's voice) "
         "is the reference for that character, place, thing, or voice: write the tags in the prompt, and they reach "
         "the model named by their place among their kind, @Image1, @Video1, @Audio1 (Image 1, Video 1, Audio 1 on "
-        "cinematic), in the order of `references`; never write those names yourself. An endpoint that takes no "
+        "cinematic), in the order of `references`; never write those names yourself. On cinematic a character with a "
+        "character sheet is sent the sheet, named by the character's tag. An endpoint that takes no "
         "references is swapped for its sibling that does (its image-to-video), and the answer says so. Returns the "
         "model used and the seed.",
         {
@@ -1919,13 +1921,19 @@ TOOLS = [
         "show_take",
         "Before any video is generated, show the person what it will be, second by second, on one card they edit and "
         "approve: a take. Write it for this project: the references it uses (each a library tag with its role: the "
-        "character, place, and style entries the library marks approved, first, never one it marks rejected unless "
-        "the person names it, and the storyboard frame where there is one), its beats covering "
+        "character and place entries the library marks approved, first, never one it marks rejected unless "
+        "the person names it), its beats covering "
         "0 to the length with no gap (each specific: who, by tag, does what where, with which acting; the camera's "
         "size, angle, lens, move, and speed; what is heard, a line of dialogue in full), and the standing paragraphs "
         "that hold for the whole clip, written for this film (the look line word for word, the camera discipline, the "
         "acting, continuity with the references, and what to avoid). A paragraph left out takes the house default:\n"
         + "\n".join(f"- {key} ({label}): {default}" for key, label, default in takes_module.STANDING)
+        + "\nOn model cinematic: name each character by their own tag with role character, and their character sheet "
+        "is what is sent (a character with no sheet is refused); always name the place, role place; never send a "
+        "storyboard panel or style picture, but write what it shows into the beats (who enters from where, the "
+        "composition, the camera move); the one frame allowed is the last frame of the take before, kept with "
+        "video_frame, role frame. A prop that matters is a library entry with role prop. A piece up to 45 seconds is one take, its shots as beats; a longer one is the "
+        "fewest takes, cut where a scene changes."
         + "\nSeveral takes of one sequence go on one card, so the person reviews them together. This ends your turn: "
         "the person edits the card and presses Generate, which comes back naming the takes approved, or asks for "
         "changes in words, and you then show the takes again with the same take_id, revised. Never write the "
@@ -4006,6 +4014,17 @@ def editor_note(editor: dict[str, Any]) -> str:
     )
 
 
+def unaddressed(error: httpx.HTTPStatusError) -> str:
+    """A service's refusal of a request in plain words, its status and reason, without the address it was sent to.
+
+    httpx's own text quotes the whole URL, which may name a storage path or a
+    project's host: the operator's log keeps it, and the person and the model
+    are told only that a service refused the step and how.
+    """
+    response = error.response
+    return f"A service this step relies on refused it ({response.status_code} {response.reason_phrase}).".replace(" )", ")")
+
+
 def readable_size(size: int) -> str:
     """A size in bytes as a person reads it: `812 KB`, `2.3 MB`, `1.4 GB`."""
     if size < MEGABYTE:
@@ -6030,6 +6049,11 @@ class Agent:
                     recovery = {"recovery": {"category": "cancel_unconfirmed", "job_state": "canceling", "next_action": "check_existing"}}
                     said += f" fal did not confirm cancellation.\n{json.dumps(recovery)}"
                 result = Result(said, STOPPED, ok=False, record=recovery)
+            except httpx.HTTPStatusError as error:
+                # A service's error names its address, which is the operator's to read, never the person's or the model's
+                traceback.print_exc()
+                said = unaddressed(error)
+                result = Result(said, said, ok=False)
             except Exception as error:
                 # A tool that fails tells the model why, and the operator gets the traceback
                 traceback.print_exc()
@@ -7147,13 +7171,21 @@ class Agent:
         )
         return row
 
-    def references(self, turn: Turn, tags: list[str], kinds: tuple[str, ...]) -> list[tuple[dict[str, Any], dict[str, Any], str]]:
+    def references(
+        self, turn: Turn, tags: list[str], kinds: tuple[str, ...], stand_ins: dict[str, dict[str, Any]] | None = None,
+    ) -> list[tuple[dict[str, Any], dict[str, Any], str]]:
         """Each tag's entry, the media of it that serves as its reference (the first of `kinds` it has), and a signed link to it.
+
+        A tag in `stand_ins` sends that entry's media in its place, a
+        character's sheet for the character (`takes.stand_ins`): the entry is
+        the stand-in's, so the record of what was sent names the file sent,
+        under the character's tag and name, which the prompt names it by.
 
         Raises:
             Refused: 404 for a tag no entry has, 409 for an entry with no media of those kinds.
         """
         rows = self.sessions.assets_by_tags(turn.project, tags)
+        rows = [{**stand_ins[row["tag"]], "tag": row["tag"], "name": row["name"]} if row["tag"] in (stand_ins or {}) else row for row in rows]
         chosen = []
         for row in rows:
             item = reference_media(row, kinds)
@@ -7370,8 +7402,16 @@ class Agent:
         (`made_with`), where the call ran on fal and its record was kept
         (`submitted`).
 
+        Storage keeps a file over its cap made smaller (`Sessions.fitted`).
+        One it does not keep (`NotKept`) is named in `left` like a file too
+        large to fetch, but where nothing of the call could be kept the call
+        fails, in plain words and with no storage address (`unkept`): the
+        generation is done, so it must not read as made, and a call that
+        fails leaves its approved take unspent, and its finished fal job
+        fetched again rather than made again by the same call repeated.
+
         Raises:
-            Refused: 413 for a file over the limit, where no `left` is given.
+            Refused: 413 for a file over the limit, where no `left` is given; as `unkept` says.
         """
         fetch = fetch or self.require_generator().download
         limit = self.sessions.config.library_file_limit_bytes
@@ -7379,6 +7419,7 @@ class Agent:
         made = made_with_mark(turn)
         kept: list[dict[str, Any]] = []
         files = []
+        unstored: list[str] = []
         for place, url in enumerate(urls, start=1):
             try:
                 data, content_type = fetch(url, limit)
@@ -7406,17 +7447,45 @@ class Agent:
                     log.warning("Generated media could not be measured", exc_info=True)
             if observed:
                 turn.actor.media_duration = facts.get("seconds")
-            if target is not None:
-                target = self.sessions.store_media(project, target, data, content_type, name, {**facts, **made})
-                newest = target["media"][0]
-                kept.append({"name": target["name"], **{key: newest[key] for key in ("kind", "path", "thumb", "made_with") if key in newest}})
-            else:
-                path = f"{project['user_id']}/{project['id']}/generations/{uuid.uuid4().hex[:12]}-{name}"
-                self.store.upload(LIBRARY_BUCKET, path, data, content_type)
-                kept.append(self.sessions.thumbnailed({"kind": kind, "path": path, "name": name, **made}, data))
+            try:
+                if target is not None:
+                    target = self.sessions.store_media(project, target, data, content_type, name, {**facts, **made})
+                    newest = target["media"][0]
+                    kept.append({"name": target["name"], **{key: newest[key] for key in ("kind", "path", "thumb", "made_with") if key in newest}})
+                else:
+                    fitted = self.sessions.fitted(data, content_type, name)
+                    path = f"{project['user_id']}/{project['id']}/generations/{uuid.uuid4().hex[:12]}-{fitted.name}"
+                    self.sessions.put_file(path, fitted)
+                    kept.append(self.sessions.thumbnailed({"kind": typed_kind(fitted.content_type), "path": path, "name": fitted.name, **made}, fitted.data))
+            except NotKept as missed:
+                if left is None:
+                    raise self.unkept(turn, [missed.message]) from None
+                left.append(missed.message.rstrip("."))
+                unstored.append(missed.message)
+        if urls and not kept and unstored:
+            raise self.unkept(turn, unstored)
         if target is not None:
             turn.event("library", {"asset": self.sessions.kept_asset(target)})
         return target, kept, files
+
+    @staticmethod
+    def unkept(turn: Turn, why: list[str]) -> Refused:
+        """The refusal of a call whose files were made and none of them kept, in plain words.
+
+        It says the result exists and why storage did not keep it. Where the
+        call ran as a durable fal job that holds its result, the same call
+        made again fetches that result rather than making it again, so the
+        agent is told to repeat it unchanged; elsewhere it is told the result
+        is lost.
+        """
+        jobs = getattr(turn.actor, "fal_jobs", ())
+        again = (
+            " The finished result is still held: call the tool again with the same arguments, and it is fetched again, "
+            "not made again."
+            if jobs and all(job.state == "result" for job in jobs)
+            else " It cannot be fetched again."
+        )
+        return NotKept(502, "It was made, but it could not be saved to the library. " + " ".join(why) + again)
 
     @staticmethod
     def take_answer(value: Any, card: dict[str, Any]) -> takes_module.Answer | None:
@@ -7504,6 +7573,7 @@ class Agent:
         given: dict[str, Any],
         extra: dict[str, Any] | None,
         preset: CatalogPreset | None = None,
+        stand_ins: dict[str, dict[str, Any]] | None = None,
     ) -> tuple[str, dict[str, Any], list[str], list[tuple[dict[str, Any], dict[str, Any], str]]]:
         """What a generation tool's call of a fal endpoint sends: the endpoint, its input, what to tell the model, the references.
 
@@ -7516,7 +7586,8 @@ class Agent:
         references are given, sets its defaults where the call leaves them
         out, and holds its references to its limits (`reference_refusal`).
         All of it is settled before anything is spent. The references come
-        back as `references` gives them, each entry, its media, and its link.
+        back as `references` gives them, each entry, its media, and its link,
+        a tag in `stand_ins` sending its stand-in's.
 
         Raises:
             Refused: 400 for a model that is neither a preset nor an endpoint fal runs for this tool, an input
@@ -7530,7 +7601,7 @@ class Agent:
                     f"model is {presets}, or a fal endpoint id like openai/gpt-image-2.5/flare/edit; {model!r} is "
                     f"neither. fal's closest: {closest(generator, model, MADE_CATEGORIES[made])}."
                 )
-            chosen = self.references(turn, references, kinds)
+            chosen = self.references(turn, references, kinds, stand_ins)
             wanted = model
             if preset is not None:
                 refused = reference_refusal(
@@ -7735,7 +7806,14 @@ class Agent:
         prompt is assembled from what they approved (`takes.assemble`) and its
         references, length, frame, resolution, sound, and model are theirs, so
         none of those may be given beside it, and its `tool_end` records the
-        take and the approval it used, which no second call spends again.
+        take and the approval it used, which no second call spends again. A
+        take on the cinematic preset is held again, as it is made, to the
+        cinematic route's rules against the library as it stands
+        (`takes.cinematic_refusal`), so a sheet deleted after the card was
+        shown is not made up for by the face.
+
+        On the cinematic preset every reference that has a character sheet is
+        sent as the sheet (`takes.stand_ins`), with or without a take.
 
         A preset runs at 720p unless given another resolution, and in
         `VIDEO_FRAME` unless given another frame, except that standard, fast,
@@ -7753,8 +7831,9 @@ class Agent:
         Raises:
             Refused: 400 for what a preset does not make (a length, a resolution), more references than it
                 takes, or an `input` given with one built here; 409 for a take the turn has no time left to make
-                (`take_wait`), a video asked for without an approved take where the person asks first, and as
-                `approved_take` does; and as `endpoint_call` and `save_target` do.
+                (`take_wait`), a video asked for without an approved take where the person asks first, a
+                cinematic take the library no longer makes as the route asks, and as `approved_take` does; and
+                as `endpoint_call` and `save_target` do.
         """
         generator = self.require_generator()
         approval: dict[str, Any] | None = None
@@ -7769,6 +7848,9 @@ class Agent:
             prompt, references, duration_seconds = approval["prompt"], approved.tags(), approved.duration_seconds
             aspect_ratio, resolution, audio, model = approved.aspect_ratio, approved.resolution, approved.audio, approved.model
             save_to = save_to or approval["save_to"]
+            refused = takes_module.cinematic_refusal(approved, self.sessions.project_assets(turn.project))
+            if refused:
+                raise Refused(409, refused)
         elif self.asks_before_video(turn):
             raise Refused(409, TAKE_FIRST)
         if not prompt:
@@ -7797,9 +7879,12 @@ class Agent:
         if model not in VIDEO_MODELS:
             preset = VIDEO_PRESETS.get(model)
             given = {"duration_seconds": duration_seconds, "aspect_ratio": aspect_ratio, "resolution": resolution, "audio": audio}
+            sheets = None
+            if model == takes_module.CINEMATIC and references:
+                sheets = takes_module.stand_ins(references, self.sessions.project_assets(turn.project))
             endpoint, arguments, told, chosen = self.endpoint_call(
                 turn, "video", model, "standard, fast, draft, or cinematic", prompt, references or [], VIDEO_REFERENCE_KINDS,
-                given, input, preset,
+                given, input, preset, sheets,
             )
             priced_first(generator, endpoint)
             made_at, wait = str(arguments.get("resolution", "")), VIDEO_SECONDS
@@ -7878,9 +7963,17 @@ class Agent:
         rejected entry is kept, last, and named in the answer, since the person
         can name one on purpose.
 
+        Takes on the cinematic preset are held to that route's rules before
+        anything is shown (`takes.card_refusal`, `takes.cinematic_refusal`),
+        so the person is never asked to approve a take the video model would be
+        sent a face, a storyboard panel, or no place for, nor several takes
+        where one generation makes the piece. A character's row shows the
+        character and names, in `sends`, the sheet sent for it.
+
         Raises:
-            Refused: 409 for a second question or card in one turn, 400 for a take that is not one, and as
-                `Sessions.assets_by_tags` and `library_file` do for a reference.
+            Refused: 409 for a second question or card in one turn, or a cinematic take or card the route
+                refuses; 400 for a take that is not one; and as `Sessions.assets_by_tags` and `library_file` do
+                for a reference.
         """
         if turn.asked:
             raise Refused(409, "Ask one question at a time; show the takes after the person answers.")
@@ -7896,6 +7989,13 @@ class Agent:
         rows = {row["tag"]: row for row in self.sessions.assets_by_tags(turn.project, tags)}
         statuses = {tag: approval.settled_metadata(row.get("metadata") or {}).get(approval.STATUS) for tag, row in rows.items()}
         proposed = [takes_module.approved_first(take, statuses) for take in proposed]
+        refused = takes_module.card_refusal(proposed)
+        library = self.sessions.project_assets(turn.project) if any(take.model == takes_module.CINEMATIC for take in proposed) else []
+        for take in proposed:
+            refused = refused or takes_module.cinematic_refusal(take, library)
+        if refused:
+            raise Refused(409, refused)
+        sheets = takes_module.stand_ins(tags, library)
         rejected = [tag for tag in tags if approval.normal_status(statuses.get(tag)) == approval.STATUSES[2]]
         files = [self.library_file(turn, catalog, genui.MediaRequest(name=tag, tag=tag)) for tag in tags]
         names = {tag: str(row.get("name") or tag) for tag, row in rows.items()}
@@ -7910,6 +8010,8 @@ class Agent:
                         "name": names[reference_data["tag"]],
                         "section": rows[reference_data["tag"]].get("section"),
                         "status": approval.normal_status(statuses.get(reference_data["tag"])),
+                        **({"sends": sheets[reference_data["tag"]]["tag"]}
+                           if take.model == takes_module.CINEMATIC and reference_data["tag"] in sheets else {}),
                     }
                     for reference_data in take.as_data()["references"]
                 ],
@@ -8815,14 +8917,15 @@ class Agent:
         goes through the library bucket under the project (deleting the project
         takes it), for as long as the call needs it: its stored path is added to
         `sent`, which the caller removes once fal has answered (`sent_away`).
-        It is held to `Config.library_file_limit_bytes`, as a file kept is.
+        It is held to `Config.library_file_limit_bytes`, as a file kept is,
+        and stored as a kept file is (`Sessions.fitted`, `Sessions.put_file`).
         The record of what the call sent fal names it by its path on the
         machine and by its picture, made now and stored beside it
         (`Sessions.thumbnailed`), which outlives it: removing the file leaves
         the picture, under the project's folder, gone with the project.
 
         Raises:
-            Refused: 413 for a file over the limit.
+            Refused: 413 for a file over the limit; `NotKept` as `Sessions.fitted` and `Sessions.put_file` raise it.
         """
         limit = self.sessions.config.library_file_limit_bytes
         name = PurePosixPath(path).name
@@ -8830,9 +8933,10 @@ class Agent:
             data = self.sessions.launcher.read_file(sandbox, path, limit)
         except ValueError:
             raise Refused(413, f"{name} is larger than the {readable_size(limit)} a model may be sent.") from None
-        stored = f"{turn.project['user_id']}/{turn.project_id}/{SENT}/{uuid.uuid4().hex[:12]}-{safe_name(name)}"
-        content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
-        self.store.upload(LIBRARY_BUCKET, stored, data, content_type)
+        fitted = self.sessions.fitted(data, mimetypes.guess_type(name)[0] or "application/octet-stream", name)
+        data, content_type = fitted.data, fitted.content_type
+        stored = f"{turn.project['user_id']}/{turn.project_id}/{SENT}/{uuid.uuid4().hex[:12]}-{safe_name(fitted.name)}"
+        self.sessions.put_file(stored, fitted)
         sent.append(stored)
         url = self.store.sign(LIBRARY_BUCKET, [stored], SIGNED_URL_SECONDS)[stored]
         if getattr(turn.actor, "signed", None) is not None:
@@ -12119,7 +12223,10 @@ class Agent:
         after a line that says which second it is, and the facts after it;
         the person sees the entry change in the library, as `library_keep`
         shows it. It spends nothing, so it is no spending tool and asks no
-        one.
+        one. The kept picture is marked as a video's frame
+        (`takes.CONTINUATION_MARK`: which video and which second), which is
+        what lets a cinematic take name it as the frame it continues from
+        where a storyboard panel is refused (`takes.cinematic_refusal`).
 
         Raises:
             Refused: as `frame_place`, `keeping_in`, and `video_source` do; 422 for a video no frame
@@ -12137,7 +12244,8 @@ class Agent:
             raise Refused(503, f"No frame can be taken on the machine this turn runs on now: {reason}.") from None
         stem = re.sub(r"[^a-z0-9]+", "-", PurePosixPath(source).stem.lower()).strip("-")[:60] or "video"
         filename = f"{stem}-{frame.seconds:.2f}s.png"
-        row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), frame.picture, "image/png", filename)
+        mark = {takes_module.CONTINUATION_MARK: {"of": label, "seconds": frame.seconds}}
+        row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), frame.picture, "image/png", filename, mark)
         turn.event("library", {"asset": self.sessions.kept_asset(row)})
         of = f" of {frame.length:.2f} s" if frame.length else ""
         answer = {

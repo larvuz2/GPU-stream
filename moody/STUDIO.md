@@ -239,6 +239,21 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   is, and the refusal says that `engine_send` carries large files between
   machines. A file kept from a tab also meets the 200 MB bound of the page's
   upload first.
+- **Every file stored fits storage's cap.** Storage keeps a file up to a size
+  (`MOODY_STORAGE_FILE_MB`, 50 by default, the free Supabase plan's), and a
+  long generated take runs past it (1.2 to 1.5 MB a second). Every path that
+  stores a file (`Sessions.store_media`, a generation kept beside the project,
+  a file sent to fal) goes through `Sessions.fitted` (`fitting.py`): a video
+  or a sound over the cap is encoded again under it with ffmpeg, keeping its
+  frame size, frame rate, length, and sound (H.264 and AAC, `+faststart`, the
+  bitrate from its measured length with a margin, and a second, lower step
+  where the first lands over), and its media item records the size it came at
+  (`fitted_from`). A file that cannot be fitted (a picture, or one whose
+  bitrate would fall too low) is refused in plain words, and a refusal from
+  storage is said by its status and message, never its address. A
+  generation storage does not keep ends with the result still held at fal:
+  calling the tool again with the same arguments fetches it again, neither
+  made nor charged twice.
 - **The agent shows its work.** `preview(engine_id, path | paths, caption,
   kind?, compare?, look?, step?)` brings files an engine wrote in the project's
   folder into the conversation as a work-in-progress card: a frame, a range
@@ -400,8 +415,8 @@ the team's Discord channel without anyone carrying it. A social belongs to the
 one project it was connected in, unlike GitHub, which is the account's: that
 project's Socials panel lists it, and it is posted to, renamed, tested, and
 disconnected there alone. Every other project of the account lists none of it,
-and shows "Connect socials" until one is connected in it; the same channel may
-be connected in several projects, each its own social. This holds for every
+and shows "Connect socials" until one is connected or added in it (below); the
+same channel may be connected in several projects, each its own social. This holds for every
 network. A project connects up to `MAX_SOCIALS` (20), and deleting a project
 forgets its socials, deleting on Discord first the webhooks Moody made there
 and on Upload-Post the project's profile (a failure there does not keep the
@@ -442,6 +457,25 @@ and never leaves the control plane: not to the page, which sees a social's
 name and where it opens, and not to a machine. Disconnecting forgets it, and
 deletes on Discord a webhook Moody made through Discord's page; one the person
 pasted stays in the channel's settings, where they made it.
+
+A project starts with no socials, but the person need not connect again what
+they connected elsewhere: the dialog the Socials panel's + opens lists first,
+where there are any, the channels and accounts the person connected in their
+other projects that this project has not (`GET .../socials/elsewhere`), each
+once, newest first, with an Add on each and one Add all; connecting another
+account follows below it as before. Only the person's own socials are listed,
+with what the project's own list shows of them and never a credential, and
+none that cannot work: a network this deployment does not offer, an account
+its network asks to sign in to again, or a channel whose address no longer
+unseals. A Discord channel is added as it is (`POST .../socials/elsewhere`): a
+social of this project with the same name, channel, server, and way it was
+connected, its address sealed afresh. A webhook Moody made on Discord's page
+stays on Discord while any social posts through it, so the copy keeps posting
+after the one it came from is disconnected or its project deleted, and the last
+of them to go deletes it there. An Instagram, TikTok, YouTube, or X account
+cannot be copied, since Upload-Post holds its sign-in on its own project's
+profile: it is listed with a Sign in that opens that network's sign-in page for
+this project, and only where this project has no account of that network yet.
 
 The agent posts with `social_post`: a message of up to 2,000 characters and up
 to ten files, from the library by tag or from the project's folder on an engine
@@ -787,6 +821,17 @@ POST   /v1/projects/{id}/socials/{network}/connect
                                            network is not offered here (no UPLOAD_POST_API_KEY), 409 where the
                                            project has MAX_SOCIALS or the deployment's Upload-Post plan has no
                                            profile left, 502 where Upload-Post refused or did not answer
+GET    /v1/projects/{id}/socials/elsewhere {socials: [Offer]}: the person's socials of their other projects that
+                                           this one has not, each channel or account once, newest first: {id,
+                                           network, name, via, server, handle, way: copy | sign-in}; none that
+                                           cannot work here, and never a credential
+POST   /v1/projects/{id}/socials/elsewhere {ids} -> {socials: [Social], added: [id]}: adds those Discord
+                                           channels to the project, all or none, and lists its socials as GET
+                                           does with the ids of those asked for; one it has already is answered
+                                           as added. 400 for no ids or more than MAX_SOCIALS, 404 for an id that
+                                           is none of the person's socials, 409 for an Instagram, TikTok,
+                                           YouTube, or X account (signed in to for each project), a channel whose
+                                           address no longer unseals, or past MAX_SOCIALS, 503 where socials are off
 POST   /v1/projects/{id}/socials/sync      -> {socials: [Social]}: reads the project's Upload-Post profile and
                                            adds, updates, and forgets the project's Instagram, TikTok, YouTube,
                                            and X socials to match it (never its Discord ones), then lists all
@@ -3110,7 +3155,7 @@ for every model, and for subagents.
    "takes": [{"take_id": "p1-c01", "title": "...", "model": "standard", "duration_seconds": 10,
               "aspect_ratio": "9:16", "resolution": "720p", "audio": null,
               "references": [{"tag": "@mara", "role": "character", "note": "Facial features only.",
-                              "name": "Mara", "section": "Characters", "status": "approved"}],
+                              "name": "Mara", "section": "Characters", "status": "approved", "sends": "@mara-sheet"}],
               "beats": [{"start": 0, "end": 3, "action": "...", "camera": "...", "sound": "..."}],
               "standing": {"look": "...", "camera": "...", "acting": "...", "continuity": "...", "avoid": "..."},
               "headline": "A 10-second video on Seedance 2.5, 9:16 at 720p", "model_label": "Seedance 2.5",
@@ -3136,10 +3181,30 @@ for every model, and for subagents.
   `timed` (Seedance and Happy Wan, the cinematic skill's shot list) and
   `paragraph` (any other endpoint). `credits` is the price `generate_video`
   charges for it (`Sessions.take_credits`, the same quote the charge uses).
-- **Editing.** The page (`web/src/studio/take/TakeCard.tsx`) edits every
-  field in place and asks
+- **The cinematic route.** A take on `model="cinematic"` is held to that
+  route's rules (`takes.cinematic_refusal`) by `show_take`, by the preview's
+  `problem`, and again by `generate_video` as it is made. A character is
+  named by their own tag with role `character`, and the entry sent for them
+  is their character sheet: the library entry whose `metadata` has
+  `variant_of` naming them and `view` `sheet` (approved first, then the
+  newest; never a rejected one), or their own entry where it is itself a
+  sheet. The card shows the character and names the sheet in the
+  reference's `sends`; the approved face stays the character's picture and
+  is never sent. A character with no sheet is refused with what to make. No
+  storyboard panel or style picture is sent (a prop is, with role `prop`): the one `frame` a take takes is
+  a picture `video_frame` kept, which its media item marks
+  (`video_frame: {of, seconds}`). Every take names a place. Several cinematic
+  takes on one card that together run no longer than one take (45 seconds)
+  are refused as one take (`takes.card_refusal`).
+- **Editing.** The page (`web/src/studio/take/TakeCard.tsx`) opens the card
+  folded on one sentence of what it makes ("A 45-second video in 9 shots,
+  made with Happy Wan (cinematic)."), with Generate and View details. The
+  details show the settings, each reference as a small picture with its tag,
+  and the beats as one text (each shot's time, what happens, and its
+  `Camera:` and `Sound:` lines), read back into the same beats; a reference's
+  role is sent back as the card received it. As the person edits, the page asks
   `POST /v1/projects/{pid}/takes/preview {ui_id, take} -> {prompt, family, headline, model_label, credits}`,
-  or `{problem}` for a take that does not read as one, as the person edits.
+  or `{problem}` for a take that does not read as one.
   The route answers the project's owner (404 otherwise, and for a card that
   is no take card of the project), writes nothing, spends nothing, and is 503
   where generation is not configured.

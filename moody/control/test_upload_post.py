@@ -614,3 +614,24 @@ def test_the_projects_state_says_x_takes_text_alone_only_where_an_x_account_is_c
     message(upload.client, film["id"], "Hi")
     _, state = said(upload.model.requests[-1])
     assert f"{x['id']} (X: Mara)" in state and "(X: Mara); X takes text alone\n" in state
+
+
+def test_an_account_on_another_projects_profile_is_offered_to_sign_in_to_here_and_never_copied(upload):
+    client = upload.client
+    upload.upload.room = 3
+    film, other, fresh = new_project(client)["id"], new_project(client)["id"], new_project(client)["id"]
+    instagram = connected(upload, film, "instagram", "mara")
+    connected(upload, other, "tiktok", "mara", reauth_required=True)
+    renders = paste(upload, film, upload.discord.add(), "#renders").json()["social"]
+
+    offers = client.get(f"{base(fresh)}/elsewhere", headers=auth("alice-token")).json()["socials"]
+    assert [(one["network"], one["handle"], one["way"]) for one in offers] == [("discord", None, "copy"), ("instagram", "mara", "sign-in")], (
+        "an account its network asks to sign in to again is not offered"
+    )
+    refused = client.post(f"{base(fresh)}/elsewhere", headers=auth("alice-token"), json={"ids": [renders["id"], instagram["id"]]})
+    assert refused.status_code == 409 and "Connect it here with Instagram" in refused.json()["detail"]
+    assert listed(upload, fresh) == [], "nothing is added unless all of it can be"
+
+    connected(upload, fresh, "instagram", "someone-else", external_id="instagram-other")
+    offers = client.get(f"{base(fresh)}/elsewhere", headers=auth("alice-token")).json()["socials"]
+    assert [one["network"] for one in offers] == ["discord"], "a project's profile holds one account of a network"

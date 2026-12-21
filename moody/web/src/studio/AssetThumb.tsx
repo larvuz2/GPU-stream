@@ -67,12 +67,13 @@ interface SquareProps {
 }
 
 /**
- * Renders a picture in a square, or the icon of its kind where there is none or it fails to load.
+ * Renders a picture in a square, or the icon of its kind where there is none or it fails to load:
+ * the one way a file is drawn small, which a take card's references share with the library.
  *
  * @param props The component's props.
  * @returns The square.
  */
-function Square({ picture, kind, className, iconClassName = 'size-1/3', plays = false }: SquareProps) {
+export function Square({ picture, kind, className, iconClassName = 'size-1/3', plays = false }: SquareProps) {
   // The address that failed: a new one, as a fresh reading of the log brings, is tried again.
   const [failed, setFailed] = useState<string | null>(null);
   const shown = picture !== null && picture !== failed;

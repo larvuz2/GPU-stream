@@ -564,6 +564,12 @@ class SocialChanges(BaseModel):
     name: str
 
 
+class SocialsFromElsewhere(BaseModel):
+    """What adding socials the person connected in their other projects takes: the ids those projects list them by."""
+
+    ids: list[str]
+
+
 class LinkRepo(BaseModel):
     """What `POST /v1/projects/{pid}/github` takes: a repository to add, and, for the main one, the branch an engine clones."""
 
@@ -1511,7 +1517,8 @@ def create_app(
 
     # Socials: the places a project's agent posts to, each connected in that project alone (`socials.py`,
     # `uploadpost.py`). Discord's callback is one address for every project, as Discord's application registers it;
-    # its state names the project. Upload-Post's page returns the person to the page they left, which then syncs
+    # its state names the project. Upload-Post's page returns the person to the page they left, which then syncs.
+    # `elsewhere` lists the person's socials of their other projects that this one has not, and adds them
 
     @app.get("/v1/projects/{project_id}/socials")
     def list_socials(project_id: str, who: Who) -> dict[str, Any]:
@@ -1520,6 +1527,14 @@ def create_app(
     @app.post("/v1/projects/{project_id}/socials/discord/webhook")
     def connect_discord_webhook(project_id: str, body: DiscordWebhook, who: Who) -> dict[str, Any]:
         return {"social": service().connect_discord_webhook(who, project_id, body.url, body.name)}
+
+    @app.get("/v1/projects/{project_id}/socials/elsewhere")
+    def socials_elsewhere(project_id: str, who: Who) -> dict[str, Any]:
+        return {"socials": service().social_offers(who, project_id)}
+
+    @app.post("/v1/projects/{project_id}/socials/elsewhere")
+    def add_socials_from_elsewhere(project_id: str, body: SocialsFromElsewhere, who: Who) -> dict[str, Any]:
+        return service().add_socials_from_elsewhere(who, project_id, body.ids)
 
     @app.post("/v1/projects/{project_id}/socials/sync")
     def sync_socials(project_id: str, who: Who) -> dict[str, Any]:

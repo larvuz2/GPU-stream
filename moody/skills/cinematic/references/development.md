@@ -32,9 +32,10 @@ media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
    two or three lines, the characters as a list of keywords, and the structure as numbered
    parts; then three or four style options as pictures on one pick card.
 2. **The style locked**: the pick saved as `@style`, its look line written into `cast.md`.
-3. **The characters, in that style**: candidate faces on pick cards; the person locks one each.
+3. **The characters, in that style**: candidate faces on pick cards; the person locks one each,
+   and each locked face's character sheet is made at once (casting.md, "The sheet").
 4. **The places, in that style**: once the faces are locked, three options a key place on one pick
-   card, sent with the sheets; the person picks one each.
+   card; the person picks one each. Every take is sent its place, so no film is made without them.
 5. **The structure and the storyboard**: the parts and scenes confirmed, then each part's
    storyboard made and reviewed (storyboard.md).
 
@@ -58,9 +59,9 @@ Style from @style: its medium, palette, light, and texture only; ignore its subj
 
 The picture shows the model the style; the sentence names it. With both, the characters and the
 places are born in the film's style instead of drifting toward a photograph. A take (a video)
-carries the style through its storyboard panels and its cast and place pictures, and says the
-look line in its prompt; `@style` is not added to a take's references, where it would push out a
-cast or place reference.
+carries the style through its characters' sheets and its place pictures, and says the look line
+in its prompt; `@style` is not added to a take's references, where it would push out a sheet or a
+place. Nor is a storyboard panel: the beats say what each panel shows.
 
 ## 1. The brief and the style, in pictures
 
@@ -112,7 +113,7 @@ saved to Archive as `@style-a`, `-b`, `-c`, `-d` with `look: true`. The prompts 
 but the style's:
 
 ```text
-set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Storyboards", "Key frames", "Chunks", "Music", "Frames", "Archive"])
+set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Storyboards", "Takes", "Music", "Frames", "Archive"])
 generate_image(prompt="The lamp room of a lighthouse at night. A wiry woman of 61 with short gray hair, in a navy
   sweater, kneels and lifts a soaked brown dog with one white ear into the amber light of the great lamp; rain
   streaks the glass behind her, the sea dark below. Medium shot from low by the door, the woman frame left, the
@@ -210,8 +211,8 @@ A face that misses the style is made again before anything else.
 
 ## 4. The places, in that style
 
-In the message after the faces are locked, all at once: each locked face's sheet, and three
-options for each key place, each a different idea of it (its layout, its light and time of day,
+In the message after the faces are locked, all at once: each locked face's character sheet
+(casting.md, "The sheet"), and three options for each key place, each a different idea of it (its layout, its light and time of day,
 its mood), the place empty, with the double reference, in the frame of casting.md's "A location
 plate", saved to Locations as `@lamp-room-night-a`, `-b`, `-c` with `look: true`. A film with more
 than three key places has options for the three that hold the most screen time; each other place
@@ -265,16 +266,16 @@ every face and key place is locked, call `media_route` with `developed=true` (ab
 
 Show the film written out (story.md): its parts and scenes, each with its beats and seconds, and
 every line of dialogue in full, for the person to confirm with the locked faces and places. Then
-each part's storyboard sheet, made in the locked look with the cast, the place, and `@style` as
-references (storyboard.md), all shown in one message with a plain line inviting changes. The
+each part's storyboard sheet, made in the locked look with the character sheets, the place, and
+`@style` as references (storyboard.md), all shown in one message with a plain line inviting changes. The
 takes start once the person says the boards are right.
 
 ## The direct route
 
 With `direct=true` the order is the same and nothing waits: choose the style yourself, make its
 one style frame, keep it as `@style`, and say the style and the characters in the message that
-starts the work. The cast (one face a character), the plates, the voices, and the score are made
-in it before any take, then the storyboards, then the takes.
+starts the work. The cast (one face a character and then its sheet), the places, the voices,
+and the score are made in it before any take, then the storyboards, then the takes.
 
 ## A later episode
 

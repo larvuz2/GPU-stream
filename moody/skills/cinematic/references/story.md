@@ -7,7 +7,7 @@
 # The story
 
 How a film's story is found and written down: as shots and lines for short shots, as a premise
-and chunks for a movie. The `storytelling` skill's rules hold in both (the question opened
+and takes for a movie. The `storytelling` skill's rules hold in both (the question opened
 at once and answered at the end, setups paid off), and a story the person brings stays theirs:
 what happens and their lines stay as they wrote them, sharpened only where they left a gap.
 
@@ -123,20 +123,20 @@ It goes in the post's words, and `"title": true` on the last shot sets it on scr
    (development.md).
 2. **The premise in a line**, offered: their idea, written back sharper, or one of your own. A
    vertical drama's premise names the hook (what the first three seconds show) and the last
-   image. An episode of a show is a movie of its own; where the person asks for it in one take,
-   it is one chunk of up to 45 seconds.
+   image. An episode of a show is a movie of its own; one of up to 45 seconds is one take.
 3. **The cast**, two to four people, each a name and a handful of keywords: age, role, a few
    traits of look and manner, what they want.
-4. **The chunks.** Break the story into chunks of up to 45 seconds, each with a beginning, a
-   turn, and an end that pulls into the next one, and the seconds adding up to the length asked
-   (at most 180). Write the list plainly, one line a chunk: where, who, what changes, how many
-   seconds, its lines of dialogue, and its shots numbered with their starts in seconds. Give
-   each chunk the length its beat needs: never pad one toward 45 seconds, never squeeze a beat
-   to fit. prompt.md ("Timing a chunk") has the timing.
+4. **The takes.** A story of up to 45 seconds is one take, its shots as beats: one generation,
+   never several stitched. A longer one is cut into the fewest takes that hold it, each break
+   where a scene changes, each take with a beginning, a turn, and an end that pulls into the
+   next one, and the seconds adding up to the length asked (at most 180). Write the list
+   plainly, one line a take: where, who, what changes, how many seconds, its lines of dialogue,
+   and its shots numbered with their starts in seconds. Never pad a take, never squeeze a beat
+   to fit one. prompt.md ("Timing a take") has the timing.
 5. **Show it**, every line in full, with the locked cast, and have it confirmed before the
    storyboards (development.md, step 5); on the direct route, in the message that starts the
    work.
 
 Start `cast.md` (casting.md, "The cast list") with the premise, the frame, the look line, and
-the chunk list. The next episode of a show adds its chunks to the same `cast.md` and begins from
+the take list. The next episode of a show adds its takes to the same `cast.md` and begins from
 the last frame of the one before (movie.md, "A show, episode by episode").

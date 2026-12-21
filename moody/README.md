@@ -257,6 +257,7 @@ and set:
 | `MOODY_PREVIEW_MAX_MB` | The largest copy of a file, in megabytes, the agent's `preview` puts in a conversation, `50` unless set; a larger one is refused |
 | `MOODY_PREVIEW_ORIGINAL_MAX_MB` | The size over which a preview is a lighter copy the engine encodes rather than the file itself, `8` unless set |
 | `MOODY_PREVIEW_MAX_FILES` | The files one preview may show, `12` unless set |
+| `MOODY_STORAGE_FILE_MB` | The largest file, in megabytes, storage keeps, `50` unless set (the free Supabase plan's); a video or sound over it is encoded again to fit before it is stored |
 | `MOODY_TRANSFER_MAX_MB` | The largest file or folder, in megabytes, `engine_send` carries between two running engines, `4096` unless set |
 
 **GitHub.** "Connect GitHub" is a GitHub App's user authorization, and the
@@ -340,8 +341,10 @@ delete the old one (its page, Advanced, Delete application) with any
 
 **Discord.** A project's Socials panel connects a Discord channel for that
 project's agent to post to, on Discord's own page where the deployment has a
-Discord application; the channel is that project's alone. The one redirect
-serves every project, which the signed state names. In the
+Discord application; the channel is that project's alone, and the person's
+other projects offer it in their connect dialog, added there in one click
+(STUDIO.md, Socials). The one redirect serves every project, which the signed
+state names. In the
 [Developer Portal](https://discord.com/developers/applications), New
 Application, named as people should see it on Discord's page (its name is the
 webhook's in the channel); under OAuth2, add the redirect
@@ -359,7 +362,9 @@ redirect is set up, since Upload-Post's connect page returns the person to the
 page they left. Moody makes one Upload-Post profile per project that connects
 one of these networks (`moody-<project id>`) and deletes it with the project,
 so the plan's profile limit is the number of projects that can post there at
-once: where it is reached, connecting is refused with that said. The plan also
+once: where it is reached, connecting is refused with that said. An account
+signed in to on one project's profile is offered to the person's other projects
+to sign in to again there, never copied. The plan also
 decides which networks a profile may connect (TikTok, for one, is not on every
 plan), which Upload-Post's own refusal says, and how many X posts a day it
 allows; Upload-Post also strips links from X posts unless the plan has its X

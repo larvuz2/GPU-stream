@@ -20,7 +20,9 @@ does production make the takes. Until the brief says `developed`, a production
 routes to `development`, whose answer sends the agent to the cinematic skill's
 reference for those steps rather than standing in for it, unless the person
 asked for it made without stopping (`direct`). A film can have several places,
-so `location` takes one library tag or a list of them (`ONE_OR_MANY`). A camera rehearsal in gray shapes
+so `location` takes one library tag or a list of them (`ONE_OR_MANY`). A film said `developed` with its
+cast and no place is not: it routes back to `development` for the places (`UNPLACED`), since every take of
+a film is sent its place. A camera rehearsal in gray shapes
 (`cinematic_guide`) belongs to production: it is made only when the person asks
 for one (`preview`), for a film or commercial once it is `developed`, after its
 storyboard is approved.
@@ -87,6 +89,11 @@ DEVELOPMENT = ("Read the cinematic skill's references/development.md before maki
                "style; then, once the faces are locked, three options for each key place in that style, on a card "
                f"of their own. Attach {STYLE_TAG} to each picture and say the look in its prompt. Then plan again with "
                "developed=true and their tags by role, the style picture as style.")
+# What a film said developed with its cast and no place is told: the places come before any take
+UNPLACED = ("A film is developed once its places are chosen too: every take is sent its place. Make three options of "
+            "each key place in the art style, with the style picture attached, show them on a card, lock the ones the "
+            "person picks (the cinematic skill's references/development.md), then plan again with their tags as "
+            "location.")
 LOOK_ROLES = {"cast", "wardrobe", "product", "location", "style", "reference_image", "reference_images"}
 GUIDE_SECONDS = MAX_FRAMES / FPS
 PROPERTIES = {
@@ -176,7 +183,8 @@ def resolve(
     A production that is neither `developed` nor `direct` returns `development` once the brief is
     valid, after the routes that only edit or extend existing work (`variants`, `local_only`,
     `dialogue`). `preview` reaches `cinematic_guide` for a clip, and for a film or commercial
-    only when it is `developed`, whatever its length.
+    only when it is `developed`, whatever its length. A film `developed` with a cast and no
+    `location` returns `development` too, for its places (`UNPLACED`).
     """
     if intent == "catalog":
         return {"workflows": WORKFLOWS, "operations": {
@@ -267,6 +275,8 @@ def resolve(
         return choose("development", "Skill", skill="cinematic", reference="references/development.md",
                       check=DEVELOPMENT + (" The camera rehearsal belongs to production, after the storyboard is approved."
                                            if preview else ""))
+    if intent == "film" and developed and not direct and "cast" in media and "location" not in media:
+        return choose("development", "Skill", skill="cinematic", reference="references/development.md", check=UNPLACED)
     if intent in ("series", "music_video") or (
         intent in ("commercial", "film") and seconds and seconds > GUIDE_SECONDS and not preview
     ):
@@ -310,7 +320,8 @@ def resolve(
             if aspect_ratio not in (None, "auto", "9:16", "16:9", "21:9") or resolution not in (None, "480p", "720p", "1080p"):
                 return choose("custom_cut", "Skill", skill="video", rejected=["Acted recipe frame or resolution mismatch."],
                               check="Verify the model and assembler support native delivery before casting.")
-            return choose("acted", "Skill", skill="cinematic", check="Chunks up to 45s. Confirm dialogue and cut boundaries.")
+            return choose("acted", "Skill", skill="cinematic", check="One take up to 45s, its shots as beats; longer, the fewest takes, "
+                          "cut where a scene changes. Confirm dialogue.")
         rejected = []
         if seconds is not None and not 10 <= seconds <= 90:
             rejected.append("Mini films require 10 to 90 seconds.")

@@ -11,7 +11,8 @@ with `take`). A take is plain data the agent writes and the person edits:
 - what is made: the model, the length in whole seconds, the frame, the
   resolution, and whether it has its own sound;
 - the references it uses, each a library tag with the part it plays
-  (`ROLES`: a character, the place, the style, a storyboard frame, ...);
+  (`ROLES`: a character, the place, a prop, a voice, the frame it continues
+  from, ...);
   A take's references are sent approved library entries first
   (`approved_first`), so the faces, place, and style the project is built
   from lead what the model is given;
@@ -34,6 +35,35 @@ as the cinematic skill's chunk prompt (`skills/cinematic/references/prompt.md`);
 `paragraph` for every other endpoint, which reads one flowing paragraph with
 the times said in words.
 
+A take of a film on the cinematic preset (`CINEMATIC`) is held to the
+cinematic route's rules here (`cinematic_refusal`), since steps written only
+in a skill get skipped and a take is where they meet what is sent:
+
+- A character is sent as their character sheet, never their face alone. The
+  take names the character by their own entry's tag, which the card shows by
+  that entry's picture (the face the person approved), and the control plane
+  sends the entry of the library whose `variant_of` names the character and
+  whose `view` is `sheet` (`sheet_of`, `stand_ins`): a turnaround of the whole
+  figure from every side, which holds the body and the costume a face cannot.
+  The agent names the character rather than the sheet, so the picture sent is
+  settled by the library and not by which tag the agent remembered; a sheet
+  named in its place is refused, as is a character named in another role.
+- A storyboard panel is never sent: the panels are the plan the person
+  approved, and the take's beats say what they show (who enters from where,
+  the sides of frame, the shot size and lens, the camera move and its speed,
+  the composition). The one picture sent as a `frame` is the frame the take
+  continues from, which `video_frame` marks on the file it keeps
+  (`CONTINUATION_MARK`), so a panel cannot pass for one by its name.
+- The pictures a take is sent are its characters' sheets, its places, its
+  props (an object the story turns on, a commercial's product), and the frame
+  it continues from: a style picture or any other picture is said in the
+  beats instead, so the model is given entities of the film and nothing it
+  would paste in.
+- A take shows its place: one without a `place` reference is refused, so a
+  film cannot reach its takes with the places step skipped.
+- A piece one generation can make is one take: a card of several cinematic
+  takes that run no longer together than the longest take is refused.
+
 What a take costs is computed here too (`quote`), from the same units the
 generation reserves and is charged by (`video_units`), so the number on the
 card is the number charged. Approval is keyed by the take's content
@@ -51,7 +81,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Protocol
 
-from approval import STATUSES, normal_status
+from approval import STATUS, STATUSES, normal_status, settled_metadata
 from generation import (
     VIDEO_ASPECT_RATIOS,
     VIDEO_FRAME,
@@ -71,6 +101,22 @@ TAKE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 TAG_IN_TEXT = re.compile(r"@[A-Za-z0-9][A-Za-z0-9_-]{0,47}")
 # What a reference is to the take, which the card labels it by
 ROLES = ("character", "place", "style", "frame", "prop", "voice", "other")
+# The preset whose takes are held to the cinematic route's rules (`cinematic_refusal`)
+CINEMATIC = "cinematic"
+# What an entry's metadata says it is of another (the cinematic skill's casting.md): the entry it is a variant of,
+# which view of it, and the view that is a character's sheet
+VARIANT_OF, VIEW, SHEET = "variant_of", "view", "sheet"
+# What `video_frame` writes on the media item of a frame it keeps, which marks it as one a take may continue from
+CONTINUATION_MARK = "video_frame"
+# What a cinematic take's reference line says to take from each, where the take gives no note of its own
+CINEMATIC_NOTES = {
+    "character": "Their character sheet: face, body, and costume from the front, three-quarter, profile, and back; "
+    "ignore the plain ground and the layout of the views.",
+    "place": "Environment, layout, and light only; never copy its framing.",
+    "prop": "Shape and material only.",
+    "frame": "The last frame of the take before: begin from it, with the same positions, light, and costume.",
+    "voice": "Voice, pitch, and manner only; ignore its words.",
+}
 # The most takes one card proposes, the most beats one take has, and the shortest beat in seconds
 MOST_TAKES = 12
 MOST_BEATS = 16
@@ -385,6 +431,152 @@ def approved_first(take: Take, statuses: Mapping[str, Any]) -> Take:
     return replace(take, references=tuple(sorted(take.references, key=rank)))
 
 
+# The cinematic route's rules
+
+
+def _tag(value: Any) -> str | None:
+    """A tag as the library stores one (`@` and lowercase), or nothing for a value that is none."""
+    return "@" + value.strip().lstrip("@").lower() if isinstance(value, str) and value.strip().lstrip("@") else None
+
+
+def _metadata(row: Mapping[str, Any]) -> Mapping[str, Any]:
+    """An entry's metadata, or nothing where it has none."""
+    metadata = row.get("metadata")
+    return metadata if isinstance(metadata, Mapping) else {}
+
+
+def _picture(row: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    """The newest image of an entry, the file a picture reference sends, or nothing where it has none."""
+    return next((item for item in row.get("media") or [] if isinstance(item, Mapping) and item.get("kind") == "image"), None)
+
+
+def is_sheet(row: Mapping[str, Any]) -> bool:
+    """Whether an entry is a character sheet: its `view` is `sheet` and it has a picture to send."""
+    return str(_metadata(row).get(VIEW) or "").strip().lower() == SHEET and _picture(row) is not None
+
+
+def sheet_of(tag: str, library: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The character sheet of the entry tagged `tag`, or nothing where it has none.
+
+    A sheet is an entry whose `variant_of` names the character and whose
+    `view` is `sheet` (`is_sheet`): the one the library marks approved
+    first, then the most recently changed; one it marks rejected is never
+    the character's. A character whose own entry is a sheet, with no
+    `variant_of` (the layout where the sheet was the character's main entry),
+    is its own sheet.
+    """
+    def standing(row: Mapping[str, Any]) -> str | None:
+        return normal_status(approval_status(_metadata(row)))
+
+    sheets = [
+        row for row in library
+        if is_sheet(row) and _tag(_metadata(row).get(VARIANT_OF)) == tag and standing(row) != STATUSES[2]
+    ]
+    if sheets:
+        sheets.sort(key=lambda row: str(row.get("updated_at") or row.get("created_at") or ""), reverse=True)
+        return next((row for row in sheets if standing(row) == STATUSES[0]), sheets[0])
+    own = next((row for row in library if row.get("tag") == tag), None)
+    if own is not None and is_sheet(own) and _tag(_metadata(own).get(VARIANT_OF)) is None:
+        return own
+    return None
+
+
+def stand_ins(tags: list[str], library: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The entry sent in place of each tag that has a character sheet other than itself: the sheet, by the character's tag."""
+    found = {}
+    for tag in filter(None, map(_tag, tags)):
+        sheet = sheet_of(tag, library)
+        if sheet is not None and sheet.get("tag") != tag:
+            found[tag] = sheet
+    return found
+
+
+def approval_status(metadata: Mapping[str, Any]) -> Any:
+    """The status an entry's metadata carries, as `approval` stores it."""
+    return settled_metadata(metadata).get(STATUS)
+
+
+def cinematic_refusal(take: Take, library: list[dict[str, Any]]) -> str | None:
+    """Why a take on the cinematic preset may not be made from the library as it stands, or nothing where it may.
+
+    The rules are the module's: each character has a sheet, which is sent
+    for them; a sheet is named by its character, and a character as one; no
+    picture but a sheet, a place, a prop, and the one frame the take
+    continues from (no style picture or other); and a place. `library` is every entry
+    of the project. A take on another model is held to none of them.
+    """
+    if take.model != CINEMATIC:
+        return None
+    by_tag = {row.get("tag"): row for row in library if row.get("tag")}
+    characters = {_tag(_metadata(row).get(VARIANT_OF)) for row in library if is_sheet(row)} - {None}
+    frames = []
+    for reference in take.references:
+        row = by_tag.get(reference.tag)
+        if row is None:
+            continue
+        of = _tag(_metadata(row).get(VARIANT_OF))
+        if is_sheet(row) and of is not None:
+            return f"{reference.tag} is the character sheet of {of}: name the character, {of}, with role character, and the sheet is what is sent."
+        if reference.role == "style":
+            return (f"{reference.tag} is not a reference of a take: the sheets and places are made in the film's style, and the "
+                    "look paragraph says its look line word for word.")
+        if reference.role == "character":
+            if sheet_of(reference.tag, library) is None:
+                return (
+                    f"{reference.tag} has no character sheet, and the video model is sent a character's sheet, never their "
+                    f"face alone. Make it first: a turnaround of {reference.tag} (front, three-quarter, profile, and back, "
+                    "full body, the same clothes in every view, on a plain ground, in the film's style, 16:9) made with "
+                    f"{reference.tag} and the style picture as references and kept as an entry of its own with metadata "
+                    f'{{"variant_of": "{reference.tag}", "view": "sheet"}} (the cinematic skill\'s casting.md). Then show the '
+                    f"take again: the card still shows {reference.tag}, and the sheet is sent for it."
+                )
+            continue
+        if reference.tag in characters:
+            return f"{reference.tag} is a character: give it role character, and their sheet is what is sent."
+        picture = _picture(row)
+        if reference.role == "frame":
+            if picture is None or not picture.get(CONTINUATION_MARK):
+                return (
+                    f"{reference.tag} is not the frame this take continues from, and a storyboard panel or key frame is never "
+                    "sent to the video model. Leave it out and write what it shows into the beats: who enters from where, "
+                    "the sides of frame, the shot size and lens, the camera move and its speed, the composition. The one "
+                    "frame a take is sent is the last frame of the take before, kept with video_frame."
+                )
+            frames.append(reference.tag)
+        elif reference.role == "other" and picture is not None:
+            return (f"{reference.tag} is a picture with role other, and a take is sent only its characters' sheets, its places, "
+                    "its props, and the frame it continues from: give it one of those roles, or leave it out and write what "
+                    "it shows into the beats.")
+    if len(frames) > 1:
+        return (f"A take continues from one frame, and this one names {', '.join(frames)}: keep the last frame of the take "
+                "before and write the rest into the beats.")
+    if not any(reference.role == "place" for reference in take.references):
+        return (
+            "A take of a film is sent its place, and this one has none: add the place's tag with role place. Where the film "
+            "has no place yet, make three options of each key place in the film's style and let the person pick them on a "
+            "card (the cinematic skill's development.md, the places), then show the take again."
+        )
+    return None
+
+
+def card_refusal(proposed: list[Take]) -> str | None:
+    """Why a card's cinematic takes should be one take, or nothing: several that together run no longer than one take can.
+
+    One generation plays a whole performance with its cuts inside it, which a
+    piece stitched from several never matches at its joins, so a piece that
+    fits the longest take is one take with its shots as beats.
+    """
+    cinematic = [take for take in proposed if take.model == CINEMATIC]
+    total = sum(take.duration_seconds for take in cinematic)
+    if len(cinematic) < 2 or total > CINEMATIC_SECONDS[1]:
+        return None
+    return (
+        f"These {len(cinematic)} takes run {total} seconds together, which one generation makes: show them as one take of "
+        f"{total} seconds, their shots as its beats. A film is split into takes only past {CINEMATIC_SECONDS[1]} seconds, "
+        "into the fewest that hold it, each cut where a scene changes."
+    )
+
+
 # Prompt families
 
 
@@ -398,11 +590,16 @@ class PromptFamily(Protocol):
 
 
 def _reference_lines(take: Take, names: dict[str, str]) -> list[str]:
-    """One line a reference: its tag, its name, the part it plays, and what to take from it."""
-    return [
-        f"{reference.tag} - {names.get(reference.tag, reference.tag.lstrip('@'))} ({reference.role})." + (f" {_sentence(reference.note)}" if reference.note else "")
-        for reference in take.references
-    ]
+    """One line a reference: its tag, its name, the part it plays, and what to take from it.
+
+    What to take is the reference's own note, or on the cinematic preset the
+    role's (`CINEMATIC_NOTES`), so a character's line says a sheet is sent.
+    """
+    lines = []
+    for reference in take.references:
+        note = reference.note or (CINEMATIC_NOTES.get(reference.role, "") if take.model == CINEMATIC else "")
+        lines.append(f"{reference.tag} - {names.get(reference.tag, reference.tag.lstrip('@'))} ({reference.role})." + (f" {_sentence(note)}" if note else ""))
+    return lines
 
 
 def _sentence(text: str) -> str:

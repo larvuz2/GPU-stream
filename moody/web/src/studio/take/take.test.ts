@@ -7,10 +7,11 @@
 /**
  * Checks of a take card's editing model (`take.ts`), which run under Node with no page.
  *
- * They hold what the card depends on and a plausible change could break unseen: a tag stays a chip
- * through every edit of the words around it, and every edit of the time leaves a timeline the
- * control plane takes (from 0 to the take's length, no gap, no overlap, no beat under half a
- * second). The package has no test runner, so the file runs as a bundle:
+ * They hold what the card depends on and a plausible change could break unseen: the one text the
+ * shots are edited in reads back as the beats the control plane takes, the folded card's sentence
+ * counts what is about to be made, and every edit of the time leaves a timeline the control plane
+ * takes (from 0 to the take's length, no gap, no overlap, no beat under half a second). The package
+ * has no test runner, so the file runs as a bundle:
  *
  * ```sh
  * node_modules/.bin/rolldown src/studio/take/take.test.ts --file /tmp/take-test.mjs --platform node
@@ -26,18 +27,15 @@ import {
   answerWords,
   entryTagged,
   historyOf,
-  moveBeat,
-  moveBoundary,
+  madeLine,
+  MOST_BEATS,
   pickable,
   pushed,
+  readShots,
   redone,
-  removeBeat,
-  removeReference,
-  segmentsOf,
   setDuration,
   setModel,
-  splitBeat,
-  textOf,
+  shotsText,
   timelineProblem,
   undone,
 } from "./take";
@@ -106,62 +104,72 @@ const TAKE: TakeFields = {
 const times = (beats: readonly TakeBeat[]): number[][] =>
   beats.map(({ start, end }) => [start, end]);
 
+check("a take's text reads back as the beats it was written from", () => {
+  const beats: TakeBeat[] = [
+    { ...beat(0, 2.5, "@mara waits in @kitchen"), camera: "Wide, held." },
+    { ...beat(2.5, 7, "A knock"), sound: "Three knocks." },
+    beat(7, 10, "@mara opens the door"),
+  ];
+  same(readShots(shotsText(beats)), { beats, problem: null });
+});
+
 check(
-  "a tag the take names reads as a chip and joins back to the same words",
+  "a line that opens on a time starts a shot, and its Camera and Sound lines set what the camera does and what is heard",
   () => {
-    const named = new Set(["@mara", "@kitchen"]);
-    const segments = segmentsOf("@Mara waits in @kitchen, near @stove.", named);
-    same(segments, [
-      { kind: "tag", tag: "@mara" },
-      { kind: "text", text: " waits in " },
-      { kind: "tag", tag: "@kitchen" },
-      { kind: "text", text: ", near @stove." },
-    ]);
-    same(textOf(segments), "@mara waits in @kitchen, near @stove.");
+    const read = readShots(
+      [
+        "0-3s: @mara waits",
+        "by the door.",
+        "camera: Wide.",
+        "",
+        "3 to 10 s",
+        "She knocks.",
+        "Sound: Three knocks.",
+      ].join("\n"),
+    );
+    same(read, {
+      beats: [
+        { start: 0, end: 3, action: "@mara waits by the door.", camera: "Wide.", sound: "" },
+        { start: 3, end: 10, action: "She knocks.", camera: "", sound: "Three knocks." },
+      ],
+      problem: null,
+    });
   },
 );
 
-check("a chip survives an edit of the words around it", () => {
-  const named = new Set(["@mara"]);
-  const segments = segmentsOf("@mara waits", named);
-  const edited = segments.map((segment) =>
-    segment.kind === "text"
-      ? { ...segment, text: " stands and waits, still" }
-      : segment,
-  );
-  same(segmentsOf(textOf(edited), named), [
-    { kind: "tag", tag: "@mara" },
-    { kind: "text", text: " stands and waits, still" },
-  ]);
+check("words before the first time do not read as a shot", () => {
+  same(readShots("She knocks.\n0–3s\nShe waits.").problem, "Start each shot with its time, like 0–3s.");
+  same(readShots("  \n").problem, "Write at least one shot, starting with its time, like 0–3s.");
 });
 
-check("removing a reference writes its name where its tag was", () => {
-  const dropped = removeReference(TAKE, "@kitchen", "the kitchen");
-  same(dropped.references, [{ tag: "@mara", role: "character" }]);
-  same(dropped.beats[0]?.action, "@mara waits in the kitchen");
+check("a text of more shots than a take holds is refused", () => {
+  const many = Array.from({ length: MOST_BEATS + 1 }, (_, at) => beat(at, at + 1, "x"));
+  same(readShots(shotsText(many)).problem, `A take has at most ${String(MOST_BEATS)} shots; make it two takes.`);
+});
+
+check("one take is said by its length, its shots, and its model", () => {
+  same(madeLine([TAKE], () => "Happy Wan"), "A 10-second video in 3 shots, made with Happy Wan.");
+});
+
+check(
+  "several takes are said by their count, their total length, and their shots, each model named once",
+  () => {
+    const short = { ...setDuration(TAKE, 4), take_id: "short", beats: [beat(0, 4, "x")] };
+    const labels: Readonly<Record<string, string>> = { knock: "Happy Wan", short: "Seedance 2.5" };
+    same(
+      madeLine([TAKE, short, { ...TAKE, take_id: "again" }], (take) => labels[take.take_id] ?? "Happy Wan"),
+      "3 videos, 24 seconds and 7 shots in all, made with Happy Wan and Seedance 2.5.",
+    );
+  },
+);
+
+check("adding a reference names its tag once, in lowercase", () => {
   same(
-    addReference(dropped, { tag: "@Kitchen", role: "place" }).references.at(-1),
-    { tag: "@kitchen", role: "place" },
+    addReference(TAKE, { tag: "@Stove", role: "prop" }).references.at(-1),
+    { tag: "@stove", role: "prop" },
   );
   same(addReference(TAKE, { tag: "@mara", role: "other" }), TAKE);
 });
-
-check(
-  "moving the line between two beats gives one what the other loses",
-  () => {
-    same(times(moveBoundary(TAKE.beats, 0, 4.25)), [
-      [0, 4.3],
-      [4.3, 7],
-      [7, 10],
-    ]);
-    same(times(moveBoundary(TAKE.beats, 0, 9)), [
-      [0, 6.5],
-      [6.5, 7],
-      [7, 10],
-    ]);
-    same(moveBoundary(TAKE.beats, 2, 8), TAKE.beats);
-  },
-);
 
 check(
   "a longer take gives the last beat the difference, a much shorter one scales every beat",
@@ -179,43 +187,6 @@ check(
       shorter.beats.map((each) => each.action),
       TAKE.beats.map((each) => each.action),
     );
-  },
-);
-
-check(
-  "adding, removing, and moving beats re-flows the times with no gap or overlap",
-  () => {
-    const split = splitBeat(TAKE.beats, 1);
-    same(times(split), [
-      [0, 3],
-      [3, 5],
-      [5, 7],
-      [7, 10],
-    ]);
-    same(split[2]?.action, "");
-    const removed = removeBeat(TAKE.beats, 0);
-    same(times(removed), [
-      [0, 7],
-      [7, 10],
-    ]);
-    same(removed[0]?.action, "A knock");
-    const moved = moveBeat(TAKE.beats, 2, -1);
-    same(times(moved), [
-      [0, 3],
-      [3, 6],
-      [6, 10],
-    ]);
-    same(
-      moved.map((each) => each.action),
-      ["@mara waits in @kitchen", "@mara opens the door", "A knock"],
-    );
-    for (const beats of [
-      split.map((each) => ({ ...each, action: each.action || "x" })),
-      removed,
-      moved,
-    ]) {
-      same(timelineProblem(beats, 10), null);
-    }
   },
 );
 

@@ -20,12 +20,12 @@ import pytest
 import takes
 from agent import MADE_ITEMS, TAKE_FIRST, TAKE_SETTING, credits_said, replace_tags
 from generation import VIDEO_MODELS
-from test_api import ALICE, auth, ended, events, message, new_project, picture_entry, reply, said, say, studio, use
+from test_api import ALICE, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio, use
 from test_own_loop import moody, on, stand_in
 from models import CLAUDE_SDK, MOODY
 
 # The backends the tests run on, which pytest finds by name in this module
-__all__ = ["moody", "studio"]
+__all__ = ["fal_catalog", "moody", "studio"]
 
 NAMES = {"@mara": "Mara", "@kitchen": "Mara's kitchen at night"}
 
@@ -317,3 +317,103 @@ def test_a_video_waits_for_its_approved_take_on_either_loop(moody, loop):
     talk.script(reply(use("generate_video", take="door")), reply(say("Made.")))
     assert lock(moody, film, card, generate(door())).status_code == 202
     assert ended(moody.client, film["id"])[-1]["ok"] is True and len(video_runs(moody)) == 1
+
+
+def entry(studio: SimpleNamespace, film: dict[str, Any], tag: str, name: str, metadata: dict[str, Any] | None = None,
+          facts: dict[str, Any] | None = None) -> dict[str, Any]:
+    """A library entry with one picture and the metadata given, as a generation kept with `save_to` leaves one."""
+    project = studio.store.tables["projects"][film["id"]]
+    row, _ = studio.sessions.upsert_asset(project, "References", name, tag, "", metadata)
+    return studio.sessions.store_media(project, row, b"\x89PNG picture", "image/png", f"{tag.lstrip('@')}.png", facts)
+
+
+def sheet(tag: str, status: str | None = None, at: str = "2026-01-01") -> dict[str, Any]:
+    """A library row that is the character sheet of `tag`, as `takes` reads one."""
+    metadata = {"variant_of": tag, "view": "sheet", **({"status": status} if status else {})}
+    return {"tag": f"{tag}-sheet-{at}", "metadata": metadata, "updated_at": at, "media": [{"kind": "image", "path": "p"}]}
+
+
+def test_a_characters_sheet_is_the_approved_one_or_else_the_newest_and_never_a_rejected_one():
+    face = {"tag": "@mara", "metadata": {}, "media": [{"kind": "image", "path": "face"}]}
+    older, newer = sheet("@mara", at="2026-01-01"), sheet("@mara", at="2026-02-01")
+    assert takes.sheet_of("@mara", [face]) is None, "a face alone is no sheet"
+    assert takes.sheet_of("@mara", [face, older, newer]) is newer
+    approved = sheet("@mara", "approved", at="2026-01-15")
+    assert takes.sheet_of("@mara", [face, older, approved, newer]) is approved
+    assert takes.sheet_of("@mara", [face, sheet("@mara", "rejected")]) is None
+    own = {"tag": "@jonas", "metadata": {"view": "sheet"}, "media": [{"kind": "image", "path": "sheet"}]}
+    assert takes.sheet_of("@jonas", [own]) is own and takes.stand_ins(["@jonas"], [own]) == {}, "a sheet that is its own entry is sent as it is"
+    assert takes.stand_ins(["mara"], [face, newer]) == {"@mara": newer}, "a tag is read as the library writes it"
+
+
+def test_a_cinematic_take_is_refused_a_character_without_a_sheet_a_storyboard_panel_and_no_place_and_takes_its_props_and_one_frame_it_continues_from():
+    face = {"tag": "@mara", "metadata": {}, "media": [{"kind": "image", "path": "face"}]}
+    kitchen = {"tag": "@kitchen", "metadata": {}, "media": [{"kind": "image", "path": "kitchen"}]}
+    board = {"tag": "@board", "metadata": {}, "media": [{"kind": "image", "path": "board"}]}
+    last = {"tag": "@last", "metadata": {}, "media": [{"kind": "image", "path": "last", "video_frame": {"of": "@take-1", "seconds": 9.9}}]}
+    locket = {"tag": "@locket", "metadata": {}, "media": [{"kind": "image", "path": "locket"}]}
+    library = [face, kitchen, board, last, locket, sheet("@mara")]
+    refusal = lambda **changed: takes.cinematic_refusal(takes.read_take(door(model="cinematic", **changed)), library)
+    assert refusal() is None
+    assert takes.cinematic_refusal(takes.read_take(door()), [face]) is None, "another model is held to none of it"
+    unsheeted = takes.cinematic_refusal(takes.read_take(door(model="cinematic")), [face, kitchen])
+    assert unsheeted and "@mara has no character sheet" in unsheeted and '"variant_of": "@mara", "view": "sheet"' in unsheeted
+    character, place = door()["references"]
+    panel = refusal(references=[character, place, {"tag": "@board", "role": "frame"}])
+    assert panel and "never sent to the video model" in panel and "into the beats" in panel
+    assert refusal(references=[character, place, {"tag": "@last", "role": "frame"}]) is None, "the frame a take continues from is sent"
+    assert refusal(references=[character, place, {"tag": "@locket", "role": "prop"}]) is None, "a prop's picture is sent"
+    other = refusal(references=[character, place, {"tag": "@locket", "role": "other"}])
+    assert other and "into the beats" in other
+    nowhere = copy.deepcopy(door()["beats"])
+    nowhere[0]["action"] = "@mara freezes at the counter, her thumb on the locket."
+    unplaced = refusal(references=[character], beats=nowhere)
+    assert unplaced and "add the place's tag with role place" in unplaced and "development.md" in unplaced
+    untagged = [{**beat, "action": "She waits by the door."} for beat in door()["beats"]]
+    named = refusal(references=[{"tag": "@mara-sheet-2026-01-01", "role": "character"}, place], beats=untagged)
+    assert named and "name the character, @mara" in named
+    assert "role character" in (refusal(references=[{"tag": "@mara", "role": "prop"}, place]) or "")
+
+
+def test_a_card_of_cinematic_takes_one_generation_could_make_is_refused_as_several():
+    first = takes.read_take(door(model="cinematic"))
+    second = takes.read_take(door(model="cinematic", take_id="door-2"))
+    refused = takes.card_refusal([first, second])
+    assert refused and "show them as one take of 20 seconds" in refused
+    assert takes.card_refusal([first]) is None and takes.card_refusal([takes.read_take(door()), takes.read_take(door(take_id="door-2"))]) is None
+    long_first = door(model="cinematic", duration_seconds=40)
+    long_first["beats"][2]["end"] = 40
+    assert takes.card_refusal([takes.read_take(long_first), second]) is None, "past one generation, a film is several takes"
+
+
+def test_a_cinematic_take_shows_the_character_and_sends_their_sheet_once_one_is_made(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    studio.agent.takes_first = True
+    film = film_with_cast(studio)
+    face = next(row for row in studio.store.tables["assets"].values() if row["tag"] == "@mara")
+    locket = entry(studio, film, "@locket", "The locket")
+    cinematic = door(model="cinematic", references=[*door()["references"], {"tag": "@locket", "role": "prop"}])
+
+    model.script(reply(use("show_take", title="The knock", takes=[cinematic])), reply(say("Making the sheet.")))
+    message(client, film["id"], "Animate Mara hearing the knock")
+    (refused,) = ended(client, film["id"])
+    assert refused["ok"] is False and "@mara has no character sheet" in refused["summary"]
+    assert not [e for e in events(client, film["id"])["events"] if e["kind"] == "ui"], "no card is shown"
+
+    made = entry(studio, film, "@mara-sheet", "Mara, turnaround", {"variant_of": "@mara", "view": "sheet"})
+    model.script(reply(use("show_take", title="The knock", takes=[cinematic])))
+    message(client, film["id"], "Go on")
+    card = card_of(studio, film)
+    (shown,) = card["takes"]
+    mara = shown["references"][0]
+    assert (mara["tag"], mara["name"], mara["sends"]) == ("@mara", "Mara", "@mara-sheet"), "the card shows Mara and says her sheet is sent"
+    assert all("sends" not in reference for reference in shown["references"][1:])
+
+    model.script(reply(use("generate_video", take="door")), reply(say("Made.")))
+    assert lock(studio, film, card, generate(cinematic)).status_code == 202
+    assert ended(client, film["id"])[-1]["ok"] is True
+    ((_, sent),) = fal_catalog.runs
+    (sheet_url, place_url, prop_url) = sent["reference_image_urls"]
+    assert made["media"][0]["path"] in sheet_url and face["media"][0]["path"] not in sheet_url, "the sheet is sent, never the face"
+    assert "Image 1 is Mara." in sent["prompt"], "named as the character"
+    assert locket["media"][0]["path"] in prop_url, "a prop is sent as itself"
