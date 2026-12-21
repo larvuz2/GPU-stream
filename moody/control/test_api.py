@@ -399,6 +399,8 @@ class FakeStore:
         self.buckets: dict[str, dict[str, tuple[bytes, str]]] = {}
         # Every copy Storage made inside itself, as (bucket, path, to bucket, to path)
         self.copies: list[tuple[str, str, str, str]] = []
+        # The largest file Storage takes, as a plan's cap refuses a larger one; none for no cap
+        self.file_cap: int | None = None
         self.serial = Counter()
         self.clock = Counter()
         self.asking = RowLock()
@@ -1397,7 +1399,7 @@ class FakeStore:
             key = next(key for key, stored in self.tables[table].items() if stored is row)
             del self.tables[table][key]
             if table == "projects":
-                for owned in ("assets", "project_events", "agent_transcripts", "generation_inputs", "media_outcomes", "fal_jobs"):
+                for owned in ("assets", "project_events", "agent_transcripts", "generation_inputs", "media_outcomes", "fal_jobs", "social_accounts"):
                     self.tables[owned] = {k: r for k, r in self.tables[owned].items() if r["project_id"] != row["id"]}
                 for note in self.tables["account_memories"].values():
                     if note["project_id"] == row["id"]:
@@ -1421,6 +1423,14 @@ class FakeStore:
     # Storage
 
     def upload(self, bucket: str, path: str, data: bytes, content_type: str) -> None:
+        """A file stored, or refused as Supabase Storage refuses one over the plan's cap: a 400 that names its address."""
+        if self.file_cap is not None and len(data) > self.file_cap:
+            url = f"https://project.example.test/storage/v1/object/{bucket}/{path}"
+            raise httpx.HTTPStatusError(
+                f"Client error '400 Bad Request' for url '{url}'", request=httpx.Request("POST", url),
+                response=httpx.Response(400, json={"statusCode": "413", "error": "Payload too large",
+                                                   "message": "The object exceeded the maximum allowed size"}),
+            )
         if bucket == "library":
             self.files[path] = (data, content_type)
         else:

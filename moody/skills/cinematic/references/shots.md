@@ -107,9 +107,10 @@ film.
 
 In two to four sentences, then the look sentence: the **framing** (close on a face, hands only, a
 wide view, from behind, over a shoulder, in a mirror); **who**, each person by tag with their
-description and marks as the entry has them, only the people in the shot named and referenced;
-**what they do**, frozen at its clearest instant, and **where**, the place in the same words in
-every shot of it; **the light** and where it comes from.
+description and marks as the entry has them, only the people in the shot named and referenced,
+each by their character sheet (casting.md); **what they do**, frozen at its clearest instant, and
+**where**, the place in the same words in every shot of it, its plate attached; **the light** and
+where it comes from.
 
 ```text
 generate_image(prompt="Close on @slice-cook, a broad man of 55 with olive skin, a shaved head, heavy brows, a pale
@@ -118,11 +119,11 @@ generate_image(prompt="Close on @slice-cook, a broad man of 55 with olive skin, 
   diner, chrome stools, a rain-streaked window behind him. Warm light from a lamp over the counter, cold blue night
   in the window. Style from @style: its medium, palette, light, and texture only; ignore its subject, its people,
   and its framing. Photoreal still from a film shot on 35mm, ... No words, letters, numbers, signs, or logos anywhere.",
-  references=["@slice-cook", "@style"], aspect_ratio="9:16", resolution="2K",
+  references=["@slice-cook-sheet", "@slice-diner", "@style"], aspect_ratio="9:16", resolution="2K",
   save_to={"section": "Mini film", "name": "The Extra Slice, s03", "tag": "@slice-s03"})
 ```
 
-- **A shot with nobody in it** has `@style` as its one reference and says "nobody in the frame"; frame it with
+- **A shot with nobody in it** has its place's plate and `@style` as its references and says "nobody in the frame"; frame it with
   something that can move: rain on the window, a flame, steam, a curtain, a page, dust in a beam.
 - **A photograph of a person in the shot** names who is in it by tag and references them: an
   unnamed face in a photograph comes back as a stranger.

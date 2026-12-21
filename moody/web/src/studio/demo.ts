@@ -93,7 +93,8 @@
  * kept files to take away, one, three, and six of them (`demoExport.ts`), and `shapes` the film
  * with a last turn that cut the teaser as a vertical, a wide, a square, and an ultra-wide video
  * (`demoShapes.ts`), `take` the film with a last turn that showed its first shot as a take card
- * before making it (`demoTake.ts`), and `viewer` the film with a last turn that shows every kind of file the
+ * before making it, `take-sequence` the cold open's three shots on one card, and `take-answered`
+ * the first shot's card answered and made (`demoTake.ts`), and `viewer` the film with a last turn that shows every kind of file the
  * media viewer opens, a board on a card as a session in production showed one, a gallery card, a
  * video, and a PDF (`demoViewer.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
  * does, and `usage` is the film on Plus at the share of it its `usage` parameter picks, or with no
@@ -163,6 +164,10 @@
  * one comes straight back with `?social=returned&network=`, and the first sync of the project the
  * address names then finds the club's account on that network connected there (or, for one that
  * needed a reconnect, taking posts again), as the control plane's sync would after a sign-in.
+ * `socials-elsewhere` is the film with none of its own while the commercial and the game have the
+ * club's channels and its Instagram account, one channel in both, its connect dialog open as the
+ * page opens (`main.tsx`): the dialog offers each once, newest first, adds a channel at once, and
+ * sends the Instagram account to its sign-in page, as the control plane does.
  *
  * Ad accounts are off, as on a server without the ads service, in every scene but those whose name
  * starts with `ads`, where the server connects Meta Ads and Google Ads through Pipeboard: `ads` is
@@ -248,6 +253,8 @@ import {
   type SkillInfo,
   type HostedNetwork,
   type Social,
+  type SocialOffer,
+  type SocialsAdded,
   type SocialWay,
   type MessagePriority,
   type SentMessage,
@@ -275,6 +282,7 @@ import {
   featuredModel,
   findApp,
   findDiscipline,
+  findSocialNetwork,
   findTier,
   isOwnLicense,
 } from '../lib/catalog';
@@ -302,7 +310,7 @@ import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
 import { EXPORT_SCENES, exportedAssets, exportTurn } from './demoExport';
-import { demoTakePreview, TAKE_SCENE, takeLibrary, takeOpening, takeReply } from './demoTake';
+import { demoTakePreview, isTakeScene, takeLibrary, takeOpening, takeReply } from './demoTake';
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
 import { VIEWER_SCENE, viewerAssets, viewerTurn } from './demoViewer';
 import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
@@ -2648,6 +2656,50 @@ function hostedAccount(network: HostedNetwork, id: string, connectedAt: string):
   };
 }
 
+/**
+ * Gives the commercial and the game of `socials-elsewhere` the club's socials, the film none: the
+ * channel picked on Discord's page in both, a pasted devlog channel in the game, and the club's
+ * Instagram account in the commercial.
+ *
+ * @param opened When the demo opened, in milliseconds.
+ * @param webhooks The webhook each social posts through, by its identifier, which this fills.
+ * @param socials Each project's socials, which this fills.
+ */
+function elsewhereSocials(opened: number, webhooks: Map<string, string>, socials: Map<string, Social[]>): void {
+  const at = (days: number): string => new Date(opened - days * DAY).toISOString();
+  /** The club's channel picked on Discord's page, as one project or the other connected it. */
+  const renders = (id: string, days: number): Social => ({
+    id,
+    network: 'discord',
+    name: '#renders',
+    via: 'oauth',
+    server: DISCORD_SERVER,
+    url: demoChannel(2),
+    connected_at: at(days),
+    last_posted_at: null,
+  });
+  webhooks.set('demo-social-renders-ad', 'demo-webhook-renders');
+  webhooks.set('demo-social-renders-game', 'demo-webhook-renders');
+  webhooks.set('demo-social-devlog', 'demo-webhook-devlog');
+  socials.set('demo-commercial', [
+    hostedAccount('instagram', 'demo-social-instagram-ad', at(6)),
+    renders('demo-social-renders-ad', 4),
+  ]);
+  socials.set('demo-game', [
+    renders('demo-social-renders-game', 2),
+    {
+      id: 'demo-social-devlog',
+      network: 'discord',
+      name: '#devlog',
+      via: 'webhook',
+      server: null,
+      url: demoChannel(3),
+      connected_at: at(1),
+      last_posted_at: null,
+    },
+  ]);
+}
+
 /** The club's ad account on each platform in the demo: its id there, its name, and its currency. */
 const AD_ACCOUNTS: Readonly<Record<AdPlatform, { external_id: string; name: string; currency: string }>> = {
   meta: { external_id: 'act_120208815530491', name: 'Short Film Club', currency: 'USD' },
@@ -2771,7 +2823,7 @@ export function createDemoControlPlane(
       ];
   const exported = exportedAssets(scene === null ? 0 : (EXPORT_SCENES[scene] ?? 0), opened - 2 * MINUTE);
   const viewing = scene === VIEWER_SCENE ? viewerAssets(opened - 3 * MINUTE) : [];
-  const withTakeStatuses = (library: Asset[]): Asset[] => (scene === TAKE_SCENE ? takeLibrary(library) : library);
+  const withTakeStatuses = (library: Asset[]): Asset[] => (isTakeScene(scene) ? takeLibrary(library) : library);
   const libraries = new Map<string, Asset[]>([
     ['demo-film', withTakeStatuses([...filmLibrary(opened), ...exported, ...viewing])],
     ...(filed ? [[LIBRARY_PROJECT, libraryAssets(opened)] as const] : []),
@@ -2913,8 +2965,8 @@ export function createDemoControlPlane(
   if (exported.length > 0) {
     logs.get('demo-film')?.push(...exportTurn(exported, opened - 3 * MINUTE));
   }
-  if (scene === TAKE_SCENE) {
-    logs.get('demo-film')?.push(...takeOpening(libraries.get('demo-film') ?? [], opened - 2 * MINUTE));
+  if (isTakeScene(scene)) {
+    logs.get('demo-film')?.push(...takeOpening(libraries.get('demo-film') ?? [], opened - 2 * MINUTE, scene));
   }
   if (scene === 'sessions') {
     logs.set('demo-film', [...earlierTurns(opened - 3 * DAY), ...log('demo-film')]);
@@ -2968,6 +3020,9 @@ export function createDemoControlPlane(
         needs_reconnect: true,
       },
     ]);
+  }
+  if (scene === 'socials-elsewhere') {
+    elsewhereSocials(opened, webhooks, socials);
   }
   if (discordReturn?.outcome === 'connected' && discordProject !== null) {
     webhooks.set(discordReturn.id, `${discordReturn.id}-webhook`);
@@ -3180,6 +3235,107 @@ export function createDemoControlPlane(
       socialsOf(projectId).map((candidate) => (candidate.id === social.id ? social : candidate)),
     );
     return social;
+  }
+
+  /**
+   * What tells one channel or account apart from another, whichever project it is a social of: a
+   * channel's webhook, or an account's network and handle.
+   *
+   * @param social The social.
+   * @returns Its key.
+   */
+  function sameAs(social: Social): string {
+    return social.network === 'discord'
+      ? `discord:${webhooks.get(social.id) ?? social.id}`
+      : `${social.network}:${social.handle ?? social.name}`;
+  }
+
+  /**
+   * The socials of the other projects that a project has none like, each once, newest first, as
+   * the control plane offers them: none that needs a reconnect, and an account of a hosted network
+   * only where the project has none of that network.
+   *
+   * @param projectId The project's identifier.
+   * @returns The offers.
+   * @throws ApiError With status 404 for an unknown project.
+   */
+  function offersFor(projectId: string): SocialOffer[] {
+    const here = socialsOf(projectId);
+    const held = new Set(here.map(sameAs));
+    const others = [...socials.entries()]
+      .filter(([id]) => id !== projectId)
+      .flatMap(([, list]) => list)
+      .sort((one, two) => two.connected_at.localeCompare(one.connected_at));
+    const offers: SocialOffer[] = [];
+    for (const social of others) {
+      const hosted = social.via === 'upload-post';
+      if (
+        held.has(sameAs(social)) ||
+        social.needs_reconnect === true ||
+        (hosted && here.some((one) => one.network === social.network))
+      ) {
+        continue;
+      }
+      held.add(sameAs(social));
+      offers.push({
+        id: social.id,
+        network: social.network,
+        name: social.name,
+        via: social.via,
+        server: social.server ?? null,
+        handle: (social.handle ?? '').replace(/^@/, '') || null,
+        way: hosted ? 'sign-in' : 'copy',
+      });
+    }
+    return offers;
+  }
+
+  /**
+   * Adds to a project channels of the other projects, all or none, as the control plane does.
+   *
+   * @param projectId The project's identifier.
+   * @param ids The identifiers of the socials added, in the projects they were connected in.
+   * @returns The project's socials, and the identifiers among them of those asked for.
+   * @throws ApiError With status 404 for an identifier of no social, 409 for an account of a hosted
+   *   network or past {@link MAX_SOCIALS}.
+   */
+  function addFromElsewhere(projectId: string, ids: readonly string[]): SocialsAdded {
+    const every = [...socials.values()].flat();
+    const sources = ids.map((id) => every.find((social) => social.id === id));
+    const here = socialsOf(projectId);
+    const held = new Set(here.map(sameAs));
+    const copies: Social[] = [];
+    for (const source of sources) {
+      if (source === undefined) {
+        throw new ApiError(404, 'No such social.');
+      }
+      if (held.has(sameAs(source))) {
+        continue;
+      }
+      if (source.via === 'upload-post') {
+        const title = findSocialNetwork(source.network)?.name ?? source.network;
+        throw new ApiError(409, `${source.name} on ${title} signs in for each project. Connect it here with ${title}.`);
+      }
+      copies.push(source);
+    }
+    if (here.length + copies.length > MAX_SOCIALS) {
+      throw new ApiError(409, `A project connects up to ${String(MAX_SOCIALS)} socials. Disconnect one first.`);
+    }
+    const now = new Date().toISOString();
+    const made = copies.map((source): Social => {
+      counter += 1;
+      const id = `demo-social-${String(counter)}`;
+      webhooks.set(id, webhooks.get(source.id) ?? source.id);
+      return { ...source, id, connected_at: now, last_posted_at: null };
+    });
+    const list = [...here, ...made];
+    socials.set(projectId, list);
+    const keys = new Map(list.map((social) => [sameAs(social), social.id]));
+    const added = sources.flatMap((source) => {
+      const id = source === undefined ? undefined : keys.get(sameAs(source));
+      return id === undefined ? [] : [id];
+    });
+    return { socials: list, added };
   }
 
   /**
@@ -4572,6 +4728,8 @@ export function createDemoControlPlane(
             }
             return socialsOf(projectId);
           }, 600),
+    socialsElsewhere: (projectId) => (legacy ? missing() : soon(() => offersFor(projectId), 400)),
+    addSocialsFromElsewhere: (projectId, ids) => (legacy ? missing() : soon(() => addFromElsewhere(projectId, ids), 500)),
     renameSocial: (projectId, id, given) =>
       soon(() => {
         const social = findSocial(projectId, id);

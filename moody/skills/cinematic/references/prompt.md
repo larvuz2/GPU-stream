@@ -4,9 +4,9 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# The chunk's prompt
+# The take's prompt
 
-Every chunk is generated from a prompt of the same structure, in the same order, so nothing is
+Every take is generated from a prompt of the same structure, in the same order, so nothing is
 forgotten across a long project and a retake changes one known thing. It is long and exact on
 purpose: a model given a vague minute invents one.
 
@@ -14,24 +14,26 @@ purpose: a model given a vague minute invents one.
 
 ```text
 generate_video(model="cinematic", prompt="<the prompt below>",
-  references=["@mara", "@mara-face", "@jonas", "@locket", "@kitchen-night", "@p1-c02-board-1",
-              "@p1-c02-board-2", "@p1-c02-board-3", "@mara-voice", "@jonas-voice"],
+  references=["@mara", "@jonas", "@locket", "@kitchen-night", "@mara-voice", "@jonas-voice"],
   duration_seconds=45, aspect_ratio="9:16",
-  save_to={"section": "Chunks", "name": "P1 C02", "tag": "@p1-c02"})
+  save_to={"section": "Takes", "name": "P1 C02", "tag": "@p1-c02"})
 ```
 
 Write each reference's tag in the prompt where it is named, and list `references` in the order
 the tags first appear. The control plane sends each tag's newest image, video, or sound and
-writes it into the prompt in the form the model reads; you write tags, never positions. The
-storyboard's panels (`@p1-c02-board-1`, ...) are the chunk's shots as stills, the first its key
-frame (storyboard.md); a chunk that continues an action from the one before also takes that
-chunk's last lit frame (`@p1-c01-end`, taken with `video_frame`), and an episode's first chunk
-the last frame of the episode before (`@p1-end`). `@style` is not among a take's references:
-the panels and the cast and place pictures, all made in the style, carry it, and LOOK names it.
-Video
-references are 2 to 45 seconds each and 45 in all; all voices together are at most 45 seconds. `duration_seconds` is the chunk's length, which the SHOTS add up to: always give it,
+writes it into the prompt in the form the model reads; you write tags, never positions. A
+character is named by their own tag (`@mara`), and their character sheet is what is sent for it
+(casting.md); a character with no sheet is refused until one is made. Every take names its
+place. A storyboard panel is never a reference: what each panel shows is written into its shot
+in SHOTS (storyboard.md, "From the grid to the take's beats"). A take that continues an action
+from the one before also takes that take's last lit frame (`@p1-c01-end`, taken with
+`video_frame`), and an episode's first take the last frame of the episode before (`@p1-end`);
+no other frame is sent. `@style` is not among a take's references: the sheets and the place
+pictures, all made in the style, carry it, and LOOK names it. Video references are 2 to 45
+seconds each and 45 in all; all voices together are at most 45 seconds. `duration_seconds` is
+the take's length, which the SHOTS add up to: always give it,
 since left out the take is 5 seconds. Leave `audio` out (on): the take's own sound carries the
-dialogue and the room. Before the call, the person reads and approves the chunk as a take on a
+dialogue and the room. Before the call, the person reads and approves the take on a
 `show_take` card (the skill's "Time"): its references with what to take from each (the `note`
 of a reference, this template's REFERENCES line), one beat a shot of SHOTS with its seconds, its
 camera, and its sound, and the standing paragraphs for LOOK, CAMERA, ACTING, and CONSTRAINTS.
@@ -45,27 +47,24 @@ person asks.
 [TITLE - P# C## - INT./EXT. PLACE, TIME, KEY LIGHT - BEAT NAME - ##s - # SHOTS, CAMERA STYLE, LENSES, 180 RULE]
 
 REFERENCES
-@[character] - [Name]. [Take this, ignore that, from cast.md.]
-@[character]-face - [Name]'s face. Facial features only, for the close shots. Ignore the light and background.
+@[character] - [Name], their character sheet. [Take this, ignore that, from cast.md.]
 @[prop] - [Prop]. Shape and material only.
 @[location] - [Place, light]. Environment, layout, and light only; never copy its framing.
-@[board]-[n] - Storyboard panel [n], one a shot. The framing and staging of shot [n] only; ignore its number and edges.
-@[piece]-[chunk]-key - Only where the chunk has no storyboard: the first frame of this chunk, its framing, positions, and light.
-@[piece]-[chunk-before]-end - Only where an action runs on from the chunk before: its last frame. Continue from it: the same positions, light, and costume.
-@[piece]-end - Only in an episode's first chunk: the last frame of the episode before. Begin from it: the same positions, light, and costume.
+@[piece]-[take-before]-end - Only where an action runs on from the take before: its last frame. Continue from it: the same positions, light, and costume.
+@[piece]-end - Only in an episode's first take: the last frame of the episode before. Begin from it: the same positions, light, and costume.
 @[character]-voice - [Name]'s voice. Voice, pitch, and manner only; ignore its words.
 
 LOOK
-[The look line from cast.md, word for word.] The same style in every shot, as the panels and the cast and place
+[The look line from cast.md, word for word.] The same style in every shot, as the character sheets and the place
 pictures show it.
 
 STAGING
 [Name] is always frame left, [Name] always frame right. [Where each stands or sits, what is between them, where
-the door and the window are.] The camera stays on one side of the line between them for the whole chunk.
+the door and the window are.] The camera stays on one side of the line between them for the whole take.
 
 ACTING
 [NAME]
-GOAL: [what they want from the other in this chunk, in a verb].
+GOAL: [what they want from the other in this take, in a verb].
 OBSTACLE: [what stands in the way].
 TACTIC: [what they physically do about it: hands, posture, eyes, distance, voice].
 [NAME]
@@ -74,11 +73,11 @@ OBSTACLE: ...
 TACTIC: ...
 
 SHOTS
-1. [0-6s] [Size], [lens], [angle]. [Camera move, exactly]. [Who is where, what moves, the hands, the eyes, what the
-   light does, what we hear.]
+1. [0-6s] [Size], [lens], [angle]. [Camera move, exactly]. [Who enters from where, who is where in frame and how
+   near, what moves, the hands, the eyes, what the light does, what we hear: the storyboard panel in words.]
 2. [6-13s] ...
 ...
-[n]. [..-##s] [The last image: what pulls into the next chunk.]
+[n]. [..-##s] [The last image: what pulls into the next take.]
 
 DIALOGUE
 [NAME] (@[name]-voice, [shot number], [how]): "[The line.]"
@@ -96,25 +95,27 @@ watermarks. No one speaks but the characters named in DIALOGUE.
 
 ### The rules of each part
 
-- **Header.** The title, the piece and chunk (`P1 C02`), interior or exterior, the place, the
+- **Header.** The title, the piece and take (`P1 C02`), interior or exterior, the place, the
   time, the key light, a name for the beat, the length, the number of shots, the camera style
   (locked off, handheld, smooth dolly), the lenses used, and `180 RULE`. It is the same for
-  every take of a chunk.
+  every remake of a take.
 - **REFERENCES.** One line per reference, its tag, then its "take this, ignore that" line from
-  `cast.md`, word for word. Only what is in this chunk.
+  `cast.md`, word for word. Only what is in this take: its characters, its places, its props
+  (a prop that matters is a library entry with role `prop`), its voices, and the frame it
+  continues from where it has one.
 - **LOOK.** The look line, word for word, as in every picture of the film: the medium first,
   then the palette, the light, the lens, and the texture.
-- **STAGING.** Sides of frame fixed for the whole chunk, and the same as in the chunks before
+- **STAGING.** Sides of frame fixed for the whole take, and the same as in the takes before
   with the same pair (`cast.md`, "Side"). Say where the furniture and the doors are.
 - **ACTING.** Never an emotion. "She is sad" gives the model a face to pull; "she keeps her
   eyes on the locket and does not answer" gives it something to play. A goal is a verb aimed at
   the other person, an obstacle is what they do or are, a tactic is a thing the body does. A
   character with limits (a child, an animal, a mask, a creature) gets the clearest tactic of
   all.
-- **SHOTS.** Numbered, each with its seconds from the start of the chunk, and the seconds end
-  exactly at the chunk's length. Each shot one size, one angle, one lens, one camera move, and
-  its composition, named in the words of [Film grammar](#film-grammar). Then the action as a
-  director would block it: who is where in frame, what moves and in which direction, what each
+- **SHOTS.** Numbered, each with its seconds from the start of the take, and the seconds end
+  exactly at the take's length. Each shot one size, one angle, one lens, one camera move, and
+  its composition, named in the words of [Film grammar](#film-grammar), as its storyboard panel
+  shows them. Then the action as a director would block it: who enters from where, who is where in frame, what moves and in which direction, what each
   hand does, where each pair of eyes goes, what the light does (a door opens and lets in cold
   light), what is heard.
 - **DIALOGUE.** Each line with its speaker, the speaker's voice tag, the shot it falls in, and
@@ -156,8 +157,8 @@ words what each choice does ("we stay close on her when she finally turns").
 | Reaction shot | The listener's face as the line lands | "Reaction close-up on Jonas, 85mm, locked off; he says nothing" |
 
 Eyelines match: A looks frame right, B looks frame left, both a little off the lens. The line
-between them (the 180 rule) is never crossed inside a chunk, and the sides of frame stay fixed
-from chunk to chunk. Cut on a look ("she looks toward the door; cut to the door") or on a move
+between them (the 180 rule) is never crossed inside a take, and the sides of frame stay fixed
+from take to take. Cut on a look ("she looks toward the door; cut to the door") or on a move
 (a hand begins to rise; the next shot finishes it): the cut hides itself.
 
 ### Angles and placement
@@ -235,7 +236,7 @@ the frame dark and soft in the foreground".
 
 ### Light and look
 
-Light is the location plate's, the same in every shot of the chunk: say it again in words.
+Light is the location plate's, the same in every shot of the take: say it again in words.
 
 | Light | Phrasing |
 |---|---|
@@ -259,59 +260,59 @@ Light is the location plate's, the same in every shot of the chunk: say it again
 | A chase | Lateral tracks, handheld close shots, inserts of feet and hands; direction kept left to right |
 | A quiet ending | Hold a face in close-up, locked off, or pull out to a wide that leaves them small |
 
-## Timing a chunk
+## Timing a take
 
-You choose each chunk's length from its beat; 45 seconds is only the most one generation makes.
+A piece of up to 45 seconds is one take of its length, every shot of it a beat: one generation
+carries the performance, the light, and the room through every cut, which takes stitched
+together never match at their joins. A longer film is cut into the fewest takes that hold it,
+each break where a scene changes (a new place, a jump in time), never to make takes shorter.
 
-| Chunk | Seconds | Shots | Average shot |
-|---|---|---|---|
-| A dense dialogue scene, vertical | 40 to 45 | 6 to 8 | 5 to 7 s |
-| A scene, horizontal | 30 to 45 | 4 to 6 | 7 to 10 s |
-| A finale or a reveal | 15 to 30 | 2 to 4 | 6 to 10 s |
-| A hook or a short shock | 6 to 12 | 1 to 2 | |
+| The scene | Seconds a shot |
+|---|---|
+| A dense dialogue scene, vertical | 5 to 7 |
+| A scene, horizontal | 7 to 10 |
+| A finale or a reveal | 6 to 10 |
+| A hook | 3 or 4 |
 
-- **Where the turn falls.** Two thirds in: by second 28 to 32 of a 45-second chunk, by 15 of a
-  22-second one. The tightest shot of the chunk is saved for it.
+- **Where the turn falls.** Two thirds in: by second 28 to 32 of a 45-second take, by 15 of a
+  22-second one. The tightest shot of the take is saved for it.
 - **A vertical drama opens on its hook.** The first shot, three or four seconds, shows the
   question: a face reacting to something we do not see yet, an object that should not be there.
   The establishing shot comes right after it, so the viewer is hooked before they are oriented.
 - **Pacing.** Wide and long early, closer and shorter toward the turn, then one held shot after
   it. A line of dialogue gets a shot long enough to say it and see it land.
 - **The end pulls.** The last shot ends on an unanswered thing: a look toward a door, a line
-  cut off, a hand about to open something. The next chunk's key frame answers it.
-- **One long chunk or several short ones.** Where a scene holds, one longer chunk is usually
-  better than several short ones stitched: fewer joins to hide and a performance that carries
-  through. Use a short chunk where the beat is short; never pad a chunk to fill seconds, and
-  never squeeze a beat to fit one.
+  cut off, a hand about to open something. The next take answers it.
+- **Never pad a take to fill seconds**, and never squeeze a beat to fit one: the take is the
+  length its shots need.
 
-## Example: a vertical drama chunk, 45 seconds, two characters, dialogue
+## Example: a vertical drama take, 45 seconds, two characters, dialogue
 
-References for the call, in this order: `@mara`, `@mara-face`, `@jonas`, `@locket`,
-`@kitchen-night`, `@p1-c02-key`, `@mara-voice`, `@jonas-voice`; `duration_seconds=45`,
-`aspect_ratio="9:16"`. Its plan line is `0,4,10,17,24,31,38`, the starts of its SHOTS.
+References for the call, in this order: `@mara`, `@jonas` (each sent as their sheet),
+`@locket`, `@kitchen-night`, `@mara-voice`, `@jonas-voice`; `duration_seconds=45`,
+`aspect_ratio="9:16"`. Its plan line is `0,4,10,17,24,31,38`, the starts of its SHOTS, each
+shot written from its storyboard panel.
 
 ```text
 [THE KEY - P1 C02 - INT. MARA'S KITCHEN, NIGHT, AMBER PENDANT AND BLUE WINDOW - THE ASK - 45s - 7 SHOTS, CRANE, OTS
 COVERAGE, HANDHELD, 24/35/50/85/100mm, 180 RULE]
 
 REFERENCES
-@mara - Mara. Face, hair, build, and costume only. Ignore the gray background and the pose.
-@mara-face - Mara's face. Facial features only, for the close shots. Ignore the light and background.
-@jonas - Jonas. Face, build, and costume only. Ignore the gray background and the pose.
+@mara - Mara, her character sheet. Face, hair, build, and costume only. Ignore the gray background and the pose.
+@jonas - Jonas, his character sheet. Face, build, and costume only. Ignore the gray background and the pose.
 @locket - The locket. Shape and material only.
 @kitchen-night - Mara's kitchen at night. Environment, layout, and light only; never copy its framing.
-@p1-c02-key - The first frame of this chunk: its framing, positions, and light.
 @mara-voice - Mara's voice. Voice, pitch, and manner only; ignore its words.
 @jonas-voice - Jonas's voice. Voice, pitch, and manner only; ignore its words.
 
 LOOK
 Live action, 35mm lens, fine film grain, natural skin, warm lamplight against cold window light. The same style in
-every shot, as the panels and the cast and place pictures show it.
+every shot, as the character sheets and the place pictures show it.
 
 STAGING
 Mara is always frame left, at the counter, the rain-streaked window behind her. Jonas is always frame right, in the
 back door and then one step inside it. The kitchen table is between them. The camera stays on the window side of the
-line between them for the whole chunk.
+line between them for the whole take.
 
 ACTING
 MARA
@@ -348,7 +349,7 @@ SHOTS
    scar through her eyebrow; the window behind her goes soft and blue. She says the turn line.
 7. [38-45s] Reaction close-up on Jonas frame right, 85mm, matching shot 6, eye level. Locked off. His open hand
    lowers slowly out of frame. His eyes drop to her coat pocket and stay there. He opens his mouth to answer and the
-   chunk ends before he speaks.
+   take ends before he speaks.
 
 DIALOGUE
 JONAS (@jonas-voice, shot 3, light, too casual): "You kept it. I knew you would."
@@ -370,29 +371,27 @@ watermarks. No one speaks but Mara and Jonas.
 The pattern is the dialogue one: the hook as an insert, the establishing wide right after it,
 the over-the-shoulder pair at matching sizes, the master as he presses, and the push-in on a
 clean close-up for the turn (shot 6, at second 31), ending on a reaction that leaves a question
-for the next chunk.
+for the next take.
 
-## Example: a horizontal sequence chunk, 38 seconds, no dialogue
+## Example: a horizontal sequence, 38 seconds, no dialogue
 
-References: `@nora`, `@nora-face`, `@flare`, `@salt-flat-dawn`, `@p2-c04-board-1`,
-`@p2-c04-board-4`, from the chunk's grid, since a run across a salt flat is hard to stage in
-words; `duration_seconds=38`, `aspect_ratio="21:9"`. No voice: no one speaks.
+References: `@nora` (sent as her sheet), `@flare`, `@salt-flat-dawn`; `duration_seconds=38`,
+`aspect_ratio="21:9"`. No voice: no one speaks. A run across a salt flat is hard to stage, so
+its grid's panels are written out in full in SHOTS: the direction she runs, where the tracks
+cross the frame, where the camera rises from.
 
 ```text
 [SALT - P2 C04 - EXT. SALT FLAT, DAWN, LOW SUN BEHIND THE TRACKS - THE SIGNAL - 38s - 5 SHOTS, CRANE, TRACK,
 REVEAL, 24mm ANAMORPHIC/50/85/100/135mm, 180 RULE]
 
 REFERENCES
-@nora - Nora. Face, hair, build, and costume only. Ignore the gray background and the pose.
-@nora-face - Nora's face. Facial features only, for the close shots. Ignore the light and background.
+@nora - Nora, her character sheet. Face, hair, build, and costume only. Ignore the gray background and the pose.
 @flare - The road flare. Shape and material only.
 @salt-flat-dawn - The salt flat at dawn. Environment, layout, and light only; never copy its framing.
-@p2-c04-board-1 - Storyboard panel 1. The framing and staging of shot 1 only; ignore its number and edges.
-@p2-c04-board-4 - Storyboard panel 4. The framing and staging of shot 4 only; ignore its number and edges.
 
 LOOK
 Painterly 2D animation: thick gouache brushwork, bleached white salt and rust red, a hard low sun, wide anamorphic
-framing. The same style in every shot, as the panels and the cast and place pictures show it.
+framing. The same style in every shot, as the character sheet and the place picture show it.
 
 STAGING
 Nora runs from frame left to frame right in every shot. The railway runs across the far horizon; the train comes from
@@ -437,10 +436,10 @@ The pattern is open and move in, then a reveal: the establishing crane, the late
 insert, the reveal from behind the rail for the turn (shot 4, at second 24 of 38), and a held
 wide to end.
 
-## Example: a finale, 22 seconds
+## Example: a short piece, 22 seconds
 
-The next chunk ends the sequence. It needs 22 seconds, not 45: the header says `22s - 3 SHOTS`,
-`duration_seconds=22`, and SHOTS add up to 22 with nothing padded.
+A piece that needs 22 seconds is one take of 22, not padded to 45 and not split: the header
+says `22s - 3 SHOTS`, `duration_seconds=22`, and SHOTS add up to 22.
 
 ```text
 SHOTS
@@ -458,13 +457,13 @@ Change one thing per retake, and say which, so the person learns with you what m
 
 | What went wrong | Change |
 |---|---|
-| A face drifts from the sheet | Add the face entry as a reference; repeat its line in REFERENCES; a closer size in the shot |
-| Characters swap sides | Say the sides in STAGING and CONSTRAINTS, and attach a key frame or panel that shows them |
-| A shot skipped or out of order | Fewer shots in the chunk; a grid, with the shot's own panel attached; its action shorter |
+| A face drifts from the sheet | Make the sheet again from the approved face, with the face larger in its front view; repeat its line in REFERENCES; a closer size in the shot |
+| Characters swap sides | Say the sides in STAGING and CONSTRAINTS, and in each shot who is frame left and who frame right |
+| A shot skipped or out of order | Fewer shots in the take; the shot's panel written out more fully in its beat; its action shorter |
 | The wrong person speaks a line | The speaker's name and voice tag at the start of the line, and the other one silent in that shot |
 | Lip sync is off | A shorter line, a closer shot, the speaker facing the camera |
 | Music appears | It cannot be removed: a new take, with NO MUSIC first in SOUND |
 | The camera does another move | The move right after the size and lens, once, and "locked off" on the shots that have none |
 | Too much happens at once | One action per shot with its start and its end |
 | The light changes between shots | The light in words in STAGING, and the plate's line in REFERENCES |
-| The style drifts from the film's | The look line in LOOK word for word, the medium first; the panels and cast pictures made with `@style` |
+| The style drifts from the film's | The look line in LOOK word for word, the medium first; the sheets and place pictures made with `@style` |

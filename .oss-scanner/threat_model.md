@@ -206,6 +206,13 @@
   An answer is checked the same way before its turn starts, and is an approval only of the content hash of the takes it
   carries; `generate_video` refuses a take whose content as it stands in the log no unspent approval covers, so neither
   a model's call nor a crafted message from another principal makes a video the owner did not approve.
+- Moody's fit to storage's cap (`moody/control/fitting.py`, `Sessions.fitted`, `Sessions.put_file`; the setting
+  `MOODY_STORAGE_FILE_MB`): a video or a sound over the cap, whether a provider generated it or a person uploaded it, is
+  encoded again by ffmpeg before it is stored, as `look` reads a file (`looking.py`): as `nobody`, with an empty
+  environment, `-protocol_whitelist file`, `-max_pixels` at `thumbs.MAX_PIXELS`, in a folder of its own, for 300
+  seconds at most, its output bounded at twice the cap. Nothing else changes kind: a file over the cap of any other
+  kind is refused. Storage's refusal reaches the person and the agent as its status and message only, never the
+  storage address it names.
 - Moody's catalog of video styles (`moody/control/styles.py`, its bundled copy `video_styles.json`; the migration
   `20261221000000_video_styles.sql`; the agent's `video_styles`; the `style` field of `POST /v1/projects` and of
   `POST /v1/guest/replies`; a `style_picker` card's answer on `POST /v1/projects/{id}/messages`): every style Moody can make, each with an example film, partly third-party (the code
@@ -267,7 +274,17 @@
   route first loads the project as the caller's (404 for another's), then reads the row by id, project, and owner,
   so a social of another project of the same account is a 404 as another account's is, and the project's state and
   `social_post` list and reach that project's socials alone. Deleting a project deletes on Discord the webhooks Moody
-  made for its socials (best effort) before its rows cascade away. The address is kept only sealed under `MOODY_SECRET_KEY` (its own purpose, so no other
+  made for its socials (best effort) before its rows cascade away, but for one another social still posts through,
+  which the last of them to go deletes.
+  `GET /v1/projects/{id}/socials/elsewhere` (`Sessions.social_offers`) lists to a project's owner the socials they
+  connected in their other projects that this one has not, and `POST` on the same route
+  (`Sessions.add_socials_from_elsewhere`) adds those Discord channels to it: a person lists and copies their own
+  socials alone, never another account's, and never a credential. Both load the target project as the caller's
+  (404 for another's), and the listing and every source row are read by the caller's account id, so another
+  account's social id is a 404 as an unknown one is and nothing is added; an offer carries the fields the project's
+  own list shows (network, name, server, handle, how it was connected) and never the sealed address or the channel's
+  link. A copy unseals the source's address in the control plane and seals it afresh; an Upload-Post account is never
+  copied (its sign-in is its own project's profile's) and is refused with a 409. The address is kept only sealed under `MOODY_SECRET_KEY` (its own purpose, so no other
   sealed credential opens it), is never in an answer to the page or the agent, and never reaches a machine. A
   pasted address is taken only where it matches a Discord webhook's shape and is rebuilt on the constant
   `https://discord.com/api/v10/webhooks/` from its id and token, so the control plane never requests an address a
@@ -738,7 +755,9 @@
   the id of a project the caller owns (the connect and sync routes load the project as the caller's first, and a
   post or disconnect reads the social by id, project, and owner and names its project's profile), never from anything
   the page or the model writes, so a project reaches its own profile alone and a person cannot connect, read, post
-  to, or disconnect another project's accounts. Those rows hold no credential (`credential_encrypted` is empty;
+  to, or disconnect another project's accounts. Another project of the same owner is offered such an account only to sign
+  in to again on its own profile (`GET /v1/projects/{id}/socials/elsewhere`), never a copy of the row, so no
+  project ever posts through another's profile. Those rows hold no credential (`credential_encrypted` is empty;
   the platforms' sign-ins stay on Upload-Post). The connect route returns Upload-Post's hosted page for one network
   and that profile, a link good for 48 hours that lets whoever holds it connect accounts to that profile, so it is
   handed only to the project's owner (its token is a JWT Upload-Post signs, whose readable payload names the

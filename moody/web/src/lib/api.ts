@@ -2327,6 +2327,46 @@ export interface SocialTest {
   url: string | null;
 }
 
+/**
+ * How a social of another project of the person's is added to this one: copied as it is (a Discord
+ * channel), or signed in to again on the network's page for this project (an account of a
+ * {@link HostedNetwork}, whose sign-in is its own project's).
+ */
+const OFFER_WAYS = ['copy', 'sign-in'] as const;
+
+/** How a {@link SocialOffer} is added. */
+export type OfferWay = (typeof OFFER_WAYS)[number];
+
+/**
+ * A social the person connected in another of their projects, offered to one that has none like it.
+ *
+ * It carries what a project's own list shows of a social, never its credential or where it opens.
+ */
+export interface SocialOffer {
+  /** The social's identifier in the project it was connected in, by which it is added. */
+  id: string;
+  /** Its network, by the catalog's identifier, such as `discord`. */
+  network: string;
+  /** The person's name for it there. */
+  name: string;
+  /** How it was connected there. */
+  via: SocialWay;
+  /** The server its channel is in, where Discord's page named it, else `null`. */
+  server: string | null;
+  /** The account's handle on a {@link HostedNetwork}, without its `@`, else `null`. */
+  handle: string | null;
+  /** How it is added here. */
+  way: OfferWay;
+}
+
+/** A project's socials once some of the person's other projects' were added to it. */
+export interface SocialsAdded {
+  /** The project's socials, oldest first. */
+  socials: Social[];
+  /** The identifiers in this project of those added, or of those it had already. */
+  added: string[];
+}
+
 /** The most socials a project connects. */
 export const MAX_SOCIALS = 20;
 
@@ -2828,6 +2868,19 @@ export interface ControlPlane {
    * oldest first, as {@link ControlPlane.socials} does.
    */
   syncSocials(projectId: string): Promise<Social[]>;
+  /**
+   * Lists the socials the person connected in their other projects that a project has none like,
+   * each once, newest first; none that cannot work there.
+   */
+  socialsElsewhere(projectId: string): Promise<SocialOffer[]>;
+  /**
+   * Adds to a project Discord channels the person connected in their other projects, by the
+   * identifiers {@link ControlPlane.socialsElsewhere} listed them by, all of them or none. One the
+   * project has already is answered as added. Rejects with 404 for an identifier that is none of the
+   * person's socials, and 409 for an account of a {@link HostedNetwork}, which is signed in to for
+   * each project, or past {@link MAX_SOCIALS}.
+   */
+  addSocialsFromElsewhere(projectId: string, ids: readonly string[]): Promise<SocialsAdded>;
   /**
    * Renames one of a project's socials; rejects with 400 for an empty name or one over
    * {@link SOCIAL_NAME_LIMIT} characters, and 404 for a social of another project.
@@ -4512,6 +4565,45 @@ const isSocial: Guard<Social> = (value): value is Social =>
 const isSocialTest: Guard<SocialTest> = (value): value is SocialTest =>
   isRecord(value) && isSocial(value.social) && nullable(isWebUrl)(value.url);
 
+/** Checks a value into a {@link SocialOffer}. */
+const isElsewhereSocial: Guard<SocialOffer> = (value): value is SocialOffer =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.network) &&
+  isString(value.name) &&
+  oneOf(SOCIAL_WAYS)(value.via) &&
+  isNullableString(value.server) &&
+  isNullableString(value.handle) &&
+  oneOf(OFFER_WAYS)(value.way);
+
+/**
+ * Reads the socials of the person's other projects that a project is offered.
+ *
+ * One added a way this page does not know is left out, as {@link parseSocials} leaves one out.
+ *
+ * @param body The response body.
+ * @returns The offers, newest first.
+ * @throws ApiError With status 502 when the body is not a list of them.
+ */
+function parseSocialOffers(body: unknown): SocialOffer[] {
+  if (!isRecord(body) || !Array.isArray(body.socials)) {
+    throw new ApiError(502, 'The control plane sent a response this page does not understand.');
+  }
+  return body.socials.filter(isElsewhereSocial);
+}
+
+/**
+ * Reads what adding socials of the person's other projects came to.
+ *
+ * @param body The response body.
+ * @returns The project's socials, and the identifiers of those added.
+ * @throws ApiError With status 502 when the body is not that.
+ */
+function parseSocialsAdded(body: unknown): SocialsAdded {
+  const socials = parseSocials(body);
+  return { socials, added: field(body, 'added', isStrings) };
+}
+
 /**
  * Reads a project's socials.
  *
@@ -5169,6 +5261,9 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         isWebUrl,
       ),
     syncSocials: async (projectId) => parseSocials(await request('POST', socialsPath(projectId, '/sync'))),
+    socialsElsewhere: async (projectId) => parseSocialOffers(await request('GET', socialsPath(projectId, '/elsewhere'))),
+    addSocialsFromElsewhere: async (projectId, ids) =>
+      parseSocialsAdded(await request('POST', socialsPath(projectId, '/elsewhere'), { ids })),
     renameSocial: async (projectId, id, name) =>
       field(await request('PATCH', socialPath(projectId, id), { name }), 'social', isSocial),
     testSocial: async (projectId, id) => {

@@ -238,6 +238,7 @@ import account_secrets
 import approval
 import billing
 import chatgpt_plan
+import fitting
 import genui
 import offers
 import made_with
@@ -451,6 +452,17 @@ LIBRARY_LOCKS = 64
 SIGNED_URL_SECONDS = 3600
 MEGABYTE = 1024 * 1024
 MEDIA_LIMIT_BYTES = 200 * MEGABYTE
+
+
+def storage_said(response: httpx.Response) -> str:
+    """What storage said of a file it refused, without its address: its status and its message, `400: The object exceeded the maximum allowed size`."""
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    message = body.get("message") or body.get("error") if isinstance(body, dict) else None
+    words = " ".join(str(message).split())[:200] if message else response.reason_phrase
+    return f"{response.status_code}: {words}" if words else str(response.status_code)
 # How many things of deleted accounts one round of upkeep deletes at their service, and the most one such call spends
 ORPHANS_A_ROUND = 50
 FORGET_USD = 0.01
@@ -660,6 +672,14 @@ class Refused(Exception):
         self.status = status
         self.message = message
         self.summary = message if summary is None else summary
+
+
+class NotKept(Refused):
+    """A file that storage could not keep, with what and why in plain words and no storage address.
+
+    It is told apart from other refusals so a generation that made several
+    files keeps the rest and names this one (`Agent.keep`).
+    """
 
 
 class PlanNeeded(Refused):
@@ -978,6 +998,9 @@ class Config:
     # The largest file `library_keep` keeps in the library from an engine, which the turn's worker holds whole while it
     # stores it
     library_file_limit_bytes: int = 256 * MEGABYTE
+    # The largest file storage keeps, the deployment's plan's cap on one file: a video or a sound over it is encoded
+    # again to fit (`fitting.py`, `Sessions.fitted`), so raising the plan is this one setting
+    storage_file_limit_bytes: int = 50 * MEGABYTE
     # The agent's loop (`loop.py`): how hard the model works, whether it thinks, and the model a request falls
     # back to where the agent's own is overloaded or declines; empty for none
     agent_effort: str = "high"
@@ -7640,19 +7663,65 @@ class Sessions:
         what is cheap to know of the file while it is in hand
         (`reading.facts`), and the picture made of it (`thumbnailed`). The
         entry's media are read and written under its lock (`library_lock`),
-        so files stored at once into one entry are all kept.
+        so files stored at once into one entry are all kept. A file over
+        storage's cap is stored as `fitted` makes it, and its item says the
+        size it came at (`fitted_from`).
+
+        Raises:
+            NotKept: as `fitted` and `put_file` do.
         """
-        path = f"{project['user_id']}/{project['id']}/{row['id']}/{uuid.uuid4().hex[:12]}-{safe_name(filename)}"
-        self.store.upload(LIBRARY_BUCKET, path, data, content_type)
+        fitted = self.fitted(data, content_type, filename)
+        path = f"{project['user_id']}/{project['id']}/{row['id']}/{uuid.uuid4().hex[:12]}-{safe_name(fitted.name)}"
+        self.put_file(path, fitted)
         item = {
-            "kind": media_kind(content_type),
+            "kind": media_kind(fitted.content_type),
             "path": path,
-            "name": filename[:120] or "file",
-            "content_type": content_type,
-            "size": len(data),
+            "name": fitted.name[:120] or "file",
+            "content_type": fitted.content_type,
+            "size": len(fitted.data),
             **(facts or {}),
+            **({"fitted_from": fitted.original_bytes} if fitted.original_bytes else {}),
         }
-        return self.newest_media(project, row, self.thumbnailed(item, data))
+        return self.newest_media(project, row, self.thumbnailed(item, fitted.data))
+
+    def fitted(self, data: bytes, content_type: str, filename: str) -> fitting.Fitted:
+        """A file as storage keeps it: as it came where it fits under `Config.storage_file_limit_bytes`, else encoded to fit.
+
+        Every file the library stores goes through here (`store_media`, a
+        generation kept beside the project, a file sent to fal), so the cap is
+        met in one place and a paid generation is never lost to it
+        (`fitting.py` says what the fit keeps and what it costs).
+
+        Raises:
+            NotKept: 413 for a file over the cap that cannot be made to fit, with why.
+        """
+        cap = self.config.storage_file_limit_bytes
+        try:
+            return fitting.fit(data, content_type, filename, cap)
+        except fitting.Unfit as why:
+            raise NotKept(
+                413, f"{filename} is {fitting.said_size(len(data))}, over the {fitting.said_size(cap)} storage keeps a file at, "
+                f"and {why}, so it was not kept.",
+            ) from None
+
+    def put_file(self, path: str, fitted: fitting.Fitted) -> None:
+        """Store a fitted file at a path of the library bucket, a refusal said in plain words.
+
+        Storage's own error names its address, which reaches neither the
+        person nor the agent: what it refused and its status and message are
+        said, and the operator's log keeps the rest.
+
+        Raises:
+            NotKept: 502 where storage did not take the file.
+        """
+        try:
+            self.store.upload(LIBRARY_BUCKET, path, fitted.data, fitted.content_type)
+        except httpx.HTTPStatusError as error:
+            log.warning("Storage refused %s (%s bytes)", path, len(fitted.data), exc_info=True)
+            raise NotKept(502, f"Storage refused to keep {fitted.name} ({storage_said(error.response)}), so it was not kept.") from None
+        except httpx.TransportError:
+            log.warning("Storage could not be reached for %s", path, exc_info=True)
+            raise NotKept(502, f"Storage could not be reached to keep {fitted.name}, so it was not kept.") from None
 
     def copy_media(self, project: dict[str, Any], row: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
         """Store a copy of another entry's media item as this entry's newest, copied inside Storage with its picture.
@@ -8319,7 +8388,9 @@ class Sessions:
         quote (`take_credits`) the generation uses. Nothing is written and
         nothing is spent. A take that does not read as one is answered with
         what is wrong (`problem`) rather than refused, so the card can say it
-        while the person is still typing.
+        while the person is still typing; so is a take the cinematic route
+        refuses as it stands (`takes.cinematic_refusal`), which the generation
+        would refuse too.
 
         Raises:
             Refused: 404 for a project that is not the user's or a card it never showed as takes; 503 where
@@ -8337,10 +8408,14 @@ class Sessions:
             read = takes.read_take(take)
         except takes.Invalid as invalid:
             return {"problem": invalid.message}
-        assets = {row["tag"]: row for row in self.project_assets(project) if row["tag"]}
+        library = self.project_assets(project)
+        assets = {row["tag"]: row for row in library if row["tag"]}
         missing = [tag for tag in read.tags() if tag not in assets]
         if missing:
             return {"problem": f"No library entry is tagged {missing[0]}."}
+        refused = takes.cinematic_refusal(read, library)
+        if refused:
+            return {"problem": refused}
         names = {tag: str(row.get("name") or tag) for tag, row in assets.items()}
         return {
             "prompt": takes.assemble(read, names),
@@ -9564,9 +9639,16 @@ class Sessions:
         """Delete on Discord the webhook of a social, where Moody made it there; one it cannot unseal is logged and left.
 
         A webhook the person pasted stays in the channel's settings, where they
-        made it and may use it for more than Moody.
+        made it and may use it for more than Moody. One Moody made stays too
+        while another social still posts through it, as one added to another
+        of the person's projects does (`add_socials_from_elsewhere`): the
+        last of them to go deletes it.
         """
         if row["via"] != socials.AUTHORIZED:
+            return
+        if self.store.rows(
+            "social_accounts", network=f"eq.{socials.DISCORD}", external_id=f"eq.{row['external_id']}", id=f"neq.{row['id']}"
+        ):
             return
         try:
             self.forget_webhook(self.social_webhook(row))
@@ -9589,6 +9671,147 @@ class Sessions:
             self.forget_upload_post_account(row)
         self.forget_social_webhook(row)
         self.store.delete("social_accounts", id=f"eq.{row['id']}")
+
+    # Socials the person connected in their other projects, offered to a project that has none of them yet
+
+    def opens_social(self, row: dict[str, Any]) -> bool:
+        """Whether a Discord social's address still unseals, which one sealed before the deployment's secret changed does not."""
+        try:
+            self.social_webhook(row)
+        except Refused:
+            return False
+        return True
+
+    def social_offer(self, row: dict[str, Any], here: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """What one of the person's socials of another project is to a project with `here`, or nothing where it is no offer.
+
+        A Discord channel is added as it is (`"way": "copy"`). An account of
+        Upload-Post's networks is signed in to on its own project's profile
+        alone (`uploadpost.py`), so it is offered to be signed in to here
+        (`"way": "sign-in"`), and not where this project has an account of
+        that network already, which its profile holds one of. None is
+        offered that cannot work: a network this deployment does not connect,
+        an account its network asks to sign in to again, or a channel whose
+        address no longer unseals. The offer carries what the project's own
+        list shows of a social, never its credential or its channel's address.
+        """
+        network = row["network"]
+        hosted = row["via"] == uploadpost.VIA
+        ways = self.config.social_ways.get(network, [])
+        if hosted:
+            if uploadpost.VIA not in ways or row.get("needs_reconnect") or any(one["network"] == network for one in here):
+                return None
+        elif not ways or not self.opens_social(row):
+            return None
+        return {
+            "id": row["id"],
+            "network": network,
+            "name": row["name"],
+            "via": row["via"],
+            "server": row.get("guild_name") or None,
+            "handle": (row.get("handle") or "").removeprefix("@") or None,
+            "way": "sign-in" if hosted else "copy",
+        }
+
+    def social_offers(self, user: User, project_id: str) -> list[dict[str, Any]]:
+        """The socials the person connected in their other projects that one of their projects has not, newest first.
+
+        Each channel or account is offered once, from the project it was
+        connected in last, and only where it can work here (`social_offer`).
+        Only the person's own socials are read, so another account's are never
+        offered.
+
+        Raises:
+            Refused: 404 as `owned_project` does.
+        """
+        project = self.owned_project(user, project_id)
+        here = self.social_rows(user.id, project["id"])
+        held = {(row["network"], row["external_id"]) for row in here}
+        rows = self.store.rows(
+            "social_accounts", user_id=f"eq.{user.id}", project_id=f"neq.{project['id']}", order="created_at.desc"
+        )
+        offers: list[dict[str, Any]] = []
+        for row in rows:
+            key = (row["network"], row["external_id"])
+            if key in held:
+                continue
+            offer = self.social_offer(row, here)
+            if offer is not None:
+                held.add(key)
+                offers.append(offer)
+        return offers
+
+    def add_socials_from_elsewhere(self, user: User, project_id: str, ids: list[str]) -> dict[str, Any]:
+        """Add to one of the person's projects Discord channels they connected in their other projects, in one request.
+
+        Each is a social of this project as one connected here is: its name,
+        its channel and server, and how it was connected, its address sealed
+        afresh. A webhook Moody made on Discord's page stays on Discord while
+        any social posts through it (`forget_social_webhook`), so the copy
+        keeps posting when the one it came from is disconnected or its project
+        deleted. One the project has already is answered as added, so asking
+        twice adds nothing twice. Nothing is added unless all of them can be.
+
+        Returns:
+            The project's socials as they now are (`social_view`), and the ids among them of those asked for.
+
+        Raises:
+            Refused: 400 for none asked for, or more than `MAX_SOCIALS`; 404 as `owned_project` does, and for an id
+                that is none of the person's socials; 409 for an account of Upload-Post's networks, which is signed
+                in to for each project, for a channel whose address no longer unseals, and past `MAX_SOCIALS`; 503 as
+                `require_social_way` does.
+        """
+        wanted = list(dict.fromkeys(ids))
+        if not wanted:
+            raise Refused(400, "Name at least one social to add.")
+        if len(wanted) > MAX_SOCIALS:
+            raise Refused(400, f"A project connects up to {MAX_SOCIALS} socials.")
+        self.me(user)
+        project = self.owned_project(user, project_id)
+        sources = (
+            self.store.rows("social_accounts", id=f"in.({','.join(wanted)})", user_id=f"eq.{user.id}")
+            if all(is_id(one) for one in wanted)
+            else []
+        )
+        if len(sources) != len(wanted):
+            raise Refused(404, "No such social.")
+        here = self.social_rows(user.id, project["id"])
+        held = {(row["network"], row["external_id"]) for row in here}
+        copies: list[tuple[dict[str, Any], Webhook]] = []
+        for source in sources:
+            if (source["network"], source["external_id"]) in held:
+                continue
+            if source["via"] == uploadpost.VIA:
+                title = uploadpost.TITLES[source["network"]]
+                raise Refused(409, f"{source['name']} on {title} signs in for each project. Connect it here with {title}.")
+            self.require_social_way(socials.PASTED)
+            copies.append((source, self.social_webhook(source)))
+        if len(here) + len(copies) > MAX_SOCIALS:
+            raise Refused(409, f"A project connects up to {MAX_SOCIALS} socials. Disconnect one first.")
+        for source, webhook in copies:
+            try:
+                self.store.insert(
+                    "social_accounts",
+                    {
+                        "user_id": user.id,
+                        "project_id": project["id"],
+                        "network": socials.DISCORD,
+                        "name": source["name"],
+                        "via": source["via"],
+                        "external_id": source["external_id"],
+                        "channel_id": source["channel_id"],
+                        "guild_id": source["guild_id"],
+                        "guild_name": source.get("guild_name") or "",
+                        "credential_encrypted": seal(self.config.secret_key, webhook.url, socials.CREDENTIAL),
+                    },
+                )
+            except Taken:
+                # Added meanwhile, as from another tab: it is the project's all the same
+                continue
+        rows = self.social_rows(user.id, project["id"])
+        kept = {(row["network"], row["external_id"]): row["id"] for row in rows}
+        added = [kept[key] for key in ((one["network"], one["external_id"]) for one in sources) if key in kept]
+        return {"socials": [self.social_view(row) for row in rows], "added": added}
 
     # Ads: a project's Meta Ads and Google Ads accounts, through its Pipeboard user (`pipeboard.py`), which its agent
     # reads and manages; kept apart from its socials, so nothing that posts ever sees one

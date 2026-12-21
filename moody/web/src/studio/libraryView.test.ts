@@ -26,7 +26,7 @@
  * @module
  */
 import type { Asset, Media } from '../lib/api';
-import { groupShelves, projectView, sectionRole, standingOf, tagsInUse, type ProjectView } from './libraryView';
+import { groupShelves, projectView, sectionBlocks, sectionRole, standingOf, tagsInUse, type ProjectView } from './libraryView';
 
 /** The checks that ran, by name. */
 const passed: string[] = [];
@@ -163,7 +163,7 @@ check('a film filed before statuses shows one style, one character with all its 
   ], 'the style options not chosen');
   same(view.proposalCount, 2, 'the proposals counted');
   const missing = EARLIER.map((asset) => asset.tag ?? '').filter((tag) => !everyTag(view).includes(tag));
-  same(missing, ['@pinsley-miniatura'], 'only the option the style copied is left to All files');
+  same(missing, ['@pinsley-miniatura'], "only the option the style copied is left to its section's own tab");
 });
 
 check('a character opened lays its pictures out by what they are', () => {
@@ -242,6 +242,29 @@ check('nothing of a library is lost: every entry is shown, grouped, proposed, or
       'what is left out is an option a shown entry copied',
     );
   }
+});
+
+check('the stacked view puts the style first, then the characters and places, then the rest, each tile once', () => {
+  const blocks = sectionBlocks(SPANISH, projectView(SPANISH, EARLIER));
+  same(
+    blocks.map((block) => block.section),
+    ['Dirección de arte', 'Personajes', 'Escenarios', 'Voces', 'Storyboard', 'Tomas', 'Attachments', 'Montajes'],
+    'every section, in the order of their parts',
+  );
+  const shown = blocks.flatMap((block) => [...block.assets, ...block.groups.map((group) => group.root)]);
+  same(shown.length, new Set(shown).size, 'each tile once');
+  same(tags(blocks[0]?.assets ?? []), ['@style'], 'the chosen style, once, under its own section');
+  same(blocks[1]?.groups.map((group) => group.root.tag), ['@pinsley'], 'the character as one tile');
+});
+
+check('a section with nothing chosen yet is still a block, and an archive only where it shows something', () => {
+  const sections = ['Storyboards', 'Archive', 'Cast', 'Props'];
+  const blocks = sectionBlocks(sections, projectView(sections, [entry('Archive', '@option-a')]));
+  same(
+    blocks.map((block) => [block.section, block.role, block.assets.length + block.groups.length]),
+    [['Cast', 'characters', 0], ['Storyboards', 'other', 0], ['Props', 'other', 0]],
+    'the empty sections, characters first, and no empty archive',
+  );
 });
 
 console.log(`${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);

@@ -194,10 +194,13 @@ The opening is words and one card, and answers at once. From there a video takes
 road does: a code film or a motion video minutes, generated pictures seconds to minutes, video
 minutes. Before any long step, say what it makes and the usual wait, and independent pieces go
 out at once. No video is generated before the person approves it: show it first with
-`show_take`, its references by tag (the character, place, and style entries the library marks
-approved; a rejected one only where the person names it), its beats second by second (who does what, the camera, what
-is heard; hook, establishing, turn, the end or cliffhanger), and the paragraphs that hold for the
-whole clip, all the shots of one sequence on one card. The turn ends there; when the person
+`show_take`, its references by tag (the characters and places the library marks approved; a
+rejected one only where the person names it; on `model="cinematic"` each character sends their
+character sheet and every take names its place, and no storyboard panel or style picture is sent),
+its beats second by second (who does what, the camera, what is heard; hook, establishing, turn,
+the end or cliffhanger; what a storyboard panel shows, in words), and the paragraphs that hold for
+the whole clip. A piece of up to 45 seconds is one take; all the takes of one sequence go on one
+card. The turn ends there; when the person
 presses Generate, call `generate_video` with each approved `take` and nothing else, and when they
 ask for changes, show the takes again with the same `take_id`s.
 

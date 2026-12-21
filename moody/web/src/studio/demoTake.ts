@@ -5,10 +5,15 @@
  */
 
 /**
- * The demo's `take` scene: the film with a last turn in which the person asked to animate the
- * cold open's first shot, and the agent showed it as a take card (`take/TakeCard.tsx`) before
- * making anything: ten seconds of Mara at the glasshouse door, in three beats, with its references,
- * its standing paragraphs, and its price.
+ * The demo's take scenes: the film with a last turn in which the person asked to animate the cold
+ * open, and the agent showed it as a take card (`take/TakeCard.tsx`) before making anything. The
+ * card opens folded on what it is about to make, and View details shows the rest.
+ *
+ * - `take`: the first shot, ten seconds of Mara at the glasshouse door in three beats, with its
+ *   references, its standing paragraphs, and its price.
+ * - `take-sequence`: the whole cold open as one card of three takes on Happy Wan, one of whose
+ *   references is a sound with no picture and one an entry with no file yet.
+ * - `take-answered`: the first shot's card already answered with Generate, and the video made.
  *
  * Generate answers with the made video beside the card, and "Ask for changes" with the take shown
  * again on a fresh card. The prompt and the price the card asks for as it is edited are this
@@ -31,10 +36,28 @@ import {
   type UiMedia,
 } from "../lib/api";
 import { SECOND, type Scheduled, type Script } from "./demoKit";
-import { readAnswer, secondsSaid } from "./take/take";
+import { answerWords, fieldsOf, readAnswer, secondsSaid } from "./take/take";
 
-/** The scene this module plays. */
-export const TAKE_SCENE = "take";
+/** The scene of one take, unanswered. */
+const TAKE_SCENE = "take";
+
+/** The scene of a card of several takes. */
+const SEQUENCE_SCENE = "take-sequence";
+
+/** The scene of a card already answered. */
+const ANSWERED_SCENE = "take-answered";
+
+/**
+ * Whether a scene is one this module plays.
+ *
+ * @param scene The demo's scene.
+ * @returns Whether it is.
+ */
+export function isTakeScene(scene: string | null): boolean {
+  return (
+    scene === TAKE_SCENE || scene === SEQUENCE_SCENE || scene === ANSWERED_SCENE
+  );
+}
 
 /** The standing paragraphs, with the house's words, as `takes.STANDING` has them. */
 const STANDING: TakeStanding[] = [
@@ -172,6 +195,68 @@ const TAKE: TakeFields = {
     STANDING.map((paragraph) => [paragraph.key, paragraph.default]),
   ),
 };
+
+/** The rest of the cold open, which the `take-sequence` scene shows after the first shot. */
+const SEQUENCE: TakeFields[] = [
+  {
+    ...TAKE,
+    title: "The light inside",
+    take_id: "cold-open-2",
+    model: "cinematic",
+    duration_seconds: 8,
+    references: [
+      { tag: "@glasshouse", role: "place", note: "" },
+      { tag: "@mara", role: "character", note: "" },
+    ],
+    beats: [
+      {
+        start: 0,
+        end: 4,
+        action:
+          "Inside @glasshouse a single lamp swings between the vines, throwing long shadows across the panes.",
+        camera: "Wide from inside, low; a slow drift left.",
+        sound: "The lamp's chain creaking, rain starting on the glass.",
+      },
+      {
+        start: 4,
+        end: 8,
+        action:
+          "Through the fogged glass, @mara's shape at the door leans closer.",
+        camera: "Medium through the glass, held; soft focus on her.",
+        sound: "Her knuckles on the pane, once.",
+      },
+    ],
+  },
+  {
+    ...TAKE,
+    title: "Cog answers",
+    take_id: "cold-open-3",
+    model: "cinematic",
+    duration_seconds: 6,
+    references: [
+      { tag: "@cog", role: "character", note: "" },
+      { tag: "@mara", role: "character", note: "" },
+      { tag: "@cog-chime", role: "voice", note: "" },
+    ],
+    beats: [
+      {
+        start: 0,
+        end: 3,
+        action:
+          "The door opens a crack; @cog peers out at knee height, its music-box lid half up.",
+        camera: "Low, at Cog's height; locked off.",
+        sound: "@cog-chime, twice.",
+      },
+      {
+        start: 3,
+        end: 6,
+        action: "@mara crouches to meet it and laughs under her breath.",
+        camera: "Two-shot, eye level with Cog; a gentle push in.",
+        sound: "Wind dropping away.",
+      },
+    ],
+  },
+];
 
 /**
  * The demo's price of a take.
@@ -373,26 +458,36 @@ function takeCard(
 }
 
 /**
- * The film's last turn in the `take` scene: the person asks to animate the first shot, and the
- * agent shows it as a take card and waits.
+ * The film's last turn in a take scene: the person asks to animate the cold open, and the agent
+ * shows it as a take card and waits; in the `take-answered` scene the person then pressed
+ * Generate, and the video was made.
  *
  * @param library The film's library.
  * @param at When the person wrote.
+ * @param scene The take scene ({@link isTakeScene}).
  * @returns The events, with their times.
  */
 export function takeOpening(
   library: readonly Asset[],
   at: number,
+  scene: string | null,
 ): Scheduled[] {
   const turn = "turn-take";
-  return [
+  const sequence = scene === SEQUENCE_SCENE;
+  const takes = sequence
+    ? [{ ...TAKE, model: "cinematic" }, ...SEQUENCE]
+    : [TAKE];
+  const card = takeCard(sequence ? "take-cold-open" : "take-knock", takes, library);
+  const opening: Scheduled[] = [
     {
       at,
       event: {
         turn_id: turn,
         kind: "user_message",
         data: {
-          text: "The boards are approved. Animate the first shot of the cold open.",
+          text: sequence
+            ? "The boards are approved. Animate the cold open, all three shots."
+            : "The boards are approved. Animate the first shot of the cold open.",
         },
       },
     },
@@ -402,7 +497,9 @@ export function takeOpening(
         turn_id: turn,
         kind: "text",
         data: {
-          text: "Here is the first shot before I make it: ten seconds, three beats. Change anything, then press Generate.",
+          text: sequence
+            ? "Here is the cold open before I make it: three takes on Happy Wan. Look them over, then press Generate."
+            : "Here is the first shot before I make it: ten seconds, three beats. Change anything, then press Generate.",
         },
       },
     },
@@ -414,24 +511,20 @@ export function takeOpening(
         data: {
           call_id: "k1",
           tool: "show_take",
-          title: "Showing The knock before it is made",
+          title: `Showing ${card.title} before it is made`,
         },
       },
     },
     {
       at: at + 5 * SECOND,
-      event: {
-        turn_id: turn,
-        kind: "ui",
-        data: takeCard("take-knock", [TAKE], library),
-      },
+      event: { turn_id: turn, kind: "ui", data: card },
     },
     {
       at: at + 5 * SECOND,
       event: {
         turn_id: turn,
         kind: "tool_end",
-        data: { call_id: "k1", ok: true, summary: "Showed The knock" },
+        data: { call_id: "k1", ok: true, summary: `Showed ${card.title}` },
       },
     },
     {
@@ -439,6 +532,27 @@ export function takeOpening(
       event: { turn_id: turn, kind: "turn_end", data: {} },
     },
   ];
+  if (scene !== ANSWERED_SCENE) {
+    return opening;
+  }
+  const value = {
+    action: "generate",
+    takes: takes.map(fieldsOf),
+    approve: takes.map((take) => take.take_id),
+  };
+  const answered: Scheduled = {
+    at: at + 20 * SECOND,
+    event: {
+      turn_id: "turn-take-made",
+      kind: "user_message",
+      data: {
+        text: answerWords(card.title, value),
+        ui: { ui_id: card.ui_id, value },
+      },
+    },
+  };
+  const made = takeReply(card, value, library, "turn-take-made", at + 20 * SECOND);
+  return [...opening, answered, ...(made?.events ?? [])];
 }
 
 /**

@@ -8,21 +8,27 @@
  * The Library panel's body: the project's assets under a tab per section, everything the session
  * showed under Process, an asset's detail, and adding one.
  *
- * The tabs are "Project", "All files", then the project's own sections (`useProject`, `sections`),
- * then "Process". A film has characters, environments, and props, a commercial products and shots,
- * and the agent adds sections as the work needs them, so nothing here names one: a tab appears
- * when its section does.
+ * The tabs are one row that scrolls sideways and never wraps (a wheel turned over it, a mouse
+ * dragged along it, a swipe, or the arrow keys): "All", then the project's own sections
+ * (`useProject`, `sections`), then "Process", each a small icon and its word. A section's icon
+ * follows what it is to the project (`sectionRole`: the style, the characters, the places, the
+ * archive) and is a neutral one otherwise. A film has characters, environments, and props, a
+ * commercial products and shots, and the agent adds sections as the work needs them, so nothing
+ * here names one: a tab appears when its section does.
  *
- * Project is what the project is built from, read from the library (`libraryView.ts`): the art
- * style chosen, one tile for each character and each place, with a count of its pictures, that
- * opens it with every picture of it laid out by what it is ({@link GroupDialog}), then the other
- * sections' entries in use. What was proposed and not chosen is under Proposals at its end, folded
- * until opened, and All files is the whole library as it is, every entry under its section, the
- * proposals marked as such, so nothing is ever out of reach. An entry is approved, or moved to the
- * proposals, from its dialog or its detail (`setAssetStatus`), as the control plane also marks it
- * when the person picks an option on a card. The tabs and the grid are as quiet as the rest of the column: plain words, the selected
- * tab underlined, and each asset its picture with its name and `@tag` under it, with no card
- * around it. An asset's detail shows its media, description, and metadata, and takes more media.
+ * All is what the project is built from, read from the library (`libraryView.ts`), a block per
+ * section (`sectionBlocks`) with its icon, name, count, and See all: the art style chosen, one tile
+ * for each character, round like a profile picture with the name under it, and for each place,
+ * wide, each opening it with every picture of it laid out by what it is ({@link GroupDialog}), then
+ * every other section's entries in use, square. Each block ends in a dashed Add tile that opens the
+ * form adding an entry with that section chosen, so a section with nothing in it yet still shows.
+ * What was proposed and not chosen is under Proposals at its end, folded until opened. See all
+ * opens the section's own tab: every entry of it as it is, the proposals marked as such, so nothing
+ * is ever out of reach. An entry is approved, or moved to the proposals, from its dialog or its
+ * detail (`setAssetStatus`), as the control plane also marks it when the person picks an option on
+ * a card. The panel is as quiet as the rest of the column: plain words, the tab shown on a soft
+ * pill, and each asset its picture with its name and `@tag` under it, with no card around it. An
+ * asset's detail shows its media, description, and metadata, and takes more media.
  *
  * Every picture here is the file's small one where the control plane made it (`thumb_url`), so the
  * grid draws at once. An asset or a file without one is drawn by its picture where it is one, and
@@ -36,10 +42,10 @@
  * newest first, derived from the conversation (`processMedia`), so it is there without anyone
  * filing anything. Its address is the signed one the log returned, which expires: a file that
  * fails to load asks for the log to be read again (`refreshLinks`), is shown again once that
- * reading brought another address for it, and otherwise says it is no longer available. The
- * library opens on Process where the session has shown a file, and on All where it has shown
- * none, since an empty tab is a poor first sight; the tab a person picks holds while the panel
- * stays open. A library with entries opens on Project instead, the project as it stands.
+ * reading brought another address for it, and otherwise says it is no longer available. A library
+ * with entries opens on All, the project as it stands; an empty one opens on Process where the
+ * session has shown a file, and on All otherwise. The tab a person picks holds while the panel
+ * stays open.
  *
  * Pressing a tab never moves the column. The tabs sit above what they show, so a shorter tab
  * would shorten the column under a person scrolled down to it, and the browser, which cannot
@@ -69,21 +75,39 @@
  * Three.js game's world as well.
  * @module
  */
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  type SubmitEvent,
+} from 'react';
 import {
   ArrowLeft,
+  Box,
   Check,
   ChevronDown,
   Download,
+  History,
+  Image,
   Images,
   ImageOff,
   ImagePlus,
+  Layers,
   MessageSquare,
+  Palette,
   Pause,
   Play,
   Plus,
+  Shapes,
   Trash2,
   Upload,
+  UserRound,
+  type LucideIcon,
 } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
 import type { Asset, AssetStatus, Media, NewAsset, ReadyMadeAdded } from '../lib/api';
@@ -106,12 +130,14 @@ import { leadOf, type Lead, type LibraryLeads } from './leads';
 import {
   groupShelves,
   projectView,
+  sectionBlocks,
   sectionRole,
   standingOf,
   tagsInUse,
   type EntryGroup,
   type GroupFile,
   type ProjectView,
+  type SectionRole,
   type Standing,
 } from './libraryView';
 import type { ProcessEntry } from './transcript';
@@ -208,10 +234,31 @@ interface LibraryBodyProps {
   inGame: boolean;
 }
 
-/** The tab of what the project is built from, the tab of every section, and the tab of what the session showed. */
+/** The All tab, what the project is built from section by section, and the tab of what the session showed. */
 const PROJECT_TAB = '\u0000project';
-const ALL_TAB = '\u0000all';
 const PROCESS_TAB = '\u0000process';
+
+/** The icon of each part a section can be, which the agent names in the person's language. */
+const ROLE_ICONS: Readonly<Record<SectionRole, LucideIcon>> = {
+  style: Palette,
+  characters: UserRound,
+  places: Image,
+  archive: Box,
+  other: Layers,
+};
+
+/** The shape of a section's tiles: a character's a face, a place's a landscape, anything else a square. */
+type TileShape = 'round' | 'wide' | 'square';
+
+/**
+ * The shape of the tiles of a section of a part.
+ *
+ * @param role What the section is.
+ * @returns The shape.
+ */
+function shapeOf(role: SectionRole): TileShape {
+  return role === 'characters' ? 'round' : role === 'places' ? 'wide' : 'square';
+}
 
 /**
  * Whether the project's view counts an entry as part of the project: approved, or unmarked in a
@@ -246,6 +293,14 @@ export function LibraryBody({
   inGame,
 }: LibraryBodyProps) {
   const [picked, setPicked] = useState<string | null>(null);
+  // The section an Add tile chose for the form that adds an entry, which opens on it
+  const [addTo, setAddTo] = useState<string | null>(null);
+  const addForm = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (adding) {
+      addForm.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [adding, addTo]);
   const [shelfOpen, setShelfOpen] = useState(false);
   // What each ready-made piece added while the library is open became, which the shelf marks.
   const [readyAdded, setReadyAdded] = useState<ReadonlyMap<string, ReadyMadeAdded>>(new Map());
@@ -432,15 +487,15 @@ export function LibraryBody({
     );
   }
 
-  // A section that is gone leaves its tab's viewer on All files.
+  // A section that is gone leaves its tab's viewer on the stacked view.
   const first = assets.length > 0 || process.length === 0 ? PROJECT_TAB : PROCESS_TAB;
   const tab =
     picked === null
       ? first
       : picked === PROJECT_TAB || picked === PROCESS_TAB || data.sections.includes(picked)
         ? picked
-        : ALL_TAB;
-  const shown = tab === ALL_TAB || tab === PROCESS_TAB || tab === PROJECT_TAB ? null : tab;
+        : PROJECT_TAB;
+  const shown = tab === PROCESS_TAB || tab === PROJECT_TAB ? null : tab;
   const lists: EntryHandlers = {
     leadOf: assetLead,
     onView: viewAsset,
@@ -451,7 +506,7 @@ export function LibraryBody({
     onPlay: claim,
     onStale: data.refreshLinks,
   };
-  // Under All files a proposal says it is one, so the vault reads the same as the project's view
+  // Under a section's own tab a proposal says it is one, so the section reads the same as the stacked view
   const markOf = (asset: Asset): string | null => {
     const now = standing(asset);
     return now === 'rejected' ? 'Not chosen' : inProject(asset, now) ? null : 'Proposal';
@@ -499,21 +554,27 @@ export function LibraryBody({
         onSelect={pick}
         onAddSection={data.addSection}
         adding={adding}
-        onAdding={onAdding}
+        onAdding={(next) => {
+          setAddTo(null);
+          onAdding(next);
+        }}
       />
       {adding ? (
-        <AddAsset
-          sections={data.sections}
-          initialSection={shown ?? data.sections[0] ?? ''}
-          onCancel={() => {
-            onAdding(false);
-          }}
-          onCreate={async (asset, file) => {
-            const made = await data.createAsset(asset, file);
-            onAdding(false);
-            onOpenAsset(made.id);
-          }}
-        />
+        <div ref={addForm} className="scroll-mt-3">
+          <AddAsset
+            key={addTo ?? ''}
+            sections={data.sections}
+            initialSection={addTo ?? shown ?? data.sections[0] ?? ''}
+            onCancel={() => {
+              onAdding(false);
+            }}
+            onCreate={async (asset, file) => {
+              const made = await data.createAsset(asset, file);
+              onAdding(false);
+              onOpenAsset(made.id);
+            }}
+          />
+        </div>
       ) : null}
       {tab === PROCESS_TAB ? (
         <ProcessGrid
@@ -529,20 +590,32 @@ export function LibraryBody({
           Nothing here yet. The agent fills the library as the work takes shape: characters, places, products, whatever
           the project needs.
         </p>
-      ) : tab === PROJECT_TAB ? (
-        <ProjectPanel id={panelId} view={view} lists={lists} />
+      ) : tab === PROJECT_TAB || shown === null ? (
+        <ProjectPanel
+          id={panelId}
+          sections={data.sections}
+          view={view}
+          lists={lists}
+          onSeeAll={pick}
+          onAdd={(section) => {
+            setAddTo(section);
+            onAdding(true);
+          }}
+        />
       ) : (
-        <div id={panelId} role="tabpanel" className="mt-3 grid grid-cols-1 gap-5">
-          {(shown === null ? data.sections : [shown]).map((section) => {
-            const inSection = assets.filter((asset) => asset.section === section);
-            return (
-              <section key={section} aria-label={section}>
-                {shown === null ? <ShelfHeading label={section} count={inSection.length} /> : null}
-                {inSection.length === 0 ? <p className="text-xs text-faint">Nothing yet.</p> : null}
-                <EntryList assets={inSection} groups={[]} lists={lists} markOf={markOf} />
-              </section>
-            );
-          })}
+        <div id={panelId} role="tabpanel" aria-label={shown} className="mt-3">
+          {assets.some((asset) => asset.section === shown) ? null : <p className="text-xs text-faint">Nothing yet.</p>}
+          <EntryList
+            assets={assets.filter((asset) => asset.section === shown)}
+            groups={[]}
+            lists={lists}
+            markOf={markOf}
+            shape={shapeOf(sectionRole(shown))}
+            onAdd={() => {
+              setAddTo(shown);
+              onAdding(true);
+            }}
+          />
         </div>
       )}
     </div>
@@ -598,29 +671,54 @@ interface EntryListProps {
   lists: EntryHandlers;
   /** A few words under an entry that is not part of the project, where the list says so. */
   markOf?: (asset: Asset) => string | null;
+  /** The shape of its tiles, by what its section is. */
+  shape?: TileShape;
+  /** Opens the form that adds an entry to its section, from a dashed tile at the end; none where absent. */
+  onAdd?: () => void;
+}
+
+/** The grid each shape of tile is laid out in, narrow and wide. */
+const TILE_GRIDS: Readonly<Record<TileShape, string>> = {
+  round: 'grid-cols-4 gap-x-3 gap-y-3 @[30rem]:grid-cols-6',
+  wide: 'grid-cols-2 gap-x-3 gap-y-3 @[30rem]:grid-cols-3',
+  square: 'grid-cols-3 gap-x-3 gap-y-3 @[30rem]:grid-cols-4',
+};
+
+/**
+ * The classes of a tile's picture, by its shape.
+ *
+ * @param shape The shape.
+ * @returns A face's circle, a landscape's frame, or a square, each with its corners.
+ */
+function thumbShape(shape: TileShape): string {
+  return shape === 'round' ? 'aspect-square rounded-full' : shape === 'wide' ? 'aspect-video rounded-lg' : 'aspect-square rounded-lg';
 }
 
 /**
- * Renders a list of the library: its characters or places and its pictures as squares, then its
- * sounds as rows that play.
+ * Renders a list of the library: its characters or places and its pictures as tiles of its
+ * section's shape, a dashed Add tile at their end where the list takes one, then its sounds as rows
+ * that play; a list of sounds alone takes its Add as a dashed row under them.
  *
  * @param props The component's props.
- * @returns The list, or nothing for an empty one.
+ * @returns The list, or nothing for an empty one without an Add tile.
  */
-function EntryList({ assets, groups, lists, markOf }: EntryListProps) {
+function EntryList({ assets, groups, lists, markOf, shape = 'square', onAdd }: EntryListProps) {
   const tiles = assets.filter((asset) => entrySound(asset) === undefined);
   const sounds = assets.flatMap((asset) => {
     const sound = entrySound(asset);
     return sound === undefined ? [] : [{ asset, sound }];
   });
+  // A list of sounds alone takes its Add as a row under them, not a tile above them
+  const addRow = onAdd !== undefined && tiles.length + groups.length === 0 && sounds.length > 0;
   return (
     <>
-      {tiles.length + groups.length === 0 ? null : (
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-4 @[30rem]:grid-cols-3">
+      {tiles.length + groups.length === 0 && (onAdd === undefined || addRow) ? null : (
+        <ul className={cx('grid', TILE_GRIDS[shape])}>
           {groups.map((group) => (
             <li key={group.root.id}>
               <GroupCard
                 group={group}
+                shape={shape}
                 lead={lists.leadOf(group.cover, entryCover(group.cover) ?? group.cover.media[0])}
                 onOpen={() => {
                   lists.onOpenGroup(group);
@@ -633,6 +731,7 @@ function EntryList({ assets, groups, lists, markOf }: EntryListProps) {
             <li key={asset.id}>
               <AssetCard
                 asset={asset}
+                shape={shape}
                 lead={lists.leadOf(asset, entryCover(asset) ?? asset.media[0])}
                 mark={markOf?.(asset) ?? null}
                 onOpen={() => {
@@ -642,10 +741,15 @@ function EntryList({ assets, groups, lists, markOf }: EntryListProps) {
               />
             </li>
           ))}
+          {onAdd === undefined ? null : (
+            <li>
+              <AddTile shape={shape} onAdd={onAdd} />
+            </li>
+          )}
         </ul>
       )}
       {sounds.length === 0 ? null : (
-        <ul className={cx(tiles.length + groups.length > 0 && 'mt-3')}>
+        <ul className={cx((tiles.length + groups.length > 0 || (onAdd !== undefined && !addRow)) && 'mt-3')}>
           {sounds.map(({ asset, sound }) => (
             <li key={asset.id}>
               <SoundRow
@@ -665,7 +769,52 @@ function EntryList({ assets, groups, lists, markOf }: EntryListProps) {
           ))}
         </ul>
       )}
+      {addRow ? (
+        <button
+          type="button"
+          className="library-add mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-faint transition-colors hover:text-fg"
+          onClick={onAdd}
+        >
+          <Plus className="size-3.5" aria-hidden="true" />
+          Add
+        </button>
+      ) : null}
     </>
+  );
+}
+
+/** Props of {@link AddTile}. */
+interface AddTileProps {
+  /** The shape of the tiles beside it. */
+  shape: TileShape;
+  /** Opens the form that adds an entry. */
+  onAdd: () => void;
+}
+
+/**
+ * Renders the dashed tile at the end of a section's tiles that opens the form adding an entry to it.
+ *
+ * @param props The component's props.
+ * @returns The tile.
+ */
+function AddTile({ shape, onAdd }: AddTileProps) {
+  return (
+    <button type="button" className="group block w-full min-w-0 text-left" onClick={onAdd}>
+      <span
+        className={cx(
+          'library-add grid place-items-center text-faint transition-colors group-hover:text-fg',
+          thumbShape(shape),
+        )}
+      >
+        <span className="flex flex-col items-center gap-1 text-xs">
+          <Plus className="size-4" aria-hidden="true" />
+          {shape === 'round' ? null : 'Add'}
+        </span>
+      </span>
+      {shape === 'round' ? (
+        <span className="mt-1.5 block text-center text-[0.8125rem] leading-tight text-faint">Add</span>
+      ) : null}
+    </button>
   );
 }
 
@@ -673,44 +822,68 @@ function EntryList({ assets, groups, lists, markOf }: EntryListProps) {
 interface ProjectPanelProps {
   /** The identifier the tabs control. */
   id: string;
+  /** The project's sections, in order. */
+  sections: readonly string[];
   /** The project's view of its library. */
   view: ProjectView;
   /** What a press does. */
   lists: EntryHandlers;
+  /** Opens a section's own tab, with everything of it. */
+  onSeeAll: (section: string) => void;
+  /** Opens the form that adds an entry, on a section. */
+  onAdd: (section: string) => void;
 }
 
 /**
- * Renders what the project is built from: the art style, the characters, the places, then every
- * other section's entries in use, and at the end the proposals, folded until opened.
+ * Renders what the project is built from, a block for each section (`sectionBlocks`): the art
+ * style, the characters, the places, then every other section, each with its icon, name, and
+ * count, See all, which opens its tab, and its tiles ending in a dashed Add tile; at the end the
+ * proposals, folded until opened.
  *
  * @param props The component's props.
  * @returns The tab's body.
  */
-function ProjectPanel({ id, view, lists }: ProjectPanelProps) {
+function ProjectPanel({ id, sections, view, lists, onSeeAll, onAdd }: ProjectPanelProps) {
   const [proposalsOpen, setProposalsOpen] = useState(false);
   const proposalsId = useId();
-  const parts = [
-    { label: 'Art style', assets: view.style, groups: [] },
-    { label: 'Characters', assets: [], groups: view.characters },
-    { label: 'Places', assets: [], groups: view.places },
-    ...view.sections.map((entries) => ({ label: entries.section, assets: entries.assets, groups: [] })),
-  ].filter((part) => part.assets.length + part.groups.length > 0);
+  const blocks = sectionBlocks(sections, view);
   return (
-    <div id={id} role="tabpanel" aria-label="Project" className="mt-3 grid grid-cols-1 gap-5">
-      {parts.length === 0 ? (
-        <p className="text-sm text-faint">
-          Nothing is chosen yet. What you pick, the style, the faces, the places, gathers here; every option stays under
-          Proposals and All files.
-        </p>
-      ) : null}
-      {parts.map((part) => (
-        <section key={part.label} aria-label={part.label}>
-          <ShelfHeading label={part.label} count={part.assets.length + part.groups.length} />
-          <EntryList assets={part.assets} groups={part.groups} lists={lists} />
-        </section>
-      ))}
+    <div id={id} role="tabpanel" aria-label="All" className="mt-1">
+      {blocks.map((block) => {
+        const Icon = ROLE_ICONS[block.role];
+        return (
+          <section key={block.section} aria-label={block.section} className="border-b border-line py-3">
+            <div className="mb-2 flex items-center gap-2">
+              <Icon className="size-4 flex-none text-muted" aria-hidden="true" />
+              <h4 className="min-w-0 truncate text-sm font-semibold">{block.section}</h4>
+              <span className="rounded-md bg-ink-800 px-1.5 text-[0.6875rem] text-muted tabular-nums">
+                {block.assets.length + block.groups.length}
+              </span>
+              <button
+                type="button"
+                className="ml-auto flex-none rounded-sm text-xs text-muted transition-colors hover:text-fg"
+                aria-label={`See all of ${block.section}`}
+                onClick={() => {
+                  onSeeAll(block.section);
+                }}
+              >
+                See all
+              </button>
+            </div>
+            <EntryList
+              assets={block.assets}
+              groups={block.groups}
+              lists={lists}
+              shape={shapeOf(block.role)}
+              onAdd={() => {
+                onAdd(block.section);
+              }}
+            />
+          </section>
+        );
+      })}
       {view.proposalCount === 0 ? null : (
-        <section aria-label="Proposals" className="border-t border-line pt-3">
+        <section aria-label="Proposals" className="pt-3">
           <h4 className="fold-title">
             <button
               type="button"
@@ -732,7 +905,12 @@ function ProjectPanel({ id, view, lists }: ProjectPanelProps) {
               {view.proposals.map((entries) => (
                 <section key={entries.section} aria-label={`${entries.section}, proposals`}>
                   <ShelfHeading label={entries.section} count={entries.assets.length + entries.groups.length} />
-                  <EntryList assets={entries.assets} groups={entries.groups} lists={lists} />
+                  <EntryList
+                    assets={entries.assets}
+                    groups={entries.groups}
+                    lists={lists}
+                    shape={shapeOf(sectionRole(entries.section))}
+                  />
                 </section>
               ))}
             </div>
@@ -747,7 +925,7 @@ function ProjectPanel({ id, view, lists }: ProjectPanelProps) {
 interface SectionTabsProps {
   /** The sections. */
   sections: string[];
-  /** The tab shown: a section, {@link PROJECT_TAB}, {@link ALL_TAB}, or {@link PROCESS_TAB}. */
+  /** The tab shown: a section, {@link PROJECT_TAB} (All), or {@link PROCESS_TAB}. */
   selected: string;
   /** The element the tabs control. */
   panelId: string;
@@ -762,13 +940,111 @@ interface SectionTabsProps {
 }
 
 /**
- * Renders the library's tabs (Project, All files, the project's sections, Process), the control that adds a
- * section, and at the row's end the upload button that opens the form adding an entry.
+ * Lets a row that overflows sideways be scrolled every way a person reaches for: a touch's swipe
+ * and a trackpad's sideways swipe as the browser does, a mouse wheel turned over it, a mouse
+ * dragged along it (a drag is no press of the tab it started on), and the arrow keys, which move
+ * between its buttons. The button chosen is scrolled into view whenever it changes.
+ *
+ * @param row The row.
+ * @param chosen What is chosen, whose button carries `aria-selected`.
+ * @returns What the row's buttons take: whether a press ends a drag, and the arrow keys' handler.
+ */
+function useSideScroll(
+  row: RefObject<HTMLDivElement | null>,
+  chosen: string,
+): { dragged: () => boolean; onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void } {
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const wasDrag = useRef(false);
+  useEffect(() => {
+    const element = row.current;
+    if (element === null) {
+      return;
+    }
+    /** Turns a wheel's turn over the row into the row's scroll, where it can go that way. */
+    const wheel = (event: WheelEvent): void => {
+      const room = element.scrollWidth - element.clientWidth;
+      if (room <= 0 || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
+        return;
+      }
+      const next = Math.min(room, Math.max(0, element.scrollLeft + event.deltaY));
+      if (next !== element.scrollLeft) {
+        element.scrollLeft = next;
+        event.preventDefault();
+      }
+    };
+    /** Starts following a mouse pressed on the row. */
+    const down = (event: PointerEvent): void => {
+      if (event.pointerType === 'mouse' && event.button === 0) {
+        drag.current = { x: event.clientX, left: element.scrollLeft, moved: false };
+      }
+    };
+    /** Scrolls the row along with the mouse, once it has moved enough to be a drag. */
+    const move = (event: PointerEvent): void => {
+      const at = drag.current;
+      if (at === null) {
+        return;
+      }
+      const by = event.clientX - at.x;
+      if (Math.abs(by) > 4) {
+        at.moved = true;
+      }
+      if (at.moved) {
+        element.scrollLeft = at.left - by;
+      }
+    };
+    /** Ends a drag, remembering it was one so the press it ends on chooses nothing. */
+    const up = (): void => {
+      wasDrag.current = drag.current?.moved === true;
+      drag.current = null;
+    };
+    element.addEventListener('wheel', wheel, { passive: false });
+    element.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return () => {
+      element.removeEventListener('wheel', wheel);
+      element.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+  }, [row]);
+  useEffect(() => {
+    row.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [row, chosen]);
+  return {
+    dragged: () => {
+      const was = wasDrag.current;
+      wasDrag.current = false;
+      return was;
+    },
+    onKeyDown: (event) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
+        return;
+      }
+      const buttons = [...(row.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])];
+      const at = buttons.findIndex((button) => button === document.activeElement);
+      const next = buttons[at + (event.key === 'ArrowRight' ? 1 : -1)];
+      if (at >= 0 && next !== undefined) {
+        event.preventDefault();
+        next.focus();
+        next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    },
+  };
+}
+
+/**
+ * Renders the library's tabs on one row that scrolls sideways and never wraps: All, the stacked
+ * view of what the project is built from, then the project's sections, then Process, each a small
+ * icon and its word, the one shown on a soft pill. After the row come the control that adds a
+ * section and the upload button that opens the form adding an entry.
  *
  * @param props The component's props.
  * @returns The tabs.
  */
 function SectionTabs({ sections, selected, panelId, onSelect, onAddSection, adding, onAdding }: SectionTabsProps) {
+  const row = useRef<HTMLDivElement>(null);
+  const side = useSideScroll(row, selected);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState<unknown>(null);
@@ -790,33 +1066,41 @@ function SectionTabs({ sections, selected, panelId, onSelect, onAddSection, addi
     }
   }
 
-  const tabs = [
-    { id: PROJECT_TAB, label: 'Project' },
-    { id: ALL_TAB, label: 'All files' },
-    ...sections.map((section) => ({ id: section, label: section })),
-    { id: PROCESS_TAB, label: 'Process' },
+  const tabs: { id: string; label: string; icon: LucideIcon }[] = [
+    { id: PROJECT_TAB, label: 'All', icon: Shapes },
+    ...sections.map((section) => ({ id: section, label: section, icon: ROLE_ICONS[sectionRole(section)] })),
+    { id: PROCESS_TAB, label: 'Process', icon: History },
   ];
   return (
     <div>
-      <div className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-          <div className="contents" role="tablist" aria-label="Library">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                className="rounded-sm py-0.5 text-xs text-faint decoration-1 underline-offset-[5px] transition-colors hover:text-muted aria-selected:text-fg aria-selected:underline"
-                aria-selected={selected === tab.id}
-                aria-controls={panelId}
-                onClick={() => {
+      <div className="flex items-center gap-1">
+        <div
+          ref={row}
+          className="library-tabs flex min-w-0 flex-1 items-center gap-1"
+          role="tablist"
+          aria-label="Library"
+          onKeyDown={side.onKeyDown}
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              className="flex flex-none items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs whitespace-nowrap text-faint transition-colors hover:text-muted aria-selected:bg-ink-800 aria-selected:text-fg"
+              aria-selected={selected === tab.id}
+              aria-controls={panelId}
+              onClick={() => {
+                if (!side.dragged()) {
                   onSelect(tab.id);
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+                }
+              }}
+            >
+              <tab.icon className="size-3.5 flex-none" aria-hidden="true" />
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-none items-center gap-1">
           {naming ? (
             <form
               className="flex items-center"
@@ -1219,6 +1503,8 @@ interface AssetCardProps {
   lead: Lead | null;
   /** A few words under its name, such as that it is a proposal, or `null` for none. */
   mark?: string | null;
+  /** The shape of its picture, by what its section is. */
+  shape?: TileShape;
   /** Opens it in the dialog, or its detail where it has no file. */
   onOpen: () => void;
   /** Leads to where its picture showed in the conversation. */
@@ -1226,26 +1512,33 @@ interface AssetCardProps {
 }
 
 /**
- * Renders one asset of the grid, with the quiet icon at its corner that leads to the conversation.
+ * Renders one asset of the grid, with the quiet icon at its corner that leads to the conversation:
+ * its picture in its section's shape, its name under it, and its tag under that but on a face,
+ * which goes by its name alone.
  *
  * @param props The component's props.
  * @returns The card.
  */
-function AssetCard({ asset, lead, mark = null, onOpen, onShow }: AssetCardProps) {
+function AssetCard({ asset, lead, mark = null, shape = 'square', onOpen, onShow }: AssetCardProps) {
+  const round = shape === 'round';
   return (
     <div className="library-item">
       <button type="button" className="group block w-full min-w-0 rounded-lg text-left" onClick={onOpen}>
         <AssetThumb
           asset={asset}
-          className="rounded-lg transition-opacity group-hover:opacity-85"
+          className={cx(thumbShape(shape), 'transition-opacity group-hover:opacity-85')}
           iconClassName="size-5"
           marked
         />
-        <span className="mt-1.5 block truncate text-[0.8125rem] leading-tight">{asset.name}</span>
-        {asset.tag === null || asset.tag === '' ? null : (
+        <span className={cx('mt-1.5 block truncate text-[0.8125rem] leading-tight', round && 'text-center')}>
+          {asset.name}
+        </span>
+        {round || asset.tag === null || asset.tag === '' ? null : (
           <span className="mono mt-0.5 block truncate text-[0.6875rem] text-faint">{tagText(asset.tag)}</span>
         )}
-        {mark === null ? null : <span className="mt-0.5 block text-[0.6875rem] text-faint">{mark}</span>}
+        {mark === null ? null : (
+          <span className={cx('mt-0.5 block text-[0.6875rem] text-faint', round && 'text-center')}>{mark}</span>
+        )}
       </button>
       <LeadButton lead={lead} name={asset.name} onShow={onShow} />
     </div>
@@ -1256,6 +1549,8 @@ function AssetCard({ asset, lead, mark = null, onOpen, onShow }: AssetCardProps)
 interface GroupCardProps {
   /** The character or the place. */
   group: EntryGroup;
+  /** The shape of its picture: a face for a character, a landscape for a place. */
+  shape?: TileShape;
   /** The entry of the conversation that showed its picture, or `null` where none is known. */
   lead: Lead | null;
   /** Opens it with every picture of it. */
@@ -1265,14 +1560,16 @@ interface GroupCardProps {
 }
 
 /**
- * Renders a character or a place as one square of the grid: its picture, how many files it holds
- * at the square's corner, its name and its tag.
+ * Renders a character or a place as one tile of the grid: its chosen picture, a character's as a
+ * face in a circle and a place's as a landscape, how many files it holds at the picture's corner,
+ * its name, and a place's tag.
  *
  * @param props The component's props.
  * @returns The card.
  */
-function GroupCard({ group, lead, onOpen, onShow }: GroupCardProps) {
+function GroupCard({ group, shape = 'square', lead, onOpen, onShow }: GroupCardProps) {
   const { root, cover, files } = group;
+  const round = shape === 'round';
   return (
     <div className="library-item">
       <button
@@ -1282,16 +1579,27 @@ function GroupCard({ group, lead, onOpen, onShow }: GroupCardProps) {
         onClick={onOpen}
       >
         <span className="relative block">
-          <AssetThumb asset={cover} className="rounded-lg transition-opacity group-hover:opacity-85" iconClassName="size-5" />
+          <AssetThumb
+            asset={cover}
+            className={cx(thumbShape(shape), 'transition-opacity group-hover:opacity-85')}
+            iconClassName="size-5"
+          />
           {files > 1 ? (
-            <span className="preview-badge right-1.5 bottom-1.5 gap-1 px-1.5 text-[0.6875rem] tabular-nums">
+            <span
+              className={cx(
+                'preview-badge gap-1 px-1.5 text-[0.6875rem] tabular-nums',
+                round ? 'right-0 bottom-0' : 'right-1.5 bottom-1.5',
+              )}
+            >
               <Images className="size-3" aria-hidden="true" />
               {files}
             </span>
           ) : null}
         </span>
-        <span className="mt-1.5 block truncate text-[0.8125rem] leading-tight">{root.name}</span>
-        {root.tag === null || root.tag === '' ? null : (
+        <span className={cx('mt-1.5 block truncate text-[0.8125rem] leading-tight', round && 'text-center')}>
+          {root.name}
+        </span>
+        {round || root.tag === null || root.tag === '' ? null : (
           <span className="mono mt-0.5 block truncate text-[0.6875rem] text-faint">{tagText(root.tag)}</span>
         )}
       </button>

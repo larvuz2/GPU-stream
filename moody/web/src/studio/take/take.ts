@@ -8,20 +8,21 @@
  * The editing model of a take card: what the person changes on a take before it is made, as pure
  * functions over {@link TakeFields}, which the card (`TakeCard.tsx`) draws and the answer sends.
  *
- * A take's words are text in which a library tag (`@mara`) stands for an entry. The card shows each
- * tag the take names as a chip, so the text is read as segments ({@link segmentsOf}): runs of words
- * and tags, which join back to the same text ({@link textOf}). A tag the take does not name stays
- * words, as the control plane would refuse it. Editing works on the text, so a chip lives through
- * every edit around it.
+ * The card opens folded on one sentence of what is about to be made ({@link madeLine}): the length,
+ * the number of shots (a take's beats), and the model, or for a card of several takes their total.
+ *
+ * Unfolded, a take's beats are one text the person edits as a page ({@link shotsText}): each shot
+ * opens on its time, such as `0–3s`, then says what happens, and lines that open on `Camera:` or
+ * `Sound:` say what the camera does and what is heard. {@link readShots} reads the text back into
+ * beats, the fields the control plane's answer format (`takes.read_answer`) carries, so the format
+ * does not change with the way the card shows it. A tag the text writes (`@mara`) stays as typed;
+ * the control plane refuses one the take does not name.
  *
  * A take's time is a timeline from 0 to its length with no gap or overlap, the rule the control
- * plane holds it to (`takes.check_timeline`). The edits here keep it so: moving the line between
- * two beats ({@link moveBoundary}) gives one what the other loses; changing the length
- * ({@link setDuration}) lets the last beat take the difference, or shares it in proportion where
- * the last beat would be too short; adding a beat splits one, removing one gives its time to a
- * neighbor, and moving one keeps every beat's length and re-flows the starts. Times are tenths of
- * a second, as the control plane reads them. {@link timelineProblem} says what is wrong where a
- * take arrives broken.
+ * plane holds it to (`takes.check_timeline`). Changing the length ({@link setDuration}) lets the
+ * last beat take the difference, or shares it in proportion where the last beat would be too
+ * short. Times are tenths of a second, as the control plane reads them. {@link timelineProblem}
+ * says what is wrong where a take, as the person typed it or as it arrived, breaks the rule.
  *
  * {@link History} keeps the takes as they were before each edit, for undo and redo, and
  * {@link pickable} orders the library entries a reference is added from: approved first.
@@ -42,6 +43,7 @@ import {
   isString,
   recordOf,
 } from "../../lib/narrow";
+import { countOf, listText } from "../../lib/format";
 import { standingOf, tagsInUse, type Standing } from "../libraryView";
 
 /** The shortest a beat runs, in seconds, as `takes.SHORTEST_BEAT` holds it. */
@@ -50,66 +52,8 @@ export const SHORTEST_BEAT = 0.5;
 /** The most beats a take has, as `takes.MOST_BEATS` holds it. */
 export const MOST_BEATS = 16;
 
-/** A tag as a take's words write it, as `takes.TAG_IN_TEXT` reads one. */
-const TAG = /@[A-Za-z0-9][A-Za-z0-9_-]{0,47}/g;
-
-/** A run of a take's words: plain text, or a tag the take names, which the card shows as a chip. */
-export type Segment =
-  | { kind: "text"; text: string }
-  | { kind: "tag"; tag: string };
-
 /**
- * A take's words as runs of text and the tags the take names.
- *
- * @param text The words.
- * @param named The tags the take names, lowercase with their `@`.
- * @returns The runs, in order; text runs never sit side by side.
- */
-export function segmentsOf(
-  text: string,
-  named: ReadonlySet<string>,
-): Segment[] {
-  const segments: Segment[] = [];
-  const words = (piece: string): void => {
-    if (piece === "") {
-      return;
-    }
-    const last = segments.at(-1);
-    if (last?.kind === "text") {
-      last.text += piece;
-    } else {
-      segments.push({ kind: "text", text: piece });
-    }
-  };
-  let at = 0;
-  for (const match of text.matchAll(TAG)) {
-    const tag = match[0].toLowerCase();
-    words(text.slice(at, match.index));
-    if (named.has(tag)) {
-      segments.push({ kind: "tag", tag });
-    } else {
-      words(match[0]);
-    }
-    at = match.index + match[0].length;
-  }
-  words(text.slice(at));
-  return segments;
-}
-
-/**
- * The words that runs make.
- *
- * @param segments The runs.
- * @returns The text, each tag written as itself.
- */
-export function textOf(segments: readonly Segment[]): string {
-  return segments
-    .map((segment) => (segment.kind === "tag" ? segment.tag : segment.text))
-    .join("");
-}
-
-/**
- * The tags a take names, as {@link segmentsOf} reads them.
+ * The tags a take names.
  *
  * @param take The take.
  * @returns Each reference's tag, lowercase.
@@ -172,39 +116,6 @@ function lengthsOf(beats: readonly TakeBeat[]): number[] {
 }
 
 /**
- * Moves the line between a beat and the next, so one runs longer as the other runs shorter.
- *
- * @param beats The beats.
- * @param index The beat whose end moves.
- * @param seconds Where it is asked to end; held so both beats keep {@link SHORTEST_BEAT}.
- * @returns The beats; unchanged for the last beat, whose end is the take's length.
- */
-export function moveBoundary(
-  beats: readonly TakeBeat[],
-  index: number,
-  seconds: number,
-): TakeBeat[] {
-  const beat = beats[index];
-  const next = beats[index + 1];
-  if (beat === undefined || next === undefined || !Number.isFinite(seconds)) {
-    return [...beats];
-  }
-  const end = tenth(
-    Math.min(
-      Math.max(seconds, beat.start + SHORTEST_BEAT),
-      next.end - SHORTEST_BEAT,
-    ),
-  );
-  return beats.map((each, at) =>
-    at === index
-      ? { ...each, end }
-      : at === index + 1
-        ? { ...each, start: end }
-        : each,
-  );
-}
-
-/**
  * Changes a take's length and re-flows its beats to it.
  *
  * The last beat takes the difference where it stays at least {@link SHORTEST_BEAT}; otherwise
@@ -236,91 +147,6 @@ export function setDuration(take: TakeFields, duration: number): TakeFields {
     duration_seconds: duration,
     beats: laid(take.beats, scaled),
   };
-}
-
-/**
- * Adds a beat by splitting one in two at its middle; the new one, after it, starts empty.
- *
- * @param beats The beats.
- * @param index The beat to split.
- * @returns The beats; unchanged where the beat is too short to split or the take has
- *   {@link MOST_BEATS}.
- */
-export function splitBeat(
-  beats: readonly TakeBeat[],
-  index: number,
-): TakeBeat[] {
-  const beat = beats[index];
-  if (
-    beat === undefined ||
-    beats.length >= MOST_BEATS ||
-    beat.end - beat.start < 2 * SHORTEST_BEAT
-  ) {
-    return [...beats];
-  }
-  const middle = tenth((beat.start + beat.end) / 2);
-  const added: TakeBeat = {
-    start: middle,
-    end: beat.end,
-    action: "",
-    camera: "",
-    sound: "",
-  };
-  return [
-    ...beats.slice(0, index),
-    { ...beat, end: middle },
-    added,
-    ...beats.slice(index + 1),
-  ];
-}
-
-/**
- * Removes a beat, giving its time to the beat before it, or after it for the first.
- *
- * @param beats The beats.
- * @param index The beat to remove.
- * @returns The beats; unchanged for a take's only beat.
- */
-export function removeBeat(
-  beats: readonly TakeBeat[],
-  index: number,
-): TakeBeat[] {
-  if (beats.length <= 1 || beats[index] === undefined) {
-    return [...beats];
-  }
-  const lengths = lengthsOf(beats);
-  const into = index === 0 ? 1 : index - 1;
-  lengths[into] = tenth((lengths[into] ?? 0) + (lengths[index] ?? 0));
-  return laid(
-    beats.filter((_, at) => at !== index),
-    lengths.filter((_, at) => at !== index),
-  );
-}
-
-/**
- * Moves a beat one place earlier or later; every beat keeps its length and the starts re-flow.
- *
- * @param beats The beats.
- * @param index The beat to move.
- * @param by `-1` for earlier, `1` for later.
- * @returns The beats; unchanged where the beat cannot move that way.
- */
-export function moveBeat(
-  beats: readonly TakeBeat[],
-  index: number,
-  by: -1 | 1,
-): TakeBeat[] {
-  const other = index + by;
-  if (beats[index] === undefined || beats[other] === undefined) {
-    return [...beats];
-  }
-  const swapped = (at: number): number =>
-    at === index ? other : at === other ? index : at;
-  const lengths = lengthsOf(beats);
-  return laid(
-    beats.map((beat, at) => beats[swapped(at)] ?? beat),
-    beats.map((_, at) => lengths[swapped(at)] ?? 0),
-  );
 }
 
 /**
@@ -365,6 +191,130 @@ export function timelineProblem(
 }
 
 /**
+ * A line that opens a shot in a take's text: its time, such as `0–3s`, `0-3s`, or `0 to 3 s`, and
+ * what happens, where the line goes on past the time.
+ */
+const SHOT_TIME =
+  /^\s*(\d+(?:\.\d+)?)\s*s?\s*(?:[-–—]|to)\s*(\d+(?:\.\d+)?)\s*s(?![a-z])[\s:.,–—-]*(.*)$/i;
+
+/** A line of a shot that says what the camera does or what is heard. */
+const SHOT_LINE = /^\s*(camera|sound)\s*:\s*(.*)$/i;
+
+/**
+ * A take's beats as the one text the card edits them in: each shot its time on a line of its own,
+ * what happens under it, then a `Camera:` and a `Sound:` line where it has them, a blank line
+ * between shots. {@link readShots} reads it back.
+ *
+ * @param beats The beats.
+ * @returns The text.
+ */
+export function shotsText(beats: readonly TakeBeat[]): string {
+  return beats
+    .map((beat) =>
+      [
+        `${secondsSaid(beat.start)}–${secondsSaid(beat.end)}s`,
+        ...(beat.action === "" ? [] : [beat.action]),
+        ...(beat.camera === "" ? [] : [`Camera: ${beat.camera}`]),
+        ...(beat.sound === "" ? [] : [`Sound: ${beat.sound}`]),
+      ].join("\n"),
+    )
+    .join("\n\n");
+}
+
+/** A take's text read back: its beats, and what keeps them from being read, or `null`. */
+export interface ShotsRead {
+  /** The beats, in the order the text writes them. */
+  beats: TakeBeat[];
+  /** Why the text does not read as beats, in words; the beats are not to be used with it. */
+  problem: string | null;
+}
+
+/**
+ * Reads a take's text ({@link shotsText}) back into beats.
+ *
+ * A line that opens on a time starts a shot, and words after the time on that line are what
+ * happens; a `Camera:` or `Sound:` line sets that field of the shot it is under, and every other
+ * line goes on with what happens, joined by a space, as a beat's field is one line. Blank lines
+ * only part shots. Whether the times make a timeline is {@link timelineProblem}'s to say.
+ *
+ * @param text The text.
+ * @returns The beats, or what keeps the text from reading as them.
+ */
+export function readShots(text: string): ShotsRead {
+  const beats: TakeBeat[] = [];
+  for (const line of text.split("\n")) {
+    const words = line.trim();
+    if (words === "") {
+      continue;
+    }
+    const time = SHOT_TIME.exec(words);
+    if (time !== null) {
+      beats.push({
+        start: tenth(Number(time[1])),
+        end: tenth(Number(time[2])),
+        action: (time[3] ?? "").trim(),
+        camera: "",
+        sound: "",
+      });
+      continue;
+    }
+    const beat = beats.at(-1);
+    if (beat === undefined) {
+      return {
+        beats: [],
+        problem: "Start each shot with its time, like 0–3s.",
+      };
+    }
+    const labeled = SHOT_LINE.exec(words);
+    const field =
+      labeled === null
+        ? "action"
+        : labeled[1]?.toLowerCase() === "camera"
+          ? "camera"
+          : "sound";
+    const said = labeled === null ? words : (labeled[2] ?? "").trim();
+    beat[field] = beat[field] === "" ? said : `${beat[field]} ${said}`;
+  }
+  if (beats.length === 0) {
+    return {
+      beats,
+      problem: "Write at least one shot, starting with its time, like 0–3s.",
+    };
+  }
+  if (beats.length > MOST_BEATS) {
+    return {
+      beats,
+      problem: `A take has at most ${String(MOST_BEATS)} shots; make it two takes.`,
+    };
+  }
+  return { beats, problem: null };
+}
+
+/**
+ * What a card is about to make, in one sentence a person reads at a glance: "A 45-second video in
+ * 9 shots, made with Happy Wan (cinematic)." for one take, and for several their count with the
+ * length and the shots they come to.
+ *
+ * @param takes The takes to be made.
+ * @param labelOf A take's model's name.
+ * @returns The sentence.
+ */
+export function madeLine(
+  takes: readonly TakeFields[],
+  labelOf: (take: TakeFields) => string,
+): string {
+  const seconds = takes.reduce((sum, take) => sum + take.duration_seconds, 0);
+  const shots = countOf(
+    takes.reduce((sum, take) => sum + take.beats.length, 0),
+    "shot",
+  );
+  const models = listText([...new Set(takes.map(labelOf))]);
+  return takes.length === 1
+    ? `A ${String(seconds)}-second video in ${shots}, made with ${models}.`
+    : `${countOf(takes.length, "video")}, ${countOf(seconds, "second")} and ${shots} in all, made with ${models}.`;
+}
+
+/**
  * Switches a take to another model, holding its length and resolution to what that model makes.
  *
  * @param take The take.
@@ -404,39 +354,6 @@ export function addReference(
   return {
     ...take,
     references: [...take.references, { tag, role: reference.role }],
-  };
-}
-
-/**
- * Takes a library entry out of what a take names; where its words wrote the tag, they keep the
- * entry's name in its place, so nothing is sent that names an entry the take no longer shows.
- *
- * @param take The take.
- * @param tag The entry's tag.
- * @param name The entry's name, which its tag becomes in the words.
- * @returns The take.
- */
-export function removeReference(
-  take: TakeFields,
-  tag: string,
-  name: string,
-): TakeFields {
-  const dropped = tag.toLowerCase();
-  const plain = (text: string): string =>
-    text.replace(TAG, (found) =>
-      found.toLowerCase() === dropped ? name : found,
-    );
-  return {
-    ...take,
-    references: take.references.filter(
-      (reference) => reference.tag.toLowerCase() !== dropped,
-    ),
-    beats: take.beats.map((beat) => ({
-      ...beat,
-      action: plain(beat.action),
-      camera: plain(beat.camera),
-      sound: plain(beat.sound),
-    })),
   };
 }
 

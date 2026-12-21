@@ -121,6 +121,7 @@ def test_the_agent_keeps_a_takes_end_frame_as_a_tagged_image_for_free_and_is_tol
     frame = next(row for row in store.tables["assets"].values() if row["tag"] == "@p1-c01-end")
     (image,) = frame["media"]  # the calls refused below kept nothing beside it
     assert (image["kind"], image["content_type"]) == ("image", "image/png") and image["name"].startswith("take-3.50s")
+    assert image["video_frame"]["seconds"] == answer["seconds"], "marked as a video's frame, which a take may continue from"
     picture, _ = store.files[image["path"]]
     assert png_size(picture) == (1280, 720) and brightness(tmp_path, picture) > thumbs.BLACK_LEVEL
     started = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start" and e["data"]["tool"] == "video_frame")

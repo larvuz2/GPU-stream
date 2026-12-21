@@ -74,8 +74,9 @@
  * address. The demo takes those returns too, holding the social Discord's names and connecting an
  * account of the network or the platform a hosted page's names, so each round trip can be shown
  * without the network. `?demo=ads` is the film with a Meta Ads and a Google Ads account connected,
- * the Google one needing a new sign-in, and `?demo=ads-connect` the film with the connect dialog
- * open on Meta Ads' step as the page opens.
+ * the Google one needing a new sign-in, `?demo=ads-connect` the film with the connect dialog
+ * open on Meta Ads' step as the page opens, and `?demo=socials-elsewhere` the film with none of its
+ * own and the dialog open on the socials the commercial and the game have.
  * @module
  */
 import { StrictMode, type ReactNode } from 'react';
@@ -280,10 +281,15 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
     const scene = parameters.get(DEMO_PARAMETER);
     const [{ createDemoControlPlane, DEMO_EMAIL }, { DemoScreen }, { createDemoGuestService, DEMO_GUEST_PROMPT }] =
       await Promise.all([import('./demo'), import('./DemoScreen'), import('./demoGuest')]);
-    // Where no return came back, the scene's connect dialog opens on Meta Ads' step as a return opens the dialog.
+    // Where no return came back, the scene's connect dialog opens as a return opens the dialog: on Meta Ads' step, or
+    // on the networks with the socials of the other projects above them.
     const socialReturned: SocialReturn =
       takeSocialReturn(parameters) ??
-      (scene === 'ads-connect' ? { outcome: 'open', start: { step: 'ad', platform: 'meta', reconnect: false } } : null);
+      (scene === 'ads-connect'
+        ? { outcome: 'open', start: { step: 'ad', platform: 'meta', reconnect: false } }
+        : scene === 'socials-elsewhere'
+          ? { outcome: 'open', start: { step: 'networks' } }
+          : null);
     const guest = createDemoGuestService(scene);
     const githubReturned = takeGitHubReturn(parameters);
     const epicReturned = takeEpicReturn(parameters);

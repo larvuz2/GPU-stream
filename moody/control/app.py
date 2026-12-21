@@ -151,6 +151,7 @@ MODULES = (
     "transcript.py",
     "definitions.py",
     "looking.py",
+    "fitting.py",
     "thumbs.py",
     "frames.py",
     "shaders.py",
@@ -392,6 +393,7 @@ def config() -> Any:
         preview_files=int(os.environ.get("MOODY_PREVIEW_MAX_FILES", "12")),
         transfer_limit_bytes=megabytes("MOODY_TRANSFER_MAX_MB", 4096),
         library_file_limit_bytes=megabytes("MOODY_LIBRARY_FILE_MAX_MB", 256),
+        storage_file_limit_bytes=megabytes("MOODY_STORAGE_FILE_MB", 50),
     )
 
 

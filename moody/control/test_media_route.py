@@ -349,3 +349,12 @@ def test_edits_of_existing_work_and_invalid_briefs_are_not_diverted_to_developme
         resolve("film", operation="reframe")
     with pytest.raises(ValueError, match="developed"):
         resolve("film", developed="yes")
+
+
+def test_a_film_said_developed_with_its_cast_and_no_place_goes_back_to_choosing_its_places():
+    unplaced = resolve("film", seconds=20, developed=True, media={"style": "@style", "cast": ["@lead"]})
+    assert (unplaced["route"], unplaced["reference"]) == ("development", "references/development.md")
+    assert "every take is sent its place" in unplaced["check"]
+    placed = resolve("film", seconds=20, developed=True, media={"style": "@style", "cast": ["@lead"], "location": "@harbor"})
+    assert placed["route"] == "minifilm"
+    assert resolve("film", seconds=20, direct=True, media={"cast": ["@lead"]})["route"] == "minifilm", "made without stopping, as asked"

@@ -6,7 +6,9 @@
 A social belongs to the one project it was connected in, and is listed,
 posted to, renamed, tested, and disconnected only there (`Sessions.socials`,
 `Agent.tool_social_post`); another project of the same account has none until
-one is connected in it, the same channel included. Discord needs no service
+one is connected in it, the same channel included, or added there from the
+person's other projects (`Sessions.add_socials_from_elsewhere`), which makes it
+that project's own social. Discord needs no service
 between Moody and it: a channel's webhook posts a message with files there,
 and its address is the whole credential, so a Discord social is one webhook.
 A person connects one of two ways (`Sessions.social_ways`):

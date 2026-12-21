@@ -567,3 +567,118 @@ def test_socials_are_off_where_no_secret_seals_their_credential(social):
     social.sessions.config = replace(social.sessions.config, secret_key="")
     refused = paste(social, new_project(social.client)["id"], social.discord.add())
     assert refused.status_code == 503 and social.discord.requests == []
+
+
+def elsewhere(studio: SimpleNamespace, project_id: str, token: str = "alice-token") -> httpx.Response:
+    """The socials of the person's other projects that a project is offered, as the add-socials dialog reads them."""
+    return studio.client.get(f"{base(project_id)}/elsewhere", headers=auth(token))
+
+
+def add_from_elsewhere(studio: SimpleNamespace, project_id: str, ids: list[str], token: str = "alice-token") -> httpx.Response:
+    """Add socials of the person's other projects to a project, as the dialog's Add and Add all do."""
+    return studio.client.post(f"{base(project_id)}/elsewhere", headers=auth(token), json={"ids": ids})
+
+
+def test_a_project_is_offered_the_persons_own_channels_from_their_other_projects_once_newest_first_and_none_it_has(social):
+    client, discord = social.client, social.discord
+    film, trailer, fresh = new_project(client)["id"], new_project(client)["id"], new_project(client)["id"]
+    renders, shared = discord.add(), discord.add()
+    paste(social, film, renders, "#renders")
+    paste(social, film, shared, "#shared, from the film")
+    discord.codes["picked"] = {"name": "Moody", "channel": "444444444444444444", "guild": "555555555555555555",
+                               "servers": [("555555555555555555", "Gus's Studio")]}
+    returned(connected_on_discord(social, trailer, "picked"))
+    newest = paste(social, trailer, shared, "#shared").json()["social"]
+    bobs = new_project(client, token="bob-token")["id"]
+    paste(social, bobs, discord.add(), "#bobs", token="bob-token")
+
+    offered = elsewhere(social, fresh)
+    assert offered.status_code == 200, offered.text
+    offers = offered.json()["socials"]
+    assert [(one["name"], one["server"], one["way"]) for one in offers] == [
+        ("#shared", None, "copy"), ("Gus's Studio", "Gus's Studio", "copy"), ("#renders", None, "copy"),
+    ], "each channel once, from where it was connected last, newest first, and none of another person's"
+    assert offers[0]["id"] == newest["id"]
+    assert TOKEN not in offered.text and "credential" not in offered.text and "discord.com" not in offered.text, (
+        "an offer carries no credential and no address"
+    )
+    assert [one["name"] for one in elsewhere(social, film).json()["socials"]] == ["Gus's Studio"], (
+        "a project is offered none of the channels it has"
+    )
+
+
+def test_adding_channels_from_other_projects_copies_them_once_and_the_copy_posts_as_one_connected_here_would(social):
+    client, discord = social.client, social.discord
+    film, fresh = new_project(client)["id"], new_project(client)["id"]
+    first = paste(social, film, discord.add(), "#renders").json()["social"]
+    second = paste(social, film, discord.add(), "#stills").json()["social"]
+
+    added = add_from_elsewhere(social, fresh, [first["id"], second["id"]])
+    assert added.status_code == 200, added.text
+    answer = added.json()
+    assert [one["name"] for one in answer["socials"]] == ["#renders", "#stills"]
+    assert answer["added"] == [one["id"] for one in answer["socials"]] and not set(answer["added"]) & {first["id"], second["id"]}
+    assert TOKEN not in added.text, "the answer carries no credential"
+    assert listed(social, fresh) == answer["socials"] and elsewhere(social, fresh).json()["socials"] == []
+
+    again = add_from_elsewhere(social, fresh, [first["id"], second["id"]])
+    assert again.status_code == 200 and again.json() == answer, "asking twice adds nothing twice"
+    assert len(social.store.tables["social_accounts"]) == 4
+
+    copy = answer["socials"][0]
+    tested = client.post(f"{base(fresh)}/{copy['id']}/test", headers=auth("alice-token"))
+    assert tested.status_code == 200, tested.text
+    copied = next(row for row in social.store.tables["social_accounts"].values() if row["id"] == copy["id"])
+    origin = next(row for row in social.store.tables["social_accounts"].values() if row["id"] == first["id"])
+    (post,) = discord.posts
+    assert post["webhook"] == origin["external_id"], "the copy posts to the channel it was connected to"
+    assert copied["credential_encrypted"] != origin["credential_encrypted"], "the address is sealed afresh"
+    assert unseal(SECRET, copied["credential_encrypted"], socials.CREDENTIAL) == unseal(SECRET, origin["credential_encrypted"], socials.CREDENTIAL)
+
+
+def test_another_persons_social_or_project_is_none_to_add_from_and_nothing_is_added(social):
+    client, discord = social.client, social.discord
+    film, fresh = new_project(client)["id"], new_project(client)["id"]
+    mine = paste(social, film, discord.add(), "#renders").json()["social"]
+    bobs_project = new_project(client, token="bob-token")["id"]
+    bobs = paste(social, bobs_project, discord.add(), "#bobs", token="bob-token").json()["social"]
+
+    for ids in ([bobs["id"]], [mine["id"], bobs["id"]], ["not-an-id"], ["00000000-0000-0000-0000-000000000000"]):
+        refused = add_from_elsewhere(social, fresh, ids)
+        assert refused.status_code == 404 and refused.json()["detail"] == "No such social.", ids
+    for project in (bobs_project, "00000000-0000-0000-0000-000000000000"):
+        assert add_from_elsewhere(social, project, [mine["id"]]).status_code == 404, project
+        assert elsewhere(social, project).status_code == 404, project
+    assert elsewhere(social, bobs_project, token="bob-token").json()["socials"] == [], "Bob is offered none of Alice's"
+    assert add_from_elsewhere(social, fresh, []).status_code == 400
+    assert listed(social, fresh) == [] and listed(social, bobs_project, token="bob-token") == [bobs]
+
+
+def test_a_copy_of_a_channel_moody_made_on_discord_keeps_posting_after_its_source_goes_and_the_last_one_deletes_it(social):
+    client, discord = social.client, social.discord
+    film, fresh = new_project(client)["id"], new_project(client)["id"]
+    discord.codes["picked"] = {"name": "Moody", "channel": "444444444444444444", "guild": "555555555555555555"}
+    source = returned(connected_on_discord(social, film, "picked"))["social_id"][0]
+    (copy,) = add_from_elsewhere(social, fresh, [source]).json()["socials"]
+    assert copy["via"] == "oauth"
+
+    assert client.delete(f"{base(film)}/{source}", headers=auth("alice-token")).status_code == 204
+    assert discord.deleted == [], "the webhook stays on Discord while the copy posts through it"
+    assert client.post(f"{base(fresh)}/{copy['id']}/test", headers=auth("alice-token")).status_code == 200
+
+    again = add_from_elsewhere(social, film, [copy["id"]]).json()["socials"][0]
+    assert client.delete(f"/v1/projects/{fresh}", headers=auth("alice-token")).status_code == 204
+    assert discord.deleted == [] and client.post(f"{base(film)}/{again['id']}/test", headers=auth("alice-token")).status_code == 200
+    assert client.delete(f"{base(film)}/{again['id']}", headers=auth("alice-token")).status_code == 204
+    assert len(discord.deleted) == 1 and discord.webhooks == {}, "the last social to go deletes the webhook Moody made"
+
+
+def test_adding_past_a_projects_limit_adds_none_of_them(social):
+    client, discord = social.client, social.discord
+    film, full = new_project(client)["id"], new_project(client)["id"]
+    ids = [paste(social, film, discord.add()).json()["social"]["id"] for _ in range(2)]
+    for _ in range(MAX_SOCIALS - 1):
+        paste(social, full, discord.add())
+    refused = add_from_elsewhere(social, full, ids)
+    assert refused.status_code == 409 and "up to" in refused.json()["detail"]
+    assert len(listed(social, full)) == MAX_SOCIALS - 1

@@ -35,9 +35,13 @@
  * same serves places (`@kitchen-night-b` under `@kitchen-night`). A group is part of the project
  * where its main entry is approved, or where that entry is unmarked and anything in the group is.
  *
+ * **By section.** The stacked view lays the same reading out by section ({@link sectionBlocks}):
+ * the art style's sections first, then the characters', the places', and the rest, each with what of
+ * it the view shows, a section with nothing yet included.
+ *
  * **Each picture once.** An entry made from another's file (`media_from`, which records
  * `picked_from`) holds a copy of it: the option it was made from is left out of the project's view
- * and of the proposals, and is still under All files.
+ * and of the proposals, and is still under its section's own tab.
  * @module
  */
 import { assetStatus, type Asset, type AssetStatus, type Media } from '../lib/api';
@@ -309,7 +313,7 @@ function gather(
 /**
  * Reads a project's library into its view: the style, the characters, the places, the other
  * sections, and the proposals. Every entry is either in the view, in a group, or among the
- * proposals, except an option a shown entry copied, which is under All files alone.
+ * proposals, except an option a shown entry copied, which is under its section's own tab alone.
  *
  * @param sections The project's sections, in order.
  * @param assets Its entries.
@@ -374,6 +378,47 @@ export function projectView(sections: readonly string[], assets: readonly Asset[
     proposals,
     proposalCount: proposals.reduce((sum, entries) => sum + entries.assets.length + entries.groups.length, 0),
   };
+}
+
+/** One section of the library as the stacked view shows it: what of it the project is built from. */
+export interface SectionBlock extends SectionEntries {
+  /** What the section is to the view, which gives its tiles their shape. */
+  role: SectionRole;
+}
+
+/** The order the parts of the stacked view come in: the art style, the characters, the places, the rest. */
+const BLOCK_ORDER: Readonly<Record<SectionRole, number>> = { style: 0, characters: 1, places: 2, other: 3, archive: 3 };
+
+/**
+ * The project's view of its library laid out by section, for the stacked view: every section, the
+ * art style's first, then the characters', the places', and the others' in the project's order,
+ * each with the entries and the characters or places of it the view shows, each once.
+ *
+ * A section with nothing shown yet is still a block, where more is added; the archive is one only
+ * where the view shows something of it, since it keeps options, which are among the proposals.
+ *
+ * @param sections The project's sections, in order.
+ * @param view The project's view ({@link projectView}).
+ * @returns The blocks, in order.
+ */
+export function sectionBlocks(sections: readonly string[], view: ProjectView): SectionBlock[] {
+  const shown = [...new Set([...view.style, ...view.sections.flatMap((entries) => entries.assets)])];
+  const groups = [...view.characters, ...view.places];
+  const known = new Set(sections);
+  const extra = [...shown.map((asset) => asset.section), ...groups.map((group) => group.root.section)].filter(
+    (section) => !known.has(section),
+  );
+  return [...sections, ...new Set(extra)]
+    .map((section) => ({
+      section,
+      role: sectionRole(section),
+      assets: shown.filter((asset) => asset.section === section),
+      groups: groups.filter((group) => group.root.section === section),
+    }))
+    .filter((block) => block.role !== 'archive' || block.assets.length + block.groups.length > 0)
+    .map((block, at) => ({ block, at }))
+    .sort((one, two) => BLOCK_ORDER[one.block.role] - BLOCK_ORDER[two.block.role] || one.at - two.at)
+    .map(({ block }) => block);
 }
 
 /** One file of a group, with the entry it belongs to. */

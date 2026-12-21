@@ -30,10 +30,21 @@
  * offers a hosted network, or the project has an account of one, the project is synced once more,
  * quietly, as its list is first read; a failure there leaves the list as read. One sync runs at a
  * time per project, so a return's and the quiet one share it.
+ *
+ * The socials the person connected in their other projects are read only when asked for
+ * (`elsewhere`, as the connect dialog opens), and adding some of them takes the project's list as
+ * the control plane answers it, so they show among its socials at once.
  * @module
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isMissing, type ControlPlane, type HostedNetwork, type Social, type SocialTest } from '../lib/api';
+import {
+  isMissing,
+  type ControlPlane,
+  type HostedNetwork,
+  type Social,
+  type SocialOffer,
+  type SocialTest,
+} from '../lib/api';
 import { arrayOf, isRecord, isString } from '../lib/narrow';
 import { connected, returnAddress, type Availability } from './useAccount';
 
@@ -159,6 +170,10 @@ export interface Socials {
   test: (id: string) => Promise<SocialTest>;
   /** Disconnects a social. Rejects with an `ApiError`. */
   disconnect: (id: string) => Promise<void>;
+  /** Reads the socials the person connected in their other projects that this one has none like. Rejects with an `ApiError`. */
+  elsewhere: () => Promise<SocialOffer[]>;
+  /** Adds some of those to this project, by their identifiers, and lists them among its socials. Rejects with an `ApiError`. */
+  addFromElsewhere: (ids: readonly string[]) => Promise<void>;
 }
 
 /** A project's socials as read, by the project they were read for. */
@@ -352,6 +367,19 @@ export function useSocials(client: ControlPlane | null, projectId: string, offer
     [client, projectId, amend],
   );
 
+  const elsewhere = useCallback(
+    (): Promise<SocialOffer[]> => connected(client).socialsElsewhere(projectId),
+    [client, projectId],
+  );
+
+  const addFromElsewhere = useCallback(
+    async (ids: readonly string[]): Promise<void> => {
+      const { socials } = await connected(client).addSocialsFromElsewhere(projectId, ids);
+      setHeld((previous) => (previous.projectId === projectId ? { projectId, list: socials, availability: 'ready' } : previous));
+    },
+    [client, projectId],
+  );
+
   const mine = held.projectId === projectId;
   return {
     list: mine ? held.list : [],
@@ -363,5 +391,7 @@ export function useSocials(client: ControlPlane | null, projectId: string, offer
     rename,
     test,
     disconnect,
+    elsewhere,
+    addFromElsewhere,
   };
 }

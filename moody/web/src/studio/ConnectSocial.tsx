@@ -8,6 +8,15 @@
  * The dialog that connects a social, one step at a time: the networks, the chosen network's way
  * in, and the social it connected.
  *
+ * Where the person connected channels or accounts in their other projects that this one has none
+ * like, the first step opens with them (`socials.elsewhere`, read as the step shows, with nothing
+ * drawn until they are there): a row each with the network's mark, the channel's or the account's
+ * name (and a Discord channel's server, where Discord named it), and an Add that adds a Discord
+ * channel at once, or, for an account of a hosted network, a Sign in that leaves for that
+ * network's page for this project, since its sign-in is its own project's. Add all adds every
+ * channel in one press. What is added leaves the rows and shows in the Socials panel at once, and a
+ * line says so; the networks follow under "Or connect another".
+ *
  * The networks are the catalog's (`socials` in `catalog.json`), in its order, each a tile with its
  * mark and name (`.discipline-card`). A
  * network can be chosen where this dialog has a step for it and the server reports a way to
@@ -54,7 +63,7 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject, type SubmitEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Check, ChevronDown, Send } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Plus, Send } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
 import {
   ApiError,
@@ -65,6 +74,7 @@ import {
   type Health,
   type HostedNetwork,
   type Social,
+  type SocialOffer,
   type SocialTest,
   type SocialWay,
 } from '../lib/api';
@@ -80,6 +90,7 @@ import {
 import { cx } from '../lib/cx';
 import { ErrorNotice, Notice } from './Notice';
 import { SocialMark } from './SocialMarks';
+import { copyable, offerLines, withoutAdded } from './socialOffers';
 import type { Ads } from './useAds';
 import { postsAs, type Socials } from './useSocials';
 
@@ -216,6 +227,7 @@ function Steps({ titleId, start, socials, ads, health, onDone }: StepsProps) {
       <Networks
         titleId={titleId}
         health={health}
+        socials={socials}
         onPick={(network) => {
           setStep(isHostedNetwork(network) ? { step: 'hosted', network, reconnect: false } : { step: 'discord', failed: false });
         }}
@@ -311,6 +323,8 @@ interface NetworksProps {
   titleId: string;
   /** What the control plane can do. */
   health: Health | null;
+  /** The project's socials, which the channels and accounts of the person's other projects are added to. */
+  socials: Socials;
   /** Goes on to the step of the network chosen, by its identifier. */
   onPick: (network: string) => void;
   /** Goes on to the step of the ad platform chosen. */
@@ -343,10 +357,28 @@ function adConnectable(platform: AdPlatformEntry, health: Health | null): AdPlat
  * @param props The component's props.
  * @returns The step.
  */
-function Networks({ titleId, health, onPick, onPickAd }: NetworksProps) {
+function Networks({ titleId, health, socials, onPick, onPickAd }: NetworksProps) {
   const first = useRef<HTMLButtonElement>(null);
   const adsTitleId = useId();
+  const othersTitleId = useId();
   useFirstFocus(first);
+  const [offers, setOffers] = useState<SocialOffer[]>([]);
+  const { elsewhere } = socials;
+  useEffect(() => {
+    let current = true;
+    // A list that cannot be read leaves the step as it was without one.
+    elsewhere().then(
+      (found) => {
+        if (current) {
+          setOffers(found);
+        }
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [elsewhere]);
   const firstHere =
     catalog.socials.find((network) => connectable(network, health))?.id ??
     adPlatforms.find((platform) => adConnectable(platform, health) !== null)?.id;
@@ -356,7 +388,18 @@ function Networks({ titleId, health, onPick, onPickAd }: NetworksProps) {
         Connect a social
       </h2>
       <p className="lede mt-1.5 text-sm">Where this project&rsquo;s agent and routines post what they make.</p>
-      <ul className="mt-5 grid auto-rows-fr grid-cols-3 gap-2">
+      <Elsewhere offers={offers} socials={socials} onAdded={(ids) => {
+        setOffers((previous) => withoutAdded(previous, ids));
+      }} />
+      {offers.length === 0 ? null : (
+        <h3 id={othersTitleId} className="mt-6 text-sm font-semibold">
+          Or connect another
+        </h3>
+      )}
+      <ul
+        className={cx('grid auto-rows-fr grid-cols-3 gap-2', offers.length === 0 ? 'mt-5' : 'mt-3')}
+        aria-labelledby={offers.length === 0 ? undefined : othersTitleId}
+      >
         {catalog.socials.map((network) => {
           const here = connectable(network, health);
           return (
@@ -425,6 +468,147 @@ function Networks({ titleId, health, onPick, onPickAd }: NetworksProps) {
         </section>
       )}
     </div>
+  );
+}
+
+/** Props of {@link Elsewhere}. */
+interface ElsewhereProps {
+  /** The channels and accounts of the person's other projects that this one has none like. */
+  offers: readonly SocialOffer[];
+  /** The project's socials, which they are added to. */
+  socials: Socials;
+  /** Takes out of the offers those added, by their identifiers. */
+  onAdded: (ids: readonly string[]) => void;
+}
+
+/**
+ * Renders the channels and accounts the person connected in their other projects, each with its
+ * Add (or Sign in, for an account of a hosted network), and Add all where two or more are added in
+ * one press; nothing where there are none, and nothing while they are read.
+ *
+ * @param props The component's props.
+ * @returns The block, or nothing.
+ */
+function Elsewhere({ offers, socials, onAdded }: ElsewhereProps) {
+  const titleId = useId();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const channels = copyable(offers);
+
+  /**
+   * Adds channels to this project, and says which.
+   *
+   * @param chosen The offers added.
+   * @param key What is busy meanwhile: an offer's identifier, or `all`.
+   */
+  async function add(chosen: readonly SocialOffer[], key: string): Promise<void> {
+    setBusy(key);
+    setError(null);
+    setAdded(null);
+    try {
+      const ids = chosen.map((offer) => offer.id);
+      await socials.addFromElsewhere(ids);
+      onAdded(ids);
+      const [only] = chosen;
+      setAdded(`Added ${chosen.length === 1 && only !== undefined ? offerLines(only).title : String(chosen.length)} to this project.`);
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /**
+   * Leaves for a hosted network's sign-in page, for this project.
+   *
+   * @param offer The account to sign in to again.
+   */
+  async function signIn(offer: SocialOffer): Promise<void> {
+    if (!isHostedNetwork(offer.network)) {
+      return;
+    }
+    setBusy(offer.id);
+    setError(null);
+    try {
+      await socials.connectHosted(offer.network);
+    } catch (failure) {
+      setError(failure);
+      setBusy(null);
+    }
+  }
+
+  return (
+    <>
+      {offers.length === 0 ? null : (
+        <section aria-labelledby={titleId} className="mt-5">
+          <div className="flex items-center justify-between gap-3">
+            <h3 id={titleId} className="text-sm font-semibold">
+              Already connected
+            </h3>
+            {channels.length < 2 ? null : (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm h-7 px-2.5 text-xs"
+                disabled={busy !== null}
+                onClick={() => {
+                  void add(channels, 'all');
+                }}
+              >
+                {busy === 'all' ? <span className="spinner size-3" aria-hidden="true" /> : null}
+                Add all
+              </button>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-faint">From your other projects.</p>
+          <ul className="mt-2 space-y-1">
+            {offers.map((offer) => {
+              const network = findSocialNetwork(offer.network)?.name ?? offer.network;
+              const { title, detail } = offerLines(offer);
+              const copies = offer.way === 'copy';
+              return (
+                <li key={offer.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
+                  <SocialMark network={offer.network} name={network} className="size-5 flex-none" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{title}</span>
+                    <span className="block truncate text-xs text-faint">{detail ?? network}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm h-8 flex-none px-3 text-xs"
+                    aria-label={copies ? `Add ${title}` : `Sign in to ${title} on ${network}`}
+                    disabled={busy !== null}
+                    onClick={() => {
+                      void (copies ? add([offer], offer.id) : signIn(offer));
+                    }}
+                  >
+                    {busy === offer.id ? (
+                      <span className="spinner size-3" aria-hidden="true" />
+                    ) : copies ? (
+                      <Plus className="size-3.5" aria-hidden="true" />
+                    ) : null}
+                    {copies ? 'Add' : 'Sign in'}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      <div role="status">
+        {added === null ? null : (
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-faint">
+            <Check className="size-3.5 text-ok" aria-hidden="true" />
+            {added}
+          </p>
+        )}
+      </div>
+      {error === null ? null : (
+        <div className="mt-3">
+          <ErrorNotice error={error} />
+        </div>
+      )}
+    </>
   );
 }
 
