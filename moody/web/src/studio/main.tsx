@@ -75,7 +75,8 @@
  * account of the network or the platform a hosted page's names, so each round trip can be shown
  * without the network. `?demo=ads` is the film with a Meta Ads and a Google Ads account connected,
  * the Google one needing a new sign-in, `?demo=ads-connect` the film with the connect dialog
- * open on Meta Ads' step as the page opens, and `?demo=socials-elsewhere` the film with none of its
+ * open on Meta Ads' step as the page opens (`ads-unfinished` where the sign-in is never finished,
+ * `ads-refused` where the first check of it fails), and `?demo=socials-elsewhere` the film with none of its
  * own and the dialog open on the socials the commercial and the game have.
  * @module
  */
@@ -265,6 +266,9 @@ function wroteFirst(draft: ProjectDraft): boolean {
   );
 }
 
+/** The demo's scenes that open on the connect dialog's step for Meta Ads. */
+const AD_STEP_SCENES: ReadonlySet<string> = new Set(['ads-connect', 'ads-unfinished', 'ads-refused']);
+
 /** The demo's scenes that open on a visitor's first prompt, before the sign-in. */
 const GUEST_SCENES: ReadonlySet<string> = new Set(['guest', 'guest-refused']);
 
@@ -285,7 +289,7 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
     // on the networks with the socials of the other projects above them.
     const socialReturned: SocialReturn =
       takeSocialReturn(parameters) ??
-      (scene === 'ads-connect'
+      (scene !== null && AD_STEP_SCENES.has(scene)
         ? { outcome: 'open', start: { step: 'ad', platform: 'meta', reconnect: false } }
         : scene === 'socials-elsewhere'
           ? { outcome: 'open', start: { step: 'networks' } }

@@ -316,7 +316,8 @@ The agent reads and manages the project's Meta Ads and Google Ads accounts
 (`tool_ads`, `pipeboard.py`): the ones the person connected in this project,
 which the project's state lists (`ads_state`), each reached through the
 project's own Pipeboard user, which `Sessions` reads from the project and never
-from the model's words. The tool is offered only where the deployment has
+from the model's words. A call that names an account the person disconnected is
+refused (`ads_accounts`). The tool is offered only where the deployment has
 Pipeboard's partner key (`withheld_tools`). It follows the platform's own tools:
 `tools` lists them, `describe` reads one, and `call` runs one. A call the
 platform marks read-only runs unasked; every other call changes what the person
@@ -13673,13 +13674,19 @@ class Agent:
         )
         return [f"Ad accounts, which ads reads freely and changes only with the person's approval each time: {listed}"]
 
-    def ads_accounts(self, turn: Turn, platform: str) -> list[dict[str, Any]]:
+    def ads_accounts(self, turn: Turn, platform: str, given: Any = None) -> list[dict[str, Any]]:
         """The project's ad accounts on a platform that answer now, refusing where there are none.
+
+        `given` is a call's arguments, refused where a value of theirs is the
+        id of an account the person disconnected: the platform's sign-in still
+        reaches it (`Sessions.disconnect_ad`), so nothing else would stop the
+        call, and its card would name another account.
 
         Raises:
             Refused: 400 for a platform that is none of `ADS_PLATFORMS`, and 409 where the project has no
                 account on it, or only ones that need reconnecting, each saying the person connects one in
-                `ADS_CONNECT`; and as `Sessions.ad_accounts` does.
+                `ADS_CONNECT`, or where `given` names one the person disconnected; and as
+                `Sessions.ad_accounts` does.
         """
         if platform not in ADS_PLATFORMS:
             raise Refused(400, f"`platform` is one of {', '.join(ADS_PLATFORMS)}.")
@@ -13690,6 +13697,9 @@ class Agent:
         answering = [one for one in accounts if not one.get("needs_reconnect")]
         if not answering:
             raise Refused(409, f"This project's {title} account needs reconnecting. Only the person reconnects it, in {ADS_CONNECT}.")
+        named = {ad_account_key(value) for value in scalars_in(given)}
+        if any(ad_account_key(one) in named for one in self.sessions.ads_forgotten(turn.user, turn.project_id, platform)):
+            raise Refused(409, f"The person disconnected that {title} account from this project. Only they connect it again, in {ADS_CONNECT}.")
         return answering
 
     def ads_reads(self, turn: Turn, arguments: dict[str, Any]) -> bool:
@@ -13707,7 +13717,7 @@ class Agent:
         platform, tool = str(arguments.get("platform") or ""), str(arguments.get("tool") or "").strip()
         if platform not in ADS_PLATFORMS or not tool:
             return True
-        self.ads_accounts(turn, platform)
+        self.ads_accounts(turn, platform, arguments.get("arguments"))
         return bool(self.sessions.ads_read_only(turn.user, turn.project_id, platform, tool))
 
     def ads_detail(self, turn: Turn, arguments: dict[str, Any]) -> str:
@@ -13796,7 +13806,7 @@ class Agent:
                 said["connect"] = f"None is connected. Only the person connects one, in {ADS_CONNECT}."
             return Result(json.dumps(said)[:OUTPUT_LIMIT], f"{len(listed)} ad account{'s' if len(listed) != 1 else ''}")
         platform = str(platform or "")
-        self.ads_accounts(turn, platform)
+        self.ads_accounts(turn, platform, arguments)
         title = ADS_PLATFORMS[platform]
         if action == "tools":
             tools = self.sessions.ads_tools(turn.user, turn.project_id, platform)

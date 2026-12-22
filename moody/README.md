@@ -373,14 +373,18 @@ Links add-on.
 **Meta Ads and Google Ads.** The Socials panel's Ads group connects these
 through [Pipeboard](https://pipeboard.co)'s Partner Program, which holds the
 ad platforms' sign-ins and serves an MCP server for each that the project's
-agent calls. Once accepted to the program, set the partner key from its portal
-as `PIPEBOARD_PARTNER_KEY` in the `moody` secret; nothing else is registered.
-Moody makes one Pipeboard user per project that connects an ad account
-(`moody-<project id>`) and keeps its id; disconnecting an account or deleting
-the project forgets Moody's record of it, while the sign-in stays at Pipeboard
-until the person revokes it on the platform. What Pipeboard's partner API
-answers is assumed from its public pages until its partner guide is read, and
-every such assumption is listed in `control/pipeboard.py`'s docblock.
+agent calls. Set the partner key from its portal as `PIPEBOARD_PARTNER_KEY` in
+the `moody` secret, with
+[`20270102000000_ads_forgotten.sql`](supabase/migrations/20270102000000_ads_forgotten.sql)
+applied first; nothing else is registered. Moody makes one Pipeboard user per
+project that connects an ad account (`moody-<project id>`) and keeps its id. A
+person signs in in another tab and the studio reads what they connected once
+they are back. Disconnecting an account keeps a mark of its id alone, so it
+stays away until the platform is connected again, and deleting the project
+removes Moody's record of both, while the sign-in stays at Pipeboard until the
+person revokes it on the platform. A user without a paid slot has 30 commands a
+week at Pipeboard. What its Partner API answers, and what is not yet observed,
+is in `control/pipeboard.py`'s docblock.
 
 **Unreal Engine.** Moody's Unreal engine is a fork of Unreal Engine that is
 independently maintained. Moody hosts it under Epic's Unreal Engine EULA dated

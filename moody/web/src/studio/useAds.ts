@@ -13,28 +13,35 @@
  * the new one loads, and changed by an action only while that project's list is the one held.
  *
  * Every platform connects through the ads service's hosted page (Pipeboard), where the person signs
- * in with Facebook or Google and picks the accounts to share; it comes back to the address it left
- * from with `?ads=returned&platform=` and nothing else, so what was connected there is the control
- * plane's to read again (`syncAds`). The return is finished by that sync, and what it connected is
- * told from what the project had as the page left, kept for the tab (`sessionStorage`): the ids of
- * the platform's accounts that were reachable then, so an account the sync adds, or one it no
- * longer marks as needing a reconnect, is what the person just connected. A page that kept nothing
- * (storage refused) compares with the list as it reads on return instead. An account can also lapse
- * on the platform's side while nobody looks, so a project that has any is synced once more, quietly,
- * as its list is first read; a failure there leaves the list as read. A project with none is not:
- * nothing there can have lapsed, and a server with the ads service off answers no sync. One sync
- * runs at a time per project, so a return's and the quiet one share it.
+ * in with Facebook or Google and picks the accounts to share. It opens in another tab, within the
+ * press that asks for it, so no pop-up blocker takes it for a pop-up; what was connected there is
+ * the control plane's to read (`syncAds`), and {@link Ads.finish} reads it for that platform alone.
+ * What the person connected is told from what the project had as the sign-in began: the ids of the
+ * platform's accounts that were reachable then, so an account the sync adds, or one it no longer
+ * marks as needing a reconnect, is what they just connected. The page that waits holds those ids
+ * (`useAdConnect.ts`), and they are kept for the tab too (`sessionStorage`), which the other tab
+ * starts with a copy of, for where the ads service brings the person back to the studio
+ * (`?ads=returned&platform=`); a page that has none compares with the list as it reads instead.
+ *
+ * An account can also lapse on the platform's side while nobody looks, so a project that has any is
+ * synced once more, quietly, as its list is first read, which asks only the platforms it has
+ * accounts of; a failure there leaves the list as read. A project with none is not: nothing there
+ * can have lapsed. Nor is one whose return is being finished then. A sync runs after the one before
+ * it, so an older answer never replaces a newer, and one asked for while the same is under way
+ * shares it.
  * @module
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isMissing, type AdAccount, type AdPlatform, type ControlPlane } from '../lib/api';
 import { arrayOf, isRecord, isString } from '../lib/narrow';
+import { ADS_SERVICE, freshOf, settledOf, type AdSignIn } from './adConnect';
+import { openMintedTab } from './present';
 import { connected, returnAddress, type Availability } from './useAccount';
 
-/** The `sessionStorage` key that holds what a project had of a platform as the page left for the ads service's page. */
+/** The `sessionStorage` key that holds what a project had of a platform as its sign-in began. */
 const LEAVING_KEY = 'moody.ads.leaving';
 
-/** What a project had of a platform as the page left for the ads service's page. */
+/** What a project had of a platform as its sign-in began. */
 interface Leaving {
   /** The project. */
   project: string;
@@ -55,18 +62,7 @@ function isLeaving(value: unknown): value is Leaving {
 }
 
 /**
- * The ids of a platform's accounts that are reachable.
- *
- * @param list A project's ad accounts.
- * @param platform The platform.
- * @returns The ids of its accounts that need no reconnect.
- */
-function settledOf(list: readonly AdAccount[], platform: AdPlatform): string[] {
-  return list.filter((account) => account.platform === platform && !account.needs_reconnect).map((account) => account.id);
-}
-
-/**
- * Takes back, once, what a project had of a platform as the page left.
+ * Takes back, once, what a project had of a platform as its sign-in began.
  *
  * @param project The project.
  * @param platform The platform.
@@ -90,16 +86,16 @@ export interface Ads {
   /** How far they have come. */
   availability: Availability;
   /**
-   * Sends the browser to the ads service's hosted page for a platform, returning to the address it
-   * left from with `?ads=returned&platform=`. Rejects with an `ApiError`.
+   * Opens the ads service's hosted page for a platform in another tab, which has to be called within
+   * a press, and answers the sign-in to wait on. Rejects with an `ApiError`, the tab closed.
    */
-  connect: (platform: AdPlatform) => Promise<void>;
+  connect: (platform: AdPlatform) => Promise<AdSignIn>;
   /**
-   * Finishes a return from the ads service's hosted page: syncs the project's ad accounts and
-   * answers those of that platform the person connected or reconnected there, none where they did
+   * Reads what the person connected on a platform: syncs it and answers its accounts connected or
+   * reconnected since `settled`, or since what the tab kept where none is given; none where they did
    * not finish. Rejects with an `ApiError` where the sync failed.
    */
-  finishReturn: (platform: AdPlatform) => Promise<AdAccount[]>;
+  finish: (platform: AdPlatform, settled?: readonly string[]) => Promise<AdAccount[]>;
   /** Forgets an ad account. Rejects with an `ApiError`. */
   disconnect: (id: string) => Promise<void>;
 }
@@ -133,22 +129,24 @@ export function useAds(client: ControlPlane | null, projectId: string): Ads {
   useEffect(() => {
     latest.current = held;
   }, [held]);
-  // The sync under way, shared by whoever asks for one of the same project meanwhile
-  const syncing = useRef<{ projectId: string; run: Promise<AdAccount[]> } | null>(null);
+  // The last sync asked for, while it is under way
+  const syncing = useRef<{ projectId: string; platform: AdPlatform | undefined; run: Promise<AdAccount[]> } | null>(null);
 
   /**
    * Syncs the open project's ad accounts with the ads service, and holds the answer while that
    * project is the one shown.
    *
+   * @param platform The platform just connected, or none for every one the project has accounts of.
    * @returns The project's ad accounts as synced.
    */
-  const sync = useCallback((): Promise<AdAccount[]> => {
+  const sync = useCallback((platform?: AdPlatform): Promise<AdAccount[]> => {
     const running = syncing.current;
-    if (running !== null && running.projectId === projectId) {
+    if (running !== null && running.projectId === projectId && running.platform === platform) {
       return running.run;
     }
     const run = (async (): Promise<AdAccount[]> => {
-      const next = await connected(client).syncAds(projectId);
+      await running?.run.catch(() => undefined);
+      const next = await connected(client).syncAds(projectId, platform);
       setHeld((previous) =>
         previous.projectId === projectId ? { projectId, list: next, availability: 'ready' } : previous,
       );
@@ -161,7 +159,7 @@ export function useAds(client: ControlPlane | null, projectId: string): Ads {
       }
     };
     run.then(settle, settle);
-    syncing.current = { projectId, run };
+    syncing.current = { projectId, platform, run };
     return run;
   }, [client, projectId]);
 
@@ -195,38 +193,39 @@ export function useAds(client: ControlPlane | null, projectId: string): Ads {
       return;
     }
     quietlySynced.current = projectId;
+    if (syncing.current?.projectId === projectId) {
+      return;
+    }
     // Quietly: the list as read stays where the ads service cannot be asked.
     sync().catch(() => undefined);
   }, [wantsSync, projectId, sync]);
 
   const connect = useCallback(
-    async (platform: AdPlatform): Promise<void> => {
-      const url = await connected(client).connectAd(projectId, platform, returnAddress());
+    async (platform: AdPlatform): Promise<AdSignIn> => {
       const shown = latest.current;
-      const leaving: Leaving = {
-        project: projectId,
-        platform,
-        settled: shown.projectId === projectId ? settledOf(shown.list, platform) : [],
-      };
+      const settled = shown.projectId === projectId ? settledOf(shown.list, platform) : [];
+      const leaving: Leaving = { project: projectId, platform, settled };
       try {
+        // Before the tab opens, which starts with a copy of this one's storage.
         window.sessionStorage.setItem(LEAVING_KEY, JSON.stringify(leaving));
       } catch {
-        // Storage refused: the return compares with the list as it reads then.
+        // Storage refused: a return there compares with the list as it reads then.
       }
-      window.location.assign(url);
+      const blocked = await openMintedTab(
+        () => connected(client).connectAd(projectId, platform, returnAddress()),
+        ADS_SERVICE,
+      );
+      return { platform, settled, blocked };
     },
     [client, projectId],
   );
 
-  const finishReturn = useCallback(
-    async (platform: AdPlatform): Promise<AdAccount[]> => {
+  const finish = useCallback(
+    async (platform: AdPlatform, settled?: readonly string[]): Promise<AdAccount[]> => {
       const shown = latest.current;
-      const settled =
-        takeLeaving(projectId, platform) ?? (shown.projectId === projectId ? settledOf(shown.list, platform) : []);
-      const next = await sync();
-      return next.filter(
-        (account) => account.platform === platform && !account.needs_reconnect && !settled.includes(account.id),
-      );
+      const kept = takeLeaving(projectId, platform);
+      const before = settled ?? kept ?? (shown.projectId === projectId ? settledOf(shown.list, platform) : []);
+      return freshOf(await sync(platform), platform, before);
     },
     [projectId, sync],
   );
@@ -248,7 +247,7 @@ export function useAds(client: ControlPlane | null, projectId: string): Ads {
     list: mine ? held.list : [],
     availability: mine ? held.availability : client === null ? 'offline' : 'loading',
     connect,
-    finishReturn,
+    finish,
     disconnect,
   };
 }

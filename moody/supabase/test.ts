@@ -56,7 +56,7 @@
  * recently updated project, or goes where the account has none, that a project holds one Instagram, TikTok,
  * YouTube, and X account each, through Upload-Post and with no credential, where a Discord social holds its webhook,
  * that a project has one Pipeboard user and connects each Meta Ads and Google Ads account once, apart from its
- * socials, both going with it,
+ * socials, both going with it, one it forgot staying as a mark without a name,
  * that a signed-out visitor's first reply is admitted under its caps per network and on the day's dollars and claimed
  * once, only by its secret and into its account's project, that the sign-up credits are granted once per inbox and to
  * a few inboxes a day per network, an invite's credits still winning, and every account from before keeping what it
@@ -943,6 +943,14 @@ check("an ad account is of a platform there is, through Pipeboard alone, and has
   && /check constraint/.test(await refused(ad, [pa3.id, A, "meta", "", "", ""]) ?? "")
   && /check constraint/.test(await refused(
     "insert into ad_accounts (project_id, user_id, platform, external_id, via) values ($1,$2,'meta','act_5','upload-post')", [pa3.id, A]) ?? ""));
+const forget = "update ad_accounts set state = 'forgotten', name = '', currency = '' where project_id = $1 and external_id = 'act_2' returning state";
+check("an ad account is active until it is forgotten, and in no other state",
+  (await one("select count(*)::int n from ad_accounts where state = 'active'")).n === 4
+  && (await one(forget, [pa3.id])).state === "forgotten"
+  && /check constraint/.test(await refused("update ad_accounts set state = 'gone' where project_id = $1", [pa3.id]) ?? ""));
+check("a forgotten ad account keeps its place, so it is not connected twice, and holds no name or currency",
+  /duplicate key/.test(await refused(ad, [pa3.id, A, "meta", "act_2", "Again", "USD"]) ?? "")
+  && /check constraint/.test(await refused("update ad_accounts set name = 'Shop' where project_id = $1 and external_id = 'act_2'", [pa3.id]) ?? ""));
 check("an ad account belongs to a project", /null value|not-null/.test(await refused(ad, [null, A, "meta", "act_6", "", ""]) ?? ""));
 check("no ad account is a social", (await one("select count(*)::int n from social_accounts where external_id in ('act_1', '123')")).n === 0);
 await db.query("delete from projects where id = $1", [pa3.id]);

@@ -13,10 +13,10 @@
  * inputs names none of them; and the countdown's live region holds a count only while it is being
  * said, so the page never carries a second, stale count beside the one on screen. The package has
  * no test runner, so the file runs as a bundle; the components' registry splits it and imports
- * style sheets, which Node has no use for:
+ * style sheets and the PDF viewer's worker by its address (`?url`), which Node has no use for:
  *
  * ```sh
- * node_modules/.bin/rolldown src/studio/ui/answer.test.ts --dir /tmp/answer-test --platform node --module-types .css:empty
+ * node_modules/.bin/rolldown src/studio/ui/answer.test.ts --dir /tmp/answer-test --platform node --module-types .css:empty --external 'pdfjs-dist/build/pdf.worker.min.mjs?url'
  * node /tmp/answer-test/answer.test.js
  * ```
  *

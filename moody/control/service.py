@@ -610,6 +610,10 @@ LINKED_REPO_LIMIT = 8
 MAX_SOCIALS = 20
 # The most ad accounts one project connects
 MAX_AD_ACCOUNTS = 20
+# What a row of `ad_accounts` is to its project (`state`): an account it has connected, or the mark of one the person
+# forgot. Whatever else the column may come to hold is not connected
+AD_ACTIVE = "active"
+AD_FORGOTTEN = "forgotten"
 # The most a call of an ad platform's tool may carry as its arguments, as JSON
 AD_ARGUMENTS_MOST_BYTES = 64 * 1024
 BRANCH_NAME = re.compile(r"[A-Za-z0-9._/-]{1,250}")
@@ -9832,9 +9836,18 @@ class Sessions:
             "connected_at": row["created_at"],
         }
 
-    def ad_rows(self, user_id: str, project_id: str) -> list[dict[str, Any]]:
-        """The rows of a project's ad accounts, oldest first; the account's id is matched too, so another's project has none."""
+    def ad_records(self, user_id: str, project_id: str) -> list[dict[str, Any]]:
+        """Every row of a project's ad accounts, the forgotten too, oldest first; the account's id is matched too, so another's project has none."""
         return self.store.rows("ad_accounts", project_id=f"eq.{project_id}", user_id=f"eq.{user_id}", order="created_at.asc")
+
+    @staticmethod
+    def ad_active(row: dict[str, Any]) -> bool:
+        """Whether a row is an account the project has connected, rather than the mark of one it does not use (`ad_accounts.state`)."""
+        return row.get("state", AD_ACTIVE) == AD_ACTIVE
+
+    def ad_rows(self, user_id: str, project_id: str) -> list[dict[str, Any]]:
+        """The rows of the ad accounts a project has connected, oldest first: those of `ad_records` that are active."""
+        return [row for row in self.ad_records(user_id, project_id) if self.ad_active(row)]
 
     def ads(self, user: User, project_id: str) -> list[dict[str, Any]]:
         """The ad accounts connected in one of the user's projects, oldest first (`ad_view`); listed with ads off too.
@@ -9845,14 +9858,23 @@ class Sessions:
         project = self.owned_project(user, project_id)
         return [self.ad_view(row) for row in self.ad_rows(user.id, project["id"])]
 
+    @staticmethod
+    def require_ad_platform(platform: str | None) -> None:
+        """Refuse a platform Moody does not connect; none named is not refused.
+
+        Raises:
+            Refused: 400 for one that is not Moody's.
+        """
+        if platform is not None and platform not in pipeboard.PLATFORMS:
+            raise Refused(400, f"Moody does not connect {platform or 'that'} ads: it connects {' and '.join(pipeboard.TITLES.values())}.")
+
     def require_ads(self, platform: str | None = None) -> None:
         """Refuse where this deployment has no ads, or does not connect the platform.
 
         Raises:
-            Refused: 400 for a platform Moody does not connect, 503 where the deployment has no Pipeboard key.
+            Refused: 400 as `require_ad_platform` does, 503 where the deployment has no Pipeboard key.
         """
-        if platform is not None and platform not in pipeboard.PLATFORMS:
-            raise Refused(400, f"Moody does not connect {platform or 'that'} ads: it connects {' and '.join(pipeboard.TITLES.values())}.")
+        self.require_ad_platform(platform)
         if not self.config.ad_ways:
             raise Refused(503, "Ads are not switched on here yet.")
 
@@ -9860,13 +9882,14 @@ class Sessions:
     def pipeboard_refusal(error: PipeboardError | httpx.HTTPError) -> Refused:
         """What a refusal of Pipeboard's, or its silence, is to the person or the agent, in plain words.
 
-        Its status is never the person's own: a 401 or 403 is the
-        deployment's partner key, and a 429 its rate, so each is said as what
-        it is and none is a 500. The key itself is never in what is said.
+        Its status is never the person's own: a 401 is the deployment's
+        partner key and a 429 its rate, so each is said as what it is, and
+        any other, a 403 among them, is said in Pipeboard's own words; none is
+        a 500. The key itself is never in what is said.
         """
         if isinstance(error, httpx.HTTPError):
             return Refused(502, "Pipeboard did not answer. Try again in a moment.")
-        if error.status in (401, 403):
+        if error.status == 401:
             return Refused(502, "Pipeboard refused this deployment's key. Ask its operator to check PIPEBOARD_PARTNER_KEY.")
         if error.status == 429:
             return Refused(429, "Pipeboard asks for fewer requests just now. Try again in a minute.")
@@ -9903,10 +9926,12 @@ class Sessions:
         """The address of the page on which the person signs in to a platform's ad account for a project.
 
         The project's Pipeboard user is made here the first time
-        (`ensure_ad_profile`). The page returns the person to `return_to`
-        with `ads=returned` and the platform, where the page syncs
-        (`sync_ads`); the link carries no state of Moody's, since nothing is
-        kept until the platform is read.
+        (`ensure_ad_profile`). The page that asked opens it in another tab and
+        syncs the platform (`sync_ads`) once the person is back; Pipeboard is
+        also told to return them to `return_to` with `ads=returned` and the
+        platform, where the page syncs the same way should it do so
+        (`pipeboard.RETURN_FIELD`). The link carries no state of Moody's,
+        since nothing is kept until the platform is read.
 
         Raises:
             Refused: 400 for a platform Moody does not connect or a `return_to` that is not a page of the site, 503
@@ -9927,87 +9952,115 @@ class Sessions:
         except (PipeboardError, httpx.HTTPError) as error:
             raise self.pipeboard_refusal(error) from error
 
-    def sync_ads(self, user: User, project_id: str) -> list[dict[str, Any]]:
-        """Match a project's ad accounts to what its Pipeboard user has connected on each platform, and list them.
+    def sync_ads(self, user: User, project_id: str, platform: str | None = None) -> list[dict[str, Any]]:
+        """Match a project's ad accounts to what its Pipeboard user has connected, and list them.
+
+        With a `platform`, the person has just connected it: it alone is
+        asked, and an account of it the person had forgotten is connected
+        again, dated now, since signing in is their word for it. Without one,
+        the platforms the project has accounts of are asked, to learn what
+        lapsed, and a forgotten account stays forgotten. No other platform is
+        asked, since a listing may count against the few commands a week
+        Pipeboard gives a user (`pipeboard.py`).
 
         An account newly listed becomes a row, one already a row takes its
         name and currency again and no longer needs reconnecting, and one no
-        longer listed is forgotten. A platform whose listing its server
-        answers as an error (`NotConnected`) keeps its rows, marked as needing
+        longer listed goes, but for the mark of one forgotten, which stays
+        whatever is listed. A platform whose listing its server answers as an
+        error (`NotConnected`) keeps its rows, marked as needing
         reconnecting, since that answer cannot tell a sign-in that lapsed from
-        one never made. A new account past `MAX_AD_ACCOUNTS` is left at
+        one never made. An account past `MAX_AD_ACCOUNTS` is left at
         Pipeboard and not listed. Where ads are off, or the project has no
         Pipeboard user yet, only lists.
 
         Raises:
-            Refused: 404 as `owned_project` does, and as `pipeboard_refusal` says.
+            Refused: 400 for a platform Moody does not connect, 404 as `owned_project` does, and as
+                `pipeboard_refusal` says.
         """
+        self.require_ad_platform(platform)
         project = self.owned_project(user, project_id)
+        connected = self.ad_rows(user.id, project["id"])
         provider_user = self.ad_profile(project["id"]) if self.config.ad_ways else None
         if provider_user is None:
-            return [self.ad_view(row) for row in self.ad_rows(user.id, project["id"])]
+            return [self.ad_view(row) for row in connected]
+        having = {row["platform"] for row in connected}
         found: dict[str, list[pipeboard.AdAccount] | None] = {}
-        for platform in pipeboard.PLATFORMS:
+        for one in pipeboard.PLATFORMS:
+            if one != platform and (platform is not None or one not in having):
+                continue
             try:
-                found[platform] = self.pipeboard.accounts(provider_user, platform)
+                found[one] = self.pipeboard.accounts(provider_user, one)
             except NotConnected:
-                found[platform] = None
+                found[one] = None
             except (PipeboardError, httpx.HTTPError) as error:
                 raise self.pipeboard_refusal(error) from error
-        rows = self.ad_rows(user.id, project["id"])
-        room = MAX_AD_ACCOUNTS - len(rows)
+        rows = self.ad_records(user.id, project["id"])
+        room = MAX_AD_ACCOUNTS - sum(1 for row in rows if self.ad_active(row))
         now = datetime.now(timezone.utc).isoformat()
-        for platform, accounts in found.items():
-            kept = {row["external_id"]: row for row in rows if row["platform"] == platform}
-            if accounts is None:
-                for row in kept.values():
+        # An account forgotten since its row was read keeps its mark
+        still = f"eq.{AD_ACTIVE}"
+        for one, accounts in found.items():
+            listed = None if accounts is None else {account.external_id for account in accounts}
+            for row in rows:
+                if row["platform"] != one or not self.ad_active(row):
+                    continue
+                if listed is None:
                     if not row.get("needs_reconnect"):
-                        self.store.update("ad_accounts", {"needs_reconnect": True, "updated_at": now}, id=f"eq.{row['id']}")
-                continue
-            listed = {account.external_id: account for account in accounts}
-            for external_id, row in kept.items():
-                if external_id not in listed:
-                    self.store.delete("ad_accounts", id=f"eq.{row['id']}")
+                        self.store.update("ad_accounts", {"needs_reconnect": True, "updated_at": now}, id=f"eq.{row['id']}", state=still)
+                elif row["external_id"] not in listed:
+                    self.store.delete("ad_accounts", id=f"eq.{row['id']}", state=still)
                     room += 1
-        for platform, accounts in found.items():
-            kept = {row["external_id"]: row for row in rows if row["platform"] == platform}
+        for one, accounts in found.items():
+            kept = {row["external_id"]: row for row in rows if row["platform"] == one}
             for account in accounts or []:
                 row = kept.get(account.external_id)
                 changes = {"name": account.name, "currency": account.currency, "needs_reconnect": False}
-                if row is not None:
+                if row is not None and self.ad_active(row):
                     if any(row.get(key) != value for key, value in changes.items()):
-                        self.store.update("ad_accounts", {**changes, "updated_at": now}, id=f"eq.{row['id']}")
-                elif room > 0:
+                        self.store.update("ad_accounts", {**changes, "updated_at": now}, id=f"eq.{row['id']}", state=still)
+                elif room <= 0:
+                    continue
+                elif row is None:
                     try:
                         self.store.insert(
                             "ad_accounts",
-                            {"user_id": user.id, "project_id": project["id"], "platform": platform,
+                            {"user_id": user.id, "project_id": project["id"], "platform": one,
                              "external_id": account.external_id, "via": pipeboard.VIA, **changes},
                         )
                         room -= 1
                     except Taken:
                         pass
+                elif platform is not None:
+                    self.store.update(
+                        "ad_accounts", {**changes, "state": AD_ACTIVE, "created_at": now, "updated_at": now}, id=f"eq.{row['id']}"
+                    )
+                    room -= 1
         return [self.ad_view(row) for row in self.ad_rows(user.id, project["id"])]
 
     def disconnect_ad(self, user: User, project_id: str, ad_id: str) -> None:
-        """Forget one of the ad accounts of one of the user's projects.
+        """Forget one of the ad accounts of one of the user's projects, until its platform is connected again.
 
         Pipeboard has no call that disconnects an account (`pipeboard.py`), so
-        only Moody's row goes, and the agent no longer reaches the account; a
-        sync while the sign-in stays at Pipeboard lists it again.
+        it goes on listing this one while the sign-in stays there. The row
+        stays as the mark that keeps a sync from bringing it back: the
+        platform's id of the account, `forgotten`, with its name and currency
+        cleared. The project no longer lists it; the agent is refused a call
+        that names it (`ads_forgotten`), and its platform once the project has
+        no other account of it.
 
         Raises:
             Refused: 404 for a project that is not the user's, or an ad account it has none of.
         """
         project = self.owned_project(user, project_id)
-        rows = (
-            self.store.rows("ad_accounts", id=f"eq.{ad_id}", project_id=f"eq.{project['id']}", user_id=f"eq.{user.id}")
-            if is_id(ad_id)
-            else []
-        )
-        if not rows:
+        row = next((row for row in self.ad_rows(user.id, project["id"]) if row["id"] == ad_id), None)
+        if row is None:
             raise Refused(404, "No such ad account.")
-        self.store.delete("ad_accounts", id=f"eq.{rows[0]['id']}")
+        self.store.update(
+            "ad_accounts",
+            {"state": AD_FORGOTTEN, "name": "", "currency": "", "needs_reconnect": False,
+             "updated_at": datetime.now(timezone.utc).isoformat()},
+            id=f"eq.{row['id']}",
+        )
 
     def ads_reach(self, user: User, project_id: str, platform: str) -> str:
         """The Pipeboard user through which the agent reaches a platform for one of the user's projects.
@@ -10034,6 +10087,18 @@ class Sessions:
         """
         self.require_ads()
         return self.ads(user, project_id)
+
+    def ads_forgotten(self, user: User, project_id: str, platform: str) -> list[str]:
+        """The platform's ids of the accounts the person forgot in one of the user's projects, which its agent leaves alone.
+
+        Raises:
+            Refused: 404 for a project that is not the user's.
+        """
+        project = self.owned_project(user, project_id)
+        return [
+            row["external_id"] for row in self.ad_records(user.id, project["id"])
+            if row["platform"] == platform and row.get("state") == AD_FORGOTTEN
+        ]
 
     def ads_tools(self, user: User, project_id: str, platform: str) -> list[dict[str, Any]]:
         """The tools of a platform's MCP server for a project: each one's name, one line on it, and whether it is read-only.

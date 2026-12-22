@@ -245,7 +245,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "channel_id": "", "guild_id": "", "guild_name": "", "last_posted_at": None, "handle": "", "needs_reconnect": False,
     },
     "ad_profiles": {},
-    "ad_accounts": {"name": "", "currency": "", "via": "pipeboard", "needs_reconnect": False},
+    "ad_accounts": {"name": "", "currency": "", "via": "pipeboard", "needs_reconnect": False, "state": "active"},
     "account_secrets": {},
     "github_connections": {
         "avatar_url": "", "scope": "", "github_id": None, "name": "", "refresh_token_encrypted": None,
