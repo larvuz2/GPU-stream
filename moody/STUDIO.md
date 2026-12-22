@@ -551,20 +551,47 @@ agent has no `ads` tool. The key never leaves the control plane. Each project
 is one Pipeboard user, made under the external id `moody-<project id>` the
 first time the project connects an ad account, whose id the control plane keeps
 (`ad_profiles`) and sends on every request for the project, never taking one
-from the page or the model. A person picks a platform, the control plane asks
-Pipeboard for its sign-in link (`POST .../ads/{platform}/connect`), and the page
-it returns them to (`return_to?ads=returned&platform=<platform>`) reads the
-connected accounts again (`POST .../ads/sync`) through each platform's own
-listing tool. An account newly listed is kept, one kept takes its name and
-currency again, and one no longer listed is forgotten; a platform whose listing
-fails keeps its accounts, marked as needing reconnecting. A project keeps at
-most 20 ad accounts. Disconnecting one forgets Moody's row alone, and deleting
-a project forgets its accounts and its Pipeboard user's id: Pipeboard offers no
-call that disconnects an account or deletes a user, so the sign-in stays there
-until the person revokes it on the platform. Ad accounts are their own table,
-so `social_post` and the socials the agent's state lists never see one. What
-Pipeboard answers is assumed until its partner guide is read, and every such
-assumption is in one place (`moody/control/pipeboard.py`).
+from the page or the model.
+
+A person picks a platform and presses on, and the page opens a tab within that
+press, asks for the sign-in link (`POST .../ads/{platform}/connect`), and sends
+the tab to it; where the browser keeps the tab from opening, the page shows the
+link to press instead. Where Pipeboard lands the person once they signed in is
+not known, so nothing depends on it: the page they left says to finish in the
+other tab, and reads what was connected (`POST .../ads/sync` with the platform)
+when they press "I've finished", and once by itself the first time the page is
+in front again. It never asks on a timer. Pipeboard is told a page to return
+them to all the same (`return_to?ads=returned&platform=<platform>`), and a
+studio opened at that address reads the platform the same way. A read that
+fails says why; one that finds no new account says that, and that the sign-in
+may not be finished.
+
+A sync goes through each platform's own listing tool, and asks as few as it
+can, since a listing may count against the 30 commands a week Pipeboard gives a
+user without a paid slot: one that follows a connection asks that platform
+alone, and the quiet one, as a project with ad accounts opens, only the
+platforms it has accounts of. An account newly listed is kept, one kept takes
+its name and currency again, and one no longer listed goes; a platform whose
+listing its server answers as an error keeps its accounts, marked as needing
+reconnecting. An answer Moody cannot read as a listing is a refusal, and changes
+nothing. A project keeps at most 20 ad accounts.
+
+Disconnecting an account forgets it for good as far as Moody goes. Pipeboard
+offers no call that disconnects an account or deletes a user, so it goes on
+listing the account until the person revokes the sign-in on the platform;
+Moody's row stays as the mark of that (`ad_accounts.state`, `forgotten`, with
+the account's id on the platform and neither its name nor its currency), and a
+quiet sync leaves it. Connecting the platform again is the person's word to use
+its accounts, and brings back every one it lists. Only an `active` row is an
+account of the project's: no other counts toward its 20, is listed, or lets the
+agent reach the platform, and a call of the agent's that names a forgotten
+account is refused. The sign-in is a platform's, not one account's, so while
+another account of the platform stays connected, a listing of all of them, or a
+call by the id of a campaign, still reaches the forgotten one's; a change there
+asks as every change does. Deleting a project deletes its rows and its Pipeboard user's id. Ad accounts are
+their own table, so `social_post` and the socials the agent's state lists never
+see one. What the Partner API answers, and what of Pipeboard is not yet
+observed, is in one place (`moody/control/pipeboard.py`).
 
 ## Contract: the control plane's API
 
@@ -859,20 +886,27 @@ GET    /v1/projects/{id}/ads               {ads: [AdAccount]}: the project's ad 
                                            for a project that is not the person's
 POST   /v1/projects/{id}/ads/{platform}/connect
                                            for platform meta | google: {return_to} -> {url}: Pipeboard's link on
-                                           which the person signs in to the platform for the project, returning
-                                           them to return_to?ads=returned&platform=<platform>, which then calls
-                                           sync. The project's Pipeboard user is made here the first time. 400
+                                           which the person signs in to the platform for the project, which the page
+                                           opens in another tab and follows with a sync of the platform.
+                                           Pipeboard is told to return them to
+                                           return_to?ads=returned&platform=<platform>, and may not. The
+                                           project's Pipeboard user is made here the first time. 400
                                            for a platform not offered or a return_to off the site, 503 where ads
                                            are off (no PIPEBOARD_PARTNER_KEY), 409 where the project has
                                            MAX_AD_ACCOUNTS (20) and none of the platform, 502 where Pipeboard
                                            refused or did not answer
-POST   /v1/projects/{id}/ads/sync          -> {ads: [AdAccount]}: reads each platform's connected accounts through
-                                           Pipeboard and adds, updates, and forgets the project's ad accounts to
-                                           match; a platform whose listing fails marks its accounts
-                                           needs_reconnect; only lists where ads are off or nothing was ever
-                                           connected. 502 where Pipeboard refused or did not answer
-DELETE /v1/projects/{id}/ads/{ad}          -> 204; forgets the ad account (Pipeboard has no disconnect call);
-                                           404 as above
+POST   /v1/projects/{id}/ads/sync          {platform?} -> {ads: [AdAccount]}: reads connected accounts through
+                                           Pipeboard and adds, updates, and removes the project's ad accounts to
+                                           match. With platform, the one the person just connected: it alone is
+                                           read, and its forgotten accounts come back; with no body, the
+                                           platforms the project has accounts of are read, and forgotten ones
+                                           stay so. A platform that answers its listing as an error marks its
+                                           accounts needs_reconnect; only lists where ads are off or nothing was
+                                           ever connected. 400 for a platform not offered, 429 where Pipeboard
+                                           asks for fewer requests, 502 where it refused, did not answer, or
+                                           answered with no listing, saying what it said
+DELETE /v1/projects/{id}/ads/{ad}          -> 204; forgets the ad account until its platform is connected again
+                                           (Pipeboard has no disconnect call); 404 as above
 GET    /v1/secrets                         {secrets: [{name, updated_at}]}: the account's secrets, by name; no
                                            route answers a value (Account secrets)
 PUT    /v1/secrets/{name}                  {value} -> {secret: {name, updated_at}}: keeps it, in place of any of

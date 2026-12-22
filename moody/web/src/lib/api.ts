@@ -2376,9 +2376,8 @@ export const SOCIAL_NAME_LIMIT = 80;
 /**
  * The ad platforms a project's agent can read and manage campaigns on, by the catalog's identifier
  * (`ads` in `catalog.json`). Each is connected through the hosted page of the ads service the
- * control plane uses (Pipeboard, {@link AdWay}), which comes back to the address the person left
- * from with `?ads=returned&platform=`, after which the page asks the control plane to read what
- * they connected ({@link ControlPlane.syncAds}).
+ * control plane uses (Pipeboard, {@link AdWay}) in a tab of its own, after which the page asks the
+ * control plane to read what they connected ({@link ControlPlane.syncAds}).
  */
 export const AD_PLATFORMS = ['meta', 'google'] as const;
 
@@ -2905,8 +2904,8 @@ export interface ControlPlane {
   ads(projectId: string): Promise<AdAccount[]>;
   /**
    * Returns the ads service's hosted page that connects in a project the person's accounts on an
-   * {@link AdPlatform}, which comes back to `returnTo` with `?ads=returned&platform=` and the
-   * platform, whatever the person did there. Rejects with 409 where the project has
+   * {@link AdPlatform}. The ads service is asked to come back to `returnTo` with
+   * `?ads=returned&platform=` and the platform, and may not. Rejects with 409 where the project has
    * {@link MAX_AD_ACCOUNTS}, and 503 where the ads service is not configured.
    */
   connectAd(projectId: string, platform: AdPlatform, returnTo: string): Promise<string>;
@@ -2914,9 +2913,15 @@ export interface ControlPlane {
    * Reads again from the ads service the ad accounts connected in a project, adding those signed in
    * to since, dropping those gone, and marking those that need signing in again, and answers the
    * project's ad accounts, oldest first, as {@link ControlPlane.ads} does.
+   *
+   * @param platform The platform the person just connected, which alone is asked and whose forgotten
+   *   accounts come back; without one, the platforms the project has accounts of are asked.
    */
-  syncAds(projectId: string): Promise<AdAccount[]>;
-  /** Forgets one of a project's ad accounts. Rejects with 404 for an ad account of another project. */
+  syncAds(projectId: string, platform?: AdPlatform): Promise<AdAccount[]>;
+  /**
+   * Forgets one of a project's ad accounts, until its platform is connected again. Rejects with 404
+   * for an ad account of another project.
+   */
   disconnectAd(projectId: string, id: string): Promise<void>;
   /** Tells the control plane, and through it the agent, what became of an app in the person's tab. */
   browserState(projectId: string, app: string, state: BrowserState, error?: string): Promise<void>;
@@ -5276,7 +5281,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     ads: async (projectId) => parseAds(await request('GET', adsPath(projectId))),
     connectAd: async (projectId, platform, returnTo) =>
       field(await request('POST', adsPath(projectId, `/${platform}/connect`), { return_to: returnTo }), 'url', isWebUrl),
-    syncAds: async (projectId) => parseAds(await request('POST', adsPath(projectId, '/sync'))),
+    syncAds: async (projectId, platform) =>
+      parseAds(await request('POST', adsPath(projectId, '/sync'), platform === undefined ? undefined : { platform })),
     disconnectAd: async (projectId, id) => {
       await request('DELETE', adsPath(projectId, `/${encodeURIComponent(id)}`));
     },

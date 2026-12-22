@@ -551,6 +551,12 @@ class Connect(BaseModel):
     return_to: str
 
 
+class AdsSync(BaseModel):
+    """What syncing a project's ad accounts takes: the ad platform the person just connected, or none for a quiet sync."""
+
+    platform: str | None = None
+
+
 class DiscordWebhook(BaseModel):
     """What connecting a Discord channel by a webhook takes: the webhook's address, and a name for it if the person gave one."""
 
@@ -1564,16 +1570,16 @@ def create_app(
         service().disconnect_social(who, project_id, social_id)
         return Response(status_code=204)
 
-    # Ads: a project's Meta Ads and Google Ads accounts, connected through Pipeboard (`pipeboard.py`), whose page
-    # returns the person to the page they left, which then syncs
+    # Ads: a project's Meta Ads and Google Ads accounts, connected through Pipeboard (`pipeboard.py`) in another tab,
+    # after which the page they are connected from syncs that platform
 
     @app.get("/v1/projects/{project_id}/ads")
     def list_ads(project_id: str, who: Who) -> dict[str, Any]:
         return {"ads": service().ads(who, project_id)}
 
     @app.post("/v1/projects/{project_id}/ads/sync")
-    def sync_ads(project_id: str, who: Who) -> dict[str, Any]:
-        return {"ads": service().sync_ads(who, project_id)}
+    def sync_ads(project_id: str, who: Who, body: AdsSync | None = None) -> dict[str, Any]:
+        return {"ads": service().sync_ads(who, project_id, body.platform if body is not None else None)}
 
     @app.post("/v1/projects/{project_id}/ads/{platform}/connect")
     def ads_connect(project_id: str, platform: str, body: Connect, who: Who) -> dict[str, str]:

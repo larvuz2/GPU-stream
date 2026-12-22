@@ -174,9 +174,12 @@
  * the film with the club's Meta Ads account and a Google Ads account that needs a new sign-in, and
  * `ads-connect` the film with none, its connect dialog open on Meta Ads' step as the page opens
  * (`main.tsx`). The ads service's page is not the demo's to show either, so connecting a platform
- * comes straight back with `?ads=returned&platform=`, and the first sync of the project the address
- * names finds the club's account on that platform (or, for one that needed a reconnect, reachable
- * again). A project's ad accounts are its own and go with it, as its socials do.
+ * opens the demo again in the tab the page would have, come back with `?ads=returned&platform=`,
+ * while the tab it was opened from waits; the next sync of that platform in either finds the club's
+ * account on it (or, for one that needed a reconnect, reachable again). `ads-unfinished` is
+ * `ads-connect` with a sign-in that is never finished, so every sync finds nothing new, and
+ * `ads-refused` with an ads service that does not answer a page's first sync, and does after. A
+ * project's ad accounts are its own and go with it, as its socials do.
  *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
@@ -3002,11 +3005,13 @@ export function createDemoControlPlane(
   const adsOn = !offline && !legacy && (scene?.startsWith('ads') ?? false);
   /** Each project's ad accounts, oldest first, by the project's identifier. */
   const adAccounts = new Map<string, AdAccount[]>();
-  /** The ad platform the person signed in to as the page left, and the project it was for, until a sync of that project finds it. */
+  /** The ad platform the person signed in to, and the project it was for, until a sync of that platform there finds it. */
   let adSignedIn: { project: string; platform: AdPlatform } | null =
-    discordReturn?.outcome === 'ads' && discordProject !== null && adsOn
+    discordReturn?.outcome === 'ads' && discordProject !== null && adsOn && scene !== 'ads-unfinished'
       ? { project: discordProject, platform: discordReturn.platform }
       : null;
+  /** Whether the ads service fails the next sync of a platform. */
+  let adsRefuse = scene === 'ads-refused';
   if (scene === 'ads') {
     adAccounts.set('demo-film', [
       clubAdAccount('meta', 'demo-ad-meta-0', new Date(opened - 12 * DAY).toISOString()),
@@ -4772,18 +4777,25 @@ export function createDemoControlPlane(
             if ((adAccounts.get(projectId) ?? []).length >= MAX_AD_ACCOUNTS) {
               throw new ApiError(409, `A project connects up to ${String(MAX_AD_ACCOUNTS)} ad accounts. Disconnect one first.`);
             }
-            // The ads service's page is not the demo's to show: the person comes straight back as it sends them.
+            // The ads service's page is not the demo's to show: its tab opens on the demo, as if it had sent the person back.
+            if (scene !== 'ads-unfinished') {
+              adSignedIn = { project: projectId, platform };
+            }
             const back = new URL(returnTo);
             back.searchParams.set('ads', 'returned');
             back.searchParams.set('platform', platform);
             return back.href;
           }),
-    syncAds: (projectId) =>
+    syncAds: (projectId, synced) =>
       legacy
         ? missing()
         : soon(() => {
             const list = adAccounts.get(projectId) ?? [];
-            if (adSignedIn?.project !== projectId) {
+            if (synced !== undefined && adsRefuse) {
+              adsRefuse = false;
+              throw new ApiError(502, 'Pipeboard did not answer. Try again in a moment.');
+            }
+            if (adSignedIn?.project !== projectId || adSignedIn.platform !== synced) {
               return list;
             }
             const { platform } = adSignedIn;

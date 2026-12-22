@@ -37,8 +37,12 @@
  * A platform's step is the same hosted step (`HostedWay`), saying in plain words what the person
  * is agreeing to: they sign in with Facebook or Google on a secure page Pipeboard runs, Moody never
  * sees their password, the agent asks before it changes a campaign or spends money, and the spend is
- * billed by Meta or Google to their own ad account. Its button leaves for that page
- * (`connectAd` in `useAds.ts`); the Socials panel finishes the return.
+ * billed by Meta or Google to their own ad account. Its button opens that page in another tab, and
+ * the step then waits there (`useAdConnect.ts`): it says to finish in the other tab, with a button to
+ * press once done, checks by itself once as the person comes back, and ends on the account
+ * connected, on nothing new found, or on the server's reason it could not look (`AdArrival.tsx`).
+ * Closing the dialog leaves the wait to the Socials panel, and opening the platform's step again
+ * takes it up.
  *
  * Discord's step offers what the server can do (`Health.socials`). Where it has a Discord
  * application (`oauth`), one button sends the person to Discord's own page, where they pick a server
@@ -61,7 +65,7 @@
  * right column is doing: folded away, or behind the conversation on a narrow screen.
  * @module
  */
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject, type SubmitEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject, type SubmitEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, ChevronDown, Plus, Send } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
@@ -89,9 +93,11 @@ import {
 } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { ErrorNotice, Notice } from './Notice';
+import { AdArrivalStep } from './AdArrival';
+import { ADS_SERVICE } from './adConnect';
 import { SocialMark } from './SocialMarks';
 import { copyable, offerLines, withoutAdded } from './socialOffers';
-import type { Ads } from './useAds';
+import type { AdConnect } from './useAdConnect';
 import { postsAs, type Socials } from './useSocials';
 
 /** The network with a step of its own. */
@@ -99,9 +105,6 @@ const DISCORD = 'discord';
 
 /** The way the networks of the hosted sign-in page are connected. */
 const HOSTED_WAY = 'upload-post';
-
-/** The ads service whose hosted page connects an ad platform, as the person is told its name. */
-const ADS_SERVICE = 'Pipeboard';
 
 /** The way the ads service connects an ad platform, as `Health.ads` names it. */
 const ADS_WAY = 'pipeboard';
@@ -138,8 +141,8 @@ interface ConnectSocialDialogProps {
   onClose: () => void;
   /** The project's socials, which a step connects to and reads. */
   socials: Socials;
-  /** The project's ad accounts, which a platform's step connects. */
-  ads: Ads;
+  /** The connecting of an ad platform, which a platform's step begins and waits on. */
+  adConnect: AdConnect;
   /** What the control plane can do, or `null` until it answers, when only the manual steps are offered. */
   health: Health | null;
 }
@@ -150,12 +153,12 @@ interface ConnectSocialDialogProps {
  * @param props The component's props.
  * @returns The dialog, in a portal.
  */
-export function ConnectSocialDialog({ start, onClose, socials, ads, health }: ConnectSocialDialogProps) {
+export function ConnectSocialDialog({ start, onClose, socials, adConnect, health }: ConnectSocialDialogProps) {
   const titleId = useId();
   return createPortal(
     <Dialog open={start !== null} onClose={onClose} labelledBy={titleId}>
       {start === null ? null : (
-        <Steps titleId={titleId} start={start} socials={socials} ads={ads} health={health} onDone={onClose} />
+        <Steps titleId={titleId} start={start} socials={socials} adConnect={adConnect} health={health} onDone={onClose} />
       )}
     </Dialog>,
     document.body,
@@ -206,8 +209,8 @@ interface StepsProps {
   start: ConnectStart;
   /** The project's socials. */
   socials: Socials;
-  /** The project's ad accounts. */
-  ads: Ads;
+  /** The connecting of an ad platform. */
+  adConnect: AdConnect;
   /** What the control plane can do. */
   health: Health | null;
   /** Closes the dialog. */
@@ -220,7 +223,7 @@ interface StepsProps {
  * @param props The component's props.
  * @returns The step.
  */
-function Steps({ titleId, start, socials, ads, health, onDone }: StepsProps) {
+function Steps({ titleId, start, socials, adConnect, health, onDone }: StepsProps) {
   const [step, setStep] = useState<ConnectStart>(start);
   if (step.step === 'networks') {
     return (
@@ -243,7 +246,8 @@ function Steps({ titleId, start, socials, ads, health, onDone }: StepsProps) {
         titleId={titleId}
         platform={step.platform}
         reconnect={step.reconnect}
-        ads={ads}
+        connect={adConnect}
+        onDone={onDone}
         onBack={
           step.reconnect
             ? undefined
@@ -612,8 +616,8 @@ function Elsewhere({ offers, socials, onAdded }: ElsewhereProps) {
   );
 }
 
-/** Props of {@link HostedWay}. */
-interface HostedWayProps {
+/** Props of {@link HostedHeading}. */
+interface HostedHeadingProps {
   /** The `id` the heading takes. */
   titleId: string;
   /** The mark's identifier: a network's, or an ad platform's. */
@@ -622,22 +626,51 @@ interface HostedWayProps {
   name: string;
   /** Whether it signs in again to an account that stopped being reachable. */
   reconnect: boolean;
+  /** Where the back button goes, as it names it, and the step it goes back to; none where the dialog opened here. */
+  back?: { label: string; onBack: () => void };
+}
+
+/**
+ * Renders the top of a hosted way in: the way back, and what is being connected.
+ *
+ * @param props The component's props.
+ * @returns The back button, where there is one, and the heading.
+ */
+function HostedHeading({ titleId, mark, name, reconnect, back }: HostedHeadingProps) {
+  return (
+    <>
+      {back === undefined ? null : (
+        <button type="button" className="btn btn-quiet btn-sm -ml-3 h-8 px-3 text-muted" onClick={back.onBack}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {back.label}
+        </button>
+      )}
+      <h2 id={titleId} className={cx('display flex items-center gap-2.5 pr-10 text-[1.6rem]', back !== undefined && 'mt-2')}>
+        <span className="icon-tile size-9 rounded-xl">
+          <SocialMark network={mark} name={name} className="size-5" />
+        </span>
+        {reconnect ? `Reconnect ${name}` : `Connect ${name}`}
+      </h2>
+    </>
+  );
+}
+
+/** Props of {@link HostedWay}. */
+interface HostedWayProps extends HostedHeadingProps {
   /** What happens, in a sentence under the heading. */
   lede: ReactNode;
   /** The lines under it that the person should know before leaving, none where nothing needs saying. */
   notes: readonly string[];
   /** Where the button goes, such as "Continue to Instagram". */
   onward: string;
-  /** Leaves for the hosted page. Rejects with an `ApiError` where the page cannot be had. */
+  /** Leaves for the hosted page, or opens it in another tab. Rejects with an `ApiError` where the page cannot be had. */
   onGo: () => Promise<void>;
-  /** Where the back button goes, as it names it, and the step it goes back to; none where the dialog opened here. */
-  back?: { label: string; onBack: () => void };
 }
 
 /**
  * Renders a way in through a hosted page, a social network's or an ad platform's: the mark, what
- * happens, what to know before leaving, and one button that leaves for the page, which comes back
- * to the studio; it stays here with the refusal where the page cannot be had.
+ * happens, what to know before leaving, and one button that goes to the page; it stays here with the
+ * refusal where the page cannot be had.
  *
  * @param props The component's props.
  * @returns The step.
@@ -662,18 +695,7 @@ function HostedWay({ titleId, mark, name, reconnect, lede, notes, onward, onGo, 
 
   return (
     <div>
-      {back === undefined ? null : (
-        <button type="button" className="btn btn-quiet btn-sm -ml-3 h-8 px-3 text-muted" onClick={back.onBack}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {back.label}
-        </button>
-      )}
-      <h2 id={titleId} className={cx('display flex items-center gap-2.5 pr-10 text-[1.6rem]', back !== undefined && 'mt-2')}>
-        <span className="icon-tile size-9 rounded-xl">
-          <SocialMark network={mark} name={name} className="size-5" />
-        </span>
-        {reconnect ? `Reconnect ${name}` : `Connect ${name}`}
-      </h2>
+      <HostedHeading titleId={titleId} mark={mark} name={name} reconnect={reconnect} back={back} />
       <p className="lede mt-2 text-sm">{lede}</p>
       {notes.length === 0 ? null : (
         <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-faint">
@@ -753,8 +775,10 @@ interface AdStepProps {
   platform: AdPlatform;
   /** Whether it signs in again to accounts the ads service can no longer reach. */
   reconnect: boolean;
-  /** The project's ad accounts. */
-  ads: Ads;
+  /** The connecting of an ad platform. */
+  connect: AdConnect;
+  /** Closes the dialog. */
+  onDone: () => void;
   /** Goes back to the networks, where the dialog came from there. */
   onBack?: () => void;
 }
@@ -762,14 +786,33 @@ interface AdStepProps {
 /**
  * Renders an ad platform's way in: what happens on the ads service's page, what the person keeps
  * (their password, the say over each change and each spend, the bill on their own account), and one
- * button that leaves for that page.
+ * button that opens that page in another tab; then the wait for them, and what it came to.
+ *
+ * A wait on the same platform the dialog was closed on is taken up where it was.
  *
  * @param props The component's props.
  * @returns The step.
  */
-function AdStep({ titleId, platform, reconnect, ads, onBack }: AdStepProps) {
+function AdStep({ titleId, platform, reconnect, connect, onDone, onBack }: AdStepProps) {
   const name = findAdPlatform(platform)?.name ?? platform;
   const { with: signInWith, biller } = AD_SIGN_IN[platform];
+  const back = onBack === undefined ? undefined : { label: 'All networks', onBack };
+  const arrival = connect.arrival?.platform === platform ? connect.arrival : null;
+  const [begun, setBegun] = useState(arrival !== null && arrival.phase !== 'connected');
+  const primary = useRef<HTMLElement | null>(null);
+  const holdPrimary = useCallback((control: HTMLElement | null): void => {
+    primary.current = control;
+  }, []);
+  const phase = begun ? arrival?.phase : undefined;
+  useFirstFocus(primary, phase !== undefined && phase !== 'checking');
+  if (begun && arrival !== null) {
+    return (
+      <div>
+        <HostedHeading titleId={titleId} mark={platform} name={name} reconnect={reconnect} back={back} />
+        <AdArrivalStep connect={connect} arrival={arrival} name={name} primary={holdPrimary} onDone={onDone} />
+      </div>
+    );
+  }
   return (
     <HostedWay
       titleId={titleId}
@@ -778,8 +821,8 @@ function AdStep({ titleId, platform, reconnect, ads, onBack }: AdStepProps) {
       reconnect={reconnect}
       lede={
         <>
-          You&rsquo;ll sign in with {signInWith} on a secure page run by {ADS_SERVICE}, pick the ad accounts to share,
-          then come right back.
+          You&rsquo;ll sign in with {signInWith} on a secure page run by {ADS_SERVICE}, in a new tab, pick the ad
+          accounts to share, then come back here.
         </>
       }
       notes={[
@@ -788,8 +831,11 @@ function AdStep({ titleId, platform, reconnect, ads, onBack }: AdStepProps) {
         `Ad spend is billed by ${biller} to your own ad account, not by ${brand}.`,
       ]}
       onward={`Continue to ${ADS_SERVICE}`}
-      onGo={() => ads.connect(platform)}
-      back={onBack === undefined ? undefined : { label: 'All networks', onBack }}
+      onGo={async () => {
+        await connect.open(platform);
+        setBegun(true);
+      }}
+      back={back}
     />
   );
 }

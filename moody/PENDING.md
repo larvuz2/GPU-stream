@@ -9,16 +9,24 @@ Meta Ads and Google Ads in the Socials panel's Ads group, the control plane behi
 and the agent's `ads` tool are deployed switched off: without `PIPEBOARD_PARTNER_KEY` the tiles read "Soon" and
 the agent has no `ads` tool.
 
-- **Waits on:** Pipeboard accepting the Partner Program application.
-- **When accepted:**
-  1. Read the partner integration guide and correct what `control/pipeboard.py` assumes of the partner API (its
-     docblock lists every assumption: the answers' field names, whether the connect link takes a return address,
-     how a user or an account is removed, the tools that list ad accounts).
-  2. Put the partner key in the Modal Secret `moody` as `PIPEBOARD_PARTNER_KEY` and restart the service.
-  3. Connect one real Meta Ads and one real Google Ads account from a project, read its campaigns, and make one
-     paused change through the approval card.
-- **Open decision:** what a connected ad account costs a client. Pipeboard charges about $10 a month for each;
-  nothing is charged in credits yet (`ads_charge` in `control/agent.py` is where a charge goes).
+The partner key is in hand, and the control plane speaks the Partner API as it answers (`control/pipeboard.py`'s
+docblock, which also lists what is not yet observed).
+
+- **Waits on:**
+  - A paid slot: the partner pool has 0, so a project's Pipeboard user is on the free plan, with 30 commands a week.
+    Buying one through the API is refused until Pipeboard turns that on (`api_slot_purchase_not_enabled`).
+  - The owner's decisions: what a connected ad account costs a client, and who may connect one (every account, or those
+    on a plan). Pipeboard charges about $10 a month for each.
+- **When ready:**
+  1. Apply `20270102000000_ads_forgotten.sql`, put the partner key in the Modal Secret `moody` as
+     `PIPEBOARD_PARTNER_KEY`, and restart the service.
+  2. Connect one real Meta Ads and one real Google Ads account from a project. See where the person lands after
+     signing in, what each listing tool answers, and whether the partner key opens the MCP servers, and settle those
+     entries of the docblock.
+  3. Read a campaign, and make one paused change through the approval card.
+- **Not built:** giving an account a slot and taking it back, and charging for one. An ad account's row has a `state`
+  that takes another word for an account found and not yet switched on; nothing is charged in credits (`ads_charge` in
+  `control/agent.py` is where a call's charge goes).
 
 ## Mail through Resend
 

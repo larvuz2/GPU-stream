@@ -36,37 +36,51 @@ never to an address from a client or an answer; redirects are not followed;
 each request is bounded in time (`REQUEST_SECONDS`, `CALL_SECONDS`) and each
 answer in size (`ANSWER_MOST_BYTES`).
 
-Pipeboard's partner integration guide is behind its partner portal, so what
-follows is assumed, and is all assumed here, in this module, to be corrected
-in one sitting once the guide is read:
+What the Partner API does, as it answers:
 
-- A user is made by `POST /api/v1/partners/users` with `external_user_id`,
-  and its id is the answer's `id`, `user_id`, or `pipeboard_user_id`, at the
-  top or under `user` or `data` (`_user_id`). Asking again for an external id
-  Pipeboard has already is answered with that user, or with a 409 that names
-  it; a 409 that does not is a refusal. The control plane keeps the id it is
-  given (`ad_profiles`), so it asks once per project.
-- A connect link is made by `POST /api/v1/partners/oauth/start` with
-  `user_id` and `platform` (`PLATFORMS`), and with the page to return to as
-  `RETURN_FIELD`, which Pipeboard may ignore; the link is the answer's `url`,
-  `auth_url`, `oauth_url`, or `authorization_url`, at the top or under `data`
-  (`_link`).
-- Meta's server lists the accounts a user connected by `get_ad_accounts`,
-  Google's by `list_google_ads_customers` (`ACCOUNT_TOOLS`), each called with
-  no arguments. Their answer is JSON in the result's structured content or its
-  first text item: a list, or an object holding one under `data`, `accounts`,
-  `ad_accounts`, `customers`, or `results`; each entry's id is its `id`,
-  `account_id`, `customer_id`, or `external_id` (a Google `customers/<id>`
-  resource name is cut to its id), its name `name`, `descriptive_name`, or
-  `account_name`, and its currency `currency` or `currency_code` (`_account`).
-  A listing the tool answers as an error (`isError`) is taken to mean nothing of
-  the platform is connected, or no longer is (`NotConnected`).
-- There is no call that deletes a user or disconnects an account: forgetting
-  one forgets Moody's row alone, and the sign-in stays at Pipeboard until the
-  person revokes it on the platform.
-- The partner key is the MCP servers' Bearer token too, beside the user's id.
-- Errors carry what was said as `message`, `error`, or `detail`; rate limits
-  are a 429.
+- `POST /api/v1/partners/users` with `external_user_id` is answered with the
+  user's `user_id`, 201 where it was made and 200 with `created: false` where
+  Pipeboard had it already, so asking twice is harmless. The control plane
+  keeps the id (`ad_profiles`) and asks once per project.
+- `POST /api/v1/partners/oauth/start` with `user_id` and `platform`
+  (`PLATFORMS`) is answered with `oauth_url`, the platform's own sign-in page,
+  which returns to Pipeboard's callback. The page to come back to is sent as
+  `RETURN_FIELD`: Pipeboard takes it without a word and the link does not show
+  it, but it costs nothing, and it is the only thing that could bring the
+  person back to the page they left. Nothing depends on it: the page they left
+  waits for them and syncs (STUDIO.md, Ads).
+- A user can be read and changed, never deleted, and no call disconnects an
+  account: forgetting one is Moody's mark alone, and the sign-in stays at
+  Pipeboard until the person revokes it on the platform.
+- An error is JSON whose `error` is a sentence, or a code such as
+  `partner_account_slots_exceeded` with the sentence, at times, in `message`
+  (`PipeboardError.code`). A missing or refused key is a 401, from the MCP
+  servers too, whose sentence is `error_description`; a 403 is a refusal of
+  what was asked (`api_slot_purchase_not_enabled`), not of the key.
+- A user without a paid slot is on Pipeboard's free plan, of 30 commands a
+  week; a listing may count as one, so a platform is listed only where there
+  is something to learn (`Sessions.sync_ads`).
+
+What is not yet observed, where this module stays tolerant or says what it was
+told:
+
+- The shape of a listing's answer. Meta's server lists the accounts a user
+  connected by `get_ad_accounts`, Google's by `list_google_ads_customers`
+  (`ACCOUNT_TOOLS`), each called with no arguments. The answer is read as JSON
+  in the result's structured content or its text: a list, or an object
+  holding one under `data`, `accounts`, `ad_accounts`, `customers`, or
+  `results`; each entry's id is its `id`, `account_id`, `customer_id`, or
+  `external_id` (a Google `customers/<id>` resource name is cut to its id),
+  its name `name`, `descriptive_name`, or `account_name`, and its currency
+  `currency` or `currency_code` (`_account`). An answer with no list in it is
+  refused with what it said, never read as an empty list, which would forget
+  every account. One the tool marks as an error (`isError`) is taken to mean
+  nothing of the platform is connected, or no longer is (`NotConnected`).
+- Whether the partner key is the MCP servers' Bearer token, beside the user's
+  id, as it is the Partner API's.
+- What a rate limit or the weekly command limit looks like; a 429 is taken as
+  the former.
+- Where the person lands once they signed in.
 """
 
 from __future__ import annotations
@@ -91,7 +105,7 @@ TITLES = {"meta": "Meta Ads", "google": "Google Ads"}
 VIA = "pipeboard"
 # The prefix of a project's external user id at Pipeboard, before the project's id
 USER_PREFIX = "moody-"
-# The field of `oauth/start` assumed to carry the page Pipeboard returns the person to
+# The field of `oauth/start` that carries the page to return the person to, which Pipeboard is not seen to use (above)
 RETURN_FIELD = "redirect_url"
 # The tool of each platform's MCP server that lists the ad accounts its user connected
 ACCOUNT_TOOLS = {"meta": "get_ad_accounts", "google": "list_google_ads_customers"}
@@ -99,6 +113,8 @@ ACCOUNT_TOOLS = {"meta": "get_ad_accounts", "google": "list_google_ads_customers
 READ_PREFIXES = ("get_", "list_", "search_", "describe_")
 # What a tool's name may be, which is also what is safe to send
 TOOL_NAME = re.compile(r"[A-Za-z0-9_.-]{1,128}")
+# What an error's code looks like, where `error` is one rather than a sentence
+ERROR_CODE = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)+")
 # The MCP revision this client speaks
 PROTOCOL_VERSION = "2025-06-18"
 # How long a request of the Partner API or a listing may take, and a tool's call, which reads reports
@@ -118,12 +134,13 @@ CURRENCY_MOST = 8
 
 
 class PipeboardError(Exception):
-    """A request Pipeboard refused or did not answer as it should, with its status and what it said."""
+    """A request Pipeboard refused or did not answer as it should: its status, what it said, and its code where it gave one."""
 
-    def __init__(self, status: int, message: str) -> None:
+    def __init__(self, status: int, message: str, code: str = "") -> None:
         super().__init__(message)
         self.status = status
         self.message = message
+        self.code = code
 
 
 class NotConnected(PipeboardError):
@@ -170,27 +187,19 @@ def _first(found: dict[str, Any], keys: tuple[str, ...]) -> str:
     return ""
 
 
-def _nested(body: dict[str, Any], *wrappers: str) -> list[dict[str, Any]]:
-    """The answer and the objects it holds under each wrapper, in that order, where to look for a field."""
-    return [body, *(body[key] for key in wrappers if isinstance(body.get(key), dict))]
+def _told(found: Any) -> tuple[str, str]:
+    """What an error's JSON says, as its sentence and its code, each empty where it gives none (the module's docblock).
 
-
-def _user_id(body: dict[str, Any]) -> str:
-    """A user's id from an answer that describes it (the module's docblock); empty where it names none."""
-    for place in _nested(body, "user", "data"):
-        found = _first(place, ("id", "user_id", "pipeboard_user_id"))
-        if found:
-            return found
-    return ""
-
-
-def _link(body: dict[str, Any]) -> str:
-    """A connect link from `oauth/start`'s answer (the module's docblock); empty where it gave none as an address."""
-    for place in _nested(body, "data"):
-        found = _first(place, ("url", "auth_url", "oauth_url", "authorization_url"))
-        if found.startswith("https://"):
-            return found
-    return ""
+    An `error` that is an object is JSON-RPC's, as an MCP server answers a
+    message it cannot take, and its `message` is the sentence.
+    """
+    if not isinstance(found, dict):
+        return "", ""
+    error = found.get("error")
+    if isinstance(error, dict):
+        return _first(error, ("message",)), ""
+    said = _first(found, ("message", "error_description", "error"))
+    return said, error if isinstance(error, str) and ERROR_CODE.fullmatch(error) else ""
 
 
 def _account(platform: str, found: Any) -> AdAccount | None:
@@ -205,15 +214,15 @@ def _account(platform: str, found: Any) -> AdAccount | None:
     return AdAccount(platform, external_id, name[:NAME_MOST], currency if len(currency) <= CURRENCY_MOST else "")
 
 
-def _entries(found: Any) -> list[Any]:
-    """The entries of a listing's JSON: the list itself, or the one an object holds (the module's docblock)."""
+def _entries(found: Any) -> list[Any] | None:
+    """The entries of a listing's JSON: the list itself, or the one an object holds (the module's docblock); else nothing."""
     if isinstance(found, list):
         return found
     if isinstance(found, dict):
         for key in ("data", "accounts", "ad_accounts", "customers", "results"):
             if isinstance(found.get(key), list):
                 return found[key]
-    return []
+    return None
 
 
 def _text(result: dict[str, Any]) -> str:
@@ -285,28 +294,23 @@ class Pipeboard:
 
     def _refusal(self, response: httpx.Response, body: bytes) -> PipeboardError:
         """What a refusal of Pipeboard's says, from its JSON where it gave one."""
-        said = ""
         try:
-            found = json.loads(body)
-            if isinstance(found, dict):
-                message = found.get("message") or found.get("error") or found.get("detail") or ""
-                if isinstance(message, dict):
-                    message = message.get("message") or ""
-                said = message if isinstance(message, str) else ""
+            said, code = _told(json.loads(body))
         except ValueError:
-            pass
-        return PipeboardError(response.status_code, self._said(said) or response.reason_phrase or "Pipeboard refused the request.")
+            said, code = "", ""
+        return PipeboardError(
+            response.status_code, self._said(said) or response.reason_phrase or "Pipeboard refused the request.", code
+        )
 
-    def _partner(self, path: str, payload: dict[str, Any], allowed: tuple[int, ...] = ()) -> tuple[int, dict[str, Any]]:
-        """POST to the Partner API, and return the answer's status and JSON object.
+    def _partner(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """POST to the Partner API, and return the answer's JSON object.
 
         Raises:
-            PipeboardError: Pipeboard's refusal (other than a status in `allowed`), or 502 for an answer that is not
-                a JSON object.
+            PipeboardError: Pipeboard's refusal, or 502 for an answer that is not a JSON object.
             httpx.HTTPError: Pipeboard did not answer.
         """
         response, body = self._send(self.http.build_request("POST", f"{API_URL}{path}", json=payload))
-        if response.is_error and response.status_code not in allowed:
+        if response.is_error:
             raise self._refusal(response, body)
         try:
             found = json.loads(body) if body else {}
@@ -314,7 +318,7 @@ class Pipeboard:
             raise PipeboardError(502, "Pipeboard answered with something other than JSON.") from error
         if not isinstance(found, dict):
             raise PipeboardError(502, "Pipeboard answered with something other than an object.")
-        return response.status_code, found
+        return found
 
     def ensure_user(self, external_id: str) -> str:
         """The id of the Pipeboard user of an external id, made where Pipeboard has none yet.
@@ -323,11 +327,8 @@ class Pipeboard:
             PipeboardError: Pipeboard's refusal, or 502 for an answer that names no user.
             httpx.HTTPError: Pipeboard did not answer.
         """
-        status, found = self._partner("/users", {"external_user_id": external_id}, allowed=(409,))
-        user_id = _user_id(found)
+        user_id = _first(self._partner("/users", {"external_user_id": external_id}), ("user_id",))
         if not user_id:
-            if status == 409:
-                raise PipeboardError(409, "Pipeboard has this project's user already but did not name it.")
             raise PipeboardError(502, "Pipeboard did not name the user it made.")
         return user_id
 
@@ -338,11 +339,10 @@ class Pipeboard:
             PipeboardError: Pipeboard's refusal, or 502 for an answer without the address.
             httpx.HTTPError: Pipeboard did not answer.
         """
-        _, found = self._partner(
+        url = self._partner(
             "/oauth/start", {"user_id": user_id, "platform": PLATFORMS[platform], RETURN_FIELD: return_to}
-        )
-        url = _link(found)
-        if not url:
+        ).get("oauth_url")
+        if not isinstance(url, str) or not url.startswith("https://"):
             raise PipeboardError(502, "Pipeboard did not give the page to connect on.")
         return url
 
@@ -415,14 +415,19 @@ class Pipeboard:
 
         Raises:
             NotConnected: the tool answered as an error, which is taken as nothing of the platform connected.
-            PipeboardError: as `_mcp` does.
+            PipeboardError: 502 for an answer that holds no list, with what it said, and as `_mcp` does.
             httpx.HTTPError: Pipeboard did not answer.
         """
         result = self._mcp(user_id, platform, "tools/call", {"name": ACCOUNT_TOOLS[platform], "arguments": {}})
         if result.get("isError") is True:
             raise NotConnected(409, self._said(_text(result)) or f"No {TITLES[platform]} account is connected.")
+        listing = _listing(result)
+        entries = _entries(listing)
+        if entries is None:
+            said, code = _told(listing)
+            raise PipeboardError(502, self._said(said or _text(result)) or "It did not list the ad accounts.", code)
         found: dict[str, AdAccount] = {}
-        for entry in _entries(_listing(result)):
+        for entry in entries:
             account = _account(platform, entry)
             if account is not None:
                 found.setdefault(account.external_id, account)

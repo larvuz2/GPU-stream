@@ -42,6 +42,7 @@ class FakeAds:
 
     def __init__(self) -> None:
         self.accounts: list[dict[str, Any]] = [META, GOOGLE]
+        self.forgotten: list[str] = []
         self.tools = [
             {"name": "get_insights", "description": "Performance of an account.\nMore lines.", "read_only": True},
             {"name": "update_adset", "description": "Change an ad set.", "read_only": False},
@@ -53,6 +54,9 @@ class FakeAds:
     def ad_accounts(self, user: Any, project_id: str) -> list[dict[str, Any]]:
         self.asked_for.append(project_id)
         return list(self.accounts)
+
+    def ads_forgotten(self, user: Any, project_id: str, platform: str) -> list[str]:
+        return self.forgotten
 
     def ads_tools(self, user: Any, project_id: str, platform: str) -> list[dict[str, Any]]:
         return self.tools
@@ -76,7 +80,7 @@ def ads(studio: SimpleNamespace) -> SimpleNamespace:
     """The studio, with Pipeboard's key and the stand-in platforms on its sessions."""
     fake = FakeAds()
     with_config(studio, pipeboard_key=KEY)
-    for name in ("ad_accounts", "ads_tools", "ads_schema", "ads_read_only", "ads_call"):
+    for name in ("ad_accounts", "ads_forgotten", "ads_tools", "ads_schema", "ads_read_only", "ads_call"):
         setattr(studio.sessions, name, getattr(fake, name))
     studio.ads = fake
     return studio
@@ -122,6 +126,17 @@ def test_the_state_lists_the_projects_ad_accounts_and_says_nothing_where_there_a
     ads.model.script(reply(say("Hello.")))
     message(ads.client, film["id"], "Hi")
     assert "Ad accounts" not in said(ads.model.requests[-1])[1]
+
+
+def test_a_call_that_names_a_disconnected_account_is_refused_before_it_runs_or_asks(ads):
+    film = new_project(ads.client, asks=True)
+    ads.ads.forgotten = ["act_99"]
+    for tool in ("get_insights", "update_adset"):
+        refused = run(ads, film["id"], action="call", platform="meta", tool=tool, arguments={"query": {"account_id": "99"}})
+        assert "disconnected that Meta Ads account" in str(refused["content"])
+    assert ads.ads.calls == [] and approvals(ads, film["id"]) == []
+    run(ads, film["id"], action="call", platform="meta", tool="get_insights", arguments={"account_id": "act_1234"})
+    assert len(ads.ads.calls) == 1
 
 
 def test_listing_reading_and_a_read_only_call_run_without_asking(ads):
