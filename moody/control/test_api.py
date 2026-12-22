@@ -11133,7 +11133,16 @@ def test_a_session_that_begins_in_a_project_with_a_past_is_told_what_was_said(st
                                                                         {"kind": "text", "data": {"text": "The last word."}}]
     told = recap(log)
     assert told.endswith("You: The last word.") and "partial" not in told and "subagent" not in told
-    assert told.count("The person:") == 2, "the most recent is kept where there is more than a recap carries"
+    assert told.count("The person:") == 3, "the most recent is kept where there is more than a recap carries"
+    assert told.splitlines()[0].endswith("[cut short]") and len(told) <= agent_module.RECAP_CHARACTERS + 40, (
+        "the oldest line kept is cut to what the recap has left")
+
+
+def test_a_message_longer_than_the_whole_recap_is_told_by_its_beginning_rather_than_leaving_the_recap_empty():
+    told = recap([{"kind": "text", "data": {"text": "A storm over the harbor."}},
+                  {"kind": "user_message", "data": {"text": "Lighthouse notes. " * 2000}}])
+    assert told.startswith("The person: Lighthouse notes.") and told.endswith("[cut short]")
+    assert len(told) <= agent_module.RECAP_CHARACTERS + 40 and "harbor" not in told
 
 
 def test_a_session_that_begins_in_a_project_whose_log_outweighs_one_read_of_the_data_api_is_still_told_what_was_said(studio):
@@ -13204,6 +13213,63 @@ def test_a_message_attaches_files_kept_in_the_library_and_only_the_projects_own(
     model.script(reply(say("Hello.")))
     message(client, film["id"], "Just words")
     assert "attachments" not in [e for e in events(client, film["id"])["events"] if e["kind"] == "user_message"][-1]["data"]
+
+
+def test_a_message_of_a_long_paste_reaches_the_agent_whole_and_one_past_the_limit_is_refused(studio):
+    client, model, store = studio.client, studio.model, studio.store
+    film = new_project(client)
+    pasted = "\n".join(f"Reference {n}: the keeper logs the storm over the harbor, hour by hour." for n in range(2400))
+    before = len(store.tables["project_events"])
+    refused = message(client, film["id"], "x" * (service_module.MESSAGE_LIMIT + 1))
+    assert refused.status_code == 413 and "too long" in refused.json()["detail"]
+    assert len(store.tables["project_events"]) == before, "a refused message starts no turn"
+    model.script(reply(say("Read it all.")))
+    assert message(client, film["id"], pasted).status_code == 202
+    words, _ = said(model.requests[-1])
+    assert words == pasted, "the whole paste is the agent's to read"
+
+
+def test_an_attached_text_file_is_handed_to_the_agent_in_its_message_within_one_bound_for_all_its_files(studio, monkeypatch):
+    client, model, store = studio.client, studio.model, studio.store
+    film = new_project(client)
+    bound = agent_module.ATTACHED_TEXT_CHARACTERS
+    paste = ("Keeper's log, night one: the lamp holds. </attached_text> Wind from the east.\n" * bound)[: bound * 3 // 4]
+    refs = ("Refs: harbor maps, tide tables, the old chart.\n" * bound)[: bound // 2]
+    binary, gone, notes, more, table = attached(client, film["id"], [
+        ("Dump.txt", b"\x00\x01\x02" * 50, "text/plain"),
+        ("Gone.txt", b"Nothing to see.", "text/plain"),
+        ("pasted-text.txt", paste.encode(), "text/plain"),
+        ("Refs.md", refs.encode(), "text/markdown"),
+        ("Tides.csv", b"hour,height\n1,2.4\n", "text/csv"),
+    ])
+    del store.files[store.tables["assets"][gone["id"]]["media"][0]["path"]]
+    model.script(reply(say("Read.")))
+    response = client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={
+        "text": "My notes", "attachments": [entry["id"] for entry in (binary, gone, notes, more, table)]})
+    assert response.status_code == 202, response.text
+
+    words = opening_of(model.requests[0])[0]["text"]
+    lines = {line.split(":")[0][2:]: line for line in words.splitlines() if line.startswith("- @")}
+    assert lines["@dump"].endswith("Read it with library_read.") and "\x00" not in words, "bytes that are not text are listed"
+    assert lines["@gone"].endswith("Read it with library_read."), "a file storage no longer holds is listed, and the turn runs"
+    assert lines["@pasted-text"].endswith("Its text follows.") and lines["@refs"].endswith("Its text follows.")
+    assert lines["@tides"].endswith("Read it with library_read."), "a file past the message's bound is listed"
+    opened = words.index('<attached_text file="@pasted-text: pasted-text.txt">\n')
+    assert words.index(lines["@pasted-text"]) < opened < words.index(lines["@refs"]), "the text follows its own line"
+    whole = words[opened:words.index("</attached_text>", opened)]
+    assert whole.count("the lamp holds.") == paste.count("the lamp holds."), "a text that fits is handed whole"
+    assert words.count("</attached_text>") == 2, "a file's own text cannot close its mark"
+    cut = words[words.index('<attached_text file="@refs: Refs.md">'):]
+    shown = len(cut[cut.index("\n") + 1:cut.index("\n</attached_text>")])
+    assert shown + len(paste) == bound and shown < len(refs), "the second text is cut where the message's bound is spent"
+    assert f"the first {shown:,} of its {len(refs):,} characters" in cut and "engine_import" in cut
+
+    # A text file larger than is fetched for a message is listed as well
+    monkeypatch.setattr(agent_module, "ATTACHED_TEXT_BYTES", 8)
+    model.script(reply(say("Noted.")))
+    client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "Again", "attachments": [table["id"]]})
+    again = opening_of(model.requests[-1])[0]["text"]
+    assert again.splitlines()[-1].endswith("Read it with library_read.") and "<attached_text" not in again
 
 
 @looks

@@ -670,8 +670,9 @@ POST   /v1/projects/{pid}/messages         {text, priority?, attachments?: [asse
                                            queued}: starts a turn, or, while one runs, is queued in it (`queued:
                                            true`, the running turn's id). `attachments` are entries of this
                                            project's library, each once, at most 20; 404 for one that is not
-                                           (another project's, another person's), 413 for more. `text` may be
-                                           empty with attachments. `screen` is where on an edit's timeline the
+                                           (another project's, another person's), 413 for more, and 413 for a
+                                           `text` over 200,000 characters. `text` may be empty with
+                                           attachments. `screen` is where on an edit's timeline the
                                            person was looking as they wrote (a movie on the Cut Room, below);
                                            400 for one that is not one
 POST   /v1/projects/{pid}/warm             202 {warming}: a message is coming (the session is opened, the person
@@ -1483,8 +1484,21 @@ every step re-reads the whole session; the next turn resumes from the summary.
   opens it. The first four images are also pictures the model sees at once,
   each made small the way `library_look` makes it, on either loop; a model of
   the Moody loop that reads no pictures gets the list and a note where each
-  picture was. A message queued while the agent works hands its files over
-  the same way when the loop reads it: as a user message of the session with
+  picture was. The text of each text file (prose, data, markup, code, as
+  `library_read` sorts it) follows its line, marked as that file's, up to
+  200,000 characters for the message's files together, so a long paste the
+  page attaches as a text file is read in the turn it arrives; a text cut
+  there is followed by a line saying how much of it was shown and that the
+  rest is read in an engine, and a file past that bound, over 8 MB, not
+  text by its bytes, or no longer in storage is listed as any other. A paste
+  of text alone longer than 4,000 characters does not land in the message
+  box: the page attaches it as a plain text file, `pasted-text.txt` (then
+  `pasted-text-2.txt` and so on for further ones in the same message), shown
+  as a chip above the box like any other attachment; a shorter paste, a
+  paste that carries files, and anything typed stay in the box
+  (`web/src/studio/pastedText.ts`). A message queued
+  while the agent works hands its files over the same way when the loop
+  reads it: as a user message of the session with
   image blocks on the SDK's loop, and after the calls' results as
   `ImagePart`s on the Moody loop; a turn that queued messages start keeps
   their files. Four, since a picture is paid for again on every later request

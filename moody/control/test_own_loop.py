@@ -1536,7 +1536,8 @@ def test_the_pictures_a_message_attaches_reach_the_model_as_pictures_and_one_tha
     assert [part["type"] for part in opening["parts"]] == ["text", "text", "image", "text"]
     listed, label, picture, state = opening["parts"]
     assert "- @board: Board.png (an image, " in listed["text"] and "Its picture follows." in listed["text"]
-    assert "- @notes: Notes.txt (a text file, " in listed["text"] and "library_read" in listed["text"]
+    assert "- @notes: Notes.txt (a text file, " in listed["text"] and "Its text follows." in listed["text"]
+    assert '<attached_text file="@notes: Notes.txt">\nnotes\n</attached_text>' in listed["text"], "on this loop too"
     assert label["text"] == "@board: Board.png" and picture["media_type"] == "image/jpeg"
     assert jpeg_size(base64.b64decode(picture["data"])) == (1280, 720) and state["text"].startswith("<project_state>")
     assert transcript(moody, film["id"])[0]["parts"][2]["type"] == "image", "the conversation keeps the picture"

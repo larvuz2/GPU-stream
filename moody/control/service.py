@@ -539,7 +539,9 @@ BROWSER_NO_PAGE = "no-page"
 BROWSER_RESULT_LIMIT_BYTES = 256 * 1024
 BROWSER_ERROR_CHARACTERS = 500
 BROWSER_RESULT_FILES = 12
-MESSAGE_LIMIT = 20000
+# The most characters a message's own words may be: room for a long text with its references written or pasted in.
+# The page attaches a long paste as a text file instead, whose text the agent is handed as far (`agent.attached`)
+MESSAGE_LIMIT = 200_000
 # What the agent is handed when a repository is linked to the project (`introduce_repo`): the studio's note, not the
 # person's words, which the page shows as a line saying the repository was linked
 LINKED_NOTE = (
