@@ -786,14 +786,21 @@
   The rows (`ad_accounts`) hold no credential (the platforms' sign-ins stay on Pipeboard), and row-level security is
   on with no policy, so a browser's keys reach none. The connect route returns Pipeboard's hosted link for one
   platform and the project's user, which lets whoever holds it connect accounts to that user, so it is handed only to
-  the project's owner; its return address is `return_to` checked as a page of the site, with
-  `ads=returned&platform=<platform>` added, and carries nothing the control plane trusts on return: the page then
-  calls sync, which reads the accounts from the platforms' servers. The project's agent reaches them through the tool
-  `ads` (`Agent.tool_ads`), whose values are an `action` (`accounts`, `tools`, `describe`, or `call`), a `platform`
-  (`meta` or `google`, compared against the fixed set), a tool's name (checked against a fixed pattern before it is
-  sent), and the tool's arguments (a JSON object of bounded size), each sent as data in an MCP request to that
-  platform's constant host for the project's own Pipeboard user; the answer is bounded in size and handed to the model
-  as data. A call runs unasked only where the platform's server marks its tool read-only, or, where the server gives
+  the project's owner; the page opens it in a tab that keeps no hold on the one it came from (its opener is dropped
+  before it leaves the site). Its return address is `return_to` checked as a page of the site, with
+  `ads=returned&platform=<platform>` added, which Pipeboard may ignore, and carries nothing the control plane trusts:
+  the page, returned to or waited on, calls sync, which reads the accounts from the platforms' servers, of the one
+  platform it names (`meta` or `google`, compared against the fixed set) or of those the project has accounts of. An
+  account the person disconnected keeps a row marked `forgotten`, holding its id on the platform and no name, so that
+  no sync brings it back but one that follows the person connecting the platform again; only an `active` row is listed
+  or opens a platform to the agent, and a call whose arguments name a forgotten account is refused before it runs or
+  asks (`Agent.ads_accounts`). Pipeboard holds the sign-in for the platform as a whole, so a call that names only a
+  campaign of a forgotten account is not recognized as one: a change there still waits for approval. The project's
+  agent reaches the accounts through the tool `ads` (`Agent.tool_ads`), whose values are an `action` (`accounts`,
+  `tools`, `describe`, or `call`), a `platform` (`meta` or `google`, compared against the fixed set), a tool's name
+  (checked against a fixed pattern before it is sent), and the tool's arguments (a JSON object of bounded size), each
+  sent as data in an MCP request to that platform's constant host for the project's own Pipeboard user; the answer is
+  bounded in size and handed to the model as data. A call runs unasked only where the platform's server marks its tool read-only, or, where the server gives
   no mark, its name begins as a read's does (`get_`, `list_`, `search_`, `describe_`; `pipeboard.read_only`); every other call waits for the person's approval every time, from the main agent alone:
   the tool offers no "always", a standing `always` in the project's permissions is never read for it, and an
   "always" answered all the same runs that one call alone (`Agent.approved`). The card names the platform, the

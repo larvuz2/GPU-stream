@@ -47,10 +47,10 @@
  * no ad accounts the group is one quiet row, "Connect ad accounts", where the server connects a
  * platform (`Health.ads`), and nothing where it does not or where the control plane is from before
  * ads, so a server without the ads service shows no trace of them here; the dialog's Ads tiles say
- * "Soon" there. A return from the ads service's page (`?ads=returned&platform=`) is finished as a
- * hosted network's is: the panel says it is checking, syncs (`finishReturn` in `useAds.ts`), and
- * lights the account connected with a line under the group, or says the platform was not connected
- * with a way to try again.
+ * "Soon" there. A platform's sign-in runs in another tab while the dialog waits on it
+ * (`useAdConnect.ts`); once the dialog is closed, a card under the group says where it has come to
+ * (`AdArrival.tsx`) and the account it connected is lit. A return from the ads service's page
+ * (`?ads=returned&platform=`) is finished on that card alone.
  * @module
  */
 import { useEffect, useId, useRef, useState } from 'react';
@@ -65,10 +65,13 @@ import {
   type Social,
 } from '../lib/api';
 import { brand, findAdPlatform, findSocialNetwork } from '../lib/catalog';
+import { AdArrivalNote } from './AdArrival';
+import { adName } from './adConnect';
 import { ConnectSocialDialog, type ConnectStart } from './ConnectSocial';
 import { ErrorNotice, Notice } from './Notice';
 import { Panel } from './Panel';
 import { SocialMark } from './SocialMarks';
+import { useAdConnect } from './useAdConnect';
 import type { Ads } from './useAds';
 import { postsAs, type Socials } from './useSocials';
 
@@ -95,15 +98,6 @@ type Arrival =
   /** It found none, or could not sync. */
   | { network: HostedNetwork; phase: 'missed' };
 
-/** Where a return from the ads service's page has come to. */
-type AdArrival =
-  /** The project's ad accounts are being synced. */
-  | { platform: AdPlatform; phase: 'checking' }
-  /** The sync found these accounts connected or reconnected there, `first` among them. */
-  | { platform: AdPlatform; phase: 'connected'; first: AdAccount; fresh: AdAccount[] }
-  /** It found none, or could not sync. */
-  | { platform: AdPlatform; phase: 'missed' };
-
 /**
  * The ad platform's name, as the catalog has it.
  *
@@ -112,16 +106,6 @@ type AdArrival =
  */
 function platformName(platform: string): string {
   return findAdPlatform(platform)?.name ?? platform;
-}
-
-/**
- * What an ad account is called: its name on the platform, else its id there.
- *
- * @param account The ad account.
- * @returns The name.
- */
-function adName(account: AdAccount): string {
-  return account.name.trim() === '' ? account.external_id : account.name;
 }
 
 /**
@@ -193,9 +177,8 @@ export function SocialsPanel({
   const [arrival, setArrival] = useState<Arrival | null>(() =>
     returned?.outcome === 'returned' ? { network: returned.network, phase: 'checking' } : null,
   );
-  const [adArrival, setAdArrival] = useState<AdArrival | null>(() =>
-    returned?.outcome === 'ads' ? { platform: returned.platform, phase: 'checking' } : null,
-  );
+  const adConnect = useAdConnect(ads, returned?.outcome === 'ads' ? returned.platform : null);
+  const adArrival = adConnect.arrival;
   // The control that opened the dialog, which takes the focus back as it closes unless it is gone
   const opener = useRef<HTMLElement | null>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -249,34 +232,6 @@ export function SocialsPanel({
     };
   }, [checking, availability, finishReturn]);
 
-  const finishAdReturn = ads.finishReturn;
-  const adChecking = adArrival?.phase === 'checking' ? adArrival.platform : null;
-  useEffect(() => {
-    if (adChecking === null || ads.availability !== 'ready') {
-      return;
-    }
-    let current = true;
-    finishAdReturn(adChecking)
-      .then((fresh) => {
-        if (current) {
-          const [first] = fresh;
-          setAdArrival(
-            first === undefined
-              ? { platform: adChecking, phase: 'missed' }
-              : { platform: adChecking, phase: 'connected', first, fresh },
-          );
-        }
-      })
-      .catch(() => {
-        if (current) {
-          setAdArrival({ platform: adChecking, phase: 'missed' });
-        }
-      });
-    return () => {
-      current = false;
-    };
-  }, [adChecking, ads.availability, finishAdReturn]);
-
   useEffect(() => {
     const target = focusNextAd.current;
     if (target === null) {
@@ -315,7 +270,8 @@ export function SocialsPanel({
   /**
    * Closes the dialog. The browser gives the focus back to what opened it; where that is gone, as
    * the "Connect socials" row is once a social takes its place, or where nothing in the page opened
-   * it, as on a return from Discord, the panel's first row takes it.
+   * it, as on a return from Discord, the panel's first row takes it. An ad account the dialog has
+   * said is connected is not said again under the group.
    */
   function closeDialog(): void {
     // Closing by its button or a press outside closes the element too, which reports it once more.
@@ -323,6 +279,9 @@ export function SocialsPanel({
       return;
     }
     setOpened(null);
+    if (adArrival?.phase === 'connected') {
+      adConnect.dismiss();
+    }
     const from = opener.current;
     opener.current = null;
     window.requestAnimationFrame(() => {
@@ -399,14 +358,8 @@ export function SocialsPanel({
             <span className="min-w-0 flex-1 truncate">Connect ad accounts</span>
           </button>
         ) : null}
-        {adArrival === null ? null : (
-          <AdArrivalNote
-            arrival={adArrival}
-            ads={ads}
-            onDismiss={() => {
-              setAdArrival(null);
-            }}
-          />
+        {adArrival === null || opened !== null ? null : (
+          <AdArrivalNote connect={adConnect} arrival={adArrival} name={platformName(adArrival.platform)} />
         )}
       </div>
     ) : null;
@@ -495,7 +448,7 @@ export function SocialsPanel({
           {adsGroup}
         </div>
       </Panel>
-      <ConnectSocialDialog start={opened} onClose={closeDialog} socials={socials} ads={ads} health={health} />
+      <ConnectSocialDialog start={opened} onClose={closeDialog} socials={socials} adConnect={adConnect} health={health} />
     </>
   );
 }
@@ -820,105 +773,11 @@ function SocialRow({ social, fresh, onOpen, onReconnect, onTest, onDisconnect }:
   );
 }
 
-/** Props of {@link AdArrivalNote}. */
-interface AdArrivalNoteProps {
-  /** Where the return has come to. */
-  arrival: AdArrival;
-  /** The project's ad accounts, which try the platform again. */
-  ads: Ads;
-  /** Puts the line away. */
-  onDismiss: () => void;
-}
-
-/**
- * Renders what a return from the ads service's page came to, under the Ads group: that it is being
- * checked, the account it connected, or that it connected none, with a way to try again.
- *
- * @param props The component's props.
- * @returns The line.
- */
-function AdArrivalNote({ arrival, ads, onDismiss }: AdArrivalNoteProps) {
-  const [going, setGoing] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const name = platformName(arrival.platform);
-
-  /** Leaves for the ads service's page again; stays here with the refusal where it cannot. */
-  async function again(): Promise<void> {
-    setGoing(true);
-    setError(null);
-    try {
-      await ads.connect(arrival.platform);
-    } catch (failure) {
-      setError(failure);
-      setGoing(false);
-    }
-  }
-
-  const dismiss = (
-    <button type="button" className="icon-btn icon-btn-sm -my-1 -mr-1" aria-label="Dismiss" title="Dismiss" onClick={onDismiss}>
-      <X aria-hidden="true" />
-    </button>
-  );
-  let note;
-  if (arrival.phase === 'checking') {
-    note = (
-      <p className="env-note flex items-center gap-2">
-        <span className="spinner size-3" aria-hidden="true" />
-        Checking your {name} connection&hellip;
-      </p>
-    );
-  } else if (arrival.phase === 'connected') {
-    const more = arrival.fresh.length - 1;
-    note = (
-      <Notice tone="ok" action={dismiss}>
-        <span className="text-sm">
-          {name} connected: {adName(arrival.first)}
-          {more > 0 ? ` and ${String(more)} more` : ''}. This project&rsquo;s agent can read its campaigns now; it asks
-          before it changes one or spends money.
-        </span>
-      </Notice>
-    );
-  } else {
-    note = (
-      <Notice tone="info" action={dismiss}>
-        <span className="text-sm">{name} wasn’t connected. Try again?</span>
-        <div className="mt-2">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm h-7 px-2.5 text-xs"
-            disabled={going}
-            onClick={() => {
-              void again();
-            }}
-          >
-            {going ? (
-              <span className="spinner size-3" aria-hidden="true" />
-            ) : (
-              <SocialMark network={arrival.platform} name={name} className="size-3.5" />
-            )}
-            Try again
-          </button>
-        </div>
-      </Notice>
-    );
-  }
-  return (
-    <div role="status" className="mt-2">
-      {note}
-      {error === null ? null : (
-        <div className="mt-2">
-          <ErrorNotice error={error} />
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** Props of {@link AdRow}. */
 interface AdRowProps {
   /** The ad account. */
   account: AdAccount;
-  /** Whether it is the account a return from the ads service's page just connected, which the row lights. */
+  /** Whether it is an account just connected, which the row lights. */
   fresh: boolean;
   /** Opens its platform's step of the connect dialog again, for an account that needs signing in again. */
   onReconnect: (platform: AdPlatform, from: HTMLElement) => void;

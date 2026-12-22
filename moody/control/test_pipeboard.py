@@ -4,10 +4,11 @@
 """Meta Ads and Google Ads through Pipeboard: provisioning, connecting, syncing, disconnecting, and the agent's relay.
 
 Pipeboard is `FakePipeboard`, reached through the real client
-(`pipeboard.Pipeboard`) over a transport that answers as its Partner API and
-its MCP servers are assumed to (`pipeboard.py`'s docblock), so what is checked
-is the requests the control plane builds: the hosts, the partner key, the
-project's own Pipeboard user on every MCP request, and what is relayed.
+(`pipeboard.Pipeboard`) over a transport that answers as its Partner API does
+and as its MCP servers are read to (`pipeboard.py`'s docblock says which of it
+is not yet observed), so what is checked is the requests the control plane
+builds: the hosts, the partner key, the project's own Pipeboard user on every
+MCP request, and what is relayed.
 Nothing here reaches Pipeboard itself.
 """
 
@@ -41,10 +42,15 @@ META_TOOLS = [
     {"name": "bulk_report", "description": "Read many reports.", "annotations": {"readOnlyHint": True}},
     {"name": "get_and_pause", "description": "Marked as writing.", "annotations": {"readOnlyHint": False}},
 ]
+# The sign-in page `oauth/start` gives for each platform, by Pipeboard's name of it
+SIGN_IN = {
+    "facebook": "https://www.facebook.com/v24.0/dialog/oauth?redirect_uri=https%3A%2F%2Fpipeboard.co%2Fapi%2Fmeta%2Fcallback&state=s1",
+    "google": "https://accounts.google.com/o/oauth2/v2/auth?state=s1",
+}
 
 
 class FakePipeboard:
-    """Pipeboard's Partner API and its two MCP servers, as `pipeboard.py` assumes they answer.
+    """Pipeboard's Partner API, with the bodies it answers, and its two MCP servers.
 
     `users` holds each external id's Pipeboard user; `accounts` each user's
     connected accounts by platform, as the listing tool answers them (a
@@ -80,14 +86,16 @@ class FakePipeboard:
     def partner(self, path: str, sent: dict[str, Any]) -> httpx.Response:
         if path == "/api/v1/partners/users":
             external = sent["external_user_id"]
-            if external in self.users:
-                return httpx.Response(409, json={"error": "exists", "user": {"user_id": self.users[external]}})
-            self.users[external] = f"pbu_{len(self.users) + 1}"
-            return httpx.Response(201, json={"id": self.users[external], "external_user_id": external})
+            created = external not in self.users
+            if created:
+                self.users[external] = f"pbu_{len(self.users) + 1}"
+            return httpx.Response(201 if created else 200, json={
+                "user_id": self.users[external], "external_user_id": external, "created": created, "display_name": None,
+            })
         if path == "/api/v1/partners/oauth/start":
             assert sent["user_id"] in self.users.values(), "a link is asked for once the user is made"
             self.links.append(sent)
-            return httpx.Response(200, json={"data": {"authorization_url": f"https://pipeboard.co/connect/{sent['platform']}?t=1"}})
+            return httpx.Response(200, json={"oauth_url": SIGN_IN[sent["platform"]]})
         raise AssertionError(f"Pipeboard was asked for {path}")
 
     def mcp(self, platform: str, request: httpx.Request, sent: dict[str, Any]) -> httpx.Response:
@@ -145,8 +153,17 @@ def connect(studio: SimpleNamespace, project_id: str, platform: str, return_to: 
     return studio.client.post(f"{base(project_id)}/{platform}/connect", headers=auth(token), json={"return_to": return_to})
 
 
-def sync(studio: SimpleNamespace, project_id: str, token: str = "alice-token") -> httpx.Response:
-    return studio.client.post(f"{base(project_id)}/sync", headers=auth(token))
+def sync(studio: SimpleNamespace, project_id: str, token: str = "alice-token", platform: str | None = None) -> httpx.Response:
+    """Sync a project's ad accounts: quietly, or, with a platform, as the page does once the person connected it."""
+    body = {} if platform is None else {"json": {"platform": platform}}
+    return studio.client.post(f"{base(project_id)}/sync", headers=auth(token), **body)
+
+
+def asked(studio: SimpleNamespace) -> list[str]:
+    """The platforms whose accounts Pipeboard was asked to list, in order, and forget them."""
+    hosts = [one.url.host for one in studio.pipeboard.requests if b'"tools/call"' in one.content]
+    studio.pipeboard.requests.clear()
+    return ["meta" if host.startswith("meta") else "google" for host in hosts]
 
 
 def listed(studio: SimpleNamespace, project_id: str, token: str = "alice-token") -> list[dict[str, Any]]:
@@ -156,11 +173,11 @@ def listed(studio: SimpleNamespace, project_id: str, token: str = "alice-token")
 
 
 def connected(studio: SimpleNamespace, project_id: str, platform: str, accounts: Any) -> list[dict[str, Any]]:
-    """Connect a platform as the person would: the link, their sign-in there, and the sync on their return."""
+    """Connect a platform as the person would: the link, their sign-in there, and the sync that finishes it."""
     assert connect(studio, project_id, platform).status_code == 200
     user = studio.pipeboard.users[pipeboard.user_name(project_id)]
     studio.pipeboard.accounts[(user, platform)] = accounts
-    synced = sync(studio, project_id)
+    synced = sync(studio, project_id, platform=platform)
     assert synced.status_code == 200, synced.text
     return synced.json()["ads"]
 
@@ -181,7 +198,7 @@ def test_connecting_makes_the_projects_pipeboard_user_once_and_returns_the_platf
     film = new_project(ads.client)["id"]
     first = connect(ads, film, "meta")
     assert first.status_code == 200, first.text
-    assert first.json() == {"url": "https://pipeboard.co/connect/facebook?t=1"}
+    assert first.json() == {"url": SIGN_IN["facebook"]}
     assert ads.pipeboard.users == {f"moody-{film}": "pbu_1"}
     (link,) = ads.pipeboard.links
     assert link["user_id"] == "pbu_1" and link["platform"] == "facebook"
@@ -193,17 +210,17 @@ def test_connecting_makes_the_projects_pipeboard_user_once_and_returns_the_platf
     assert connect(ads, film, "google").status_code == 200
     assert ads.pipeboard.links[-1]["platform"] == "google"
     assert [one for one in ads.pipeboard.requests if one.url.path.endswith("/users")] == users, "the user is made once"
-    assert listed(ads, film) == [], "nothing is kept until the platform is read on the person's return"
+    assert listed(ads, film) == [], "nothing is kept until the platform is read"
 
 
 def test_provisioning_a_user_pipeboard_has_already_takes_the_one_it_names():
     fake = FakePipeboard()
     client = pipeboard.Pipeboard(KEY, httpx.MockTransport(fake.answer))
     assert client.ensure_user("moody-1") == client.ensure_user("moody-1") == "pbu_1"
-    fake.refusing = (409, {"error": "exists"})
+    fake.refusing = (200, {"external_user_id": "moody-1", "created": False})
     with pytest.raises(pipeboard.PipeboardError) as unnamed:
         client.ensure_user("moody-1")
-    assert unnamed.value.status == 409
+    assert unnamed.value.status == 502
 
 
 def test_connecting_is_refused_for_a_platform_not_offered_a_page_off_the_site_a_project_not_the_persons_or_no_key(ads):
@@ -258,6 +275,32 @@ def test_sync_adds_updates_and_forgets_the_projects_ad_accounts_and_never_anothe
     assert sync(ads, film, "bob-token").status_code == 404
 
 
+def test_a_sync_after_connecting_asks_that_platform_alone_and_a_quiet_one_only_platforms_with_accounts(ads):
+    film = new_project(ads.client)["id"]
+    connected(ads, film, "meta", [{"id": "act_1", "name": "One"}])
+    assert asked(ads) == ["meta"], "the platform connected"
+    assert sync(ads, film).status_code == 200 and asked(ads) == ["meta"], "the one platform the project has accounts of"
+    connected(ads, film, "google", [{"id": "7", "name": "Search"}])
+    assert asked(ads) == ["google"]
+    assert sync(ads, film).status_code == 200 and asked(ads) == ["meta", "google"]
+    for account in listed(ads, film):
+        assert ads.client.delete(f"{base(film)}/{account['id']}", headers=auth("alice-token")).status_code == 204
+    assert sync(ads, film).json() == {"ads": []} and asked(ads) == [], "a forgotten account asks for no listing"
+    refused = sync(ads, film, platform="tiktok")
+    assert refused.status_code == 400 and asked(ads) == []
+
+
+def test_an_answer_that_is_no_listing_is_refused_with_what_it_said_and_forgets_nothing(ads):
+    film = new_project(ads.client)["id"]
+    connected(ads, film, "meta", [{"id": "act_1", "name": "One"}])
+    user = ads.pipeboard.users[f"moody-{film}"]
+    for answer, words in ((({"error": "weekly_limit", "message": "Out of commands."}), "Out of commands."), ("No accounts yet.", "No accounts yet.")):
+        ads.pipeboard.accounts[(user, "meta")] = answer
+        refused = sync(ads, film, platform="meta")
+        assert refused.status_code == 502 and words in refused.json()["detail"], refused.text
+    assert [one["external_id"] for one in listed(ads, film)] == ["act_1"]
+
+
 def test_sync_lists_alone_for_a_project_with_no_pipeboard_user_or_with_ads_off(ads):
     film = new_project(ads.client)["id"]
     assert sync(ads, film).json() == {"ads": []} and ads.pipeboard.requests == []
@@ -279,15 +322,46 @@ def test_a_project_keeps_at_most_its_limit_of_ad_accounts(ads):
 def test_pipeboards_refusals_are_plain_and_never_carry_the_key(ads):
     film = new_project(ads.client)["id"]
     for refusal, status, words in (
-        ((401, {"message": "Invalid partner key"}), 502, "PIPEBOARD_PARTNER_KEY"),
+        ((401, {"error": "Missing or invalid Authorization header. Expected: Bearer <partner_api_key>"}), 502, "PIPEBOARD_PARTNER_KEY"),
+        ((403, {"error": "api_slot_purchase_not_enabled", "message": "Slots are bought in the portal."}), 502, "Slots are bought in the portal."),
         ((429, {"error": "slow down"}), 429, "Try again"),
         ((500, f"<html>key {KEY} failed</html>"), 502, "Pipeboard refused"),
-        ((400, {"detail": f"bad request for {KEY}"}), 400, "[key]"),
+        ((400, {"error": f"bad request for {KEY}"}), 400, "[key]"),
     ):
         ads.pipeboard.refusing = refusal
         refused = connect(ads, film, "meta")
         assert refused.status_code == status and words in refused.json()["detail"], refused.text
         assert KEY not in refused.text
+        assert status == 502 and refusal[0] == 401 or "PIPEBOARD_PARTNER_KEY" not in refused.text, "only a 401 is the key"
+
+
+def test_an_mcp_servers_refusal_of_the_key_is_said_as_the_key_and_leaves_the_accounts_as_they_are(ads):
+    film = new_project(ads.client)["id"]
+    kept = connected(ads, film, "meta", [{"id": "act_1", "name": "One"}])
+    refusal = (401, {"error": "invalid_token", "error_description": "The token is expired."})
+    ads.pipeboard.refusing = refusal
+    refused = sync(ads, film)
+    assert refused.status_code == 502 and "PIPEBOARD_PARTNER_KEY" in refused.json()["detail"], refused.text
+    assert listed(ads, film) == kept
+    ads.pipeboard.refusing = refusal
+    with pytest.raises(pipeboard.PipeboardError) as said:
+        ads.sessions.pipeboard.accounts("pbu_1", "meta")
+    assert (said.value.status, said.value.code, said.value.message) == (401, "invalid_token", "The token is expired.")
+
+
+def test_a_refusal_keeps_pipeboards_code_apart_from_its_sentence():
+    fake = FakePipeboard()
+    client = pipeboard.Pipeboard(KEY, httpx.MockTransport(fake.answer))
+    for body, code, message in (
+        ({"error": "partner_account_slots_exceeded", "message": "No slot is left."}, "partner_account_slots_exceeded", "No slot is left."),
+        ({"error": "partner_account_slots_exceeded"}, "partner_account_slots_exceeded", "partner_account_slots_exceeded"),
+        ({"error": "external_user_id is required and must be a non-empty string"}, "", "external_user_id is required and must be a non-empty string"),
+        ("<html>no</html>", "", "Bad Request"),
+    ):
+        fake.refusing = (400, body)
+        with pytest.raises(pipeboard.PipeboardError) as refused:
+            client.ensure_user("moody-1")
+        assert (refused.value.code, refused.value.message) == (code, message)
 
 
 def test_disconnecting_forgets_the_row_and_only_in_the_persons_project(ads):
@@ -297,6 +371,37 @@ def test_disconnecting_forgets_the_row_and_only_in_the_persons_project(ads):
     assert ads.client.delete(f"{base(film)}/not-an-id", headers=auth("alice-token")).status_code == 404
     assert ads.client.delete(f"{base(film)}/{account['id']}", headers=auth("alice-token")).status_code == 204
     assert listed(ads, film) == []
+    assert ads.client.delete(f"{base(film)}/{account['id']}", headers=auth("alice-token")).status_code == 404
+
+
+def test_a_forgotten_ad_account_stays_forgotten_until_its_platform_is_connected_again(ads):
+    film = new_project(ads.client)["id"]
+    one, two = connected(ads, film, "meta", [{"id": "act_1", "name": "One", "currency": "USD"}, {"id": "act_2", "name": "Two"}])
+    assert ads.client.delete(f"{base(film)}/{one['id']}", headers=auth("alice-token")).status_code == 204
+    assert sync(ads, film).json()["ads"] == [two], "Pipeboard still lists it, and a quiet sync leaves it forgotten"
+    assert [account["external_id"] for account in ads.sessions.ad_accounts(ALICE, film)] == ["act_2"]
+    assert ads.sessions.ads_forgotten(ALICE, film, "meta") == ["act_1"] and ads.sessions.ads_forgotten(ALICE, film, "google") == []
+    row = next(row for row in ads.store.tables["ad_accounts"].values() if row["external_id"] == "act_1")
+    assert (row["state"], row["name"], row["currency"]) == ("forgotten", "", ""), "the mark keeps the platform's id alone"
+
+    connected(ads, film, "google", [{"id": "7", "name": "Search"}])
+    assert "act_1" not in {account["external_id"] for account in listed(ads, film)}, "another platform's connecting leaves it"
+    again = connected(ads, film, "meta", [{"id": "act_1", "name": "One", "currency": "USD"}, {"id": "act_2", "name": "Two"}])
+    back = next(account for account in again if account["external_id"] == "act_1")
+    assert (back["name"], back["currency"], back["needs_reconnect"]) == ("One", "USD", False)
+    assert back["connected_at"] > one["connected_at"], "connected again, it dates from then"
+
+
+def test_forgotten_ad_accounts_take_no_room_and_offer_the_agent_nothing(ads):
+    film = new_project(ads.client)["id"]
+    many = [{"id": f"act_{index}", "name": f"Account {index}"} for index in range(MAX_AD_ACCOUNTS)]
+    for account in connected(ads, film, "meta", many):
+        assert ads.client.delete(f"{base(film)}/{account['id']}", headers=auth("alice-token")).status_code == 204
+    with pytest.raises(Refused) as none:
+        ads.sessions.ads_tools(ALICE, film, "meta")
+    assert none.value.status == 409
+    assert len(connected(ads, film, "google", many)) == MAX_AD_ACCOUNTS
+    assert len(connected(ads, film, "google", many)) == MAX_AD_ACCOUNTS
 
 
 def test_the_agents_reach_is_refused_without_a_key_in_another_persons_project_or_with_nothing_connected(ads):
@@ -383,23 +488,26 @@ def test_a_tool_list_is_read_page_by_page_and_reused_a_while():
     assert len(fake.requests) == 4
 
 
-def test_unknown_field_names_are_read_tolerantly():
-    assert pipeboard._user_id({"pipeboard_user_id": "u1"}) == "u1"
-    assert pipeboard._user_id({"data": {"user_id": 42}}) == "42"
-    assert pipeboard._user_id({"ok": True}) == ""
-    for body in ({"url": "https://a"}, {"auth_url": "https://a"}, {"oauth_url": "https://a"}, {"data": {"authorization_url": "https://a"}}):
-        assert pipeboard._link(body) == "https://a"
-    assert pipeboard._link({"url": "http://plain"}) == "", "a link is an https address"
+def test_a_listing_is_read_tolerantly_since_its_shape_is_not_yet_observed():
     entries = pipeboard._entries({"ad_accounts": [{"id": "act_1"}]}) + pipeboard._entries({"results": [{"customer_id": 7}]})
     accounts = [pipeboard._account("meta", one) for one in [*entries, "junk", {"name": "no id"}]]
     assert [one.external_id if one else None for one in accounts] == ["act_1", "7", None, None]
+    assert pipeboard._entries({"data": []}) == [] and pipeboard._entries({"error": "x"}) is None and pipeboard._entries(None) is None
     assert pipeboard._listing({"structuredContent": {"data": []}}) == {"data": []}
     assert pipeboard._listing({"content": [{"type": "text", "text": "not json"}]}) is None
 
 
+def test_a_sign_in_link_is_an_https_address_or_none():
+    for body in ({"oauth_url": "http://plain.example/"}, {"oauth_url": 1}, {}):
+        client = pipeboard.Pipeboard(KEY, httpx.MockTransport(lambda request, body=body: httpx.Response(200, json=body)))
+        with pytest.raises(pipeboard.PipeboardError) as unnamed:
+            client.connect_url("pbu_1", "meta", f"{SITE}/app/")
+        assert unnamed.value.status == 502
+
+
 def test_an_answer_past_its_bound_is_refused(monkeypatch):
     monkeypatch.setattr(pipeboard, "ANSWER_MOST_BYTES", 64)
-    client = pipeboard.Pipeboard(KEY, httpx.MockTransport(lambda request: httpx.Response(200, json={"id": "u" * 100})))
+    client = pipeboard.Pipeboard(KEY, httpx.MockTransport(lambda request: httpx.Response(200, json={"user_id": "u" * 100})))
     with pytest.raises(pipeboard.PipeboardError) as heavy:
         client.ensure_user("moody-1")
     assert heavy.value.status == 502 and "too large" in heavy.value.message
