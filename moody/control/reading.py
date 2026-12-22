@@ -42,9 +42,11 @@ or a root is refused. The XML of an Office document is parsed only where it
 declares no document type, which is where entity expansion would live, and
 only up to `OFFICE_PART_BYTES` a part.
 
-The same reading serves the facts a message lists of each file it attaches
-(`facts`): a PDF's pages, and a video's or a sound's length, which are cheap
-to know while the file is in hand and costly to learn later.
+A message hands the agent the text of a text file it attaches at once, by
+the same decision and decoding (`text_in`). The same reading serves the
+facts a message lists of each file it attaches (`facts`): a PDF's pages,
+and a video's or a sound's length, which are cheap to know while the file is
+in hand and costly to learn later.
 """
 
 from __future__ import annotations
@@ -274,6 +276,22 @@ def decoded(data: bytes) -> str:
         except UnicodeDecodeError:
             text = data.decode("cp1252", errors="replace")
     return CONTROL.sub("", text.replace("\r\n", "\n"))
+
+
+def text_in(data: bytes, name: str, content_type: str, kind: str) -> str | None:
+    """A file's text as `read` decodes it, or nothing where the file is not text.
+
+    It is text where `category` sorts it so, as for `read`, and its start
+    holds no NUL outside a UTF-16 file: `category` takes a text ending or
+    content type at its word, and binary bytes under such a name decode to
+    noise, which a message that hands a file's text unasked
+    (`Agent.attached`) leaves out rather than show.
+    """
+    if category(data, name, content_type, kind) != "text":
+        return None
+    if b"\x00" in data[:SNIFF_BYTES] and not data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return None
+    return decoded(data)
 
 
 def cut(text: str, rest: str) -> str:

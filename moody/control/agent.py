@@ -221,7 +221,9 @@ at a PDF's page as it looks at a picture. A person's message may attach files
 (`Sessions.attach`), each an entry of the library under Attachments, and the
 turn's message lists them (`Agent.attached`): what each is, its size, and how
 to open it, with the pictures of the first `ATTACHED_PICTURES` images, which
-the model sees at once on either loop. A message queued while the turn works
+the model sees at once on either loop, and the text of each text file, up to
+`ATTACHED_TEXT_CHARACTERS` for the message, so a long paste the page attaches
+as a file is read without a call. A message queued while the turn works
 carries its files the same way when the loop hands it over
 (`Agent.message_blocks`). Every other file waits until the agent
 opens it, since what a picture costs is paid again on every later request of
@@ -497,6 +499,7 @@ from service import (
     LIBRARY_BUCKET,
     MACHINE_WORKSPACE,
     MEGABYTE,
+    MESSAGE_LIMIT,
     OPEN,
     OUT_OF_CREDITS_CALL,
     PLAN_NEEDED_CALL,
@@ -816,6 +819,15 @@ LOOK_PICTURES = 8
 # The images a message attaches that the model is shown at once, as `library_look` would show them: a picture is sent
 # again with every later request of the conversation, so a message of many is listed, and the rest looked at on demand
 ATTACHED_PICTURES = 4
+# The most characters of attached text files' text one message hands the model at once, all its files together: as far
+# as the same words typed into the message would go, since the page attaches a long paste as a text file
+ATTACHED_TEXT_CHARACTERS = MESSAGE_LIMIT
+# The largest text file a message hands the model that way: every one under it is fetched whole before the agent's first
+# step, so a log of hundreds of megabytes is left to `library_read` and the engines rather than fetched for its beginning
+ATTACHED_TEXT_BYTES = 8 * MEGABYTE
+# The mark the text of an attached file is handed in, and a tag of it, opening or closing, wherever the text writes one
+ATTACHED_TEXT = "attached_text"
+ATTACHED_TEXT_MARKED = re.compile(rf"<\s*/?\s*{ATTACHED_TEXT}\b[^>]*>", re.I)
 # How the turn's message says each attached file is opened, by what it is (`reading.by_name`)
 OPENED_WITH = {
     "image": "Look at it with library_look.",
@@ -3663,11 +3675,13 @@ def recap(events: list[dict[str, Any]]) -> str:
     """What was said in a project before its session began, from its event log, for the session's first message.
 
     The person's messages, the agent's answers, and its questions, oldest
-    first and the most recent kept where there is more than a recap carries.
-    A block of an answer is in the log once whole, after its snapshots, and
-    only the whole one is told. A turn that opens with messages the person
-    queued under the turn before (`messages`) repeats them, so only the
-    queued ones are told, where they were sent.
+    first and the most recent kept where there is more than a recap carries,
+    `RECAP_CHARACTERS`: the oldest line kept is cut to what is left of that,
+    so a message longer than the whole recap is told by its beginning rather
+    than leaving the recap empty. A block of an answer is in the log once
+    whole, after its snapshots, and only the whole one is told. A turn that
+    opens with messages the person queued under the turn before (`messages`)
+    repeats them, so only the queued ones are told, where they were sent.
     """
     lines = []
     for event in events:
@@ -3682,11 +3696,34 @@ def recap(events: list[dict[str, Any]]) -> str:
             advised = f"; you recommended {data['recommended']}" if data.get("recommended") else ""
             lines.append(f"You asked: {data.get('question', '')} ({' / '.join(data.get('options', []))}{advised})")
     kept: list[str] = []
+    left = RECAP_CHARACTERS
     for line in reversed(lines[-RECAP_EVENTS:]):
-        if sum(map(len, kept)) + len(line) > RECAP_CHARACTERS:
+        if len(line) > left:
+            kept += [f"{line[:left]} [cut short]"] if left > 0 else []
             break
         kept.append(line)
+        left -= len(line)
     return "\n".join(reversed(kept))
+
+
+def attached_text(label: str, text: str, whole: int) -> str:
+    """The text of a file a message attaches as the agent receives it, marked as that file's, and cut where `whole` is longer.
+
+    Its own text is kept from writing the mark, so what the file holds
+    cannot pass for the end of it. A cut text is followed by a line that says
+    how much of it was shown and how the rest is read: `library_read` hands
+    only the first `reading.TEXT_CHARACTERS` of a text and takes no offset, so
+    the rest is read in an engine.
+    """
+    named = re.sub(r'[<>"]', "", label)
+    marked = f'<{ATTACHED_TEXT} file="{named}">\n{ATTACHED_TEXT_MARKED.sub("", text)}\n</{ATTACHED_TEXT}>'
+    if len(text) >= whole:
+        return marked
+    return (
+        f"{marked}\nShown above: the first {len(text):,} of its {whole:,} characters. library_read reads only its first "
+        f"{reading.TEXT_CHARACTERS:,}; engine_import brings the whole file into an engine on a machine, where engine_exec "
+        "reads the rest."
+    )
 
 
 def replace_tags(prompt: str, labels: dict[str, str]) -> str:
@@ -5424,6 +5461,15 @@ class Agent:
         added to the library since are listed after them (`uploaded`). Every
         image listed is read before the agent's first step, and the readings
         follow the list (`read_pictures`).
+
+        A text file's text follows its line, marked as that file's
+        (`attached_text`), so a long paste the page attaches as a file is read
+        in the turn it arrives without a call. The texts of one message share
+        `ATTACHED_TEXT_CHARACTERS`: one that does not fit whole is cut at what
+        is left, with a line saying how much was shown and how the rest is
+        read, and one past the bound, one that is not text by its bytes
+        (`reading.text_in`), one over `ATTACHED_TEXT_BYTES`, or one that cannot
+        be fetched is listed for `library_read` as any other file.
         """
         posted = self.uploaded(turn) if uploads else []
         if not attachments and not posted:
@@ -5439,6 +5485,7 @@ class Agent:
         images: list[tuple[str, dict[str, Any], dict[str, Any], bool]] = []
         held: dict[str, bytes] = {}
         shown = 0
+        room = ATTACHED_TEXT_CHARACTERS
         for entry in attachments:
             row = rows.get(entry)
             if row is None or not row["media"]:
@@ -5465,6 +5512,11 @@ class Agent:
                         how = "Its picture follows."
                     except (NoPicture, ValueError) as reason:
                         how = f"No picture of it could be made here ({reason}). {how}"
+            text = self.text_of(item, held) if kind == "text" and room > 0 else None
+            if text is not None:
+                lines += [f"- {named} ({', '.join(facts)}). Its text follows.", attached_text(named, text[:room], len(text))]
+                room -= min(room, len(text))
+                continue
             lines.append(f"- {named} ({', '.join(facts)}). {how}")
         if posted:
             lines.append(
@@ -5478,15 +5530,29 @@ class Agent:
         read = self.read_pictures(turn, images, words, held)
         return "\n".join(filter(None, (*lines, read))), pictures
 
-    def held_file(self, item: dict[str, Any], held: dict[str, bytes]) -> bytes:
+    def held_file(self, item: dict[str, Any], held: dict[str, bytes], limit: int | None = None) -> bytes:
         """A library file's bytes, fetched once for everything one message makes of it.
 
         Raises:
-            ValueError: It is larger than `LOOK_SOURCE_BYTES`.
+            ValueError: It is larger than `limit`, `LOOK_SOURCE_BYTES` where none is given.
         """
         if item["path"] not in held:
-            held[item["path"]] = self.store.download(LIBRARY_BUCKET, item["path"], LOOK_SOURCE_BYTES)
+            held[item["path"]] = self.store.download(
+                LIBRARY_BUCKET, item["path"], LOOK_SOURCE_BYTES if limit is None else limit
+            )
         return held[item["path"]]
+
+    def text_of(self, item: dict[str, Any], held: dict[str, bytes]) -> str | None:
+        """An attached file's text (`reading.text_in`), or nothing where it is not text, is too large, or cannot be fetched.
+
+        A message is never refused over a file it attaches, so a file that is
+        gone from storage or over `ATTACHED_TEXT_BYTES` is listed as any other.
+        """
+        try:
+            data = self.held_file(item, held, ATTACHED_TEXT_BYTES)
+        except (ValueError, httpx.HTTPError):
+            return None
+        return reading.text_in(data, item["name"], item.get("content_type", ""), item["kind"])
 
     def uploaded(self, turn: Turn) -> list[tuple[dict[str, Any], dict[str, Any]]]:
         """The images the person added to the library that no turn has read yet, each with its entry, oldest entry first.

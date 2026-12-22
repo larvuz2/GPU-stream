@@ -25,7 +25,8 @@
  * ends the turn.
  *
  * Files are attached with the plus button at the box's left, by pasting them (a picture copied
- * from anywhere), or by dropping them on the conversation (`Workspace.tsx`), and show as chips
+ * from anywhere), or by dropping them on the conversation (`Workspace.tsx`), and a paste of text
+ * too long for the box is attached as a text file of its own (`pastedText.ts`). They show as chips
  * above the text (`Attachments.tsx`), whether the agent is working or not. Each goes into the
  * library as it is attached (`useAttachments.ts`), and the send arrow stays off until every one is
  * there: the message names its files by their entries, so one still on its
@@ -53,6 +54,7 @@ import { ArrowUp, Crosshair, Plus, Square, X } from 'lucide-react';
 import type { MessagePriority, ScreenPointer } from '../lib/api';
 import { AttachmentChips } from './Attachments';
 import { ErrorNotice, Notice } from './Notice';
+import { PASTED_TEXT_TYPE, pastedTextFile } from './pastedText';
 import { stamp } from './playerClock';
 import { usePointing, type PointerStore } from './pointing';
 import type { Attaching } from './useAttachments';
@@ -220,13 +222,25 @@ export function Composer({
   /**
    * Attaches the files pasted into the field, a picture copied from anywhere among them, and leaves
    * any text that comes with them to the field. A pasted picture the browser names `image.png` is
-   * named as pasted, which its tag in the library then says.
+   * named as pasted, which its tag in the library then says. A paste of text alone that is too long
+   * for the box (`pastedText.ts`) is attached as a text file instead, leaving the box's text and
+   * selection as they were; any other paste of text, and every paste while attaching is not
+   * possible, is the browser's own.
    *
    * @param event The paste.
    */
   function onPaste(event: ClipboardEvent<HTMLTextAreaElement>): void {
     const files = Array.from(event.clipboardData.files);
-    if (files.length === 0 || blocked !== null) {
+    if (blocked !== null) {
+      return;
+    }
+    if (files.length === 0) {
+      const pasted = event.clipboardData.getData('text/plain');
+      const name = pastedTextFile(pasted, attachments.items.map((item) => item.name));
+      if (name !== null) {
+        event.preventDefault();
+        attachments.add([new File([pasted], name, { type: PASTED_TEXT_TYPE })]);
+      }
       return;
     }
     if (!event.clipboardData.types.includes('text/plain')) {
