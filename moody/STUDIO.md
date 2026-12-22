@@ -223,7 +223,7 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   default); beyond it the agent is told to send less or to restart the
   receiver, which then opens on everything the folder holds.
 - **Work also passes through the library, to any app.**
-  `library_keep(engine_id, path, save_to)` keeps a file an engine made as the
+  `library_keep(engine_id, path, save_to, asked?)` keeps a file an engine made as the
   newest media of a library entry, the reverse of `engine_import`, which then
   brings it into any app. `save_to` is `{tag}` for an entry there is, or
   `{section, name, tag}` for a new one, which needs the tag `engine_import`
@@ -238,7 +238,10 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   (`MOODY_LIBRARY_FILE_MAX_MB`, 256 by default); a larger file stays where it
   is, and the refusal says that `engine_send` carries large files between
   machines. A file kept from a tab also meets the 200 MB bound of the page's
-  upload first.
+  upload first. `asked` is true only for a file the person asked for itself
+  (an export, an archive, a document): its `library` event then says
+  `asked: true`, and the conversation shows such a file with its download, as
+  the turn's answer. Any other file is kept for the work, quietly.
 - **Every file stored fits storage's cap.** Storage keeps a file up to a size
   (`MOODY_STORAGE_FILE_MB`, 50 by default, the free Supabase plan's), and a
   long generated take runs past it (1.2 to 1.5 MB a second). Every path that
@@ -995,8 +998,10 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               charged the person
            ask           {question, options: [string], recommended?, decide_seconds?}
            plan          {items}
-           library       {asset}, or {sections} when the agent set the sections; the asset
-                                              is the entry as that event left it
+           library       {asset, asked?}, or {sections} when the agent set the sections; the asset
+                                              is the entry as that event left it, and `asked: true`,
+                                              absent otherwise, marks a file `library_keep` kept
+                                              because the person asked for the file itself
            engine        {engine: Session}
            screen        {engine_id, stream}  the agent puts an engine, in one of its
                                               streams ("Desktop", "Unreal"), on the Screen,
@@ -1418,10 +1423,17 @@ every step re-reads the whole session; the next turn resumes from the summary.
   (a video or a sound generated, or attached to a message, keeps its length).
   fal bills a take's reference clips as seconds it makes, at the take's
   resolution. A take is waited for twice its measured pace (about 240
-  s and 15 s a second made at 480p, a second at 720p and 1080p taken to cost
-  its pixels over 480p's), at least the 20 minutes any video is and at most
+  s and 15 s a second made at 480p, a second at 720p and 1080p costing its
+  pixels over 480p's to the power 0.8, so 21 s at 1080p is expected to take
+  about 24 minutes), at least the 20 minutes any video is and at most
   45 (`CatalogPreset.wait_seconds`, `agent.VIDEO_WAIT_CEILING`), and never
-  past the time the turn has left (Time, above). A take on standard, fast,
+  past the time the turn has left (Time, above), whether the call names the
+  preset or one of its endpoints (`generation.video_preset`). The agent reads
+  how long each take is expected to take in `show_take`'s answer and in the
+  line that tells it a take was approved (`takes.expected_time`), so it can
+  say so before the take begins. A take's text is bounded as a whole, by the
+  25,000 characters Happy Wan's schema takes as a prompt
+  (`takes.PROMPT_CHARACTERS`), and a card's takes by 150,000. A take on standard, fast,
   draft, or cinematic is vertical, 9:16 (`generation.VIDEO_FRAME`), unless
   the call names another frame; on standard, fast, and draft a picture or a
   clip among the references sets the frame in its place (`auto`), so a wide
@@ -1661,7 +1673,8 @@ every step re-reads the whole session; the next turn resumes from the summary.
   process is gone while the person decides. The person's answer or locked-in
   values start the next turn, which resumes the same session. A message that
   locks in a card names it (`ui_id`, which must be a `ui` event of the
-  project) and carries its state (`value`, JSON of at most 64 KiB); the
+  project) and carries its state (`value`, JSON of at most 64 KiB, or 200,000 characters for a
+  take card); the
   model reads them as a line after the person's words.
 - **What a question is about is on screen before it.** A question card shows
   the question and its options alone, and the model's thinking is never
@@ -1765,6 +1778,14 @@ every step re-reads the whole session; the next turn resumes from the summary.
   starts every take a preset makes (`Agent.take_wait`), is not started: the
   call is refused, and nothing is
   spent; one that is started is waited for no longer than that time.
+- **A worker lost.** Modal may take a turn's container away or lose it, and
+  runs the same turn again in another. The next worker ends the calls the
+  first left open on the page (`Interrupted; picking up where it was`), and
+  the model is told to go on from where the conversation stands
+  (`Agent.picked_up`). A generation the first had sent is not sent again: the
+  call that asks for it waits until the first worker's lease on the job
+  lapses, at most 90 seconds while it was being made, then reads the same
+  request (`fal_jobs.Job.awaited`).
 - **Charging.** A turn on Moody's key is charged its model's cost under
   `agent` when it ends, once, under the reference `turn:<turn id>` with its
   project, and its `usage` carries the `credits` charged. Each call that
@@ -1829,6 +1850,7 @@ POST   /v1/projects/{pid}/messages         {text, ui?: {ui_id, value}, priority?
                                            `priority` says, and `turn_id` is the running turn's; one with
                                            `ui` is refused with 409. 400 for another `priority`, 404 for a
                                            card the project has not shown, 413 for a `value` over 64 KiB
+                                           (200,000 characters for a take card, which carries whole prompts)
 POST   /v1/projects/{pid}/approvals/{aid}  {decision: "once" | "always" | "deny"} -> {recorded}: whether this
                                            answer is the one that stands; 404 for an approval the project's
                                            agent did not ask for
@@ -1941,7 +1963,8 @@ tool_start       {call_id, tool, title, activity, expected_seconds?}
                                             model wrote before it. `expected_seconds` is how long the
                                             call usually takes, where that was measured: a video on a
                                             preset with a measured pace (`cinematic`), from the pace
-                                            its wait is twice of (`CatalogPreset.expected_seconds`). `tool` is Moody's name for it. A
+                                            its wait is twice of (`CatalogPreset.expected_seconds`), a
+                                            call for an approved take included. `tool` is Moody's name for it. A
                                             call the loop refuses for its input writes no event, and
                                             handing a job to a subagent writes none: its card stands
                                             for it
@@ -2057,7 +2080,8 @@ calls differs.
   edited, since a provider checks that replayed reasoning belongs to the
   conversation and its cache is a prefix. A reply whose calls never got
   results (a worker that died between) is answered with errors when the
-  conversation is next read. A conversation whose last request read more
+  conversation is next read, which tell the model to call again with the same
+  arguments what it still needs. A conversation whose last request read more
   than the deployment's bound (`MOODY_AGENT_CONTEXT_TOKENS`, 150,000) or most
   of its model's context is summarized by that model and goes on from the
   summary; Claude compacts on Anthropic's side where the model can, with the

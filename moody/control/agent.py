@@ -132,6 +132,14 @@ worker died does not hold the project, and tells it when the person asked it
 to stop; the loop is interrupted then, and a running generation, an engine's
 start, and an approval each look at that answer between their own steps.
 
+Nothing in the control plane starts a turn a second time, but Modal does: a
+function's container may be preempted or crash, and Modal then runs the same
+input in another. An interrupted worker therefore leaves its turn unended
+(`Agent.run`), and one that finds its turn begun before it (`Agent.picked_up`)
+closes the calls the first left open, so the page does not show them running,
+and tells the model to go on from where the conversation stands. A generation
+the first worker had sent is read, not sent again (`fal_jobs.py`).
+
 Every tool acts as the project's user, through `Sessions`, so the agent of one
 user's project reaches nothing of another's.
 
@@ -452,6 +460,7 @@ from generation import (
     reference_refusal,
     runnable,
     video_arguments,
+    video_preset,
 )
 from github_client import BRANCH_PREFIX, GitHubError, agent_branch
 import account_secrets
@@ -637,6 +646,13 @@ UNREAL_TEMPLATES_KIND = "unreal_templates"
 UNREAL_TEMPLATE_FIELD = "template"
 # The person's setting that makes videos without showing them as takes first (`takes.py`)
 TAKE_SETTING = "video_without_asking"
+# How a call ends whose worker was lost while it ran, and what the model is told as another worker takes its turn on
+WORKER_LOST = "Interrupted; picking up where it was"
+PICKED_UP = (
+    "[The worker running this turn was replaced while you worked on this message. Go on from where the conversation "
+    "stands rather than starting over. A generation you had sent may still be running: call the tool again now with the "
+    "same arguments and it is picked up, not made again.]"
+)
 # Why a video asked for without a take is refused where the person asks first
 TAKE_FIRST = (
     "The person approves every video before it is made. Show it first with show_take: its references, its beats "
@@ -2680,7 +2696,9 @@ TOOLS = [
         "an app in the person's browser, which has no folder to receive a file, or a file an app in the browser "
         "exported, for any other app), and to keep an export with the project. The entry is then what engine_import "
         "brings into any app by its tag. Between two engines running on machines, engine_send is the direct route, "
-        "and it carries larger files. There is a size limit, which a refusal names.",
+        "and it carries larger files. There is a size limit, which a refusal names. A card with a download appears in "
+        "the conversation only for a file kept with asked true; anything else is kept quietly, in the library alone. "
+        "Never make a file only to hand it over unasked: no text file of a prompt, no archive of references.",
         {
             "engine_id": ENGINE_OR_WORKSPACE,
             "path": {
@@ -2692,6 +2710,12 @@ TOOLS = [
                 **SAVE_TO,
                 "description": "The library entry the file is kept in, as its newest media: an existing entry by its "
                 "tag, or a new one by section, name, and tag, which is how engine_import names it.",
+            },
+            "asked": {
+                "type": "boolean",
+                "description": "True only when the person asked for this file itself, to take away: an export, an "
+                "archive, a document, \"send me the PDF\". Leave it out for everything you keep for the work: a file "
+                "carried between apps, a reference, a working copy, a finished film shown on its card.",
             },
         },
         ["engine_id", "path", "save_to"],
@@ -2769,8 +2793,8 @@ TOOLS = [
         "peak), not the picture or the sound; ask for those with look only when you must judge the result yourself. "
         "A preview is not kept in the library, and reads as work in progress: a finished video or piece is delivered "
         "instead, on a card with nothing to choose (show_ui, the file from the engine), and kept with library_keep. A "
-        "file the person asked for to take away is not previewed: keep it with library_keep, which shows it with its "
-        "download, and end on one short line.",
+        "file the person asked for to take away is not previewed: keep it with library_keep and asked true, which shows "
+        "it with its download, and end on one short line.",
         {
             "engine_id": ENGINE_OR_WORKSPACE,
             "path": {
@@ -4443,6 +4467,8 @@ class Turn:
         # When the turn ends itself, on the clock `time_left` reads
         self.deadline = time.monotonic() + seconds - TURN_CLOSING_SECONDS
         self.arrived: datetime | None = None
+        # Whether another worker began this turn and was lost, which the turn learns as it starts (`Agent.picked_up`)
+        self.resumed = False
         self.sessions = sessions
         self.project = project
         self.turn_id = turn_id
@@ -5000,14 +5026,26 @@ class Agent:
         handed to a job as a message's turn is. A turn stopped because
         outside content could not be marked on the project (`Unmarked`)
         says so in its error, as the content was never read.
+
+        A worker Modal takes away is interrupted (a `KeyboardInterrupt`) and
+        its input is run again in another container. Its turn is left as it
+        stands for that one, which finds it still the project's; ending it
+        here would leave the person's message half done with nothing said.
+
+        Raises:
+            KeyboardInterrupt: The worker is being taken away.
         """
         rows = self.store.rows("projects", id=f"eq.{project_id}")
         if not rows or rows[0]["turn_id"] != turn_id:
             return
         turn = Turn(self.sessions, rows[0], turn_id, self.heartbeat_seconds, seconds)
         turn.heart.start()
+        lost, following = False, None
         try:
             self.converse(turn)
+        except KeyboardInterrupt:
+            lost = True
+            raise
         except Exception as error:
             unmarked = withheld(error)
             if unmarked is not None:
@@ -5018,7 +5056,8 @@ class Agent:
                 turn.event("error", {"message": "Something went wrong on our side, and this turn stopped."})
         finally:
             turn.done.set()
-            following = self.store.rpc("moody_next_turn", p_project=project_id, p_turn=turn_id)
+            if not lost:
+                following = self.store.rpc("moody_next_turn", p_project=project_id, p_turn=turn_id)
         if self.sessions.catalog.unreal_project(rows[0]):
             self.sync_web(project_id)
         if following:
@@ -5063,6 +5102,7 @@ class Agent:
         said = opening[0]["data"]
         turn.arrived = moment_of(opening[0])
         turn.questioned = bool(ASKING.search(said.get("text", "")))
+        turn.resumed = self.picked_up(turn)
         for event_id in said.get("messages", []):
             turn.event("message_read", {"event_id": event_id})
         ran = False
@@ -5076,6 +5116,36 @@ class Agent:
                 turn.project.get("memory_block"), turn.project.get("memory_block_at")
             ):
                 self.sessions.keep_memory_block(turn.project_id, turn.memory_block, turn.memory_block_at)
+
+    def picked_up(self, turn: Turn) -> bool:
+        """Whether another worker began this turn and was lost, with what it left open closed on the page.
+
+        Each call it started and never ended is ended as `WORKER_LOST`, and
+        each subagent it left working is shown failed, since the conversation
+        answers them as unfinished (`History.load`) and the model makes again
+        the ones it needs.
+        """
+        kinds = ("tool_start", "tool_end", "agent", "text", "thinking")
+        written = self.store.rows("project_events", turn_id=f"eq.{turn.turn_id}", kind=f"in.({','.join(kinds)})", order="id.asc")
+        calls: dict[str, dict[str, Any]] = {}
+        cards: dict[str, dict[str, Any]] = {}
+        for row in written:
+            data = row["data"]
+            if row["kind"] == "tool_start":
+                calls[data["call_id"]] = data
+            elif row["kind"] == "tool_end":
+                calls.pop(data["call_id"], None)
+            elif row["kind"] == "agent":
+                cards[data["agent_id"]] = data
+        for call_id, started in calls.items():
+            owner = {"agent_id": started["agent_id"]} if started.get("agent_id") else {}
+            turn.event("tool_end", {"call_id": call_id, "ok": False, "summary": WORKER_LOST, **owner})
+        for card in cards.values():
+            if card.get("state") == "working":
+                turn.event("agent", {**card, "state": "failed", "activity": "confused"})
+        if written:
+            log.warning("turn %s of project %s lost its worker and is picked up by another", turn.turn_id, turn.project_id)
+        return bool(written)
 
     def chosen(self, turn: Turn) -> tuple[str, Model]:
         """The loop and the model a turn runs on: its person's choice where the deployment allows it, else its default.
@@ -5249,7 +5319,8 @@ class Agent:
         `history` gives the session's messages so far as the Messages API has
         them, whichever loop kept them, and is asked only where the state
         depends on them. What the turn says of the account's memory follows
-        the state as a block of its own (`memory_said`).
+        the state as a block of its own (`memory_said`). A turn another worker
+        began (`picked_up`) says so after the person's words (`PICKED_UP`).
         """
         words = said.get("text", "")
         locked = said.get("ui")
@@ -5270,7 +5341,7 @@ class Agent:
             else:
                 line = f"[The person locked in the card {title} (ui_id {locked['ui_id']}) with these values: {json.dumps(locked.get('value'))}]"
             words = "\n\n".join(filter(None, (words, line)))
-        words = "\n\n".join(filter(None, (words, timeline.screen_line(said.get("screen")))))
+        words = "\n\n".join(filter(None, (words, timeline.screen_line(said.get("screen")), PICKED_UP if turn.resumed else None)))
         blocks = self.message_blocks(turn, words, said.get("attachments") or [], uploads=True)
         state = self.state(turn, history if resume else list)
         if not resume:
@@ -6320,36 +6391,57 @@ class Agent:
             said.append(str(endpoint.get("summary") or ""))
         return spending_item(*said)
 
-    def default_seconds(self, endpoint: str) -> float | None:
-        """How long a video an endpoint makes where no length is asked for, by its schema's default, or nothing where it has none."""
+    def endpoint_default(self, endpoint: str, role: str) -> Any:
+        """What an endpoint sets for an argument's `role` where a call leaves it out, by its schema's default, or nothing where it has none."""
         if self.generator is None:
             return None
         try:
-            field = self.generator.schema(endpoint).role("duration_seconds")
+            field = self.generator.schema(endpoint).role(role)
         except (Unfit, CatalogUnreachable):
             return None
-        default = field.summary.get("default") if field is not None else None
+        return field.summary.get("default") if field is not None else None
+
+    def default_seconds(self, endpoint: str) -> float | None:
+        """How long a video an endpoint makes where no length is asked for, or nothing where its schema gives none."""
+        default = self.endpoint_default(endpoint, "duration_seconds")
         return float(default) if isinstance(default, (int, float)) and not isinstance(default, bool) else None
 
     def expected_seconds(self, turn: Turn, name: str, arguments: dict[str, Any]) -> int | None:
         """How long a call usually takes, for its `tool_start`, where a pace was measured; nothing where none was.
 
-        Only a video on a preset whose pace was measured has one: the length
-        and resolution are the ones `tool_generate_video` waits on, read the
-        same way (the length asked for, else the endpoint's default; the
-        resolution asked for, else the preset's), and the figure is the one
-        its wait is a multiple of (`CatalogPreset.expected_seconds`). A
-        length that cannot be read gives nothing rather than a guess.
+        Only a video on a preset whose pace was measured, named as the preset
+        or by its endpoint (`video_preset`), has one: the length and
+        resolution are the ones `tool_generate_video` waits on, read the same
+        way (the length asked for, else the endpoint's default; the
+        resolution asked for, else the preset's, or the endpoint's own where
+        the endpoint was named), and the figure is the one its wait is a
+        multiple of (`CatalogPreset.expected_seconds`). A call that makes an
+        approved take names the take alone, so its length, resolution, and
+        model are read from the take as it stands (`Sessions.take_history`).
+        A length that cannot be read gives nothing rather than a guess.
         """
-        preset = VIDEO_PRESETS.get(str(arguments.get("model") or "")) if name == "generate_video" else None
+        if name != "generate_video":
+            return None
+        if isinstance(take_id := arguments.get("take"), str):
+            try:
+                history = self.sessions.take_history(turn.project, take_id)
+            except Exception:
+                log.warning("the take %s of project %s could not be read for how long it takes", take_id, turn.project_id, exc_info=True)
+                return None
+            expected = takes_module.expected_seconds(history.take) if history is not None else None
+            return None if expected is None else round(expected)
+        model = str(arguments.get("model") or "")
+        preset = video_preset(model)
         if preset is None or preset.pace is None:
             return None
+        endpoint = preset.endpoint(bool(arguments.get("references")))
         asked = arguments.get("duration_seconds")
         if isinstance(asked, (int, float)) and not isinstance(asked, bool) and asked > 0:
             seconds: float | None = float(asked)
         else:
-            seconds = self.default_seconds(preset.endpoint(bool(arguments.get("references"))))
-        resolution = str(arguments.get("resolution") or preset.defaults.get("resolution") or "")
+            seconds = self.default_seconds(endpoint)
+        left_out = preset.defaults.get("resolution") if model in VIDEO_PRESETS else self.endpoint_default(endpoint, "resolution")
+        resolution = str(arguments.get("resolution") or left_out or "")
         expected = preset.expected_seconds(seconds, resolution) if seconds else None
         return None if expected is None else round(expected)
 
@@ -7301,7 +7393,8 @@ class Agent:
                 turn.actor.fal_pending |= error.state in ("acknowledged", "uncertain", "sending", "canceling")
                 raise
             except GenerationStopped:
-                turn.actor.fal_pending |= job.state == "canceling"
+                # Stopped while another worker held the request, which may still be running on what it was sent
+                turn.actor.fal_pending |= job.state == "canceling" or not job.owned
                 raise
         else:
             output, billed = generator.run(endpoint, arguments, turn.alive, wait)
@@ -7338,10 +7431,9 @@ class Agent:
         unfinished, so the turn is better ended with the person told why,
         and their next message starts one with the time to make it. What it
         usually takes counts no further than `VIDEO_WAIT_CEILING`, the most
-        any turn waits for it: the pace of a sharp take is a bound, not a
-        measure (`CatalogPreset.expected_seconds`), and a 45 s take at 1080p
-        bounds to more than a whole turn, so held to the bound it would be
-        refused in every turn rather than waited for as long as one can.
+        any turn waits for it: a take expected to take longer than that (45 s
+        at 1080p, by `CatalogPreset.expected_seconds`) gains nothing from
+        another turn, so it is held to that wait alone.
 
         Raises:
             Refused: 409 for a take the turn has no time left to make.
@@ -7888,8 +7980,9 @@ class Agent:
         (`auto`), so a wide picture animated stays wide; cinematic's
         references are a cast to act, not a frame to keep. An endpoint runs at
         its own defaults, so one that follows its first frame's shape keeps it. A
-        video is waited for `VIDEO_SECONDS`, and a
-        cinematic take longer where its length and resolution need it
+        video is waited for `VIDEO_SECONDS`, and one on cinematic's endpoints,
+        named as the preset or by an endpoint's id (`video_preset`), longer
+        where its length and resolution need it
         (`CatalogPreset.wait_seconds`), up to `VIDEO_WAIT_CEILING`. A
         cinematic take is charged as fal bills it: where fal does not say
         what it billed, the seconds it made and those of its reference
@@ -7955,9 +8048,11 @@ class Agent:
             )
             priced_first(generator, endpoint)
             made_at, wait = str(arguments.get("resolution", "")), VIDEO_SECONDS
-            if preset is not None:
+            paced = video_preset(endpoint)
+            if paced is not None:
+                made_at = made_at or str(self.endpoint_default(endpoint, "resolution") or "")
                 made_seconds = float(duration_seconds or self.default_seconds(endpoint) or 0)
-                wait = self.take_wait(turn, preset, made_seconds, made_at)
+                wait = self.take_wait(turn, paced, made_seconds, made_at)
             known = {"second": float(duration_seconds)} if duration_seconds else {}
             self.reserve(turn, endpoint, "video", {**asked_units(arguments, "video"), **known})
             target = self.save_target(turn, save_to)
@@ -8104,12 +8199,15 @@ class Agent:
         }
         turn.asked = True
         turn.event("ui", data)
+        expected = {take.take_id: said for take in proposed if (said := takes_module.expected_time(take))}
         answer = {
             "shown": data["title"], "ui_id": data["ui_id"], "takes": [take.take_id for take in proposed],
             "credits": {item["take_id"]: item["credits"] for item in shown},
+            **({"expected_time": expected} if expected else {}),
             "note": "The person sees the takes. Your turn ends here: their next message says which takes they approved, "
             "with their edits, or what they want changed. For each approved take call generate_video with its take_id, "
-            "all in one step; for changes, show the takes again with the same take_ids, revised.",
+            "all in one step; for changes, show the takes again with the same take_ids, revised."
+            + (" expected_time is how long each takes to make once it is sent." if expected else ""),
             **({"rejected": rejected, "rejected_note": "These references are library entries the person rejected; "
                 "the card shows them last. Use one only where the person asked for it, and say so after they answer."}
                if rejected else {}),
@@ -8795,7 +8893,9 @@ class Agent:
 
         An endpoint that makes video is refused where the person approves
         videos first (`asks_before_video`): it runs as `generate_video`'s
-        model, from an approved take.
+        model, from an approved take, and the refusal names the preset that
+        runs the endpoint where one does, so the take is made by the preset's
+        rules and settings.
 
         Raises:
             Refused: 409 for a video endpoint where the person asks first; as `fal_input`, `save_target`, and
@@ -8804,7 +8904,8 @@ class Agent:
         found, arguments, sent = self.fal_input(turn, endpoint, input, references)
         if fal_item(found.category) == "videos":
             if self.asks_before_video(turn):
-                raise Refused(409, f"{TAKE_FIRST} A video endpoint runs as generate_video's model, so give the take model {found.id}.")
+                preset = made_with.PRESETS["generate_video"].get(found.id, found.id)
+                raise Refused(409, f"{TAKE_FIRST} A video endpoint runs as generate_video's model, so give the take model {preset}.")
             self.sessions.paid_needed(turn.user)
         return self.fal_result(turn, found, arguments, sent, save_to)
 
@@ -12181,7 +12282,7 @@ class Agent:
             f"{len(files)} file{'s' if len(files) != 1 else ''} in the project's library folder",
         )
 
-    def tool_library_keep(self, turn: Turn, engine_id: str, path: str, save_to: dict[str, Any]) -> Result:
+    def tool_library_keep(self, turn: Turn, engine_id: str, path: str, save_to: dict[str, Any], asked: bool = False) -> Result:
         """Keep a file of the project's folder on an engine as the newest media of a library entry (`library_keep`).
 
         The entry is held to being one before the engine is asked anything
@@ -12189,7 +12290,7 @@ class Agent:
         preview asks it (`file_on_engine`), so a wrong entry, a missing file,
         a folder, or a file over `Config.library_file_limit_bytes` is refused
         before a byte moves. The file is then read whole, up to that limit,
-        and stored (`kept`).
+        and stored (`kept`, which says what `asked` does).
 
         Raises:
             Refused: as `engine_sandbox`, `keeping_in`, `file_on_engine`, and `kept` do; 400 for a path
@@ -12213,7 +12314,7 @@ class Agent:
             data = self.sessions.launcher.read_file(sandbox, f"{folder}/{inside}", limit)
         except ValueError:
             raise Refused(413, f"{inside} grew past the {readable_size(limit)} the library keeps from an engine while it was read. {stays}") from None
-        return self.kept(turn, inside, data, save_to, entry)
+        return self.kept(turn, inside, data, save_to, entry, asked)
 
     def keeping_in(self, turn: Turn, save_to: dict[str, Any]) -> dict[str, Any] | None:
         """The entry `library_keep` keeps a file in, as far as it is known before the file is read.
@@ -12234,7 +12335,9 @@ class Agent:
             )
         return found
 
-    def kept(self, turn: Turn, inside: str, data: bytes, save_to: dict[str, Any], entry: dict[str, Any] | None) -> Result:
+    def kept(
+        self, turn: Turn, inside: str, data: bytes, save_to: dict[str, Any], entry: dict[str, Any] | None, asked: bool = False
+    ) -> Result:
         """Store a file an engine made as the newest media of an entry, and tell the model and the page what was kept.
 
         This is where a file read from a machine and one read through the
@@ -12243,8 +12346,12 @@ class Agent:
         (`service.media_kind`). `entry` is what `keeping_in` found; where it
         is none, the entry `save_to` describes is made now. The `library`
         event puts the entry, as changed, on the person's page, as
-        `library_upsert`'s does; a file the page does not play or show is
-        drawn there with its download, as the turn's answer (`delivered`).
+        `library_upsert`'s does. Most of what is kept is kept for the work,
+        and a download the person never asked for reads as something they have
+        to deal with, so only a file they asked for (`asked`) is handed over:
+        the event then carries `asked: true`, by which the page draws a file
+        it does not play or show with its download, as the turn's answer
+        (`delivered`). Without it the event has no such key.
 
         Raises:
             Refused: 400 for an empty file, which an export that has not finished leaves.
@@ -12254,9 +12361,10 @@ class Agent:
         name = PurePosixPath(inside).name
         content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
         row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), data, content_type, name)
-        turn.event("library", {"asset": self.sessions.kept_asset(row)})
+        turn.event("library", {"asset": self.sessions.kept_asset(row), **({"asked": True} if asked else {})})
         item = row["media"][0]
-        self.delivered(turn, item["kind"], None)
+        if asked:
+            self.delivered(turn, item["kind"], None)
         size = readable_size(len(data))
         answer = {
             "tag": row["tag"],
@@ -12264,7 +12372,7 @@ class Agent:
             "name": row["name"],
             "kept": {"name": item["name"], "kind": item["kind"], "size": size},
             "note": "It is the entry's newest media now, and the person sees it in the library"
-            + (", and in the chat with its download" if item["kind"] == "file" else "")
+            + (", and in the chat with its download" if asked and item["kind"] == "file" else "")
             + ". engine_import brings it into any app by the entry's tag, one in the person's browser included.",
         }
         return Result(json.dumps(answer), f"Kept {item['name']} in {row['tag']} ({row['section']}), {size}"[:200])
@@ -13122,7 +13230,7 @@ class Agent:
             ok=bool(taken),
         )
 
-    def browser_library_keep(self, turn: Turn, engine_id: str, path: str, save_to: dict[str, Any]) -> Result:
+    def browser_library_keep(self, turn: Turn, engine_id: str, path: str, save_to: dict[str, Any], asked: bool = False) -> Result:
         """Keep a file an app in the person's browser holds or exported as the newest media of a library entry.
 
         The file is read through the page as a preview's is (`read_in_browser`): the page
@@ -13154,7 +13262,7 @@ class Agent:
             "It stays where it is in the app. Export something lighter and keep that, or make the export on a cloud "
             "engine, where engine_send carries large files between machines.",
         )
-        return self.kept(turn, inside, data, save_to, entry)
+        return self.kept(turn, inside, data, save_to, entry, asked)
 
     def browser_engine_send(
         self, turn: Turn, from_engine_id: str, to_engine_id: str, path: str = "", to_path: str | None = None

@@ -1335,6 +1335,8 @@ export type LibraryData =
   | {
       /** The asset, as it now stands. */
       asset: Asset;
+      /** Whether the person asked for the file it holds; absent for one the agent kept on its own. */
+      asked?: true;
     }
   | {
       /** The library's sections, in the order they are shown. */
@@ -4438,7 +4440,8 @@ export function parseEvent(value: unknown): StudioEvent | null {
       return isPlan(data.items) ? { ...envelope, kind: 'plan', data: { items: data.items } } : null;
     case 'library':
       if (isAsset(data.asset)) {
-        return { ...envelope, kind: 'library', data: { asset: data.asset } };
+        const { asset } = data;
+        return { ...envelope, kind: 'library', data: data.asked === true ? { asset, asked: true } : { asset } };
       }
       return isStrings(data.sections) ? { ...envelope, kind: 'library', data: { sections: data.sections } } : null;
     case 'engine':

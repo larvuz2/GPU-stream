@@ -299,8 +299,9 @@ makers at once, the rest in a second wave.
 ## Delivering
 
 A finished piece reaches the person as the studio skill's "Keeping the person informed" says, a
-card and then a short paragraph; keep each deliverable with `library_keep`. One file of several is
-stored as it is (`zip -0 -q -j OUT.zip FILES`): deflating saved 2.2 %. A file over the deployment's
+card and then a short paragraph; keep each deliverable with `library_keep`, `asked` true where the
+person asked for the file itself. Several files go in one archive only when they ask for one, its
+files stored as they are (`zip -0 -q -j OUT.zip FILES`): deflating saved 2.2 %. A file over the deployment's
 limit, which `library_keep`'s refusal names, is not kept: say so, keep the master in the project
 folder, and offer what fits (`cutroom fit MASTER OUT --mb N` encodes a video again to a size:
 0.5 MB asked gave 460 KB; or parts cut at shots).

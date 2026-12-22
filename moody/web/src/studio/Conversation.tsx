@@ -28,11 +28,12 @@
  * for an earlier one. A change the agent made to the library or an engine reads as a line that
  * leads to it; an entry it added to the library reads as one quiet line with the square
  * that stands for the entry (`AssetThumb.tsx`), which opens it, and the icon that downloads its
- * newest file. A change the agent made to the account's memory reads as a line of what it
+ * newest file where that is a picture, a video, or a sound. A change the agent made to the account's memory reads as a line of what it
  * remembered, changed, or forgot, with Undo and the way to the Memory tab (`MemoryLine.tsx`); one it
  * proposes reads as a card the person accepts or dismisses at any time (`MemoryProposalCard.tsx`). A
- * file a turn kept for the person to take away (an archive, a document) is no such
- * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`). A
+ * file to take away (an archive, a document) that the person asked for is no such
+ * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`); one the
+ * agent kept on its own is such a line, with no download, which the Library panel offers. A
  * message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
  * the agent's entries, dimmed and marked Queued until the agent reads it; then it reads as any
@@ -142,6 +143,7 @@ import { CatchingUp, ConnectionNotice } from './Connection';
 import { Countdown, type DecideClock } from './Countdown';
 import { FileCards } from './FileCard';
 import { SaveLink } from './FileLink';
+import { takeAway } from './kinds';
 import { ErrorNotice, Notice } from './Notice';
 import { Placeholder } from './Placeholder';
 import { DisciplineIcon } from '../components/DisciplineIcon';
@@ -1742,7 +1744,9 @@ interface LibraryLineProps {
  * Renders the line that says the agent put an asset in the library: a quiet button, set as the
  * agent's reasoning and its calls are, that opens the entry, beside the square that stands for it,
  * its picture or the icon of what it is, and ended by the icon that downloads its newest file
- * where it has one. Keeping a file in the library is a step of the work, so its picture stays that
+ * where that is one the conversation plays or shows. An archive or a document has no download
+ * here: the person did not ask for it, or it would be a card (`FileCard.tsx`), and the Library
+ * panel opens and downloads it. Keeping a file in the library is a step of the work, so its picture stays that
  * small square, which opens the entry's files in the media viewer (`viewer/`) where it has any the
  * viewer shows, the words still opening the entry.
  *
@@ -1776,7 +1780,7 @@ function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
           to {asset.section}
         </span>
       </button>
-      {newest === undefined ? null : <SaveLink media={newest} />}
+      {newest === undefined || takeAway(asset) !== undefined ? null : <SaveLink media={newest} />}
     </li>
   );
 }

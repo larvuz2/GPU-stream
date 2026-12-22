@@ -555,7 +555,8 @@ ATTACHMENTS = "Attachments"
 ATTACHMENTS_PER_MESSAGE = 20
 # The longest a tag's name is, after its `@` (`TAG_BODY`)
 TAG_CHARACTERS = 48
-# The largest state of an interactive card a message may lock in, as JSON
+# The largest state of an interactive card a message may lock in, as JSON; a take card's, which carries whole prompts, is
+# held to `MESSAGE_LIMIT` characters instead
 UI_VALUE_LIMIT_BYTES = 64 * 1024
 # What a project's permissions say of a tool the person no longer wants to be asked about, and how a tool is named
 ALWAYS = "always"
@@ -8325,16 +8326,16 @@ class Sessions:
 
         Raises:
             Refused: 400 for a `ui` without a card's ID or whose state is not JSON, 413 for a state
-                over `UI_VALUE_LIMIT_BYTES`, 404 for a card that is no `ui` event of the project.
+                over `UI_VALUE_LIMIT_BYTES` (`MESSAGE_LIMIT` characters for a take card), 404 for a card that is no `ui` event of the project.
         """
         ui_id = ui.get("ui_id")
         if not isinstance(ui_id, str) or not ui_id or "value" not in ui:
             raise Refused(400, "A locked-in card is its ui_id and its value.")
         try:
-            size = len(json.dumps(ui["value"], allow_nan=False).encode())
+            written = json.dumps(ui["value"], allow_nan=False, ensure_ascii=False)
         except (TypeError, ValueError):
             raise Refused(400, "A card's value is JSON.") from None
-        if size > UI_VALUE_LIMIT_BYTES:
+        if len(written) > MESSAGE_LIMIT:
             raise Refused(413, "That card's value is too large.")
         shown = self.store.rows("project_events", project_id=f"eq.{project['id']}", kind="eq.ui")
         card = next((row["data"] for row in shown if row["data"].get("ui_id") == ui_id), None)
@@ -8342,6 +8343,8 @@ class Sessions:
             raise Refused(404, "This project has no such card.")
         if card.get("kind") == takes.CARD_KIND:
             self.checked_takes(project, ui["value"], card)
+        elif len(json.dumps(ui["value"]).encode()) > UI_VALUE_LIMIT_BYTES:
+            raise Refused(413, "That card's value is too large.")
         return {"ui_id": ui_id, "value": ui["value"]}, card
 
     def checked_takes(self, project: dict[str, Any], value: Any, card: dict[str, Any]) -> takes.Answer:

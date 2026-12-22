@@ -15,7 +15,8 @@
  * rough cuts before it, while a card that asks something is no version. A turn that ran out of
  * its time ends on that limit, its calls in flight read as stopped, and the plan it was on shows
  * no step under way once it has ended. A picture a card of its turn shows is the card's alone,
- * matched by its file in storage rather than by the signature of one reading. The package has no test runner, so the file runs as a bundle:
+ * matched by its file in storage rather than by the signature of one reading. A file to take away is
+ * a card only where the person asked for it. The package has no test runner, so the file runs as a bundle:
  *
  * ```sh
  * node_modules/.bin/rolldown src/studio/transcript.test.ts --file /tmp/transcript-test.mjs --platform node
@@ -254,12 +255,12 @@ function entry(id: string, media: Record<string, unknown>, metadata: Record<stri
   return { id, section: 'Exports', name: id, tag: `@${id}`, description: null, metadata, created_at: at, updated_at: at, media: [media], thumbnail_url: null };
 }
 
-check('a file kept to take away is the answer after the reply, and a picture or a page stays a line', () => {
+check('a file the person asked for is the answer after the reply, and a picture or a page stays a line', () => {
   const zip = { kind: 'file', url: '/media/boards.zip', name: 'boards.zip', size: 12_400_000 };
   const items = buildTranscript(
     logOf([
       { kind: 'user_message', data: { text: 'Zip the boards for me.' } },
-      { kind: 'library', data: { asset: entry('boards', zip) } },
+      { kind: 'library', data: { asset: entry('boards', zip), asked: true } },
       { kind: 'library', data: { asset: entry('still', { kind: 'image', url: '/media/still.webp', name: 'still.webp' }) } },
       { kind: 'library', data: { asset: entry('tally', { kind: 'file', url: '/media/tally.html', name: 'tally.html' }, { artifact: true }) } },
       { kind: 'library', data: { asset: entry('boards', { ...zip, size: 12_500_000 }) } },
@@ -273,6 +274,18 @@ check('a file kept to take away is the answer after the reply, and a picture or 
   expect(files?.assets.length === 1 && files.assets[0]?.media[0]?.size === 12_500_000, 'the file is there once, as it last changed');
 });
 
+check('an archive the person asked for is a file card, and one kept unasked a quiet line that greets nobody', () => {
+  const kept = (data: Record<string, unknown>): StudioEvent[] =>
+    logOf([{ kind: 'library', data: { asset: entry('references', { kind: 'file', url: '/media/references.zip', name: 'references.zip' }), ...data } }]);
+  const kinds = (log: StudioEvent[]): string => buildTranscript(log).map((item) => item.type).join(' ');
+  expect(kinds(kept({ asked: true })) === 'files', 'the asked-for archive is a card');
+  for (const unasked of [{}, { asked: false }, { asked: 'yes' }]) {
+    expect(kinds(kept(unasked)) === 'library', `with ${JSON.stringify(unasked)} the archive is a line`);
+  }
+  expect(firstDelivery(kept({ asked: true }), 1) === 'files:1', 'the card is a delivery');
+  expect(firstDelivery(kept({}), 1) === null, 'the line is no delivery');
+});
+
 check('only the first finished delivery gets a live greeting', () => {
   const events = logOf([
     { kind: 'text', data: { text: 'Getting it ready.' } },
@@ -281,7 +294,7 @@ check('only the first finished delivery gets a live greeting', () => {
     { kind: 'ui', data: cutCard({ input: { type: 'slider', id: 'warmth', min: 0, max: 10 } }) },
     { kind: 'ui', data: { ...cutCard(), media: [] } },
     { kind: 'ui', data: cutCard() },
-    { kind: 'library', data: { asset: entry('export', { kind: 'file', url: '/cut.zip' }) } },
+    { kind: 'library', data: { asset: entry('export', { kind: 'file', url: '/cut.zip' }), asked: true } },
   ]);
   expect(firstDelivery(events.slice(0, 5), 1) === null, 'drafts, choices and empty cards stay quiet');
   expect(firstDelivery(events, 1) === '6', 'the finished media gets the greeting');

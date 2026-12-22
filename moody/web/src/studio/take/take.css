@@ -398,8 +398,17 @@
     font-weight: 600;
   }
 
+  .take-prompt {
+    position: relative;
+  }
+
+  .take-prompt-copy {
+    position: absolute;
+    top: 0.25rem;
+    right: 0;
+  }
+
   .take-prompt pre {
-    max-height: 22rem;
     margin-top: 0.5rem;
     overflow: auto;
     padding: 0.6rem;

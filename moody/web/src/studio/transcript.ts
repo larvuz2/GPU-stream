@@ -59,9 +59,11 @@
  *   newest few of a turn and folds the ones before them behind one line. A preview that is a
  *   `step` (a look at the work under way, such as a screenshot) is drawn small and never folds,
  *   so it neither counts nor is counted.
- * - A `library` event whose entry is a file to take away (`takeAway` in `kinds.ts`: an archive, a
- *   document, any file the conversation does not play or show) is no line of its own: the files a
- *   turn keeps are one `files` entry, the turn's answer, each entry once as it last changed. It
+ * - A `library` event that hands over a file the person asked for (`asked`, on an entry that is a
+ *   file to take away, `takeAway` in `kinds.ts`: an archive, a document, any file the conversation
+ *   does not play or show) is no line of its own: the files a turn hands over are one `files`
+ *   entry, the turn's answer, each entry once as it last changed. A file the agent kept unasked is
+ *   a step of its work, so it is a line as any other entry is. The files' entry
  *   stands after the turn's last words written once the first was kept, so it reads with the reply
  *   that says what is in it, or where the first was kept where no words followed; the steps that
  *   made it fold above it ({@link withFiles}).
@@ -90,6 +92,7 @@ import type {
   ArtifactData,
   ApprovalOutcome,
   Asset,
+  LibraryData,
   Media,
   MovieTimeline,
   PlanItem,
@@ -257,7 +260,7 @@ export type TranscriptItem =
       first: boolean;
     }
   | { type: 'library'; key: string; asset: Asset }
-  /** The files a turn kept for the person to take away, in the order it kept them; never empty. */
+  /** The files the person asked for that a turn kept, in the order it kept them; never empty. */
   | { type: 'files'; key: string; assets: Asset[]; first: boolean }
   | { type: 'engine'; key: string; engine: Session }
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
@@ -764,7 +767,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         if ('asset' in event.data) {
           const { asset } = event.data;
           const held = files.get(event.turn_id);
-          if (takeAway(asset) === undefined) {
+          if (!handsOver(event.data) && held?.assets.some((kept) => kept.id === asset.id) !== true) {
             items.push({ type: 'library', key, asset });
           } else if (held === undefined) {
             files.set(event.turn_id, { key: `files:${key}`, at: items.length, assets: [asset] });
@@ -962,7 +965,18 @@ function withOnCard(item: ToolItem, shown: ReadonlySet<string> | undefined): Too
   return onCard.length === 0 ? item : { ...item, onCard };
 }
 
-/** The files a turn kept to take away, as the fold gathers them. */
+/**
+ * Whether a change to the library hands the person a file: they asked for it, and it is one to
+ * take away. A file the agent kept on its own is none, whatever its kind.
+ *
+ * @param data The event's data.
+ * @returns `true` where the file is the turn's answer.
+ */
+function handsOver(data: LibraryData): boolean {
+  return 'asset' in data && data.asked === true && takeAway(data.asset) !== undefined;
+}
+
+/** The files a turn hands over, as the fold gathers them. */
 interface TurnFiles {
   /** The key of the entry they make. */
   key: string;
@@ -973,7 +987,7 @@ interface TurnFiles {
 }
 
 /**
- * Puts each turn's files to take away among the conversation's entries: after the last words the
+ * Puts the files each turn hands over among the conversation's entries: after the last words the
  * turn wrote once the first was kept, or where the first was kept where it wrote none after.
  *
  * @param items The entries, without the files.
@@ -1335,7 +1349,7 @@ function deliversMedia(ui: UiData): boolean {
 export function firstDelivery(events: readonly StudioEvent[], firstLiveId: number | null): string | null {
   if (firstLiveId === null) return null;
   for (const event of events) {
-    if (event.kind === 'library' && 'asset' in event.data && takeAway(event.data.asset) !== undefined) {
+    if (event.kind === 'library' && handsOver(event.data)) {
       return event.id >= firstLiveId ? `files:${String(event.id)}` : null;
     }
     if (event.kind === 'artifact' || (event.kind === 'ui' && deliversMedia(event.data))) {

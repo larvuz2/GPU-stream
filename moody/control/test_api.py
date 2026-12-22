@@ -113,8 +113,8 @@ from transcript import PAGE_BYTES, Transcript
 from turn import BUILT_INS, Blocks, fetchable, inside
 import generation
 from generation import (
-    AUDIO_MODELS, IMAGE_MODELS, SPEECH_VOICES, VIDEO_MODELS, Fal, GenerationStopped, Price, audio_arguments, audio_units, image_arguments,
-    video_kilotokens,
+    AUDIO_MODELS, IMAGE_MODELS, SPEECH_VOICES, VIDEO_MODELS, VIDEO_PRESETS, Fal, GenerationStopped, Price, audio_arguments, audio_units,
+    image_arguments, video_kilotokens,
 )
 from scripted_api import ScriptedKeys
 from test_chatgpt_plan import JWKS, signed
@@ -6370,6 +6370,38 @@ def test_a_file_an_engine_made_is_kept_as_an_entrys_newest_media_and_engine_impo
     assert all(f"https://storage.example.test/{item['path']}?token=signed" in script for item in row["media"])
     assert [(one["tag"], one["path"]) for one in json.loads(imported[into_tab["id"]]["content"])["imported"]] == [("@mix", "/files/mix-v2.wav")]
     assert tab.table["/files/mix-v2.wav"] == f"fetched from https://storage.example.test/{row['media'][0]['path']}?token=signed".encode()
+
+
+def test_a_kept_files_event_says_it_was_asked_for_only_where_the_call_says_so(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    engine = start_engine(studio, film["id"])
+    tab = Tab(studio, film["id"])
+    tab.table["/exports/notes.pdf"] = b"%PDF the notes"
+    launcher.answers.append(("stat -c %s ./exports/boards.zip", (0, "9\n")))
+    boards = {"engine_id": engine["id"], "path": "exports/boards.zip", "save_to": {"section": "Exports", "name": "Boards", "tag": "@boards"}}
+    notes = {"engine_id": "browser:filmcraft", "path": "/exports/notes.pdf", "save_to": {"section": "Exports", "name": "Notes", "tag": "@notes"}}
+    calls = [use("library_keep", **boards), use("library_keep", **boards, asked=False), use("library_keep", **boards, asked=True),
+             use("library_keep", **notes), use("library_keep", **notes, asked=True)]
+    model.script(reply(*calls), reply(say("boards.zip holds the boards, and notes.pdf the notes.")))
+    message(client, film["id"], "Send me the boards as a zip and the notes as a PDF")
+
+    results = tool_results(model.requests[-1])
+    assert not any(results[call["id"]].get("is_error") for call in calls), results
+    kept = [event["data"] for event in events(client, film["id"])["events"] if event["kind"] == "library"]
+    assert [data["asset"]["tag"] for data in kept] == ["@boards", "@boards", "@boards", "@notes", "@notes"]
+    assert ["asked" in data for data in kept] == [False, False, True, False, True], "a file kept for the work carries no such key"
+    assert kept[2]["asked"] is True and kept[4]["asked"] is True, "from a machine and from the person's browser alike"
+    told = [json.loads(results[call["id"]]["content"])["note"] for call in calls]
+    assert ["in the chat with its download" in note for note in told] == [False, False, True, False, True]
+
+
+def test_library_keeps_description_says_only_a_file_asked_for_is_handed_over():
+    spec = SPECS["library_keep"]
+    asked = spec["input_schema"]["properties"]["asked"]
+    assert asked["type"] == "boolean" and "asked" not in spec["input_schema"]["required"]
+    assert "only for a file kept with asked true" in " ".join(spec["description"].split())
+    assert "True only when the person asked for this file itself" in asked["description"]
 
 
 def test_a_subagent_keeps_a_file_in_the_library_as_the_agent_does(studio):
@@ -13869,6 +13901,41 @@ def test_a_cinematic_take_says_from_its_start_how_long_it_usually_takes_and_othe
     assert "expected_seconds" not in standard and "expected_seconds" not in listed, "no figure where none was measured"
 
 
+@pytest.mark.parametrize("referenced", [True, False])
+def test_a_take_is_waited_for_by_its_pace_whether_its_preset_or_the_presets_endpoint_was_named(studio, fal_catalog, monkeypatch, referenced):
+    client, model, agent = studio.client, studio.model, studio.agent
+    film = new_project(client, asks=True)
+    studio.store.profiles[ALICE.id]["credits"] = 100_000
+    picture_entry(studio, film["id"], "@mara", "Mara")
+    waits: list[float] = []
+    running = agent.generator.resume
+
+    def run(handle: Any, alive: Any, limit_seconds: float) -> Any:
+        waits.append(limit_seconds)
+        return running(handle, alive, limit_seconds)
+
+    monkeypatch.setattr(agent.generator, "resume", run)
+    endpoint = VIDEO_PRESETS["cinematic"].endpoint(referenced)
+    given = {"references": ["@mara"]} if referenced else {}
+    calls = [
+        use("generate_video", prompt="A figure at the rail", duration_seconds=21, resolution="1080p", model=named, **given)
+        for named in ("cinematic", endpoint)
+    ]
+    for call in calls:
+        model.script(reply(call), reply(say("Made.")))
+        message(client, film["id"], "A sharp take")
+    by_preset, by_endpoint = waits
+    assert by_endpoint == pytest.approx(by_preset, abs=1) and by_endpoint > 1.5 * agent_module.VIDEO_SECONDS
+    started = {e["data"]["call_id"]: e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"}
+    expected = {started[call["id"]]["expected_seconds"] for call in calls}
+    # Two such takes were measured at 1,210 to 1,370 s
+    assert len(expected) == 1 and 1370 <= expected.pop() <= 1370 * 1.2
+    monkeypatch.setattr(agent_module.Turn, "time_left", lambda turn: 1500.0)
+    model.script(reply(calls[1]), reply(say("Made.")))
+    message(client, film["id"], "Again, later in a turn")
+    assert waits[-1] == pytest.approx(1500.0, abs=1), "no longer than the turn has left"
+
+
 def test_a_cinematic_take_past_its_endpoints_limits_is_refused_in_a_sentence_before_anything_is_spent(studio, fal_catalog):
     client, model = studio.client, studio.model
     film = new_project(client)
@@ -13971,9 +14038,10 @@ def test_the_agent_is_told_its_reasoning_is_seen_and_a_file_to_take_away_is_kept
         assert "who sees your words, your reasoning, and one short line per call" in flat, discipline
         assert "Name no machine, path, command, or tool, in words or reasoning, unless they ask." in flat, discipline
     described = " ".join(SPECS["preview"]["description"].split())
-    assert "A file the person asked for to take away is not previewed: keep it with library_keep" in described
+    assert "A file the person asked for to take away is not previewed: keep it with library_keep and asked true" in described
     bodies = {skill.name: " ".join(skill.body.split()) for skill in read_skills(skills_directory())}
-    assert "kept with `library_keep`, never also shown with `preview`" in bodies["studio"]
+    assert "kept with `library_keep` and `asked` true, never also shown with `preview`" in bodies["studio"]
+    assert "**A file nobody asked for is not handed over.**" in bodies["studio"]
     assert "What they read, your reasoning included, is about the work" in bodies["studio"]
     assert "never also with `preview`" in bodies["cards"]
 
@@ -14220,18 +14288,23 @@ def test_a_file_kept_to_take_away_ends_its_turn_on_a_line_not_on_the_next_steps(
     message(client, film["id"], "Bounce the theme")
     assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 1, "a sound plays in the chat, so nothing is held"
 
-    archive = use("library_keep", engine_id=eid, path="exports/boards.zip", save_to={"section": "Exports", "name": "Boards", "tag": "@boards"})
+    boards = {"engine_id": eid, "path": "exports/boards.zip", "save_to": {"section": "Exports", "name": "Boards", "tag": "@boards"}}
+    model.script(reply(use("library_keep", **boards)), reply(use("ask_user", question="Which board opens it?", options=["The pier", "The kitchen"])))
+    message(client, film["id"], "Put the boards together for the cut")
+    assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 2, "a file kept for the work hands nothing over"
+
+    archive = use("library_keep", **boards, asked=True)
     next_steps = use("ask_user", question="What next?", options=["Another export", "Back to the cut"])
     model.script(reply(archive), reply(next_steps), reply(say("boards.zip holds the twelve boards as PNG files.")))
     message(client, film["id"], "Zip the boards for me")
-    assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 1, "the file is the answer"
+    assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 2, "the file is the answer"
     assert not tool_results(model.requests[-2])[archive["id"]].get("is_error")
     refused = tool_results(model.requests[-1])[next_steps["id"]]
     assert refused.get("is_error") and refused["content"] == agent_module.FILE_IN_A_LINE
 
     model.script(reply(archive), reply(next_steps))
     message(client, film["id"], "Zip them again")
-    assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 2, "held back once in a project"
+    assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 3, "held back once in a project"
 
 
 def test_the_agents_prompt_names_each_tier_by_what_it_is_for_and_never_by_its_price(studio):
