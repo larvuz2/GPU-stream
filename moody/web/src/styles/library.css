@@ -5,11 +5,10 @@
  */
 
 /*
- * The style library's look wherever it is shown: the AI video maker page's explorer
- * (`video-landing/StyleExplorer.tsx`) and the studio's style picker card
- * (`studio/ui/components/StylePicker.tsx`) draw the same filters, tiles, and frames
- * (`StyleBrowser.tsx`, `StyleTile.tsx`, `StyleFrame.tsx`), on top of the site's tokens and
- * components (`src/styles.css`). Every rule sits in the components layer the site's stylesheet
+ * The style library's look on the AI video maker page, whose explorer
+ * (`video-landing/StyleExplorer.tsx`) draws the filters, tiles, and frames (`StyleBrowser.tsx`,
+ * `StyleTile.tsx`, `StyleFrame.tsx`), on top of the site's tokens and components
+ * (`src/styles.css`). Every rule sits in the components layer the site's stylesheet
  * declares, so a Tailwind utility in the markup still wins over it. Motion (a tile's lift, the
  * clip's fade) is left out for a visitor who asked for less of it.
  */
@@ -203,28 +202,6 @@
   .sx-open:focus-visible .sx-frame {
     outline: 2px solid var(--color-lime);
     outline-offset: 2px;
-  }
-
-  /* A tile that picks its style rather than opening it (`StyleTile.tsx`): a button laid out as the link is. */
-  button.sx-open {
-    width: 100%;
-    text-align: inherit;
-  }
-
-  button.sx-open:disabled {
-    cursor: default;
-  }
-
-  button.sx-open:disabled:hover .sx-frame {
-    transform: none;
-    border-color: var(--color-line);
-    box-shadow: none;
-  }
-
-  /* The style picked is the person's: framed in lime, the one lime thing on the tile. */
-  .sx-open[aria-pressed='true'] .sx-frame {
-    border-color: var(--color-lime);
-    box-shadow: 0 0 0 1px var(--color-lime);
   }
 
   .sx-name {

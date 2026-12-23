@@ -96,10 +96,11 @@ comes to this. The person says what they want, and your first reply does one of 
    named even where you chose them, so the person knows what they are about to see, and the video
    is made in the frame named: vertical, 9:16, unless they ask for 16:9 or 21:9 or the material
    is plainly made for a wide screen.
-2. **Otherwise: one question, the style.** One line, then the `style_picker` card (the `cards`
-   skill has its fields), with the ids of four to eight styles from `video_styles` that fit the
-   subject, found by a search of its words and mood. The person picks one, browses for more, or
-   gives their own (a picture or a description). Their pick is the start.
+2. **Otherwise: one question, the style.** It is the first thing you ask, for an explainer as for
+   any other video: one line, then the `style_picker` card (the `cards` skill has its fields),
+   with the ids of four to eight styles from `video_styles` that fit the subject, found by a
+   search of its words and mood. The person picks one, browses the whole library behind its tabs,
+   or gives their own (a picture or a description). Their pick is the start.
 
 On the direct route the style picker is the opening's only routine question.
 Nothing else is asked about kind, source, purpose, length, format, audience,

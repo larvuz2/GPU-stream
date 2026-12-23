@@ -7,8 +7,8 @@
 /**
  * The whole style library to browse: every style Moody can start from (`catalog.ts`), with its
  * filters always on screen and a grid of styles that follows them at once. The AI video maker
- * page's explorer shows it as a section of the page, and the studio's style picker card in a
- * dialog ("More styles"); what a tile does is each one's own ({@link TileAction}).
+ * page's explorer shows it as a section of the page and says what a tile does ({@link TileAction});
+ * the studio shows the library as a showcase of its own (`studio/ui/showcase/libraryTabs.ts`).
  *
  * The filters are chips with counts, one row per group (visual style, subject, mood, color), and a
  * Simple switch beside the number of styles shown. Choices combine as `filterStyles` says (AND

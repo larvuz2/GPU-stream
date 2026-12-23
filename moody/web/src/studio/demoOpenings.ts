@@ -42,7 +42,7 @@
  * - Any other kind is asked what it is about, in one field.
  *
  * Beside the kinds, `?demo=style-picker` opens on a short video whose look is still open, and its
- * agent asks it with a `style_picker` of six of the style library's samples
+ * agent asks it with a `style_picker` of styles whose files the site keeps
  * ({@link styleStartOpening}); the style picked, or one of the person's own, is told back.
  *
  * Each of the three video openings ends on a turn that shows a version of the piece (a `preview`
@@ -492,14 +492,15 @@ export function unrealStartOpening(now: number): Script {
 const STYLE_STEP = 'look';
 
 /**
- * The styles the demo's style picker offers: six of the style library's samples, whose files are
- * kept with the site (`public/media/styles`), so they play with no storage behind the demo.
+ * The styles the demo's style picker offers: three of Moody's own vertical films and four of the
+ * style library's samples, whose files are all kept with the site (`public/media`), so they play
+ * with no storage behind the demo.
  */
-const DEMO_STYLES: readonly string[] = ['cf-73', 'cf-165', 'cf-22', 'cf-519', 'cf-482', 'cf-380'];
+const DEMO_STYLES: readonly string[] = ['mf-photoreal', 'mo-shadow', 'mo-theater', 'cf-73', 'cf-165', 'cf-380', 'cf-22'];
 
 /** What the agent opens a short video with when its look is still open: a style picker. */
 const FIRST_STYLE: Step = {
-  says: 'Before I make anything, pick how it should look. Rest on a style to see it move.',
+  says: 'Before I make anything, pick how it should look. These suit a harbor at dawn, and the whole library is behind the tabs.',
   card: {
     step: STYLE_STEP,
     title: 'Pick a look',

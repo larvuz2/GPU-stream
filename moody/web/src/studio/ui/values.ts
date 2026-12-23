@@ -11,7 +11,8 @@
  * A card's answer is `{id: value}`, and the shape of a value is its component's: a number for a
  * slider, an option's value for a select, a list for checkboxes, an order for a reorderable
  * list, a view for a 3D model, each layer's visibility and opacity for a composite, the library
- * entry a file the person gave became, the video style picked or the person's own. This module
+ * entry a file the person gave became, the card picked on a showcase, the video style picked or
+ * the person's own. This module
  * is the one place that knows those shapes. The functions are taken by component in
  * `registry.ts`, beside the renderers, so a component's start, its words, and its drawing are
  * registered together.
@@ -59,6 +60,14 @@ export interface PickedStyle {
   /** The style's identifier, such as `cf-503`. */
   id: string;
   /** Its name, as the person read it. */
+  name: string;
+}
+
+/** A card picked on a `showcase`, as what it answers with and what the person read on it. */
+export interface PickedItem {
+  /** Its value; from a library, its kind's identifier, with a film's after it where one was picked. */
+  id: Scalar;
+  /** Its title. */
   name: string;
 }
 
@@ -175,6 +184,16 @@ export function isRecordingOf(node: UiNode, file: UploadedFile): boolean {
  */
 export function isPickedStyle(value: unknown): value is PickedStyle {
   return isRecord(value) && isString(value.id) && isString(value.name);
+}
+
+/**
+ * Whether a value is a card picked on a showcase.
+ *
+ * @param value The value to check.
+ * @returns `true` for a value and a title.
+ */
+export function isPickedItem(value: unknown): value is PickedItem {
+  return isRecord(value) && isScalar(value.id) && isString(value.name);
 }
 
 /**
@@ -348,6 +367,7 @@ export const STARTS = {
   }),
   upload: (): null => null,
   style_picker: (): null => null,
+  showcase: (): null => null,
   layers: (node: UiNode): LayersValue => {
     const layers = layerSpecs(node);
     return {
@@ -407,6 +427,7 @@ export const WORDS = {
   upload: (node: UiNode, value: unknown): string =>
     isUploadedFile(value) ? (isRecordingOf(node, value) ? 'recorded' : value.name) : show(value),
   style_picker: (_node: UiNode, value: unknown): string => styleWords(value),
+  showcase: (_node: UiNode, value: unknown): string => (isPickedItem(value) ? value.name : show(value)),
   model: (_node: UiNode, value: unknown): string =>
     isModelView(value)
       ? `${Math.round(value.azimuth)}° around, ${Math.round(value.elevation)}° up, ${show(value.zoom)}× zoom`

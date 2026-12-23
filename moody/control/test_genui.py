@@ -39,6 +39,7 @@ from agent import (
 from api import create_app
 from definitions import read_skills, skills_directory
 import styles
+import styles_build
 from genui import ID, Check, Invalid, MediaRequest, card, catalog, media_requests, sendable_as_shown, style_answer
 from service import Refused, Sessions
 from test_api import (
@@ -266,6 +267,20 @@ SAMPLE: dict[str, Any] = {
             ],
         },
         {"type": "style_picker", "id": "look", "styles": ["cf-503", "mo-theater"], "own": False},
+        {
+            "type": "showcase",
+            "id": "take",
+            "tabs": [
+                {
+                    "label": "Takes",
+                    "items": [
+                        {"value": "a", "title": "The harbor", "media": "cut", "shape": "vertical"},
+                        {"value": "b", "title": "Mara", "line": "In the blue room", "media": "mara"},
+                    ],
+                },
+            ],
+        },
+        {"type": "showcase", "library": "camera"},
     ],
 }
 
@@ -368,6 +383,7 @@ def test_a_card_that_uses_every_component_passes_and_its_inputs_are_its_ids():
         "track": "upload",
         "comp": "layers",
         "look": "style_picker",
+        "take": "showcase",
     }
     assert all(ID.fullmatch(given) for given in check.inputs)
 
@@ -685,7 +701,7 @@ def test_a_components_card_becomes_an_event_with_its_tree_and_its_inputs():
         "waits": True,
         "spec": SAMPLE,
     }
-    assert inputs["warmth"] == "slider" and len(inputs) == 18
+    assert inputs["warmth"] == "slider" and len(inputs) == 19
     assert "instant" not in data, "only an instant card says so"
     plain, none = shown(components={"type": "image", "src": "shot"})
     assert plain["submit"] is None and plain["waits"] is False and none == {}
@@ -907,14 +923,14 @@ def test_an_instant_card_is_one_single_choice_and_has_no_lock_in_button():
         "children": [kinds_card(), {"type": "field", "id": "note"}],
     }
     assert (
-        "instant is for a card whose one input is a single choice (segmented, pick, or style_picker); this card has 2 inputs: "
+        "instant is for a card whose one input is a single choice (segmented, pick, style_picker, or showcase); this card has 2 inputs: "
         "kind, note. Give submit instead, or ask for the one choice alone."
     ) in refusal(components=several, instant=True)
     assert "this card has none" in refusal(
         components={"type": "text", "text": "Hello"}, instant=True
     )
     assert (
-        'instant needs the card\'s one input to be a single choice (segmented, pick, or style_picker); "grain" is a slider'
+        'instant needs the card\'s one input to be a single choice (segmented, pick, style_picker, or showcase); "grain" is a slider'
         in refusal(components={"type": "slider", "id": "grain"}, instant=True)
     )
     assert 'instant needs a single choice, but "kind" takes many' in refusal(
@@ -1135,7 +1151,7 @@ def test_show_ui_is_a_tool_whose_definition_carries_the_catalog():
         "public",
     }
     assert (
-        "segmented, pick, or style_picker, not many" in schema["properties"]["instant"]["description"]
+        "segmented, pick, style_picker, or showcase, not many" in schema["properties"]["instant"]["description"]
     )
     assert schema["properties"]["components"]["description"] == CATALOG.reference()
     assert "moody.setState" in schema["properties"]["html"]["description"]
@@ -1455,6 +1471,61 @@ def test_a_style_picker_offers_from_one_to_eight_styles_each_once():
     assert shown(components=picker(styles=many[:8]), instant=True)[1] == {"look": "style_picker"}
 
 
+# The showcase
+
+
+def showcase(**given: Any) -> dict[str, Any]:
+    """A showcase of the agent's own files in two tabs, with whatever is given in place."""
+    tabs = [
+        {"label": "Film", "items": [{"value": "cut", "title": "The cut", "media": "cut"}]},
+        {"label": "Stills", "items": [{"value": "shot", "title": "The harbor", "media": "shot", "shape": "horizontal"}]},
+    ]
+    return {"type": "showcase", "id": "take", "tabs": tabs, **given}
+
+
+def test_a_showcase_with_an_id_is_one_choice_and_one_without_only_shows():
+    data, inputs = shown(components=showcase(), instant=True, waits=True)
+    assert inputs == {"take": "showcase"} and data["instant"] is True and data["spec"] == showcase()
+    library = {"type": "showcase", "id": "light", "library": "light"}
+    assert shown(components=library, instant=True)[1] == {"light": "showcase"}
+    assert not sendable_as_shown(CATALOG, shown(components=library, submit="Use this light", waits=True)[0])
+    only = {key: value for key, value in showcase().items() if key != "id"}
+    assert shown(components=only)[1] == {}
+    assert "this card has none" in refusal(components=only, instant=True)
+
+
+def test_a_showcase_takes_a_library_or_tabs_and_each_of_its_items_answers_for_itself():
+    assert problems({"type": "showcase", "id": "take"}) == [
+        "components (showcase) takes exactly one of library and tabs; it has neither."
+    ]
+    assert problems(showcase(library="light")) == ["components (showcase) takes exactly one of library and tabs; it has both."]
+    assert "one of" in problems({"type": "showcase", "library": "lenses"})[0]
+    assert "should have from 1 to" in problems(showcase(tabs=[]))[0]
+    twice = showcase()
+    twice["tabs"][1]["items"][0]["value"] = "cut"
+    twice["tabs"][1]["label"] = "Film"
+    assert problems(twice) == [
+        'components (showcase).tabs: tab labels should each be different; "Film" is there more than once.',
+        'components (showcase).tabs: item values should each be different; "cut" is there more than once.',
+    ]
+    for prop in ("value", "title", "media"):
+        lacking = showcase()
+        del lacking["tabs"][0]["items"][0][prop]
+        assert problems(lacking) == [f'components (showcase).tabs[0].items[0] (showcase_item) is missing "{prop}".']
+    sound = showcase()
+    sound["tabs"][0]["items"][0]["media"] = "theme"
+    assert 'needs an image or video, but the media "theme" is an audio' in problems(sound)[0]
+    assert problems(showcase(tabs=[{"label": "Film", "items": "cut"}])) == [
+        'components (showcase).tabs[0].items should be a list; it is "cut".'
+    ]
+
+
+def test_the_libraries_a_showcase_offers_are_the_ones_the_page_has():
+    page = json.loads(styles_build.WEB_CATALOG.read_text())
+    offered = CATALOG.components["showcase"]["props"]["library"]["values"]
+    assert offered == list(page["libraries"]) == list(styles_build.LIBRARIES)
+
+
 def test_a_style_picked_on_the_card_becomes_the_projects_style_and_the_agent_is_told_which(studio):
     client, model, store = studio.client, studio.model, studio.store
     film = new_project(client)
@@ -1596,8 +1667,8 @@ def test_the_cards_skill_is_read_for_every_project_and_names_only_what_exists():
 
 def test_every_card_the_cards_skill_writes_out_passes_the_check():
     examples = skill_examples()
-    assert len(examples) == 8 and sum("html" in example for example in examples) == 1
-    assert sum(example.get("instant", False) for example in examples) == 2
+    assert len(examples) == 9 and sum("html" in example for example in examples) == 1
+    assert sum(example.get("instant", False) for example in examples) == 3
     shows = [checked(example) for example in examples]
     delivered = [(data, inputs) for data, inputs in shows if data["kind"] == "components" and not inputs]
     assert len(delivered) == 1, "one card only shows: the delivery"

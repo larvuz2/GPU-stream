@@ -32,6 +32,12 @@ look by name. Brand and studio names are also taken out of the words a style
 is found by (`BRAND_WORDS`), so the agent never offers a style by a name that
 is not ours to use.
 
+**The example libraries** (`LIBRARIES`) are the kinds of light and of camera
+move the code films are filmed in, each as the recipe names it
+(`recipe.light`, `recipe.camera`) with a line that says what it does and the
+code films that show it best, chosen by eye. The page's catalog carries them,
+so a card can put the kinds side by side without the recipes the agent reads.
+
 **Outputs.** `catalog` writes the page's `moody/web/src/styles/catalog.json`
 (what the grid and a style's detail view need, and nothing the agent alone
 reads), its `NOTICE`, and the agent's `moody/control/video_styles.json` (the
@@ -177,6 +183,40 @@ HIDDEN: dict[int, str] = {
 
 # Brand, studio, and product names taken out of the words a style is found by, compared lowercase
 BRAND_WORDS = ("pixar", "disney", "play-doh", "playstation", "matrix", "technicolor", "frutiger", "ps1", "lego")
+
+# The kinds of each example library, in the page's order: the recipe's own value, what it does in a few words, and the
+# code films that show it, the clearest first, which stands for the kind (chosen by eye from the stills and the samples)
+LIBRARIES: dict[str, list[tuple[str, str, tuple[int, ...]]]] = {
+    "light": [
+        ("Studio", "Even, controlled light on a clean set", (611, 613, 618, 506, 590, 622, 580)),
+        ("Daylight", "Open sun with crisp shadows", (589, 588, 365, 575, 597, 482, 519)),
+        ("Sunset", "Low, warm sun and long shadows", (34, 324, 444, 386, 408, 552, 230)),
+        ("Backlit", "Light from behind that rims the edges", (614, 12, 128, 317, 585, 570, 383)),
+        ("Firelight", "The warm flicker of a flame", (78, 56, 15, 29, 532, 479, 227)),
+        ("Chiaroscuro", "One hard light, the rest in shadow", (278, 568, 250, 340, 424, 60, 571)),
+        ("Night", "Lamps, neon, or the moon in the dark", (503, 73, 566, 569, 275, 582, 573)),
+        ("Overcast", "Soft, flat light with no hard shadows", (504, 185, 172, 574, 54, 81, 473)),
+        ("Underwater", "Blue light rippling down through water", (62, 299, 13, 114, 79, 303, 268)),
+        ("Transmitted", "Light that shines through the subject", (46, 380, 121, 107, 596, 404, 310)),
+        ("Reflected", "Light seen in glass, metal, or water", (253, 117, 581, 254, 351, 1, 505)),
+        ("Emissive", "The subject itself glows", (48, 7, 599, 513, 484, 564, 548)),
+        ("False colour", "Colors that stand for heat or depth", (40, 25, 147, 562, 512, 526, 182)),
+    ],
+    "camera": [
+        ("Locked", "The camera holds still", (299, 503, 589, 502, 587, 591, 540)),
+        ("Push in", "It moves closer to the subject", (567, 165, 77, 250, 317, 254, 380)),
+        ("Pull back", "It backs away and shows more", (257, 155, 467, 411, 622, 406, 261)),
+        ("Pan", "It turns sideways on the spot", (348, 570, 58, 80, 5, 143, 488)),
+        ("Tilt", "It turns up or down on the spot", (362, 70, 36, 421, 440, 401, 27)),
+        ("Track", "It glides alongside the subject", (365, 13, 34, 584, 117, 585, 444)),
+        ("Follow", "It stays with a subject on the move", (72, 482, 62, 128, 519, 271, 48)),
+        ("Orbit", "It circles the subject", (611, 613, 189, 588, 618, 507, 609)),
+        ("Overhead", "It looks straight down", (31, 22, 541, 556, 428, 247, 545)),
+        ("Fly through", "It travels through the scene", (107, 12, 55, 337, 335, 239, 225)),
+        ("Handheld", "It sways as a person carrying it would", (292, 575, 571, 432, 430)),
+        ("Change focus", "Sharpness moves from one thing to another", (582, 73, 437, 241, 441, 446)),
+    ],
+}
 
 
 # British spellings of upstream's names and lines, and the American English the page shows instead
@@ -332,6 +372,28 @@ def filters(styles: list[dict[str, Any]], order: dict[str, list[str]]) -> dict[s
     return made
 
 
+def libraries(recipes: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """The page's example libraries (`LIBRARIES`), each kind with its id, label, line, and its examples' style ids.
+
+    Raises `ValueError` where a library leaves out a value the recipes use, or an example is hidden or is not of its kind.
+    """
+    shown = {recipe["number"]: recipe["recipe"] for recipe in recipes if recipe["number"] not in HIDDEN}
+    made: dict[str, list[dict[str, Any]]] = {}
+    for library, kinds in LIBRARIES.items():
+        absent = {recipe[library] for recipe in shown.values()} - {kind for kind, _, _ in kinds}
+        if absent:
+            raise ValueError(f"the {library} library leaves out {sorted(absent)}")
+        for kind, _, numbers in kinds:
+            wrong = [number for number in numbers if number not in shown or shown[number][library] != kind]
+            if wrong:
+                raise ValueError(f"the {library} library shows {kind} with {wrong}, which are not it")
+        made[library] = [
+            {"id": slug(american(kind)), "label": american(kind), "line": line, "styles": [f"cf-{number}" for number in numbers]}
+            for kind, line, numbers in kinds
+        ]
+    return made
+
+
 def build(source: Path, media: Path | None) -> tuple[dict[str, Any], dict[str, Any]]:
     """The page's catalog and the agent's, from upstream's checkout and, where given, the media folder's manifest."""
     recipes, scenes, metadata = read_upstream(source)
@@ -361,6 +423,7 @@ def build(source: Path, media: Path | None) -> tuple[dict[str, Any], dict[str, A
         "bucket": "styles",
         "filters": filters(shown, order),
         "simple": {"label": "Simple", "count": sum(1 for style in shown if style["simple"])},
+        "libraries": libraries(recipes),
         "styles": shown,
     }
     agent = {"version": 1, "credit": CREDIT, "source": UPSTREAM, "styles": [agent for _, agent in pairs]}
