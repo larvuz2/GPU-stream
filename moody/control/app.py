@@ -175,6 +175,7 @@ MODULES = (
     "upstream_skills.py",
     "generation.py",
     "takes.py",
+    "video_look.py",
     "guide_plan.py",
     "guide_openai.py",
     "guide_handoff.py",

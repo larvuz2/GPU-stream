@@ -42,7 +42,7 @@
  * - Any other kind is asked what it is about, in one field.
  *
  * Beside the kinds, `?demo=style-picker` opens on a short video whose look is still open, and its
- * agent asks it with a `style_picker` of styles whose files the site keeps
+ * agent asks it with a `style_picker` of art styles, whose examples the site keeps
  * ({@link styleStartOpening}); the style picked, or one of the person's own, is told back.
  *
  * Each of the three video openings ends on a turn that shows a version of the piece (a `preview`
@@ -488,23 +488,22 @@ export function unrealStartOpening(now: number): Script {
   };
 }
 
-/** What a card of the style library's styles is answered by, which is also the step its answer is told by. */
+/** What a style picker is answered by, which is also the step its answer is told by. */
 const STYLE_STEP = 'look';
 
 /**
- * The styles the demo's style picker offers: three of Moody's own vertical films and four of the
- * style library's samples, whose files are all kept with the site (`public/media`), so they play
- * with no storage behind the demo.
+ * The art styles the demo's style picker offers for a harbor at dawn, in the order the agent gives
+ * them: hyper-realistic and 3D animated, which lead every open look, then four that suit the place.
  */
-const DEMO_STYLES: readonly string[] = ['mf-photoreal', 'mo-shadow', 'mo-theater', 'cf-73', 'cf-165', 'cf-380', 'cf-22'];
+const DEMO_STYLES: readonly string[] = ['mf-hyperreal', 'mf-3d', 'mf-cinematic', 'mf-anime', 'mf-watercolor', 'mf-clay'];
 
 /** What the agent opens a short video with when its look is still open: a style picker. */
 const FIRST_STYLE: Step = {
-  says: 'Before I make anything, pick how it should look. These suit a harbor at dawn, and the whole library is behind the tabs.',
+  says: 'Before I make anything, pick a look for your harbor. These suit it, and more are behind the tabs.',
   card: {
     step: STYLE_STEP,
-    title: 'Pick a look',
-    spec: { type: 'style_picker', id: STYLE_STEP, styles: [...DEMO_STYLES] },
+    title: 'How should it look?',
+    spec: { type: 'style_picker', id: STYLE_STEP, styles: [...DEMO_STYLES], scene: 'place' },
     submit: null,
   },
 };

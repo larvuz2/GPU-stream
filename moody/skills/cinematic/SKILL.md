@@ -21,8 +21,8 @@ the lenses, and the pacing, and say what the person will see.
 **The order** of a cinematic production (a film, a commercial, a series or music video, a
 directed sequence; not a quick single clip), as [preproduction](references/development.md) has
 it. Preproduction: (1) your first reply, a short brief shown on a card to read (the story in two
-or three lines, the characters as keywords, the structure), then three or four style options as
-pictures on one pick card; (2) the picked style kept as `@style`, its look line in `cast.md`;
+or three lines, the characters as keywords, the structure), then the style card, a `style_picker` of
+art styles; (2) one picture of the story in the style picked, kept as `@style`, its look line in `cast.md`;
 (3) the characters made in that style, a face locked for each, and each locked face's character
 sheet made at once; (4) then the places in that style, three options a key place, picked on one card; (5) the structure confirmed and each
 part's storyboard made and reviewed. Production: (6) a camera rehearsal in gray shapes, only
@@ -80,7 +80,7 @@ Both start from preproduction: the brief, `@style`, and the look line.
 | The cut | `cutroom minifilm check`, then `build` | The Cut Room's edit: each take cut into its shots, its sound separated into Dialogue and Effects, one score as Music |
 | Read before | [story.md](references/story.md), [casting.md](references/casting.md), [shots.md](references/shots.md), [redo.md](references/redo.md) | [story.md](references/story.md), [casting.md](references/casting.md), [storyboard.md](references/storyboard.md), [prompt.md](references/prompt.md), [movie.md](references/movie.md) |
 
-**Which way.** A movie in long takes is the default: Cinematic picked, a cinematic story or
+**Which way.** A movie in long takes is the default: a cinematic story or
 film, a drama, a trailer, a scene, an episode of a show, or any ask that names no way is a
 movie. Short shots are made only when the person asks for them (short shots, subtitles over
 silent shots, a mini film) or picks the style `mf-photoreal`, which names them and their look.
@@ -103,9 +103,9 @@ named here.
 
 ## The opening
 
-- **The look is the style chosen**: the option the person picked on the style card; a picture
-  they posted as the style (no options then: its reading names the medium, the palette, and the
-  light); a style they named or the project's video style, shown as one style frame; or, on the
+- **The look is the style chosen**: the one the person picked on the style card, shown as one style
+  frame of their story; a picture they posted as the style (no style card then: its reading names
+  the medium, the palette, and the light); a style they named or the project's video style, shown as one style frame; or, on the
   direct route, your choice. The style `mf-photoreal` is photoreal because it says so. It is kept
   as `@style` and written once as the look line (`cast.md`; for short shots, `plan.json`'s
   `style`), and every picture carries both (the double reference). Length, frame, and audience

@@ -11,7 +11,7 @@
  * They hold what a plausible change could break unseen: a row that mixes shapes or leaves a hole, a
  * card that is in no row or in two, a file of the person's own cropped to fill a wide row, a fold
  * that hides everything or cuts a row it counts as in view, more clips at once than a page can
- * decode, and a tab with no cards. The package has no test runner, so the file runs as a bundle,
+ * decode, a tab with no cards, and a picker that mixes art styles with drawn ones. The package has no test runner, so the file runs as a bundle,
  * with the build's settings, which the library reads its storage's address from, left empty:
  *
  * ```sh
@@ -22,8 +22,20 @@
  * A failure throws, so the run exits with an error.
  * @module
  */
-import { explainerStyles, findStyleEntry, searchStyles, STYLE_CATALOG } from '../../../styles/catalog';
-import { exampleTabs, styleTabs } from './libraryTabs';
+import {
+  DRAWN_STYLES,
+  exampleOf,
+  explainerStyles,
+  findStyleEntry,
+  isArtStyle,
+  lookOf,
+  searchStyles,
+  STYLE_CATALOG,
+  styleKind,
+  type StyleEntry,
+} from '../../../styles/catalog';
+import { artTabs, exampleTabs, offersArt, styleTabs } from './libraryTabs';
+import { answerOf } from './pieces';
 import { across, fold, GAP, heightOf, PAGE_ROWS, rowsOf, shapeOf, type Layout, type Row, type Shape, type Shaped } from './rows';
 import { castOf, MOST_PLAYING } from './stage';
 
@@ -104,6 +116,8 @@ check('every card is in exactly one row, whatever the shapes, the width, and the
       for (const borrow of [true, false]) {
         for (let count = 0; count < 9; count += 1) {
           const given = cards({ vertical: count % 4, horizontal: count, ultrawide: count % 3 });
+          const best = rowsOf(given, { width, framing, borrow, few: true }).flatMap((row) => row.pieces.map((piece) => piece.name));
+          expect(best.length === given.length && new Set(best).size === given.length, `a few, ${width} ${framing} ${count}`);
           const rows = rowsOf(given, { width, framing, borrow });
           const laid = rows.flatMap((row) => row.pieces.map((piece) => piece.name));
           expect(laid.length === given.length && new Set(laid).size === given.length, `${width} ${framing} ${count}`);
@@ -138,6 +152,45 @@ check('an ultra-wide row takes a broad card that is near, and carries none from 
 check('a file of the person’s own is not cropped to a wide row', () => {
   const rows = rowsOf(cards({ vertical: 1, horizontal: 3 }), { ...DESK, borrow: false });
   expect(written(rows) === 'vertical:v0 | horizontal:h0 h1 | horizontal:h2', 'horizontal files stay horizontal');
+});
+
+/** The insides of a card the pickers are shown at, from a wide column to a small phone. */
+const PICKER_WIDTHS: readonly number[] = [609, 485, 353, 287, 257];
+
+check('a few cards lie in full rows at every width, the first one leading', () => {
+  for (const width of PICKER_WIDTHS) {
+    for (const shape of ['vertical', 'horizontal'] as const) {
+      for (let count = 5; count <= 8; count += 1) {
+        const given = cards({ [shape]: count });
+        const rows = rowsOf(given, { width, framing: 'mixed', borrow: true, few: true });
+        const told = `${count} ${shape} at ${width}: ${written(rows)}`;
+        expect(rows.flatMap((row) => row.pieces).length === count, `every card is laid once, ${told}`);
+        expect(rows.every((row) => row.pieces.length === (row.tall ? 5 : row.across)), `no row has a hole, ${told}`);
+        expect(rows.every((row) => row.shape === 'ultrawide' || row.pieces.length > 1), `no card is alone but a wide one, ${told}`);
+        expect(rows[0]?.pieces[0]?.name === given[0]?.name, `the first card leads, ${told}`);
+        const second = rows.flatMap((row) => row.pieces)[1];
+        expect(second?.name === given[1]?.name, `the second follows it, ${told}`);
+      }
+    }
+  }
+});
+
+check('a few horizontal cards open on a wide one and go three to a row only where their words fit', () => {
+  const few = (count: number, width: number): string =>
+    written(rowsOf(cards({ horizontal: count }), { width, framing: 'mixed', borrow: true, few: true }));
+  expect(few(6, 609) === 'ultrawide:h0 | horizontal:h1 h2 | horizontal:h3 h4 h5', 'six in a wide column');
+  expect(few(7, 609) === 'ultrawide:h0 | horizontal:h1 h2 h3 | horizontal:h4 h5 h6', 'seven in a wide column');
+  expect(few(6, 485) === 'ultrawide:h0 | horizontal:h1 h2 | ultrawide:h3 | horizontal:h4 h5', 'six in a narrower one');
+  expect(few(5, 287) === 'ultrawide:h0 | horizontal:h1 h2 | horizontal:h3 h4', 'five on a phone leave none alone');
+  const six = rowsOf(cards({ horizontal: 6 }), { width: 609, framing: 'mixed', borrow: true, few: true });
+  expect(fold(six, 609, 0).glimpse === 0, 'all six show without a press');
+});
+
+check('five vertical cards make a tall first card beside the other four', () => {
+  const [row, ...rest] = rowsOf(cards({ vertical: 5 }), { width: 609, framing: 'mixed', borrow: true, few: true });
+  expect(row !== undefined && row.tall && row.across === 4 && row.pieces.length === 5 && rest.length === 0, 'one row of five');
+  const card = (609 - 3 * GAP) / 4 / (9 / 16);
+  expect(Math.abs(heightOf(row, 609) - (2 * card + GAP)) < 0.01, 'as tall as two cards and the gap between them');
 });
 
 check('a narrow card holds fewer, a wide one more', () => {
@@ -187,9 +240,87 @@ check('the clips nearest the middle play, a few at a time, and the held one befo
   expect([...castOf(rested, false)].join() === '8', 'where clips do not start by themselves, the held one alone');
 });
 
+/**
+ * Looks styles up.
+ *
+ * @param ids Their identifiers.
+ * @returns The styles, in that order.
+ */
+function stylesOf(...ids: string[]): StyleEntry[] {
+  return ids.flatMap((id) => findStyleEntry(id) ?? []);
+}
+
+check('a picker of art styles shows the offered ones, then each group of them, and nothing drawn', () => {
+  const offered = stylesOf('mf-hyperreal', 'mf-3d', 'mf-cinematic', 'mf-anime', 'mf-watercolor', 'mf-clay');
+  expect(offersArt(offered), 'they are art styles');
+  const tabs = artTabs(offered, 'place');
+  expect(tabs.map((tab) => tab.label).join() === 'For you,Realistic,Animated,Painted,Handmade', 'the tabs');
+  expect(tabs[0]?.pieces.map(answerOf).join() === offered.map((entry) => entry.id).join(), 'the offered ones in the order given');
+  for (const tab of tabs) {
+    for (const piece of tab.pieces) {
+      const entry = findStyleEntry(answerOf(piece));
+      expect(entry !== undefined && isArtStyle(entry) && piece.line === entry.line, `${piece.key} is an art style, told by its line`);
+    }
+  }
+});
+
+check('the offered art styles are shown on the scene asked for', () => {
+  const offered = stylesOf('mf-hyperreal', 'mf-noir');
+  for (const [scene, shape] of [
+    ['place', 'horizontal'],
+    ['person', 'vertical'],
+  ] as const) {
+    const pieces = artTabs(offered, scene)[0]?.pieces ?? [];
+    expect(pieces.length === 2 && pieces.every((piece) => piece.shape === shape), `${scene} is ${shape}`);
+    expect(pieces.every((piece, at) => piece.key === `${offered[at]?.id}/${scene}`), `${scene} is the example's`);
+  }
+});
+
+check('a group’s tab shows each of its styles on a person and on a place, two cards with one answer', () => {
+  const [, ...groups] = artTabs([], 'place');
+  expect(groups.length === STYLE_CATALOG.art.length, 'a tab for every group');
+  for (const [at, tab] of groups.entries()) {
+    const styles = STYLE_CATALOG.styles.filter((entry) => entry.art === STYLE_CATALOG.art[at]?.id);
+    expect(styles.length > 0 && tab.pieces.length === 2 * styles.length, `${tab.label} has two cards for each style`);
+    expect(new Set(tab.pieces.map((piece) => piece.key)).size === tab.pieces.length, `${tab.label} repeats no card`);
+    for (const entry of styles) {
+      const shapes = tab.pieces.filter((piece) => answerOf(piece) === entry.id).map((piece) => piece.shape);
+      expect(shapes.sort().join() === 'horizontal,vertical', `${entry.id} on both`);
+    }
+    for (const width of PICKER_WIDTHS) {
+      const rows = rowsOf(tab.pieces, { width, framing: 'mixed', borrow: true, few: true });
+      expect(rows.every((row) => row.pieces.length === (row.tall ? 5 : row.across)), `${tab.label} has no hole at ${width}`);
+      const shapes = new Set(rows.map((row) => row.shape));
+      expect(shapes.has('vertical') && shapes.has('ultrawide'), `${tab.label} mixes its shapes at ${width}`);
+      expect(width < 282 || shapes.has('horizontal'), `${tab.label} has horizontal rows at ${width}`);
+    }
+  }
+});
+
+check('a picker of drawn styles holds no art style behind any tab or in its search', () => {
+  const offered = stylesOf('mo-chart', 'mf-photoreal');
+  expect(!offersArt(offered) && !offersArt([]) && !offersArt(stylesOf('mf-3d', 'mo-chart')), 'drawn, none, and a mix');
+  const tabs = styleTabs(offered, searchStyles(DRAWN_STYLES, ''));
+  for (const tab of tabs) {
+    const art = tab.pieces.filter((piece) => findStyleEntry(piece.key)?.art !== undefined);
+    expect(art.length === 0, `${tab.label} holds ${art.map((piece) => piece.key).join()}`);
+  }
+  expect(tabs[2]?.pieces.length === DRAWN_STYLES.length, 'All is every drawn style');
+  expect(DRAWN_STYLES.length + STYLE_CATALOG.styles.filter(isArtStyle).length === STYLE_CATALOG.styles.length, 'the two kinds are the library');
+  const sizes = tabs.slice(3).map((tab) => tab.pieces.length);
+  expect(sizes.every((size, at) => at === 0 || size <= (sizes[at - 1] ?? 0)), 'the visual styles with the most of them first');
+});
+
+check('an art style is told by its group, and starts a video with no look or format decided for it', () => {
+  const [clay] = stylesOf('mf-clay');
+  expect(clay !== undefined && lookOf(clay) === 'Handmade', 'clay is handmade');
+  expect(exampleOf(clay, 'person') === clay.person && exampleOf(clay, 'place') === clay, 'its two examples');
+  expect(styleKind(clay).discipline === 'media' && styleKind(clay).format === undefined, 'a project of generated media');
+});
+
 check('the styles offered come first, and every tab has cards with a name and a clip', () => {
-  const offered = ['mo-chart', 'cf-22'].flatMap((id) => findStyleEntry(id) ?? []);
-  const tabs = styleTabs(offered, STYLE_CATALOG.styles);
+  const offered = stylesOf('mo-chart', 'cf-22');
+  const tabs = styleTabs(offered, DRAWN_STYLES);
   expect(tabs.slice(0, 3).map((tab) => tab.label).join() === 'For you,Explainers,All', 'the first three tabs');
   expect(tabs[0]?.pieces.map((piece) => piece.key).join() === 'mo-chart,cf-22', 'the offered ones in the order given');
   for (const tab of [...tabs, ...exampleTabs('light'), ...exampleTabs('camera')]) {
@@ -199,8 +330,8 @@ check('the styles offered come first, and every tab has cards with a name and a 
 });
 
 check('the explainers open with Moody’s own films', () => {
-  const styles = explainerStyles(STYLE_CATALOG.styles);
-  const own = STYLE_CATALOG.styles.filter((entry) => entry.skill !== 'code-film').length;
+  const styles = explainerStyles(DRAWN_STYLES);
+  const own = DRAWN_STYLES.filter((entry) => entry.skill !== 'code-film').length;
   expect(styles.slice(0, own).every((entry) => entry.skill !== 'code-film'), 'its own films first');
   expect(styles.length > own && styles.slice(own).every((entry) => entry.simple), 'then code films with one subject');
 });

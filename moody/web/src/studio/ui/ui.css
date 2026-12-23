@@ -27,7 +27,7 @@
 
 @layer components {
   .ui-card {
-    container-type: inline-size;
+    container: ui-card / inline-size;
     width: 100%;
     max-width: 40rem;
     padding: 0.9rem;

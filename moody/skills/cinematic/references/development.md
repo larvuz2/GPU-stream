@@ -28,10 +28,11 @@ media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
 
 **Preproduction**
 
-1. **The brief and the style, in pictures** (your first reply): a card to read with the story in
+1. **The brief and the style** (your first reply): a card to read with the story in
    two or three lines, the characters as a list of keywords, and the structure as numbered
-   parts; then three or four style options as pictures on one pick card.
-2. **The style locked**: the pick saved as `@style`, its look line written into `cast.md`.
+   parts; then the style card, a `style_picker` of art styles.
+2. **The style locked**: one picture of the story's telling moment in the style picked, saved as
+   `@style`, its look line written into `cast.md`.
 3. **The characters, in that style**: candidate faces on pick cards; the person locks one each,
    and each locked face's character sheet is made at once (casting.md, "The sheet").
 4. **The places, in that style**: once the faces are locked, three options a key place on one pick
@@ -63,7 +64,7 @@ carries the style through its characters' sheets and its place pictures, and say
 in its prompt; `@style` is not added to a take's references, where it would push out a sheet or a
 place. Nor is a storyboard panel: the beats say what each panel shows.
 
-## 1. The brief and the style, in pictures
+## 1. The brief and the style
 
 Your first reply is short and fits on a phone screen, in the person's language. The brief is a
 card to read, the first call of the reply:
@@ -73,20 +74,17 @@ card to read, the first call of the reply:
   of look and manner).
 - **The structure**: the length and the frame in a line, then its parts as three to five numbered
   lines, each what happens in it, the closing line last.
-- **The art style, as pictures.** Three or four style options, each the same telling moment of
-  this story in the same composition, made in a different type of art, so only the style
-  differs: for example live action, 3D animation, hand-drawn 2D or anime, stop-motion, or
-  painterly. Choose the ones that suit this story, and always include at least one that is not
-  photoreal; photoreal is one option among them, never the default. Each option is named on the
-  card with a few keywords of its art and cinematography (the medium, the palette, the light,
-  the lens or the line).
+- **The art style, on the style card**: hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`)
+  first, then three to five more that suit this story (the `video` skill's "Which looks the card
+  offers"). Each plays an example at once, so nothing is made before the pick. Hyper-realistic is one
+  option among them, never the default.
 
 The brief describes the film and nothing else: no tool, model, limit, or reason of the making is
 named in it, or anywhere in preproduction. A limit is met by a choice of the story and written as
 that choice: a child who does not speak is a character who says it with looks and gestures.
 
 Where the story names a real person, the consent question (SKILL.md, "The opening") follows the
-brief card and ends the reply; the style options, which show people, come after the answer.
+brief card and ends the reply; the style card comes after the answer.
 
 Show the brief first, on a card with nothing to lock in, in a call of its own: `show_ui` with
 no `submit`, the film's title as its title, every line a `text` component, each numbered part a
@@ -111,9 +109,53 @@ your calls may never reach them, and a picture of a story the person has not rea
 }
 ```
 
-When the card has answered, every option's `generate_image` in one message, at the film's frame,
-saved to Archive as `@style-a`, `-b`, `-c`, `-d` with `look: true`. The prompts share every word
-but the style's:
+When the card has answered, show the style card in the same reply, a call of its own that ends it:
+
+```json
+{
+  "title": "How should The Keeper's Dog look?",
+  "components": {"type": "style_picker", "id": "look", "scene": "person",
+                 "styles": ["mf-hyperreal", "mf-3d", "mf-watercolor", "mf-oil", "mf-wool", "mf-anime"]},
+  "instant": true,
+  "waits": true
+}
+```
+
+The brief is a card to read and the style the one card to pick: a style is a continuity decision
+of the whole project, so it is picked on a card, and the rest of the brief is changed in words.
+
+What the person brought decides what you read rather than make:
+
+- **A picture for the style**: no style card. Their picture is the style. Say its reading in
+  keywords (its medium, palette, light, and line), keep it as `@style` in Archive (casting.md,
+  "The person's own pictures"), and go straight on to step 3 in the same turn.
+- **A style named in words, or the project's video style**: no style card, and step 2 in the same
+  turn as the brief.
+- **A script or a story**: the story and the characters are read from it, never invented over
+  it. Their lines stay theirs. A gap you fill (an age, a costume) is said as your suggestion.
+
+## 2. The style locked
+
+When the person picks on the style card, make one style frame: the telling moment of this story in the
+style picked, its look line in the prompt with this story's own palette and light, at the film's
+frame. Look at it, keep it as `@style`, and go on to step 3 in the same turn:
+
+```text
+generate_image(prompt="The lamp room of a lighthouse at night. A wiry woman of 61 with short gray hair, in a navy
+  sweater, lifts a soaked brown dog with one white ear into the amber light of the great lamp. Watercolor
+  painting in motion: translucent washes, soft bleeding edges, white paper grain showing through; slate blue
+  and sea gray against warm amber. No words, letters, numbers, or logos.", aspect_ratio="9:16", look=true,
+  save_to={"section": "Archive", "name": "Style", "tag": "@style", "description": "Watercolor painting in motion: ..."})
+```
+
+### Their own story in several styles
+
+Where the person wants to see their own story in several styles before they choose, or cannot choose
+on the style card, make three or four options: each the same telling moment of this story in the same
+composition, so only the style differs. The first is hyper-realistic live action and the second 3D
+animation; the one or two after them are the ones that suit this story best. Every option's
+`generate_image` goes in one message, at the film's frame, saved to Archive as `@style-a`, `-b`,
+`-c`, `-d` with `look: true`. The prompts share every word but the style's:
 
 ```text
 set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Storyboards", "Takes", "Music", "Frames", "Archive"])
@@ -153,22 +195,7 @@ sketch: their faces come next, in the style picked. The `pick` starts on the opt
 }
 ```
 
-The brief is a card to read and the style the one card to pick: a style is a continuity decision
-of the whole project, so it is picked on a card, and the rest of the brief is changed in words.
-
-What the person brought decides what you read rather than make:
-
-- **A picture for the style**: no options. Their picture is the style. Say its reading in
-  keywords (its medium, palette, light, and line), keep it as `@style` in Archive (casting.md,
-  "The person's own pictures"), and go straight on to step 3 in the same turn.
-- **A style named in words, or the project's video style**: one style frame of the telling
-  moment in it, not options, kept as `@style`, and step 3 in the same turn.
-- **A script or a story**: the story and the characters are read from it, never invented over
-  it. Their lines stay theirs. A gap you fill (an age, a costume) is said as your suggestion.
-
-## 2. The style locked
-
-When the person picks, keep the picked option as `@style`, approved, with the look line as its
+When the person picks one of the options, keep it as `@style`, approved, with the look line as its
 description. The pick itself marks the picked option approved and the others rejected in the
 library, so the person's library shows the one style the film is made in and keeps the others
 among its proposals; a style chosen in words is marked the same way with `status`. `media_from`
@@ -182,11 +209,13 @@ library_upsert(section="Archive", name="Style", tag="@style", media_from="@style
 library_upsert(section="Archive", name="Style option A, live action", tag="@style-a", status="rejected")
 ```
 
+### The look line
+
 Write `cast.md` (casting.md, "The cast list") with the premise, the frame, and the **look line**:
-one sentence of the medium, the palette, the light, the lens, and the texture, the picked
-option's own style words. It is said word for word in every picture and take after. A note on
-the style ("warmer", "less outline") is a new option made and picked the same way, never a word
-changed only in the line.
+one sentence of the medium, the palette, the light, the lens, and the texture: the picked
+style's own line with this story's palette, or the picked option's own style words. It is said
+word for word in every picture and take after. A note on the style ("warmer", "less outline") is
+a new `@style` picture made and shown, never a word changed only in the line.
 
 ## 3. The characters, in that style
 
@@ -308,19 +337,14 @@ Written here in English; you write it in the person's language. First the brief 
 > 3. The boat comes for it, and she finds a reason to wait.
 > 4. The boat leaves without it. "You'll want feeding, then."
 
-Then, once the four pictures are made, the style card:
+Then the style card:
 
-> **The look of the film**
+> **How should The Keeper's Dog look?**
 >
-> One moment of it, Edda lifting the dog into the lamplight, in four styles. The people in them
-> are only a sketch; their faces come next, in the style you pick. I recommend C: the watercolor
-> keeps it quiet and warm, and the storm reads as weather on paper.
->
-> The four pictures, A to D, each with its keywords; C is marked.
->
-> **This is the look**
+> Hyper-realistic, 3D animated, Watercolor, Oil painting, Knitted wool, and Anime, each playing its
+> example, and the rest of the art styles behind the tabs.
 
-Then a cast card for each character, and, once the faces are locked, the places card:
+Then, with the watercolor picked, Edda lifting the dog into the lamplight in it, a cast card for each character, and, once the faces are locked, the places card:
 
 > **The places**
 >

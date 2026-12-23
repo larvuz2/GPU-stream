@@ -8,10 +8,16 @@ deliverable against the renderer and preserves the different jobs of the
 attached files. A plan suggests the next call. It grants no permission to
 spend and does not replace the selected tool's live preflight.
 
+A video a model makes has a look the person chooses before anything is made.
+A plan for a clip, an animation, an explainer, or a production whose look is
+still open (which the caller reads from the project, `Agent.look_unsettled`)
+leads with the style card, ready to send, and names its own next step after it
+(`look_first`).
+
 A production (`PRODUCTIONS`) is developed with the person in pictures before
-anything is animated. The art style comes first: three or four pictures of the
-person's own story in different types of art, of which the person chooses one,
-kept in the library as `STYLE_TAG` with a line of its look. The characters'
+anything is animated. The art style comes first, picked on the style card, and
+one picture of the person's own story in it is kept in the library as
+`STYLE_TAG` with a line of its look. The characters'
 faces are then made in that style and the person locks them; once they are
 locked, each key place is offered as options of its own in that style, and the
 person picks and locks those. Every such picture has the style picture attached
@@ -42,6 +48,7 @@ from generation import (
     VIDEO_REFERENCES, VIDEO_RESOLUTIONS, VIDEO_SHORTEST, is_endpoint, preset_named,
 )
 from guide_plan import ASPECT_RATIOS, FPS, MAX_FRAMES, frame_count
+import video_look
 
 # A catalog entry is also the instruction returned when the agent asks for just this workflow.
 WORKFLOWS = {
@@ -50,7 +57,8 @@ WORKFLOWS = {
     "review": "Assess the existing clip. Use cutroom inspect and the review brief. Report evidence and unknowns.",
     "resume": "Check kept files and the previous job state. Rejoin pending work before attempting a new take.",
     "image": "Generate one image or reference-based variation.",
-    "clip": "Generate one shot, preserving the exact anchors and reference roles. Rehearse the camera only on request.",
+    "clip": ("The look comes first: where none is chosen, the person picks it on the style card. Then generate one shot, "
+             "preserving the exact anchors and reference roles. Rehearse the camera only on request."),
     "speech": "Speak only the displayed words in the authorized voice.",
     "sound": "Make a sound effect.",
     "music": "Make a score or song.",
@@ -58,10 +66,10 @@ WORKFLOWS = {
     "edit": "Use Cut Room for a local change. For a specialized transformation preflight media_edit.",
     "dialogue": "Replace one line in a timeline shot using an approved audio tag and shot_dialogue.",
     "variants": "Keep one approved body and build only the requested hooks with cutroom variants.",
-    "commercial": ("Resolve the product, approved claims, presenter, and placement. Choose the art style from pictures, lock "
+    "commercial": ("Resolve the product, approved claims, presenter, and placement. Choose the art style on the style card, lock "
                    "the faces in that style, choose the places from options, storyboard, then make the takes. Rehearse the "
                    "camera only on request."),
-    "film": ("Choose the art style from pictures, lock the faces in that style, choose the places from options, storyboard, "
+    "film": ("Choose the art style on the style card, lock the faces in that style, choose the places from options, storyboard, "
              "then make the takes. Choose finals by dialogue, runtime, and geometry. Rehearse the camera only on request."),
     "series": "Build a production library for an episode, series or multi-placement campaign.",
     "music_video": "Build shots to the supplied track and cut on its timing.",
@@ -84,9 +92,9 @@ PRODUCTIONS = {"film", "commercial", "series", "music_video"}
 # The library tag of the picture that holds a production's chosen art style
 STYLE_TAG = "@style"
 DEVELOPMENT = ("Read the cinematic skill's references/development.md before making anything, and take its steps one at a "
-               "time, each agreed with the person in pictures on a card: the brief; three or four art styles as pictures "
-               f"of their story, the pick kept as {STYLE_TAG} with a one-sentence look line; the characters' faces in that "
-               "style; then, once the faces are locked, three options for each key place in that style, on a card "
+               "time, each agreed with the person on a card: the brief; the art style, on the style card; one picture of "
+               f"their story in the style picked, kept as {STYLE_TAG} with a one-sentence look line; the characters' faces "
+               "in that style; then, once the faces are locked, three options for each key place in that style, on a card "
                f"of their own. Attach {STYLE_TAG} to each picture and say the look in its prompt. Then plan again with "
                "developed=true and their tags by role, the style picture as style.")
 # What a film said developed with its cast and no place is told: the places come before any take
@@ -94,6 +102,11 @@ UNPLACED = ("A film is developed once its places are chosen too: every take is s
             "each key place in the art style, with the style picture attached, show them on a card, lock the ones the "
             "person picks (the cinematic skill's references/development.md), then plan again with their tags as "
             "location.")
+# The deliverables whose plan leads with the style card while the look is open
+LOOK_INTENTS = {"clip", "animation", "explainer", *PRODUCTIONS}
+# How the card of a video drawn in code is filled, from the set of styles that are drawn
+DRAWN_LOOKS = ("A drawn video takes drawn styles, not art styles: fill styles with four to eight ids video_styles answers for "
+               "the subject with kind drawn, a whiteboard, a chart, and a map among them where they fit.")
 LOOK_ROLES = {"cast", "wardrobe", "product", "location", "style", "reference_image", "reference_images"}
 GUIDE_SECONDS = MAX_FRAMES / FPS
 PROPERTIES = {
@@ -282,7 +295,7 @@ def resolve(
     ):
         return choose("production", "Skill", skill="movie", check=(
             "Preserve the requested delivery and selected model." if direct else
-            "With the art style chosen from pictures, the faces locked in it, and then the places chosen from options "
+            "With the art style chosen, the faces locked in it, and then the places chosen from options "
             "and locked, storyboard each sequence, then make its takes. Preserve the requested delivery. Rehearse the "
             "camera only on request."
         ))
@@ -421,6 +434,54 @@ def resolve(
         return choose("discover", "fal_models", check="Check length, format and reference limits. Keep the requested output.")
     return choose(intent, "generate_image" if intent == "image" else "generate_video",
                   references=[tag for _, tag in bound], model=model or next(iter(options.values())))
+
+
+def asks_look(plan: dict[str, Any]) -> bool:
+    """Whether a plan is for a video whose look is the person's to choose first, where nothing has settled it.
+
+    One made without stopping to agree (`direct`) or by a local cut chooses
+    nothing, a camera rehearsal is gray shapes, a change to existing footage
+    keeps the look it has, and a production past its development has its own.
+    """
+    return (
+        plan["intent"] in LOOK_INTENTS
+        and (plan["intent"] not in PRODUCTIONS or plan["route"] == "development")
+        and plan["next"] != "cinematic_guide"
+        and not {"direct", "local_only"} & plan["constraints"].keys()
+        and not {"source_video", "mask"} & plan["media"].keys()
+    )
+
+
+def look_first(plan: dict[str, Any]) -> dict[str, Any]:
+    """A plan whose look is still open, led by the card that asks for it.
+
+    `next` is the card's tool and `first` holds its call, ready to send, and
+    how to fit it to the subject; `then` is the plan's own next step, once a
+    look is picked. A clip is offered the art styles, an animation those that
+    are not realistic, and an explainer, which is drawn, the drawn styles the
+    agent looks up. A production's card follows its brief and, but for a
+    commercial, shows each style on a person, since a story has one. The rest
+    of the plan is as it was resolved.
+    """
+    drawn, animated = plan["intent"] == "explainer", plan["intent"] == "animation"
+    production = plan["intent"] in PRODUCTIONS
+    someone = (
+        production and plan["intent"] != "commercial"
+        or {"cast", "subject_image"} & plan["media"].keys()
+        or plan["constraints"].get("on_camera")
+    )
+    card = video_look.card("person" if someone else "place", animated)
+    if drawn:
+        card["components"]["styles"] = []
+    first = {
+        "why": ("No look is chosen for this video yet, and the person chooses it before anything is made. Where their own words "
+                "already settled it (\"as an anime\", \"you choose\"), show no card: go on to `then`, and give show_take those words "
+                f"as `look`.{' The brief goes before this card, on a card to read.' if production else ''}"),
+        "show_ui": card,
+        "fit": DRAWN_LOOKS if drawn else video_look.fitting(animated),
+    }
+    return {"intent": plan["intent"], "next": "show_ui", "first": first, "then": plan["next"],
+            **{key: value for key, value in plan.items() if key not in ("intent", "next")}}
 
 
 def outstanding(store: Any, project_id: str) -> dict[str, Any]:
