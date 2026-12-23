@@ -8,7 +8,9 @@
  * Every video style Moody can start from, as the generated catalog lists it (`catalog.json`,
  * written by the control plane's build of the styles and committed), and what the pages work out
  * from it: where a style's poster and clip are served, which styles a choice of filters leaves,
- * how many each filter would leave, and the kind of project a style starts.
+ * how many each filter would leave, which styles suit an explainer or answer a few words, and the
+ * kind of project a style starts. It carries the example libraries too: the kinds of light and the
+ * camera moves the styles' films show, each with the styles that show it best.
  *
  * Filters combine as a shop's do: a style must match every group that has a choice (AND across
  * groups) and any one of the choices within a group (OR within it), and the Simple switch keeps
@@ -76,6 +78,21 @@ export interface StyleEntry {
   sample?: boolean;
 }
 
+/** One kind of an example library, such as a light or a camera move. */
+export interface ExampleKind {
+  /** Its identifier. */
+  id: string;
+  /** Its name on the page. */
+  label: string;
+  /** What it does, in a few words. */
+  line: string;
+  /** The styles whose films show it, the clearest first. */
+  styles: readonly string[];
+}
+
+/** The example libraries, by what their kinds are kinds of. */
+export type ExampleLibrary = 'light' | 'camera';
+
 /** The catalog file. */
 export interface StyleCatalog {
   /** The site path the bucket's files are served under where no Supabase project is named. */
@@ -84,6 +101,8 @@ export interface StyleCatalog {
   bucket: string;
   /** Each group's choices, in the order the page shows them. */
   filters: Readonly<Record<FilterKey, readonly StyleFilter[]>>;
+  /** Each example library's kinds, in the order the page shows them. */
+  libraries: Readonly<Record<ExampleLibrary, readonly ExampleKind[]>>;
   /** Every style, in the order the page shows them. */
   styles: readonly StyleEntry[];
 }
@@ -249,6 +268,55 @@ export function labelsOf(entry: StyleEntry, key: FilterKey): string[] {
   return STYLE_CATALOG.filters[key].filter((filter) => entry[key].includes(filter.id)).map((filter) => filter.label);
 }
 
+/** The looks that draw a thing plainly, on a clear ground, which is what an explanation is read on. */
+const PLAIN_LOOKS: ReadonlySet<string> = new Set(['graphic-design', 'drawing-print', 'scientific-imaging']);
+
+/** The subjects that are things to explain, rather than scenes. */
+const THINGS: ReadonlySet<string> = new Set(['science-space', 'machines', 'objects']);
+
+/** The skill of the films drawn in code, which are most of the library; every other style is a film of Moody's own. */
+const CODE_FILM = 'code-film';
+
+/**
+ * The styles that suit an explainer: Moody's own films, then the code films that explain well.
+ *
+ * Moody's own come first because the skill that opens an explainer makes most of them: a
+ * whiteboard, a chart, a map, or bold words under a narrator. Of the code films, which show one
+ * action each, the ones that explain are marked simple (one subject, little else in the frame) and
+ * drawn plainly ({@link PLAIN_LOOKS}), so the eye goes to the thing and the words stay readable
+ * beside it. The ones about a thing come before the ones about a scene.
+ *
+ * @param styles The styles.
+ * @returns The ones that suit it, in that order.
+ */
+export function explainerStyles(styles: readonly StyleEntry[]): StyleEntry[] {
+  const films = styles.filter(
+    (entry) => entry.skill === CODE_FILM && entry.simple && entry.visual.some((look) => PLAIN_LOOKS.has(look)),
+  );
+  const shows = (entry: StyleEntry): boolean => entry.subject.some((subject) => THINGS.has(subject));
+  return [
+    ...styles.filter((entry) => entry.skill !== CODE_FILM),
+    ...films.filter(shows),
+    ...films.filter((entry) => !shows(entry)),
+  ];
+}
+
+/**
+ * The styles a few words find: every word is in the style's name, in the sentence on its example,
+ * or in the name of a filter it carries, so "food" and "tense" find what the filters would.
+ *
+ * @param styles The styles.
+ * @param query The words.
+ * @returns The styles that have them all, in catalog order; every style for no words.
+ */
+export function searchStyles(styles: readonly StyleEntry[], query: string): StyleEntry[] {
+  const words = query.toLowerCase().split(/\s+/).filter((word) => word !== '');
+  return styles.filter((entry) => {
+    const said = [entry.name, entry.line, ...FILTER_GROUPS.flatMap(({ key }) => labelsOf(entry, key))].join(' ').toLowerCase();
+    return words.every((word) => said.includes(word));
+  });
+}
+
 /** The kind of project a style starts: a discipline of the product catalog and one of its formats. */
 export interface StyleKind {
   /** The discipline's identifier. */
@@ -259,7 +327,7 @@ export interface StyleKind {
 
 /** The kind each skill's styles start, by the skill's name. */
 const SKILL_KINDS: Readonly<Record<string, StyleKind>> = {
-  'code-film': { discipline: 'animation', format: 'Short' },
+  [CODE_FILM]: { discipline: 'animation', format: 'Short' },
   'animated-short': { discipline: 'animation', format: 'Short' },
   motion: { discipline: 'animation', format: 'Motion graphics' },
   cinematic: { discipline: 'media', format: 'Film & TV' },

@@ -102,6 +102,29 @@ def test_the_page_counts_each_filter_value_over_its_own_styles() -> None:
     assert set(PAGE["filters"]) == {"visual", "subject", "mood", "color"}
 
 
+def test_the_example_libraries_show_each_kind_of_light_and_camera_move_by_films_of_that_kind() -> None:
+    by_id = {style["id"]: style for style in styles.styles()}
+    films = [style["recipe"] for style in by_id.values() if style["skill"] == "code-film"]
+    assert set(PAGE["libraries"]) == {"light", "camera"}
+    for library, kinds in PAGE["libraries"].items():
+        assert {kind["label"] for kind in kinds} == {styles_build.american(film[library]) for film in films}
+        assert len({kind["id"] for kind in kinds}) == len(kinds)
+        for kind in kinds:
+            assert 5 <= len(kind["styles"]) == len(set(kind["styles"])) <= 7 and len(kind["line"]) <= 42, kind
+            assert {styles_build.american(by_id[one]["recipe"][library]) for one in kind["styles"]} == {kind["label"]}, kind
+            assert "colour" not in kind["label"].lower() + kind["line"].lower()
+
+
+def test_an_example_that_is_not_of_its_kind_stops_the_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    recipes = [{"number": 1, "recipe": {"light": "Night"}}, {"number": 2, "recipe": {"light": "Studio"}}]
+    monkeypatch.setattr(styles_build, "LIBRARIES", {"light": [("Night", "Dark", (1, 2)), ("Studio", "Even", (2,))]})
+    with pytest.raises(ValueError, match=r"shows Night with \[2\]"):
+        styles_build.libraries(recipes)
+    monkeypatch.setattr(styles_build, "LIBRARIES", {"light": [("Night", "Dark", (1,))]})
+    with pytest.raises(ValueError, match="leaves out"):
+        styles_build.libraries(recipes)
+
+
 def test_no_brand_or_studio_name_is_a_word_a_style_is_found_by() -> None:
     for style in styles.styles():
         found = " ".join([style["name"], style["line"], *style.get("words", [])]).lower()

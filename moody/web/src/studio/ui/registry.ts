@@ -23,6 +23,7 @@ import { Layers } from './components/Layers';
 import { Grid, Row, Stack, Tab, Tabs } from './components/layout';
 import { Model } from './components/Model';
 import { Pick, Reorder } from './components/pick';
+import { ShowcaseView } from './components/ShowcaseView';
 import { StylePicker } from './components/StylePicker';
 import { Table } from './components/Table';
 import { Upload } from './components/Upload';
@@ -70,4 +71,5 @@ export const COMPONENTS: Record<ComponentType, ComponentDef> = {
   reorder: { view: Reorder, start: STARTS.reorder, words: WORDS.reorder },
   upload: { view: Upload, start: STARTS.upload, words: WORDS.upload },
   style_picker: { view: StylePicker, start: STARTS.style_picker, words: WORDS.style_picker },
+  showcase: { view: ShowcaseView, start: STARTS.showcase, words: WORDS.showcase },
 };
