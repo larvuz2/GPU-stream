@@ -19,13 +19,22 @@ docblock, which also lists what is not yet observed).
   - The owner's decisions: what a connected ad account costs a client, and who may connect one (every account, or those
     on a plan). Pipeboard charges about $10 a month for each.
 - **Now, for the team:**
-  1. Deploy the site and the control plane, apply `20270102000000_ads_forgotten.sql`, see that `MOODY_TEAM_EMAILS`
+  1. Deploy the site and the control plane, apply `20270102000000_ads_forgotten.sql` and
+     `20270105000000_ads_department.sql` (before the control plane, whose agent reads its tables), see that `MOODY_TEAM_EMAILS`
      names the owner's account, put the partner key in the Modal Secret `moody` as `PIPEBOARD_PARTNER_KEY`, leave
      `MOODY_ADS_FOR` unset, and restart the service.
   2. From a team account, connect one real Meta Ads and one real Google Ads account from a project. See where the person lands after
      signing in, what each listing tool answers, and whether the partner key opens the MCP servers, and settle those
      entries of the docblock.
   3. Read a campaign, and make one paused change through the approval card.
+  4. Set an ads plan, ask for the ads specialist's report, and see that the figures it keeps are the platform's: the
+     campaign, the span, and the unit are its word (`control/ads_plan.py`).
+- **Built with the plan:** the project's ads plan, the ads specialist, the log of changes with their reasons, and the
+  figures behind the overview. The person approves every change.
+- **Waits on the owner's decision:**
+  - Changes Moody decides alone, and within which limits (`ads_decisions.decided_by` has the word `moody` for them,
+    which nothing writes).
+  - Reviews on a clock: no turn about ads starts without the person's message.
 - **When ready for everyone:** set `MOODY_ADS_FOR` to `everyone` and restart the service.
 - **Not built:** giving an account a slot and taking it back, and charging for one. An ad account's row has a `state`
   that takes another word for an account found and not yet switched on; nothing is charged in credits (`ads_charge` in

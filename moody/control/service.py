@@ -235,6 +235,7 @@ from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsp
 import httpx
 
 import account_secrets
+import ads_plan
 import approval
 import away
 import billing
@@ -10167,7 +10168,8 @@ class Sessions:
         platform's id of the account, `forgotten`, with its name and currency
         cleared. The project no longer lists it; the agent is refused a call
         that names it (`ads_forgotten`), and its platform once the project has
-        no other account of it.
+        no other account of it. The figures kept of it (`ads_snapshots`),
+        which name its campaigns, go; the log of what was changed on it stays.
 
         Raises:
             Refused: 404 for a project that is not the user's, or an ad account it has none of.
@@ -10181,6 +10183,9 @@ class Sessions:
             {"state": AD_FORGOTTEN, "name": "", "currency": "", "needs_reconnect": False,
              "updated_at": datetime.now(timezone.utc).isoformat()},
             id=f"eq.{row['id']}",
+        )
+        self.store.delete(
+            "ads_snapshots", project_id=f"eq.{project['id']}", platform=f"eq.{row['platform']}", account=f"eq.{row['external_id']}"
         )
 
     def ads_reach(self, user: User, project_id: str, platform: str) -> str:
@@ -10287,6 +10292,118 @@ class Sessions:
             return self.pipeboard.call(provider_user, platform, tool, arguments)
         except (PipeboardError, httpx.HTTPError) as error:
             raise self.pipeboard_refusal(error) from error
+
+    # The ads plan, the figures read, and the log of changes (`ads_plan.py`). Like the list of ad accounts, all are read
+    # for an owner whom ads are no longer for, who can write none
+
+    def kept_ads_plan(self, user: User, project_id: str) -> dict[str, Any] | None:
+        """The ads plan of one of the user's projects (`ads_plan.plan_view`), or nothing.
+
+        Raises:
+            Refused: 404 for a project that is not the user's.
+        """
+        project = self.owned_project(user, project_id)
+        rows = self.store.rows("ads_plans", project_id=f"eq.{project['id']}")
+        return ads_plan.plan_view(rows[0] if rows else None)
+
+    def set_ads_plan(self, user: User, project_id: str, given: dict[str, Any]) -> dict[str, Any]:
+        """Keep the ads plan of one of the user's projects, in place of any it had, and return it.
+
+        Raises:
+            Refused: 503 where ads are not for the user, 404 for a project that is not the user's, 400 for a field
+                missing or out of its range, named in the sentence.
+        """
+        self.require_ads(user)
+        project = self.owned_project(user, project_id)
+        try:
+            plan = ads_plan.plan_of(given)
+        except ads_plan.AdsError as error:
+            raise Refused(400, str(error)) from error
+        kept = self.store.upsert("ads_plans", {"project_id": project["id"], **plan, "updated_at": now()}, "project_id")
+        return ads_plan.plan_view(kept)
+
+    def ads_overview(self, user: User, project_id: str) -> dict[str, Any]:
+        """The ads of one of the user's projects as its page shows them (`ads_plan.overview`), from the database alone.
+
+        Only the readings of accounts the project has connected count.
+
+        Raises:
+            Refused: 404 for a project that is not the user's.
+        """
+        project = self.owned_project(user, project_id)
+        plan = self.kept_ads_plan(user, project["id"])
+        connected = {(row["platform"], row["external_id"]) for row in self.ad_rows(user.id, project["id"])}
+        today = datetime.now(timezone.utc).date()
+        readings = [
+            row for row in self.store.rows(
+                "ads_snapshots", select="id,read_at,platform,account,currency,since,until", project_id=f"eq.{project['id']}",
+                order="read_at.desc", limit=str(ads_plan.READINGS_READ),
+            )
+            if (row["platform"], row["account"]) in connected
+        ] if connected else []
+        current, before = ads_plan.chosen(plan, readings, today)
+        ids = ",".join(row["id"] for row in [*current, *before])
+        whole = {row["id"]: row for row in self.store.rows("ads_snapshots", id=f"in.({ids})")} if ids else {}
+        decisions, more = self.ads_decisions(user, project["id"], limit=ads_plan.DECISIONS_SHOWN)
+        return ads_plan.overview(
+            plan, [whole[row["id"]] for row in current if row["id"] in whole], [whole[row["id"]] for row in before if row["id"] in whole],
+            decisions, more, today,
+        )
+
+    def ads_decisions(
+        self, user: User, project_id: str, before: str | None = None, limit: int = ads_plan.DECISIONS_MOST
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """The changes tried on the ads of one of the user's projects, newest first, and whether there are more past them.
+
+        `before` is the id of the last one shown, for the page after it. Of
+        decisions made at one time the higher id is first, on every page, so
+        none is shown twice or skipped.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, 400 for a `before` that is no decision of it or a `limit`
+                out of range.
+        """
+        project = self.owned_project(user, project_id)
+        if not 1 <= limit <= ads_plan.DECISIONS_MOST:
+            raise Refused(400, f"limit: ask for 1 to {ads_plan.DECISIONS_MOST} decisions.")
+        asked = {"project_id": f"eq.{project['id']}", "order": "at.desc,id.desc"}
+        rows: list[dict[str, Any]] = []
+        earlier = {}
+        if before is not None:
+            last = self.store.rows("ads_decisions", project_id=asked["project_id"], id=f"eq.{before}") if is_id(before) else []
+            if not last:
+                raise Refused(400, "before: give the id of a decision of this project.")
+            rows = self.store.rows(
+                "ads_decisions", at=f"eq.{last[0]['at']}", id=f"lt.{last[0]['id']}", limit=str(limit + 1), **asked
+            )
+            earlier = {"at": f"lt.{last[0]['at']}"}
+        if len(rows) <= limit:
+            rows += self.store.rows("ads_decisions", limit=str(limit + 1 - len(rows)), **earlier, **asked)
+        return [ads_plan.decision_view(row) for row in rows[:limit]], len(rows) > limit
+
+    def note_ads_decision(
+        self, project_id: str, *, platform: str, account: str, tool: str, summary: str, detail: str, outcome: str, error: str, agent: str
+    ) -> None:
+        """Log one change the agent tried on a project's ads: what it was, why, and what became of it (`ads_decisions`).
+
+        Every change is the person's to approve, so `decided_by` is always
+        `person`.
+        """
+        self.store.insert("ads_decisions", {
+            "project_id": project_id, "at": now(), "platform": platform, "account": account, "tool": tool, "summary": summary,
+            "detail": detail.replace("\0", "")[: ads_plan.DETAIL_MOST], "decided_by": "person", "outcome": outcome,
+            "error": error.replace("\0", "")[: ads_plan.ERROR_MOST], "agent": agent,
+        })
+
+    def keep_ads_reading(self, user: User, project_id: str, reading: dict[str, Any]) -> None:
+        """Keep a reading of one of the user's ad accounts, as `ads_plan.reading_of` made it.
+
+        Raises:
+            Refused: 503 where ads are not for the user, 404 for a project that is not the user's.
+        """
+        self.require_ads(user)
+        project = self.owned_project(user, project_id)
+        self.store.insert("ads_snapshots", {"project_id": project["id"], "read_at": now(), **reading})
 
     # Jobs
 

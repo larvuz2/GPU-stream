@@ -461,6 +461,7 @@ def agents_for(
     offered: list[Skill],
     catalog: Catalog,
     discipline: str,
+    withheld: frozenset[str] = frozenset(),
 ) -> list[AgentSpec]:
     """The subagents a project of a discipline is offered: the defined ones that fit it, then its engines' operators.
 
@@ -468,14 +469,16 @@ def agents_for(
     every one. An operator fits where its app is one of the discipline's
     engines or its app's skill is among those offered, and a definition
     written for the same name takes its place. A subagent reads only the
-    skills the project is offered.
+    skills the project is offered. A definition that names a tool of
+    `withheld`, one the person's agent does not have, is not offered: its job
+    is that tool's.
     """
     names = {skill.name for skill in offered}
     engines = set(catalog.disciplines.get(discipline, {}).get("engines", []))
     chosen = [
         agent
         for agent in agents
-        if not agent.disciplines.isdisjoint((discipline, EVERY_DISCIPLINE))
+        if not agent.disciplines.isdisjoint((discipline, EVERY_DISCIPLINE)) and withheld.isdisjoint(agent.tools)
     ]
     taken = {agent.name for agent in chosen}
     chosen += [
