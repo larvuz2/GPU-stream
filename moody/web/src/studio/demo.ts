@@ -296,7 +296,7 @@ import {
 import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
 import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply, timelineTimedOut } from './demoTimeline';
-import { demoAds } from './ads/demoAds';
+import { AD_ACCOUNTS, demoAds } from './ads/demoAds';
 import {
   asset,
   DAY,
@@ -2709,12 +2709,6 @@ function elsewhereSocials(opened: number, webhooks: Map<string, string>, socials
   ]);
 }
 
-/** The club's ad account on each platform in the demo: its id there, its name, and its currency. */
-const AD_ACCOUNTS: Readonly<Record<AdPlatform, { external_id: string; name: string; currency: string }>> = {
-  meta: { external_id: 'act_120208815530491', name: 'Short Film Club', currency: 'USD' },
-  google: { external_id: '482-915-3076', name: 'Short Film Club · Search', currency: 'USD' },
-};
-
 /**
  * The club's ad account on a platform, as the control plane's sync lists it once the person signed
  * in to it on the ads service's page.
@@ -4852,7 +4846,7 @@ export function createDemoControlPlane(
       }),
     adsPlan: (projectId) => (legacy ? missing() : soon(() => adsDesk.plan(projectId))),
     saveAdsPlan: (projectId, plan) => (legacy ? missing() : soon(() => adsDesk.save(projectId, plan))),
-    adsOverview: (projectId) => (legacy ? missing() : soon(() => adsDesk.overview(projectId))),
+    adsOverview: (projectId) => (legacy ? missing() : soon(() => adsDesk.overview(projectId, adAccounts.get(projectId) ?? []))),
     adsDecisions: (projectId, before, limit) =>
       legacy ? missing() : soon(() => adsDesk.decisions(projectId, before, limit)),
     // An app in the person's tab is the real one in the demo too: only what it stores with the

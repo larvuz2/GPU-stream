@@ -376,6 +376,29 @@ export function readingText({ plan, period, reading }: Pick<AdsOverview, 'plan' 
 }
 
 /**
+ * Names the connected accounts the figures leave out.
+ *
+ * @param overview The overview.
+ * @returns Text such as `Not read yet: Shop and Shop Search`, an account without a name by its
+ *   identifier, or `null` where every one was read.
+ */
+export function unreadText({ unread_accounts }: Pick<AdsOverview, 'unread_accounts'>): string | null {
+  const names = unread_accounts.map(({ name, account }) => (name.trim() === '' ? account : name));
+  return names.length === 0 ? null : `Not read yet: ${listText(names)}`;
+}
+
+/**
+ * Says what part of the budget was spent, and that it is of the accounts read alone where others were not.
+ *
+ * @param overview The overview.
+ * @returns Text such as `28% spent` or `28% in accounts read`, or `null` where the part is not known.
+ */
+export function spentText({ period, unread_accounts }: Pick<AdsOverview, 'period' | 'unread_accounts'>): string | null {
+  const share = period?.share ?? null;
+  return share === null ? null : `${shareText(share)} ${unread_accounts.length === 0 ? 'spent' : 'in accounts read'}`;
+}
+
+/**
  * Says why what the period spent is not known.
  *
  * @param overview The overview.
@@ -385,9 +408,12 @@ export function unspentText(overview: AdsOverview): string {
   if (overview.reading === null) {
     return 'No spend read yet';
   }
-  return coversPeriod(overview)
+  if (!coversPeriod(overview)) {
+    return `Spend not read for this ${overview.plan?.period ?? 'period'}`;
+  }
+  return overview.unread_accounts.length === 0
     ? `No spend in ${overview.period?.currency ?? 'this currency'}`
-    : `Spend not read for this ${overview.plan?.period ?? 'period'}`;
+    : `No spend in ${overview.period?.currency ?? 'this currency'} read yet`;
 }
 
 /**

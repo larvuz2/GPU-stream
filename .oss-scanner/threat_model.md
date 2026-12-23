@@ -820,15 +820,16 @@
 - Moody's ads plan, log of changes, and figures (`moody/control/ads_plan.py`, `Sessions.kept_ads_plan` and its
   neighbors; the routes `GET` and `PUT /v1/projects/{id}/ads/plan`, `GET /v1/projects/{id}/ads/overview`, and
   `GET /v1/projects/{id}/ads/decisions`; the tables `ads_plans`, `ads_decisions`, and `ads_snapshots`,
-  `20270105000000_ads_department.sql`, with row-level security on and no policy, so a browser's keys reach none). Each
+  `20270105000000_ads_department.sql` and `20270106000000_ads_empty_reading.sql`, with row-level security on and no policy, so a browser's keys reach none). Each
   route loads the project as the caller's first, 404 for another's; reading reaches no platform and stays open to an
   owner whose ads are closed, and writing the plan does not. The main agent sets the plan with the person's approval of
   a card that shows all of it, every time, and a subagent cannot set it. The plan guides the agent and authorizes
   nothing. A change's row is written by the control plane where its outcome is known, never by the model, whose only
-  words in it are the reason and the arguments, and says `person` decided it. A reading is the model's, held to what
+  words in it are the reason and the arguments (`change`, its plain line, is made of the tool and the arguments, with
+  nested values counted), and says `person` decided it. A reading is the model's, held to what
   the platform answered in the same turn: each figure's digits have to be a whole number of a cited answer and each
   campaign's id in that answer or its request, with the division done by the server; which figure of the answer
-  belongs to which campaign, the names, and the span are not verified, so the overview is a report and authorizes
+  belongs to which campaign, the names, the span, and that an account read has no campaigns are not verified, so the overview is a report and authorizes
   nothing. Every field is bounded, and the page shows them as text.
 - Moody's brand kit from a website (`moody/control/brand.py`, `Agent.tool_brand_kit`, `Sessions.save_brand`; the
   column `projects.brand`, `20261223000000_project_brand.sql`): a person pastes their site's address, and the agent's

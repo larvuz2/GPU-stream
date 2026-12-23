@@ -28,7 +28,9 @@ or a date, and the division by the unit is made here. A campaign's id has to be
 in the read its figures come from, or in that read's arguments. What this does
 not show is that a figure is its campaign's own rather than its neighbor's in
 the same answer, or that the span is the one the platform was asked for.
-Names and statuses are the model's to give.
+Names and statuses are the model's to give, and so is that an account has no
+campaigns: such a reading holds no figure to look for, so each read it cites has
+to be of that very account.
 
 **The overview** (`chosen`, `overview`) is what the page shows. Its figures are
 one reading for each connected account: under a plan, the latest of those that
@@ -37,9 +39,13 @@ the newest span any account was read for. The span before it, of as many days,
 is there to compare with only where every account counted has a reading of it.
 Metrics that are ratios (`metrics`) are worked out of the sums each time, never
 kept, and one with nothing to divide by is `None`, as is a sum no campaign gave
-a figure for: `None` is "not known", and never 0. Sums never cross currencies:
-under a plan they are the plan's currency's alone, and without one there are
-none where the accounts differ.
+a figure for: `None` is "not known", and never 0. A reading with no campaigns
+is known: nothing ran, so nothing was spent, shown, clicked, or got, and its
+sums and counts are 0 while its ratios, with nothing to divide by, are `None`.
+Sums never cross currencies: under a plan they are the plan's currency's alone,
+and without one there are none where the accounts differ. A connected account
+with no reading among those shown is named (`unread_accounts`), because until
+the list is empty the sums are of a part of what the project spends.
 """
 
 from __future__ import annotations
@@ -61,14 +67,20 @@ METRICS = {
     "clicks": "clicks", "ctr": "click-through rate (CTR)", "cpc": "cost per click (CPC)", "impressions": "impressions",
     "cpm": "cost per thousand impressions (CPM)",
 }
+# The same metrics as the page names them (`METRIC_NAMES` in `web/src/studio/ads/figures.ts`), for a sentence the person reads
+METRIC_LABELS = {
+    "spend": "Spend", "results": "Results", "cost_per_result": "Cost per result", "roas": "Return on ad spend", "clicks": "Clicks",
+    "ctr": "Click-through rate", "cpc": "Cost per click", "impressions": "Impressions", "cpm": "Cost per 1,000 views",
+}
 KPIS_MOST = 4
 PERIODS = ("week", "month")
 OBJECTIVE_MOST = 1_000
 NOTES_MOST = 2_000
 BUDGET_MOST = 1_000_000_000
 CURRENCY = re.compile(r"[A-Z]{3}")
-# The longest reason of a change, one sentence, and how much is kept of what its card said and of a platform's error
+# The longest reason of a change, one sentence, and how much is kept of its plain line, of what its card said, and of a platform's error
 REASON_MOST = 300
+CHANGE_MOST = 500
 DETAIL_MOST = 4_000
 ERROR_MOST = 1_000
 # The figures a reading holds of a campaign: those in the account's currency, and those that count
@@ -104,7 +116,17 @@ KEYED_PIECE = re.compile(r"([A-Za-z_][\w.]*):(.+)")
 
 
 class AdsError(ValueError):
-    """What is wrong with a plan, a reason, or a reading, as a sentence that names the field or the figure."""
+    """What is wrong with a plan, a reason, or a reading, as a sentence that names the field or the figure.
+
+    The sentence is worded for the agent. `person` is the same refusal for
+    the person who filled in the page's form: the same sentence, unless a
+    rule gives one of its own, so a rule is checked in one place whoever is
+    told.
+    """
+
+    def __init__(self, message: str, person: str | None = None) -> None:
+        super().__init__(message)
+        self.person = person or message
 
 
 # The plan
@@ -118,7 +140,7 @@ def plan_of(given: dict[str, Any]) -> dict[str, Any]:
     """
     objective = _words(given.get("objective"), "objective", OBJECTIVE_MOST)
     if not objective:
-        raise AdsError("objective: say what the ads are for, in the person's words.")
+        raise AdsError("objective: say what the ads are for, in the person's words.", "objective: say what your ads are for.")
     budget = given.get("budget")
     if isinstance(budget, bool) or not isinstance(budget, (int, float)) or not 0 < budget <= BUDGET_MOST:
         raise AdsError(f"budget: give a number greater than 0 and at most {BUDGET_MOST:,}.")
@@ -136,7 +158,10 @@ def plan_of(given: dict[str, Any]) -> dict[str, Any]:
         or any(not isinstance(kpi, str) or kpi not in METRICS for kpi in kpis)
         or len(set(kpis)) != len(kpis)
     ):
-        raise AdsError(f"kpis: give one to {KPIS_MOST} different metrics, the deciding one first, of {', '.join(METRICS)}.")
+        raise AdsError(
+            f"kpis: give one to {KPIS_MOST} different metrics, the deciding one first, of {', '.join(METRICS)}.",
+            f"kpis: pick one to {KPIS_MOST} different ones, the one that decides first, of {', '.join(METRIC_LABELS.values())}.",
+        )
     notes = given.get("notes")
     return {
         "objective": objective, "budget": budget, "currency": currency, "period": period, "kpis": list(kpis),
@@ -370,6 +395,14 @@ def reading_of(given: Any, platform: str, answers: Answers, account: str, curren
     other = [name for name, answer in cited.items() if answer.account and answer.account != account]
     if other:
         raise AdsError(f"reads: {', '.join(other)} read another account than {account}.")
+    campaigns = given.get("campaigns")
+    if campaigns == []:
+        unnamed = [name for name, answer in cited.items() if not answer.account]
+        if unnamed:
+            raise AdsError(
+                f"reads: {', '.join(unnamed)} named no account, so it does not show that {account} has no campaigns. Read that "
+                "account by its id, then record it."
+            )
     since, until = _day(given.get("since"), "since"), _day(given.get("until"), "until")
     if until < since or (until - since).days >= SPAN_MOST:
         raise AdsError(f"until: it is the last day read, from `since` on and within {SPAN_MOST} days of it.")
@@ -380,9 +413,10 @@ def reading_of(given: Any, platform: str, answers: Answers, account: str, curren
         currency = str(given.get("currency") or "").strip().upper()
         if not CURRENCY.fullmatch(currency) or not any(_names(answer.text, currency) for answer in kept.values()):
             raise AdsError("currency: Moody does not know this account's. Read the account's details, then give the code they say.")
-    campaigns = given.get("campaigns")
-    if not isinstance(campaigns, list) or not 1 <= len(campaigns) <= CAMPAIGNS_MOST or not all(isinstance(one, dict) for one in campaigns):
-        raise AdsError(f"campaigns: give one entry for each campaign of the span, 1 to {CAMPAIGNS_MOST} of them.")
+    if not isinstance(campaigns, list) or len(campaigns) > CAMPAIGNS_MOST or not all(isinstance(one, dict) for one in campaigns):
+        raise AdsError(
+            f"campaigns: give one entry for each campaign of the span, at most {CAMPAIGNS_MOST}, or an empty list where the account has none."
+        )
     numbers = {name: numbers_in(answer.text) for name, answer in cited.items()}
     rows = [_campaign(one, cited, numbers) for one in campaigns]
     ids = [row["campaign"] for row in rows]
@@ -475,9 +509,9 @@ def _number(value: Decimal) -> float | int:
 
 
 def _sum(rows: list[dict[str, Any]], figure: str) -> Decimal | None:
-    """A figure's sum over the campaigns that have it, or nothing where none does."""
+    """A figure's sum over the campaigns that have it: nothing where none of them does, and 0 where there are no campaigns at all."""
     found = [Decimal(str(row[figure])) for row in rows if row.get(figure) is not None]
-    return sum(found, Decimal(0)) if found else None
+    return sum(found, Decimal(0)) if found or not rows else None
 
 
 def _ratio(above: Decimal | None, below: Decimal | None, times: int = 1) -> float | int | None:
@@ -486,7 +520,11 @@ def _ratio(above: Decimal | None, below: Decimal | None, times: int = 1) -> floa
 
 
 def metrics(rows: list[dict[str, Any]]) -> dict[str, float | int | None]:
-    """Every metric (`METRICS`) of some campaigns taken together, from the sums of their figures."""
+    """Every metric (`METRICS`) of some campaigns taken together, from the sums of their figures.
+
+    The campaigns are those of readings that were made, so of none the sums
+    are 0; a caller with no reading has no metrics to ask for.
+    """
     sums = {figure: _sum(rows, figure) for figure in FIGURES}
     spend, impressions, clicks, results = (sums[figure] for figure in ("spend", "impressions", "clicks", "results"))
     return {
@@ -547,8 +585,13 @@ def overview(
     decisions: list[dict[str, Any]],
     more_decisions: bool,
     today: date,
+    connected: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """A project's ads as the page shows them, from the readings `chosen` gave, with their campaigns.
+
+    `connected` are the project's ad accounts, each by `platform`,
+    `external_id`, and `name`; those no reading shown is of are the
+    `unread_accounts`.
 
     `mixed_currencies` says that not everything read could be summed: the
     accounts differ in currency from one another, or from the plan. `read_at`
@@ -565,12 +608,14 @@ def overview(
     period = None
     if plan is not None:
         since, until = period_of(plan["period"], today)
-        spent = _sum([row for reading in counted if _of_period(reading, plan, today) for row in reading["campaigns"]], "spend")
+        within = [reading for reading in counted if _of_period(reading, plan, today)]
+        spent = _sum([row for reading in within for row in reading["campaigns"]], "spend") if within else None
         period = {
             "since": since.isoformat(), "until": until.isoformat(), "budget": plan["budget"], "currency": plan["currency"],
             "spent": None if spent is None else _number(spent), "share": _ratio(spent, Decimal(str(plan["budget"]))),
         }
     campaigns = [_campaign_view(reading, row) for reading in current for row in reading["campaigns"]]
+    read = {_account(reading) for reading in current}
     return {
         "plan": plan,
         "read_at": stamp(min((reading["read_at"] for reading in current), key=moment)) if current else None,
@@ -585,6 +630,10 @@ def overview(
         "decisions": decisions,
         "more_decisions": more_decisions,
         "mixed_currencies": len(currencies) > 1,
+        "unread_accounts": [
+            {"platform": one["platform"], "account": one["external_id"], "name": one["name"]}
+            for one in connected if (one["platform"], one["external_id"]) not in read
+        ],
     }
 
 
@@ -600,5 +649,5 @@ def _campaign_view(reading: dict[str, Any], row: dict[str, Any]) -> dict[str, An
 
 def decision_view(row: dict[str, Any]) -> dict[str, Any]:
     """A decision as the page sees it."""
-    kept = ("id", "platform", "account", "tool", "summary", "detail", "decided_by", "outcome", "error", "agent")
+    kept = ("id", "platform", "account", "tool", "summary", "change", "detail", "decided_by", "outcome", "error", "agent")
     return {**{key: row[key] for key in kept}, "at": stamp(row["at"])}

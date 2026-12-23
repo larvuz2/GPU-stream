@@ -84,6 +84,7 @@ const DECISION = {
   account: 'act_1',
   tool: 'update_campaign',
   summary: 'It costs twice the others.',
+  change: 'update_campaign on Families. status: PAUSED',
   detail: 'Pause Families',
   decided_by: 'person',
   outcome: 'done',
@@ -104,18 +105,23 @@ const OVERVIEW = {
   decisions: [DECISION],
   more_decisions: true,
   mixed_currencies: false,
+  unread_accounts: [{ platform: 'google', account: '1', name: '' }],
 };
 
-/** `GET /overview` with a reading, as the control plane's tests have it. */
-const SERVED_READ = String.raw`{"plan":{"objective":"Sell the spring line","budget":1500,"currency":"USD","period":"month","kpis":["cost_per_result","spend"],"notes":"No discounts","created_at":"2026-12-23T03:18:33.079012Z","updated_at":"2026-12-23T03:18:33.078994Z"},"read_at":"2027-01-04T09:30:00.250000Z","reading":{"since":"2026-12-01","until":"2026-12-23"},"period":{"since":"2026-12-01","until":"2026-12-31","budget":1500,"currency":"USD","spent":412.5,"share":0.275},"totals":{"spend":412.5,"results":25,"clicks":315,"impressions":15000,"cost_per_result":16.5,"roas":4,"ctr":0.021,"cpc":1.3095,"cpm":27.5},"previous":null,"campaigns":[{"platform":"meta","account":"act_1234","campaign":"c1","name":"Spring","status":"active","spend":412.5,"results":25,"cost_per_result":16.5,"clicks":315,"ctr":0.021,"impressions":15000,"result_name":"purchases","currency":"USD"}],"counts":{"active":1,"paused":0,"ended":0},"decisions":[{"id":"3bf0b1b7-1c4c-4634-a41b-720a624b5169","platform":"meta","account":"act_1234","tool":"update_adset","summary":"This ad set costs twice what the others do for each sale.","detail":"Changes Meta Ads, on the account Mara Films (act_1234, EUR), with update_adset. Reason: This ad set costs twice what the others do for each sale. Arguments: {\"account_id\": \"act_1234\", \"status\": \"PAUSED\"} Any spend is billed by Meta to your own ad account; you are asked again for every change.","decided_by":"person","outcome":"done","error":"","agent":"","at":"2026-12-23T03:18:33.161902Z"}],"more_decisions":false,"mixed_currencies":false}`;
+/** `GET /overview` with one of two accounts read and a change logged, as the control plane’s tests have it. */
+const SERVED_READ = String.raw`{"plan":{"objective":"Sell the spring line","budget":1500,"currency":"USD","period":"month","kpis":["cost_per_result","spend"],"notes":"No discounts","created_at":"2026-12-23T04:52:34.758143Z","updated_at":"2026-12-23T04:52:34.758125Z"},"read_at":"2027-01-04T09:30:00.250000Z","reading":{"since":"2026-12-01","until":"2026-12-23"},"period":{"since":"2026-12-01","until":"2026-12-31","budget":1500,"currency":"USD","spent":412.5,"share":0.275},"totals":{"spend":412.5,"results":25,"clicks":315,"impressions":15000,"cost_per_result":16.5,"roas":4,"ctr":0.021,"cpc":1.3095,"cpm":27.5},"previous":null,"campaigns":[{"platform":"meta","account":"act_1234","campaign":"c1","name":"Spring","status":"active","spend":412.5,"results":25,"cost_per_result":16.5,"clicks":315,"ctr":0.021,"impressions":15000,"result_name":"purchases","currency":"USD"}],"counts":{"active":1,"paused":0,"ended":0},"decisions":[{"id":"ec047524-5e28-49cb-a7f0-2ca8164546a4","platform":"meta","account":"act_1234","tool":"update_adset","summary":"This ad set costs twice what the others do for each sale.","change":"update_adset on Mara Films. account_id: act_1234; status: PAUSED","detail":"Changes Meta Ads, on the account Mara Films (act_1234, EUR), with update_adset. Reason: This ad set costs twice what the others do for each sale. Arguments: {\"account_id\": \"act_1234\", \"status\": \"PAUSED\"} Any spend is billed by Meta to your own ad account; you are asked again for every change.","decided_by":"person","outcome":"done","error":"","agent":"","at":"2026-12-23T04:52:34.825301Z"}],"more_decisions":false,"mixed_currencies":false,"unread_accounts":[{"platform":"google","account":"123-456-7890","name":"Mara Search"}]}`;
 
-/** `GET /overview` with a plan and nothing read, as the control plane's tests have it. */
-const SERVED_UNREAD = String.raw`{"plan":{"objective":"Sell the spring line","budget":1500,"currency":"USD","period":"month","kpis":["cost_per_result","spend"],"notes":"No discounts","created_at":"2026-12-23T03:18:33.079012Z","updated_at":"2026-12-23T03:18:33.078994Z"},"read_at":null,"reading":null,"period":{"since":"2026-12-01","until":"2026-12-31","budget":1500,"currency":"USD","spent":null,"share":null},"totals":null,"previous":null,"campaigns":[],"counts":{"active":0,"paused":0,"ended":0},"decisions":[],"more_decisions":false,"mixed_currencies":false}`;
+/** `GET /overview` with a plan and nothing read, as the control plane’s tests have it. */
+const SERVED_UNREAD = String.raw`{"plan":{"objective":"Sell the spring line","budget":1500,"currency":"USD","period":"month","kpis":["cost_per_result","spend"],"notes":"No discounts","created_at":"2026-12-23T04:52:34.758143Z","updated_at":"2026-12-23T04:52:34.758125Z"},"read_at":null,"reading":null,"period":{"since":"2026-12-01","until":"2026-12-31","budget":1500,"currency":"USD","spent":null,"share":null},"totals":null,"previous":null,"campaigns":[],"counts":{"active":0,"paused":0,"ended":0},"decisions":[],"more_decisions":false,"mixed_currencies":false,"unread_accounts":[{"platform":"meta","account":"act_1234","name":"Mara Films"},{"platform":"google","account":"123-456-7890","name":"Mara Search"}]}`;
+
+/** `GET /overview` with an account read to have no campaigns, as the control plane’s tests have it. */
+const SERVED_QUIET = String.raw`{"plan":{"objective":"Sell the spring line","budget":1500,"currency":"EUR","period":"month","kpis":["cost_per_result","spend"],"notes":"No discounts","created_at":"2026-12-23T04:52:35.015065Z","updated_at":"2026-12-23T04:52:35.015041Z"},"read_at":"2026-12-23T04:52:35.068520Z","reading":{"since":"2026-12-01","until":"2026-12-23"},"period":{"since":"2026-12-01","until":"2026-12-31","budget":1500,"currency":"EUR","spent":0,"share":0},"totals":{"spend":0,"results":0,"clicks":0,"impressions":0,"cost_per_result":null,"roas":null,"ctr":null,"cpc":null,"cpm":null},"previous":null,"campaigns":[],"counts":{"active":0,"paused":0,"ended":0},"decisions":[],"more_decisions":false,"mixed_currencies":false,"unread_accounts":[]}`;
 
 check('The control plane’s own answers are taken', () => {
   const read: unknown = JSON.parse(SERVED_READ);
   same(isAdsOverview(read), true, 'read');
   same(isAdsOverview(JSON.parse(SERVED_UNREAD)), true, 'unread');
+  same(isAdsOverview(JSON.parse(SERVED_QUIET)), true, 'no campaigns');
   same(isAdsDecisionPage({ decisions: isAdsOverview(read) ? read.decisions : null, more: false }), true, 'decisions');
 });
 
@@ -125,6 +131,14 @@ check('A reading’s days, a campaign’s kind of result, and whether decisions 
   same(isAdsOverview({ ...OVERVIEW, more_decisions: undefined }), false, 'more left out');
   same(isAdsOverview({ ...OVERVIEW, campaigns: [{ ...CAMPAIGN, result_name: null }] }), true, 'kind not known');
   same(isAdsOverview({ ...OVERVIEW, campaigns: [{ ...CAMPAIGN, result_name: undefined }] }), false, 'kind left out');
+});
+
+check('The accounts left out and what a decision changed must be said', () => {
+  same(isAdsOverview({ ...OVERVIEW, unread_accounts: [] }), true, 'every account read');
+  same(isAdsOverview({ ...OVERVIEW, unread_accounts: undefined }), false, 'accounts left out');
+  same(isAdsOverview({ ...OVERVIEW, unread_accounts: [{ platform: 'google', account: '1' }] }), false, 'no name');
+  same(isAdsDecisionPage({ decisions: [{ ...DECISION, change: '' }], more: false }), true, 'nothing kept');
+  same(isAdsDecisionPage({ decisions: [{ ...DECISION, change: undefined }], more: false }), false, 'change left out');
 });
 
 check('An overview and a page of decisions are taken', () => {

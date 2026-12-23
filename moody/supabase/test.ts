@@ -997,10 +997,23 @@ check("a decision has a platform, a reason, and an outcome there are",
   /check constraint/.test(await refused(decisionMade, [pa5.id, "tiktok", "Why", "done"]) ?? "")
   && /check constraint/.test(await refused(decisionMade, [pa5.id, "meta", "", "done"]) ?? "")
   && /check constraint/.test(await refused(decisionMade, [pa5.id, "meta", "Why", "pending"]) ?? ""));
-check("a reading is of a span that does not end before it begins, and holds campaigns",
+check("a reading is of a span that does not end before it begins, and holds a list of campaigns",
   /check constraint/.test(await refused(readingKept, [pa5.id, "2027-01-19", "2027-01-01", campaignsRead]) ?? "")
-  && /check constraint/.test(await refused(readingKept, [pa5.id, "2027-01-01", "2027-01-19", "[]"]) ?? "")
   && await refused(readingKept, [pa5.id, "2027-01-01", "2027-01-19", "{}"]) !== null);
+const adsConstraints = "select count(*)::int n from pg_constraint where conrelid in ('ads_snapshots'::regclass, 'ads_decisions'::regclass)";
+const adsConstrained = (await one(adsConstraints)).n;
+await db.exec(migrations[migration("ads_empty_reading")]);
+check("a reading may hold no campaigns and at most 200, and applying its migration again changes nothing",
+  (await one(adsConstraints)).n === adsConstrained
+  && (await refused(readingKept, [pa5.id, "2027-01-01", "2027-01-19", "[]"])) === null
+  && (await refused(readingKept, [pa5.id, "2027-01-01", "2027-01-19", JSON.stringify(Array(200).fill({}))])) === null
+  && /check constraint/.test(await refused(readingKept, [pa5.id, "2027-01-01", "2027-01-19", JSON.stringify(Array(201).fill({}))]) ?? "")
+  && (await one("select count(*)::int n from ads_decisions where project_id = $1", [pa5.id])).n === 1);
+const changed = "update ads_decisions set change = $2 where project_id = $1";
+check("a decision says nothing of what it changed where nothing was kept, and else at most 500 characters",
+  (await one("select change from ads_decisions where project_id = $1", [pa5.id])).change === ""
+  && (await refused(changed, [pa5.id, "x".repeat(500)])) === null
+  && /check constraint/.test(await refused(changed, [pa5.id, "x".repeat(501)]) ?? ""));
 await db.query("delete from projects where id = $1", [pa5.id]);
 check("a project's ads plan, decisions, and readings go with it",
   (await one("select (select count(*) from ads_plans)::int + (select count(*) from ads_decisions)::int + (select count(*) from ads_snapshots)::int n")).n === 0);

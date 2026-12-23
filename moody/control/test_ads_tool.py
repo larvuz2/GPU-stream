@@ -20,7 +20,8 @@ from typing import Any
 
 import pytest
 
-from agent import SPECS, TOOL_NAMES, ads_money, money_said
+from ads_plan import CHANGE_MOST
+from agent import SPECS, TOOL_NAMES, ads_money, change_said, money_said
 from definitions import read_skills, skills_directory, skills_for
 from loop import PREFIX
 from service import Refused
@@ -218,6 +219,18 @@ def test_money_is_found_at_any_depth_by_its_name_and_micros_are_said_in_whole_un
     assert found == [("daily_budget", "20.5"), ("adsets[0].bid_amount", 3)], "as the arguments give them"
     assert money_said("amount_micros", 2_500_000, "USD") == "amount_micros 2500000 (2.50 USD)"
     assert money_said("daily_budget", 5000, "") == "daily_budget 5000 (the account's currency, in the unit the tool takes)"
+
+
+def test_a_changes_plain_line_names_the_account_and_each_argument_with_its_money_and_sums_up_what_is_nested():
+    given = {"adset_id": "9", "daily_budget": 5000, "enabled": False, "bid": {"cpc_bid_micros": "1500000"}, "words": ["a", "b"], "name": "Spring\n sale"}
+    assert change_said("update_adset", META, given) == (
+        "update_adset on Mara Films. adset_id: 9; daily_budget: 5000 (EUR, in the unit the tool takes); enabled: false; "
+        "bid: 1 field (bid.cpc_bid_micros 1500000 (1.50 EUR)); words: 2 items; name: Spring sale"
+    )
+    assert change_said("pause_all", {**META, "name": ""}, {}) == "pause_all on act_1234"
+    assert change_said("pause_all", None, {"a": 1}) == "pause_all on an account the arguments name. a: 1"
+    long = change_said("create_ad", META, {f"field_{at}": "x" * 200 for at in range(20)})
+    assert len(long) <= CHANGE_MOST and long.endswith("…") and f"field_0: {'x' * 79}…; field_1: " in long
 
 
 def test_the_ads_skill_is_read_in_every_project_and_names_only_tools_the_agent_has():

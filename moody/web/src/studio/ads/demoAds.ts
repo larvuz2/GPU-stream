@@ -11,7 +11,8 @@
  * `ads` is the film with accounts and no plan. `ads-plan` is a month's plan with a reading two hours
  * old, eight campaigns on Meta Ads and Google Ads (one with a long name, one paused, one ended, one
  * too new to have results), and a dozen decisions, one declined, one failed, one not answered in
- * time. `ads-unread` is a plan with nothing read yet, `ads-currencies` accounts in dollars and Mexican
+ * time. `ads-unread` is a plan with nothing read yet, `ads-partial` one with the Meta Ads account read
+ * and the Google Ads one not, `ads-currencies` accounts in dollars and Mexican
  * pesos, `ads-stale` a reading three days old and past the budget with very large and very small
  * figures, `ads-quiet` a reading that found no campaign, `ads-before` a new month with only the month
  * before it read, `ads-kinds` campaigns that count different results, `ads-foreign` accounts that all
@@ -21,11 +22,11 @@
  *
  * The sums are made here from the campaigns as the control plane makes them from what it stored, and
  * a plan is refused in a sentence naming the field, as it refuses one. A request to pause, resume, or
- * change a budget asks on an approval card, and the answer shows in the campaigns and the decisions.
+ * change a budget asks on an approval card, and the answer shows in the campaigns and the decisions,
+ * each with the texts the control plane would keep of it ({@link loggedOf}).
  * @module
  */
 import {
-  AD_METRICS,
   AD_OBJECTIVE_LIMIT,
   type AdCampaign,
   type AdOutcome,
@@ -37,21 +38,30 @@ import {
   type AdsPlanFields,
   type AdsReading,
 } from '../../lib/adsDepartment';
-import { ApiError, type AdPlatform } from '../../lib/api';
+import { ApiError, type AdAccount, type AdPlatform } from '../../lib/api';
+import { countOf } from '../../lib/format';
 import { DAY, HOUR, SECOND, type EventBody, type Scheduled, type Script } from '../demoKit';
+import { METRIC_NAMES } from './figures';
 import { platformName } from './requests';
 
 /** The film, whose ads the scenes are about. */
 const FILM = 'demo-film';
 
-/** The ad accounts' identifiers on their platforms, as `demo.ts` connects them. */
-const META = 'act_120208815530491';
-const GOOGLE = '482-915-3076';
+/** The ad account the demo connects on each platform. */
+export const AD_ACCOUNTS: Readonly<Record<AdPlatform, { external_id: string; name: string; currency: string }>> = {
+  meta: { external_id: 'act_120208815530491', name: 'Short Film Club', currency: 'USD' },
+  google: { external_id: '482-915-3076', name: 'Short Film Club · Search', currency: 'USD' },
+};
+
+/** Their identifiers on the platforms. */
+const META = AD_ACCOUNTS.meta.external_id;
+const GOOGLE = AD_ACCOUNTS.google.external_id;
 
 /** The scenes that open with both accounts connected and a plan. */
 const PLANNED: ReadonlySet<string> = new Set([
   'ads-plan',
   'ads-unread',
+  'ads-partial',
   'ads-currencies',
   'ads-stale',
   'ads-quiet',
@@ -171,28 +181,105 @@ const PREVIOUS: AdTotals = {
   cpm: 6.13,
 };
 
-/** What each decision of the plan's scene was: how long ago, where, through what, why, and how it ended. */
+/** What a tool takes, as the demo's changes give it. */
+type Argument = string | number | readonly Argument[] | { readonly [name: string]: Argument };
+
+/** An argument whose name says money, by the words the control plane knows it by. */
+const MONEY_NAME = /budget|bid|spend|cost|amount|price|cpa|cpc|cpm/i;
+
+/**
+ * Writes an argument as JSON the way the control plane's language does, a space after each comma and colon.
+ *
+ * @param value The argument.
+ * @returns The JSON.
+ */
+function jsonText(value: Argument): string {
+  if (typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+  return isList(value)
+    ? `[${value.map(jsonText).join(', ')}]`
+    : `{${Object.entries(value).map(([name, item]) => `${JSON.stringify(name)}: ${jsonText(item)}`).join(', ')}}`;
+}
+
+/**
+ * Whether an argument is a list.
+ *
+ * @param value The argument.
+ * @returns Whether it is.
+ */
+function isList(value: Argument): value is readonly Argument[] {
+  return Array.isArray(value);
+}
+
+/**
+ * Writes what the log keeps of a change, in the control plane's format (`change_said` and
+ * `Agent.ads_detail` in `moody/control/agent.py`): what its card said, and its plain line. Money is
+ * looked for among the arguments themselves, where the demo's changes have all of theirs.
+ *
+ * @param platform The platform.
+ * @param tool The tool.
+ * @param reason Why.
+ * @param given What the tool is given.
+ * @param currency The account's currency.
+ * @returns Both texts.
+ */
+function loggedOf(
+  platform: AdPlatform,
+  tool: string,
+  reason: string,
+  given: Readonly<Record<string, Argument>>,
+  currency = 'USD',
+): Pick<AdsDecision, 'detail' | 'change'> {
+  const { name: account, external_id: id } = AD_ACCOUNTS[platform];
+  const money: string[] = [];
+  const lines = Object.entries(given).map(([name, value]) => {
+    if (typeof value === 'number' && MONEY_NAME.test(name)) {
+      const whole = (value / 1_000_000).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const said = `${value} (${name.endsWith('micros') ? `${whole} ${currency}` : `${currency}, in the unit the tool takes`})`;
+      money.push(`${name} ${said}`);
+      return `${name}: ${said}`;
+    }
+    if (typeof value !== 'object') {
+      return `${name}: ${value}`;
+    }
+    const [size, unit] = isList(value) ? [value.length, 'item'] : [Object.keys(value).length, 'field'];
+    return `${name}: ${countOf(size, unit)}`;
+  });
+  return {
+    change: `${tool} on ${account}. ${lines.join('; ')}`,
+    detail: [
+      `Changes ${platformName(platform)}, on the account ${account} (${id}, ${currency}), with ${tool}.`,
+      `Reason: ${reason}`,
+      ...(money.length === 0 ? [] : [`Money in it: ${money.join('; ')}.`]),
+      `Arguments: ${jsonText(given)}`,
+      `Any spend is billed by ${platform === 'meta' ? 'Meta' : 'Google'} to your own ad account; you are asked again for every change.`,
+    ].join(' '),
+  };
+}
+
+/** What each decision of the plan's scene was: how long ago, where, through what, why, what the tool was given, and how it ended. */
 const DECIDED: readonly [
   ago: number,
   platform: AdPlatform,
   tool: string,
   summary: string,
-  detail: string,
+  given: Readonly<Record<string, Argument>>,
   outcome: AdOutcome,
   error?: string,
 ][] = [
-  [3 * HOUR, 'meta', 'update_campaign', 'Move 10 USD a day to the families campaign: it sells a ticket for 8.72 USD, the best of the four running.', 'Changes Meta Ads, on the account Short Film Club (act_120208815530491, USD), with update_campaign. Reason: Move 10 USD a day to the families campaign: it sells a ticket for 8.72 USD, the best of the four running. Arguments: {"campaign_id": "120211870042180", "daily_budget": 2500} Any spend is billed by Meta to your own ad account; you are asked again for every change.', 'done'],
-  [3.2 * HOUR, 'meta', 'update_campaign', 'Pause the broad teaser views: 52 USD spent for two tickets, over twice the cost of any other.', 'Teaser · Video views, broad\nStatus: Active to Paused', 'done'],
-  [DAY + 2 * HOUR, 'google', 'add_keywords', 'Add “cinema near me open now”, since the searches it matches already bring clicks under 0.30 USD.', 'Search · Family cinema this weekend\nKeyword: cinema near me open now (phrase)', 'declined'],
-  [DAY + 3 * HOUR, 'google', 'create_pmax_campaign', 'Try Performance Max with 5 USD a day, to find buyers the two searches miss.', 'Performance Max · Tickets\nDaily budget: 5 USD', 'done'],
-  [2 * DAY, 'google', 'update_campaign', 'Raise the bid of the animated film search, which shows below the third result.', 'Search · Animated film tickets\nTarget CPA: 12 USD to 15 USD', 'failed', 'Target CPA cannot be set on a campaign that uses manual CPC bidding.'],
-  [3 * DAY, 'meta', 'create_ad', 'Add a second picture to the families campaign, so one does not wear out.', 'Screening · Families within 25 km\nAd: Pip in the doorway', 'done'],
-  [4 * DAY, 'meta', 'update_adset', 'Narrow the families audience to 25 km: past that nobody bought.', 'Families nearby\nRadius: 40 km to 25 km', 'done'],
-  [5 * DAY, 'google', 'add_negative_keywords', 'Leave out “beacon theatre new york”, which took a fifth of the clicks of the search.', 'Search · The Beacon\nNegative keyword: beacon theatre new york', 'done'],
-  [6 * DAY, 'google', 'pause_campaign', 'Pause the search for the film’s own name until people know it.', 'Search · The Beacon\nStatus: Enabled to Paused', 'done'],
-  [8 * DAY, 'meta', 'create_campaign', 'Show the teaser again to those who watched half of it.', 'Retargeting, teaser viewers\nDaily budget: 8 USD', 'expired'],
-  [8.5 * DAY, 'meta', 'create_campaign', 'Show the teaser again to those who watched half of it, at the budget you asked for.', 'Retargeting, teaser viewers\nDaily budget: 6 USD', 'done'],
-  [11 * DAY, 'meta', 'create_campaign', 'Start with families within 40 km, where the screening is.', 'Screening · Families\nDaily budget: 15 USD', 'done'],
+  [3 * HOUR, 'meta', 'update_campaign', 'Move 10 USD a day to the families campaign: it sells a ticket for 8.72 USD, the best of the four running.', { campaign_id: '120211870042180', daily_budget: 2500 }, 'done'],
+  [3.2 * HOUR, 'meta', 'update_campaign', 'Pause the broad teaser views: 52 USD spent for two tickets, over twice the cost of any other.', { campaign_id: '120211870044015', status: 'PAUSED' }, 'done'],
+  [DAY + 2 * HOUR, 'google', 'add_keywords', 'Add “cinema near me open now”, since the searches it matches already bring clicks under 0.30 USD.', { customer_id: GOOGLE, ad_group_id: '164203387215', keywords: [{ text: 'cinema near me open now', match_type: 'PHRASE' }] }, 'declined'],
+  [DAY + 3 * HOUR, 'google', 'create_pmax_campaign', 'Try Performance Max with 5 USD a day, to find buyers the two searches miss.', { customer_id: GOOGLE, name: 'Performance Max · Tickets', budget_amount_micros: 5000000, status: 'PAUSED' }, 'done'],
+  [2 * DAY, 'google', 'update_campaign', 'Raise the bid of the animated film search, which shows below the third result.', { customer_id: GOOGLE, campaign_id: '21844093562', target_cpa_micros: 15000000 }, 'failed', 'Target CPA cannot be set on a campaign that uses manual CPC bidding.'],
+  [3 * DAY, 'meta', 'create_ad', 'Add a second picture to the families campaign, so one does not wear out.', { adset_id: '120211870042201', name: 'Pip in the doorway', creative_id: '120211870051744', status: 'PAUSED' }, 'done'],
+  [4 * DAY, 'meta', 'update_adset', 'Narrow the families audience to 25 km: past that nobody bought.', { adset_id: '120211870042201', targeting: { geo_locations: { custom_locations: [{ name: 'The screening', radius: 25, distance_unit: 'kilometer' }] } } }, 'done'],
+  [5 * DAY, 'google', 'add_negative_keywords', 'Leave out “beacon theatre new york”, which took a fifth of the clicks of the search.', { customer_id: GOOGLE, campaign_id: '21844090023', keywords: ['beacon theatre new york'] }, 'done'],
+  [6 * DAY, 'google', 'pause_campaign', 'Pause the search for the film’s own name until people know it.', { customer_id: GOOGLE, campaign_id: '21844090023' }, 'done'],
+  [8 * DAY, 'meta', 'create_campaign', 'Show the teaser again to those who watched half of it.', { account_id: META, name: 'Retargeting, teaser viewers', objective: 'OUTCOME_SALES', daily_budget: 800, status: 'PAUSED' }, 'expired'],
+  [8.5 * DAY, 'meta', 'create_campaign', 'Show the teaser again to those who watched half of it, at the budget you asked for.', { account_id: META, name: 'Retargeting, teaser viewers', objective: 'OUTCOME_SALES', daily_budget: 600, status: 'PAUSED' }, 'done'],
+  [11 * DAY, 'meta', 'create_campaign', 'Start with families within 40 km, where the screening is.', { account_id: META, name: 'Screening · Families', objective: 'OUTCOME_SALES', daily_budget: 1500, status: 'PAUSED' }, 'done'],
 ];
 
 /** The demo's ads, as its control plane answers for them. */
@@ -203,8 +290,8 @@ export interface DemoAds {
   plan: (projectId: string) => AdsPlan | null;
   /** Keeps a project's plan, or refuses it as the control plane would. */
   save: (projectId: string, plan: AdsPlanFields) => AdsPlan;
-  /** Reads a project's overview. */
-  overview: (projectId: string) => AdsOverview;
+  /** Reads a project's overview, given the ad accounts it has connected. */
+  overview: (projectId: string, accounts: readonly AdAccount[]) => AdsOverview;
   /** Reads a page of a project's decisions. */
   decisions: (projectId: string, before: string | undefined, limit: number) => AdsDecisionPage;
   /** Answers a request of the panel's or the dashboard's, or `null` for any other message. */
@@ -215,6 +302,8 @@ export interface DemoAds {
 interface Kept {
   plan: AdsPlan | null;
   readAt: number | null;
+  /** The platforms whose account was read. */
+  read: AdPlatform[];
   campaigns: AdCampaign[];
   decisions: AdsDecision[];
   /** The days read, or `null` where they are the period's so far. */
@@ -255,7 +344,7 @@ function totalsOf(campaigns: readonly AdCampaign[], currency: string): AdTotals 
  */
 function refusal(plan: AdsPlanFields): string | null {
   if (plan.objective === '') {
-    return 'objective: say what the ads are for, in the person’s words.';
+    return 'objective: say what your ads are for.';
   }
   if (plan.objective.length > AD_OBJECTIVE_LIMIT) {
     return `objective: keep it to ${AD_OBJECTIVE_LIMIT.toLocaleString('en-US')} characters.`;
@@ -266,7 +355,7 @@ function refusal(plan: AdsPlanFields): string | null {
   if (!/^[A-Z]{3}$/.test(plan.currency)) {
     return 'currency: give its three-letter code, such as USD.';
   }
-  return plan.kpis.length === 0 ? `kpis: give one to 4 different metrics, the deciding one first, of ${AD_METRICS.join(', ')}.` : null;
+  return plan.kpis.length === 0 ? `kpis: pick one to 4 different ones, the one that decides first, of ${Object.values(METRIC_NAMES).join(', ')}.` : null;
 }
 
 /**
@@ -306,6 +395,7 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
     kept.set(FILM, {
       plan: { ...PLAN, created_at: new Date(opened - 12 * DAY).toISOString(), updated_at: new Date(opened - 12 * DAY).toISOString() },
       readAt: read ? (before === null ? opened - age : Date.parse(before.until) + 20 * HOUR) : null,
+      read: read ? (scene === 'ads-partial' ? ['meta'] : ['meta', 'google']) : [],
       days: before,
       campaigns: [
         ...(scene === 'ads-currencies'
@@ -316,19 +406,21 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
               ? KINDS
               : scene === 'ads-stale'
                 ? EXTREMES
-                : read && scene !== 'ads-quiet'
-                  ? CAMPAIGNS
-                  : []),
+                : scene === 'ads-partial'
+                  ? CAMPAIGNS.filter((campaign) => campaign.platform === 'meta')
+                  : read && scene !== 'ads-quiet'
+                    ? CAMPAIGNS
+                    : []),
       ],
       decisions: (scene === 'ads-plan' || scene === 'ads-down' ? DECIDED : []).map(
-        ([ago, platform, tool, summary, detail, outcome, error], index) => ({
+        ([ago, platform, tool, summary, given, outcome, error], index) => ({
           id: `decision-${index}`,
           at: new Date(opened - ago).toISOString(),
           platform,
           account: platform === 'meta' ? META : GOOGLE,
           tool,
           summary,
-          detail,
+          ...loggedOf(platform, tool, summary, given),
           decided_by: 'person',
           outcome,
           error: error ?? '',
@@ -346,7 +438,7 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
    * @returns It, which the caller may change.
    */
   function of(projectId: string): Kept {
-    const found = kept.get(projectId) ?? { plan: null, readAt: null, campaigns: [], decisions: [], days: null };
+    const found = kept.get(projectId) ?? { plan: null, readAt: null, read: [], campaigns: [], decisions: [], days: null };
     kept.set(projectId, found);
     return found;
   }
@@ -364,12 +456,12 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
       project.plan = { ...plan, created_at: project.plan?.created_at ?? now, updated_at: now };
       return project.plan;
     },
-    overview: (projectId) => {
+    overview: (projectId, accounts) => {
       if (down) {
         down = false;
         throw new ApiError(502, 'The database did not answer. Try again in a moment.');
       }
-      const { plan, readAt, campaigns, decisions, days } = of(projectId);
+      const { plan, readAt, read, campaigns, decisions, days } = of(projectId);
       const now = Date.now();
       const reading =
         readAt === null ? null : (days ?? { since: daysOf(plan?.period ?? 'month', now).since, until: new Date(readAt).toISOString().slice(0, 10) });
@@ -394,6 +486,9 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
         decisions: decisions.slice(0, 5),
         more_decisions: decisions.length > 5,
         mixed_currencies: reading !== null && currencies.size > 1,
+        unread_accounts: accounts
+          .filter(({ platform }) => !read.includes(platform))
+          .map(({ platform, external_id, name }) => ({ platform, account: external_id, name })),
       };
     },
     decisions: (projectId, before, limit) => {
@@ -418,10 +513,11 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
         line(1.5, from, { turn_id: turn, kind: 'turn_end', data: {} }),
       ];
       if (text.startsWith('Read the latest ads figures')) {
-        if (project.campaigns.length === 0 && scene === 'ads-unread') {
+        if (scene === 'ads-unread' || scene === 'ads-partial') {
           project.campaigns = [...CAMPAIGNS];
         }
         project.readAt = Date.now();
+        project.read = ['meta', 'google'];
         project.days = null;
         return { events: say(start, 'The figures are read and on the dashboard. Nothing was changed on the ad platforms.') };
       }
@@ -442,7 +538,18 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
         return null;
       }
       const pausing = asked[1] === 'Pause';
-      const budget = asked[1] === 'Change the budget of' ? (/ to (\S+ [A-Z]{3} (?:a day|in total))/.exec(text)?.[1] ?? null) : null;
+      const [, budget = null, amount = '', span] =
+        (asked[1] === 'Change the budget of' ? / to ((\S+) [A-Z]{3} (a day|in total))/.exec(text) : null) ?? [];
+      const platform = campaign.platform === 'google' ? 'google' : 'meta';
+      const reason = 'You asked for it from the dashboard.';
+      const money = Number(amount.replace(/[^\d.]/g, ''));
+      const set: Record<string, Argument> =
+        budget === null
+          ? { status: pausing ? 'PAUSED' : platform === 'meta' ? 'ACTIVE' : 'ENABLED' }
+          : platform === 'google'
+            ? { budget_amount_micros: Math.round(money * 1_000_000) }
+            : { [span === 'a day' ? 'daily_budget' : 'lifetime_budget']: Math.round(money * 100) };
+      const logged = loggedOf(platform, 'update_campaign', reason, { campaign_id: campaign.campaign, ...set }, campaign.currency);
       const change = budget === null ? `Status: ${pausing ? 'Active to Paused' : 'Paused to Active'}` : `Budget: ${budget}`;
       return {
         events: [],
@@ -452,8 +559,8 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
           approval: {
             approval_id: `${turn}-approval`,
             tool: 'ads',
-            title: `${budget === null ? (pausing ? 'Pause' : 'Resume') : 'Change the budget of'} ${campaign.name}`,
-            detail: `${change}, on ${platformName(campaign.platform)}. You asked for it.`,
+            title: `${platformName(platform)}: update_campaign`,
+            detail: logged.detail,
             always: false,
           },
           resume: (answer, answered) => {
@@ -466,8 +573,8 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
                 platform: campaign.platform,
                 account: campaign.account,
                 tool: 'update_campaign',
-                summary: 'You asked for it from the dashboard.',
-                detail: `${campaign.name}\n${change}`,
+                summary: reason,
+                ...logged,
                 decided_by: 'person',
                 outcome: done ? 'done' : 'declined',
                 error: '',

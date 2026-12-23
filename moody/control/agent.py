@@ -761,6 +761,8 @@ ADS_MONEY = re.compile(r"budget|bid|spend|cost|amount|price|cpa|cpc|cpm", re.IGN
 ADS_READ_ROOM = 40
 # How much of an ads call's arguments the approval card repeats in full
 ADS_ARGUMENTS_SHOWN = 600
+# How much of one argument, by its name and its value, the plain line of an ads change repeats
+ADS_ARGUMENT_SAID = 80
 # What a treg call may spend unless the agent says more, and the most it may say: a lookup costs a fraction of a cent,
 # a generation dollars
 TREG_DEFAULT_USD = 0.2
@@ -3256,6 +3258,7 @@ TOOLS = [
                     "currency": {"type": "string", "description": "Only where `accounts` gives the account none: the code its details say."},
                     "campaigns": {
                         "type": "array",
+                        "description": "Every campaign of the span. Empty only where the account has none, from a read that names the account.",
                         "items": {
                             "type": "object",
                             "properties": {
@@ -4074,8 +4077,8 @@ def ads_money(arguments: Any, path: str = "") -> list[tuple[str, int | float | s
     return found
 
 
-def money_said(where: str, value: int | float | str, currency: str) -> str:
-    """One figure of money as the approval card says it: as given, and in the account's currency.
+def money_value(where: str, value: int | float | str, currency: str) -> str:
+    """One figure of money without its name: as given, and in the account's currency.
 
     Google counts money in micros (millionths) wherever a field's name ends
     in `micros`, so such a figure is also said in whole units; any other is
@@ -4085,8 +4088,45 @@ def money_said(where: str, value: int | float | str, currency: str) -> str:
     given = str(value).strip()
     money = currency or "the account's currency"
     if where.lower().endswith("micros"):
-        return f"{where} {given} ({float(value) / 1_000_000:,.2f} {money})"
-    return f"{where} {given} ({money}, in the unit the tool takes)"
+        return f"{given} ({float(value) / 1_000_000:,.2f} {money})"
+    return f"{given} ({money}, in the unit the tool takes)"
+
+
+def money_said(where: str, value: int | float | str, currency: str) -> str:
+    """One figure of money as the approval card says it, after its name (`money_value`)."""
+    return f"{where} {money_value(where, value, currency)}"
+
+
+def change_said(tool: str, account: dict[str, Any] | None, arguments: dict[str, Any]) -> str:
+    """What an ads change does, in one plain line for the log: the tool, the account by its name, and each argument as `name: value`.
+
+    It is made of the tool and the arguments alone, so the model has no
+    words of its own in it. A figure of money is said as the card says it
+    (`money_value`), a nested value by how much it holds and the money in it,
+    and a long text is cut; the arguments whole are in the card's own text
+    (`Agent.ads_detail`). A line past `ads_plan.CHANGE_MOST` is cut, and says so.
+    """
+    def line(value: Any) -> str:
+        words = " ".join(str(value).split())
+        return words if len(words) <= ADS_ARGUMENT_SAID else words[: ADS_ARGUMENT_SAID - 1].rstrip() + "…"
+
+    currency = str((account or {}).get("currency") or "")
+    said = []
+    for name, value in arguments.items():
+        money = ads_money({name: value})
+        if isinstance(value, (dict, list)):
+            unit = "field" if isinstance(value, dict) else "item"
+            words = f"{len(value)} {unit}{'' if len(value) == 1 else 's'}"
+            if money:
+                words += f" ({', '.join(money_said(where, figure, currency) for where, figure in money)})"
+        elif money:
+            words = money_value(name, value, currency)
+        else:
+            words = line(value) if isinstance(value, str) else json.dumps(value)
+        said.append(f"{line(name)}: {words}")
+    where = line(account["name"] or account["external_id"]) if account else "an account the arguments name"
+    whole = f"{line(tool)} on {where}" + (f". {'; '.join(said)}" if said else "")
+    return whole if len(whole) <= ads_plan.CHANGE_MOST else whole[: ads_plan.CHANGE_MOST - 1].rstrip() + "…"
 
 
 def catalog_answer(catalog: dict[str, Any], action: str, match: str | None, names: list[str] | None) -> dict[str, Any]:
@@ -14095,7 +14135,10 @@ class Agent:
         return matched[0] if len(matched) == 1 else accounts[0] if len(accounts) == 1 and not matched else None
 
     def ads_outcome(self, turn: Turn, arguments: dict[str, Any], outcome: str, error: str = "", agent_id: str | None = None) -> None:
-        """Log what became of a change tried on an ad platform, with its reason, its card, and the subagent that asked (`Sessions.note_ads_decision`).
+        """Log what became of a change tried on an ad platform (`Sessions.note_ads_decision`).
+
+        The row has the change's reason, its plain line (`change_said`), its
+        card, and the subagent that asked.
 
         A log that cannot be written is the operator's to read of and never
         the call's failure: the change is made, or is not, all the same, and
@@ -14103,9 +14146,11 @@ class Agent:
         """
         platform, given = str(arguments.get("platform") or ""), arguments.get("arguments")
         try:
+            account, tool = self.ads_account(turn, platform, given), str(arguments.get("tool") or "").strip()
             self.sessions.note_ads_decision(
-                turn.project_id, platform=platform, account=(self.ads_account(turn, platform, given) or {}).get("external_id", ""),
-                tool=str(arguments.get("tool") or "").strip(), summary=ads_plan.reason_of(arguments.get("reason")),
+                turn.project_id, platform=platform, account=(account or {}).get("external_id", ""),
+                tool=tool, summary=ads_plan.reason_of(arguments.get("reason")),
+                change=change_said(tool, account, given if isinstance(given, dict) else {}),
                 detail=self.ads_detail(turn, arguments), outcome=outcome, error=error, agent=self.subagent_name(turn, agent_id),
             )
         except Exception:
@@ -14205,7 +14250,7 @@ class Agent:
                 return Result(json.dumps(known)[:OUTPUT_LIMIT], "Read the ads plan")
             if agent_id:
                 raise Refused(409, ADS_PLAN_MAIN)
-            kept = self.sessions.set_ads_plan(turn.user, turn.project_id, self.ads_planned(turn, plan))
+            kept = self.sessions.set_ads_plan(turn.user, turn.project_id, self.ads_planned(turn, plan), by_agent=True)
             return Result(json.dumps({"plan": kept}), "Set the ads plan")
         platform = str(platform or "")
         answering = self.ads_accounts(turn, platform, arguments)

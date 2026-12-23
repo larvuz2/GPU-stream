@@ -10306,8 +10306,11 @@ class Sessions:
         rows = self.store.rows("ads_plans", project_id=f"eq.{project['id']}")
         return ads_plan.plan_view(rows[0] if rows else None)
 
-    def set_ads_plan(self, user: User, project_id: str, given: dict[str, Any]) -> dict[str, Any]:
+    def set_ads_plan(self, user: User, project_id: str, given: dict[str, Any], by_agent: bool = False) -> dict[str, Any]:
         """Keep the ads plan of one of the user's projects, in place of any it had, and return it.
+
+        `by_agent` says who reads a refusal: the agent, whose tool set the
+        plan, or else the person, whose form did (`ads_plan.AdsError`).
 
         Raises:
             Refused: 503 where ads are not for the user, 404 for a project that is not the user's, 400 for a field
@@ -10318,7 +10321,7 @@ class Sessions:
         try:
             plan = ads_plan.plan_of(given)
         except ads_plan.AdsError as error:
-            raise Refused(400, str(error)) from error
+            raise Refused(400, str(error) if by_agent else error.person) from error
         kept = self.store.upsert("ads_plans", {"project_id": project["id"], **plan, "updated_at": now()}, "project_id")
         return ads_plan.plan_view(kept)
 
@@ -10332,7 +10335,8 @@ class Sessions:
         """
         project = self.owned_project(user, project_id)
         plan = self.kept_ads_plan(user, project["id"])
-        connected = {(row["platform"], row["external_id"]) for row in self.ad_rows(user.id, project["id"])}
+        accounts = self.ad_rows(user.id, project["id"])
+        connected = {(row["platform"], row["external_id"]) for row in accounts}
         today = datetime.now(timezone.utc).date()
         readings = [
             row for row in self.store.rows(
@@ -10347,7 +10351,7 @@ class Sessions:
         decisions, more = self.ads_decisions(user, project["id"], limit=ads_plan.DECISIONS_SHOWN)
         return ads_plan.overview(
             plan, [whole[row["id"]] for row in current if row["id"] in whole], [whole[row["id"]] for row in before if row["id"] in whole],
-            decisions, more, today,
+            decisions, more, today, accounts,
         )
 
     def ads_decisions(
@@ -10382,7 +10386,8 @@ class Sessions:
         return [ads_plan.decision_view(row) for row in rows[:limit]], len(rows) > limit
 
     def note_ads_decision(
-        self, project_id: str, *, platform: str, account: str, tool: str, summary: str, detail: str, outcome: str, error: str, agent: str
+        self, project_id: str, *, platform: str, account: str, tool: str, summary: str, change: str, detail: str, outcome: str,
+        error: str, agent: str,
     ) -> None:
         """Log one change the agent tried on a project's ads: what it was, why, and what became of it (`ads_decisions`).
 
@@ -10391,7 +10396,7 @@ class Sessions:
         """
         self.store.insert("ads_decisions", {
             "project_id": project_id, "at": now(), "platform": platform, "account": account, "tool": tool, "summary": summary,
-            "detail": detail.replace("\0", "")[: ads_plan.DETAIL_MOST], "decided_by": "person", "outcome": outcome,
+            "change": change.replace("\0", "")[: ads_plan.CHANGE_MOST], "detail": detail.replace("\0", "")[: ads_plan.DETAIL_MOST], "decided_by": "person", "outcome": outcome,
             "error": error.replace("\0", "")[: ads_plan.ERROR_MOST], "agent": agent,
         })
 
