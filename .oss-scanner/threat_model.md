@@ -842,6 +842,23 @@
   segment any local account could read and write, and shares its framebuffer (`SELKIES-FRAMEBUFFER`) only with a
   local X client that may read the root, read-only.
 
+- Moody's work for people who are away (`moody/control/away.py`, `rhythm.py`, the Modal function `away_job`; the
+  migration `20270103000000_away_work.sql`): work and spending the server starts with no message from the person,
+  on by default. What starts it is the once-a-minute upkeep and the presence the page reports
+  (`POST /v1/projects/{id}/seen`, whose optional `timezone` is kept only where it is a zone the host knows). What
+  reaches its models is the project's name, kind, plan, library entries, last messages, and memory, any of it
+  possibly written by someone else, and what comes of them can only be shown: a short message, notes, `proposed`
+  library pictures, and a take card waiting for the person's approval. No model of a visit has a tool; a visit never
+  makes video, sound, or anything on a machine, posts, mails, approves, overwrites, deletes, answers a waiting
+  question, or presses an option. A picture's references are pictures generated in the project, never an upload.
+  A message with a link or a heading, or a tag no entry has, is shown to nobody. What holds the spending: the
+  person's setting and `Config.away_work`; their daily limit ($1 unless they choose) over any 24 hours, counting
+  what a visit under way holds; a fifth of what they can spend until they choose a limit; one visit of theirs at a
+  time; a crew bounded by the limit; no second try at a project whose visit passed or failed until they write
+  there; no more visits after the limit's patience of delivered ones without a message from them
+  (`rhythm.PACES`); one charge a delivered visit, never past what it held, in the transaction that writes it, and
+  none otherwise; and `Config.away_day_usd` across the deployment.
+
 ## Components that matter most / least
 - Most: authentication and role checks (a viewer or slot token must never reach input, files, the clipboard or
   another role); the parsers of remote bytes in `crates/selkies-rtc` (one packet must not stall a tokio worker or a
@@ -956,7 +973,9 @@ project carries (a `numpy.py`) is never imported in place of a library.
   spend, made through `ads` without the person's approval of that call; the control plane opening an address a person
   or the model chose through `brand_kit` (any request to a host but treg's and the provider's media host), or keeping
   a brand file that runs script where its link is opened; a Moody checkout charged at a price or promotion the server
-  did not choose, or a perk or annual grant paying out past its stated cap or the period that was paid for.
+  did not choose, or a perk or annual grant paying out past its stated cap or the period that was paid for; work
+  started while a person is away that spends past their daily limit, charges twice or with nothing delivered, or
+  does more than leave a message, proposed pictures, and a card to approve.
 - Medium: another local account reaching the session through shared sockets or directories; a `headless_*` tool of
   Moody's Unreal plugin reading a file outside the session's workspace or writing a package outside `/Game/`, or a
   `.glb` that makes its reader crash, hang, or read out of bounds; resource exhaustion

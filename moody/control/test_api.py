@@ -148,7 +148,7 @@ import unreal
 
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
 # The settings of the agent everyone has until they choose: the deployment's loop, and its default model
-AGENT_DEFAULTS = {"agent_loop": "claude_sdk", "agent_model": ""}
+AGENT_DEFAULTS = {"agent_loop": "claude_sdk", "agent_model": "", "away_work": True, "away_budget": "1"}
 
 
 class Counter:
@@ -240,6 +240,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
+    "away_runs": {"status": "claimed", "held": 0, "cost_usd": 0, "credits": 0, "plan": None, "event_id": None, "finished_at": None},
     "agent_transcripts": {"subpath": "", "uuid": None},
     "social_accounts": {
         "channel_id": "", "guild_id": "", "guild_name": "", "last_posted_at": None, "handle": "", "needs_reconnect": False,
@@ -321,7 +322,7 @@ def passes(row: dict[str, Any], column: str, condition: str) -> bool:
         listed = [one.strip('"') for one in value.strip("()").split(",")]
         return text(row.get(column)) in listed
     if operator == "is":
-        return row.get(column) is None
+        return row.get(column) is {"null": None, "true": True, "false": False}[value]
     if operator in ("gt", "lt", "gte", "lte"):
         # A count, or a time: what a catalog's publish removes its stale pieces by, the admin reports filter by, and
         # the annual plans' months come due by. SQL compares a null with nothing.
@@ -373,7 +374,7 @@ class FakeStore:
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
                     "credit_ledger", "margins", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
-                    "account_memories", "account_skills", "signup_sources", "mail_sends", *OFFER_TABLES,
+                    "account_memories", "account_skills", "signup_sources", "mail_sends", "away_runs", *OFFER_TABLES,
                 )
             },
         }
@@ -420,7 +421,9 @@ class FakeStore:
     def rpc(self, function: str, **a: Any) -> Any:
         if (self.unmigrated and function in (
             "moody_perk_room", "moody_perk_hold", "moody_perk_release", "moody_perk_charge",
-        )) or (function in MEMORY_FUNCTIONS and MEMORY_FUNCTIONS[function] in self.absent):
+        )) or (function in MEMORY_FUNCTIONS and MEMORY_FUNCTIONS[function] in self.absent) or (
+            function in ("moody_claim_away", "moody_finish_away") and "away_runs" in self.absent
+        ):
             raise httpx.HTTPStatusError(
                 f"Could not find the function public.{function}", request=httpx.Request("POST", f"/rest/v1/rpc/{function}"),
                 response=httpx.Response(404, json={"code": "PGRST202"}),
@@ -462,7 +465,9 @@ class FakeStore:
              "plan_renews_at": None, "plan_ends": False, "stripe_customer": None, "stripe_subscription": None,
              "signup_decided": False, "plan_free": self.plan_free, "chatgpt_plan": False, "created_at": self.stamp(),
              **({} if "account_memories" in self.absent else {"memory_on": True, "preferences": ""}),
-             **({} if self.unmigrated else {**OFFER_PROFILE_COLUMNS, **WEEK_PROFILE_COLUMNS})},
+             **({} if self.unmigrated else {**OFFER_PROFILE_COLUMNS, **WEEK_PROFILE_COLUMNS}),
+             **({} if "away_runs" in self.absent else
+                {"last_seen_at": None, "timezone": None, "away_next_at": None, "away_rests": False})},
         )
 
     def moody_chatgpt_claim(self, p_user: str, p_version: int, p_seconds: int) -> bool:
@@ -738,6 +743,127 @@ class FakeStore:
         self.insert("credit_ledger", {"user_id": p_user, "delta": taken_extra, "allowance": -back_week, "reason": "refund", "reference": reference})
         profile["credits"] = round(profile["credits"] + taken_extra, 3)
         return round(taken_extra + back_week, 3)
+
+    def moody_claim_away(
+        self, p_limit: int, p_away_minutes: int, p_recent_days: int, p_messages: int, p_spend_share: float, p_credit_usd: float,
+        p_crew_credits: dict[str, float], p_floor_credits: float, p_usd_per_credit: float, p_day_usd: float,
+        p_dead_seconds: int, p_stale_seconds: int, p_on_default: bool, p_level_default: str,
+    ) -> list[dict[str, Any]]:
+        """The migration's claim of the visits due, under one lock as its advisory lock holds it."""
+        with self.asking:
+            runs, at = self.tables["away_runs"], moment()
+            old = lambda value, **ago: datetime.fromisoformat(value) < at - timedelta(**ago)
+            for run in runs.values():
+                if run["status"] == "claimed" and old(run["created_at"], seconds=p_dead_seconds):
+                    run.update(status="failed", held=0, finished_at=at.isoformat())
+            midnight = at.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+            spent = sum(
+                max(run["cost_usd"], run["held"] * p_usd_per_credit) if run["status"] == "claimed" else run["cost_usd"]
+                for run in runs.values() if datetime.fromisoformat(run["created_at"]) >= midnight
+            )
+            due = sorted(
+                (p for p in self.profiles.values()
+                 if p.get("away_next_at") and datetime.fromisoformat(p["away_next_at"]) <= at
+                 and old(p["last_seen_at"], minutes=p_away_minutes) and p["settings"].get("away_work", p_on_default)),
+                key=lambda p: datetime.fromisoformat(p["away_next_at"]),
+            )
+            claimed: list[dict[str, Any]] = []
+            for person in due:
+                if len(claimed) >= p_limit:
+                    break
+                mine = [run for run in runs.values() if run["user_id"] == person["id"]]
+                if any(run["status"] == "claimed" for run in mine):
+                    continue
+                level = person["settings"].get("away_budget", p_level_default)
+                level = level if level in p_crew_credits else p_level_default
+                spendable = person["credits"] + self.week_left(person)
+                day = sum(run["credits"] for run in mine if not old(run["finished_at"] or run["created_at"], hours=24))
+                held = min(float(level) / p_credit_usd - day, spendable, p_crew_credits[level])
+                if "away_budget" not in person["settings"]:
+                    held = min(held, spendable * p_spend_share)
+                worked = self.away_project(person["id"], p_recent_days, p_messages, p_stale_seconds)
+                if spent + held * p_usd_per_credit > p_day_usd:
+                    continue
+                person["away_next_at"] = None
+                if worked is None or held < p_floor_credits:
+                    continue
+                claimed.append(self.insert(
+                    "away_runs", {"user_id": person["id"], "project_id": worked, "level": level, "held": round(held, 3)}
+                ))
+                spent += held * p_usd_per_credit
+            return claimed
+
+    def away_project(self, user_id: str, recent_days: int, messages: int, stale_seconds: int) -> str | None:
+        """The project a visit is for, by the claim's rules."""
+        found = []
+        for project in self.tables["projects"].values():
+            if project["user_id"] != user_id or (
+                project["turn_id"] is not None
+                and datetime.fromisoformat(project["turn_seen_at"]) > moment() - timedelta(seconds=stale_seconds)
+            ):
+                continue
+            said = [
+                datetime.fromisoformat(e["created_at"]) for e in self.tables["project_events"].values()
+                if e["project_id"] == project["id"] and e["kind"] == "user_message" and "messages" not in e["data"]
+            ]
+            if not said or max(said) <= moment() - timedelta(days=recent_days):
+                continue
+            if len(said) < messages and not any(a["project_id"] == project["id"] for a in self.tables["assets"].values()):
+                continue
+            since = [
+                run for run in self.tables["away_runs"].values()
+                if run["project_id"] == project["id"] and datetime.fromisoformat(run["created_at"]) > max(said)
+            ]
+            if any(run["status"] in ("passed", "failed") for run in since):
+                continue
+            found.append((bool(since), -max(said).timestamp(), project["id"]))
+        return min(found)[2] if found else None
+
+    def moody_finish_away(
+        self, p_run: str, p_status: str, p_cost_usd: float, p_data: dict[str, Any] | None, p_card: dict[str, Any] | None,
+        p_plan: list[dict[str, Any]] | None, p_agent_credits: float, p_agent_usd: float, p_images_credits: float,
+        p_images_usd: float, p_stale_seconds: int,
+    ) -> dict[str, Any]:
+        """The migration's close of a visit: the charge, the event, and the take's card together, or none of them."""
+        with self.fal_claiming:
+            run = self.tables["away_runs"][p_run]
+            if run["status"] != "claimed":
+                run["cost_usd"] = max(run["cost_usd"], p_cost_usd)
+                return {"status": run["status"], "credits": run["credits"]}
+            outcome, taken, written = p_status, 0.0, None
+            if outcome == "delivered":
+                project = self.tables["projects"].get(run["project_id"])
+                since = datetime.fromisoformat(run["created_at"])
+                if project is None or (
+                    project["turn_id"] is not None
+                    and datetime.fromisoformat(project["turn_seen_at"]) > moment() - timedelta(seconds=p_stale_seconds)
+                ) or any(
+                    e["project_id"] == run["project_id"] and e["kind"] == "user_message"
+                    and datetime.fromisoformat(e["created_at"]) > since
+                    for e in self.tables["project_events"].values()
+                ):
+                    outcome = "overtaken"
+                else:
+                    references = (f"away:{p_run}:agent", f"away:{p_run}:images")
+                    self.moody_charge(run["user_id"], min(p_agent_credits, run["held"]), "agent", p_agent_usd,
+                                      run["project_id"], references[0])
+                    self.moody_charge(run["user_id"], min(p_images_credits, max(run["held"] - p_agent_credits, 0)), "images",
+                                      p_images_usd, run["project_id"], references[1])
+                    taken = round(sum(
+                        row.get("allowance", 0) - row["delta"] for row in self.tables["credit_ledger"].values()
+                        if row.get("reference") in references
+                    ), 3)
+                    written = self.insert("project_events", {
+                        "project_id": run["project_id"], "kind": "away", "data": {**p_data, "credits": taken},
+                    })["id"]
+                    if project["attention"] is None:
+                        project["attention"] = "done"
+                    if p_card is not None:
+                        self.insert("project_events", {"project_id": run["project_id"], "kind": "ui", "data": p_card})
+                        project["attention"] = "input"
+            run.update(status=outcome, held=0, cost_usd=p_cost_usd, credits=taken, plan=p_plan, event_id=written,
+                       finished_at=moment().isoformat())
+            return {"status": outcome, "credits": taken}
 
     def moody_settle_fal_job(
         self, p_user: str, p_credits: float, p_reason: str, p_cost_usd: float, p_project: str,
@@ -1618,9 +1744,14 @@ class InlineJobs:
         # The projects handed to their naming with the words, and what names them where a test gives it
         self.names: list[tuple[str, str]] = []
         self.namer: Callable[[str, str], None] | None = None
+        # The visits handed to their job, which a test runs itself
+        self.visits: list[str] = []
 
     def start(self, session_id: str) -> None:
         self.sessions.run_start(session_id)
+
+    def away(self, run_id: str) -> None:
+        self.visits.append(run_id)
 
     def stop(self, session_id: str, reason: str) -> None:
         self.sessions.run_stop(session_id, reason)
@@ -5371,7 +5502,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     usage = next(e["data"] for e in log["events"] if e["kind"] == "usage")
     assert usage == {"input_tokens": 600, "uncached_tokens": 600, "cache_read_tokens": 0, "cache_write_tokens": 0,
                      "output_tokens": 120, "cost_usd": 0.006, "seconds": usage["seconds"], **waited(usage), "agents": 0,
-                     "loop": "claude_sdk", "model": "claude-fable-5-2", "credits": 0.72}, (
+                     "loop": "claude_sdk", "model": "claude-opus-5-6", "credits": 0.72}, (
         "the cost line names the loop and the model that answered, and what the turn was charged"
     )
 
@@ -8516,7 +8647,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "unreal_assets", "unreal_projects", "media_route", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
         "connectors", "credits", "memory_list"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
-        "ask_user", "media_feedback", "cinematic_guide", "show_take", "voice_clone", "voice_delete", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script",
+        "ask_user", "media_feedback", "cinematic_guide", "show_take", "voice_clone", "voice_delete", "game_character", "game_prop",
         "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "ads", "unreal_templates",
         "memory_save", "memory_forget", "memory_list", "skill_save"]
     fewer = tmp_path / "catalog.json"
@@ -8563,7 +8694,7 @@ def test_the_loop_is_configured_by_the_deployment_and_keeps_none_of_its_own_file
     with_config(studio, agent_model="", agent_thinking=False, agent_fallback_model="")
     message(client, film["id"], "Hi")
     options = model.options[1]
-    assert (options.model, options.fallback_model) == ("claude-fable-5-2", None)
+    assert (options.model, options.fallback_model) == ("claude-opus-5-6", None)
     assert options.thinking == {"type": "disabled"}
 
     with_config(studio, agent_effort="enormous")
@@ -10178,7 +10309,7 @@ def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_too
         "the defined ones that fit, then an operator for each of the discipline's engines that can be started"
     )
     research, operator = offered["research"], offered["filmcraft"]
-    assert research.description == "Looks things up on the web and in the library." and research.model == "claude-sonnet-5-5"
+    assert research.description == "Looks things up on the web and in the library." and research.model == "claude-sonnet-5-6"
     assert research.tools == [f"{PREFIX}library_list", f"{PREFIX}library_upsert", "WebSearch", "WebFetch"] and research.skills is None
     assert research.prompt.startswith("You research. RESEARCH-PROMPT") and "Your last message is your report" in research.prompt
     assert operator.description == "Drives FilmCraft for one job in a running engine." and operator.model == "inherit"
@@ -10296,7 +10427,7 @@ def test_a_subagents_steps_show_in_the_conversation_and_its_card_follows_what_it
     # Each subagent worked in a conversation of its own, with its own prompt, tools, and model, and only its report came back
     asked = [r for r in model.requests if r["agent"] == "research"]
     assert asked[0]["messages"] == [{"role": "user", "content": "Find three films set in lighthouses."}]
-    assert asked[0]["system"][0]["text"].startswith("You research. RESEARCH-PROMPT") and asked[0]["model"] == "claude-sonnet-5-5"
+    assert asked[0]["system"][0]["text"].startswith("You research. RESEARCH-PROMPT") and asked[0]["model"] == "claude-sonnet-5-6"
     assert asked[0]["tools"] == [f"{PREFIX}library_list", f"{PREFIX}library_upsert", "WebSearch", "WebFetch"]
     refused = tool_results(asked[3])
     assert "No such tool" in refused[next(reversed(refused))]["content"], "a subagent has only the tools its definition lists"
@@ -10807,6 +10938,26 @@ def test_the_real_definitions_offer_a_film_its_skills_its_subagents_and_an_agent
     assert {"unreal_projects", "unreal_assets", "unreal_open"} <= set(game["unreal"].tools), "the Unreal skill gives its operator its own tools"
     assert game["blender"].title == "Blender agent" and game["blender"].skills == ("blender",), "Blender's operator reads the Blender skill"
     assert film["nuke"].title == "Nuke agent" and film["nuke"].skills == (), "an engine without a skill still has an operator"
+
+
+def test_the_agent_leads_on_the_stronger_model_and_every_subagent_that_builds_runs_on_the_faster_one(studio):
+    agent_models = {model["id"]: model.get("price") for model in CATALOG.data["agent"]["models"]}
+    lead, faster = agent_models[studio.sessions.models.default().id], agent_models[studio.sessions.config.agent_model_balanced]
+    assert lead["output"] > faster["output"], "the plan and the check are the stronger model's"
+    skills = read_skills(skills_directory())
+    agents, derived = read_agents(agents_directory()), operators(agents_directory(), CATALOG, skills)
+    tiers = {agent.name: agent.model for agent in agents}
+    assert {name for name, tier in tiers.items() if tier == "inherit"} == {"story", "art-direction", "review"}, "an idea or a verdict"
+    assert all(agent.model == "balanced" for agent in derived), "an engine's agent builds from a brief"
+    # A builder writes a game's scripts and world, and leaves the person, the publishing, and the generating to others
+    builder = next(agent for agent in agents if agent.name == "builder")
+    assert {"workspace", "game_script", "game_world", "engine_screenshot"} <= set(builder.tools)
+    assert not any(SPECS[name]["main_only"] or name in agent_module.GENERATING for name in builder.tools)
+    assert set(re.findall(WORK_TOOLS, builder.prompt)) <= set(builder.tools)
+    assert not re.search(PRICE_TALK, builder.prompt + builder.description, re.I)
+    studio_skill = " ".join(next(skill for skill in skills if skill.name == "studio").body.split())
+    for said in ("**You are the head of the department.**", "**What deserves a plan.**", "**Check, then send back.**"):
+        assert studio_skill.count(said) == 1, said
 
 
 def test_the_blender_skill_is_read_where_blender_is_an_engine_and_names_only_tools_the_agent_has():
@@ -11670,7 +11821,7 @@ def test_the_maker_holds_a_shell_the_models_and_its_own_eyes_and_reads_the_metho
         assert {"workspace", "preview", "library_look", "library_keep", "engine_import", "generate_image", "generate_video",
                 "fal_model", "fal_run", "media_edit"} <= set(maker.tools), discipline
         assert not {"engine_start", "engine_stop", "engine_show", "ask_user", "update_plan"} & set(maker.tools), "engines and the person stay with the agent"
-        assert maker.skills == ("studio",) and maker.tier == "inherit", "it reads the method where the agent does"
+        assert maker.skills == ("studio",) and maker.tier == "balanced", "it reads the method where the agent does"
     definition = next(one for one in read_agents(agents_directory()) if one.name == "maker")
     sent_to = set(re.findall(r"`(references/[a-z-]+\.md)`", definition.prompt))
     assert {"references/footage.md", "references/generation.md"} <= sent_to

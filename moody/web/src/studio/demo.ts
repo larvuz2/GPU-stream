@@ -91,7 +91,8 @@
  * line of its own, and, to every message sent there, one that links to it inside a sentence
  * ({@link X_POST_ID}). `export`, `exports`, and `exports-many` are the film with a last turn that
  * kept files to take away, one, three, and six of them the person asked for, `export` with two
- * more the agent kept on its own (`demoExport.ts`), and `shapes` the film
+ * more the agent kept on its own (`demoExport.ts`), `away` the film ending on the message the agent
+ * left while the person was away, and `away-crew` one with a note and a take card too (`demoAway.ts`), and `shapes` the film
  * with a last turn that cut the teaser as a vertical, a wide, a square, and an ultra-wide video
  * (`demoShapes.ts`), `take` the film with a last turn that showed its first shot as a take card
  * before making it, `take-sequence` the cold open's three shots on one card, and `take-answered`
@@ -313,6 +314,7 @@ import { demoMemory, MEMORY_SCENE, memoryTurns } from './demoMemory';
 import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
+import { awayAssets, awayTurn } from './demoAway';
 import { exportedAssets, exportTurn } from './demoExport';
 import { demoTakePreview, isTakeScene, takeLibrary, takeOpening, takeReply } from './demoTake';
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
@@ -2829,7 +2831,16 @@ export function createDemoControlPlane(
   const viewing = scene === VIEWER_SCENE ? viewerAssets(opened - 3 * MINUTE) : [];
   const withTakeStatuses = (library: Asset[]): Asset[] => (isTakeScene(scene) ? takeLibrary(library) : library);
   const libraries = new Map<string, Asset[]>([
-    ['demo-film', withTakeStatuses([...filmLibrary(opened), ...exported.aside, ...exported.asked, ...viewing])],
+    [
+      'demo-film',
+      withTakeStatuses([
+        ...filmLibrary(opened),
+        ...exported.aside,
+        ...exported.asked,
+        ...viewing,
+        ...awayAssets(scene, opened - 2 * MINUTE),
+      ]),
+    ],
     ...(filed ? [[LIBRARY_PROJECT, libraryAssets(opened)] as const] : []),
   ]);
   const filmSimulation: Simulation = {
@@ -2957,6 +2968,7 @@ export function createDemoControlPlane(
   if (scene === VIEWER_SCENE) {
     logs.get('demo-film')?.push(...viewerTurn(opened - 3 * MINUTE));
   }
+  logs.get('demo-film')?.push(...awayTurn(scene, libraries.get('demo-film') ?? [], opened - 3 * MINUTE));
   if (scene === 'broke') {
     logs.get('demo-film')?.push(...creditsRanOut(opened - 3 * MINUTE));
   }

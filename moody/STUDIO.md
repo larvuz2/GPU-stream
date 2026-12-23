@@ -694,8 +694,9 @@ GET    /v1/projects/{pid}/events?tail=true {events, running}: the log's end, the
                                            turns fold
 GET    /v1/projects/{pid}/events?before=N  {events, running}: up to 500 events before N, in order, which a page
                                            fills in behind the end with, toward the start; empty at the start
-POST   /v1/projects/{pid}/seen             {project}: clears `attention`, as the page does while the person looks
-                                           at the session (open, tab in view); leaves `updated_at` as it was
+POST   /v1/projects/{pid}/seen             {timezone?} -> {project}: clears `attention`, as the page does while the
+                                           person looks at the session (open, tab in view); leaves `updated_at`
+                                           as it was; records that they are there (`away.py`)
 POST   /v1/projects/{pid}/messages         {text, priority?, attachments?: [asset id], screen?} -> 202 {turn_id,
                                            queued}: starts a turn, or, while one runs, is queued in it (`queued:
                                            true`, the running turn's id). `attachments` are entries of this
@@ -1043,7 +1044,9 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
 
 The agent runs one turn at a time per project, as a Modal function the message
 route spawns; it writes events as it goes and the app polls `events`. Its model
-is the most capable Claude model by default (`MOODY_AGENT_MODEL`); it needs
+is Claude Opus 5.6 by default (`MOODY_AGENT_MODEL`), which plans, decides, and
+checks, while the subagents that build run on a faster one
+(`MOODY_AGENT_MODEL_BALANCED`, Claude Sonnet 5.6); it needs
 `ANTHROPIC_API_KEY`, and generation needs `FAL_KEY`, both in the Modal Secret
 `moody`. Library media is stored in Supabase Storage (bucket `library`,
 private); `url` fields are signed and expire. The ready-made catalog's files
@@ -1626,7 +1629,7 @@ every step re-reads the whole session; the next turn resumes from the summary.
   tools: web_search, web_fetch, library_list, library_upsert
                                  Moody tool names; `engine_*` style prefixes allowed
   skills: movie                  optional: skills it reads
-  model: inherit                 inherit (default), balanced, or light: tiers the deployment
+  model: balanced                inherit (default), balanced, or light: tiers the deployment
                                  maps to models (`MOODY_AGENT_MODEL`, `..._BALANCED`, `..._LIGHT`)
   ---
   The subagent's system prompt.
@@ -3773,6 +3776,34 @@ POST   /v1/guest/replies                   {prompt, discipline?, format?, style?
 GET    /v1/guest/replies/{id}              X-Moody-Guest: <secret> -> {reply, done, failed}, no-store; 404 for an
                                            unknown id, a wrong secret, or a reply expired or claimed, alike
 ```
+
+## Contract: work while the person is away
+
+When a person has left, Moody does the next step of a project they were in and has a short message waiting. The
+mechanism and every bound are in `control/away.py`'s docblock, the timing in `control/rhythm.py`'s.
+
+Settings, both on the Agent tab: `away_work` (a toggle, on by default) and `away_budget` (`"1"`, `"5"`, `"20"`, or
+`"100"` dollars of the person's credits over 24 hours, `"1"` by default), a ceiling and not a target. A delivered
+visit is charged to their credits; nothing else is.
+
+A delivered visit is one project event of kind `away`, with no turn:
+
+```
+{"text": "markdown, no links or headings",
+ "pictures": [{"asset_id", "tag", "name"}],          0 to 4, library entries with status proposed
+ "notes": [{"title", "text"}],                       0 to 3: title to 80, markdown to 2500 characters
+ "take": "ui_id" | null,                             the take card, a `ui` event written directly after
+ "options": [{"label", "note"}],                     1 to 3, ranked, the first Moody's pick
+ "credits": 12.3}                                    what the visit charged
+```
+
+Pressing an option sends its label as an ordinary message; no option is taken by itself. The take card is the one
+`show_take` writes and is answered the same way. The person's next turn is handed the event as data.
+
+The deployment: `MOODY_AWAY_WORK` switches it off, `MOODY_AWAY_DAY_USD` (500) caps what all visits of a UTC day
+cost. `GET /v1/admin/overview` answers `spend.away`: `{runs, delivered, cost_usd, absorbed_usd, credits}`, apart
+from the turns' figures. Without the migration `20270103000000_away_work.sql` nothing is claimed and the rest of
+the API works as before.
 
 ## What is done when
 

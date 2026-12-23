@@ -129,6 +129,12 @@ class LinkChoice(BaseModel):
     stream: str | None = None
 
 
+class Presence(BaseModel):
+    """What `POST /v1/projects/{project_id}/seen` takes, optional: the browser's IANA time zone."""
+
+    timezone: str | None = None
+
+
 class NewKey(BaseModel):
     """What `POST /v1/api-keys` takes."""
 
@@ -1214,8 +1220,8 @@ def create_app(
         return {"project": service().public_project(service().owned_project(who, project_id))}
 
     @app.post("/v1/projects/{project_id}/seen")
-    def project_seen(project_id: str, who: Who) -> dict[str, Any]:
-        return {"project": service().mark_seen(who, project_id)}
+    def project_seen(project_id: str, who: Who, body: Presence | None = None) -> dict[str, Any]:
+        return {"project": service().mark_seen(who, project_id, body.timezone if body else None)}
 
     @app.patch("/v1/projects/{project_id}")
     def update_project(project_id: str, body: ProjectChanges, who: Who) -> dict[str, Any]:

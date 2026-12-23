@@ -61,6 +61,10 @@
  * at the usage limit of the person's ChatGPT plan (`limit: 'chatgpt_plan'`) is a caution whose way
  * on is ChatGPT's own usage settings (**Manage usage**), since only there is that limit reviewed.
  *
+ * What the agent did while the person was away (`away`) is a message of its own with its pictures
+ * and next steps (`AwayMessage.tsx`). A project opened on one brings it into view as it does a
+ * card, by its start where it is taller than the view.
+ *
  * A page the agent published (`artifact`) is a small card that opens it beside the conversation
  * (`ArtifactViewer.tsx`); the card of an older version opens the newest.
  *
@@ -133,6 +137,7 @@ import { AgentsBlock } from './AgentsBlock';
 import { MANAGE_USAGE_URL, ranOnPlan } from './chatgptPlan';
 import { useCreditsWay } from './billing/credits';
 import { ApprovalCard } from './ApprovalCard';
+import { AwayMessage } from './AwayMessage';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
 import { MemoryLine } from './MemoryLine';
@@ -393,6 +398,9 @@ function questionLast(
   while (to > from + 1 && items[to - 1]?.type === 'end') {
     to -= 1;
   }
+  if (items.slice(from + 1).some((item) => item.type === 'away')) {
+    return items;
+  }
   if (to === from + 1) {
     return items;
   }
@@ -451,6 +459,8 @@ interface ConversationProps {
   takeServices?: TakeServices | null;
   /** Opens Settings on the Memory tab, or `null` where it cannot be opened. */
   onOpenMemory: (() => void) | null;
+  /** Opens Settings where work done while the person is away is turned off, or `null` where it cannot. */
+  onAwaySettings: (() => void) | null;
   /**
    * Locks an interactive card in with its state, as the person's next message.
    *
@@ -490,8 +500,9 @@ export function Conversation(props: ConversationProps) {
   const { project, data, items, reveal, onStale, canSend } = props;
   const question = openQuestion(items);
   const delivery = useMemo(() => firstDelivery(data.events, data.firstLiveId), [data.events, data.firstLiveId]);
-  // Only the newest question or card counts down to its recommendation.
-  const deciding = items.findLast((item) => item.type === 'ask' || item.type === 'ui')?.key ?? null;
+  // Only the newest question or card counts down to its recommendation, and a message left while the
+  // person was away is newer than both, so nothing before it goes ahead on its own.
+  const deciding = items.findLast((item) => item.type === 'ask' || item.type === 'ui' || item.type === 'away')?.key ?? null;
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set());
   const folds = useMemo(() => foldPreviews(items, PREVIEWS_IN_VIEW, unfolded), [items, unfolded]);
   // A folded preview is out of view and ends no stretch; the line that unfolds them is in view, and does.
@@ -1203,6 +1214,25 @@ interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
 }
 
 /**
+ * How an interactive card stands: what it was locked in with, counting an answer on its way, and
+ * whether it can be answered.
+ *
+ * @param card The card.
+ * @param data The project's live data.
+ * @param canSend Whether the agent can take a message now.
+ * @returns Its lock and whether it is live.
+ */
+function cardStanding(
+  card: { ui: UiData; locked: Locked | null; current: boolean },
+  data: ProjectData,
+  canSend: boolean,
+): { locked: Locked | null; live: boolean } {
+  const sent = data.pending?.ui?.ui_id === card.ui.ui_id ? { value: data.pending.ui.value } : null;
+  const locked = card.locked ?? sent;
+  return { locked, live: card.current && locked === null && canSend && !data.running };
+}
+
+/**
  * Renders one entry of the conversation.
  *
  * @param props The component's props.
@@ -1227,6 +1257,7 @@ function Entry({
   onLimits,
   memoryWrites,
   onOpenMemory,
+  onAwaySettings,
   onLock,
   onUpload,
   attachments,
@@ -1279,9 +1310,7 @@ function Entry({
         </AgentRow>
       );
     case 'ui': {
-      const sent = data.pending?.ui?.ui_id === item.ui.ui_id ? { value: data.pending.ui.value } : null;
-      const locked = item.locked ?? sent;
-      const live = item.current && locked === null && canSend && !data.running;
+      const { locked, live } = cardStanding(item, data, canSend);
       if (item.ui.kind === 'take') {
         return (
           <AgentRow first={item.first} celebrate={celebrate} entry={item.key} card>
@@ -1388,6 +1417,39 @@ function Entry({
           <FileCards assets={item.assets} onOpenAsset={onOpenAsset} />
         </AgentRow>
       );
+    case 'away': {
+      const card = item.card;
+      const standing = card === null ? null : cardStanding(card, data, canSend);
+      return (
+        // Marked as a card, so a project that opens on one taller than the view starts at its words.
+        <AgentRow first entry={item.key} card>
+          <AwayMessage
+            away={item.away}
+            at={item.at}
+            reply={item.reply}
+            assets={data.library?.assets ?? null}
+            tags={tags}
+            onTag={onTag}
+            live={canSend && !data.running && data.pending === null}
+            onChoose={onChoose}
+            onTurnOff={onAwaySettings}
+            take={
+              card === null || standing === null ? null : (
+                <TakeEntry
+                  ui={card.ui}
+                  remember={`${project.id}:${card.ui.ui_id}`}
+                  locked={standing.locked}
+                  live={standing.live}
+                  again={standing.locked !== null && canSend && !data.running && data.pending === null}
+                  onLock={onLock}
+                  services={takeServices ?? null}
+                />
+              )
+            }
+          />
+        </AgentRow>
+      );
+    }
     case 'engine':
       return <EngineLine engine={item.engine} onShowEngine={onShowEngine} />;
     case 'linked':

@@ -4,7 +4,7 @@ title: {name} agent
 description: Does one self-contained job in a {name} engine that is already running, by the {app} skill's recipes where the engine has a skill. Hand it the engine's id, the project folder, the job with its inputs (library tags, file paths, settings the person chose), what counts as done, and what to show. Use it for work that is many commands and no decisions, while you do something else. It shows its work with previews and reports; it does not start or stop engines, and it stops at any decision that is the person's.
 tools: engine_call, engine_exec, engine_files, engine_import, engine_screenshot, preview, library_list
 skills: {app}
-model: inherit
+model: balanced
 ---
 
 <!--

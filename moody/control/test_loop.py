@@ -381,7 +381,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
         "Moody's tools but those the deployment is not configured for, and of the program's own only these"
     )
     assert not {"Bash", "Write", "Edit", "Glob", "Grep", "NotebookEdit"} & set(offered)
-    assert first["model"] == "claude-fable-5-2" and first["thinking"] == {
+    assert first["model"] == "claude-opus-5-6" and first["thinking"] == {
         "type": "adaptive",
         "display": "summarized",
     }
@@ -562,7 +562,7 @@ def test_a_subagents_steps_show_in_the_conversation_each_marked_as_its_own(studi
 
     asked = model.asked(RESEARCH)
     assert len(asked) == 3 and {body["model"] for body in asked} == {
-        "claude-sonnet-5-5"
+        "claude-sonnet-5-6"
     }, "a subagent runs on its tier's model"
     assert sorted(tool["name"] for tool in asked[0]["tools"]) == [
         "WebFetch",
@@ -1388,7 +1388,7 @@ def test_the_program_is_never_told_the_turns_money_and_a_turn_past_its_cap_still
         "the step that reached the cap ran its call, and no request followed"
     )
 
-    store.profiles[ALICE.id]["credits"] = 0.15
+    store.profiles[ALICE.id]["credits"] = 0.05
     assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": None}).status_code == 200
     model.script(AGENT, reply(say("Listing."), use("library_list")))
     message(client, film["id"], "Spend what is left")

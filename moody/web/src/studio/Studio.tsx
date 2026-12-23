@@ -679,6 +679,13 @@ export function Studio({
                         setSettings({ tab: AGENT.id, limit });
                       }
                 }
+                onAwaySettings={
+                  account.me?.settings === undefined
+                    ? null
+                    : () => {
+                        setSettings({ tab: AGENT.id });
+                      }
+                }
                 standIn={standIn}
                 onRunning={setTurnRunning}
               />

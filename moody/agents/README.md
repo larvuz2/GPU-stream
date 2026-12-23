@@ -61,7 +61,8 @@ tools, model tier, and disciplines it has.
 | `librarian` | The library's sections, metadata, and consistency | Bookkeeping over every entry, which a light model does |
 | `animation` | Animation tests, and the takes of one scene's shots | Slow generations, one job per test set or scene, several at once |
 | `sound` | Versions of a song, takes of a sound effect, one line in several voices, the lines of a narration | Several generations whose result is a choice the person makes by ear, made while the pictures are designed |
-| `maker` | One piece made from files, start to finish, on the agent's workspace: footage changed by a model and put back in its place frame for frame, clips cut, joined, labeled, or composited by code, a batch processed, a result measured against its source | A long run of commands, generations, and looks whose result is a file and its measurements, one per piece, so the pieces of one deliverable are made at the same time; it is the only subagent that holds a shell and the models together |
+| `maker` | One piece made from files, start to finish, on the agent's workspace: footage changed by a model and put back in its place frame for frame, clips cut, joined, labeled, or composited by code, a batch processed, a result measured against its source | A long run of commands, generations, and looks whose result is a file and its measurements, one per piece, so the pieces of one deliverable are made at the same time; it is the only subagent that holds a shell and the media models together |
+| `builder` | Code for one piece of a bigger work, written, run, and tested: a script or an area of a Three.js game, a page or a tool on the workspace, a program that makes or checks data | A long run of writing and testing whose result is files and checks, one per independent piece, so the parts of a game or a tool are built at the same time |
 | `review` | Work checked against its brief and a standard, findings by severity | A reader that did not make the work finds what its maker missed |
 | `picture-reader` | A deeper look at pictures, or a comparison of several, in the `seeing` skill's form | A careful reading of many pictures, of which the agent needs only the description; the first reading of a posted picture is made before the turn, not by this subagent |
 
@@ -115,9 +116,11 @@ skill uses is a step it leaves to the agent.
   the imperative, about the agent as "the agent" and the person as "the person". Every call in a
   prompt has a name and parameters that are in `TOOLS`, and was run before it was written down,
   as `moody/skills/README.md` says of a skill.
-- **Pick the model tier by the judgment the job needs,** not by its length: `light` for
-  bookkeeping, `balanced` for reading and summarizing, `inherit` where the result is creative or
-  a mistake is slow to redo.
+- **Pick the model tier by who decides.** The agent runs on the stronger model, plans the work,
+  and checks what comes back, so a subagent that builds from a settled brief is `balanced`: the
+  makers, the builders, the engines' operators, the designers of one entry. `inherit` is for the
+  jobs that are themselves judgment: an idea (`story`, `art-direction`) or a verdict (`review`).
+  `light` is for bookkeeping.
 
 ## Checking one
 

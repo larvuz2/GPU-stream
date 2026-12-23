@@ -472,6 +472,18 @@ class Period:
         return {row["id"]: row for row in rows}
 
     @cached_property
+    def away_runs(self) -> list[dict[str, Any]]:
+        """The visits to people away (`away.py`) claimed in the period; none where the table is not migrated."""
+        try:
+            return self.store.every(
+                "away_runs", created_at=f"gte.{self.since.isoformat()}", select="id,status,cost_usd,credits", order="id.asc"
+            )
+        except httpx.HTTPStatusError as error:
+            if not Sessions.unmigrated(error):
+                raise
+            return []
+
+    @cached_property
     def invited(self) -> set[str]:
         """The addresses the invite list names, in lowercase as it keeps them."""
         return {str(row["email"]).lower() for row in self.store.every("invites", select="email", order="email.asc")}
@@ -679,6 +691,13 @@ class Reports:
         minutes, and the credits charged for them, with what a credit sells for
         (`credit_usd`, the catalog's). And a series by UTC day of turns, of the
         users who began one, and of what they cost.
+
+        The work done for people who are away is `spend.away`, apart from
+        every turn figure: its visits claimed in the period and those
+        delivered, what they cost Moody, how much of that no one was charged
+        for (the visits not delivered), and the credits the delivered ones
+        charged. A charged visit's cost is in `cost_usd` alone, so nothing here
+        counts it twice.
         """
         period = self.period(days)
         turns, now = period.turns, period.now
@@ -699,6 +718,7 @@ class Reports:
         outcomes = Counter(turn.outcome for turn in turns)
         limits = Counter(error["limit"] for turn in turns for error in turn.errors if error["limit"])
         engines = period.engines
+        visits = period.away_runs
         daily = []
         for day in period.days_of_period():
             that_day = [turn for turn in turns if turn.started.date() == day]
@@ -747,6 +767,13 @@ class Reports:
                     {"model": name, "usd": money(row["usd"]), "turns": int(row["turns"])}
                     for name, row in sorted(by_model.items(), key=lambda item: -item[1]["usd"])
                 ],
+                "away": {
+                    "runs": len(visits),
+                    "delivered": sum(run["status"] == "delivered" for run in visits),
+                    "cost_usd": money(sum(float(run["cost_usd"]) for run in visits)),
+                    "absorbed_usd": money(sum(float(run["cost_usd"]) for run in visits if run["status"] != "delivered")),
+                    "credits": round(sum(float(run["credits"]) for run in visits), 3),
+                },
             },
             "tokens": {
                 "input": sum(turn.input_tokens for turn in turns),

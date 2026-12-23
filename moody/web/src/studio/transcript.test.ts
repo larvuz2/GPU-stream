@@ -16,7 +16,10 @@
  * its time ends on that limit, its calls in flight read as stopped, and the plan it was on shows
  * no step under way once it has ended. A picture a card of its turn shows is the card's alone,
  * matched by its file in storage rather than by the signature of one reading. A file to take away is
- * a card only where the person asked for it. The package has no test runner, so the file runs as a bundle:
+ * a card only where the person asked for it. A message left while the person was away stands where
+ * it was written, belongs to no turn, offers its steps until the person writes and never after, and
+ * answers nothing for them; a take card it names is drawn inside it once the log has it; a malformed
+ * one is ignored. The package has no test runner, so the file runs as a bundle:
  *
  * ```sh
  * node_modules/.bin/rolldown src/studio/transcript.test.ts --file /tmp/transcript-test.mjs --platform node
@@ -28,7 +31,16 @@
  */
 import { parseEvent, type StudioEvent } from '../lib/api';
 import { planStepShown } from './present';
-import { buildTranscript, firstDelivery, STOPPED_SUMMARY, versionName, versions, type TranscriptItem } from './transcript';
+import {
+  agentActivity,
+  buildTranscript,
+  firstDelivery,
+  openQuestion,
+  STOPPED_SUMMARY,
+  versionName,
+  versions,
+  type TranscriptItem,
+} from './transcript';
 
 /** The checks that ran, by name. */
 const passed: string[] = [];
@@ -383,6 +395,122 @@ check('a card of a later turn leaves the pictures of an earlier one where they a
   const earlier = logOf(generation('a', signed('library/a.png', 'x')));
   const later = logOf([pickCard([signed('library/a.png', 'y')])]).map((event) => ({ ...event, id: event.id + 10, turn_id: 't2' }));
   expect(carded(buildTranscript([...earlier, ...later])).get('1 image') === 0, 'the earlier turn’s picture still shows');
+});
+
+/** What an `away` event carries. */
+const AWAY = {
+  text: 'I tried the cut.',
+  pictures: [{ asset_id: 'a', tag: '@flats', name: 'Flats' }],
+  options: [
+    { label: 'Hold the flats', note: 'Slower.' },
+    { label: 'Try sound', note: '' },
+  ],
+};
+
+/**
+ * An `away` event as the control plane sends one, read as the page reads it.
+ *
+ * @param data The event's data.
+ * @returns The event, or `null` where the page ignores it.
+ */
+function away(data: Record<string, unknown>): StudioEvent | null {
+  return parseEvent({ id: 100, turn_id: null, created_at: new Date(100_000).toISOString(), kind: 'away', data });
+}
+
+/**
+ * A log of a finished turn that ended on a question, then the message left once the person had gone.
+ *
+ * @returns The events.
+ */
+function awayLog(): StudioEvent[] {
+  const left = away({ ...AWAY, credits: 42 });
+  expect(left !== null, 'the message is read');
+  return [
+    ...logOf([
+      { kind: 'user_message', data: { text: 'The wide opening.' } },
+      { kind: 'ask', data: { question: 'Which?', options: ['One', 'Two'], recommended: 'One', decide_seconds: 30 } },
+      { kind: 'turn_end', data: {} },
+    ]),
+    left,
+  ];
+}
+
+/**
+ * The message of a conversation.
+ *
+ * @param items The conversation.
+ * @returns The `away` entry.
+ */
+function awayOf(items: readonly TranscriptItem[]): Extract<TranscriptItem, { type: 'away' }> {
+  const found = items.find((item) => item.type === 'away');
+  expect(found !== undefined, 'the message is in the conversation');
+  return found;
+}
+
+check('a message left while the person was away stands last, after the turn’s footer, with none of its own', () => {
+  const items = buildTranscript(awayLog());
+  const kinds = items.map((item) => item.type);
+  expect(kinds.join(' ') === 'user ask end away', `in place: ${kinds.join(' ')}`);
+  expect(kinds.filter((kind) => kind === 'end').length === 1, 'it ends no turn');
+  expect(agentActivity(items.slice(-1))?.detail === null, 'it runs no tool');
+  const shown = awayOf(items);
+  expect(shown.reply === null && shown.away.options.length === 2 && shown.away.credits === 42, 'its steps are open');
+});
+
+check('nothing is chosen for the person: the question before it is no longer open and no message appears', () => {
+  const items = buildTranscript(awayLog());
+  expect(openQuestion(items) === undefined, 'no key or count can answer the earlier question');
+  expect(items.filter((item) => item.type === 'user').length === 1, 'only the person’s own message');
+  const question = items.find((item) => item.type === 'ask');
+  expect(question?.type === 'ask' && question.answer === null, 'the question stays unanswered');
+});
+
+check('anything the person writes after it closes its steps, and the first words are the reply', () => {
+  const later = logOf([
+    { kind: 'user_message', data: { text: 'Try sound' } },
+    { kind: 'user_message', data: { text: 'And something else.' } },
+  ]).map((event) => ({ ...event, id: event.id + 200, turn_id: 't2' }));
+  const items = buildTranscript([...awayLog(), ...later]);
+  expect(awayOf(items).reply === 'Try sound', 'closed by the first words after it');
+  const question = items.find((item) => item.type === 'ask');
+  expect(question?.type === 'ask' && question.answer === null, 'the reply answers no earlier question');
+});
+
+check('a malformed message is ignored, and a charge that is no amount leaves it without one', () => {
+  const option = { label: 'a', note: '' };
+  const picture = { asset_id: 'a', tag: '@a', name: 'A' };
+  for (const bad of [
+    { ...AWAY, text: 7 },
+    { ...AWAY, options: [] },
+    { ...AWAY, options: [option, option, option, option] },
+    { ...AWAY, options: [{ label: 'a' }] },
+    { ...AWAY, pictures: [picture, picture, picture, picture, picture] },
+    { ...AWAY, notes: [{ title: 'a' }] },
+    { ...AWAY, notes: [1, 2, 3, 4].map(() => ({ title: 'a', text: 'b' })) },
+    { ...AWAY, pictures: [{ asset_id: 'a' }] },
+    { text: 'x', options: [option] },
+  ]) {
+    expect(away(bad) === null, JSON.stringify(bad));
+  }
+  expect(away({ ...AWAY, pictures: [] }) !== null, 'no picture is a message all the same');
+  expect(away({ ...AWAY, pictures: [picture, picture, picture, picture] }) !== null, 'four pictures are shown');
+  for (const credits of [undefined, '42', -1, Number.NaN]) {
+    const read = away({ ...AWAY, credits });
+    expect(read?.kind === 'away' && read.data.credits === undefined, `credits ${String(credits)}`);
+  }
+});
+
+check('a take card the message names is drawn inside it, once, as soon as the log has it', () => {
+  const left = away({ ...AWAY, take: 'cut' });
+  expect(left !== null, 'the message is read');
+  expect(buildTranscript([left]).length === 1 && awayOf(buildTranscript([left])).card === null, 'shown before its card');
+  const card: unknown = { ...left, id: 101, kind: 'ui', data: { ...pickCard([]).data, ui_id: 'cut', kind: 'take' } };
+  expect(isEvent(card), 'the card is an event');
+  const items = buildTranscript([left, card]);
+  expect(items.map((item) => item.type).join(' ') === 'away', 'no second card below');
+  expect(awayOf(items).card?.current === true, 'and it can be answered');
+  const later = logOf([{ kind: 'user_message', data: { text: 'Try sound' } }]).map((event) => ({ ...event, id: 102 }));
+  expect(awayOf(buildTranscript([left, card, ...later])).card?.current === false, 'as any card, until something follows');
 });
 
 console.log(`${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);
