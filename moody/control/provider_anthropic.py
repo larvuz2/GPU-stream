@@ -31,7 +31,11 @@ What a request carries, and why:
   it is left out there, as are the betas below that only Anthropic's own API
   is documented to take.
 - Web search and web fetch as Anthropic's server tools, in the version with
-  dynamic filtering on the models that take it and the basic one on others.
+  dynamic filtering on the models that take it and the basic one on others. A
+  model discovered since the catalog was written (`models.Models.discovered`)
+  takes it where Anthropic's list says so, and gets what the current models
+  get otherwise: adaptive thinking, `drop_block`, and no refusal fallbacks,
+  which a model is given only once it is known to have them.
 - The effort nearest the request's that the model accepts, and thinking by
   the model's rules: adaptive (every current model thinks unless told not
   to), its summary shown where the person asked for thinking
@@ -622,7 +626,7 @@ class AnthropicProvider:
             if self.first_party:
                 definition["eager_input_streaming"] = True
             tools.append(definition)
-        dynamic = model.id.startswith(DYNAMIC_FILTERING)
+        dynamic = model.filters if model.discovered else model.id.startswith(DYNAMIC_FILTERING)
         for name, (filtering, basic, capability) in WEB_TOOLS.items():
             if name in request.server_tools and capability in model.can:
                 tools.append({"type": filtering if dynamic else basic, "name": name})

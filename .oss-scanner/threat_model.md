@@ -859,6 +859,16 @@
   (`rhythm.PACES`); one charge a delivered visit, never past what it held, in the transaction that writes it, and
   none otherwise; and `Config.away_day_usd` across the deployment.
 
+- Moody's agent models (`moody/control/models.py`, `moody/control/admin.py`,
+  `moody/supabase/migrations/20270104000000_agent_models.sql`): the control plane reads Anthropic's list of models
+  (`GET https://api.anthropic.com/v1/models`, an outbound request carrying `ANTHROPIC_API_KEY` in a header, always to
+  that address, never through `ANTHROPIC_BASE_URL`, and a failed read logged by the kind of error alone) and
+  OpenRouter's public list, which prices them. Both answers are another party's data: a model is offered only under a
+  strict id pattern with every price present, positive, and bounded, its label made from the id, so a wrong list can
+  neither run a model unpriced nor put text of its own in a page. `GET /v1/admin/models` and
+  `PUT /v1/admin/models/{role}`, behind the admin password, read and choose the default and builder models among the
+  Claude models on offer. The `agent_models` table is the service role's alone.
+
 ## Components that matter most / least
 - Most: authentication and role checks (a viewer or slot token must never reach input, files, the clipboard or
   another role); the parsers of remote bytes in `crates/selkies-rtc` (one packet must not stall a tokio worker or a

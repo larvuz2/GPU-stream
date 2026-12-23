@@ -50,6 +50,7 @@ from scripted_provider import REPLY_MARK, ScriptedProvider, failing
 from scripted_provider import reply as scripted
 from github_client import unseal
 from service import CHATGPT_TOKENS, Sessions
+from test_models import NEWER, NEWER_USD, with_a_newer_claude
 from test_api import (
     ALICE,
     BOB,
@@ -1244,6 +1245,19 @@ def test_a_conversation_that_fills_most_of_a_models_context_is_summarized_where_
     assert summary.system == SUMMARY_SYSTEM and summary.model.id == "acme/tiny"
     assert [kept["role"] for kept in after.messages] == ["user"] and after.messages[0]["parts"][0]["text"].startswith(SUMMARIZED)
     assert (usage_of(moody, film["id"])["loop"], usage_of(moody, film["id"])["model"]) == ("moody", "acme/tiny")
+
+
+def test_a_turn_on_a_discovered_model_is_charged_at_the_registrys_price_on_the_moody_loop(moody):
+    client, provider = moody.client, moody.provider
+    moody.sessions.models = with_a_newer_claude(CATALOG.data, moody.sessions.config)
+    moody.store.tables["agent_models"]["default"] = {"role": "default", "model": NEWER}
+    moody.sessions.forget_model_choices()
+    film = new_project(client)
+    used = Usage(input_tokens=100_000, output_tokens=20, cache_read_tokens=200_000, cache_write_tokens=50_000)
+    provider.script(scripted(say("Read."), usage=used))
+    message(client, film["id"], "Hello")
+    usage = usage_of(moody, film["id"])
+    assert (usage["loop"], usage["model"]) == ("moody", NEWER) and usage["cost_usd"] == pytest.approx(NEWER_USD)
 
 
 # The deployment's proxy, which holds Moody's key and must never see a person's

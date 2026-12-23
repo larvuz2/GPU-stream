@@ -13,6 +13,7 @@ how a test sees the body an adapter builds. No test reaches the network.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Any, Callable
 
 import anthropic
@@ -38,6 +39,7 @@ from providers import (
     ServerCalled,
     Step,
     ToolDefinition,
+    Usage,
     priced,
 )
 
@@ -467,6 +469,16 @@ def test_an_anthropic_reply_that_ran_two_web_searches_costs_its_tokens_and_a_cen
     assert priced(model(), usage) == pytest.approx(tokens + 0.02), "two searches at $0.01 each, the fetch at its tokens alone"
 
 
+def test_a_prompt_over_a_models_threshold_costs_more_in_every_kind_of_token_its_cached_ones_counted():
+    one_price = Price(input=0.1, output=0.5, cache_read=0.01, cache_write=0.2)
+    by_length = replace(model(), price=replace(one_price, long_over=100_000, long_times=5))
+    at_the_line = Usage(input_tokens=10_000, output_tokens=100, cache_read_tokens=80_000, cache_write_tokens=10_000)
+    over_it = replace(at_the_line, cache_read_tokens=80_001)
+    flat = replace(model(), price=one_price)
+    assert priced(by_length, at_the_line) == priced(flat, at_the_line)
+    assert priced(by_length, over_it) == pytest.approx(5 * priced(flat, over_it))
+
+
 @pytest.mark.parametrize(
     ("status", "kind", "message", "headers", "expected", "wait"),
     [
@@ -654,6 +666,16 @@ def test_haiku_takes_the_basic_web_tools_and_no_fallback() -> None:
     body = api.bodies[0]
     assert [tool["type"] for tool in body["tools"]] == ["web_search_20250305", "web_fetch_20250910"]
     assert "fallbacks" not in body and "server-side-fallback" not in api.headers[0].get("anthropic-beta", "")
+
+
+@pytest.mark.parametrize("filters", [True, False])
+def test_a_discovered_model_gets_the_current_familys_request_and_the_web_tools_its_listing_says(filters: bool) -> None:
+    api = Anthropic()
+    newer = replace(model("claude-haiku-6"), discovered=True, filters=filters)
+    run(api.provider(), request(newer, server_tools=frozenset({"web_search"}), thinking=False))
+    body = api.bodies[0]
+    assert body["thinking"]["type"] == "adaptive" and "block_binding" in body["thinking"] and "fallbacks" not in body
+    assert body["tools"][0]["type"] == ("web_search_20260209" if filters else "web_search_20250305")
 
 
 def test_away_from_anthropics_own_api_a_request_asks_for_none_of_its_betas() -> None:

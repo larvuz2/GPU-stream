@@ -134,6 +134,7 @@ import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
+from test_models import NEWER, with_a_newer_claude
 from service import MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key, moody_capabilities, spending_item
 from memory import MEMORIES_MOST, SKILLS_MOST
 import admin
@@ -259,6 +260,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "credit_ledger": {"session_id": None, "reference": None, "cost_usd": None, "project_id": None, "allowance": 0},
     "margins": {},
+    "agent_models": {},
     "fal_prices": {},
     "fal_jobs": {"state": "ready", "owner": None, "lease_until": None, "handle": None, "failure": None, "aliases": []},
     "guest_replies": {},
@@ -372,7 +374,7 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
-                    "credit_ledger", "margins", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
+                    "credit_ledger", "margins", "agent_models", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
                     "account_memories", "account_skills", "signup_sources", "mail_sends", "away_runs", *OFFER_TABLES,
                 )
@@ -12785,7 +12787,7 @@ LONG_MESSAGE = (
     "Make a sixty second short of Mara at the lighthouse at dusk, with the lamp turning over the water, a slow push in "
     "on her face, and the storm arriving in the last shot. TAIL-OF-THE-MESSAGE"
 )
-ADMIN_ROUTES = ("overview", "users", "turns", "sessions", "pricing")
+ADMIN_ROUTES = ("overview", "users", "turns", "sessions", "pricing", "models")
 
 
 def admin_auth(password: str = ADMIN_PASSWORD) -> dict[str, str]:
@@ -13193,6 +13195,63 @@ def test_the_admin_margin_write_refuses_an_unknown_item_and_a_percent_out_of_ran
     assert client.put("/v1/admin/pricing/images", headers={"Authorization": f"Bearer {ADMIN_PASSWORD}"}, json={"percent": 10}).status_code == 401
     assert store.tables["margins"] == {}, "nothing was written"
     assert set_margin(client, "images", 100).status_code == 200 and set_margin(client, "agent", 0).status_code == 200, "both ends are margins"
+
+
+def choose_model(client: TestClient, role: str, chosen: str, password: str = ADMIN_PASSWORD) -> httpx.Response:
+    return client.put(f"/v1/admin/models/{role}", headers=admin_auth(password), json={"model": chosen})
+
+
+def test_the_admin_chooses_the_default_and_builder_models_over_the_environment_for_everyone_who_chose_none(operated):
+    client, store, sessions = operated.client, operated.store, operated.sessions
+    sessions.config = replace(sessions.config, anthropic_key="sk-ant-test", agent_model="claude-opus-5-5")
+    sessions.models = with_a_newer_claude(CATALOG.data, sessions.config)
+    before = admin_get(client, "models")
+    assert before["default"] == {"model": "claude-opus-5-5", "chosen": "", "automatic": "claude-opus-5-5"}
+    assert before["balanced"] == {"model": "claude-sonnet-5-6", "chosen": "", "automatic": "claude-sonnet-5-6"}
+    offered = {model["id"]: model for model in before["models"]}
+    assert offered[NEWER] == {"id": NEWER, "label": "Claude Opus 5.9", "input": 6.0, "output": 30.0, "new": True}
+    assert not offered["claude-opus-5-6"]["new"] and all(model_id.startswith("claude-") for model_id in offered)
+
+    chosen = choose_model(client, "default", NEWER)
+    assert chosen.status_code == 200 and chosen.headers["cache-control"] == "no-store"
+    assert chosen.json()["default"] == {"model": NEWER, "chosen": NEWER, "automatic": "claude-opus-5-5"}
+    assert sessions.models.default().id == NEWER
+    assert choose_model(client, "balanced", "claude-opus-5-6").json()["balanced"]["model"] == "claude-opus-5-6"
+    assert sessions.models.tier(sessions.models.default(), "balanced").id == "claude-opus-5-6"
+
+    cleared = choose_model(client, "default", "").json()
+    assert cleared["default"] == before["default"] and [row["role"] for row in store.tables["agent_models"].values()] == ["balanced"]
+
+
+def test_only_the_admin_password_sets_a_model_and_only_a_claude_model_on_offer_is_taken(operated):
+    client, store, sessions = operated.client, operated.store, operated.sessions
+    sessions.config = replace(sessions.config, anthropic_key="sk-ant-test")
+    sessions.models = Models(CATALOG.data, sessions.config)
+    assert choose_model(client, "default", "claude-opus-5-6", password="wrong").status_code == 401
+    assert client.put("/v1/admin/models/default", json={"model": "claude-opus-5-6"}).status_code == 401
+    assert client.put("/v1/admin/models/default", headers={"Authorization": "Bearer alice-token"}, json={"model": "claude-opus-5-6"}).status_code == 401
+    assert client.get("/v1/admin/models", headers={"Authorization": "Bearer alice-token"}).status_code == 401
+    for refused in ("claude-opus-9", "acme/fast", "x" * 81):
+        assert choose_model(client, "default", refused).status_code in (400, 422), refused
+    assert choose_model(client, "light", "claude-opus-5-6").status_code == 404
+    assert store.tables["agent_models"] == {}
+
+
+def test_before_the_agent_models_migration_the_models_are_as_configured_and_a_choice_asks_for_it(operated):
+    client, store, sessions = operated.client, operated.store, operated.sessions
+    sessions.config = replace(sessions.config, anthropic_key="sk-ant-test", agent_model="claude-opus-5-5")
+    sessions.models = Models(CATALOG.data, sessions.config)
+    store.absent.add("agent_models")
+    assert admin_get(client, "models")["default"]["model"] == "claude-opus-5-5"
+    refused = choose_model(client, "default", "claude-opus-5-6")
+    assert refused.status_code == 503 and "migration" in refused.json()["error"]
+
+
+def test_a_discovered_model_is_listed_in_everyones_settings(studio):
+    studio.sessions.models = with_a_newer_claude(CATALOG.data, studio.sessions.config)
+    listed = studio.client.get("/v1/agent/models", headers=auth("alice-token")).json()["models"]
+    newer = next(model for model in listed if model["id"] == NEWER)
+    assert newer["featured"] and newer["label"] == "Claude Opus 5.9"
 
 
 def grant_credits(client: TestClient, user_id: str, credits: Any, reference: str = "0b6c1f2e-5a1d-4c7e-9f3a-2d8e6b4a1c00",

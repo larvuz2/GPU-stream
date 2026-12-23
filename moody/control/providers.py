@@ -339,7 +339,9 @@ def priced(model: Model, usage: Usage) -> float:
     if usage.cost_usd is not None:
         return usage.cost_usd
     price = model.price
-    return (
+    prompt = usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens
+    times = price.long_times if price.long_over and prompt > price.long_over else 1.0
+    return times * (
         usage.input_tokens * price.input
         + usage.output_tokens * price.output
         + usage.cache_read_tokens * price.cache_read

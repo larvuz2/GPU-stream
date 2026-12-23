@@ -2084,6 +2084,8 @@ class Sessions:
         self.relayer: relay.Relay | None = None
         # fal's client, made at its first use (`fal`)
         self.fal_client: Fal | None = None
+        # The operator's choice of models as last read from the store (`model_choices`)
+        self._model_choices: tuple[float, dict[str, str]] = (0.0, {})
         # The models the deployment's keys reach, which a person's `agent_model` is one of and a turn runs on
         self.models = models or Models(catalog.data, config)
         # OpenAI's side of a person's own ChatGPT plan, reached only for an account offered it (`chatgpt_offered`); and
@@ -3888,6 +3890,43 @@ class Sessions:
             else ""
         )
         raise Refused(409, f"This project's Unreal Engine is open already: use that one, or stop it first.{watch}")
+
+    # The models a turn runs on
+
+    @property
+    def models(self) -> Models:
+        """The registry of models, which reads the operator's choices from here (`model_choices`)."""
+        return self._models
+
+    @models.setter
+    def models(self, models: Models) -> None:
+        models.choices = self.model_choices
+        self._models = models
+
+    def model_choices(self) -> dict[str, str]:
+        """The models the operator chose in the admin page, by role (`models.ROLES`): the `agent_models` table.
+
+        What is read is kept for `MARGIN_SECONDS`, as the margins are. A
+        database from before the table's migration has no choice, and a read
+        that fails otherwise keeps what was last read, so a turn is never
+        refused for it.
+        """
+        until, known = self._model_choices
+        if until > time.monotonic():
+            return known
+        try:
+            known = {row["role"]: row["model"] for row in self.store.rows("agent_models", select="role,model")}
+        except httpx.HTTPError as error:
+            if isinstance(error, httpx.HTTPStatusError) and self.unmigrated(error):
+                known = {}
+            else:
+                log.warning("models: the operator's choice could not be read: %r", error)
+        self._model_choices = (time.monotonic() + MARGIN_SECONDS, known)
+        return known
+
+    def forget_model_choices(self) -> None:
+        """Read the operator's choices afresh at their next use: this container's operator just changed one."""
+        self._model_choices = (0.0, self._model_choices[1])
 
     # What things cost
 

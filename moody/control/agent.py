@@ -498,7 +498,7 @@ from own_loop import OwnSettings, OwnTurn
 from provider_anthropic import AnthropicProvider
 from provider_chatgpt import ChatGPTProvider
 from provider_openrouter import OpenRouterProvider
-from providers import Provider, ProviderError, priced
+from providers import Provider, ProviderError, nearest_effort, priced
 from service import (
     BROWSER_FILES,
     BUILD_STOPPED,
@@ -3635,14 +3635,21 @@ def checked_effort(config: Config) -> str:
 
 
 def loop_settings(
-    config: Config, limits: dict[str, Any], model: Model, cap: tuple[float, bool], own_key: str | None = None
+    config: Config,
+    limits: dict[str, Any],
+    model: Model,
+    cap: tuple[float, bool],
+    own_key: str | None = None,
+    known: Callable[[str], Model | None] = lambda model_id: None,
 ) -> Settings:
     """What the deployment configures of the SDK's loop, the turn's model, and its person's limits (`Sessions.limits`).
 
     With the person's own key (`own_key`), the loop runs on it at Anthropic's
     own address, without the deployment's proxy, which holds Moody's key.
     `cap` is what the turn's model may cost and whether the balance sets it
-    (`Sessions.turn_cap`).
+    (`Sessions.turn_cap`). A discovered model is asked for the effort it takes
+    that is nearest the configured one. `known` prices what the program cannot
+    (`loop.billed`).
 
     Raises:
         ValueError: The configured effort is none the loop knows.
@@ -3650,7 +3657,7 @@ def loop_settings(
     return Settings(
         key=own_key or config.anthropic_key,
         model=model.id,
-        effort=checked_effort(config),
+        effort=(nearest_effort(checked_effort(config), model.efforts) if model.discovered else None) or checked_effort(config),
         thinking=config.agent_thinking,
         fallback_model=config.agent_fallback_model,
         budget_usd=cap[0],
@@ -3662,6 +3669,7 @@ def loop_settings(
         own_key=bool(own_key),
         limit_usd=float(limits["turn_budget_usd"]),
         by_credits=cap[1],
+        known=known,
     )
 
 
@@ -5358,7 +5366,7 @@ class Agent:
 
                 prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, resume, history)
                 brief = Brief(**vars(job(prompt)), session=session, resume=resume, store=store, workspace=workspace)
-                await TurnLoop(self, turn, brief, loop_settings(config, turn.limits, model, cap, own_key), activities).run(self.loop)
+                await TurnLoop(self, turn, brief, loop_settings(config, turn.limits, model, cap, own_key, self.sessions.models.seen), activities).run(self.loop)
             return
         if self.providers is None:
             raise RuntimeError("this agent was made without providers, so no turn can run on the Moody loop")
@@ -5901,8 +5909,8 @@ class Agent:
         Raises:
             ValueError: A definition names a tool there is none of.
         """
-        config = self.sessions.config
-        models = {"inherit": "inherit", "balanced": config.agent_model_balanced, "light": config.agent_model_light}
+        registry = self.sessions.models
+        models = {"inherit": "inherit", **{tier: registry.tier_id(tier) for tier in ("balanced", "light")}}
         own = [name for name, definition in SPECS.items() if not definition["main_only"]]
         named = [*own, *(name for name in BUILT_INS if name in ("web_search", "web_fetch"))]
         return [

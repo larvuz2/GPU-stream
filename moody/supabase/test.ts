@@ -17,7 +17,8 @@
  * the exact fraction of a credit it names and records it under its item with
  * its cost and project, never below zero and once per reference, that a
  * machine's minutes at a rate of a fraction of a credit are charged exactly,
- * that an item's margin is a percent between 0 and 100, that an engine starts
+ * that an item's margin is a percent between 0 and 100, that a chosen model is the
+ * default's or the builder's, one each, and only the service writes it, that an engine starts
  * only in its user's project and a seat-capped app stops at its seats, that a
  * project's agent has one workspace however often it asks, counted in a pool of
  * its own, charged its minutes under `compute` at the rate it was asked for, and
@@ -310,6 +311,11 @@ check("an item's margin is a percent between 0 and 100",
   && /check/.test(await refused("insert into margins (item, percent) values ('images', -1)") ?? "")
   && (await refused("insert into margins (item, percent) values ('images', 0), ('videos', 100)")) === null);
 await db.exec("delete from margins");
+check("a chosen model is the default's or the builder's, one each, and names a model",
+  /check/.test(await refused("insert into agent_models (role, model) values ('light', 'claude-opus-5-6')") ?? "")
+  && /check/.test(await refused("insert into agent_models (role, model) values ('default', '')") ?? "")
+  && (await refused("insert into agent_models (role, model) values ('default', 'claude-opus-5-6'), ('balanced', 'claude-sonnet-5-6')")) === null
+  && /duplicate/.test(await refused("insert into agent_models (role, model) values ('default', 'claude-opus-5-5')") ?? ""));
 
 // An app licensed per seat: no more open at once than its seats, across users.
 const n1 = await one("select * from moody_request_session($1,'nuke','cpu','auto',1,5,null,1)", [A]);
@@ -1581,7 +1587,7 @@ for (const role of ["anon", "authenticated"]) {
     "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
     "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections", "account_memories", "account_skills",
-    "signup_sources"]) {
+    "signup_sources", "agent_models"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -1608,6 +1614,8 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} cannot charge an account or set a margin`,
     /permission denied/.test(await refused("select moody_charge($1,1,'agent',0.01,null,null)", [A]) ?? "")
     && /row-level security/.test(await refused("insert into margins (item, percent) values ('agent', 0)") ?? ""));
+  check(`${role} cannot choose a model`,
+    /row-level security/.test(await refused("insert into agent_models (role, model) values ('default', 'claude-opus-5-6')") ?? ""));
   check(`${role} cannot admit, read, or claim a guest reply, or grant sign-up credits`,
     /permission denied/.test(await refused("select * from moody_guest_admit('n','h','p','','',9,9,9,0)") ?? "")
     && /permission denied/.test(await refused("select * from moody_claim_guest_reply($1,'h',$2,$3)", [pa.id, A, pa.id]) ?? "")

@@ -1100,6 +1100,14 @@ GET /v1/admin/overview?days=   {days, since, generated_at,
                                 engines: {sessions, minutes, credits, credit_usd, by_app: [{app, sessions}],
                                           by_tier: [{tier, sessions}]},
                                 daily: [{day, turns, active_users, spend_usd}]}
+GET /v1/admin/models           {models: [{id, label, input, output, new}], default: {model, chosen, automatic},
+                                balanced: {model, chosen, automatic}}: the Claude models on offer at the
+                                provider's price per million tokens (`new`: discovered), and for the default
+                                and builder roles what runs now (`inherit`: the default's), the admin's pick
+                                (empty where none is on offer), and what runs with no pick
+PUT /v1/admin/models/{role}    {model} -> the answer above; role `default` or `balanced`, an empty model
+                                clears the pick: 404 for another role, 400 for a model that is not a Claude
+                                model on offer, 503 before the migration `20270104000000_agent_models.sql`
 GET /v1/admin/users?days=      {days, users: [{id, email, name, signed_up, last_active, credits, invited,
                                 projects, turns, input_tokens, output_tokens, model_usd, generation_usd,
                                 tool_calls, engine_sessions, engine_minutes, engine_credits, loop, model}]}
@@ -2051,7 +2059,10 @@ calls differs.
   and the events, which the two write the same way. `loop.py` is the SDK's
   loop on top of it; `own_loop.py` is the Moody loop.
 - **The models** are `moody/control/models.py`: Anthropic's from the
-  catalog (`agent.models`, priced there), OpenRouter's from its public list
+  catalog (`agent.models`, priced there) and, where the key is set, each
+  Claude model newer than the catalog's that Anthropic's `GET /v1/models`
+  says the key reaches and OpenRouter's public list prices in full (kept an
+  hour like the list below; no price, no offer), OpenRouter's from its public list
   (`agent.providers`' `models_url`), read when first needed and kept an hour,
   the last good copy kept when a refresh fails. Only models that call tools
   are offered, only a provider whose key the deployment holds, and Claude

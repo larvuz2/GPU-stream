@@ -52,6 +52,7 @@ import { GrantDialog } from './GrantDialog';
 import { OffersSection } from './OffersSection';
 import { OverviewBreakdowns, OverviewTiles } from './OverviewTiles';
 import { dayText, PERIOD_NAMES, personName } from './present';
+import { AgentModelsSection } from './AgentModelsSection';
 import { PricingSection } from './PricingSection';
 import { SessionsTable } from './SessionsTable';
 import { TurnsTable } from './TurnsTable';
@@ -431,6 +432,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
         />
         <OverviewBreakdowns overview={overview} phrase={phrase} />
         <PricingSection pricing={pricing} phrase={phrase} onSaveMargin={saveMargin} />
+        <AgentModelsSection client={client} readKey={mainRead} onPasswordRefused={failed} />
         <OffersSection client={client} period={period} phrase={phrase} readKey={mainRead} onPasswordRefused={failed} />
 
         <section className="admin-card admin-tables" aria-label="Tables">
