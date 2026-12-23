@@ -1,0 +1,283 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The connect dialog's first step (`Connections.tsx`), on the site's tokens (`styles.css`).
+ *
+ * The step fills the dialog's page form: its title is a row of its own, and the rest scrolls under
+ * it, fading out where it passes beneath. The glow is the step's background rather than the
+ * scroller's, so it stays put behind both; it is the lavender's hue at a higher saturation, since
+ * the lavender itself reads as gray once it is this faint. A card's button keeps one width down the page, so the
+ * buttons line up whatever they say, and on a phone it takes the card's own.
+ *
+ * The layer order is stated here as well, since this sheet may load before the site's.
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  .connections {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background:
+      radial-gradient(62% 26rem at 50% -7rem, rgb(142 128 245 / 0.5), rgb(142 128 245 / 0.15) 52%, transparent 100%),
+      var(--color-ink-900);
+  }
+
+  .connections-title {
+    flex: none;
+    padding: 1.5rem 4rem 0.75rem 1.25rem;
+    font-size: 1.75rem;
+    outline: none;
+  }
+
+  .connections-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding: 1rem 1.25rem 2.5rem;
+    overflow-y: auto;
+    /* What is scrolled to clears the fade at the top, and a focused button's ring the edge at the bottom. */
+    scroll-padding-block: 1.25rem;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1rem);
+    mask-image: linear-gradient(to bottom, transparent, #000 1rem);
+  }
+
+  .connections-opening {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 0.5rem;
+    text-align: center;
+  }
+
+  .connections-plug {
+    width: 6.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .connections-headline {
+    max-width: 16ch;
+    font-size: clamp(1.9rem, 6vw, 2.75rem);
+    line-height: 1.08;
+  }
+
+  .connections-opening[data-connected='true'] .connections-headline {
+    max-width: none;
+    font-size: clamp(1.5rem, 5vw, 1.9rem);
+  }
+
+  .connections-opening .lede {
+    max-width: 34rem;
+  }
+
+  .connections-note {
+    max-width: 27rem;
+    margin-top: 0.75rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+
+  .connections-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .connections-chip {
+    height: 2.25rem;
+    padding-inline: 1rem;
+    border-color: var(--color-line-strong);
+    background: rgb(255 255 255 / 0.04);
+    color: var(--color-soft);
+  }
+
+  .connections-chip:focus-visible {
+    border-radius: 9999px;
+  }
+
+  .connections-section {
+    margin-top: 2.5rem;
+  }
+
+  /* The label, and a rule from its last letter to the edge. */
+  .connections-label {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    outline: none;
+  }
+
+  .connections-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--color-line);
+  }
+
+  .connections-list {
+    display: grid;
+    gap: 0.625rem;
+    margin-top: 1rem;
+  }
+
+  .connection {
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-ink-800);
+  }
+
+  .connection-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.875rem;
+  }
+
+  .brand-tile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 0.75rem;
+    background: var(--color-ink-700);
+  }
+
+  .brand-tile svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    overflow: visible;
+  }
+
+  .connection-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.625rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .connection-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .connection-mark svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+  }
+
+  .connection-detail {
+    margin-top: 0.0625rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+
+  .connection-button {
+    width: 100%;
+  }
+
+  .connection-button:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--color-line-strong);
+  }
+
+  .connection-button:active {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .connection-waiting {
+    flex: none;
+    padding-inline: 0.5rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+
+  .connection[data-waiting='true'] {
+    background: transparent;
+  }
+
+  .connection[data-waiting='true'] .brand-tile {
+    opacity: 0.45;
+    filter: grayscale(0.6);
+  }
+
+  .connection[data-waiting='true'] .connection-name {
+    color: var(--color-muted);
+  }
+
+  .connection[data-waiting='true'] .connection-detail {
+    color: var(--color-faint);
+  }
+
+  .connection-hint {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border-top: 1px solid var(--color-line);
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .connection-hint svg {
+    flex: none;
+    width: 0.9375rem;
+    height: 0.9375rem;
+    margin-top: 0.125rem;
+  }
+
+  @media (min-width: 640px) {
+    .connections-title {
+      padding: 1.75rem 4rem 0.75rem 2.25rem;
+      font-size: 2rem;
+    }
+
+    .connections-body {
+      padding-inline: 2.25rem;
+    }
+
+    .connection-line {
+      flex-wrap: nowrap;
+      padding: 1rem;
+    }
+
+    .connection-button {
+      flex: none;
+      width: 12rem;
+    }
+
+    .connection-hint {
+      padding-inline: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .connections-body {
+      scroll-behavior: smooth;
+    }
+  }
+}
