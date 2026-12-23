@@ -246,6 +246,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "ad_profiles": {},
     "ad_accounts": {"name": "", "currency": "", "via": "pipeboard", "needs_reconnect": False, "state": "active"},
+    "ads_plans": {},
+    "ads_decisions": {},
+    "ads_snapshots": {},
     "account_secrets": {},
     "github_connections": {
         "avatar_url": "", "scope": "", "github_id": None, "name": "", "refresh_token_encrypted": None,
@@ -371,7 +374,8 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
-                    "credit_ledger", "margins", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
+                    "credit_ledger", "margins", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts",
+                    "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
                     "account_memories", "account_skills", "signup_sources", "mail_sends", *OFFER_TABLES,
                 )
@@ -8487,8 +8491,9 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "connectors", "credits", "memory_list"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "media_feedback", "cinematic_guide", "show_take", "voice_clone", "voice_delete", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script",
-        "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "ads", "unreal_templates",
+        "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "unreal_templates",
         "memory_save", "memory_forget", "memory_list", "skill_save"]
+    assert [name for name, definition in SPECS.items() if definition["by_name"]] == ["ads"], "a subagent has it only where its definition writes its name"
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):

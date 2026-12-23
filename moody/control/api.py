@@ -557,6 +557,17 @@ class AdsSync(BaseModel):
     platform: str | None = None
 
 
+class AdsPlan(BaseModel):
+    """What setting a project's ads plan takes, each field as it was sent: `ads_plan.plan_of` says what is wrong with one."""
+
+    objective: Any = None
+    budget: Any = None
+    currency: Any = None
+    period: Any = None
+    kpis: Any = None
+    notes: Any = None
+
+
 class DiscordWebhook(BaseModel):
     """What connecting a Discord channel by a webhook takes: the webhook's address, and a name for it if the person gave one."""
 
@@ -1305,11 +1316,12 @@ def create_app(
         offered = skills_for(skills, catalog, project["discipline"])
         kept = service().turn_memory(who.id, project)
         own = account_skills(kept.skills, skills) if kept is not None else []
+        withheld = frozenset() if service().ads_open(service().profile(who)) else frozenset({"ads"})
         return {
             "connectors": service().connectors(who, project_id),
             "agents": [
                 {"name": one.name, "title": one.title, "description": one.description}
-                for one in agents_for(agents, derived, offered, catalog, project["discipline"])
+                for one in agents_for(agents, derived, offered, catalog, project["discipline"], withheld)
             ],
             "skills": [
                 {"name": skill.name, "description": skill.description, **({"account": True} if skill.account else {})}
@@ -1589,6 +1601,23 @@ def create_app(
     def disconnect_ad(project_id: str, ad_id: str, who: Who) -> Response:
         service().disconnect_ad(who, project_id, ad_id)
         return Response(status_code=204)
+
+    @app.get("/v1/projects/{project_id}/ads/plan")
+    def get_ads_plan(project_id: str, who: Who) -> dict[str, Any]:
+        return {"plan": service().kept_ads_plan(who, project_id)}
+
+    @app.put("/v1/projects/{project_id}/ads/plan")
+    def set_ads_plan(project_id: str, body: AdsPlan, who: Who) -> dict[str, Any]:
+        return {"plan": service().set_ads_plan(who, project_id, body.model_dump())}
+
+    @app.get("/v1/projects/{project_id}/ads/overview")
+    def ads_overview(project_id: str, who: Who) -> dict[str, Any]:
+        return service().ads_overview(who, project_id)
+
+    @app.get("/v1/projects/{project_id}/ads/decisions")
+    def ads_decisions(project_id: str, who: Who, before: str | None = None, limit: int = 50) -> dict[str, Any]:
+        decisions, more = service().ads_decisions(who, project_id, before, limit)
+        return {"decisions": decisions, "more": more}
 
     # The operator's admin page, only where the deployment sets its password (`admin.py`)
 

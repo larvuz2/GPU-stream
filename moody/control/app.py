@@ -129,6 +129,7 @@ MODULES = (
     "voices.py",
     "voice_prepare.py",
     "pipeboard.py",
+    "ads_plan.py",
     "billing.py",
     "mail.py",
     "offers.py",
