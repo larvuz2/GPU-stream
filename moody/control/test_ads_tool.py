@@ -156,7 +156,7 @@ def test_listing_reading_and_a_read_only_call_run_without_asking(ads):
 def test_a_change_waits_for_the_person_whose_card_names_the_account_the_money_and_offers_no_always(ads):
     film = new_project(ads.client, asks=True)
     change = {"account_id": "act_1234", "adset_id": "9", "daily_budget": 5000, "bid": {"cpc_bid_micros": "1500000"}}
-    told = run(ads, film["id"], "deny", action="call", platform="meta", tool="update_adset", arguments=change)
+    told = run(ads, film["id"], "deny", action="call", platform="meta", tool="update_adset", arguments=change, reason="It costs more than the rest.")
     assert told["is_error"] and "declined" in told["content"] and ads.ads.calls == []
     (asked,) = approvals(ads, film["id"])
     assert asked["tool"] == "ads" and asked["title"] == "Meta Ads: update_adset" and asked["always"] is False
@@ -170,9 +170,9 @@ def test_an_always_never_stands_for_a_change_so_each_one_asks_again(ads):
     film = new_project(ads.client)
     assert film["permissions"]["ads"] == "always", "the project's permissions say always for every tool that asks"
     change = {"customer_id": "1234567890", "status": "PAUSED"}
-    run(ads, film["id"], "always", action="call", platform="google", tool="update_adset", arguments=change)
+    run(ads, film["id"], "always", action="call", platform="google", tool="update_adset", arguments=change, reason="It costs more than the rest.")
     assert ads.ads.calls == [("google", "update_adset", change)], "the call answered with always runs, once"
-    run(ads, film["id"], "once", action="call", platform="google", tool="update_adset", arguments=change)
+    run(ads, film["id"], "once", action="call", platform="google", tool="update_adset", arguments=change, reason="It costs more than the rest.")
     asked = approvals(ads, film["id"])
     assert len(asked) == 2 and "Mara Search (123-456-7890, USD)" in asked[0]["detail"]
     assert f"{PREFIX}ads" not in ads.model.options[-1].allowed_tools
@@ -202,9 +202,9 @@ def test_a_long_answer_is_cut_and_says_how_to_ask_for_less(ads):
     assert len(told["content"]) <= 20_000 and answer.endswith("one page at a time)") and "shorter date range" in answer
 
 
-def test_the_definition_asks_keeps_to_the_agent_and_teaches_the_loop():
+def test_the_definition_asks_is_had_by_name_alone_and_teaches_the_loop():
     spec = SPECS["ads"]
-    assert (spec["approval"], spec["main_only"], spec["always"], spec["read_only"]) == ("ask", True, False, False)
+    assert (spec["approval"], spec["by_name"], spec["main_only"], spec["always"], spec["read_only"]) == ("ask", True, False, False, False)
     told = " ".join(spec["description"].split())
     for words in ("`accounts` lists them", "`describe` gives one tool's inputs", "Create anything new paused",
                   "Never set or raise a budget or bid to a figure the person did not give you", "never by Moody",

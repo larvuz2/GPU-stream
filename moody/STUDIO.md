@@ -628,6 +628,38 @@ their own table, so `social_post` and the socials the agent's state lists never
 see one. What the Partner API answers, and what of Pipeboard is not yet
 observed, is in one place (`moody/control/pipeboard.py`).
 
+**The ads department.** A project has one ads plan (`ads_plans`): the
+objective in the person's words, a budget for each calendar week or month, one
+to four metrics to judge by with the deciding one first, and notes. The person
+sets it on the page, or approves the card the agent proposes it on. It says
+what the agent works toward and is no cap on the platform. The ads specialist
+(`moody/agents/ads.md`) is the subagent the agent hands ads work to: it judges
+by the plan and by the account's own history, proposes, and carries out what
+was agreed. Every change on a platform waits for the person, each time, whoever
+of the two asks, and none is made on a clock: work while the person is
+away has no tools, so it reaches neither `ads` nor the plan.
+
+Each change tried is logged once with the reason the agent gave for it
+(`ads_decisions`): `done`, `declined`, `expired` where nobody answered or the
+turn stopped first, or `failed` with the platform's words. One refused before
+the person was asked, one approved in a turn that stopped before it ran, and
+one whose worker was lost while the platform had it, leave no entry. A change
+that was made and could not be logged stands, and the log of the service says
+so.
+
+The figures of the overview are readings (`ads_snapshots`), an account over a
+span of days by campaign, which the agent keeps with `ads`'s `record` from
+platform reads of the same turn. The server looks for each figure's digits in
+the answer and divides by the unit itself, and refuses the reading, naming the
+figure, where they are not a number there; a ratio is worked out of the sums on
+each read and never stored. That a figure is its campaign's own and not another
+of the same answer's, and that the span is the one the platform was asked for,
+are the agent's word. The period is the calendar week from Monday, or the
+calendar month, in UTC. With a plan, each account's latest reading from the
+period's first day is shown; where there is none, the newest span read is, and
+the period's `spent` is null. Forgetting an ad account deletes its readings and
+keeps the log. `moody/control/ads_plan.py` holds these rules.
+
 ## Contract: the control plane's API
 
 Every route takes the Supabase access token (`Authorization: Bearer`), as the
@@ -945,6 +977,16 @@ POST   /v1/projects/{id}/ads/sync          {platform?} -> {ads: [AdAccount]}: re
                                            answered with no listing, saying what it said
 DELETE /v1/projects/{id}/ads/{ad}          -> 204; forgets the ad account until its platform is connected again
                                            (Pipeboard has no disconnect call); 404 as above
+GET    /v1/projects/{id}/ads/plan          {plan: AdsPlan | null}. This route and the two below read Moody's
+                                           database alone and answer an owner ads are not for too
+PUT    /v1/projects/{id}/ads/plan          {objective, budget, currency, period, kpis, notes?} -> {plan: AdsPlan}, in
+                                           place of any before. 400 with a sentence that opens with the field's
+                                           name, 503 where ads are off or not for the person
+GET    /v1/projects/{id}/ads/overview      AdsOverview
+GET    /v1/projects/{id}/ads/decisions?before=<id>&limit=<n>
+                                           {decisions: [AdsDecision], more}: newest first, 50 at most and unless
+                                           limit says fewer; before is the id of the last one shown. 400 for
+                                           no decision of the project, or a limit out of range
 GET    /v1/secrets                         {secrets: [{name, updated_at}]}: the account's secrets, by name; no
                                            route answers a value (Account secrets)
 PUT    /v1/secrets/{name}                  {value} -> {secret: {name, updated_at}}: keeps it, in place of any of
@@ -1688,12 +1730,15 @@ every step re-reads the whole session; the next turn resumes from the summary.
   reads none. A project is offered the operators of its discipline's engines
   and of the engines whose skill it is offered. A definition's text may open
   with a comment (its license header), which is not part of the prompt. A
-  definition that names a tool or a skill that does not exist, or whose
+  definition has `ads` only by writing that name, which no pattern stands
+  for, and is then offered only to a person ads are for. One
+  that names a tool or a skill that does not exist, or whose
   `name` is not its file's, keeps the agent from starting.
 - **Approvals.** A tool whose definition says `approval: ask` is one whose
   call other people see done in the person's name (`github_pr`,
   `github_merge`, `social_post`, and an `http_request` that is not a read),
-  or that changes their ad accounts (an `ads` call that is not a read),
+  or that changes their ad accounts or ads plan (an `ads` call that is not
+  a read),
   and it waits for the person, unless the project's
   permissions say `always` for it. `ads` asks every time: its `approval`
   event carries `always: false`, so the page offers no "always", its
@@ -1934,6 +1979,24 @@ AdAccount    {id, platform: "meta" | "google", external_id, name, currency, via:
               Ads customer id), `name` and `currency` are as the platform listed them (empty where it did not),
               and `needs_reconnect` is true where the platform's listing failed at the last sync, which the
               same connect route mends. The credential is never in it
+AdsPlan      {objective, budget, currency, period: "week" | "month", kpis: [metric], notes, created_at,
+              updated_at}: a metric is spend, results, cost_per_result, roas, clicks, ctr, cpc, impressions, or
+              cpm; the first decides
+AdsOverview  {plan: AdsPlan | null, read_at, reading: {since, until} | null, period: {since, until, budget, currency, spent, share} | null, totals,
+              previous, campaigns: [{platform, account, campaign, name, status, spend, results, cost_per_result,
+              clicks, ctr, impressions, result_name, currency}], counts: {active, paused, ended}, decisions: [AdsDecision],
+              more_decisions, mixed_currencies}: `period` is null without a plan, and its `spent` and `share` (a fraction of the
+              budget) where the period has no reading. `totals` and `previous`, the span of as many days before,
+              hold every metric or are null; a metric that is not known, or has nothing to divide by, is null, never
+              0, and `ctr` is a fraction. Sums are of the plan's currency alone; `mixed_currencies` is true where
+              the accounts, or an account and the plan, differ, and without a plan `totals` is then null.
+              `decisions` are the latest 5, and `more_decisions` says there are older; `read_at` is the oldest of the
+              readings shown and `reading` the span they cover, both null before any. `result_name` is the platform's
+              words for a result, or null. A campaign's `status` is
+              active, paused, ended, or other
+AdsDecision  {id, at, platform, account, tool, summary, detail, decided_by: "person", outcome: "done" | "declined" |
+              "expired" | "failed", error, agent}: `summary` is the agent's reason, `detail` what the approval card
+              said, `agent` the subagent that asked, or empty for the project's agent
 Connector    {id, name, kind: "generation" | "tools" | "repository" | "search" | "license" | "mcp",
               state: "connected" | "available" | "off", detail}: a service the project's agent can
               use, or could once the person connects it. The ids are `moody` (named for the brand),
@@ -2025,7 +2088,7 @@ agent            {agent_id, group, name, title, task, state: "working" | "comple
 approval         {approval_id, tool, title, detail, always?}   the agent waits for the person;
                                             `detail` is what the call does and where others will see
                                             it; `always: false` where "always" is not offered (an
-                                            `ads` change)
+                                            `ads` change or plan)
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html" | "unreal_templates" | "take", spec?, html?, height?, submit: string | null,
                  waits, instant?, media: [{name, kind, url, thumb_url?}], decide_seconds?}

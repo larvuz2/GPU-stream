@@ -58,6 +58,7 @@
  * YouTube, and X account each, through Upload-Post and with no credential, where a Discord social holds its webhook,
  * that a project has one Pipeboard user and connects each Meta Ads and Google Ads account once, apart from its
  * socials, both going with it, one it forgot staying as a mark without a name,
+ * that a project's ads plan, log of changes, and readings keep to their bounds and go with it,
  * that a signed-out visitor's first reply is admitted under its caps per network and on the day's dollars and claimed
  * once, only by its secret and into its account's project, that the sign-up credits are granted once per inbox and to
  * a few inboxes a day per network, an invite's credits still winning, and every account from before keeping what it
@@ -967,6 +968,43 @@ check("a project's ad accounts and Pipeboard user go with it, and no other proje
   && (await one("select count(*)::int n from ad_profiles where project_id = $1", [pa3.id])).n === 0
   && (await one("select count(*)::int n from ad_accounts where project_id = $1", [pa.id])).n === 1);
 
+// A project's ads department: its plan, the log of changes, and the readings, all kept within the bounds and going with it.
+const department = migrations[migration("ads_department")];
+const pa5 = await one("insert into projects (user_id,name,discipline) values ($1,'Department','media') returning *", [A]);
+const setPlan = `insert into ads_plans (project_id, objective, budget, currency, period, kpis) values ($1,$2,$3,$4,$5,$6)
+  on conflict (project_id) do update set budget = excluded.budget`;
+const adsPlan = [pa5.id, "Sell the spring line", "1500", "USD", "month", ["cost_per_result", "spend"]];
+const adsPlanWith = (at: number, value: unknown): unknown[] => adsPlan.map((field, index) => (index === at ? value : field));
+const decisionMade = "insert into ads_decisions (project_id, platform, tool, summary, outcome) values ($1,$2,'update_adset',$3,$4)";
+const readingKept = "insert into ads_snapshots (project_id, platform, account, currency, since, until, campaigns) values ($1,'meta','act_1','USD',$2,$3,$4::jsonb)";
+const campaignsRead = JSON.stringify([{ campaign: "c1", spend: 412.5 }]);
+check("a project keeps one ads plan, a decision, and a reading",
+  (await refused(setPlan, adsPlan)) === null
+  && (await refused(setPlan, adsPlanWith(2, "2000"))) === null
+  && (await refused(decisionMade, [pa5.id, "meta", "It costs more", "declined"])) === null
+  && (await refused(readingKept, [pa5.id, "2027-01-01", "2027-01-19", campaignsRead])) === null
+  && (await one("select decided_by from ads_decisions where project_id = $1", [pa5.id])).decided_by === "person");
+await db.exec(department);
+check("applying the ads department's migration again changes nothing",
+  Number((await one("select budget from ads_plans where project_id = $1", [pa5.id])).budget) === 2000
+  && (await one("select count(*)::int n from ads_decisions where project_id = $1", [pa5.id])).n === 1
+  && (await one("select count(*)::int n from ads_snapshots where project_id = $1", [pa5.id])).n === 1);
+for (const [at, value, said] of [[1, "", "no objective"], [2, "0", "no budget"], [2, "NaN", "a budget that is no number"], [3, "usd", "no currency code"],
+  [4, "day", "another period"], [5, [], "no metric"], [5, ["reach"], "an unknown metric"], [5, ["spend", "clicks", "ctr", "cpc", "cpm"], "five metrics"]] as const) {
+  check(`an ads plan with ${said} is refused`, /check constraint/.test(await refused(setPlan, adsPlanWith(at, value)) ?? ""));
+}
+check("a decision has a platform, a reason, and an outcome there are",
+  /check constraint/.test(await refused(decisionMade, [pa5.id, "tiktok", "Why", "done"]) ?? "")
+  && /check constraint/.test(await refused(decisionMade, [pa5.id, "meta", "", "done"]) ?? "")
+  && /check constraint/.test(await refused(decisionMade, [pa5.id, "meta", "Why", "pending"]) ?? ""));
+check("a reading is of a span that does not end before it begins, and holds campaigns",
+  /check constraint/.test(await refused(readingKept, [pa5.id, "2027-01-19", "2027-01-01", campaignsRead]) ?? "")
+  && /check constraint/.test(await refused(readingKept, [pa5.id, "2027-01-01", "2027-01-19", "[]"]) ?? "")
+  && await refused(readingKept, [pa5.id, "2027-01-01", "2027-01-19", "{}"]) !== null);
+await db.query("delete from projects where id = $1", [pa5.id]);
+check("a project's ads plan, decisions, and readings go with it",
+  (await one("select (select count(*) from ads_plans)::int + (select count(*) from ads_decisions)::int + (select count(*) from ads_snapshots)::int n")).n === 0);
+
 // What was sent to fal for a generated file: one record per run, an object of bounded size, going with its project.
 const pa4 = await one("insert into projects (user_id,name,discipline) values ($1,'Made with','media') returning *", [A]);
 const inputs = "insert into generation_inputs (project_id, call_id, record) values ($1,$2,$3::jsonb) returning *";
@@ -1584,7 +1622,7 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
     "connector_usage", "connector_daily", "connector_resources", "connector_orphans", "margins", "credit_ledger", "fal_prices", "social_accounts",
-    "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
+    "ad_profiles", "ad_accounts", "ads_plans", "ads_decisions", "ads_snapshots", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
     "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections", "account_memories", "account_skills",
     "signup_sources", "agent_models"]) {

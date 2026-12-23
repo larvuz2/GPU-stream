@@ -37,7 +37,7 @@ The subagent's system prompt.
 | `title` | What the page calls it on its card. |
 | `description` | Always in the agent's context. It is the only thing the agent knows of the subagent when it decides whether to delegate, so it says what the subagent does, what to hand it, and what it will not do. |
 | `disciplines` | Which projects are offered the subagent: `all`, or a list of discipline ids from `moody/catalog.json`. |
-| `tools` | The tools it has: names from `TOOLS` in `moody/control/agent.py`, `web_search`, and `web_fetch`. A prefix pattern such as `engine_*` is allowed. Every entry has to match a tool the agent has. |
+| `tools` | The tools it has: names from `TOOLS` in `moody/control/agent.py`, `web_search`, and `web_fetch`. A prefix pattern such as `engine_*` is allowed. `ads` is had only by a definition that writes that name, which no pattern stands for, and such a definition is offered only to a person ads are for. Every entry has to match a tool the agent has. |
 | `skills` | Optional. Skills it reads, by name. Only skills the project is offered reach it. |
 | `model` | `inherit` (the agent's own model, the default), `balanced`, or `light`: tiers the deployment maps to models. |
 
@@ -65,6 +65,7 @@ tools, model tier, and disciplines it has.
 | `builder` | Code for one piece of a bigger work, written, run, and tested: a script or an area of a Three.js game, a page or a tool on the workspace, a program that makes or checks data | A long run of writing and testing whose result is files and checks, one per independent piece, so the parts of a game or a tool are built at the same time |
 | `review` | Work checked against its brief and a standard, findings by severity | A reader that did not make the work finds what its maker missed |
 | `picture-reader` | A deeper look at pictures, or a comparison of several, in the `seeing` skill's form | A careful reading of many pictures, of which the agent needs only the description; the first reading of a posted picture is made before the turn, not by this subagent |
+| `ads` | The person's Meta Ads and Google Ads managed toward the project's ads plan: read and report, propose, or carry out what was agreed | Reports of many campaigns and spans, of which the agent needs the finding; the only subagent that holds `ads`, whose every change the person approves |
 
 What is deliberately absent: a subagent that plans the project or talks to the person (that is
 the agent itself), one that writes hooks, captions, or the words of a post (a few lines the
@@ -119,7 +120,8 @@ skill uses is a step it leaves to the agent.
 - **Pick the model tier by who decides.** The agent runs on the stronger model, plans the work,
   and checks what comes back, so a subagent that builds from a settled brief is `balanced`: the
   makers, the builders, the engines' operators, the designers of one entry. `inherit` is for the
-  jobs that are themselves judgment: an idea (`story`, `art-direction`) or a verdict (`review`).
+  jobs that are themselves judgment: an idea (`story`, `art-direction`) or a verdict (`review`, and `ads`,
+  which says what works in an account that spends the person's money).
   `light` is for bookkeeping.
 
 ## Checking one
