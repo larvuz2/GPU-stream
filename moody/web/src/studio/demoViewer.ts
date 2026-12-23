@@ -156,7 +156,7 @@ export function viewerTurn(at: number): Scheduled[] {
     { at: at + 12 * SECOND, event: { turn_id: turn, kind: 'ui', data: PANELS_CARD } },
     ...call(16, 'v4', 'generate_video', 'Testing the opening move', 'opening-move-test.mp4 · 6 s', [MOVE]),
     ...call(18, 'v5', 'library_keep', 'Keeping treatment.pdf in the library', 'Kept treatment.pdf in @treatment (Exports)'),
-    { at: at + 18 * SECOND, event: { turn_id: turn, kind: 'library', data: { asset: treatment } } },
+    { at: at + 18 * SECOND, event: { turn_id: turn, kind: 'library', data: { asset: treatment, asked: true } } },
     {
       at: at + 19 * SECOND,
       event: {

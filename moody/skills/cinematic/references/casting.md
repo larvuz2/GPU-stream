@@ -333,8 +333,11 @@ message, names them), and the picture is kept as `@style` in Archive, as a picke
 (development.md, "The style locked"), a reference of every portrait, sheet, prop, plate, and
 storyboard for its style only. It is never a cast or place reference.
 
-A photograph of a real person, place, or thing becomes a reference like a generated one, through
-a card with an `upload`. Before a real person's likeness, ask whose it is and whether they
-agreed; before a brand's mark, whether it is the person's. Without that, make a character of
-your own instead. A short-shot film's faces all come from the cast sheet you make, and each
-person's sheet from their face.
+A photograph of a real person, place, or thing that only the person has becomes a reference like a
+generated one, through a card with an `upload`. One already in the library, attached to a message
+or made here, is used from there and never asked for again: an upload proves no consent. Before a
+real person's likeness, ask whose it is and whether they agreed, once, as SKILL.md's "The opening"
+says; before a brand's mark, whether it is the person's. A yes is a line under Look in `cast.md`
+("Consent: the person has permission for @mara's likeness and voice"), which later sessions read
+instead of asking. Without that, make a character of your own instead. A short-shot film's faces
+all come from the cast sheet you make, and each person's sheet from their face.

@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""What the operator reads of Moody, and the two things they set: a margin of what it charges, and an account's credits.
+"""What the operator reads of Moody, and what they set: a margin, an account's credits, and the models a turn runs on.
 
 What they read is who uses Moody, what it cost, and what it charges.
 
@@ -27,18 +27,22 @@ every one of them:
   prices, and the opening words of a message. Nothing here selects a secret,
   a key, a token, or a Sandbox id, so none can reach an answer; a message is
   read whole and answered only by its opening words (`opening`). Every answer
-  is marked `Cache-Control: no-store` (`api.py`). Every route reads but two.
-  One sets the margin of one item of the catalog's `margins`
+  is marked `Cache-Control: no-store` (`api.py`). Every route reads but three,
+  the offers' aside (`offers.py`). One sets the margin of one item of the catalog's `margins`
   (`PUT /v1/admin/pricing/{item}`, `Reports.set_margin`): the percent over
   what a thing cost Moody that its charges add. It is bounded where it is
   taken, an item the catalog names and a percent from 0 to 100 (which the
   table's check holds again), so the most a wrong margin does to a charge is
-  make it free or twice the cost, until the operator sets it back. The other
+  make it free or twice the cost, until the operator sets it back. Another
   adds credits to one account by hand (`POST /v1/admin/users/{id}/credits`,
   `Reports.grant_credits`): a whole number from 1 to `GRANT_MOST`, written to
   the ledger with the reason `grant`, whose rows are the record of every such
   grant (`Reports.grants`). So the password can raise a balance, by at most
   that much a request, and can lower none or change anything else of an account.
+  The third chooses the default model or the builder model, the `balanced`
+  tier (`PUT /v1/admin/models/{role}`, `Reports.set_agent_model`): only a
+  Claude model on offer (`models.Models`), each of which has a price, so a
+  wrong choice costs what that model costs and nothing runs unpriced.
 
 Everything is computed here, in Python, over the service's store (`Store.every`,
 a page of the Data API at a time), from the tables and events the rest of the
@@ -108,6 +112,7 @@ import httpx
 
 import offers
 import signup_source
+from models import ANTHROPIC, ROLES, Models
 from service import Catalog, Refused, Sessions, Store, is_id
 from turn import STOPPED
 
@@ -472,6 +477,18 @@ class Period:
         return {row["id"]: row for row in rows}
 
     @cached_property
+    def away_runs(self) -> list[dict[str, Any]]:
+        """The visits to people away (`away.py`) claimed in the period; none where the table is not migrated."""
+        try:
+            return self.store.every(
+                "away_runs", created_at=f"gte.{self.since.isoformat()}", select="id,status,cost_usd,credits", order="id.asc"
+            )
+        except httpx.HTTPStatusError as error:
+            if not Sessions.unmigrated(error):
+                raise
+            return []
+
+    @cached_property
     def invited(self) -> set[str]:
         """The addresses the invite list names, in lowercase as it keeps them."""
         return {str(row["email"]).lower() for row in self.store.every("invites", select="email", order="email.asc")}
@@ -649,7 +666,7 @@ class Period:
 
 
 class Reports:
-    """The answers of the admin routes, each computed afresh from the store for a period, and their two writes."""
+    """The answers of the admin routes, each computed afresh from the store, and their writes."""
 
     def __init__(self, store: Store, catalog: Catalog) -> None:
         self.store = store
@@ -679,6 +696,13 @@ class Reports:
         minutes, and the credits charged for them, with what a credit sells for
         (`credit_usd`, the catalog's). And a series by UTC day of turns, of the
         users who began one, and of what they cost.
+
+        The work done for people who are away is `spend.away`, apart from
+        every turn figure: its visits claimed in the period and those
+        delivered, what they cost Moody, how much of that no one was charged
+        for (the visits not delivered), and the credits the delivered ones
+        charged. A charged visit's cost is in `cost_usd` alone, so nothing here
+        counts it twice.
         """
         period = self.period(days)
         turns, now = period.turns, period.now
@@ -699,6 +723,7 @@ class Reports:
         outcomes = Counter(turn.outcome for turn in turns)
         limits = Counter(error["limit"] for turn in turns for error in turn.errors if error["limit"])
         engines = period.engines
+        visits = period.away_runs
         daily = []
         for day in period.days_of_period():
             that_day = [turn for turn in turns if turn.started.date() == day]
@@ -747,6 +772,13 @@ class Reports:
                     {"model": name, "usd": money(row["usd"]), "turns": int(row["turns"])}
                     for name, row in sorted(by_model.items(), key=lambda item: -item[1]["usd"])
                 ],
+                "away": {
+                    "runs": len(visits),
+                    "delivered": sum(run["status"] == "delivered" for run in visits),
+                    "cost_usd": money(sum(float(run["cost_usd"]) for run in visits)),
+                    "absorbed_usd": money(sum(float(run["cost_usd"]) for run in visits if run["status"] != "delivered")),
+                    "credits": round(sum(float(run["credits"]) for run in visits), 3),
+                },
             },
             "tokens": {
                 "input": sum(turn.input_tokens for turn in turns),
@@ -1040,6 +1072,60 @@ class Reports:
                     "month_credits": round(offers.month_credits(version.week_credits), 3), "subscribers": held[plan["id"]],
                 })
         return listed
+
+    def agent_models(self, models: Models) -> dict[str, Any]:
+        """The Claude models on offer and what each of the two roles runs on.
+
+        `models` lists each with its price in dollars per million tokens, and
+        `new` marks one discovered since the catalog was written. For each of
+        `ROLES`, `model` is what a turn runs on now (`inherit` where the
+        `balanced` tier is the main model's), `chosen` the operator's choice
+        where it is on offer, else empty, and `automatic` what the role runs on
+        with no choice.
+        """
+        offered = [model for model in models.available() if model.provider == ANTHROPIC]
+        ids = {model.id for model in offered}
+        choices = models.choices()
+
+        def role(name: str) -> dict[str, str]:
+            if name == "default":
+                now, automatic = models.default(), models.default(chosen=False)
+                running, unchosen = now.id if now else "", automatic.id if automatic else ""
+            else:
+                running, unchosen = models.tier_id(name), models.tier_id(name, chosen=False)
+            chosen = choices.get(name, "")
+            return {"model": running, "chosen": chosen if chosen in ids else "", "automatic": unchosen}
+
+        return {
+            "models": [
+                {"id": model.id, "label": model.label, "input": model.price.input, "output": model.price.output, "new": model.discovered}
+                for model in offered
+            ],
+            **{name: role(name) for name in ROLES},
+        }
+
+    def set_agent_model(self, models: Models, role: str, model: str) -> None:
+        """Choose the model of a role (`ROLES`), or with an empty `model` leave it to the deployment's configuration.
+
+        Raises:
+            Refused: 404 for no such role, 400 for a model that is not a Claude model on offer, 503 where the
+                database has no `agent_models` table yet.
+        """
+        if role not in ROLES:
+            raise Refused(404, f"No model is chosen for “{role[:40]}”.")
+        found = models.get(model) if model else None
+        if model and (found is None or found.provider != ANTHROPIC):
+            raise Refused(400, "Choose a Claude model that is on offer.")
+        try:
+            if model:
+                row = {"role": role, "model": model, "updated_at": datetime.now(timezone.utc).isoformat()}
+                self.store.upsert("agent_models", row, on_conflict="role")
+            else:
+                self.store.delete("agent_models", role=f"eq.{role}")
+        except httpx.HTTPStatusError as error:
+            if Sessions.unmigrated(error):
+                raise Refused(503, "Apply the agent models migration to the database first.") from error
+            raise
 
     def set_margin(self, item: str, percent: float) -> dict[str, Any]:
         """Set the percent a margin item is charged at; the item as the pricing report names it.

@@ -219,6 +219,8 @@ interface WorkspaceProps {
   onLimits: ((reached: TurnLimit) => void) | null;
   /** Opens Settings on the Memory tab. */
   onMemory: () => void;
+  /** Opens Settings on the Agent tab, where work done while the person is away is turned off, or `null`. */
+  onAwaySettings: (() => void) | null;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
   /** Told whether a turn of the project is running, as that changes, and that none is once it closes. */
@@ -714,6 +716,7 @@ export function Workspace(props: WorkspaceProps) {
               memoryWrites={client}
               takeServices={takes}
               onOpenMemory={props.onMemory}
+              onAwaySettings={props.onAwaySettings}
               onLock={async (ui, value, attached) => {
                 // An answer that carries the files being attached sends those in the library, as the composer does.
                 const carried = attached === true ? attaching.items.filter((item) => item.asset !== null) : [];

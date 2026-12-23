@@ -49,9 +49,10 @@ The API is open to any origin. It answers only to a bearer credential, which a
 browser never attaches by itself, so another site's page gains nothing by
 calling it, and the site's own origin need not be known in advance.
 
-The operator's admin page reads six routes of its own, `GET /v1/admin/overview`,
-`users`, `turns`, `sessions`, `pricing`, and `users/{user_id}/grants`, and
-writes two, `PUT /v1/admin/pricing/{item}`, an item's margin, and `POST
+The operator's admin page reads seven routes of its own, `GET /v1/admin/overview`,
+`users`, `turns`, `sessions`, `pricing`, `models`, and `users/{user_id}/grants`,
+and writes three, `PUT /v1/admin/pricing/{item}`, an item's margin, `PUT
+/v1/admin/models/{role}`, the default or builder model, and `POST
 /v1/admin/users/{user_id}/credits`, credits granted to an account by hand.
 The offers have routes of their own beside them: `GET /v1/admin/offers`, the
 plans with their versions and subscribers, the promotions, the perks, and
@@ -127,6 +128,12 @@ class LinkChoice(BaseModel):
     """What `POST /v1/sessions/{sid}/link` takes, all of it optional: the picture to open, its desktop by default."""
 
     stream: str | None = None
+
+
+class Presence(BaseModel):
+    """What `POST /v1/projects/{project_id}/seen` takes, optional: the browser's IANA time zone."""
+
+    timezone: str | None = None
 
 
 class NewKey(BaseModel):
@@ -278,6 +285,12 @@ class Margin(BaseModel):
     """What `PUT /v1/admin/pricing/{item}` takes: the item's percent, from 0 to 100."""
 
     percent: float
+
+
+class ModelChoice(BaseModel):
+    """What `PUT /v1/admin/models/{role}` takes: a Claude model's id, or empty to leave the role to the configuration."""
+
+    model: str = Field(max_length=80)
 
 
 class Grant(BaseModel):
@@ -1214,8 +1227,8 @@ def create_app(
         return {"project": service().public_project(service().owned_project(who, project_id))}
 
     @app.post("/v1/projects/{project_id}/seen")
-    def project_seen(project_id: str, who: Who) -> dict[str, Any]:
-        return {"project": service().mark_seen(who, project_id)}
+    def project_seen(project_id: str, who: Who, body: Presence | None = None) -> dict[str, Any]:
+        return {"project": service().mark_seen(who, project_id, body.timezone if body else None)}
 
     @app.patch("/v1/projects/{project_id}")
     def update_project(project_id: str, body: ProjectChanges, who: Who) -> dict[str, Any]:
@@ -1636,6 +1649,16 @@ def create_app(
             changed = admin.set_margin(item, body.percent)
             service().forget_margins()
             return changed
+
+        @app.get("/v1/admin/models")
+        def admin_models(admin: Operator) -> dict[str, Any]:
+            return admin.agent_models(service().models)
+
+        @app.put("/v1/admin/models/{role}")
+        def admin_set_model(admin: Operator, role: str, body: ModelChoice) -> dict[str, Any]:
+            admin.set_agent_model(service().models, role, body.model)
+            service().forget_model_choices()
+            return admin.agent_models(service().models)
 
         @app.post("/v1/admin/users/{user_id}/credits")
         def admin_grant_credits(admin: Operator, user_id: str, body: Grant) -> dict[str, Any]:

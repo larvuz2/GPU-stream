@@ -24,7 +24,7 @@
  *
  * An entry whose newest file is of the control plane's fourth kind is a file to take away
  * ({@link takeAway}): the conversation plays or shows no such file where it stands, so a turn that
- * keeps one answers with it and its download. The control plane reads the same kind to end such a
+ * keeps one the person asked for answers with it and its download. The control plane reads the same kind to end such a
  * turn on a line rather than a question (`Agent.delivered` in `moody/control/agent.py`). A page the
  * agent published is kept as such a file too, but its own card opens it, so it is none.
  * @module

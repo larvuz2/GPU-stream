@@ -276,9 +276,9 @@ class ScriptedClient:
     async def interrupt(self) -> None:
         self.interrupted = True
 
-    async def spent(self) -> float:
+    async def spent(self) -> tuple[float, dict[str, Any]]:
         """What the process has spent, as the program answers `get_usage`: every request asked so far, across its turns."""
-        return self.cost
+        return self.cost, copy.deepcopy(self.usage)
 
     async def withdraw(self, sent: str) -> bool:
         """Drop a message not read yet, as the program answers `cancel_async_message`: whether it was waiting."""

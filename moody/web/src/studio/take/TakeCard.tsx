@@ -20,7 +20,8 @@
  * to scale, and its shots as one text the person edits like a page (`shotsText` and `readShots`):
  * each shot's time, what happens, and its `Camera:` and `Sound:` lines. The standing paragraphs
  * every take keeps (look, camera, acting, continuity, and what to avoid) are a fold below, and
- * below that the exact prompt it would be sent as. Undo walks back through every edit.
+ * below that the exact prompt it would be sent as, in full view with a button that copies the whole
+ * of it, since the card is where the person reads the prompt. Undo walks back through every edit.
  *
  * The roles the references play are not edited here: the answer carries each as the card received
  * it, so what the control plane reads (`takes.read_answer`) is the same as when the card edited
@@ -82,6 +83,7 @@ import { readPreference, writePreference } from "../hooks";
 import { entryCover, entryKind, fileKind, type FileKind } from "../kinds";
 import { useSending } from "../ui/hooks";
 import { describeError } from "../messages";
+import { CopyButton } from "../rich/BlockFrame";
 import { useViewer } from "../viewer/context";
 import { viewerItems } from "../viewer/items";
 import type { Locked } from "../transcript";
@@ -1002,11 +1004,16 @@ function TakeView({
           {problem}
         </p>
       )}
-      <details className="take-prompt">
+      <details className="take-prompt" open>
         <summary>
           <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
-          See the prompt that will be sent
+          The full prompt
         </summary>
+        {preview?.prompt === undefined ? null : (
+          <span className="take-prompt-copy">
+            <CopyButton text={preview.prompt} label="Copy the prompt" />
+          </span>
+        )}
         <pre className="mono">{preview?.prompt ?? "Putting it together…"}</pre>
       </details>
     </article>
