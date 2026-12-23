@@ -327,8 +327,9 @@ export interface SocialNetwork {
  * An ad platform a project's agent can read and manage campaigns on, as the Socials panel's Ads
  * group offers it.
  *
- * Which ways a deployment can connect it are the control plane's to say (`Health.ads`); the catalog
- * says only which platforms there are, in the order they are offered, and which are open yet.
+ * Which ways a deployment can connect it, and for whom, are the control plane's to say (`Health.ads`,
+ * `Me.ads_open`); the catalog says only which platforms there are, in the order they are offered, and
+ * which are open yet.
  */
 export interface AdPlatformEntry {
   /** The identifier an ad account names its platform by, and its mark's (`studio/SocialMarks.tsx`). */

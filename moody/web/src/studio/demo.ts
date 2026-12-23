@@ -172,7 +172,8 @@
  * sends the Instagram account to its sign-in page, as the control plane does.
  *
  * Ad accounts are off, as on a server without the ads service, in every scene but those whose name
- * starts with `ads`, where the server connects Meta Ads and Google Ads through Pipeboard: `ads` is
+ * starts with `ads`, where the server connects Meta Ads and Google Ads through Pipeboard and ads are
+ * for the account: `ads` is
  * the film with the club's Meta Ads account and a Google Ads account that needs a new sign-in, and
  * `ads-connect` the film with none, its connect dialog open on Meta Ads' step as the page opens
  * (`main.tsx`). The ads service's page is not the demo's to show either, so connecting a platform
@@ -3132,6 +3133,7 @@ export function createDemoControlPlane(
       : {
           plan: money.plan(),
           perks: money.perks(),
+          ads_open: adsOn,
           own_key: money.ownKey(),
           chatgpt: { offered: false, connected: false, email: null },
           name,

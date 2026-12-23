@@ -2279,7 +2279,8 @@ def config(**changes: Any) -> Config:
 
 
 # The string fields of `Config` that hold no secret, which its `repr` may show; every other is a key, token, password,
-# or signing secret. `agent_loop` is refused unless it names a loop, so it keeps its default in the test below.
+# or signing secret. `agent_loop` and `ads_for` are refused unless they name what there is, so they keep their
+# defaults in the test below.
 CONFIG_SHOWN = {
     "supabase_url", "site_url", "agent_model", "agent_loop", "github_app_client_id", "github_app_slug", "epic_client_id",
     "discord_client_id", "turnstile_site_key", "api_url", "play_url", "agent_effort", "agent_fallback_model",
@@ -2288,7 +2289,7 @@ CONFIG_SHOWN = {
 
 
 def test_the_repr_of_a_configuration_shows_none_of_its_secrets():
-    marked = {one.name: f"marker-{one.name}" for one in fields(Config) if one.type == "str" and one.name != "agent_loop"}
+    marked = {one.name: f"marker-{one.name}" for one in fields(Config) if one.type == "str" and one.name not in ("agent_loop", "ads_for")}
     shown = repr(config(**marked))
     leaked = sorted(name for name, marker in marked.items() if name not in CONFIG_SHOWN and marker in shown)
     assert not leaked, f"give each secret field repr=False: {leaked}"
@@ -2513,7 +2514,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
         "max": {"turn_budget_usd": 100.0, "turn_limit": 1000},
     }
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
-                  "settings": {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True, "engines_open": True,
+                  "settings": {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True, "engines_open": True, "ads_open": False,
                   "own_key": None, "unreal_license": {"version": UNREAL_LICENSE_VERSION, "url": UNREAL_LICENSE_URL, "accepted": True},
                   "usage": {"plan": None, "week": None, "extra": {"credits": CATALOG.signup_credits}}, "perks": [],
                   "chatgpt": {"offered": False, "connected": False, "email": None}, "source": {"asked": False}}
@@ -2669,6 +2670,7 @@ def test_nobody_is_turned_away_by_an_invite_list_even_where_the_old_switch_is_st
     monkeypatch.setenv("MOODY_INVITE_ONLY", "true")
     import app
 
+    monkeypatch.setattr(app, "own_address", lambda function="api": "")  # else it asks Modal
     sessions.config = replace(app.config(), **{name: getattr(sessions.config, name) for name in (
         "supabase_url", "supabase_key", "site_url", "play_url", "tiers", "pin_regions", "approval_seconds")})
     store.invites[ALICE.email] = 900

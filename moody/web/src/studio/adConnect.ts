@@ -6,7 +6,7 @@
 
 /**
  * What connecting an ad platform comes to, apart from the page that draws it (`useAdConnect.ts`,
- * `AdArrival.tsx`): the sign-in the page waits on, what it found, which accounts the person just
+ * `AdArrival.tsx`): which platforms the person can connect, the sign-in the page waits on, what it found, which accounts the person just
  * connected, and when they are back from the other tab.
  *
  * The sign-in is on a page of the ads service's in a tab of its own, and nothing tells this page
@@ -16,10 +16,26 @@
  * press does.
  * @module
  */
-import type { AdAccount, AdPlatform } from '../lib/api';
+import type { AdAccount, AdPlatform, Health, Me } from '../lib/api';
 
 /** The ads service whose hosted page connects an ad platform, as the person is told its name. */
 export const ADS_SERVICE = 'Pipeboard';
+
+/**
+ * The ways the person can connect each ad platform: the deployment's, where ads are for their
+ * account.
+ *
+ * A deployment may keep ads to its own team, which its health, the same for everyone, cannot say
+ * and the account does. Until both are read there are none, so a person ads are not for never sees
+ * a platform offered and taken away.
+ *
+ * @param health What the control plane can do, or `null` until it answers.
+ * @param me The person's account, or `null` until it is read.
+ * @returns The ways, by platform; none where ads are not for the person.
+ */
+export function adWaysFor(health: Pick<Health, 'ads'> | null, me: Pick<Me, 'ads_open'> | null): Health['ads'] {
+  return health !== null && me?.ads_open === true ? health.ads : {};
+}
 
 /** A sign-in to an ad platform under way in another tab. */
 export interface AdSignIn {

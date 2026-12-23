@@ -7,23 +7,26 @@ arrives. Remove an item when it is done.
 
 Meta Ads and Google Ads in the Socials panel's Ads group, the control plane behind them (`control/pipeboard.py`),
 and the agent's `ads` tool are deployed switched off: without `PIPEBOARD_PARTNER_KEY` the tiles read "Soon" and
-the agent has no `ads` tool.
+the agent has no `ads` tool. The key can be set now: with it, ads are open to the team's accounts alone
+(`MOODY_TEAM_EMAILS`), and stay as without it for everyone else until `MOODY_ADS_FOR` is `everyone`.
 
 The partner key is in hand, and the control plane speaks the Partner API as it answers (`control/pipeboard.py`'s
 docblock, which also lists what is not yet observed).
 
-- **Waits on:**
+- **Opening to everyone waits on:**
   - A paid slot: the partner pool has 0, so a project's Pipeboard user is on the free plan, with 30 commands a week.
     Buying one through the API is refused until Pipeboard turns that on (`api_slot_purchase_not_enabled`).
   - The owner's decisions: what a connected ad account costs a client, and who may connect one (every account, or those
     on a plan). Pipeboard charges about $10 a month for each.
-- **When ready:**
-  1. Apply `20270102000000_ads_forgotten.sql`, put the partner key in the Modal Secret `moody` as
-     `PIPEBOARD_PARTNER_KEY`, and restart the service.
-  2. Connect one real Meta Ads and one real Google Ads account from a project. See where the person lands after
+- **Now, for the team:**
+  1. Deploy the site and the control plane, apply `20270102000000_ads_forgotten.sql`, see that `MOODY_TEAM_EMAILS`
+     names the owner's account, put the partner key in the Modal Secret `moody` as `PIPEBOARD_PARTNER_KEY`, leave
+     `MOODY_ADS_FOR` unset, and restart the service.
+  2. From a team account, connect one real Meta Ads and one real Google Ads account from a project. See where the person lands after
      signing in, what each listing tool answers, and whether the partner key opens the MCP servers, and settle those
      entries of the docblock.
   3. Read a campaign, and make one paused change through the approval card.
+- **When ready for everyone:** set `MOODY_ADS_FOR` to `everyone` and restart the service.
 - **Not built:** giving an account a slot and taking it back, and charging for one. An ad account's row has a `state`
   that takes another word for an account found and not yet switched on; nothing is charged in credits (`ads_charge` in
   `control/agent.py` is where a call's charge goes).

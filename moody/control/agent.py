@@ -326,7 +326,8 @@ which the project's state lists (`ads_state`), each reached through the
 project's own Pipeboard user, which `Sessions` reads from the project and never
 from the model's words. A call that names an account the person disconnected is
 refused (`ads_accounts`). The tool is offered only where the deployment has
-Pipeboard's partner key (`withheld_tools`). It follows the platform's own tools:
+Pipeboard's partner key and its ads are for the person (`Sessions.ads_open`,
+`withheld_tools`). It follows the platform's own tools:
 `tools` lists them, `describe` reads one, and `call` runs one. A call the
 platform marks read-only runs unasked; every other call changes what the person
 pays for, so it asks every time, and no "always" stands for it (`approved`,
@@ -3496,15 +3497,14 @@ def withheld(error: BaseException) -> Unmarked | None:
     return next((found for inner in grouped if (found := withheld(inner)) is not None), None)
 
 
-def withheld_tools(config: Config) -> frozenset[str]:
-    """The tools a deployment does not offer the agent, because what they reach is not configured on it.
+def withheld_tools(config: Config, ads_open: bool) -> frozenset[str]:
+    """The tools a person's agent is not offered, because what they reach is not configured here or not for them.
 
-    `ads` reaches Pipeboard on the deployment's partner key alone
-    (`Config.pipeboard_key`, whose ways `Config.ad_ways` gives), so a
-    deployment without one offers no such tool, rather than one that refuses
-    every call; `brand_kit` likewise reaches treg alone (`Config.treg_token`).
+    `ads` reaches Pipeboard, which `ads_open` says is for the person
+    (`Sessions.ads_open`); where it is not, there is no such tool, rather than
+    one that refuses every call. `brand_kit` likewise reaches treg alone (`Config.treg_token`).
     """
-    withheld = set() if config.ad_ways else {"ads"}
+    withheld = set() if ads_open else {"ads"}
     if not config.outside_tools:
         withheld.add("brand_kit")
     return frozenset(withheld)
@@ -4591,6 +4591,8 @@ class Turn:
         # limits and settings as the turn began
         self.limits: dict[str, Any] = profile["limits"]
         self.settings: dict[str, Any] = profile["settings"]
+        # Whether ads are for its person (`Sessions.ads_open`), which each call that reaches a platform asks again
+        self.ads_open: bool = profile["ads_open"]
         # What the person could spend as the turn began, which bounds what its model may cost on Moody's key (`Agent.work`)
         self.credits = sessions.spendable(profile["usage"])
         # The person's own Anthropic key as the turn began, or none (`Sessions.own_key`), and whether the turn's model
@@ -5315,7 +5317,7 @@ class Agent:
         offered = skills_for(self.skills, catalog, project["discipline"])
         own = account_skills(turn.memory.skills, self.skills) if turn.memory is not None else []
         store = Transcript(self.store, turn.project_id)
-        withheld = withheld_tools(config) | (MEMORY_TOOLS if turn.memory is None else frozenset())
+        withheld = withheld_tools(config, turn.ads_open) | (MEMORY_TOOLS if turn.memory is None else frozenset())
         served = {name: definition for name, definition in SPECS.items() if name not in withheld}
         unasked = [
             name
@@ -13854,12 +13856,12 @@ class Agent:
     def ads_state(self, turn: Turn) -> list[str]:
         """The project state's line of the project's ad accounts, each by platform, name, id, and currency; none where there are none.
 
-        A deployment without Pipeboard's key, and a project with no account,
-        say nothing: the agent learns where accounts are connected from the
+        A person ads are not for, and a project with no account, are told
+        nothing: the agent learns where accounts are connected from the
         `ads` tool's description and its refusals, and a turn of a project
         that advertises nothing is not told about ads.
         """
-        if not self.sessions.config.ad_ways:
+        if not turn.ads_open:
             return []
         accounts = self.sessions.ad_accounts(turn.user, turn.project_id)
         if not accounts:
@@ -13911,7 +13913,7 @@ class Agent:
         Raises:
             Refused: as `ads_accounts` and `Sessions.ads_read_only` do, where the call can be told nothing.
         """
-        if arguments.get("action") != "call" or not self.sessions.config.ad_ways:
+        if arguments.get("action") != "call" or not turn.ads_open:
             return True
         platform, tool = str(arguments.get("platform") or ""), str(arguments.get("tool") or "").strip()
         if platform not in ADS_PLATFORMS or not tool:
@@ -13987,10 +13989,10 @@ class Agent:
         error is the call's failure, in its words.
 
         Raises:
-            Refused: 503 where the deployment has no Pipeboard key; 400 for an action, platform, or tool
+            Refused: 503 where ads are not for the turn's person; 400 for an action, platform, or tool
                 the request does not give; and as `ads_accounts` and the `Sessions` calls do.
         """
-        if not self.sessions.config.ad_ways:
+        if not turn.ads_open:
             raise Refused(503, "Ads are not configured on this deployment.")
         if action not in ADS_ACTIONS:
             raise Refused(400, f"`action` is one of {', '.join(ADS_ACTIONS)}.")

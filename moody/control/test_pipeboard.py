@@ -135,9 +135,9 @@ class FakePipeboard:
 
 @pytest.fixture
 def ads(studio: SimpleNamespace) -> SimpleNamespace:
-    """The studio, with Pipeboard's partner key and Pipeboard answering as its fake does."""
+    """The studio, with Pipeboard's partner key, ads for every account, and Pipeboard answering as its fake does."""
     fake = FakePipeboard()
-    studio.sessions.config = replace(studio.sessions.config, pipeboard_key=KEY)
+    studio.sessions.config = replace(studio.sessions.config, pipeboard_key=KEY, ads_for="everyone")
     studio.sessions.pipeboard = pipeboard.Pipeboard(KEY, httpx.MockTransport(fake.answer))
     studio.pipeboard = fake
     return studio
@@ -511,3 +511,74 @@ def test_an_answer_past_its_bound_is_refused(monkeypatch):
     with pytest.raises(pipeboard.PipeboardError) as heavy:
         client.ensure_user("moody-1")
     assert heavy.value.status == 502 and "too large" in heavy.value.message
+
+
+@pytest.fixture
+def team_ads(ads: SimpleNamespace) -> SimpleNamespace:
+    """The same studio with who ads are for left unset, and Alice, not Bob, on the team."""
+    ads.sessions.config = replace(ads.sessions.config, ads_for=config().ads_for, team_emails=frozenset({ALICE.email}))
+    return ads
+
+
+def test_an_account_off_the_team_is_not_offered_ads_by_the_key_alone(studio):
+    fake = FakePipeboard()
+    studio.sessions.config = replace(studio.sessions.config, pipeboard_key=KEY)
+    studio.sessions.pipeboard = pipeboard.Pipeboard(KEY, httpx.MockTransport(fake.answer))
+    film = new_project(studio.client)["id"]
+    refused = connect(studio, film, "meta")
+    assert refused.status_code == 503 and refused.json()["detail"] == "Ads are not switched on here yet.", refused.text
+    assert fake.requests == [], "nothing is asked of Pipeboard for them"
+
+
+def test_with_the_key_ads_are_the_teams_until_the_deployment_says_everyone(team_ads):
+    def opened() -> list[bool]:
+        return [team_ads.client.get("/v1/me", headers=auth(token)).json()["ads_open"] for token in ("alice-token", "bob-token")]
+
+    sessions = team_ads.sessions
+    assert opened() == [True, False]
+    film = new_project(team_ads.client)["id"]
+    assert len(connected(team_ads, film, "meta", [{"id": "act_1"}])) == 1
+    assert len(sessions.ads_tools(ALICE, film, "meta")) == len(META_TOOLS), "her agent reaches the platform"
+    theirs = new_project(team_ads.client, token="bob-token")["id"]
+    assert connect(team_ads, theirs, "meta", token="bob-token").status_code == 503
+    sessions.config = replace(sessions.config, ads_for="everyone")
+    assert opened() == [True, True] and connect(team_ads, theirs, "meta", token="bob-token").status_code == 200
+    sessions.config = replace(sessions.config, pipeboard_key="")
+    assert opened() == [False, False], "no key, no ads, whoever they are for"
+
+
+def test_an_account_that_left_the_team_lists_and_forgets_its_ad_accounts_and_connects_none(team_ads):
+    film = new_project(team_ads.client)["id"]
+    kept = connected(team_ads, film, "meta", [{"id": "act_1", "name": "One"}, {"id": "act_2", "name": "Two"}])
+    sessions = team_ads.sessions
+    sessions.config = replace(sessions.config, team_emails=frozenset())
+    team_ads.pipeboard.requests.clear()
+    assert listed(team_ads, film) == kept and sync(team_ads, film).json()["ads"] == kept
+    assert sync(team_ads, film, platform="meta").json()["ads"] == kept
+    refused = connect(team_ads, film, "meta")
+    assert refused.status_code == 503 and refused.json()["detail"] == "Ads are not switched on here yet."
+    for reach in (
+        lambda: sessions.ad_accounts(ALICE, film),
+        lambda: sessions.ads_tools(ALICE, film, "meta"),
+        lambda: sessions.ads_schema(ALICE, film, "meta", "get_insights"),
+        lambda: sessions.ads_read_only(ALICE, film, "meta", "get_insights"),
+        lambda: sessions.ads_call(ALICE, film, "meta", "get_insights", {}),
+    ):
+        with pytest.raises(Refused) as off:
+            reach()
+        assert off.value.status == 503
+    assert team_ads.client.delete(f"{base(film)}/{kept[0]['id']}", headers=auth("alice-token")).status_code == 204
+    assert listed(team_ads, film) == [kept[1]] and team_ads.pipeboard.requests == []
+
+
+def test_who_ads_are_for_is_read_from_the_environment_and_a_word_of_neither_kind_is_refused(monkeypatch):
+    import app
+
+    monkeypatch.setattr(app, "own_address", lambda function="api": "")  # else it asks Modal
+    monkeypatch.delenv("MOODY_ADS_FOR", raising=False)
+    assert app.config().ads_for == "team"
+    monkeypatch.setenv("MOODY_ADS_FOR", "everyone")
+    assert app.config().ads_for == "everyone"
+    monkeypatch.setenv("MOODY_ADS_FOR", "all")
+    with pytest.raises(ValueError, match="MOODY_ADS_FOR is 'all'; it is team or everyone"):
+        app.config()

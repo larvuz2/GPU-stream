@@ -17,7 +17,7 @@
  * @module
  */
 import type { AdAccount } from '../lib/api';
-import { adName, arrivedWith, freshOf, settledOf, whenBack, type Presence } from './adConnect';
+import { adName, adWaysFor, arrivedWith, freshOf, settledOf, whenBack, type Presence } from './adConnect';
 
 /** The checks that ran, by name. */
 const passed: string[] = [];
@@ -101,6 +101,16 @@ class Page implements Presence {
     }
   }
 }
+
+check('a platform is offered only once both the deployment and the account say so', () => {
+  const health = { ads: { meta: ['pipeboard'], google: ['pipeboard'] } } as const;
+  same(adWaysFor(health, { ads_open: true }), health.ads, 'both say so');
+  same(adWaysFor(health, { ads_open: false }), {}, 'ads are the team’s, and the person is not on it');
+  same(adWaysFor(health, null), {}, 'the account is not read yet');
+  same(adWaysFor(health, {}), {}, 'the account does not say');
+  same(adWaysFor(null, { ads_open: true }), {}, 'the health is not read yet');
+  same(adWaysFor({ ads: {} }, { ads_open: true }), {}, 'the deployment has no way');
+});
 
 check('an account is just connected where it is new or reachable again, and only on its platform', () => {
   const settled = settledOf([CLUB, SEARCH], 'google');
