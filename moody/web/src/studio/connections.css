@@ -199,14 +199,17 @@
     width: 100%;
   }
 
-  .connection-button:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 4px 4px 0 var(--color-line-strong);
-  }
+  /* The lift of the site's primary button, only under a pointer that hovers: a touch screen keeps a tap's hover on. */
+  @media (hover: hover) {
+    .connection-button:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 var(--color-line-strong);
+    }
 
-  .connection-button:active {
-    transform: none;
-    box-shadow: none;
+    .connection-button:active {
+      transform: none;
+      box-shadow: none;
+    }
   }
 
   .connection-waiting {
