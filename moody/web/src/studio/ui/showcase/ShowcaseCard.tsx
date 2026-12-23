@@ -26,12 +26,12 @@ import { cx } from '../../../lib/cx';
 import { clipLength } from '../../../lib/format';
 import { VideoStill } from '../../VideoPlayer';
 import { ExpandButton, Viewable } from '../../viewer/Viewable';
-import type { Piece } from './pieces';
+import { answerOf, type Piece } from './pieces';
 import { useStage } from './stage';
 
 /** How a showcase's cards answer it. */
 export interface Choice {
-  /** The key of the card that is picked, or `null`. */
+  /** What was picked, as its card answers it (`answerOf`), or `null`; every card that answers so shows as picked. */
   picked: string | null;
   /** Whether the choice can no longer change, or cannot be made now. */
   disabled: boolean;
@@ -66,7 +66,7 @@ export function ShowcaseCard({ piece, order, live, choice }: ShowcaseCardProps) 
   const [failed, setFailed] = useState<string | null>(null);
   const clip = piece.clip === failed ? null : piece.clip;
   const { plays, auto, hold, refuse } = useStage(card, live && clip !== null);
-  const picked = choice?.picked === piece.key;
+  const picked = choice?.picked === answerOf(piece);
 
   const face = (
     <span className="sc-frame" style={{ '--sc-a': piece.tint?.[0], '--sc-b': piece.tint?.[1] }}>
@@ -97,7 +97,11 @@ export function ShowcaseCard({ piece, order, live, choice }: ShowcaseCardProps) 
       ) : null}
       <span className="sc-words">
         <span className="sc-name">{piece.name}</span>
-        {piece.line === null ? null : <span className="sc-line">{piece.line}</span>}
+        {piece.line === null ? null : (
+          <span className="sc-line" data-sentence={piece.sentence === true ? '' : undefined}>
+            {piece.line}
+          </span>
+        )}
       </span>
       {picked ? (
         <span className="sc-mark">

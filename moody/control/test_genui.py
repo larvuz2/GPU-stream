@@ -1434,7 +1434,7 @@ def test_an_instant_card_is_shown_and_its_choice_comes_back_as_any_lock_does(sta
 
 
 def picker(**given: Any) -> dict[str, Any]:
-    """A style picker of four styles of the library, with whatever is given in place."""
+    """A style picker of four drawn styles, with whatever is given in place."""
     return {"type": "style_picker", "id": "look", "styles": ["cf-503", "cf-73", "mo-theater", "mf-photoreal"], **given}
 
 
@@ -1469,6 +1469,37 @@ def test_a_style_picker_offers_from_one_to_eight_styles_each_once():
     assert "should be a list of video style ids" in refusal(components=picker(styles="cf-503"), instant=True)
     assert 'is missing "styles"' in refusal(components={"type": "style_picker", "id": "look"}, instant=True)
     assert shown(components=picker(styles=many[:8]), instant=True)[1] == {"look": "style_picker"}
+
+
+def test_a_style_picker_that_mixes_art_styles_with_drawn_ones_is_refused_with_the_ids_of_each():
+    refused = refusal(components=picker(styles=["mf-hyperreal", "cf-503", "mf-clay", "mf-photoreal"]), instant=True)
+    assert "mixes the two sets of styles, and a card offers one" in refused and refused.count("\n- ") == 1
+    assert "how a generated video looks: mf-hyperreal, mf-clay." in refused
+    assert "made by its own skill: cf-503, mf-photoreal." in refused, "the library's mini film is no art style, whatever its id"
+
+
+def offer(*ids: str) -> list[str]:
+    """The styles of an offer as its card's event carries them, the picker inside a layout."""
+    data, _ = shown(components={"type": "stack", "children": [{"type": "text", "text": "Looks"}, picker(styles=list(ids))]}, instant=True)
+    return data["spec"]["children"][1]["styles"]
+
+
+def test_an_open_offer_of_art_styles_is_led_by_hyper_realistic_and_3d_animated_whatever_order_it_was_given_in():
+    assert offer("mf-anime", "mf-3d", "mf-cinematic", "mf-hyperreal") == ["mf-hyperreal", "mf-3d", "mf-anime", "mf-cinematic"]
+    assert offer("mf-clay", "mf-noir") == ["mf-hyperreal", "mf-3d", "mf-clay", "mf-noir"], "a leader left out is added"
+    eight = [style["id"] for style in styles.styles() if styles.is_art(style) and style["id"] not in styles.leaders()][:8]
+    assert offer(*eight) == ["mf-hyperreal", "mf-3d", *eight[:6]], "and the last give way past the most a card offers"
+
+
+def test_an_offer_with_nothing_realistic_or_of_drawn_styles_is_shown_as_it_was_given():
+    assert offer("mf-anime", "mf-clay", "mf-3d") == ["mf-anime", "mf-clay", "mf-3d"], "an animation's looks"
+    assert offer("cf-503", "mo-theater", "cf-73") == ["cf-503", "mo-theater", "cf-73"]
+
+
+def test_ordering_an_offer_leaves_the_call_as_the_agent_wrote_it():
+    written = picker(styles=["mf-anime", "mf-cinematic"])
+    data, _ = shown(components=written, instant=True)
+    assert data["spec"]["styles"][:2] == ["mf-hyperreal", "mf-3d"] and written["styles"] == ["mf-anime", "mf-cinematic"]
 
 
 # The showcase
@@ -1667,8 +1698,8 @@ def test_the_cards_skill_is_read_for_every_project_and_names_only_what_exists():
 
 def test_every_card_the_cards_skill_writes_out_passes_the_check():
     examples = skill_examples()
-    assert len(examples) == 9 and sum("html" in example for example in examples) == 1
-    assert sum(example.get("instant", False) for example in examples) == 3
+    assert len(examples) == 10 and sum("html" in example for example in examples) == 1
+    assert sum(example.get("instant", False) for example in examples) == 4
     shows = [checked(example) for example in examples]
     delivered = [(data, inputs) for data, inputs in shows if data["kind"] == "components" and not inputs]
     assert len(delivered) == 1, "one card only shows: the delivery"

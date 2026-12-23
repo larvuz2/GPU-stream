@@ -268,6 +268,7 @@ from turn import PLAN_STOPPED, PRIORITIES, Unmarked
 import unreal
 import uploadpost
 from uploadpost import UploadPost, UploadPostError
+import video_look
 
 if TYPE_CHECKING:
     from guide_openai import Connection as GuideOpenAIConnection
@@ -7731,7 +7732,9 @@ class Sessions:
 
         An image is marked `unread`, so the next turn reads it before the
         agent's first step as it reads a picture a message attaches
-        (`Agent.uploaded`).
+        (`Agent.uploaded`). Every file is marked as the person's own
+        (`video_look.UPLOADED_MARK`): no message names it, and nothing else
+        of an entry says who put its file there.
 
         Raises:
             Refused: 400 for an empty file, 413 for one over `MEDIA_LIMIT_BYTES`.
@@ -7742,8 +7745,8 @@ class Sessions:
             raise Refused(400, "That file is empty.")
         if len(data) > MEDIA_LIMIT_BYTES:
             raise Refused(413, f"A library file can be up to {MEDIA_LIMIT_BYTES // (1024 * 1024)} MB.")
-        unread = {"unread": True} if media_kind(content_type) == "image" else None
-        return self.shown_assets([self.store_media(project, row, data, content_type, filename, unread)])[0]
+        marks = {video_look.UPLOADED_MARK: True, **({"unread": True} if media_kind(content_type) == "image" else {})}
+        return self.shown_assets([self.store_media(project, row, data, content_type, filename, marks)])[0]
 
     def library_lock(self, key: str) -> threading.Lock:
         """The lock under which this process reads and writes one part of the library: an entry by its id, a project's by its own.

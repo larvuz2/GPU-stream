@@ -422,12 +422,13 @@
     },
     "style_picker": {
       "group": "input",
-      "doc": "Video styles of Moody's style library as large cards, each playing its example: yours first, under For you, then the explainers and the whole library behind their tabs, and, with own, a style of the person's own, a picture or a line. For a video whose look is still open.",
+      "doc": "How a video will look, as large cards, each playing its example: yours first, under For you, more behind their tabs, and, with own, a style of the person's own, a picture or a line. For a video whose look is still open. It shows one of two sets, by the ids you give, never both: the art styles (mf-hyperreal, mf-3d, and the rest), for a video of filmed or animated scenes, whose tabs are Realistic, Animated, Painted, and Handmade; or the library's drawn styles from video_styles, for an explainer or another video drawn in code, whose tabs are the explainers and the whole library.",
       "input": "{id, name}: the library's style picked; or {own: true, line}: a style of their own, in their words, with any picture they add attached to the same message",
       "instant": true,
       "props": {
         "id": { "kind": "id", "required": true },
-        "styles": { "kind": "styles", "required": true, "max_items": 8, "doc": "The ids video_styles gave, best first, four to eight of them." },
+        "styles": { "kind": "styles", "required": true, "max_items": 8, "doc": "Four to eight ids of one set, best first. Of the art styles, hyper-realistic and 3D animated lead wherever the look is open." },
+        "scene": { "kind": "enum", "values": ["place", "person"], "default": "place", "doc": "For the art styles: whether For you shows each look on a place or on a person, whichever is nearer what they asked for." },
         "own": { "kind": "boolean", "default": true, "doc": "Whether they may bring a style of their own." },
         "required": { "kind": "boolean", "default": true }
       }

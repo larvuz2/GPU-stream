@@ -33,12 +33,21 @@ large rounded cards under a row of tabs, one shape to a row (vertical, horizonta
 ultra-wide), whose clips play muted by themselves, four at most on the page, and which
 opens folded under a fade with Show more on it. A menu frames every card in one shape.
 Two components of `ui.json` draw it. `style_picker` asks a video's look, the first
-question of a video whose style is open: the styles the agent offers, the explainers,
-the whole style library, and each visual style, each behind its tab. `showcase` shows
-Moody's own examples of light or of camera moves (`libraries` in the page's style
-catalog, which `control/styles_build.py` chooses), or the agent's own pictures and
-clips; with an `id` it asks for one of them and is answered with `{id, name}`. Locked,
-either is one short row, the picked card first. `/app/cards/` has one of each.
+question of a video whose style is open, and offers one of two sets, never both. For a
+filmed or animated video, the art styles: how a video a model generates can look,
+shown as the same moment in each, a place or a person (`scene`), hyper-realistic first
+and 3D animated second. The first card leads on a wide row of its own, or two cards
+tall, and every row is full; behind the other tabs are the rest by group (realistic,
+animated, painted, and handmade), each on both a person and a place, two cards with one
+answer. What the look is stands under its name wherever the card has room for it. For a
+video drawn in code, the drawn styles, with the explainers, all of them with a search,
+and each visual style behind their tabs, where no art style is shown or counted.
+`showcase` shows Moody's own examples of light or of camera moves (`libraries` in the
+page's style catalog, which `control/styles_build.py` chooses), or the agent's own
+pictures and clips; with an `id` it asks for one of them and is answered with
+`{id, name}`. Locked, either is one short row, the picked card first, and a picked art
+style keeps the example that was pressed while the page stays open. `/app/cards/` has
+one of each, and both sets of styles.
 
 Clicking the screen rearranges the panes: the stream becomes the largest area,
 above the conversation, which stays visible below it. The library's sections are
@@ -63,7 +72,8 @@ education. A video asks no kind: the kind is read from the first message
 ("Contract: starting a project by its kind"), and the agent opens with at most
 one question, the look, on a card of video styles, skipped where the project
 was started in a style or the person said to just go (`moody/skills/studio`,
-"A video").
+"A video"). No generated video is shown for approval before that look is chosen
+("Contract: a generated video's look comes before its take").
 
 ## The film workflow (the first one built)
 
@@ -2343,7 +2353,10 @@ project's `Game`) is shown and named as it is, and only plays no game.
   after its state, the section of its kind's reference headed "The opening
   card" (`references/<kind>.md` in the opening skill, the kind's name in
   lowercase words joined by hyphens: one to four kilobytes), so the agent
-  answers with a line and that card in its first request to the model. It
+  answers with a line and that card in its first request to the model. Where
+  the kind asks how a generated video looks, the style card's whole `show_ui`
+  call and every art style by its group follow the section
+  (`video_look.question`), so naming them takes no lookup. It
   opens the opening skill, and the rest of the reference, when the work goes
   past the card; no skill is opened before a turn's first words, which the
   agent writes in the step that opens it.
@@ -2901,7 +2914,11 @@ entry whose `asset` the library no longer has is reported as not brought.
 ## Media decisions and release checks
 
 `media_route` takes the agent's interpreted brief and existing project tags. It checks
-role types and final delivery constraints without generating assets. `media_edit` preflight
+role types and final delivery constraints without generating assets. For a clip, an animation,
+an explainer, or a production whose look is still open, its answer leads with the look: `next` is `show_ui`, `first`
+holds the style card ready to show (`{why, show_ui, fit}`), and `then` says what the route comes to
+once a style is picked ("Contract: a generated video's look comes before its take"); the turn's
+trace carries `look: "open"` for it. `media_edit` preflight
 then checks the actual provider fields, source limits, available pricing and outstanding
 consent. The paid call rechecks the endpoint and passes through the ordinary plan, balance,
 approval and queue controls. Start with a single real shot where its result determines
@@ -2930,12 +2947,13 @@ skill's [development reference](skills/cinematic/references/development.md) and 
 agent to read it before anything is made and to take its steps one at a time, each
 agreed in pictures on a card, starting with the brief:
 
-1. The art style comes first, chosen from pictures: three or four pictures of the
-   person's own story in different types of art (live action, 3D animation,
-   hand-drawn 2D, stop-motion, painterly, and so on), since not every film is
-   photorealistic.
-2. The chosen picture is kept in the library under the tag `@style`
-   (`media_route.STYLE_TAG`), with a one-sentence line of its look:
+1. The art style comes first, picked on the style card after the brief ("Contract: a
+   generated video's look comes before its take"), which `media_route` hands for a
+   production as for a clip.
+2. One picture of the person's own story in that style is kept in the library under
+   the tag `@style` (`media_route.STYLE_TAG`), with a one-sentence line of its look.
+   A person who wants to compare their own story in several styles gets three or four
+   such pictures on a card, and the one they pick is kept instead:
    `library_upsert(tag="@style", description=..., media_from="@style-c")` gives the
    entry the picked option's newest picture as its own, copied inside Storage, with
    no machine, no generation, and no charge.
@@ -3183,16 +3201,22 @@ names such an app; no kind's name is written in the page's code.
   is the page's check and picture, as `game_world`'s is, and says the piece
   is ready-made. Neither charges anything. The `games` skill looks on the
   shelf before it builds a model with `game_prop`.
-- **`video_styles {query?, filters?, id?, limit?}`** looks up Moody's catalog of
+- **`video_styles {query?, filters?, id?, limit?, kind?}`** looks up Moody's catalog of
   video styles (`styles.lookup`) in the copy carried on the image: up to three
   matches by words and filters (`visual`, `subject`, `mood`, `color`,
-  `simple`), or one by its id, each with its name, line, the skill that makes
-  it, and a code film's recipe. `limit` asks for as many as eight, to fill a
-  `style_picker` card; more than three come without their recipes. A filter that names nothing is a 400. It only
+  `simple`), or one by its id. The catalog holds two sets, and `kind` asks for
+  one (both when left out). `art` is the art styles, how a video a model
+  generates can look whatever it shows, on whatever road fits: each comes with
+  its group (`art`: realistic, animated, painted, or handmade) and its `look`
+  line, said word for word in every prompt. `drawn` is every other style: each
+  comes with the skill that makes it, and a code film with its recipe. `limit`
+  asks for as many as eight, to fill a `style_picker` card, which takes one of
+  the two sets; more than three come without their recipes. A filter or a
+  kind that names nothing is a 400. It only
   reads. A project started from a style (`style` on `POST /v1/projects`, or
   the guest reply it claims) has the style's sentence on its first turn in
   place of the kind's opening card (`styles.first_turn`), and every turn's
-  state names the style's id.
+  state names the style's id, with an art style's look line.
 - **`game_script {name, code?, files?, remove?}`** writes, replaces, or
   removes a script (`scripts.limits` bound its count and size). The code is
   kept in the bucket at `<user>/<project>/game/<sha256 prefix>-<name>.js`,
@@ -3363,6 +3387,51 @@ they play.
   line naming the template and the call it asks for, and the agent calls
   `unreal_new` with it; an answer typed in words is read the same way. Like a
   question, the card is one per turn.
+
+## Contract: a generated video's look comes before its take
+
+The look decides everything a take card shows, so a card shown before it asks
+the person to approve a video whose look was guessed. The rule is in
+`control/video_look.py` and is held by the tools, in every discipline and
+where none is known yet:
+
+- **The card.** `video_look.card` is one `show_ui` call: an instant
+  `style_picker` titled "How should it look?", its `scene` a person where the
+  video has one, its styles the first of each group with hyper-realistic and
+  3D animated leading; an animation is offered nothing realistic.
+  `media_route` puts it at the head of its answer, a project's first turn has
+  it in its state where the kind asks a generated video's look, and the
+  refusal below writes it out. The agent may swap the later styles for others
+  that fit. `show_ui` puts an offer that holds a realistic style in order
+  itself (`genui.arranged`): the two leaders are added where they are missing
+  and moved to the front, the last giving way past eight. A card that mixes
+  the two sets of styles is a 400 that says which ids are of which.
+- **The pick.** It becomes the project's video style (`Project.style`), and
+  the agent is told the style's look line, for every prompt, and to go on with
+  no further question about the look.
+- **The refusal.** `show_take` is a 409 while the look is open, as often as it
+  is asked. What settles it, the first two with at most one read:
+  - the project has a video style;
+  - its conversation has a `style_picker` card, answered or not, a take the
+    person approved, or an earlier take card that carries their words;
+  - `look`, an argument of `show_take`: the person's own words, quoted, where
+    they named a look or left it to the agent ("as an anime", "just make it",
+    "tú elige"). They must stand in a message the person sent, whatever their
+    case, spacing, and punctuation, and must be more than words that only name
+    a video or its length ("a short video"). They are kept on the card's event
+    as `look_words`;
+  - a picture or clip among the take's references that the look comes from: one
+    the person attached to a message or added in the library panel (the file is
+    stored with the mark `uploaded`), one approved before this turn, a frame an
+    earlier take ends on, or a `style` they have seen. A picture the agent made
+    in this turn settles nothing, and neither does a voice, a prop, or a
+    product;
+  - the film's `@style` picture, taken from the option the person picked or
+    there since an earlier turn.
+
+What goes to a take card without `show_take` is not held to it: the take the
+agent leaves after a visit while the person is away. Approving that take
+settles the look of the ones after it.
 
 ## Contract: a video is approved on a take card before it is made
 

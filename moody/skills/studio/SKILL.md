@@ -82,8 +82,8 @@ The limits, which outrank everything above:
 Every skill that makes video holds to these, whatever its own steps say.
 
 A new cinematic production starts with preproduction, as the `cinematic` skill's
-[preproduction](../cinematic/references/development.md) says: a short brief with the art style
-proposed as pictures (never photoreal by default), the picked style kept as `@style`, the cast
+[preproduction](../cinematic/references/development.md) says: a short brief, then the style
+card, one picture of the story in the style picked kept as `@style`, the cast
 and the places made and locked in it, then the structure and the storyboard; production follows
 with the takes. Every picture of the film attaches `@style` and says its look line. A camera
 rehearsal in gray shapes is a production step, made only when the person asks for one, after
@@ -96,8 +96,10 @@ the storyboard is approved.
   waiting to start work. A line changed later is shown again before it is voiced.
 - **A video of about a minute or less is made whole from the ask.** On the direct route, at most
   one question comes before it is made: its look, where no style is chosen yet and the person did not say to just
-  go (in a Media project the `video` skill's style picker; elsewhere the skill's directions on
-  one card). Length, frame, and audience are decided from the ask and stated in a line, not
+  go. It is asked on the `style_picker` card, in any project and for a single clip too, before a
+  library entry, a picture, or a take: art styles for filmed or animated scenes, hyper-realistic and 3D
+  animated first, or drawn styles for an explainer (the `video` skill's "Which looks the card
+  offers"). Length, frame, and audience are decided from the ask and stated in a line, not
   asked. One voice and one score, chosen by you and said in a line: no candidates made only to
   offer a choice. The one exception is the narrator of a designed video, while the account has
   no voice of its own: one question whose first option is "Use your own voice"
@@ -646,7 +648,7 @@ made from a render or a drawing of what they are designing. In short:
   generating anything. Distinguish the editable source, identity, product, first and last
   frame, motion guide, voice and soundtrack. Use `media_edit` for supported specialist edits.
   One requested result needs only the smallest faithful operation. A route that
-  returns `development` starts the `cinematic` skill's preproduction: the brief and the style options as pictures. A route
+  returns `development` starts the `cinematic` skill's preproduction: the brief and the style card. A route
   that returns `cinematic_guide`, which comes only when the person asked for a camera
   rehearsal, starts it; its handoff after approval prepares the inputs of the takes.
 - A literal `approve @tag` or `reject @tag take 2` about a saved generation is a

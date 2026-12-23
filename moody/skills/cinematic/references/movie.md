@@ -32,7 +32,7 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 
 | Message | The calls | Saved as |
 |---|---|---|
-| 1. Style | The brief and the style options; once picked, the pick kept as `@style` (development.md) | `@style-a`, `@style` |
+| 1. Style | The brief and the style card; once picked, one style frame of the story kept as `@style` (development.md) | `@style` |
 | 2. Faces, voices, score | Three portraits a person (casting.md, "The look"), each with the double reference; a voice clip a speaker; the score at the movie's length; `update_plan`; `cast.md` written | `@mara-look-a`, `@mara-voice`, `@p1-score` |
 | 3. Sheets | The moment the faces are locked: each person's character sheet from their locked face, all at once (casting.md, "The sheet") | `@mara`, `@mara-sheet` |
 | 4. Places | Three options a key place (casting.md, "A location plate"), each with the double reference and the sheets of who is seen there; once picked, the picks kept (development.md) | `@kitchen-night-a`, `@kitchen-night` |

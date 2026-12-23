@@ -5,8 +5,8 @@
  */
 
 /**
- * One style of a grid of the style library: its picture (`StyleFrame.tsx`), its name and first
- * visual style, and the way its example clip is played.
+ * One style of a grid of the style library: its picture (`StyleFrame.tsx`), its name, what kind of
+ * look it is (`lookOf`), and the way its example clip is played.
  *
  * A clip plays only for the one tile a mouse rests on ({@link HOVER_MS}), so sweeping across a
  * grid loads nothing, or that a touch screen's preview button plays, since a screen with no mouse
@@ -22,7 +22,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { mayAutoplay } from '../lib/autoplay';
-import { labelsOf, type StyleEntry } from './catalog';
+import { lookOf, type StyleEntry } from './catalog';
 import { StyleFrame } from './StyleFrame';
 
 /** How long a mouse rests on a tile before its clip starts, so sweeping across the grid loads nothing. */
@@ -64,8 +64,8 @@ interface StyleTileProps {
 }
 
 /**
- * Renders one style of a grid: its link, its picture, its name and
- * first visual style, and on a touch screen a button that plays its clip in place.
+ * Renders one style of a grid: its link, its picture, its name and what kind of look it is, and on
+ * a touch screen a button that plays its clip in place.
  *
  * @param props The component's props.
  * @returns The tile.
@@ -73,7 +73,7 @@ interface StyleTileProps {
 export function StyleTile({ entry, playing, onPreview, action }: StyleTileProps) {
   const [clipFailed, setClipFailed] = useState(false);
   const timer = useRef<number | null>(null);
-  const look = labelsOf(entry, 'visual')[0];
+  const look = lookOf(entry);
 
   const stopTimer = (): void => {
     if (timer.current !== null) {

@@ -11,7 +11,8 @@
  * nothing. The rows are laid out by the numbers the component sets (`--sc-across`, `--sc-ratio`,
  * `--sc-gap`), worked out from the showcase's own width in `rows.ts`, so its folded height and its
  * rows come from one place; what is left for the sheet to answer the width with is a query on the
- * card, which is a container (`ui.css`).
+ * conversation's card (`ui-card`, `ui.css`) and, for the words over a picture, on the showcase's own
+ * (`sc-card`).
  */
 
 @layer theme, base, components, utilities;
@@ -198,6 +199,16 @@
     list-style: none;
   }
 
+  /* A row led by a card two cards tall and wide (`Row.tall`), which fills its place whatever the space between the others comes to. */
+  .sc-row[data-tall] > :first-child {
+    grid-area: span 2 / span 2;
+  }
+
+  .sc-row[data-tall] > :first-child :is(.sc-open, .sc-frame) {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
   /*
    * Folded, the rows end part of the way into the next one, and fade out over it. The fade is a
    * mask on the rows, so it ends on whatever the card's own surface is.
@@ -252,6 +263,7 @@
   /* One card */
   .sc-card {
     position: relative;
+    container: sc-card / inline-size;
     min-width: 0;
     animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     animation-delay: calc(var(--sc-order) * 45ms);
@@ -309,6 +321,9 @@
   }
 
   .sc-words {
+    /* The size of a name on a small card, by the card's width. */
+    --sc-small: clamp(0.625rem, 13cqw, 0.75rem);
+
     position: absolute;
     z-index: 2;
     right: 0.75rem;
@@ -317,6 +332,15 @@
     display: grid;
     gap: 0.05rem;
     text-shadow: 0 1px 8px rgb(0 0 0 / 0.55);
+  }
+
+  /* A sentence stands taller than the card's dark foot, so its words bring a shade of their own height, which keeps them readable on a bright picture. */
+  .sc-words:has(> [data-sentence])::before {
+    position: absolute;
+    z-index: -1;
+    inset: -2.25rem -1rem -0.75rem;
+    background: linear-gradient(to top, rgb(8 8 8 / 0.5), rgb(8 8 8 / 0.42) calc(100% - 3.25rem), transparent);
+    content: '';
   }
 
   .sc-name,
@@ -337,6 +361,21 @@
     color: rgb(255 255 255 / 0.72);
     font-size: 0.75rem;
     line-height: 1.35;
+  }
+
+  /* A sentence is read whole, over a few lines, or left out: on a small card (below) the name stands alone. */
+  .sc-line[data-sentence] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    text-wrap: balance;
+    white-space: normal;
+  }
+
+  .sc-row[data-shape='vertical'] .sc-line[data-sentence] {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 
   .sc-length {
@@ -436,7 +475,13 @@
     font-size: 0.8125rem;
   }
 
-  @container (max-width: 27rem) {
+  @container sc-card (max-width: 12rem) {
+    .sc-row:not([data-shape='vertical']) .sc-line[data-sentence] {
+      display: none;
+    }
+  }
+
+  @container ui-card (max-width: 27rem) {
     .sc-select {
       padding-inline: 0.6rem;
     }
@@ -464,7 +509,7 @@
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
       line-clamp: 2;
-      font-size: 0.75rem;
+      font-size: var(--sc-small);
       white-space: normal;
     }
 
@@ -477,6 +522,27 @@
       right: 0.6rem;
       bottom: 0.5rem;
       left: 0.6rem;
+    }
+  }
+
+  /* A small upright card: its name alone, over two lines, and as small as a long word needs to stay whole. */
+  @container sc-card (max-width: 8.5rem) {
+    .sc-line[data-sentence] {
+      display: none;
+    }
+
+    .sc-words {
+      right: 6cqw;
+      left: 6cqw;
+    }
+
+    .sc-name {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      font-size: var(--sc-small);
+      white-space: normal;
     }
   }
 

@@ -6,9 +6,9 @@
 
 /**
  * The AI video maker page's style library: every style Moody can start from
- * (`styles/catalog.ts`), browsed with the library's own filters and grid (`styles/StyleBrowser.tsx`),
- * which the studio's style picker card shows too. The server renders the first page unfiltered,
- * which is what the browser hydrates.
+ * (`styles/catalog.ts`), the art styles first, browsed with the library's own filters and grid
+ * (`styles/StyleBrowser.tsx`). The server renders the first page unfiltered, which is what the
+ * browser hydrates.
  *
  * A tile (`styles/StyleTile.tsx`) is a link to the page's own address for that style
  * (`?style=<id>`): a plain click opens the style's detail in a dialog on the page instead, and that
@@ -177,9 +177,8 @@ function StyleDetail({ entry, titleId }: StyleDetailProps) {
   const [playing, setPlaying] = useState(mayAutoplay);
   const [clipFailed, setClipFailed] = useState(false);
   const [copied, setCopied] = useState('');
-  const kind = styleKind(entry);
   const tags = FILTER_GROUPS.flatMap((group) => labelsOf(entry, group.key));
-  const start = newProjectUrl({ discipline: kind.discipline, format: kind.format, style: entry.id });
+  const start = newProjectUrl({ ...styleKind(entry), style: entry.id });
 
   const copyLink = (): void => {
     const address = new URL(addressFor(entry.id), window.location.origin).href;

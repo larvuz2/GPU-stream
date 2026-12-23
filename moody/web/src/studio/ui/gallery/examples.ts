@@ -120,8 +120,8 @@ const LOOK_SPEC = {
   ],
 };
 
-/** The styles offered for an explainer, which the card that was answered shares. */
-const STYLES_SPEC = {
+/** The drawn styles offered for an explainer, which the card that was answered shares. */
+const DRAWN_STYLES_SPEC = {
   type: 'style_picker',
   id: 'look',
   styles: ['mo-sketch', 'mo-chart', 'mo-board', 'cf-165', 'cf-22', 'cf-519'],
@@ -681,13 +681,33 @@ export const EXAMPLES: Example[] = [
   },
   {
     id: 'styles',
+    asked: 'A short video of a harbor waking up at dawn.',
+    says: 'First, the look. These suit a harbor at dawn, and more are behind the tabs.',
+    ui: {
+      ui_id: 'ui-styles',
+      title: 'How should it look?',
+      kind: 'components',
+      spec: {
+        type: 'style_picker',
+        id: 'look',
+        styles: ['mf-hyperreal', 'mf-3d', 'mf-cinematic', 'mf-anime', 'mf-watercolor', 'mf-clay'],
+        scene: 'place',
+      },
+      submit: null,
+      waits: true,
+      instant: true,
+      media: [],
+    },
+  },
+  {
+    id: 'drawn-styles',
     asked: 'I want an explainer about how vaccines work.',
     says: 'First, the look. These suit it, and the whole library is behind the tabs.',
     ui: {
-      ui_id: 'ui-styles',
+      ui_id: 'ui-drawn-styles',
       title: 'Pick a look',
       kind: 'components',
-      spec: STYLES_SPEC,
+      spec: DRAWN_STYLES_SPEC,
       submit: null,
       waits: true,
       instant: true,
@@ -892,7 +912,7 @@ export const EXAMPLES: Example[] = [
       ui_id: 'ui-styled',
       title: 'Pick a look',
       kind: 'components',
-      spec: STYLES_SPEC,
+      spec: DRAWN_STYLES_SPEC,
       submit: null,
       waits: true,
       instant: true,

@@ -59,6 +59,8 @@ export interface ShowcaseProps {
   tabs: readonly ShowcaseTab[];
   /** Whether a horizontal card may fill an ultra-wide row, cropped to it (`rows.ts`). */
   borrow: boolean;
+  /** Whether each tab holds a few cards, the best first, so its first card leads and every row is full (`rows.ts`). */
+  few?: boolean;
   /** Whether the person may frame every card in one shape. */
   frames: boolean;
   /** How its cards answer, or `null` where it only shows. */
@@ -122,7 +124,7 @@ function rowStyle(across: number, shape: Shape): CSSProperties {
  * @param props The component's props.
  * @returns The showcase.
  */
-export function Showcase({ label, tabs, borrow, frames, choice, kept, aside, panel }: ShowcaseProps) {
+export function Showcase({ label, tabs, borrow, few = false, frames, choice, kept, aside, panel }: ShowcaseProps) {
   const base = useId();
   const [root, measured] = useWidth<HTMLDivElement>();
   const width = measured === 0 ? USUAL_WIDTH : measured;
@@ -137,7 +139,10 @@ export function Showcase({ label, tabs, borrow, frames, choice, kept, aside, pan
 
   const open = tabs.find((tab) => tab.id === openId) ?? tabs[0];
   const pieces = open?.pieces;
-  const rows = useMemo(() => rowsOf(pieces ?? [], { width, framing, borrow }), [pieces, width, framing, borrow]);
+  const rows = useMemo(
+    () => rowsOf(pieces ?? [], { width, framing, borrow, few }),
+    [pieces, width, framing, borrow, few],
+  );
   const cut = fold(rows, width, pages);
 
   useLayoutEffect(() => {
@@ -167,7 +172,7 @@ export function Showcase({ label, tabs, borrow, frames, choice, kept, aside, pan
     const row = [...(kept === null ? [] : [kept]), ...others].slice(0, across);
     return (
       <div ref={root} className="sc" data-kept="">
-        <ul className="sc-row" aria-label={label} style={rowStyle(across, shape)}>
+        <ul className="sc-row" data-shape={shape} aria-label={label} style={rowStyle(across, shape)}>
           {row.map((piece, index) => (
             <ShowcaseCard key={piece.key} piece={piece} order={index} live={piece === kept} choice={choice} />
           ))}
@@ -251,6 +256,7 @@ export function Showcase({ label, tabs, borrow, frames, choice, kept, aside, pan
                   className="sc-row"
                   data-row={index}
                   data-shape={row.shape}
+                  data-tall={row.tall ? '' : undefined}
                   data-glimpse={whole ? undefined : ''}
                   inert={!whole}
                   style={rowStyle(row.across, row.shape)}

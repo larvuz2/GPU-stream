@@ -125,8 +125,8 @@ def test_a_take_is_assembled_as_a_timed_shot_list_for_seedance_and_happy_wan_and
 
 
 def film_with_cast(studio: SimpleNamespace) -> dict[str, Any]:
-    """A film project whose library has Mara and her kitchen, on an account with credits to spend."""
-    film = new_project(studio.client)
+    """A film project with its look chosen, whose library has Mara and her kitchen, on an account with credits to spend."""
+    film = new_project(studio.client, style="mf-hyperreal")
     studio.store.profiles[ALICE.id]["credits"] = 100_000
     picture_entry(studio, film["id"], "@mara", "Mara")
     picture_entry(studio, film["id"], "@kitchen", "Mara's kitchen at night")
