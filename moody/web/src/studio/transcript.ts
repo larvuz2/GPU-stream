@@ -59,14 +59,22 @@
  *   newest few of a turn and folds the ones before them behind one line. A preview that is a
  *   `step` (a look at the work under way, such as a screenshot) is drawn small and never folds,
  *   so it neither counts nor is counted.
- * - A `library` event whose entry is a file to take away (`takeAway` in `kinds.ts`: an archive, a
- *   document, any file the conversation does not play or show) is no line of its own: the files a
- *   turn keeps are one `files` entry, the turn's answer, each entry once as it last changed. It
+ * - A `library` event that hands over a file the person asked for (`asked`, on an entry that is a
+ *   file to take away, `takeAway` in `kinds.ts`: an archive, a document, any file the conversation
+ *   does not play or show) is no line of its own: the files a turn hands over are one `files`
+ *   entry, the turn's answer, each entry once as it last changed. A file the agent kept unasked is
+ *   a step of its work, so it is a line as any other entry is. The files' entry
  *   stands after the turn's last words written once the first was kept, so it reads with the reply
  *   that says what is in it, or where the first was kept where no words followed; the steps that
  *   made it fold above it ({@link withFiles}).
  * - A `turn_end` is an entry of its own (`end`): when the turn ended, how long it took, and its
  *   `usage`, which the control plane writes just before it.
+ * - An `away` event is the message the agent left after working while the person was away: an
+ *   entry of its own, where it stands, that belongs to no turn, so it has no footer of a turn and
+ *   runs nothing. Its options stay open until the person writes anything after it (`reply` then
+ *   holds their words), and a question asked before it is no longer the open one. Nothing chooses
+ *   one for the person. A take card it names (`take`) is a `ui` event written after it, and is part
+ *   of the message rather than an entry of its own.
  * - A turn's `plan` events are one entry, however many times the turn wrote the plan, holding the
  *   newest list under the key of the first, so a step ticking off changes that entry rather than
  *   adding one. It stands at the end of the turn's work: after the turn's last entry, but before
@@ -90,6 +98,8 @@ import type {
   ArtifactData,
   ApprovalOutcome,
   Asset,
+  AwayData,
+  LibraryData,
   Media,
   MovieTimeline,
   PlanItem,
@@ -122,6 +132,16 @@ export type QueueState = 'queued' | 'unsent';
 export interface Locked {
   /** The card's state, as the person left it. */
   value: unknown;
+}
+
+/** A take card a message left while the person was away shows: its `ui` entry, drawn inside it. */
+export interface AwayCard {
+  /** The card. */
+  ui: UiData;
+  /** What the person locked in, or `null` while it is open. */
+  locked: Locked | null;
+  /** Whether nothing the person sent has followed it, so it can still be answered. */
+  current: boolean;
 }
 
 /** One entry of the conversation. */
@@ -257,7 +277,7 @@ export type TranscriptItem =
       first: boolean;
     }
   | { type: 'library'; key: string; asset: Asset }
-  /** The files a turn kept for the person to take away, in the order it kept them; never empty. */
+  /** The files the person asked for that a turn kept, in the order it kept them; never empty. */
   | { type: 'files'; key: string; assets: Asset[]; first: boolean }
   | { type: 'engine'; key: string; engine: Session }
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
@@ -275,6 +295,18 @@ export type TranscriptItem =
       usage: UsageData | null;
       /** What the agent wrote in the turn, as Markdown, its pieces a blank line apart. */
       answer: string;
+    }
+  | {
+      type: 'away';
+      key: string;
+      /** When it was written, as an ISO 8601 timestamp. */
+      at: string;
+      /** What the agent wrote, tried, offers, and charged. */
+      away: AwayData;
+      /** What the person first wrote after it, which closes its options, or `null` while they are open. */
+      reply: string | null;
+      /** The take card the message shows, once the log has its `ui` event, else `null`. */
+      card: AwayCard | null;
     }
   | {
       type: 'error';
@@ -446,6 +478,8 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   const items: TranscriptItem[] = [];
   const tools = new Map<string, number>();
   const openAsks: number[] = [];
+  /** Where each message left while the person was away is, until they write. */
+  const openAways: number[] = [];
   /** The turn of each tool card still running, to close it when its turn ends. */
   const toolTurns = new Map<number, TurnId | null>();
   /** Where each turn's previews are, in order, so a new one can tell the earlier ones it came. */
@@ -565,6 +599,12 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         if (event.data.linked !== undefined) {
           items.push({ type: 'linked', key, repo: event.data.linked });
           break;
+        }
+        for (const index of openAways.splice(0)) {
+          const away = items[index];
+          if (away?.type === 'away') {
+            items[index] = { ...away, reply: event.data.text };
+          }
         }
         for (const index of openAsks.splice(0)) {
           const ask = items[index];
@@ -764,7 +804,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         if ('asset' in event.data) {
           const { asset } = event.data;
           const held = files.get(event.turn_id);
-          if (takeAway(asset) === undefined) {
+          if (!handsOver(event.data) && held?.assets.some((kept) => kept.id === asset.id) !== true) {
             items.push({ type: 'library', key, asset });
           } else if (held === undefined) {
             files.set(event.turn_id, { key: `files:${key}`, at: items.length, assets: [asset] });
@@ -838,6 +878,12 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       case 'memory':
         items.push({ type: 'memory', key, memory: event.data });
         break;
+      case 'away':
+        // A question from before it is not answered by what the person writes to this.
+        openAsks.length = 0;
+        openAways.push(items.length);
+        items.push({ type: 'away', key, at: event.created_at, away: event.data, reply: null, card: null });
+        break;
       case 'screen':
         break;
     }
@@ -858,9 +904,11 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     turnOf,
     files,
   );
-  const placed = withPlans(filed, filedTurns, plans, newestTurn, ended).filter(
-    // Prose every block of which came to nothing has nothing to show.
-    (item) => !((item.type === 'agent' || item.type === 'thinking') && item.text === '' && !item.streaming),
+  const placed = withAwayCards(
+    withPlans(filed, filedTurns, plans, newestTurn, ended).filter(
+      // Prose every block of which came to nothing has nothing to show.
+      (item) => !((item.type === 'agent' || item.type === 'thinking') && item.text === '' && !item.streaming),
+    ),
   );
   return placed.map((item, index): TranscriptItem => {
     if (!isAgents(item)) {
@@ -880,6 +928,34 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       };
     }
     return { ...item, first };
+  });
+}
+
+/**
+ * Moves each take card a message left while the person was away names into that message, so it is
+ * drawn there and nowhere else. A message whose card the log does not have yet shows without it.
+ *
+ * @param items The entries.
+ * @returns The entries, each named card inside its message.
+ */
+function withAwayCards(items: readonly TranscriptItem[]): TranscriptItem[] {
+  const named = new Set(items.flatMap((item) => (item.type === 'away' && item.away.take !== null ? [item.away.take] : [])));
+  const cards = new Map(
+    items.flatMap((item) =>
+      item.type === 'ui' && item.ui.kind === 'take' && named.has(item.ui.ui_id) ? [[item.ui.ui_id, item] as const] : [],
+    ),
+  );
+  if (cards.size === 0) {
+    return [...items];
+  }
+  return items.flatMap((item): TranscriptItem[] => {
+    if (item.type === 'ui' && cards.get(item.ui.ui_id) === item) {
+      return [];
+    }
+    const card = item.type === 'away' && item.away.take !== null ? cards.get(item.away.take) : undefined;
+    return item.type === 'away' && card !== undefined
+      ? [{ ...item, card: { ui: card.ui, locked: card.locked, current: card.current } }]
+      : [item];
   });
 }
 
@@ -962,7 +1038,18 @@ function withOnCard(item: ToolItem, shown: ReadonlySet<string> | undefined): Too
   return onCard.length === 0 ? item : { ...item, onCard };
 }
 
-/** The files a turn kept to take away, as the fold gathers them. */
+/**
+ * Whether a change to the library hands the person a file: they asked for it, and it is one to
+ * take away. A file the agent kept on its own is none, whatever its kind.
+ *
+ * @param data The event's data.
+ * @returns `true` where the file is the turn's answer.
+ */
+function handsOver(data: LibraryData): boolean {
+  return 'asset' in data && data.asked === true && takeAway(data.asset) !== undefined;
+}
+
+/** The files a turn hands over, as the fold gathers them. */
 interface TurnFiles {
   /** The key of the entry they make. */
   key: string;
@@ -973,7 +1060,7 @@ interface TurnFiles {
 }
 
 /**
- * Puts each turn's files to take away among the conversation's entries: after the last words the
+ * Puts the files each turn hands over among the conversation's entries: after the last words the
  * turn wrote once the first was kept, or where the first was kept where it wrote none after.
  *
  * @param items The entries, without the files.
@@ -1136,7 +1223,8 @@ export function workingSubagents(items: readonly TranscriptItem[]): WorkingSubag
 }
 
 /**
- * Whether the conversation ends on a question the person has not answered.
+ * Whether the conversation ends on a question the person has not answered. A message the agent
+ * left while the person was away supersedes a question before it, so no key or count answers it.
  *
  * @param items The conversation.
  * @returns The open question, or `undefined`.
@@ -1144,7 +1232,7 @@ export function workingSubagents(items: readonly TranscriptItem[]): WorkingSubag
 export function openQuestion(items: readonly TranscriptItem[]): Extract<TranscriptItem, { type: 'ask' }> | undefined {
   for (let index = items.length - 1; index >= 0; index -= 1) {
     const item = items[index];
-    if (item?.type === 'user') {
+    if (item?.type === 'user' || item?.type === 'away') {
       return undefined;
     }
     if (item?.type === 'ask' && item.answer === null) {
@@ -1335,7 +1423,7 @@ function deliversMedia(ui: UiData): boolean {
 export function firstDelivery(events: readonly StudioEvent[], firstLiveId: number | null): string | null {
   if (firstLiveId === null) return null;
   for (const event of events) {
-    if (event.kind === 'library' && 'asset' in event.data && takeAway(event.data.asset) !== undefined) {
+    if (event.kind === 'library' && handsOver(event.data)) {
       return event.id >= firstLiveId ? `files:${String(event.id)}` : null;
     }
     if (event.kind === 'artifact' || (event.kind === 'ui' && deliversMedia(event.data))) {

@@ -223,7 +223,7 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   default); beyond it the agent is told to send less or to restart the
   receiver, which then opens on everything the folder holds.
 - **Work also passes through the library, to any app.**
-  `library_keep(engine_id, path, save_to)` keeps a file an engine made as the
+  `library_keep(engine_id, path, save_to, asked?)` keeps a file an engine made as the
   newest media of a library entry, the reverse of `engine_import`, which then
   brings it into any app. `save_to` is `{tag}` for an entry there is, or
   `{section, name, tag}` for a new one, which needs the tag `engine_import`
@@ -238,7 +238,10 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   (`MOODY_LIBRARY_FILE_MAX_MB`, 256 by default); a larger file stays where it
   is, and the refusal says that `engine_send` carries large files between
   machines. A file kept from a tab also meets the 200 MB bound of the page's
-  upload first.
+  upload first. `asked` is true only for a file the person asked for itself
+  (an export, an archive, a document): its `library` event then says
+  `asked: true`, and the conversation shows such a file with its download, as
+  the turn's answer. Any other file is kept for the work, quietly.
 - **Every file stored fits storage's cap.** Storage keeps a file up to a size
   (`MOODY_STORAGE_FILE_MB`, 50 by default, the free Supabase plan's), and a
   long generated take runs past it (1.2 to 1.5 MB a second). Every path that
@@ -712,8 +715,9 @@ GET    /v1/projects/{pid}/events?tail=true {events, running}: the log's end, the
                                            turns fold
 GET    /v1/projects/{pid}/events?before=N  {events, running}: up to 500 events before N, in order, which a page
                                            fills in behind the end with, toward the start; empty at the start
-POST   /v1/projects/{pid}/seen             {project}: clears `attention`, as the page does while the person looks
-                                           at the session (open, tab in view); leaves `updated_at` as it was
+POST   /v1/projects/{pid}/seen             {timezone?} -> {project}: clears `attention`, as the page does while the
+                                           person looks at the session (open, tab in view); leaves `updated_at`
+                                           as it was; records that they are there (`away.py`)
 POST   /v1/projects/{pid}/messages         {text, priority?, attachments?: [asset id], screen?} -> 202 {turn_id,
                                            queued}: starts a turn, or, while one runs, is queued in it (`queued:
                                            true`, the running turn's id). `attachments` are entries of this
@@ -1017,8 +1021,10 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               charged the person
            ask           {question, options: [string], recommended?, decide_seconds?}
            plan          {items}
-           library       {asset}, or {sections} when the agent set the sections; the asset
-                                              is the entry as that event left it
+           library       {asset, asked?}, or {sections} when the agent set the sections; the asset
+                                              is the entry as that event left it, and `asked: true`,
+                                              absent otherwise, marks a file `library_keep` kept
+                                              because the person asked for the file itself
            engine        {engine: Session}
            screen        {engine_id, stream}  the agent puts an engine, in one of its
                                               streams ("Desktop", "Unreal"), on the Screen,
@@ -1060,7 +1066,9 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
 
 The agent runs one turn at a time per project, as a Modal function the message
 route spawns; it writes events as it goes and the app polls `events`. Its model
-is the most capable Claude model by default (`MOODY_AGENT_MODEL`); it needs
+is Claude Opus 5.6 by default (`MOODY_AGENT_MODEL`), which plans, decides, and
+checks, while the subagents that build run on a faster one
+(`MOODY_AGENT_MODEL_BALANCED`, Claude Sonnet 5.6); it needs
 `ANTHROPIC_API_KEY`, and generation needs `FAL_KEY`, both in the Modal Secret
 `moody`. Library media is stored in Supabase Storage (bucket `library`,
 private); `url` fields are signed and expire. The ready-made catalog's files
@@ -1114,6 +1122,14 @@ GET /v1/admin/overview?days=   {days, since, generated_at,
                                 engines: {sessions, minutes, credits, credit_usd, by_app: [{app, sessions}],
                                           by_tier: [{tier, sessions}]},
                                 daily: [{day, turns, active_users, spend_usd}]}
+GET /v1/admin/models           {models: [{id, label, input, output, new}], default: {model, chosen, automatic},
+                                balanced: {model, chosen, automatic}}: the Claude models on offer at the
+                                provider's price per million tokens (`new`: discovered), and for the default
+                                and builder roles what runs now (`inherit`: the default's), the admin's pick
+                                (empty where none is on offer), and what runs with no pick
+PUT /v1/admin/models/{role}    {model} -> the answer above; role `default` or `balanced`, an empty model
+                                clears the pick: 404 for another role, 400 for a model that is not a Claude
+                                model on offer, 503 before the migration `20270104000000_agent_models.sql`
 GET /v1/admin/users?days=      {days, users: [{id, email, name, signed_up, last_active, credits, invited,
                                 projects, turns, input_tokens, output_tokens, model_usd, generation_usd,
                                 tool_calls, engine_sessions, engine_minutes, engine_credits, loop, model}]}
@@ -1440,10 +1456,17 @@ every step re-reads the whole session; the next turn resumes from the summary.
   (a video or a sound generated, or attached to a message, keeps its length).
   fal bills a take's reference clips as seconds it makes, at the take's
   resolution. A take is waited for twice its measured pace (about 240
-  s and 15 s a second made at 480p, a second at 720p and 1080p taken to cost
-  its pixels over 480p's), at least the 20 minutes any video is and at most
+  s and 15 s a second made at 480p, a second at 720p and 1080p costing its
+  pixels over 480p's to the power 0.8, so 21 s at 1080p is expected to take
+  about 24 minutes), at least the 20 minutes any video is and at most
   45 (`CatalogPreset.wait_seconds`, `agent.VIDEO_WAIT_CEILING`), and never
-  past the time the turn has left (Time, above). A take on standard, fast,
+  past the time the turn has left (Time, above), whether the call names the
+  preset or one of its endpoints (`generation.video_preset`). The agent reads
+  how long each take is expected to take in `show_take`'s answer and in the
+  line that tells it a take was approved (`takes.expected_time`), so it can
+  say so before the take begins. A take's text is bounded as a whole, by the
+  25,000 characters Happy Wan's schema takes as a prompt
+  (`takes.PROMPT_CHARACTERS`), and a card's takes by 150,000. A take on standard, fast,
   draft, or cinematic is vertical, 9:16 (`generation.VIDEO_FRAME`), unless
   the call names another frame; on standard, fast, and draft a picture or a
   clip among the references sets the frame in its place (`auto`), so a wide
@@ -1636,7 +1659,7 @@ every step re-reads the whole session; the next turn resumes from the summary.
   tools: web_search, web_fetch, library_list, library_upsert
                                  Moody tool names; `engine_*` style prefixes allowed
   skills: movie                  optional: skills it reads
-  model: inherit                 inherit (default), balanced, or light: tiers the deployment
+  model: balanced                inherit (default), balanced, or light: tiers the deployment
                                  maps to models (`MOODY_AGENT_MODEL`, `..._BALANCED`, `..._LIGHT`)
   ---
   The subagent's system prompt.
@@ -1683,7 +1706,8 @@ every step re-reads the whole session; the next turn resumes from the summary.
   process is gone while the person decides. The person's answer or locked-in
   values start the next turn, which resumes the same session. A message that
   locks in a card names it (`ui_id`, which must be a `ui` event of the
-  project) and carries its state (`value`, JSON of at most 64 KiB); the
+  project) and carries its state (`value`, JSON of at most 64 KiB, or 200,000 characters for a
+  take card); the
   model reads them as a line after the person's words.
 - **What a question is about is on screen before it.** A question card shows
   the question and its options alone, and the model's thinking is never
@@ -1787,6 +1811,14 @@ every step re-reads the whole session; the next turn resumes from the summary.
   starts every take a preset makes (`Agent.take_wait`), is not started: the
   call is refused, and nothing is
   spent; one that is started is waited for no longer than that time.
+- **A worker lost.** Modal may take a turn's container away or lose it, and
+  runs the same turn again in another. The next worker ends the calls the
+  first left open on the page (`Interrupted; picking up where it was`), and
+  the model is told to go on from where the conversation stands
+  (`Agent.picked_up`). A generation the first had sent is not sent again: the
+  call that asks for it waits until the first worker's lease on the job
+  lapses, at most 90 seconds while it was being made, then reads the same
+  request (`fal_jobs.Job.awaited`).
 - **Charging.** A turn on Moody's key is charged its model's cost under
   `agent` when it ends, once, under the reference `turn:<turn id>` with its
   project, and its `usage` carries the `credits` charged. Each call that
@@ -1851,6 +1883,7 @@ POST   /v1/projects/{pid}/messages         {text, ui?: {ui_id, value}, priority?
                                            `priority` says, and `turn_id` is the running turn's; one with
                                            `ui` is refused with 409. 400 for another `priority`, 404 for a
                                            card the project has not shown, 413 for a `value` over 64 KiB
+                                           (200,000 characters for a take card, which carries whole prompts)
 POST   /v1/projects/{pid}/approvals/{aid}  {decision: "once" | "always" | "deny"} -> {recorded}: whether this
                                            answer is the one that stands; 404 for an approval the project's
                                            agent did not ask for
@@ -1963,7 +1996,8 @@ tool_start       {call_id, tool, title, activity, expected_seconds?}
                                             model wrote before it. `expected_seconds` is how long the
                                             call usually takes, where that was measured: a video on a
                                             preset with a measured pace (`cinematic`), from the pace
-                                            its wait is twice of (`CatalogPreset.expected_seconds`). `tool` is Moody's name for it. A
+                                            its wait is twice of (`CatalogPreset.expected_seconds`), a
+                                            call for an approved take included. `tool` is Moody's name for it. A
                                             call the loop refuses for its input writes no event, and
                                             handing a job to a subagent writes none: its card stands
                                             for it
@@ -2047,7 +2081,10 @@ calls differs.
   and the events, which the two write the same way. `loop.py` is the SDK's
   loop on top of it; `own_loop.py` is the Moody loop.
 - **The models** are `moody/control/models.py`: Anthropic's from the
-  catalog (`agent.models`, priced there), OpenRouter's from its public list
+  catalog (`agent.models`, priced there) and, where the key is set, each
+  Claude model newer than the catalog's that Anthropic's `GET /v1/models`
+  says the key reaches and OpenRouter's public list prices in full (kept an
+  hour like the list below; no price, no offer), OpenRouter's from its public list
   (`agent.providers`' `models_url`), read when first needed and kept an hour,
   the last good copy kept when a refresh fails. Only models that call tools
   are offered, only a provider whose key the deployment holds, and Claude
@@ -2079,7 +2116,8 @@ calls differs.
   edited, since a provider checks that replayed reasoning belongs to the
   conversation and its cache is a prefix. A reply whose calls never got
   results (a worker that died between) is answered with errors when the
-  conversation is next read. A conversation whose last request read more
+  conversation is next read, which tell the model to call again with the same
+  arguments what it still needs. A conversation whose last request read more
   than the deployment's bound (`MOODY_AGENT_CONTEXT_TOKENS`, 150,000) or most
   of its model's context is summarized by that model and goes on from the
   summary; Claude compacts on Anthropic's side where the model can, with the
@@ -3773,6 +3811,34 @@ POST   /v1/guest/replies                   {prompt, discipline?, format?, style?
 GET    /v1/guest/replies/{id}              X-Moody-Guest: <secret> -> {reply, done, failed}, no-store; 404 for an
                                            unknown id, a wrong secret, or a reply expired or claimed, alike
 ```
+
+## Contract: work while the person is away
+
+When a person has left, Moody does the next step of a project they were in and has a short message waiting. The
+mechanism and every bound are in `control/away.py`'s docblock, the timing in `control/rhythm.py`'s.
+
+Settings, both on the Agent tab: `away_work` (a toggle, on by default) and `away_budget` (`"1"`, `"5"`, `"20"`, or
+`"100"` dollars of the person's credits over 24 hours, `"1"` by default), a ceiling and not a target. A delivered
+visit is charged to their credits; nothing else is.
+
+A delivered visit is one project event of kind `away`, with no turn:
+
+```
+{"text": "markdown, no links or headings",
+ "pictures": [{"asset_id", "tag", "name"}],          0 to 4, library entries with status proposed
+ "notes": [{"title", "text"}],                       0 to 3: title to 80, markdown to 2500 characters
+ "take": "ui_id" | null,                             the take card, a `ui` event written directly after
+ "options": [{"label", "note"}],                     1 to 3, ranked, the first Moody's pick
+ "credits": 12.3}                                    what the visit charged
+```
+
+Pressing an option sends its label as an ordinary message; no option is taken by itself. The take card is the one
+`show_take` writes and is answered the same way. The person's next turn is handed the event as data.
+
+The deployment: `MOODY_AWAY_WORK` switches it off, `MOODY_AWAY_DAY_USD` (500) caps what all visits of a UTC day
+cost. `GET /v1/admin/overview` answers `spend.away`: `{runs, delivered, cost_usd, absorbed_usd, credits}`, apart
+from the turns' figures. Without the migration `20270103000000_away_work.sql` nothing is claimed and the rest of
+the API works as before.
 
 ## What is done when
 

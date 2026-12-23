@@ -49,6 +49,24 @@ follows the `unreal` skill.
 4. **Skip the card when it is already answered.** A first message that names the character or
    brings a picture of it has opened the project: act on it.
 
+## A big game
+
+A change or two is yours to make, at once. A whole game (a level with areas, enemies, a goal, a
+story) is planned by you and built by subagents, as "Delegating to subagents" in the `studio` skill
+says. For a game, the plan settles: what the player does from start to finish, a map in meters with
+each area's bounds, the ids and names each piece uses, the look, and how fast the player moves and
+how high they jump, since every gap and ledge depends on it. Then:
+
+- **Three.js:** one `builder` for each area of the world and one for each system of rules (the
+  enemies, the score and the goal, the sound), each with its own bounds and its own prefix for ids
+  and script names. Hand each the game's id from the turn's state and its things and scripts as they are.
+  The character and models made from pictures stay with you.
+- **Unreal:** the Unreal agent, one at a time in one editor; `character-design`, `production-design`,
+  and `maker` make what the level needs beside it.
+- **Check it by playing it through on paper and on screen:** every goal can be reached with the jump
+  the game has, no script was turned off, the areas meet without a gap, and a picture of each area
+  fits the look. What fails goes back to a builder with the finding.
+
 ## A Three.js game
 
 The game is already running in the person's page when the project opens: a stand-in figure in a

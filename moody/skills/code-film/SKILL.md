@@ -178,7 +178,7 @@ film`, said first.
 - **Before each step**, one line of what you are about to make and how long it takes; **after
   it**, one line of what was made.
 - **The person never sees the code** unless they ask for it; when they do, the folder is theirs
-  to keep (`library_keep` the `.cpp` and `.hpp` files you changed).
+  to keep (`library_keep` the `.cpp` and `.hpp` files you changed, with `asked` true).
 
 ## References
 
