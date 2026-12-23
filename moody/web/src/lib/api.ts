@@ -355,6 +355,11 @@ export interface Me {
   plan?: AccountPlan | null;
   /** The perks the account has claimed or its plan qualifies for; absent from a control plane without perks. */
   perks?: AccountPerk[];
+  /**
+   * Whether ads are for this account, which a deployment may keep to its own team; absent from a
+   * control plane that does not say, which reads as not.
+   */
+  ads_open?: boolean;
   /** The person's own Anthropic key, or `null` without one; absent from a control plane that takes none. */
   own_key?: OwnKey | null;
   /** The person's ChatGPT plan; absent from a control plane that offers none. */
@@ -528,7 +533,8 @@ export interface Health {
    * The ways each ad platform can be connected here, by the catalog's platform identifier, such as
    * `{ meta: ['pipeboard'], google: ['pipeboard'] }`; a platform with no ways, or none named, is not
    * offered here. It is empty where the control plane has no ads service configured, and from one
-   * that does not report it, which has no ad accounts either.
+   * that does not report it, which has no ad accounts either. They are the deployment's ways;
+   * {@link Me.ads_open} says whether they are for the account.
    */
   ads: Readonly<Record<string, readonly AdWay[]>>;
   /** Whether a signed-out visitor's first prompt gets a reply before they sign in, or `null` where it is not reported. */
@@ -2906,7 +2912,7 @@ export interface ControlPlane {
    * Returns the ads service's hosted page that connects in a project the person's accounts on an
    * {@link AdPlatform}. The ads service is asked to come back to `returnTo` with
    * `?ads=returned&platform=` and the platform, and may not. Rejects with 409 where the project has
-   * {@link MAX_AD_ACCOUNTS}, and 503 where the ads service is not configured.
+   * {@link MAX_AD_ACCOUNTS}, and 503 where the ads service is not configured or ads are not for the account.
    */
   connectAd(projectId: string, platform: AdPlatform, returnTo: string): Promise<string>;
   /**
@@ -3613,6 +3619,7 @@ export const isMe: Guard<Me> = (value): value is Me =>
   isNumber(value.credits) &&
   optional(nullable(isAccountPlan))(value.plan) &&
   optional(arrayOf(isAccountPerk))(value.perks) &&
+  optional(isBoolean)(value.ads_open) &&
   optional(nullable(isOwnKey))(value.own_key) &&
   optional(isChatGPTPlan)(value.chatgpt) &&
   isNullableNumber(value.max_sessions) &&

@@ -547,11 +547,23 @@ are reached through Pipeboard's Partner API (`pipeboard.co`) and its MCP
 servers (`meta-ads.mcp.pipeboard.co`, `google-ads.mcp.pipeboard.co`), where the
 deployment has its partner key (`PIPEBOARD_PARTNER_KEY`); without it the
 health's `ads` is `{}`, the panel shows the platforms as coming soon, and the
-agent has no `ads` tool. The key never leaves the control plane. Each project
-is one Pipeboard user, made under the external id `moody-<project id>` the
-first time the project connects an ad account, whose id the control plane keeps
-(`ad_profiles`) and sends on every request for the project, never taking one
-from the page or the model.
+agent has no `ads` tool. The key never leaves the control plane.
+
+With the key, `MOODY_ADS_FOR` says who ads are for: `team`, which it is unless
+set, for the accounts of `MOODY_TEAM_EMAILS`, or `everyone`. The health answers
+anyone alike, so its `ads` says what the deployment connects, and the person's
+own `GET /v1/me` says whether that is for them (`ads_open`). The page offers a
+platform only where both do, and until both are read shows what a deployment
+without ads shows. For a person ads are not for, the control plane does as
+without the key: connecting is refused in the same words, a sync only lists,
+and their agent has no `ads` tool and is told of no account. One who connected
+accounts and then left the team still sees them and disconnects them, and
+cannot reconnect one.
+
+Each project is one Pipeboard user, made under the external id `moody-<project
+id>` the first time the project connects an ad account, whose id the control
+plane keeps (`ad_profiles`) and sends on every request for the project, never
+taking one from the page or the model.
 
 A person picks a platform and presses on, and the page opens a tab within that
 press, asks for the sign-in link (`POST .../ads/{platform}/connect`), and sends
@@ -611,7 +623,8 @@ GET    /v1/health                          {ok, agent, github, epic, generation,
                                            ["upload-post"], "youtube": ["upload-post"], "x": ["upload-post"]}`
                                            at most, `{}` for none), the ways each ad platform can be connected
                                            (`{"meta": ["pipeboard"], "google": ["pipeboard"]}` where
-                                           PIPEBOARD_PARTNER_KEY is set, else `{}`),
+                                           PIPEBOARD_PARTNER_KEY is set, else `{}`; whether they are for
+                                           the person is `ads_open` of GET /v1/me),
                                            the largest file the library takes, and each machine tier's price in
                                            credits an hour, by tier; `guest: {open, turnstile_site_key,
                                            prompt_characters}`, whether a signed-out visitor's first prompt is
@@ -892,7 +905,8 @@ POST   /v1/projects/{id}/ads/{platform}/connect
                                            return_to?ads=returned&platform=<platform>, and may not. The
                                            project's Pipeboard user is made here the first time. 400
                                            for a platform not offered or a return_to off the site, 503 where ads
-                                           are off (no PIPEBOARD_PARTNER_KEY), 409 where the project has
+                                           are off (no PIPEBOARD_PARTNER_KEY) or not for the person
+                                           (MOODY_ADS_FOR), 409 where the project has
                                            MAX_AD_ACCOUNTS (20) and none of the platform, 502 where Pipeboard
                                            refused or did not answer
 POST   /v1/projects/{id}/ads/sync          {platform?} -> {ads: [AdAccount]}: reads connected accounts through
@@ -901,8 +915,8 @@ POST   /v1/projects/{id}/ads/sync          {platform?} -> {ads: [AdAccount]}: re
                                            read, and its forgotten accounts come back; with no body, the
                                            platforms the project has accounts of are read, and forgotten ones
                                            stay so. A platform that answers its listing as an error marks its
-                                           accounts needs_reconnect; only lists where ads are off or nothing was
-                                           ever connected. 400 for a platform not offered, 429 where Pipeboard
+                                           accounts needs_reconnect; only lists where ads are off or not for the
+                                           person, or nothing was ever connected. 400 for a platform not offered, 429 where Pipeboard
                                            asks for fewer requests, 502 where it refused, did not answer, or
                                            answered with no listing, saying what it said
 DELETE /v1/projects/{id}/ads/{ad}          -> 204; forgets the ad account until its platform is connected again
@@ -2444,6 +2458,8 @@ GET    /v1/me                              also {plan: {id, status, renews_at, e
                                            a plan, or an exempt account (`Sessions.has_plan`); and
                                            {engines_open}: whether cloud engines and video are open, with a
                                            plan or credits bought or granted (`Sessions.paid_for`); and
+                                           {ads_open}: whether this deployment has ads and they are for the
+                                           account (`Sessions.ads_open`); and
                                            {unreal_license: {version, url, accepted}}: Epic's license's current
                                            version and address, and whether this account agreed to that version;
                                            and {perks: [...]}: the account's live perk claims and the open perks

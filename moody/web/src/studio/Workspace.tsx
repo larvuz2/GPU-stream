@@ -885,6 +885,7 @@ export function Workspace(props: WorkspaceProps) {
                 socials={socials}
                 ads={ads}
                 health={account.health}
+                me={account.me}
                 open={unfolded('socials')}
                 onToggle={toggle('socials')}
                 returned={props.socialReturned}

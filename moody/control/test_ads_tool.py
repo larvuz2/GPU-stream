@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""The agent's `ads` tool: offered only with Pipeboard's key, reads unasked, and asks before every change.
+"""The agent's `ads` tool: offered only with Pipeboard's key to a person ads are for, reads unasked, and asks before every change.
 
 The ad platforms are stood in for on the sessions object (`FakeAds`), as the
 service's own Pipeboard calls are tested in their own module, so what is held
@@ -24,7 +24,7 @@ from agent import SPECS, TOOL_NAMES, ads_money, money_said
 from definitions import read_skills, skills_directory, skills_for
 from loop import PREFIX
 from service import Refused
-from test_api import CATALOG, answering, events, message, new_project, reply, said, say, studio, tool_results, use, with_config
+from test_api import ALICE, CATALOG, answering, events, message, new_project, reply, said, say, studio, tool_results, use, with_config
 
 # The backend a test runs on, which pytest finds by name in this module
 __all__ = ["studio"]
@@ -79,7 +79,7 @@ class FakeAds:
 def ads(studio: SimpleNamespace) -> SimpleNamespace:
     """The studio, with Pipeboard's key and the stand-in platforms on its sessions."""
     fake = FakeAds()
-    with_config(studio, pipeboard_key=KEY)
+    with_config(studio, pipeboard_key=KEY, ads_for="everyone")
     for name in ("ad_accounts", "ads_forgotten", "ads_tools", "ads_schema", "ads_read_only", "ads_call"):
         setattr(studio.sessions, name, getattr(fake, name))
     studio.ads = fake
@@ -106,7 +106,7 @@ def test_the_tool_is_offered_only_where_the_deployment_has_pipeboards_key(studio
     studio.model.script(reply(say("Hello.")))
     message(studio.client, film["id"], "Hi")
     assert f"{PREFIX}ads" not in studio.model.clients[-1].tools
-    with_config(studio, pipeboard_key=KEY)
+    with_config(studio, pipeboard_key=KEY, ads_for="everyone")
     studio.sessions.ad_accounts = lambda user, project_id: []
     studio.model.script(reply(say("Hello.")))
     message(studio.client, film["id"], "Hi")
@@ -231,3 +231,22 @@ def test_the_ads_skill_is_read_in_every_project_and_names_only_tools_the_agent_h
     for rule in ("Never set or raise a budget, a bid, or a spend cap to a figure the person did not give you",
                  "**Create paused.**", "billed by Meta or Google to the person's own ad account", "Only the person can connect"):
         assert rule in body, rule
+
+
+def test_the_agent_of_an_account_off_the_team_has_no_ads_tool_by_the_key_alone(studio):
+    with_config(studio, pipeboard_key=KEY)
+    film = new_project(studio.client, asks=True)
+    studio.model.script(reply(say("Hello.")))
+    message(studio.client, film["id"], "Hi")
+    assert f"{PREFIX}ads" not in studio.model.clients[-1].tools
+
+
+def test_only_the_teams_agent_has_the_tool_and_leaving_the_team_takes_it_and_the_state_line(ads):
+    with_config(ads, ads_for="team", team_emails=frozenset({ALICE.email}))
+    film = new_project(ads.client, asks=True)
+    for on_team in (True, False):
+        ads.model.script(reply(say("Hello.")))
+        message(ads.client, film["id"], "Hi")
+        assert (f"{PREFIX}ads" in ads.model.clients[-1].tools) is on_team
+        assert ("Ad accounts" in said(ads.model.requests[-1])[1]) is on_team
+        with_config(ads, team_emails=frozenset())

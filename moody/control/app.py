@@ -330,6 +330,7 @@ def config() -> Any:
             loop_cli="MOODY_LOOP_CLI",
             agent_loop="MOODY_AGENT_LOOP",
             admin_password="MOODY_ADMIN_PASSWORD",
+            ads_for="MOODY_ADS_FOR",
             turnstile_secret="MOODY_TURNSTILE_SECRET",
             turnstile_site_key="MOODY_TURNSTILE_SITE_KEY",
         ),
