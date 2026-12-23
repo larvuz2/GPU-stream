@@ -76,7 +76,8 @@
  * without the network. `?demo=ads` is the film with a Meta Ads and a Google Ads account connected,
  * the Google one needing a new sign-in, `?demo=ads-connect` the film with the connect dialog
  * open on Meta Ads' step as the page opens (`ads-unfinished` where the sign-in is never finished,
- * `ads-refused` where the first check of it fails), and `?demo=socials-elsewhere` the film with none of its
+ * `ads-refused` where the first check of it fails), `?demo=ads-plan` the film with an ads plan, its
+ * figures, and its dashboard (`ads/demoAds.ts` names the scenes for its other states), and `?demo=socials-elsewhere` the film with none of its
  * own and the dialog open on the socials the commercial and the game have.
  * @module
  */
