@@ -5,7 +5,7 @@ description: Makes one self-contained piece out of files from start to finish, w
 disciplines: all
 tools: workspace, preview, video_frame, library_list, library_look, library_keep, library_upsert, engine_import, generate_image, generate_video, generate_audio, fal_models, fal_model, fal_run, media_route, media_edit, audio_stems
 skills: studio
-model: inherit
+model: balanced
 ---
 
 <!--

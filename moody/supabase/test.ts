@@ -17,7 +17,8 @@
  * the exact fraction of a credit it names and records it under its item with
  * its cost and project, never below zero and once per reference, that a
  * machine's minutes at a rate of a fraction of a credit are charged exactly,
- * that an item's margin is a percent between 0 and 100, that an engine starts
+ * that an item's margin is a percent between 0 and 100, that a chosen model is the
+ * default's or the builder's, one each, and only the service writes it, that an engine starts
  * only in its user's project and a seat-capped app stops at its seats, that a
  * project's agent has one workspace however often it asks, counted in a pool of
  * its own, charged its minutes under `compute` at the rate it was asked for, and
@@ -69,7 +70,9 @@
  * and 30 skills by the functions that write them, a change answering what it replaced, a note whose text the account
  * keeps answering that note rather than adding one, a project's outside-content mark kept once set, a note outliving
  * its project and both going with the account, that an account keeps one sign-up source, held to its bounds and going with
- * it, and that the keys a browser holds reach no row and no function. Two writes of one account
+ * it, and that the keys a browser holds reach no row and no function, that work for a person who is away is claimed once
+ * it is due, one at a time within their daily limit and the deployment's brake, and charged once, never past what it
+ * held, with its message, or not at all. Two writes of one account
  * at once are not run here (PGlite has one connection); the profile's row lock the functions take is what holds the caps
  * there. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
@@ -309,6 +312,11 @@ check("an item's margin is a percent between 0 and 100",
   && /check/.test(await refused("insert into margins (item, percent) values ('images', -1)") ?? "")
   && (await refused("insert into margins (item, percent) values ('images', 0), ('videos', 100)")) === null);
 await db.exec("delete from margins");
+check("a chosen model is the default's or the builder's, one each, and names a model",
+  /check/.test(await refused("insert into agent_models (role, model) values ('light', 'claude-opus-5-6')") ?? "")
+  && /check/.test(await refused("insert into agent_models (role, model) values ('default', '')") ?? "")
+  && (await refused("insert into agent_models (role, model) values ('default', 'claude-opus-5-6'), ('balanced', 'claude-sonnet-5-6')")) === null
+  && /duplicate/.test(await refused("insert into agent_models (role, model) values ('default', 'claude-opus-5-5')") ?? ""));
 
 // An app licensed per seat: no more open at once than its seats, across users.
 const n1 = await one("select * from moody_request_session($1,'nuke','cpu','auto',1,5,null,1)", [A]);
@@ -1533,6 +1541,72 @@ check("an account has one connection", /duplicate key/.test(await refused(`inser
   check("an account's mail goes with it", (await one("select count(*)::int n from mail_sends where user_id=$1", [M])).n === 0);
 }
 
+// Work for people who are away: claimed by the database once due, within the day's limit and the deployment's brake,
+// and charged once, in the transaction that writes its message and a take's card.
+{
+  const V = "00000000-0000-0000-0000-0000000000a9";
+  await db.exec(`insert into auth.users values ('${V}','v@x.test')`);
+  await one("select * from moody_ensure_profile($1,$2,$3)", [V, "v@x.test", 1000]);
+  const pv = await one("insert into projects (user_id,name,discipline) values ($1,'Keeper','media') returning *", [V]);
+  for (const words of ['one', 'two']) {
+    await db.exec(`insert into project_events (project_id,kind,data) values ('${pv.id}','user_message','{"text":"${words}"}')`);
+  }
+  const due = async (settings = "{}"): Promise<void> => {
+    await db.query(`update profiles set last_seen_at = now() - interval '2 hours', away_next_at = now() - interval '1 minute',
+      settings = $2::jsonb where id = $1`, [V, settings]);
+  };
+  const claim = async (brake = 500): Promise<Row[]> => (await db.query<Row>(
+    `select * from moody_claim_away(3, 60, 7, 2, 0.1, 0.01, '{"1":50,"5":100}'::jsonb, 30, 0.007, $1, 1800, 120, true, '1')`,
+    [brake])).rows;
+  const finish = async (id: unknown, status: string, card: string | null = null): Promise<Row> => (await one(
+    `select moody_finish_away($1, $2, 0.2, '{"text":"hi"}'::jsonb, $3::jsonb, null, 20, 0.1, 40, 0.1, 120) r`,
+    [id, status, card])).r as Row;
+  await due();
+  check("the deployment's brake leaves a visit due", (await claim(0.01)).length === 0
+    && (await one("select away_next_at from profiles where id=$1", [V])).away_next_at !== null);
+  await due('{"away_work": false}');
+  check("a visit is not claimed with the setting off", (await claim()).length === 0);
+  await due();
+  const [first] = await claim();
+  check("a due visit is claimed once, holding what its level's crew may cost",
+    first?.project_id === pv.id && first.held === 50 && first.level === '1', first);
+  await due();
+  check("an account has one visit under way", (await claim()).length === 0);
+  const delivered = await finish(first.id, 'delivered', '{"ui_id":"t1","waits":true,"kind":"take"}');
+  const rows = (await db.query<Row>("select reason, allowance - delta as taken from credit_ledger where reference like $1",
+    [`away:${String(first.id)}:%`])).rows;
+  check("a delivered visit is charged never past what it held",
+    delivered.credits === 50 && rows.map((r) => r.taken).sort().join() === "20,30", { delivered, rows });
+  const events = (await db.query<Row>("select kind, data from project_events where project_id=$1 and kind in ('away','ui') order by id",
+    [pv.id])).rows;
+  check("its message says the charge, and the take's card follows it",
+    events.map((e) => e.kind).join() === "away,ui" && (events[0].data as Row).credits === 50, events);
+  check("the card then waits for the person", (await one("select attention from projects where id=$1", [pv.id])).attention === "input");
+  await finish(first.id, 'delivered');
+  check("a second close charges nothing more",
+    (await one("select count(*)::int n from credit_ledger where reference like $1", [`away:${String(first.id)}:%`])).n === 2);
+  await due('{"away_budget": "1"}');
+  const [second] = await claim();
+  check("what was charged counts against the day's limit", second?.held === 50, second);
+  await db.exec(`insert into project_events (project_id,kind,data) values ('${pv.id}','user_message','{"text":"wait"}')`);
+  check("a message since the claim overtakes the visit and charges nothing",
+    (await finish(second.id, 'delivered')).status === "overtaken"
+    && (await one("select count(*)::int n from credit_ledger where user_id=$1 and reference like 'away:%'", [V])).n === 2);
+  await db.query("update away_runs set credits = 80 where id = $1", [first.id]);
+  await due();
+  check("the day's limit spent leaves nothing to claim", (await claim()).length === 0);
+  await due('{"away_budget": "5"}');
+  const [third] = await claim();
+  check("a limit raised in the day applies at once", third?.held === 100, third);
+  await finish(third.id, 'passed');
+  await due('{"away_budget": "5"}');
+  check("a project whose visit passed waits for the person to write", (await claim()).length === 0);
+  await db.exec("set role anon");
+  check("a browser's keys reach no visit", /permission denied/.test(await refused("select count(*) from away_runs") ?? "")
+    && /permission denied/.test(await refused(`select moody_finish_away('${V}','passed',0,null,null,null,0,0,0,0,1)`) ?? ""));
+  await db.exec("reset role");
+}
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -1551,7 +1625,7 @@ for (const role of ["anon", "authenticated"]) {
     "ad_profiles", "ad_accounts", "ads_plans", "ads_decisions", "ads_snapshots", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
     "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections", "account_memories", "account_skills",
-    "signup_sources"]) {
+    "signup_sources", "agent_models"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -1578,6 +1652,8 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} cannot charge an account or set a margin`,
     /permission denied/.test(await refused("select moody_charge($1,1,'agent',0.01,null,null)", [A]) ?? "")
     && /row-level security/.test(await refused("insert into margins (item, percent) values ('agent', 0)") ?? ""));
+  check(`${role} cannot choose a model`,
+    /row-level security/.test(await refused("insert into agent_models (role, model) values ('default', 'claude-opus-5-6')") ?? ""));
   check(`${role} cannot admit, read, or claim a guest reply, or grant sign-up credits`,
     /permission denied/.test(await refused("select * from moody_guest_admit('n','h','p','','',9,9,9,0)") ?? "")
     && /permission denied/.test(await refused("select * from moody_claim_guest_reply($1,'h',$2,$3)", [pa.id, A, pa.id]) ?? "")

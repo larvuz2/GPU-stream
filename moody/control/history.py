@@ -54,7 +54,10 @@ PROJECT_KEY = "moody"
 # The kind of entry a compaction is kept as
 COMPACTION = "compaction"
 # What a call of a reply is answered with where the conversation was read back with no result after it
-UNFINISHED = "This call did not finish: the turn ended first."
+UNFINISHED = (
+    "This call did not finish: its worker stopped before it had a result. If you still need it, call it again with the "
+    "same arguments: a generation that was already sent is picked up where it is, not made again."
+)
 # How the summary of a compacted conversation is told, as the first message of what is read back
 SUMMARIZED = (
     "This conversation grew too long for the model, so what came before this point was summarized. The summary:\n\n"

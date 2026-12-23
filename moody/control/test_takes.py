@@ -19,7 +19,7 @@ import pytest
 
 import takes
 from agent import MADE_ITEMS, TAKE_FIRST, TAKE_SETTING, credits_said, replace_tags
-from generation import VIDEO_MODELS
+from generation import VIDEO_MODELS, VIDEO_PRESETS
 from test_api import ALICE, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio, use
 from test_own_loop import moody, on, stand_in
 from models import CLAUDE_SDK, MOODY
@@ -275,6 +275,65 @@ def test_the_card_previews_an_edited_take_with_the_prompt_and_price_it_would_be_
     assert preview(door(duration_seconds=12)).json() == {"problem": "The beats end at 10s and the take runs 12s: the last beat ends at 12s."}
     assert client.post(f"/v1/projects/{film['id']}/takes/preview", headers=auth("bob-token"),
                        json={"ui_id": card["ui_id"], "take": door()}).status_code == 404, "another person's card is not found"
+
+
+def test_a_long_text_a_person_wrote_fits_whole_in_one_beat_up_to_what_the_model_takes_as_a_prompt(studio):
+    written = "She crosses the wet deck, one hand on the rail, and looks back at the harbor lights. " * 90
+    whole = door(duration_seconds=21, model="cinematic", resolution="1080p", references=[{"tag": "@kitchen", "role": "place"}],
+                 beats=[{"start": 0, "end": 21, "action": written}])
+    assert len(written) > 7000 and written.strip() in takes.assemble(takes.read_take(whole), NAMES)
+
+    beats = door()["beats"]
+    for beat in beats:
+        beat["action"] = "@mara waits. " + "x" * 9000
+    with pytest.raises(takes.Invalid) as refused:
+        takes.read_take(door(beats=beats))
+    room = takes.PROMPT_CHARACTERS - 2 * takes.REFERENCE_CHARACTERS
+    assert f"may be at most {room}" in refused.value.message, "each beat is within the limit and the prompt they make is not"
+    with pytest.raises(takes.Invalid) as refused:
+        takes.read_takes([{**whole, "take_id": f"t{number}", "beats": [{"start": 0, "end": 21, "action": "y" * 20_000}]} for number in range(8)])
+    assert str(takes.CARD_CHARACTERS) in refused.value.message
+
+    # A card of long takes, each letter four bytes, is answered whole
+    client, model = studio.client, studio.model
+    film = film_with_cast(studio)
+    long = [{**whole, "take_id": f"t{number}", "beats": [{"start": 0, "end": 21, "action": "\U0001f30a" * 20_000, "camera": "Wide shot, 24mm, locked off"}]} for number in range(5)]
+    model.script(reply(use("show_take", title="The deck", takes=long)))
+    message(client, film["id"], "Five takes")
+    model.script(reply(say("Revising.")))
+    answer = {"action": "revise", "takes": long, "approve": [], "note": "Slower."}
+    assert lock(studio, film, card_of(studio, film), answer).status_code == 202
+
+
+def test_an_approved_take_is_waited_for_by_its_pace_and_the_agent_is_told_how_long_before_it_speaks(studio, fal_catalog, monkeypatch):
+    client, model, agent = studio.client, studio.model, studio.agent
+    agent.takes_first = True
+    film = film_with_cast(studio)
+    waits: list[float] = []
+    running = agent.generator.resume
+
+    def run(handle: Any, alive: Any, limit_seconds: float) -> Any:
+        waits.append(limit_seconds)
+        return running(handle, alive, limit_seconds)
+
+    monkeypatch.setattr(agent.generator, "resume", run)
+    cinematic = VIDEO_PRESETS["cinematic"]
+    for made_by in ("cinematic", cinematic.referenced):
+        sharp = door(model=made_by, duration_seconds=21, resolution="1080p", references=[{"tag": "@kitchen", "role": "place"}],
+                     beats=[{"start": 0, "end": 21, "action": "Rain runs down the window of @kitchen.", "camera": "Wide shot, 24mm, locked off"}])
+        shown, made = use("show_take", title="The window", takes=[sharp]), use("generate_video", take="door")
+        model.script(reply(shown))
+        message(client, film["id"], "The kitchen in the rain")
+        card = card_of(studio, film)
+        model.script(reply(made), reply(say("Made.")))
+        assert lock(studio, film, card, generate(sharp)).status_code == 202
+        words, _ = said(model.requests[-2])
+        assert "Expected to take, from when it is sent: door about 24 minutes." in words
+        assert "about 24 minutes" in str(model.requests[-2]["messages"][:-1]), "the card's own answer says it too"
+        started = {e["data"]["call_id"]: e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"}
+        # Two such takes were measured at 1,210 to 1,370 s
+        assert 1370 <= started[made["id"]]["expected_seconds"] <= 1370 * 1.2
+    assert len(waits) == 2 and min(waits) > 1.9 * 1370, "both ways to name the model wait well past what was measured"
 
 
 def test_a_takes_references_lead_with_the_approved_entries_and_keep_a_rejected_one_last():

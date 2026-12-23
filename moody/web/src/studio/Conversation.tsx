@@ -28,11 +28,12 @@
  * for an earlier one. A change the agent made to the library or an engine reads as a line that
  * leads to it; an entry it added to the library reads as one quiet line with the square
  * that stands for the entry (`AssetThumb.tsx`), which opens it, and the icon that downloads its
- * newest file. A change the agent made to the account's memory reads as a line of what it
+ * newest file where that is a picture, a video, or a sound. A change the agent made to the account's memory reads as a line of what it
  * remembered, changed, or forgot, with Undo and the way to the Memory tab (`MemoryLine.tsx`); one it
  * proposes reads as a card the person accepts or dismisses at any time (`MemoryProposalCard.tsx`). A
- * file a turn kept for the person to take away (an archive, a document) is no such
- * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`). A
+ * file to take away (an archive, a document) that the person asked for is no such
+ * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`); one the
+ * agent kept on its own is such a line, with no download, which the Library panel offers. A
  * message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
  * the agent's entries, dimmed and marked Queued until the agent reads it; then it reads as any
@@ -59,6 +60,10 @@
  * through the studio's gate (`unrealGate.ts`), since only the person can agree. A turn that stopped
  * at the usage limit of the person's ChatGPT plan (`limit: 'chatgpt_plan'`) is a caution whose way
  * on is ChatGPT's own usage settings (**Manage usage**), since only there is that limit reviewed.
+ *
+ * What the agent did while the person was away (`away`) is a message of its own with its pictures
+ * and next steps (`AwayMessage.tsx`). A project opened on one brings it into view as it does a
+ * card, by its start where it is taller than the view.
  *
  * A page the agent published (`artifact`) is a small card that opens it beside the conversation
  * (`ArtifactViewer.tsx`); the card of an older version opens the newest.
@@ -132,6 +137,7 @@ import { AgentsBlock } from './AgentsBlock';
 import { MANAGE_USAGE_URL, ranOnPlan } from './chatgptPlan';
 import { useCreditsWay } from './billing/credits';
 import { ApprovalCard } from './ApprovalCard';
+import { AwayMessage } from './AwayMessage';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
 import { MemoryLine } from './MemoryLine';
@@ -142,6 +148,7 @@ import { CatchingUp, ConnectionNotice } from './Connection';
 import { Countdown, type DecideClock } from './Countdown';
 import { FileCards } from './FileCard';
 import { SaveLink } from './FileLink';
+import { takeAway } from './kinds';
 import { ErrorNotice, Notice } from './Notice';
 import { Placeholder } from './Placeholder';
 import { DisciplineIcon } from '../components/DisciplineIcon';
@@ -391,6 +398,9 @@ function questionLast(
   while (to > from + 1 && items[to - 1]?.type === 'end') {
     to -= 1;
   }
+  if (items.slice(from + 1).some((item) => item.type === 'away')) {
+    return items;
+  }
   if (to === from + 1) {
     return items;
   }
@@ -449,6 +459,8 @@ interface ConversationProps {
   takeServices?: TakeServices | null;
   /** Opens Settings on the Memory tab, or `null` where it cannot be opened. */
   onOpenMemory: (() => void) | null;
+  /** Opens Settings where work done while the person is away is turned off, or `null` where it cannot. */
+  onAwaySettings: (() => void) | null;
   /**
    * Locks an interactive card in with its state, as the person's next message.
    *
@@ -488,8 +500,9 @@ export function Conversation(props: ConversationProps) {
   const { project, data, items, reveal, onStale, canSend } = props;
   const question = openQuestion(items);
   const delivery = useMemo(() => firstDelivery(data.events, data.firstLiveId), [data.events, data.firstLiveId]);
-  // Only the newest question or card counts down to its recommendation.
-  const deciding = items.findLast((item) => item.type === 'ask' || item.type === 'ui')?.key ?? null;
+  // Only the newest question or card counts down to its recommendation, and a message left while the
+  // person was away is newer than both, so nothing before it goes ahead on its own.
+  const deciding = items.findLast((item) => item.type === 'ask' || item.type === 'ui' || item.type === 'away')?.key ?? null;
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set());
   const folds = useMemo(() => foldPreviews(items, PREVIEWS_IN_VIEW, unfolded), [items, unfolded]);
   // A folded preview is out of view and ends no stretch; the line that unfolds them is in view, and does.
@@ -1201,6 +1214,25 @@ interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
 }
 
 /**
+ * How an interactive card stands: what it was locked in with, counting an answer on its way, and
+ * whether it can be answered.
+ *
+ * @param card The card.
+ * @param data The project's live data.
+ * @param canSend Whether the agent can take a message now.
+ * @returns Its lock and whether it is live.
+ */
+function cardStanding(
+  card: { ui: UiData; locked: Locked | null; current: boolean },
+  data: ProjectData,
+  canSend: boolean,
+): { locked: Locked | null; live: boolean } {
+  const sent = data.pending?.ui?.ui_id === card.ui.ui_id ? { value: data.pending.ui.value } : null;
+  const locked = card.locked ?? sent;
+  return { locked, live: card.current && locked === null && canSend && !data.running };
+}
+
+/**
  * Renders one entry of the conversation.
  *
  * @param props The component's props.
@@ -1225,6 +1257,7 @@ function Entry({
   onLimits,
   memoryWrites,
   onOpenMemory,
+  onAwaySettings,
   onLock,
   onUpload,
   attachments,
@@ -1277,9 +1310,7 @@ function Entry({
         </AgentRow>
       );
     case 'ui': {
-      const sent = data.pending?.ui?.ui_id === item.ui.ui_id ? { value: data.pending.ui.value } : null;
-      const locked = item.locked ?? sent;
-      const live = item.current && locked === null && canSend && !data.running;
+      const { locked, live } = cardStanding(item, data, canSend);
       if (item.ui.kind === 'take') {
         return (
           <AgentRow first={item.first} celebrate={celebrate} entry={item.key} card>
@@ -1386,6 +1417,39 @@ function Entry({
           <FileCards assets={item.assets} onOpenAsset={onOpenAsset} />
         </AgentRow>
       );
+    case 'away': {
+      const card = item.card;
+      const standing = card === null ? null : cardStanding(card, data, canSend);
+      return (
+        // Marked as a card, so a project that opens on one taller than the view starts at its words.
+        <AgentRow first entry={item.key} card>
+          <AwayMessage
+            away={item.away}
+            at={item.at}
+            reply={item.reply}
+            assets={data.library?.assets ?? null}
+            tags={tags}
+            onTag={onTag}
+            live={canSend && !data.running && data.pending === null}
+            onChoose={onChoose}
+            onTurnOff={onAwaySettings}
+            take={
+              card === null || standing === null ? null : (
+                <TakeEntry
+                  ui={card.ui}
+                  remember={`${project.id}:${card.ui.ui_id}`}
+                  locked={standing.locked}
+                  live={standing.live}
+                  again={standing.locked !== null && canSend && !data.running && data.pending === null}
+                  onLock={onLock}
+                  services={takeServices ?? null}
+                />
+              )
+            }
+          />
+        </AgentRow>
+      );
+    }
     case 'engine':
       return <EngineLine engine={item.engine} onShowEngine={onShowEngine} />;
     case 'linked':
@@ -1742,7 +1806,9 @@ interface LibraryLineProps {
  * Renders the line that says the agent put an asset in the library: a quiet button, set as the
  * agent's reasoning and its calls are, that opens the entry, beside the square that stands for it,
  * its picture or the icon of what it is, and ended by the icon that downloads its newest file
- * where it has one. Keeping a file in the library is a step of the work, so its picture stays that
+ * where that is one the conversation plays or shows. An archive or a document has no download
+ * here: the person did not ask for it, or it would be a card (`FileCard.tsx`), and the Library
+ * panel opens and downloads it. Keeping a file in the library is a step of the work, so its picture stays that
  * small square, which opens the entry's files in the media viewer (`viewer/`) where it has any the
  * viewer shows, the words still opening the entry.
  *
@@ -1776,7 +1842,7 @@ function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
           to {asset.section}
         </span>
       </button>
-      {newest === undefined ? null : <SaveLink media={newest} />}
+      {newest === undefined || takeAway(asset) !== undefined ? null : <SaveLink media={newest} />}
     </li>
   );
 }

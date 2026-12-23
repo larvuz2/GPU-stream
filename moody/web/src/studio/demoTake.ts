@@ -408,6 +408,17 @@ function shownTake(take: TakeFields, library: readonly Asset[]): ShownTake {
 }
 
 /**
+ * The first shot's card, for a scene of another module.
+ *
+ * @param uiId The card's identifier.
+ * @param library The project's library.
+ * @returns The card.
+ */
+export function firstShotCard(uiId: string, library: readonly Asset[]): UiData {
+  return takeCard(uiId, [TAKE], library);
+}
+
+/**
  * A take card of the takes.
  *
  * @param uiId The card's identifier.

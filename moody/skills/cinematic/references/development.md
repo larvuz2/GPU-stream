@@ -85,6 +85,9 @@ The brief describes the film and nothing else: no tool, model, limit, or reason 
 named in it, or anywhere in preproduction. A limit is met by a choice of the story and written as
 that choice: a child who does not speak is a character who says it with looks and gestures.
 
+Where the story names a real person, the consent question (SKILL.md, "The opening") follows the
+brief card and ends the reply; the style options, which show people, come after the answer.
+
 Show the brief first, on a card with nothing to lock in, in a call of its own: `show_ui` with
 no `submit`, the film's title as its title, every line a `text` component, each numbered part a
 line of its own. A card is a call, so the person always sees it; words you only draft before
@@ -268,7 +271,7 @@ Show the film written out (story.md): its parts and scenes, each with its beats 
 every line of dialogue in full, for the person to confirm with the locked faces and places. Then
 each part's storyboard sheet, made in the locked look with the character sheets, the place, and
 `@style` as references (storyboard.md), all shown in one message with a plain line inviting changes. The
-takes start once the person says the boards are right.
+takes start once the person says the boards are right, or says go before they are made, which skips them.
 
 ## The direct route
 

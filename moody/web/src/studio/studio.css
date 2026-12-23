@@ -3496,6 +3496,30 @@
     color: var(--color-lavender);
   }
 
+  /* A step left while the person was away says what it comes to, fainter, under its words. */
+  .away-option {
+    align-items: flex-start;
+    padding-block: 0.3rem;
+  }
+
+  .away-option .ask-key {
+    margin-top: 0.1rem;
+  }
+
+  .away-why {
+    display: block;
+    color: var(--color-faint);
+    font-size: 0.6875rem;
+  }
+
+  /* A note opened in place reads at the message's own size, under its row's title. */
+  .away-writing {
+    margin-top: 0.35rem;
+    margin-bottom: 0.5rem;
+    padding-left: 1.2rem;
+    color: var(--color-soft);
+  }
+
   .ask-key {
     display: grid;
     place-items: center;
@@ -3645,6 +3669,12 @@
     .turn-footer {
       opacity: 1;
     }
+  }
+
+  /* What a message left while the person was away was charged: a turn's footer, always in view. */
+  .away-charge {
+    margin-top: 0.25rem;
+    opacity: 1;
   }
 
   .turn-copy {

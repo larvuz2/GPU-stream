@@ -84,6 +84,7 @@ from scripted_api import ScriptedAPI, system_text
 from scripted_loop import Reply
 from service import Sessions
 from turn import ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, QUIET_NOTE, QUIET_STEPS
+from test_models import NEWER, NEWER_USD, with_a_newer_claude
 from test_api import (
     ALICE,
     CATALOG,
@@ -381,7 +382,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
         "Moody's tools but those the deployment is not configured for, and of the program's own only these"
     )
     assert not {"Bash", "Write", "Edit", "Glob", "Grep", "NotebookEdit"} & set(offered)
-    assert first["model"] == "claude-fable-5-2" and first["thinking"] == {
+    assert first["model"] == "claude-opus-5-6" and first["thinking"] == {
         "type": "adaptive",
         "display": "summarized",
     }
@@ -562,7 +563,7 @@ def test_a_subagents_steps_show_in_the_conversation_each_marked_as_its_own(studi
 
     asked = model.asked(RESEARCH)
     assert len(asked) == 3 and {body["model"] for body in asked} == {
-        "claude-sonnet-5-5"
+        "claude-sonnet-5-6"
     }, "a subagent runs on its tier's model"
     assert sorted(tool["name"] for tool in asked[0]["tools"]) == [
         "WebFetch",
@@ -1072,7 +1073,7 @@ class Watched:
     async def interrupt(self) -> None:
         await self.client.interrupt()
 
-    async def spent(self) -> float:
+    async def spent(self) -> tuple[float, dict]:
         return await self.client.spent()
 
     async def withdraw(self, sent: str) -> bool:
@@ -1388,7 +1389,7 @@ def test_the_program_is_never_told_the_turns_money_and_a_turn_past_its_cap_still
         "the step that reached the cap ran its call, and no request followed"
     )
 
-    store.profiles[ALICE.id]["credits"] = 0.15
+    store.profiles[ALICE.id]["credits"] = 0.05
     assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": None}).status_code == 200
     model.script(AGENT, reply(say("Listing."), use("library_list")))
     message(client, film["id"], "Spend what is left")
@@ -1423,6 +1424,45 @@ def test_a_resumed_turn_is_held_to_its_cap_by_what_it_spends_itself_as_it_is_cha
     first, then = usages()
     assert first > 0.2 > then > 0, "the session spent past the second turn's cap before it, and the turn itself did not"
     assert not [e for e in events(client, film["id"])["events"] if e["kind"] == "error"] and len(model.asked(AGENT)) == 5
+
+
+def newest(studio: SimpleNamespace) -> None:
+    """Have `NEWER` on Anthropic's list and OpenRouter's, and the operator choose it as the default."""
+    studio.sessions.models = with_a_newer_claude(CATALOG.data, studio.sessions.config)
+    studio.store.tables["agent_models"]["default"] = {"role": "default", "model": NEWER}
+    studio.sessions.forget_model_choices()
+
+
+# A request's usage as the Messages API reports it, its cache write for an hour: what `NEWER_USD` is the price of
+NEWER_USAGE = {
+    "input_tokens": 100_000, "output_tokens": 20, "cache_read_input_tokens": 200_000,
+    "cache_creation_input_tokens": 50_000,
+    "cache_creation": {"ephemeral_1h_input_tokens": 50_000, "ephemeral_5m_input_tokens": 0},
+}
+
+
+def test_a_turn_on_a_model_the_program_does_not_know_is_charged_at_the_registrys_price(studio):
+    client, model = studio.client, studio.model
+    newest(studio)
+    film = new_project(client)
+    model.script(AGENT, Reply([say("Read.")], usage=NEWER_USAGE))
+    message(client, film["id"], "Hello")
+    (usage,) = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "usage"]
+    assert usage["model"] == NEWER and usage["cost_usd"] == pytest.approx(NEWER_USD)
+    (asked,) = model.asked(AGENT)
+    assert asked["model"] == NEWER and asked["thinking"]["type"] == "adaptive" and "fallbacks" not in asked
+
+
+def test_a_turn_on_a_model_the_program_does_not_know_stops_at_the_cap_by_the_registrys_price(studio):
+    client, model = studio.client, studio.model
+    newest(studio)
+    film = new_project(client)
+    # Past the cap at the registry's price, and under it at the price the program guesses
+    assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": 1.0}).status_code == 200
+    model.script(AGENT, Reply([say("Listing."), use("library_list")], usage=NEWER_USAGE))
+    message(client, film["id"], "Spend")
+    errors = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "error"]
+    assert errors[-1]["limit"] == "budget" and len(model.asked(AGENT)) == 1
 
 
 @pytest.mark.parametrize("shape", ["call", "answer"])
@@ -1477,7 +1517,7 @@ class Behind(Watched):
             yield item
             self.reading = False
 
-    async def spent(self) -> float:
+    async def spent(self) -> tuple[float, dict]:
         with anyio.fail_after(5):
             while self.reading:
                 await anyio.sleep(0.01)

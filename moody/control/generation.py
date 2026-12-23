@@ -515,7 +515,7 @@ class CatalogPreset:
     reference videos beside those it makes (`billed_seconds`); and `pace`
     how long fal takes to make a video of it, where that was measured: the
     seconds before anything comes, and those each second made adds at 480p
-    (`wait_seconds`).
+    (`expected_seconds`, `wait_seconds`).
     """
 
     plain: str
@@ -553,18 +553,20 @@ class CatalogPreset:
         """How long a call that makes `seconds` of video at `resolution` usually takes, from its measured pace, or nothing without one.
 
         The pace (`pace`) is a start and the seconds each second made adds
-        at 480p; a higher resolution's seconds are taken to cost its pixels
-        over 480p's, (720 / 480)² at 720p, which bounds what one measured
-        720p take showed rather than measuring it. The pace is the upper edge
-        of the runs measured, so a call usually ends a little before this.
-        It is what the page shows a call is expected to take, and what the
-        wait is a multiple of (`wait_seconds`), so the two cannot drift.
+        at 480p; at a higher resolution each second made costs its pixels
+        over 480p's raised to `PIXEL_POWER`, which is what the takes measured
+        at 1080p show: the pixels alone overstate them by a third. The figure
+        is the upper edge of the runs measured, so a call usually ends a
+        little before it. It is what the page shows a call is expected to
+        take, what the agent tells the person (`takes.expected_seconds`), and
+        what the wait is a multiple of (`wait_seconds`), so none can drift
+        from another.
         """
         if self.pace is None:
             return None
         start, each = self.pace
         lines = resolution.lower().removesuffix("p")
-        scale = max(1.0, (int(lines) / 480) ** 2) if lines.isdigit() else 1.0
+        scale = max(1.0, (int(lines) / 480) ** (2 * PIXEL_POWER)) if lines.isdigit() else 1.0
         return start + each * seconds * scale
 
     def wait_seconds(self, seconds: float, resolution: str, shortest: float, longest: float) -> float:
@@ -582,8 +584,12 @@ class CatalogPreset:
 HAPPY_WAN = "alibaba/happy-wan/reference-to-video"
 HAPPY_WAN_WORDS = "alibaba/happy-wan/text-to-video"
 # How long Happy Wan takes on fal, from submit to result, as measured at 480p: 187 to 265 s for 2 s takes, 221 s for
-# 4 s, and 420 to 466 s for 18 s; a 2 s take at 720p took 246 s. Every one is within 240 s and 15 s a second made
+# 4 s, and 420 to 466 s for 18 s; a 2 s take at 720p took 246 s, and two 21 s takes at 1080p between about 1,210 and
+# 1,370 s. Every one is within 240 s and 15 s a second made at its pixels' cost (`PIXEL_POWER`)
 HAPPY_WAN_PACE = (240.0, 15.0)
+# The power of a frame's pixels over 480p's that a second made takes at a higher resolution, fitted to those takes: by it
+# a 21 s take at 1080p is expected to take 1,393 s, and by the pixels alone 1,835 s
+PIXEL_POWER = 0.8
 # How many times its measured pace a call is waited for, so a busy queue or a slower run is not canceled
 TAKE_WAIT_MARGIN = 2.0
 # Presets that are endpoints of fal's catalog, by what they make, beside the presets built here (`IMAGE_MODELS`, `VIDEO_MODELS`)
@@ -601,6 +607,19 @@ VIDEO_PRESETS = {
         HAPPY_WAN_PACE,
     ),
 }
+
+
+def video_preset(model: str) -> CatalogPreset | None:
+    """The catalog preset a video model runs as, by its name or the id of an endpoint it runs, or nothing.
+
+    A call may name the endpoint itself (`generate_video` takes any), and fal
+    makes the same video in the same time whichever way it was named, so what
+    depends on the endpoint alone, its pace, is read through here.
+    """
+    named = VIDEO_PRESETS.get(model)
+    return named or next((preset for preset in VIDEO_PRESETS.values() if model in (preset.plain, preset.referenced)), None)
+
+
 # What each model the generation tools choose between is called by its maker, by endpoint
 MODEL_NAMES = {
     IMAGE_MODELS["best"][0]: "Nano Banana Pro",

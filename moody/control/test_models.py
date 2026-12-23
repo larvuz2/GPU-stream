@@ -10,6 +10,10 @@ what each becomes, that a provider's models are offered only where its key
 is, the order the page shows them in, the default and a subagent's tier, and
 that the list is read once an hour, kept when a read fails, read by one
 thread at a time, and never read where no model of OpenRouter's is needed.
+`Claude` is Anthropic's list the same way, shaped as its API reference writes
+it, for the discovery of a newer Claude model: which are offered and at what
+price, that a failed read keeps the last copy and says nothing of the key, and
+the operator's choice of a default among them.
 Run with `pytest moody/control`.
 """
 
@@ -20,12 +24,14 @@ import threading
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 import chatgpt_plan
 import provider_chatgpt
 from chatgpt_plan import Listed
 from models import (
+    ANTHROPIC_MODELS_URL,
     CHATGPT,
     CLAUDE_SDK,
     DEFAULT_CONTEXT,
@@ -40,7 +46,10 @@ from models import (
     named_once,
     planned,
     planned_id,
+    priced_as,
 )
+# The real reader, which `conftest.py` stands in for in every test
+from models import fetch_anthropic
 from service import Catalog, Config
 
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
@@ -395,3 +404,193 @@ def test_a_subagent_of_a_plans_model_runs_on_that_model():
     plan = planned(Listed(slug="gpt-5.5", label="GPT-5.5", context=0, images=None, efforts=()))
     assert models.tier(plan, "balanced") is plan and models.tier(plan, "light") is plan
     assert models.provider(CHATGPT)["token_url"].startswith("https://auth.openai.com/")
+
+
+def claude(model_id: str, **changes: Any) -> dict[str, Any]:
+    """One model of Anthropic's list as its API reference writes it, with `changes` over it."""
+    yes = {"supported": True}
+    listed: dict[str, Any] = {
+        "type": "model",
+        "id": model_id,
+        "display_name": "Whatever the list calls it",
+        "lifecycle": "active",
+        "max_input_tokens": 1_000_000,
+        "max_tokens": 128_000,
+        "capabilities": {
+            "image_input": yes,
+            "code_execution": yes,
+            "server_tools": {"web_search": yes, "code_execution": yes},
+            "context_management": {"supported": True, "compact_20260112": yes},
+            "effort": {"supported": True, "low": yes, "medium": yes, "high": yes, "max": yes, "xhigh": None},
+            "thinking": {"supported": True, "types": {"adaptive": yes, "enabled": {"supported": False}}},
+        },
+    }
+    return {**listed, **changes}
+
+
+def stated(**changes: Any) -> dict[str, Any]:
+    """The prices OpenRouter states of a Claude model, per token."""
+    pricing = {
+        "prompt": "0.000004", "completion": "0.00002", "input_cache_read": "0.0000002",
+        "input_cache_write": "0.000005", "input_cache_write_1h": "0.000008",
+    }
+    return {**pricing, **changes}
+
+
+# The catalog's agent section with one curated model of each of two families, as its ids are written
+FAMILIES: dict[str, Any] = {
+    **AGENT,
+    "default_model": "claude-opus-5-6",
+    "providers": [
+        {"id": "anthropic", "label": "Anthropic", "tiers": {"balanced": "claude-sonnet-5-6", "light": "claude-sonnet-5-6"}},
+        AGENT["providers"][1],
+    ],
+    "models": [
+        {**AGENT["models"][0], "id": "claude-opus-5-6", "label": "Claude Opus 5.6"},
+        {**AGENT["models"][1], "id": "claude-sonnet-5-6", "label": "Claude Sonnet 5.6"},
+    ],
+}
+
+
+class Claude(Listing):
+    """Anthropic's list as the registry reads it, on the same clock as OpenRouter's, which prices what it holds."""
+
+    def __init__(self, *entries: dict[str, Any], prices: dict[str, Any] | None = None) -> None:
+        self.entries = [claude("claude-opus-5-6"), *entries]
+        priced = {model["id"]: stated() for model in entries if isinstance(model.get("id"), str)} if prices is None else prices
+        super().__init__(listing_body(*[entry(priced_as(model_id), pricing=price) for model_id, price in priced.items()]))
+        self.asked: list[str] = []
+        self.refusing: Exception | None = None
+
+    def listed(self, key: str) -> Any:
+        self.asked.append(key)
+        if self.refusing is not None:
+            raise self.refusing
+        return {"data": copy.deepcopy(self.entries), "has_more": False}
+
+    def registry(self, **changes: Any) -> Models:
+        values = {"openrouter_key": "", "agent_model": "claude-opus-5-6", "agent_model_light": "", **changes}
+        return Models({"agent": FAMILIES}, config(**values), fetch=self, clock=self.clock, fetch_claude=self.listed)
+
+
+# A model newer than any the catalog holds, and what a turn of 100,000 tokens read, 200,000 read from the cache,
+# 50,000 written to it for an hour, and 20 written out costs at its price
+NEWER = "claude-opus-5-9"
+NEWER_USD = (100_000 * 6 + 200_000 * 0.3 + 50_000 * 12 + 20 * 30) / 1_000_000
+
+
+def with_a_newer_claude(catalog: dict[str, Any], settings: Config) -> Models:
+    """The registry over a catalog, with `NEWER` on both lists."""
+    price = stated(
+        prompt="0.000006", completion="0.00003", input_cache_read="0.0000003",
+        input_cache_write_1h="0.000012", input_cache_write="0.0000075",
+    )
+    listing = Claude(claude(NEWER), prices={NEWER: price})
+    return Models(catalog, settings, fetch=listing, clock=listing.clock, fetch_claude=listing.listed)
+
+
+def test_a_newer_claude_model_on_both_lists_is_offered_beside_the_catalogs_at_the_price_stated():
+    listing = Claude(claude("claude-opus-5-7"), claude("claude-opus-6"))
+    models = listing.registry()
+
+    assert ids(models.available()) == ["claude-opus-6", "claude-opus-5-7", "claude-opus-5-6", "claude-sonnet-5-6"]
+    newer = models.get("claude-opus-5-7")
+    assert newer.price == Price(4, 20, 0.2, 8, 5), "an hour's write is what the Moody loop's requests make"
+    assert (newer.label, newer.discovered, newer.featured, newer.filters) == ("Claude Opus 5.7", True, True, True)
+    assert newer.loops == {CLAUDE_SDK, MOODY} and newer.efforts == ("max", "high", "medium", "low")
+    assert newer.can == {"tools", "parallel_tools", "images", "thinking", "caching", "search", "fetch", "compaction"}
+    assert models.default().id == "claude-opus-5-6", "the default never moves to a newer model by itself"
+    assert listing.asked == ["sk-ant-test"] and len(listing.reads) == 1
+
+
+@pytest.mark.parametrize(
+    "newer, price",
+    [
+        (claude("claude-opus-5-7"), None),
+        (claude("claude-opus-5-7"), stated(input_cache_write_1h=None)),
+        (claude("claude-opus-5-7"), stated(completion="0")),
+        (claude("claude-opus-5-7"), stated(prompt="-1")),
+        (claude("claude-opus-5-7"), stated(prompt="0.01")),
+        (claude("claude-opus-5-7"), stated(prompt="NaN")),
+        (claude("claude-opus-5-7"), stated(overrides=[{"min_prompt_tokens": 100_000, "prompt": "0.00001"}])),
+        (claude("claude-opus-5-7-20261201"), stated()),
+        (claude("claude-opus-5-7-fast"), stated()),
+        (claude("claude-mythos-6"), stated()),
+        (claude("claude-haiku-6"), stated()),
+        (claude("claude-opus-5-5"), stated()),
+        (claude("claude-opus-5-7", lifecycle="deprecated"), stated()),
+        (claude("claude-opus-5-7", capabilities=None), stated()),
+        (claude("claude-opus-5-7", max_tokens="128000"), stated()),
+        (claude("claude-opus-5-7", max_input_tokens=10**12), stated()),
+        (claude("claude-opus-5-7", capabilities={"image_input": {"supported": True}}), stated()),
+    ],
+    ids=[
+        "no price", "no hour's write price", "free output", "negative price", "price past the bound", "not a number",
+        "price by length", "dated", "suffixed", "another family", "no curated model of its family", "older",
+        "deprecated", "no capabilities", "size as text", "size past the bound", "no adaptive thinking",
+    ],
+)
+def test_a_model_is_not_offered_without_a_whole_price_or_where_its_entry_is_odd_or_old(newer, price):
+    listing = Claude(newer, prices={} if price is None else {newer["id"]: price})
+    models = listing.registry()
+
+    assert ids(models.available()) == ["claude-opus-5-6", "claude-sonnet-5-6"]
+    assert models.get(newer["id"]) is None
+
+
+def test_a_read_that_fails_keeps_the_last_copy_and_never_says_the_key(capsys):
+    listing = Claude(claude("claude-opus-5-7"))
+    listing.refusing = ValueError("illegal header value b'sk-ant-test'")
+    models = listing.registry()
+    assert ids(models.available()) == ["claude-opus-5-6", "claude-sonnet-5-6"], "nothing before a good read"
+
+    listing.refusing, listing.now = None, listing.now + RETRY_SECONDS
+    assert models.get("claude-opus-5-7") is not None
+    listing.refusing, listing.now = ValueError("sk-ant-test"), listing.now + LIST_SECONDS
+    assert models.get("claude-opus-5-7") is not None and len(listing.asked) == 3
+    said = capsys.readouterr().out
+    assert said.count("Anthropic's list") == 2 and "sk-ant" not in said
+
+
+def test_anthropics_list_is_read_only_with_its_key_and_prices_only_where_something_is_newer():
+    listing = Claude(claude("claude-opus-5-7"))
+    assert ids(listing.registry(anthropic_key="").available()) == []
+    assert not listing.asked and not listing.reads
+
+    nothing_newer = Claude()
+    models = nothing_newer.registry()
+    assert models.default().id == "claude-opus-5-6" and not nothing_newer.asked, "the default reads no list"
+    models.available()
+    assert nothing_newer.asked and not nothing_newer.reads
+
+
+def test_the_operators_choice_outranks_the_environment_and_falls_through_when_it_is_gone():
+    listing = Claude(claude("claude-opus-5-7"))
+    models = listing.registry(agent_model="claude-sonnet-5-6")
+    chosen: dict[str, str] = {}
+    models.choices = lambda: chosen
+    assert models.default().id == "claude-sonnet-5-6" and models.tier_id("balanced") == "claude-sonnet-5-6"
+
+    chosen.update(default="claude-opus-5-7", balanced="claude-opus-5-6")
+    assert models.default().id == "claude-opus-5-7" and models.default(chosen=False).id == "claude-sonnet-5-6"
+    assert models.tier(models.default(), "balanced").id == "claude-opus-5-6"
+    assert models.tier(models.default(), "light").id == "claude-sonnet-5-6", "the light tier is not the operator's"
+
+    listing.entries, listing.now = [claude("claude-opus-5-6")], listing.now + LIST_SECONDS
+    assert models.default().id == "claude-sonnet-5-6", "gone from Anthropic's list"
+    assert models.seen("claude-opus-5-7").price.output == 20, "a turn still on it is still priced"
+
+
+def test_anthropics_list_is_asked_at_its_own_address_with_the_key_in_a_header(monkeypatch):
+    asked: list[tuple[str, dict[str, Any]]] = []
+
+    def get(url: str, **options: Any) -> httpx.Response:
+        asked.append((url, options))
+        return httpx.Response(200, json={"data": []}, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx, "get", get)
+    assert fetch_anthropic("sk-ant-secret") == {"data": []}
+    ((url, options),) = asked
+    assert url == ANTHROPIC_MODELS_URL == "https://api.anthropic.com/v1/models"
+    assert options["headers"] == {"x-api-key": "sk-ant-secret", "anthropic-version": "2023-06-01"}
+    assert options["params"] == {"limit": 1000}

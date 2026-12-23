@@ -16,9 +16,12 @@ what it must. Run with `pytest moody/control`.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+import contextlib
 import copy
 import json
 import secrets
+import threading
 from typing import Any
 
 import pytest
@@ -737,3 +740,23 @@ def test_a_scripts_files_are_named_as_it_reads_them_and_a_renamed_one_is_said(st
 
 def test_the_field_reference_says_what_the_camera_shows():
     assert game.IN_VIEW in game.world_reference() and "about 3 m high" in game.IN_VIEW
+
+
+def test_scripts_two_builders_write_at_the_same_moment_are_both_in_the_game(studio, monkeypatch):
+    quest = new_project(studio.client, **THREE)
+    project = studio.store.rows("projects", id=f"eq.{quest['id']}")[0]
+    agent, turn = studio.agent, agent_module.Turn(studio.sessions, project, "turn-build", 3600)
+    reading, both = agent.game_manifest, threading.Barrier(2)
+
+    def slow(asked: Any) -> Any:
+        """A reading that lets the other builder read the same game too, where nothing keeps it waiting."""
+        found = reading(asked)
+        with contextlib.suppress(threading.BrokenBarrierError):
+            both.wait(0.5)
+        return found
+
+    monkeypatch.setattr(agent, "game_manifest", slow)
+    monkeypatch.setattr(agent, "game_report", lambda turn, manifest, said, look, only=None: said)
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(lambda name: agent.tool_game_script(turn, name, "game.onFrame(() => 1);\n"), ("north-gate", "south-gate")))
+    assert {script["name"] for script in reading(turn)["scripts"]} == {"north-gate", "south-gate"}

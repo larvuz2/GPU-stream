@@ -131,7 +131,7 @@ class Heard:
     async def interrupt(self) -> None:
         await self.inner.interrupt()
 
-    async def spent(self) -> float:
+    async def spent(self) -> tuple[float, dict[str, Any]]:
         return await self.inner.spent()
 
     async def withdraw(self, sent: str) -> bool:

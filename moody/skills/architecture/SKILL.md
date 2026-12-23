@@ -102,13 +102,21 @@ the stage that cannot be done without it.
 | Brief | The brief written back in six lines or fewer | You; `research` for a place, a climate, or a precedent | None |
 | Directions | Three ideas as pictures, and the one to develop | You, with `generate_image` | None |
 | Sizes | The numbers that fix the design: areas, main dimensions, what sits next to what | You | None |
-| Drawing | The furnished plan at real size: walls, every door with its swing, windows, furniture and fixtures, each room's name and area, dimensions, north arrow, scale bar; on a sheet | You with the `cadcraft` skill, or the CADCraft agent | CADCraft |
-| Model and light | The massing without materials, then the light, then the materials | You with the `blender` skill, or the Blender agent | Blender |
+| Drawing | The furnished plan at real size: walls, every door with its swing, windows, furniture and fixtures, each room's name and area, dimensions, north arrow, scale bar; on a sheet | The CADCraft agent, from the numbers you settled | CADCraft |
+| Model and light | The massing without materials, then the light, then the materials | The Blender agent, from the drawing | Blender |
 | Views | The final frames, and an orbit or a walk as a clip | The Blender agent | Blender |
 | Board | The sheet they present: views, plan, palette, a few words | You with the `photocraft` skill | PhotoCraft |
 | Walkable scene | The design to walk through | You with the `unreal` skill | Unreal Engine |
 | Build film | The design putting itself together on their plan, its materials arriving, ending on the approved view | You, with [references/build-film.md](references/build-film.md); the frames as a job | Blender, its frames on a GPU tier |
 
+- **You design and check; the engines' agents build.** The brief, the numbers, the look, and
+  whether a stage is good enough to show are yours. A drawing, a model, a light set, or a render
+  goes to that engine's agent, with the numbers, the look in words and pictures, and what done
+  means (each room's area, each opening's width, the wall height, what the view must show). Hold
+  what comes back to those numbers, by the engine's own measure and by eye, and send back what
+  misses, as "Delegating to subagents" in the `studio` skill says. A change of one or two commands you
+  make yourself, with the engine's skill. On a large design, the pieces that do not share an
+  engine go out together: furniture and materials beside the drawing, a precedent beside the brief.
 - **This order is a default.** A stage the person does not want is skipped, and one they need
   first comes first: a render with no drawing set, a drawing with no render, a board from
   pictures alone. Say in a line what you left out and why. Their own rules for their work

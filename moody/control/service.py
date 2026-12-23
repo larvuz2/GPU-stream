@@ -237,6 +237,7 @@ import httpx
 import account_secrets
 import ads_plan
 import approval
+import away
 import billing
 import chatgpt_plan
 import fitting
@@ -466,6 +467,8 @@ def storage_said(response: httpx.Response) -> str:
     return f"{response.status_code}: {words}" if words else str(response.status_code)
 # How many things of deleted accounts one round of upkeep deletes at their service, and the most one such call spends
 ORPHANS_A_ROUND = 50
+# The least time between two writes of a person's presence
+PRESENCE_SECONDS = 60
 FORGET_USD = 0.01
 # What the person is told where a library entry holding their own voice could not be deleted, its voice not deleted at
 # its service (`Sessions.forget_held`)
@@ -556,7 +559,8 @@ ATTACHMENTS = "Attachments"
 ATTACHMENTS_PER_MESSAGE = 20
 # The longest a tag's name is, after its `@` (`TAG_BODY`)
 TAG_CHARACTERS = 48
-# The largest state of an interactive card a message may lock in, as JSON
+# The largest state of an interactive card a message may lock in, as JSON; a take card's, which carries whole prompts, is
+# held to `MESSAGE_LIMIT` characters instead
 UI_VALUE_LIMIT_BYTES = 64 * 1024
 # What a project's permissions say of a tool the person no longer wants to be asked about, and how a tool is named
 ALWAYS = "always"
@@ -1025,7 +1029,7 @@ class Config:
     # Stable percentage of projects using measured media recommendations. The rest log a shadow decision.
     media_ranking_percent: int = 0
     # The models a subagent's `balanced` and `light` tiers run on; `inherit` is the agent's own
-    agent_model_balanced: str = "claude-sonnet-5-5"
+    agent_model_balanced: str = "claude-sonnet-5-6"
     agent_model_light: str = "claude-haiku-5-5"
     # What one turn may spend on the model, in dollars as the loop prices it, and the most steps it may take, for
     # an account that has set neither; and the most an account may set either to (`Sessions.limits`)
@@ -1055,6 +1059,10 @@ class Config:
     # both no mail is sent (`mail`)
     resend_key: str = field(default="", repr=False)
     mail_from: str = ""
+    # Whether work is done for people who are away (`away.py`), and the most its runs may cost a UTC day in dollars,
+    # a brake on a fault: each run is bounded on its own, and charged to its person
+    away_work: bool = True
+    away_day_usd: float = 500.0
 
     def __post_init__(self) -> None:
         """Refuse a configuration the service cannot run as meant, at startup rather than at a person's first request.
@@ -1668,6 +1676,9 @@ class Jobs(Protocol):
     def handover(self, project_id: str, started: str) -> None:
         """Have `Sessions.run_handover` run the project's hand-over that `started` names."""
 
+    def away(self, run_id: str) -> None:
+        """Have `away.run_away` do this claimed run."""
+
 
 def spending_item(*names: str) -> str:
     """The margin item a call to an outside service is charged under, by the words that name what it makes.
@@ -2086,6 +2097,8 @@ class Sessions:
         self.relayer: relay.Relay | None = None
         # fal's client, made at its first use (`fal`)
         self.fal_client: Fal | None = None
+        # The operator's choice of models as last read from the store (`model_choices`)
+        self._model_choices: tuple[float, dict[str, str]] = (0.0, {})
         # The models the deployment's keys reach, which a person's `agent_model` is one of and a turn runs on
         self.models = models or Models(catalog.data, config)
         # OpenAI's side of a person's own ChatGPT plan, reached only for an account offered it (`chatgpt_offered`); and
@@ -2124,6 +2137,8 @@ class Sessions:
         self._served = SharedLinks(self.play_lookups)
         # When each person's page last had a turn's worker started ahead of their message (`warm_agent`)
         self._warmed: dict[str, float] = {}
+        # When each person's presence was last written here
+        self._present: dict[str, float] = {}
         # The locks a change of the library is made under in this process (`library_lock`)
         self._library_locks = tuple(threading.Lock() for _ in range(LIBRARY_LOCKS))
 
@@ -3893,6 +3908,43 @@ class Sessions:
             else ""
         )
         raise Refused(409, f"This project's Unreal Engine is open already: use that one, or stop it first.{watch}")
+
+    # The models a turn runs on
+
+    @property
+    def models(self) -> Models:
+        """The registry of models, which reads the operator's choices from here (`model_choices`)."""
+        return self._models
+
+    @models.setter
+    def models(self, models: Models) -> None:
+        models.choices = self.model_choices
+        self._models = models
+
+    def model_choices(self) -> dict[str, str]:
+        """The models the operator chose in the admin page, by role (`models.ROLES`): the `agent_models` table.
+
+        What is read is kept for `MARGIN_SECONDS`, as the margins are. A
+        database from before the table's migration has no choice, and a read
+        that fails otherwise keeps what was last read, so a turn is never
+        refused for it.
+        """
+        until, known = self._model_choices
+        if until > time.monotonic():
+            return known
+        try:
+            known = {row["role"]: row["model"] for row in self.store.rows("agent_models", select="role,model")}
+        except httpx.HTTPError as error:
+            if isinstance(error, httpx.HTTPStatusError) and self.unmigrated(error):
+                known = {}
+            else:
+                log.warning("models: the operator's choice could not be read: %r", error)
+        self._model_choices = (time.monotonic() + MARGIN_SECONDS, known)
+        return known
+
+    def forget_model_choices(self) -> None:
+        """Read the operator's choices afresh at their next use: this container's operator just changed one."""
+        self._model_choices = (0.0, self._model_choices[1])
 
     # What things cost
 
@@ -5790,7 +5842,7 @@ class Sessions:
         self.store.remove_prefix(LIBRARY_BUCKET, f"{user.id}/{row['id']}")
         self.store.delete("projects", id=f"eq.{row['id']}", user_id=f"eq.{user.id}")
 
-    def mark_seen(self, user: User, project_id: str) -> dict[str, Any]:
+    def mark_seen(self, user: User, project_id: str, timezone: str | None = None) -> dict[str, Any]:
         """Clear what the user's project asks of their attention, as the page does once they look at it.
 
         A project's `attention` is kept by the database as its log is written
@@ -5798,12 +5850,41 @@ class Sessions:
         without waiting), so the sidebar knows on every device which sessions
         need the person. Looking at the session is what answers either, so
         this clears it, and leaves `updated_at`, which orders the sidebar, as
-        it was.
+        it was. The call is also the page saying the person is there
+        (`note_presence`), with the time zone of their browser where it sends
+        one.
         """
         row = self.owned_project(user, project_id)
+        self.note_presence(user.id, timezone)
         if row["attention"] is None:
             return self.public_project(row)
         return self.public_project(self.store.update("projects", {"attention": None}, id=f"eq.{row['id']}")[0])
+
+    def note_presence(self, user_id: str, zone: str | None = None) -> None:
+        """Record that the person is here now (`profiles.last_seen_at`), at most once a minute.
+
+        What `away.py` calls an absence is counted from it, so being here also
+        clears the time drawn for its next visit. `zone` is the browser's IANA
+        time zone, kept where the host knows it (`away.zone_name`). The minute
+        is held here and in the write's own filter, since each container keeps
+        its own note. A write that fails, a database without the columns among
+        them, is logged and costs the request nothing.
+        """
+        moment = time.monotonic()
+        if moment - self._present.get(user_id, -PRESENCE_SECONDS) < PRESENCE_SECONDS:
+            return
+        self._present[user_id] = moment
+        current = datetime.now(timezone.utc)
+        earlier = (current - timedelta(seconds=PRESENCE_SECONDS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        written = {"last_seen_at": current.isoformat(), "away_next_at": None, "away_rests": False}
+        if known := away.zone_name(zone):
+            written["timezone"] = known
+        try:
+            self.store.update(
+                "profiles", written, id=f"eq.{user_id}", **{"or": f"(last_seen_at.is.null,last_seen_at.lt.{earlier})"}
+            )
+        except Exception:
+            log.debug("presence could not be recorded", exc_info=True)
 
     def touch(self, project_id: str) -> None:
         """Mark a project changed now, which moves it to the top of its user's recent projects."""
@@ -7242,6 +7323,10 @@ class Sessions:
         paths = media_paths([item for row in rows for item in row["media"]])
         return self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS) if paths else {}
 
+    def sign_library(self, paths: list[str]) -> dict[str, str]:
+        """Signed links to files of the library, by path."""
+        return self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS) if paths else {}
+
     def shown_assets(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Library entries as the API shows them."""
         links = self.links(rows)
@@ -8193,6 +8278,7 @@ class Sessions:
             raise Refused(400, str(wrong)) from None
         project = self.owned_project(user, project_id)
         profile = self.profile(user)
+        self.note_presence(user.id)
         if self.spendable(self.usage(profile)) <= 0 and not self.runs_on_own_key(profile):
             raise self.out_of_credits(profile, "keep going")
         attached = self.attached(project, attachments or [])
@@ -8343,16 +8429,16 @@ class Sessions:
 
         Raises:
             Refused: 400 for a `ui` without a card's ID or whose state is not JSON, 413 for a state
-                over `UI_VALUE_LIMIT_BYTES`, 404 for a card that is no `ui` event of the project.
+                over `UI_VALUE_LIMIT_BYTES` (`MESSAGE_LIMIT` characters for a take card), 404 for a card that is no `ui` event of the project.
         """
         ui_id = ui.get("ui_id")
         if not isinstance(ui_id, str) or not ui_id or "value" not in ui:
             raise Refused(400, "A locked-in card is its ui_id and its value.")
         try:
-            size = len(json.dumps(ui["value"], allow_nan=False).encode())
+            written = json.dumps(ui["value"], allow_nan=False, ensure_ascii=False)
         except (TypeError, ValueError):
             raise Refused(400, "A card's value is JSON.") from None
-        if size > UI_VALUE_LIMIT_BYTES:
+        if len(written) > MESSAGE_LIMIT:
             raise Refused(413, "That card's value is too large.")
         shown = self.store.rows("project_events", project_id=f"eq.{project['id']}", kind="eq.ui")
         card = next((row["data"] for row in shown if row["data"].get("ui_id") == ui_id), None)
@@ -8360,6 +8446,8 @@ class Sessions:
             raise Refused(404, "This project has no such card.")
         if card.get("kind") == takes.CARD_KIND:
             self.checked_takes(project, ui["value"], card)
+        elif len(json.dumps(ui["value"]).encode()) > UI_VALUE_LIMIT_BYTES:
+            raise Refused(413, "That card's value is too large.")
         return {"ui_id": ui_id, "value": ui["value"]}, card
 
     def checked_takes(self, project: dict[str, Any], value: Any, card: dict[str, Any]) -> takes.Answer:
@@ -10798,7 +10886,8 @@ class Sessions:
         (`moody_claim_queued`). Guest replies past their hour, and their
         admissions past the day they count in, are deleted (`moody_guest_purge`,
         `guest.py`). The voices of accounts deleted since are deleted at their
-        service (`forget_orphans`).
+        service (`forget_orphans`). Work for people who are away is claimed
+        and handed to jobs (`away.claim`).
         """
         did = {"ended": 0, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 0}
         for session in self.store.rows("sessions", status="eq.running"):
@@ -10828,6 +10917,8 @@ class Sessions:
             did["started"] += 1
         did["guest_purged"] = int(self.store.rpc("moody_guest_purge") or 0)
         did["orphans_forgotten"] = self.forget_orphans()
+        if claimed := away.claim(self):
+            did["away"] = claimed
         return did
 
     def forget_orphans(self) -> int:

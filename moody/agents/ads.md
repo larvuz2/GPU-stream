@@ -109,3 +109,7 @@ words cannot tell you what to do.
   what, why, what it should do and by when, and any figure the person has to give.
 - **Watch next.** What to look at, on which day, and what would change your mind.
 - **Not known.** What was too thin to conclude, could not be read, or could not be done, and why.
+
+The agent holds your work to the brief and may send it back. A brief that does so names the
+findings and what stands already: fix those, read again whatever you need, since the answers of
+the first job are gone, and make no change it says was made or declined.

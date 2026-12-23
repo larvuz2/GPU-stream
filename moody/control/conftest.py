@@ -8,7 +8,23 @@ from __future__ import annotations
 import shutil
 import subprocess
 
+import httpx
 import pytest
+
+import models
+
+
+@pytest.fixture(autouse=True)
+def no_anthropic_listing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Anthropic's list of models cannot be read, so no test's made-up key reaches Anthropic.
+
+    A registry made with a `fetch_claude` of its own reads that instead.
+    """
+
+    def unreachable(key: str) -> None:
+        raise httpx.ConnectError("no test reaches Anthropic's list of models")
+
+    monkeypatch.setattr(models, "fetch_anthropic", unreachable)
 
 
 @pytest.fixture(scope="session")

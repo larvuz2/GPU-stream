@@ -243,8 +243,8 @@ edit keeper show`. A character whose look changed mid-story is a new entry and a
 ## Time
 
 The sheets, the place options, and the storyboards take a minute or two each. At 720p a 45-second
-take takes upward of a quarter of an hour, and takes sent together take about as long as the
-longest. Assembly is seconds a take, the first glimpse well under a
+take takes upward of a quarter of an hour, at 1080p a 21-second one about twenty minutes, and
+takes sent together take about as long as the longest. Assembly is seconds a take, the first glimpse well under a
 minute, and the full render a minute or so for three minutes of movie. A `shot_redo` takes the
 generation's minutes and seconds more. Before message 6, post the beats of every take, one line
 a shot with its seconds and a label, and the usual wait.

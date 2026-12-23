@@ -7,13 +7,14 @@
 /**
  * The control plane's admin routes: their types, the guards that check their answers, and the client.
  *
- * The routes (`GET /v1/admin/overview`, `users`, `turns`, `sessions`, and `pricing`, documented in
+ * The routes (`GET /v1/admin/overview`, `users`, `turns`, `sessions`, `pricing`, and `models`, documented in
  * `moody/control/admin.py` and the contract in `moody/STUDIO.md`) take no user's token but the
  * deployment's admin password, sent in a header of its own, `X-Moody-Admin`, and only to the
  * control plane's address ({@link createAdminClient}): never in an address, a cookie, or a log.
- * Each report answers for a period of whole UTC days ({@link PERIODS}). Two routes change
+ * Each report answers for a period of whole UTC days ({@link PERIODS}), `models` aside. Three routes change
  * anything: `PUT /v1/admin/pricing/{item}`, which sets one priced item's margin
- * ({@link AdminClient.setMargin}), and `POST /v1/admin/users/{id}/credits`, which grants an
+ * ({@link AdminClient.setMargin}), `PUT /v1/admin/models/{role}`, which picks the default or
+ * builder model ({@link AdminClient.setAgentModel}), and `POST /v1/admin/users/{id}/credits`, which grants an
  * account credits by hand ({@link AdminClient.grantCredits}), once per reference the page makes
  * for the attempt; `GET /v1/admin/users/{id}/grants` lists those grants. A refusal leaves here as
  * an {@link AdminError} with its status: 401 for a missing or wrong password, 429 for a client
@@ -431,6 +432,43 @@ export interface MarginSaved {
   percent: number;
   /** The catalog's margin for it. */
   default: number;
+}
+
+/** A Claude model on offer, at its provider's price in US dollars per million tokens. */
+export interface AgentModel {
+  /** The model's id. */
+  id: string;
+  /** Its name. */
+  label: string;
+  /** What a million input tokens cost. */
+  input: number;
+  /** What a million output tokens cost. */
+  output: number;
+  /** Whether it was discovered since the catalog was written. */
+  new: boolean;
+}
+
+/** What one of the two roles runs on. */
+export interface ModelRole {
+  /** The model's id now, or `inherit` for the builder that follows the default. */
+  model: string;
+  /** The operator's pick, or empty where there is none on offer. */
+  chosen: string;
+  /** What the role runs on with no pick. */
+  automatic: string;
+}
+
+/** A role a model is picked for: the default, or the builder (the `balanced` tier). */
+export type ModelRoleName = 'default' | 'balanced';
+
+/** The Claude models on offer, and what each role runs on. */
+export interface AgentModels {
+  /** The models, in the order the studio's picker shows them. */
+  models: AgentModel[];
+  /** The model of a turn whose person chose none. */
+  default: ModelRole;
+  /** The builder's model. */
+  balanced: ModelRole;
 }
 
 /** Credits granted to an account by hand, as the ledger recorded them. */
@@ -918,6 +956,18 @@ export interface AdminClient {
    */
   setMargin(item: string, percent: number): Promise<MarginSaved>;
   /**
+   * Reads the Claude models on offer and what the default and builder roles run on.
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  agentModels(): Promise<AgentModels>;
+  /**
+   * Picks a role's model, or with an empty id leaves it to the configuration.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  setAgentModel(role: ModelRoleName, model: string): Promise<AgentModels>;
+  /**
    * Grants an account credits by hand, once per `reference`, which the page makes for the attempt.
    *
    * @throws AdminError For a refusal or no answer, with the control plane's reason.
@@ -1246,6 +1296,23 @@ const isPricing: Guard<Pricing> = (value): value is Pricing =>
 const isMarginSaved: Guard<MarginSaved> = (value): value is MarginSaved =>
   isRecord(value) && isString(value.id) && isNumber(value.percent) && isNumber(value.default);
 
+/** Checks a value into an {@link AgentModel}. */
+const isAgentModel = (value: unknown): value is AgentModel =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.label) &&
+  isNumber(value.input) &&
+  isNumber(value.output) &&
+  isBoolean(value.new);
+
+/** Checks a value into a {@link ModelRole}. */
+const isModelRole = (value: unknown): value is ModelRole =>
+  isRecord(value) && isString(value.model) && isString(value.chosen) && isString(value.automatic);
+
+/** Checks a value into {@link AgentModels}. */
+const isAgentModels: Guard<AgentModels> = (value): value is AgentModels =>
+  isRecord(value) && arrayOf(isAgentModel)(value.models) && isModelRole(value.default) && isModelRole(value.balanced);
+
 /** Checks a value into a {@link CreditGrant}. */
 const isCreditGrant: Guard<CreditGrant> = (value): value is CreditGrant =>
   isRecord(value) && isNumber(value.credits) && isString(value.at);
@@ -1562,6 +1629,13 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
         method: 'PUT',
         body: { percent },
         missing: `The control plane has no priced item called “${item}”.`,
+      }),
+    agentModels: () => ask('models', {}, isAgentModels),
+    setAgentModel: (role, model) =>
+      ask(`models/${role}`, {}, isAgentModels, {
+        method: 'PUT',
+        body: { model },
+        missing: 'The control plane picks no model for that role.',
       }),
     grantCredits: (user, credits, reference) =>
       ask(`users/${encodeURIComponent(user)}/credits`, {}, isGrantMade, {

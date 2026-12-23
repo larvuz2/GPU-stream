@@ -93,6 +93,7 @@ from generation import (
     Price,
     counted_cost,
     video_kilotokens,
+    video_preset,
 )
 
 # A take's id, which the agent chooses so a revised take keeps it: lowercase letters, digits, and dashes
@@ -121,9 +122,14 @@ CINEMATIC_NOTES = {
 MOST_TAKES = 12
 MOST_BEATS = 16
 SHORTEST_BEAT = 0.5
-# The most characters of one beat's field, of one standing paragraph, and of a take's title
-FIELD_CHARACTERS = 1200
-STANDING_CHARACTERS = 2000
+# The most characters of the prompt a take is sent as, which is what cinematic's endpoints take (the `maxLength` of
+# `prompt` in fal's schema of Happy Wan; Seedance 2.5's states none), so a long text a person wrote fits whole in one beat
+PROMPT_CHARACTERS = 25_000
+# The part of it kept for each reference's name and label, which the prompt gains as it is sent (`Agent.labeled`)
+REFERENCE_CHARACTERS = 200
+# The most characters the takes of one card come to, which leaves an answer carrying them all, with its note, under the
+# most a message may lock in for a take card (`service.MESSAGE_LIMIT`)
+CARD_CHARACTERS = 150_000
 TITLE_CHARACTERS = 120
 # The most references one take uses
 MOST_REFERENCES = 50
@@ -320,7 +326,10 @@ def read_take(raw: Any, where: str = "The take") -> Take:
 
     Standing paragraphs left out or empty take their house default
     (`STANDING_DEFAULTS`). Every tag written in a beat is one of the take's
-    references, so nothing is sent that the card did not show.
+    references, so nothing is sent that the card did not show. The text is
+    bounded as a whole, by the prompt it assembles to (`PROMPT_CHARACTERS`),
+    since that is what the model bounds: how it is divided among the beats
+    is the writer's.
 
     Raises:
         Invalid: with what to fix.
@@ -363,7 +372,7 @@ def read_take(raw: Any, where: str = "The take") -> Take:
         tag = ("@" + tag.lstrip("@")).lower()
         if tag in (reference.tag for reference in references):
             continue
-        note = _text(item.get("note"), f"What to take from {tag}", FIELD_CHARACTERS) if isinstance(item, dict) else ""
+        note = _text(item.get("note"), f"What to take from {tag}", PROMPT_CHARACTERS) if isinstance(item, dict) else ""
         references.append(Reference(tag, role, note))
     beats_given = raw.get("beats")
     if not isinstance(beats_given, list):
@@ -375,9 +384,9 @@ def read_take(raw: Any, where: str = "The take") -> Take:
         beats.append(Beat(
             _time(item.get("start"), f"Beat {number}'s start"),
             _time(item.get("end"), f"Beat {number}'s end"),
-            _text(item.get("action"), f"Beat {number}'s action", FIELD_CHARACTERS, required=True),
-            _text(item.get("camera"), f"Beat {number}'s camera", FIELD_CHARACTERS),
-            _text(item.get("sound"), f"Beat {number}'s sound", FIELD_CHARACTERS),
+            _text(item.get("action"), f"Beat {number}'s action", PROMPT_CHARACTERS, required=True),
+            _text(item.get("camera"), f"Beat {number}'s camera", PROMPT_CHARACTERS),
+            _text(item.get("sound"), f"Beat {number}'s sound", PROMPT_CHARACTERS),
         ))
     check_timeline(beats, duration)
     standing_given = raw.get("standing") or {}
@@ -387,7 +396,7 @@ def read_take(raw: Any, where: str = "The take") -> Take:
     if unknown:
         raise Invalid(f"There is no standing paragraph {unknown[0]}; they are {', '.join(STANDING_KEYS)}.")
     standing = tuple(
-        (key, _text(standing_given.get(key), f"The {label.lower()} paragraph", STANDING_CHARACTERS) or STANDING_DEFAULTS[key])
+        (key, _text(standing_given.get(key), f"The {label.lower()} paragraph", PROMPT_CHARACTERS) or STANDING_DEFAULTS[key])
         for key, label, _ in STANDING
     )
     named = {reference.tag for reference in references}
@@ -396,11 +405,19 @@ def read_take(raw: Any, where: str = "The take") -> Take:
             for tag in TAG_IN_TEXT.findall(getattr(beat, field)):
                 if tag.lower() not in named:
                     raise Invalid(f"Beat {number} names {tag}, which is not among the take's references: add it or write the name in words.")
-    return Take(take_id, title, model, duration, aspect, resolution, audio, tuple(references), tuple(beats), standing)
+    take = Take(take_id, title, model, duration, aspect, resolution, audio, tuple(references), tuple(beats), standing)
+    room = PROMPT_CHARACTERS - REFERENCE_CHARACTERS * len(references)
+    written = len(assemble(take, {}))
+    if written > room:
+        raise Invalid(
+            f"{where}'s prompt comes to {written} characters with its references, beats, and standing paragraphs, and may be "
+            f"at most {room}."
+        )
+    return take
 
 
 def read_takes(raw: Any) -> list[Take]:
-    """The takes of one card, each checked (`read_take`), at least one and at most `MOST_TAKES`, each id once.
+    """The takes of one card, each checked (`read_take`), at least one and at most `MOST_TAKES`, each id once, within `CARD_CHARACTERS`.
 
     Raises:
         Invalid: with what to fix.
@@ -413,6 +430,11 @@ def read_takes(raw: Any) -> list[Take]:
     ids = [take.take_id for take in takes]
     if len(set(ids)) != len(ids):
         raise Invalid("Each take on a card has its own take_id.")
+    written = sum(len(assemble(take, {})) for take in takes)
+    if written > CARD_CHARACTERS:
+        raise Invalid(
+            f"The takes of this card come to {written} characters, and one card holds {CARD_CHARACTERS}; show some on another."
+        )
     return takes
 
 
@@ -757,6 +779,21 @@ def headline(take: Take) -> str:
     return f"A {take.duration_seconds}-second video on {model_label(take.model)}, {take.aspect_ratio} at {take.resolution}"
 
 
+def expected_seconds(take: Take) -> float | None:
+    """How long a take usually takes to make (`CatalogPreset.expected_seconds`), or nothing where its model's pace was not measured."""
+    preset = video_preset(take.model)
+    return None if preset is None else preset.expected_seconds(take.duration_seconds, take.resolution)
+
+
+def expected_time(take: Take) -> str | None:
+    """`expected_seconds` in the words the person is told: `about 24 minutes`, rounded up so that it never says less."""
+    seconds = expected_seconds(take)
+    if seconds is None:
+        return None
+    minutes = math.ceil(seconds / 60)
+    return f"about {minutes} minute{'' if minutes == 1 else 's'}"
+
+
 # The card and its answers
 
 # The `kind` of the `ui` event a take card is, and what the person's answer to one does: generate the takes it
@@ -808,14 +845,18 @@ def read_answer(value: Any, card: dict[str, Any]) -> Answer:
 def answer_line(title: str, answer: Answer) -> str:
     """The line the model reads for a take card's answer, after the person's words (`Agent.prompt`).
 
-    It names what to do next in the call it asks for, and carries the takes as
-    the person left them, which a revision starts from.
+    It names what to do next in the call it asks for, says how long each
+    approved take is expected to take to make (`expected_time`), so the agent
+    can tell the person before it begins, and carries the takes as the person
+    left them, which a revision starts from.
     """
     edited = json.dumps([take.as_data() for take in answer.takes], ensure_ascii=False)
     if answer.action == "generate":
         approved = ", ".join(json.dumps(take_id) for take_id in answer.approve)
         held = [take.take_id for take in answer.takes if take.take_id not in answer.approve]
         rest = f" Not approved yet: {', '.join(held)}." if held else ""
+        times = [f"{take.take_id} {said}" for take in answer.takes if take.take_id in answer.approve and (said := expected_time(take))]
+        rest += f" Expected to take, from when it is sent: {', '.join(times)}." if times else ""
         return (
             f"[The person approved the takes {approved} on the card {title}, as they edited them: call generate_video with "
             f"take set to each, all in one step, and nothing else beside it.{rest} The takes as they stand: {edited}]"

@@ -256,9 +256,9 @@ this order: one short paragraph of what you did, then the changes offered in one
 work (a film over three minutes, a game, a series) closes on its next steps as `ask_user`
 options with no `recommended`, so nothing more is made until the person picks one. A revision, a
 fix, or an answer is not a delivery: it ends on its result, with no card and no question. Nor is
-a file the person asked for (an export, an archive, a document): kept with `library_keep`, never
-also with `preview`, it shows in the chat once, with its download, and the turn ends on one line
-saying what is in it.
+a file the person asked for (an export, an archive, a document): kept with `library_keep` and
+`asked` true, never also with `preview`, it shows in the chat once, with its download, and the turn
+ends on one line saying what is in it.
 
 ```json
 {
