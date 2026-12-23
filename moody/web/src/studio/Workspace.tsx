@@ -9,6 +9,7 @@
  * the Screen, then Environment (engines, repositories, and what the agent works with) right under
  * it, then Socials (where this project's agent posts, each connected in this project alone:
  * `SocialsPanel.tsx`, `useSocials.ts`, with the ad accounts its agent manages under them: `useAds.ts`),
+ * then Ads, the plan and the figures of those accounts, which opens a dashboard over the window (`ads/AdsPanel.tsx`),
  * then the Subagents while one works, then the Latest (the newest version of
  * the piece, once the session has shown one) and the Library, which starts folded.
  *
@@ -83,6 +84,11 @@ import {
 } from '../lib/api';
 import { AUTO_REGION, asksKind, brand, findDiscipline, projectGame } from '../lib/catalog';
 import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
+import { adWaysFor } from './adConnect';
+import { AdsPanel } from './ads/AdsPanel';
+import { AskNote } from './ads/AskNote';
+import { useAsking } from './ads/useAsking';
+import { useDepartment } from './ads/useDepartment';
 import { ArtifactViewer } from './ArtifactViewer';
 import { useCreditsWay } from './billing/credits';
 import { Composer } from './Composer';
@@ -133,7 +139,7 @@ import { useSocials } from './useSocials';
 import { takeServices } from './take/context';
 
 /** A module of the right column, by the id it folds under. */
-type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'library';
+type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'ads' | 'library';
 
 /** A picture of an engine, as the person or the agent put it on screen. */
 interface Picked {
@@ -290,6 +296,8 @@ export function Workspace(props: WorkspaceProps) {
   });
   const { onRunning } = props;
   const running = data.running;
+  const adsOn = Object.values(adWaysFor(account.health, account.me)).some((ways) => ways.length > 0);
+  const department = useDepartment(client, project.id, adsOn, running);
   useEffect(() => {
     onRunning?.(running);
   }, [onRunning, running]);
@@ -417,6 +425,19 @@ export function Workspace(props: WorkspaceProps) {
 
   const attaching = useAttachments(data.attach, data.deleteAsset, account.health?.media_limit_bytes ?? null);
   const [dropping, setDropping] = useState(false);
+  const { onPaneCollapsed } = props;
+  const adsAsks = useAsking({
+    send: data.send,
+    running,
+    canSend: blocked === null && (props.onHeld ?? null) === null,
+    draft,
+    onDraft: setDraft,
+    onShow: () => {
+      if (narrow) {
+        onPaneCollapsed(true);
+      }
+    },
+  });
 
   /**
    * Takes files dragged over the center pane, while the agent can take a message.
@@ -731,6 +752,7 @@ export function Workspace(props: WorkspaceProps) {
               agent={props.agent}
               typed={typed}
             />
+            <AskNote note={adsAsks.note} />
             <Composer
               value={draft}
               onChange={(value) => {
@@ -895,6 +917,15 @@ export function Workspace(props: WorkspaceProps) {
                 }}
               />
             </div>
+            <AdsPanel
+              department={department}
+              ads={ads}
+              on={adsOn}
+              projectName={project.name}
+              open={unfolded('ads')}
+              onToggle={toggle('ads')}
+              onAsk={adsAsks.ask}
+            />
             {working.length === 0 ? null : (
               <div ref={workingRef}>
                 <Panel

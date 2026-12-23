@@ -1,0 +1,209 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * Checks of how the ads figures read (`figures.ts`), which run under Node with no
+ * page. The package has no test runner, so the file runs as a bundle:
+ *
+ * ```sh
+ * node_modules/.bin/rolldown src/studio/ads/figures.test.ts --file /tmp/ads-figures-test.mjs --platform node
+ * node /tmp/ads-figures-test.mjs
+ * ```
+ *
+ * A failure throws, so the run exits with an error.
+ * @module
+ */
+import { AD_METRICS, type AdCampaign, type AdsDecision } from '../../lib/adsDepartment';
+import {
+  agoText,
+  changeOf,
+  countText,
+  isStale,
+  metricOrder,
+  metricText,
+  moneyText,
+  pressColumn,
+  rateText,
+  senseOf,
+  shareText,
+  sortCampaigns,
+  spanText,
+  spendShare,
+  withOlder,
+} from './figures';
+
+/** The checks that ran, by name. */
+const passed: string[] = [];
+
+/**
+ * Runs one check.
+ *
+ * @param name What it holds, as a sentence.
+ * @param body The check; it throws where the behavior does not hold.
+ */
+function check(name: string, body: () => void): void {
+  body();
+  passed.push(name);
+}
+
+/**
+ * Fails a check unless two values are written the same as JSON.
+ *
+ * @param actual What the code gave.
+ * @param wanted What it should give.
+ * @param message What failed.
+ * @throws Error Where they differ.
+ */
+function same(actual: unknown, wanted: unknown, message: string): void {
+  const [one, two] = [JSON.stringify(actual), JSON.stringify(wanted)];
+  if (one !== two) {
+    throw new Error(`${message}: ${one} is not ${two}`);
+  }
+}
+
+/**
+ * Makes a campaign.
+ *
+ * @param name Its name.
+ * @param spend What it spent.
+ * @param fields What else sets it apart.
+ * @returns The campaign.
+ */
+function campaign(name: string, spend: number | null, fields: Partial<AdCampaign> = {}): AdCampaign {
+  return {
+    platform: 'meta',
+    account: 'act_1',
+    campaign: name,
+    name,
+    status: 'active',
+    spend,
+    results: null,
+    cost_per_result: null,
+    clicks: null,
+    ctr: null,
+    impressions: null,
+    currency: 'USD',
+    ...fields,
+  };
+}
+
+/**
+ * Makes a decision.
+ *
+ * @param id Its identifier.
+ * @returns The decision.
+ */
+function decision(id: string): AdsDecision {
+  return {
+    id,
+    at: '2027-01-04T12:00:00Z',
+    platform: 'meta',
+    account: 'act_1',
+    tool: 'update_campaign',
+    summary: '',
+    detail: '',
+    decided_by: 'person',
+    outcome: 'done',
+    error: null,
+    agent: null,
+  };
+}
+
+const names = (list: readonly AdCampaign[]): string[] => list.map((one) => one.name);
+
+check('A figure not given is a dash and never zero', () => {
+  same(AD_METRICS.map((metric) => metricText(metric, null, 'USD')), AD_METRICS.map(() => '–'), 'none');
+  same([moneyText(0, 'USD'), countText(0), rateText(0), shareText(0)], ['$0.00', '0', '0.00%', '0%'], 'zero');
+});
+
+check('Money is written in its own currency, large and small', () => {
+  same([moneyText(412.5, 'USD'), moneyText(2480.5, 'MXN'), moneyText(1200, 'JPY')], ['$412.50', 'MX$2,480.50', '¥1,200'], 'currencies');
+  same([moneyText(1500, 'USD', true), moneyText(412.5, 'USD', true)], ['$1,500', '$412.50'], 'short');
+  same([moneyText(1284560.42, 'USD', true), moneyText(1284560.42, 'USD')], ['$1.3M', '$1,284,560.42'], 'large');
+  same(moneyText(0.00321, 'USD'), '$0.0032', 'under a cent');
+  same(moneyText(12, ''), '12.00', 'no currency');
+});
+
+check('Counts, rates, and returns are written in their own unit', () => {
+  same([countText(1250), countText(12.5), countText(2904417220, true)], ['1,250', '12.5', '2.9B'], 'counts');
+  same([metricText('ctr', 0.021, 'USD'), metricText('roas', 3.4, 'USD')], ['2.10%', '3.40×'], 'rate and return');
+  same([shareText(0.275), shareText(0.004), shareText(1.2)], ['28%', '<1%', '120%'], 'shares');
+});
+
+check('Lower is better for the costs, higher for what ads bring, and spend is neither', () => {
+  same(
+    AD_METRICS.map(senseOf),
+    ['neither', 'up', 'down', 'up', 'up', 'up', 'down', 'up', 'down'],
+    'senses',
+  );
+  same(changeOf('cost_per_result', 8, 10), { way: 'down', tone: 'good', text: '−20%' }, 'cheaper');
+  same(changeOf('cpc', 12, 10), { way: 'up', tone: 'bad', text: '+20%' }, 'dearer');
+  same(changeOf('results', 12, 10), { way: 'up', tone: 'good', text: '+20%' }, 'more');
+  same(changeOf('ctr', 0.019, 0.02), { way: 'down', tone: 'bad', text: '−5%' }, 'fewer clicks');
+  same(changeOf('spend', 12, 10), { way: 'up', tone: 'neutral', text: '+20%' }, 'spend');
+});
+
+check('A change with nothing before is none, and one too small to write is level', () => {
+  same([changeOf('results', 3, 0), changeOf('results', null, 3), changeOf('results', 3, null)], [null, null, null], 'none');
+  same(changeOf('clicks', 100001, 100000), { way: 'level', tone: 'neutral', text: '0%' }, 'level');
+});
+
+check('The plan’s metrics come first, in its order, each metric once', () => {
+  same(metricOrder(['ctr', 'spend']).slice(0, 3), ['ctr', 'spend', 'results'], 'first');
+  same(metricOrder(['ctr', 'spend']).length, AD_METRICS.length, 'once');
+});
+
+check('Campaigns are ordered by figure, with one that has none last either way', () => {
+  const list = [campaign('B', 5), campaign('None', null), campaign('A', 5), campaign('C', 9)];
+  same(names(sortCampaigns(list, { by: 'spend', descending: true }, 'USD')), ['C', 'A', 'B', 'None'], 'down');
+  same(names(sortCampaigns(list, { by: 'spend', descending: false }, 'USD')), ['A', 'B', 'C', 'None'], 'up');
+  same(names(list), ['B', 'None', 'A', 'C'], 'the list given is left as it is');
+});
+
+check('Money in two currencies is never compared', () => {
+  const list = [campaign('Pesos', 900, { currency: 'MXN' }), campaign('Dollars', 5), campaign('More pesos', 950, { currency: 'MXN' })];
+  same(names(sortCampaigns(list, { by: 'spend', descending: true }, 'USD')), ['Dollars', 'More pesos', 'Pesos'], 'order');
+  same([spendShare(list[1] ?? campaign('', null), list), shareText(spendShare(campaign('x', 925, { currency: 'MXN' }), list))], [1, '50%'], 'shares');
+});
+
+check('Campaigns are ordered by status, active first, and by name', () => {
+  const list = [campaign('Z', 1, { status: 'ended' }), campaign('Ad 10', 1, { status: 'paused' }), campaign('ad 2', 1)];
+  same(names(sortCampaigns(list, { by: 'status', descending: false }, 'USD')), ['ad 2', 'Ad 10', 'Z'], 'status');
+  same(names(sortCampaigns(list, { by: 'name', descending: false }, 'USD')), ['ad 2', 'Ad 10', 'Z'], 'name');
+});
+
+check('A second press on a column turns it round, and a first starts from its greatest figure', () => {
+  const first = pressColumn({ by: 'name', descending: false }, 'ctr');
+  same([first, pressColumn(first, 'ctr'), pressColumn(first, 'name')], [
+    { by: 'ctr', descending: true },
+    { by: 'ctr', descending: false },
+    { by: 'name', descending: false },
+  ], 'presses');
+});
+
+check('A reading says how old it is, and is stale past a day', () => {
+  const now = Date.parse('2027-01-04T12:00:00Z');
+  same(
+    ['2027-01-04T12:00:30Z', '2027-01-04T11:48:00Z', '2027-01-04T10:00:00Z', '2027-01-03T11:00:00Z', '2027-01-01T12:00:00Z'].map((at) => agoText(at, now)),
+    ['just now', '12 min ago', '2 h ago', '1 day ago', '3 days ago'],
+    'ages',
+  );
+  same([isStale('2027-01-03T12:00:00Z', now), isStale('2027-01-03T11:59:00Z', now)], [false, true], 'stale');
+});
+
+check('A period reads as its own days wherever the person is', () => {
+  same(spanText('2027-01-01', '2027-01-31').replaceAll(/\s/g, ' '), 'Jan 1 – 31', 'month');
+});
+
+check('Older decisions stay under newer ones, and go where a gap opened between them', () => {
+  const ids = (list: readonly AdsDecision[]): string => list.map((one) => one.id).join('');
+  const held = ['c', 'b', 'a'].map(decision);
+  same(ids(withOlder(['d', 'c'].map(decision), held)), 'dcba', 'joined');
+  same(ids(withOlder(['z', 'y'].map(decision), held)), 'zy', 'gap');
+  same(ids(withOlder([], held)), '', 'none');
+});
+
+console.log(`${passed.length} checks passed:\n  ${passed.join('\n  ')}`);

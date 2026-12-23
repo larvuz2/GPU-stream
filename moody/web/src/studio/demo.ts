@@ -180,7 +180,8 @@
  * account on it (or, for one that needed a reconnect, reachable again). `ads-unfinished` is
  * `ads-connect` with a sign-in that is never finished, so every sync finds nothing new, and
  * `ads-refused` with an ads service that does not answer a page's first sync, and does after. A
- * project's ad accounts are its own and go with it, as its socials do.
+ * project's ad accounts are its own and go with it, as its socials do. The scenes with an ads plan and
+ * figures (`ads-plan`, `ads-unread`, and others) are `ads/demoAds.ts`'s.
  *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
@@ -293,6 +294,7 @@ import {
 import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
 import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply, timelineTimedOut } from './demoTimeline';
+import { demoAds } from './ads/demoAds';
 import {
   asset,
   DAY,
@@ -3019,6 +3021,13 @@ export function createDemoControlPlane(
       { ...clubAdAccount('google', 'demo-ad-google-0', new Date(opened - 5 * DAY).toISOString()), needs_reconnect: true },
     ]);
   }
+  const adsDesk = demoAds(scene, opened);
+  if (adsDesk.connected) {
+    adAccounts.set('demo-film', [
+      clubAdAccount('meta', 'demo-ad-meta-0', new Date(opened - 12 * DAY).toISOString()),
+      clubAdAccount('google', 'demo-ad-google-0', new Date(opened - 5 * DAY).toISOString()),
+    ]);
+  }
   if (scene === 'reconnect') {
     socials.set('demo-film', [
       {
@@ -4380,6 +4389,7 @@ export function createDemoControlPlane(
         const answer =
           takeReply(answered, ui?.value, libraries.get(projectId) ?? [], turn, now) ??
           ownVoiceTurn(projectId, answered, ui?.value, text, turn, now, (tag) => soundOf(projectId, tag)) ??
+          adsDesk.reply(projectId, text, turn, now) ??
           openingTurn(project, answered, ui?.value, text, turn, now) ??
           (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16', text, entries) : null) ??
           (scene === 'streaming' ? { events: streamedTurn(turn, now) } : null) ??
@@ -4827,6 +4837,11 @@ export function createDemoControlPlane(
           list.filter((account) => account.id !== id),
         );
       }),
+    adsPlan: (projectId) => (legacy ? missing() : soon(() => adsDesk.plan(projectId))),
+    saveAdsPlan: (projectId, plan) => (legacy ? missing() : soon(() => adsDesk.save(projectId, plan))),
+    adsOverview: (projectId) => (legacy ? missing() : soon(() => adsDesk.overview(projectId))),
+    adsDecisions: (projectId, before, limit) =>
+      legacy ? missing() : soon(() => adsDesk.decisions(projectId, before, limit)),
     // An app in the person's tab is the real one in the demo too: only what it stores with the
     // project is kept here, in memory, and every request the demo's agent makes is this page's.
     browserState: () => soon(() => undefined, 50),

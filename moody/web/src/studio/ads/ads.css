@@ -1,0 +1,414 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The Ads panel and the dashboard over the studio (`AdsPanel.tsx`, `AdsDashboard.tsx`).
+ *
+ * The dashboard fills the window on the studio's own ground, one column of sections under a bar like
+ * the published page's. Surfaces are the scale's elevated ones without a border, so the tiles, the
+ * form, and the campaigns read as one page rather than boxes in boxes, and a hairline parts one row
+ * from the next.
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  .ads-bar {
+    height: 0.375rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--color-line);
+  }
+
+  .ads-bar > div {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--color-soft);
+  }
+
+  .ads-bar > div[data-over='true'] {
+    background: var(--color-bad);
+  }
+
+  .ads-tile {
+    min-width: 0;
+    padding: 0.7rem 0.8rem;
+    border-radius: 0.65rem;
+    background: var(--color-ink-800);
+  }
+
+  .ads-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--color-fg);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .ads-chip[data-quiet='true'] {
+    color: var(--color-muted);
+  }
+
+  .ads-chip .dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    box-shadow: none;
+  }
+
+  .ads-dashboard {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--color-ink-950);
+    color: var(--color-fg);
+  }
+
+  .ads-dashboard[open] {
+    display: flex;
+    flex-direction: column;
+    animation: ads-in 0.18s ease-out;
+  }
+
+  .ads-dashboard-bar {
+    display: grid;
+    min-height: 3.5rem;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  /* How old the figures are and who makes the changes stay in view as the page scrolls; a narrow bar gives them a line. */
+  .ads-standing {
+    display: flex;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 1rem;
+    padding: 0 0.5rem 0.25rem 0;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+  }
+
+  @media (min-width: 900px) {
+    .ads-dashboard-bar {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+
+    .ads-standing {
+      grid-row: auto;
+      grid-column: auto;
+      padding: 0;
+    }
+  }
+
+  .ads-dashboard-scroll {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .ads-dashboard-page {
+    display: grid;
+    width: 100%;
+    max-width: 72rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.75rem;
+    margin-inline: auto;
+    padding: 2rem 1rem max(4rem, env(safe-area-inset-bottom));
+  }
+
+  @media (min-width: 640px) {
+    .ads-dashboard-page {
+      padding-inline: 2rem;
+    }
+  }
+
+  .ads-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .ads-actions {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0.75rem;
+  }
+
+  @media (min-width: 900px) {
+    .ads-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 3rem;
+    }
+  }
+
+  .ads-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .ads-title-count {
+    color: var(--color-faint);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+  }
+
+  .ads-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .ads-tiles {
+      grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+    }
+  }
+
+  .ads-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  .ads-table th,
+  .ads-table td {
+    padding: 0.7rem 0.75rem;
+    font-weight: 400;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .ads-table :is(th, td):first-child {
+    padding-left: 0;
+  }
+
+  .ads-table :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  .ads-table thead th {
+    padding-block: 0 0.5rem;
+    white-space: nowrap;
+  }
+
+  .ads-table tbody tr {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .ads-table tbody tr.ads-table-under {
+    border-top: 0;
+  }
+
+  .ads-table tbody tr.ads-table-under td {
+    padding-top: 0;
+  }
+
+  .ads-table [data-figure='true'] {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .ads-table tbody th {
+    width: 34%;
+  }
+
+  .ads-table .ads-table-actions {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  .ads-row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+
+  .ads-list .ads-row-actions {
+    justify-content: flex-start;
+  }
+
+  .ads-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 0.3rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+  }
+
+  .ads-sort:hover,
+  [aria-sort='ascending'] > .ads-sort,
+  [aria-sort='descending'] > .ads-sort {
+    color: var(--color-fg);
+  }
+
+  .ads-sort svg {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex: none;
+  }
+
+  .ads-share {
+    display: block;
+    height: 0.1875rem;
+    margin-top: 0.3rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--color-ink-700);
+  }
+
+  .ads-share > span:first-child {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--color-faint);
+  }
+
+  .ads-list > li,
+  .ads-decisions > li {
+    padding-block: 1rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .ads-list > li:last-child,
+  .ads-decisions > li:last-child {
+    padding-bottom: 0;
+  }
+
+  .ads-budget {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.25rem;
+  }
+
+  .ads-decisions > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 1rem;
+  }
+
+  .ads-decisions > li:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .ads-decision-time {
+    grid-column: 1 / -1;
+    color: var(--color-faint);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ads-decisions .ads-chip {
+    align-self: start;
+    padding-top: 0.15rem;
+  }
+
+  @media (min-width: 640px) {
+    .ads-decisions > li {
+      grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+      gap: 1rem;
+    }
+
+    .ads-decision-time {
+      grid-column: auto;
+      padding-top: 0.15rem;
+    }
+  }
+
+  .ads-detail {
+    margin-top: 0.4rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+  }
+
+  .ads-detail > summary {
+    width: fit-content;
+    border-radius: 0.3rem;
+  }
+
+  .ads-detail > summary:hover {
+    color: var(--color-fg);
+  }
+
+  .ads-detail > p {
+    margin-top: 0.35rem;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .ads-plan {
+    display: grid;
+    max-width: 46rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .ads-plan :is(label, legend) {
+    display: block;
+    margin-bottom: 0.4rem;
+    color: var(--color-soft);
+    font-size: 0.8125rem;
+  }
+
+  .ads-plan .ads-place {
+    color: var(--color-muted);
+    font-size: 0.75rem;
+  }
+
+  .ads-area {
+    height: auto;
+    padding-block: 0.6rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    resize: vertical;
+    field-sizing: content;
+  }
+
+  /* 16px keeps iOS from zooming the page as a field takes the focus. */
+  @media (pointer: coarse) {
+    .ads-dashboard .field {
+      font-size: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ads-dashboard[open] {
+      animation: none;
+    }
+  }
+
+  @keyframes ads-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+}

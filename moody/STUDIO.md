@@ -605,6 +605,25 @@ their own table, so `social_post` and the socials the agent's state lists never
 see one. What the Partner API answers, and what of Pipeboard is not yet
 observed, is in one place (`moody/control/pipeboard.py`).
 
+#### The Ads panel and the dashboard
+
+The right column's Ads panel, after Socials, shows where ads are for the person
+and the project has an ad account or a plan: the period's budget and what was
+spent of it, the plan's metrics with their change against the span before, how
+many campaigns run, and when the figures were read. "Open dashboard" opens the
+same over the whole window with every metric that has a value, the campaigns in
+the order the person picks, each decision with its reason and outcome, and the
+plan in a form. The studio stays mounted under it.
+
+The page never changes an ad platform. "Refresh figures", "Review with Moody",
+"Pause", "Resume", "Change budget", and "Set up the plan" each send a message
+in the chat as the person, naming the campaign, its identifier, its platform,
+and its account, and the agent asks before each change. While a turn runs, or
+where the agent cannot take a message, the request waits in the message box. The
+plan is the one thing the form saves itself. The page reads the overview as the
+project opens, as the window is come back to, as a turn ends, and as the
+dashboard opens, and on no timer (`moody/web/src/studio/ads/`).
+
 ## Contract: the control plane's API
 
 Every route takes the Supabase access token (`Authorization: Bearer`), as the
