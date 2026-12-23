@@ -5,8 +5,10 @@
  */
 
 /**
- * The files a turn kept for the person to take away, as the conversation answers with them: an
- * archive, a document, or any file it neither plays nor shows (`takeAway` in `kinds.ts`).
+ * The files the person asked for, as the conversation answers with them: an archive, a document,
+ * or any file it neither plays nor shows (`takeAway` in `kinds.ts`). One the agent kept unasked
+ * is no card but a quiet line (`LibraryLine` in `Conversation.tsx`), so a download never stands
+ * where nobody wanted one.
  *
  * Each is a card: the square that stands for its entry, the file's name, a line with its type and
  * size where the library recorded one, and a Download that is always in view. The card's body

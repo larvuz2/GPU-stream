@@ -42,6 +42,8 @@ rollback;
   reference. For `canceling`, check the outcome of the original cancellation
   with fal. For `ready`, honor `retry_at` when set.
 - For `sending` with an active worker, allow the acknowledgement to arrive.
+  A call that finds a member under another worker's active lease waits for it
+  by itself, then reads the same request or reports the delivery.
   For an orphaned `sending` row or an `uncertain` row, reconcile it with fal
   before allowing another submit. An expired lease, a missing handle, and a
   missing Moody settlement record provide no evidence that fal rejected it.

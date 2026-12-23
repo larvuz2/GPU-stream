@@ -42,11 +42,14 @@ import {
   AdminError,
   NO_ACCOUNT,
   type AdminClient,
+  type AgentModel,
+  type AgentModels,
   type ConnectorUse,
   type CreditGrant,
   type DailyFigures,
   type GrantMade,
   type MarginSaved,
+  type ModelRoleName,
   type Outcome,
   type Overview,
   type Period,
@@ -839,6 +842,32 @@ const OFFERS: OffersDemo = createOffersDemo({
 /** The demo's count of wrong passwords in a row, and until when it is locked out. */
 const guesses = { wrong: 0, lockedUntil: 0 };
 
+/** The demo's models on offer, the newest one as a discovered model is shown. */
+const DEMO_MODELS: AgentModel[] = [
+  { id: 'claude-fable-5-2', label: 'Claude Fable 5.2', input: 8, output: 40, new: false },
+  { id: 'claude-opus-5-7', label: 'Claude Opus 5.7', input: 4, output: 20, new: true },
+  { id: 'claude-opus-5-6', label: 'Claude Opus 5.6', input: 4, output: 20, new: false },
+  { id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6', input: 2, output: 10, new: false },
+  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', input: 0.1, output: 0.5, new: false },
+];
+
+/** What the demo's operator picked, by role. */
+const modelChoices = new Map<ModelRoleName, string>();
+
+/**
+ * Answers the demo's models with the picks in force.
+ *
+ * @returns The models and what each role runs on.
+ */
+function demoModels(): AgentModels {
+  const role = (name: ModelRoleName, automatic: string) => ({
+    model: modelChoices.get(name) ?? automatic,
+    chosen: modelChoices.get(name) ?? '',
+    automatic,
+  });
+  return { models: DEMO_MODELS, default: role('default', 'claude-opus-5-6'), balanced: role('balanced', 'claude-sonnet-5-6') };
+}
+
 /**
  * Answers after the demo's latency.
  *
@@ -933,6 +962,21 @@ export function createDemoClient(password: string): AdminClient {
       later(() => {
         check();
         return setMarginOf(item, percent);
+      }),
+    agentModels: () =>
+      later(() => {
+        check();
+        return demoModels();
+      }),
+    setAgentModel: (role, model) =>
+      later(() => {
+        check();
+        if (model === '') {
+          modelChoices.delete(role);
+        } else {
+          modelChoices.set(role, model);
+        }
+        return demoModels();
       }),
     grantCredits: (user, credits, reference) =>
       later(() => {

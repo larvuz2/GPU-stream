@@ -166,6 +166,13 @@ flight when it is reached, at most one of the agent's and one of each
 subagent working at once, since a request is counted only once it is
 answered.
 
+The program prices a request from a table of its own, which does not hold a
+model released after it: it prices one it does not know at another model's
+rates and says so (`costBasis` "unknown" in the usage it keeps by model). So
+for such a model, and for every discovered one (`models.Models.discovered`),
+the program's figure for that model is replaced with its tokens at the
+registry's price (`billed`), in the cap and in the charge alike.
+
 `LoopClient` is the part of the SDK's client a turn uses (`ProgramClient`),
 which is where a test stands in for the SDK and its child process.
 """
@@ -221,7 +228,9 @@ from claude_agent_sdk import (
 
 from definitions import Skill, skill_document
 from looking import RESULT_PICTURE_BYTES
-from models import CLAUDE_SDK
+from models import CLAUDE_SDK, Model
+from provider_anthropic import WEB_SEARCH_USD
+from providers import Usage, priced
 from turn import (
     BUILT_IN_NAMES,
     BUILT_INS,
@@ -315,6 +324,36 @@ class Settings:
     own_key: bool = False
     limit_usd: float | None = None
     by_credits: bool = False
+    # A model as the registry has priced it (`models.Models.seen`), for what the program cannot price (`billed`)
+    known: Callable[[str], Model | None] = field(default=lambda model_id: None, repr=False)
+
+
+def billed(total: float, used: dict[str, Any], known: Callable[[str], Model | None]) -> float:
+    """What a turn cost in dollars: the program's `total`, with the models it cannot price at the registry's price.
+
+    `used` is the program's usage by model (`model_usage`). A model the
+    registry holds is priced here where it is discovered or where the program
+    says it does not know it: its share of the total (`costUSD`) gives way to
+    its tokens at the registry's price and its web searches' fee. The program
+    counts the cache writes of an hour (`cacheCreationEphemeral1hInputTokens`)
+    apart from those of five minutes; any write it does not say was of five
+    minutes is priced as an hour's, the higher of the two.
+    """
+    for name, usage in used.items():
+        model = known(usage.get("canonicalModel") or name) or known(name)
+        if model is None or not (model.discovered or usage.get("costBasis") == "unknown"):
+            continue
+        written = usage.get("cacheCreationInputTokens", 0)
+        brief = min(usage.get("cacheCreationEphemeral5mInputTokens", 0), written) if model.price.cache_write_5m else 0
+        tokens = Usage(
+            input_tokens=usage.get("inputTokens", 0),
+            output_tokens=usage.get("outputTokens", 0),
+            cache_read_tokens=usage.get("cacheReadInputTokens", 0),
+            cache_write_tokens=written - brief,
+            fees_usd=usage.get("webSearchRequests", 0) * WEB_SEARCH_USD,
+        )
+        total += priced(model, tokens) + brief * model.price.cache_write_5m / 1_000_000 - usage.get("costUSD", 0.0)
+    return total
 
 
 class LoopClient(Protocol):
@@ -332,8 +371,8 @@ class LoopClient(Protocol):
     async def interrupt(self) -> None:
         """Stop what the loop is doing."""
 
-    async def spent(self) -> float:
-        """What the loop's process has spent on the model so far, in dollars, as it counts it."""
+    async def spent(self) -> tuple[float, dict[str, Any]]:
+        """What the loop's process has spent so far as it counts it: the dollars, and its usage by model."""
 
     async def withdraw(self, sent: str) -> bool:
         """Take back a message handed to the loop, by its `uuid`; whether it was taken back before the loop read it."""
@@ -363,13 +402,13 @@ class ProgramClient(ClaudeSDKClient):
             raise CLIConnectionError("Not connected. Call connect() first.")
         return await self._query._send_control_request(request, timeout=ASK_SECONDS)
 
-    async def spent(self) -> float:
-        """What the program's process has spent on the model, in dollars, as the program counts it.
+    async def spent(self) -> tuple[float, dict[str, Any]]:
+        """What the program's process has spent, in dollars and by model, as the program counts it.
 
         It is the program's answer to the control request `get_usage`: the
-        sum its result reports as `total_cost_usd` when the turn ends, which
-        is what the turn is charged, so the cap and the charge are one
-        figure. It counts every request of the process, its subagents' and
+        sum and the usage by model its result reports as `total_cost_usd` and
+        `model_usage` when the turn ends, which the turn is charged by
+        (`billed`), so the cap and the charge are one figure. It counts every request of the process, its subagents' and
         the ones its own tools make beside the steps (a web search, a fetched
         page's summary, a compaction), none of which the stream reports the
         usage of whole: a subagent's reply is forwarded with the usage its
@@ -383,7 +422,8 @@ class ProgramClient(ClaudeSDKClient):
             Exception: The program did not say (`ask`).
         """
         answer = await self.ask({"subtype": "get_usage", "skip_behaviors": True})
-        return float(answer["session"]["total_cost_usd"])
+        session = answer["session"]
+        return float(session["total_cost_usd"]), session.get("model_usage") or {}
 
     async def withdraw(self, sent: str) -> bool:
         """Take back a message handed to the program, by its `uuid`: whether it was dropped before any turn read it.
@@ -851,14 +891,15 @@ class TurnLoop(BaseTurn):
             # A limit the turn reached as its time ran out ended it first (`time_reached`)
             problem = self.steps_reached() if self.over else self.budget_reached()
         problem = self.time_reached(problem)
-        used = list(((result.model_usage if result else None) or {}).values())
+        by_model = (result.model_usage if result else None) or {}
+        used = list(by_model.values())
         await self.report(
             problem,
             uncached_tokens=sum(model.get("inputTokens", 0) for model in used),
             cache_read_tokens=sum(model.get("cacheReadInputTokens", 0) for model in used),
             cache_write_tokens=sum(model.get("cacheCreationInputTokens", 0) for model in used),
             output_tokens=sum(model.get("outputTokens", 0) for model in used),
-            cost_usd=(result.total_cost_usd if result else None) or 0.0,
+            cost_usd=billed((result.total_cost_usd if result else None) or 0.0, by_model, self.settings.known),
             model=self.answered_by or self.settings.model,
         )
 
@@ -964,7 +1005,7 @@ class TurnLoop(BaseTurn):
         if self.overspent or self.uncounted or self.client is None:
             return self.overspent or self.uncounted
         try:
-            spent = await self.client.spent()
+            spent = billed(*await self.client.spent(), self.settings.known)
         except Exception as error:  # whatever kept the count from the turn, it does not spend unchecked
             print(f"loop: the program did not say what the turn has spent, so the turn stops: {error!r}")
             self.uncounted = True

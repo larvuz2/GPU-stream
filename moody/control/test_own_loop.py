@@ -50,6 +50,7 @@ from scripted_provider import REPLY_MARK, ScriptedProvider, failing
 from scripted_provider import reply as scripted
 from github_client import unseal
 from service import CHATGPT_TOKENS, Sessions
+from test_models import NEWER, NEWER_USD, with_a_newer_claude
 from test_api import (
     ALICE,
     BOB,
@@ -301,7 +302,7 @@ def test_an_answer_a_tool_a_tool_that_fails_and_one_there_is_none_of_show_the_sa
         assert all(e["data"]["block"] and "partial" not in e["data"] for e in log if e["kind"] in ("text", "thinking"))
     usage = {loop: [e["data"] for e in log if e["kind"] == "usage"][-1] for loop, log in logs.items()}
     assert {loop: (line["loop"], line["model"]) for loop, line in usage.items()} == {
-        CLAUDE_SDK: ("claude_sdk", "claude-fable-5-2"), MOODY: ("moody", "claude-fable-5-2")}, "each cost line names its loop and model"
+        CLAUDE_SDK: ("claude_sdk", "claude-opus-5-6"), MOODY: ("moody", "claude-opus-5-6")}, "each cost line names its loop and model"
     assert usage[MOODY]["cost_usd"] == usage[CLAUDE_SDK]["cost_usd"] and usage[MOODY]["agents"] == 0
 
     # The model was offered Moody's tools by their own names, and told so nowhere as the SDK's loop names them
@@ -819,7 +820,7 @@ def test_a_subagents_card_and_steps_show_the_same_on_both_loops_and_only_its_rep
 
     # Each subagent asked its tier's model, with its own prompt and tools and none to start one of its own
     asked = provider.asked(RESEARCH)
-    assert {request.model.id for request in asked} == {"claude-sonnet-5-5"} and len(asked) == 4
+    assert {request.model.id for request in asked} == {"claude-sonnet-5-6"} and len(asked) == 4
     assert asked[0].system.startswith("You research. RESEARCH-PROMPT") and "mcp__moody__" not in asked[0].system
     assert [tool.name for tool in asked[0].tools] == ["library_list", "library_upsert"]
     assert asked[0].server_tools == frozenset({"web_search", "web_fetch"})
@@ -1031,13 +1032,19 @@ def test_a_turn_on_moodys_key_is_charged_once_at_the_agents_margin_and_its_usage
     assert store.profiles[ALICE.id]["credits"] == pytest.approx(100 - 2 * 0.24)
 
 
+def default_price() -> dict[str, float]:
+    """The registry's prices of the model a turn runs on where nobody chose one."""
+    agent = CATALOG.data["agent"]
+    return next(model["price"] for model in agent["models"] if model["id"] == agent["default_model"])
+
+
 def test_a_turn_on_moodys_key_is_charged_the_web_searches_its_requests_ran_beside_their_tokens(moody):
     client, provider = moody.client, moody.provider
     moody.store.profiles[ALICE.id]["credits"] = 100
     film = new_project(client)
     provider.script(scripted(say("Found it."), usage=Usage(input_tokens=1000, output_tokens=500, fees_usd=0.02)))
     message(client, film["id"], "Look it up")
-    price = CATALOG.data["agent"]["models"][0]["price"]
+    price = default_price()
     (charge,) = turn_charges(moody)
     assert charge["cost_usd"] == pytest.approx((1000 * price["input"] + 500 * price["output"]) / 1_000_000 + 0.02, abs=1e-6)
 
@@ -1146,25 +1153,25 @@ def test_a_turn_stops_where_the_balance_runs_out_and_says_so_on_both_loops_while
 def test_a_model_that_does_not_answer_is_tried_again_then_its_fallback_once_then_the_person_is_told(moody):
     client, provider = moody.client, moody.provider
     film = new_project(client)
-    with_config(moody, agent_fallback_model="claude-sonnet-5-5")
+    with_config(moody, agent_fallback_model="claude-sonnet-5-6")
 
     def asked(since: int) -> list[str]:
         return [request.model.id for request in provider.requests[since:]]
 
     provider.script(*[failing("overloaded", retry_after=0)] * 3, reply(use("library_list")), reply(say("Still the fallback.")))
     message(client, film["id"], "Hi")
-    assert asked(0) == ["claude-fable-5-2"] * 3 + ["claude-sonnet-5-5"] * 2, "three tries, then the fallback, which the turn keeps"
-    assert errors_of(moody, film["id"]) == [] and usage_of(moody, film["id"])["model"] == "claude-sonnet-5-5"
+    assert asked(0) == ["claude-opus-5-6"] * 3 + ["claude-sonnet-5-6"] * 2, "three tries, then the fallback, which the turn keeps"
+    assert errors_of(moody, film["id"]) == [] and usage_of(moody, film["id"])["model"] == "claude-sonnet-5-6"
 
     # A wait longer than a turn should stand still for goes to the fallback at once; a reply cut off partway is tried again
     since = len(provider.requests)
     provider.script(failing("rate_limit", retry_after=3600), reply(say("Answered.")))
     message(client, film["id"], "Again")
-    assert asked(since) == ["claude-fable-5-2", "claude-sonnet-5-5"] and errors_of(moody, film["id"]) == []
+    assert asked(since) == ["claude-opus-5-6", "claude-sonnet-5-6"] and errors_of(moody, film["id"]) == []
     since = len(provider.requests)
     provider.script(scripted(say("Half an"), say("answer."), error="network", after=1), reply(say("A whole answer.")))
     message(client, film["id"], "Once more")
-    assert asked(since) == ["claude-fable-5-2", "claude-fable-5-2"] and errors_of(moody, film["id"]) == []
+    assert asked(since) == ["claude-opus-5-6", "claude-opus-5-6"] and errors_of(moody, film["id"]) == []
     shown = [e["data"]["text"] for e in events(client, film["id"])["events"] if e["kind"] == "text"]
     assert shown[-1] == "A whole answer."
 
@@ -1172,12 +1179,12 @@ def test_a_model_that_does_not_answer_is_tried_again_then_its_fallback_once_then
     since = len(provider.requests)
     provider.script(*[failing("rate_limit", retry_after=0)] * 4)
     message(client, film["id"], "Busy?")
-    assert asked(since) == ["claude-fable-5-2"] * 3 + ["claude-sonnet-5-5"]
+    assert asked(since) == ["claude-opus-5-6"] * 3 + ["claude-sonnet-5-6"]
     assert errors_of(moody, film["id"])[-1] == {"message": "The model is busy right now. Try again in a minute."}
     since = len(provider.requests)
     provider.script(failing("auth"))
     message(client, film["id"], "Locked out?")
-    assert asked(since) == ["claude-fable-5-2"] and errors_of(moody, film["id"])[-1] == {"message": API_FAILURES["auth"]}
+    assert asked(since) == ["claude-opus-5-6"] and errors_of(moody, film["id"])[-1] == {"message": API_FAILURES["auth"]}
     assert kinds(client, film["id"])[-3:] == ["error", "usage", "turn_end"]
 
     # Without a fallback the tries are all there is
@@ -1185,7 +1192,7 @@ def test_a_model_that_does_not_answer_is_tried_again_then_its_fallback_once_then
     since = len(provider.requests)
     provider.script(*[failing("server", retry_after=0)] * 3)
     message(client, film["id"], "And now?")
-    assert asked(since) == ["claude-fable-5-2"] * 3 and errors_of(moody, film["id"])[-1] == {"message": "The model could not be reached. Try again."}
+    assert asked(since) == ["claude-opus-5-6"] * 3 and errors_of(moody, film["id"])[-1] == {"message": "The model could not be reached. Try again."}
 
 
 def test_a_conversation_too_long_for_the_model_is_summarized_and_sent_again_and_later_turns_go_on_from_the_summary(moody):
@@ -1238,6 +1245,19 @@ def test_a_conversation_that_fills_most_of_a_models_context_is_summarized_where_
     assert summary.system == SUMMARY_SYSTEM and summary.model.id == "acme/tiny"
     assert [kept["role"] for kept in after.messages] == ["user"] and after.messages[0]["parts"][0]["text"].startswith(SUMMARIZED)
     assert (usage_of(moody, film["id"])["loop"], usage_of(moody, film["id"])["model"]) == ("moody", "acme/tiny")
+
+
+def test_a_turn_on_a_discovered_model_is_charged_at_the_registrys_price_on_the_moody_loop(moody):
+    client, provider = moody.client, moody.provider
+    moody.sessions.models = with_a_newer_claude(CATALOG.data, moody.sessions.config)
+    moody.store.tables["agent_models"]["default"] = {"role": "default", "model": NEWER}
+    moody.sessions.forget_model_choices()
+    film = new_project(client)
+    used = Usage(input_tokens=100_000, output_tokens=20, cache_read_tokens=200_000, cache_write_tokens=50_000)
+    provider.script(scripted(say("Read."), usage=used))
+    message(client, film["id"], "Hello")
+    usage = usage_of(moody, film["id"])
+    assert (usage["loop"], usage["model"]) == ("moody", NEWER) and usage["cost_usd"] == pytest.approx(NEWER_USD)
 
 
 # The deployment's proxy, which holds Moody's key and must never see a person's
@@ -1429,12 +1449,11 @@ def test_a_turns_cost_line_names_the_loop_and_the_model_and_prices_every_kind_of
     provider.script(scripted(say("Priced."), usage=Usage(input_tokens=1000, output_tokens=500, cache_read_tokens=2000, cache_write_tokens=100)))
     message(client, film["id"], "What does it cost?")
     line = usage_of(moody, film["id"])
-    price = CATALOG.data["agent"]["models"][0]["price"]
-    assert CATALOG.data["agent"]["models"][0]["id"] == "claude-fable-5-2"
+    price = default_price()
     expected = (1000 * price["input"] + 500 * price["output"] + 2000 * price["cache_read"] + 100 * price["cache_write"]) / 1_000_000
     assert line == {"input_tokens": 3100, "uncached_tokens": 1000, "cache_read_tokens": 2000, "cache_write_tokens": 100,
                     "output_tokens": 500, "cost_usd": round(expected, 4), "seconds": line["seconds"], **waited(line), "agents": 0,
-                    "loop": "moody", "model": "claude-fable-5-2", "credits": round(expected * 1.2 / 0.01, 3)}
+                    "loop": "moody", "model": "claude-opus-5-6", "credits": round(expected * 1.2 / 0.01, 3)}
 
     # The provider's own figure is the cost where it gives one, and a reply its provider's fallback wrote is that model's
     def answered_by_another(request: Request) -> Any:
@@ -1451,7 +1470,7 @@ def test_a_turns_cost_line_names_the_loop_and_the_model_and_prices_every_kind_of
 
     provider.stream = written_by_haiku
     message(client, film["id"], "And now?")
-    haiku = CATALOG.data["agent"]["models"][3]["price"]
+    haiku = next(one["price"] for one in CATALOG.data["agent"]["models"] if one["id"] == "claude-haiku-5-5")
     line = usage_of(moody, film["id"])
     assert line["model"] == "claude-haiku-5-5" and line["cost_usd"] == round((1000 * haiku["input"] + 1000 * haiku["output"]) / 1_000_000, 4)
     provider.stream = real_stream
@@ -1690,7 +1709,7 @@ def test_the_plans_provider_asks_for_the_accounts_own_token_and_says_what_failed
 def test_a_plan_turn_openai_refuses_or_limits_says_so_and_never_goes_on_with_moodys_key(moody):
     client, provider = moody.client, moody.provider
     on_plan(moody)
-    with_config(moody, agent_fallback_model="claude-sonnet-5-5")
+    with_config(moody, agent_fallback_model="claude-sonnet-5-6")
     film = new_project(client)
     provider.script(failing("auth"))
     message(client, film["id"], "Hello")

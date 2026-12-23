@@ -8,6 +8,13 @@ can reclaim work that never reached the send boundary or poll a saved
 handle after an interruption. A member with an ambiguous POST outcome
 stays recorded for reconciliation. A replay uses the original billing
 reference even if the model issues a new tool call ID.
+
+A call that finds its member under another worker's live lease waits for it
+within its own time (`Job.awaited`): the worker may be delivering it, or may
+be gone with its lease still to lapse, and only the lease tells the two
+apart. The claim is made again until the database hands the member over or
+the owner settles it, so the request the first worker sent is the one the
+second reads, and the model spends no step on asking again.
 """
 
 from __future__ import annotations
@@ -27,6 +34,10 @@ from generation import Fal
 TABLE = "fal_jobs"
 LEASE_SECONDS = 90
 LEASE_REFRESH_SECONDS = 20
+# How often a call waiting on another worker's lease claims the member again
+CLAIM_SECONDS = 5.0
+# How many of those claims in a row may fail before the call says the queue's state cannot be read
+CLAIM_FAILURES = 6
 
 
 class JobStore(Protocol):
@@ -74,11 +85,16 @@ def lease_until(seconds: float = LEASE_SECONDS) -> str:
 
 @dataclass(repr=False)
 class Job:
-    """A claimed member, with writes fenced by the UUID of the current worker."""
+    """A claimed member, with writes fenced by the UUID of the current worker.
+
+    `claimed_again` makes the claim once more and returns this member's row
+    as it then stands, owned by this worker where the database granted it.
+    """
 
     store: JobStore
     row: dict[str, Any]
     owner: str
+    claimed_again: Callable[[], dict[str, Any]]
 
     @property
     def state(self) -> str:
@@ -87,6 +103,13 @@ class Job:
     @property
     def owned(self) -> bool:
         return self.row.get("owner") == self.owner
+
+    @property
+    def leased(self) -> bool:
+        """Whether another worker holds the member under a lease that has not lapsed."""
+        until = self.row.get("lease_until")
+        held = self.row.get("owner") is not None and not self.owned
+        return held and until is not None and datetime.fromisoformat(until) > datetime.now(timezone.utc)
 
     @property
     def reference(self) -> str:
@@ -140,18 +163,55 @@ class Job:
                 state = "uncertain" if error.state == "uncertain" else "failed"
                 self.changed(state=state, failure={**error.recovery, "message": str(error)})
 
+    def awaited(self, alive: Callable[[], bool], seconds: float, sleep: Callable[[float], None]) -> None:
+        """Wait up to `seconds` while another worker's lease on the member is live, claiming it again every `CLAIM_SECONDS`.
+
+        It ends with the member owned here, settled by its owner, or still
+        leased at the end of the time, which `state`, `owned`, and `error`
+        tell apart. A member being submitted is waited for as well: its owner
+        saves the acknowledgement, and only a lease that lapsed without one
+        leaves the submission in doubt.
+
+        Raises:
+            GenerationStopped: The person stopped the turn. The request was not canceled from here, since
+                only the owner may.
+            QueueError: The claim failed `CLAIM_FAILURES` times in a row.
+        """
+        deadline, failures = time.monotonic() + seconds, 0
+        while self.leased and time.monotonic() < deadline:
+            until = min(deadline, time.monotonic() + CLAIM_SECONDS)
+            while (left := until - time.monotonic()) > 0:
+                if not alive():
+                    raise GenerationStopped(cancel_accepted=False)
+                sleep(min(left, 1.0))
+            try:
+                self.row, failures = self.claimed_again(), 0
+            except QueueError:
+                failures += 1
+                if failures >= CLAIM_FAILURES:
+                    raise
+
     def run(
         self, fal: Fal, endpoint: str, arguments: dict[str, Any], alive: Callable[[], bool], seconds: float,
     ) -> tuple[dict[str, Any], float | None]:
-        """Submit once or resume the same provider request, renewing ownership while reading it."""
+        """Submit once or resume the same provider request, renewing ownership while reading it.
+
+        A member another worker holds is waited for first (`awaited`), out of
+        the same `seconds`.
+
+        Raises:
+            QueueError: as `error` says of a member that cannot be run here, and as `fal_queue.wait` does.
+            GenerationStopped: The person stopped the turn.
+        """
+        began = time.monotonic()
+        self.awaited(alive, seconds, fal.queue_sleep)
         if not self.owned or self.state not in ("ready", "acknowledged", "canceling", "result"):
             raise self.error()
-        began = time.monotonic()
         if self.state == "ready":
             if not alive():
                 self.attempted(QueueError("canceled", "failed", "review_failure", "The take was stopped before submission."))
                 raise GenerationStopped()
-            if seconds <= 0:
+            if seconds - (time.monotonic() - began) <= 0:
                 raise QueueError("wait_expired", "ready", "resume_existing", "There is no time left to submit the take in this turn.")
             if retry_at := self.row.get("retry_at"):
                 retry_seconds = (datetime.fromisoformat(retry_at) - datetime.now(timezone.utc)).total_seconds()
@@ -193,15 +253,24 @@ class Job:
 def claim(
     store: JobStore, project_id: str, turn_id: str, reference: str, key: str, count: int,
 ) -> list[Job]:
-    """Atomically claim a group before submitting any missing members."""
+    """Atomically claim a group before submitting any missing members.
+
+    A member under another worker's live lease comes back with that worker as
+    its owner. The claim repeated by `Job.awaited` finds the same group, by
+    the reference or the alias this one left on it.
+    """
     owner = str(uuid.uuid4())
-    try:
-        rows = store.rpc(
-            "moody_claim_fal_jobs", p_project=project_id, p_turn=turn_id, p_reference=reference,
-            p_fingerprint=key, p_count=count, p_owner=owner,
-        )
-    except Exception:
-        raise unavailable() from None
-    if not rows or len(rows) != count:
-        raise unavailable()
-    return [Job(store, row, owner) for row in rows]
+
+    def rows() -> list[dict[str, Any]]:
+        try:
+            claimed = store.rpc(
+                "moody_claim_fal_jobs", p_project=project_id, p_turn=turn_id, p_reference=reference,
+                p_fingerprint=key, p_count=count, p_owner=owner,
+            )
+        except Exception:
+            raise unavailable() from None
+        if not claimed or len(claimed) != count:
+            raise unavailable()
+        return claimed
+
+    return [Job(store, row, owner, lambda member=member: rows()[member]) for member, row in enumerate(rows())]

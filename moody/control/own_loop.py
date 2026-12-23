@@ -117,7 +117,7 @@ import anyio
 import jsonschema
 
 from definitions import prose
-from history import History, calls_of, rendered, results, text_part, user, words
+from history import UNFINISHED, History, calls_of, rendered, results, text_part, user, words
 from models import CHATGPT, MOODY, Model
 from providers import (
     SERVER_TOOLS,
@@ -721,8 +721,10 @@ class OwnTurn(BaseTurn):
                 actor.waiting = []
 
     def not_run(self) -> str:
-        """What a call the turn's end kept from running answers: the person stopped it, or its time ran out."""
-        return NOT_RUN_TIMED_OUT if self.turn.timed_out else NOT_RUN_STOPPED
+        """What a call the turn's end kept from a result answers: its time ran out, the person stopped it, or its worker was lost."""
+        if self.turn.timed_out:
+            return NOT_RUN_TIMED_OUT
+        return NOT_RUN_STOPPED if self.turn.stopped.is_set() else UNFINISHED
 
     def limited(self, actor: Actor) -> dict[str, Any] | None:
         """What keeps an actor from asking again, or nothing: the person's limit of steps, or of spending.

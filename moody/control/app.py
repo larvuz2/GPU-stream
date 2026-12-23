@@ -21,7 +21,8 @@ with the editor's (`Sessions.run_handover`), a few minutes each way; and
 origin of its own, with the workspace Volume mounted read-only, whose address
 the API learns as it learns its own (`own_address`), and which also answers at
 a custom domain where the deploy names one (`PLAY_DOMAIN`). `reconcile`
-runs once a minute and is the service's upkeep (`Sessions.reconcile`). `check`
+runs once a minute and is the service's upkeep (`Sessions.reconcile`), which
+hands `away_job` the work it claims for people who are away (`away.py`). `check`
 is for an operator: it starts and stops one session the way the service does,
 and so are `publish_catalog`, which publishes the ready-made catalog from a
 staging folder of the workspace Volume, mounted read-only as `play` and
@@ -146,6 +147,8 @@ MODULES = (
     "chatgpt_plan.py",
     "models.py",
     "naming.py",
+    "away.py",
+    "rhythm.py",
     "replying.py",
     "guest.py",
     "transcript.py",
@@ -219,6 +222,8 @@ SHADER_SEGMENT_MEMORY_MB = 4096
 SHADER_LANES = 8
 # How long one renderer may run: past the bound of a render (`shaders.RENDER_SECONDS`) and its encoding's
 SHADER_SEGMENT_SECONDS = 480
+# How long one run of work for a person who is away may take, under `away.DEAD_SECONDS`
+AWAY_JOB_SECONDS = 900
 # The custom domain the play site answers at besides Modal's own address (`play.moody.tools`), read from the shell
 # that deploys: Modal attaches a domain to a web function when the app is deployed, so the Secret, which reaches only
 # the running containers, cannot name it. Empty, the play site has Modal's address alone
@@ -340,6 +345,7 @@ def config() -> Any:
             turn_budget_max_usd="MOODY_TURN_BUDGET_MAX_USD",
             approval_seconds="MOODY_APPROVAL_SECONDS",
             guest_day_usd="MOODY_GUEST_DAY_USD",
+            away_day_usd="MOODY_AWAY_DAY_USD",
         ),
         **given(
             int,
@@ -351,7 +357,9 @@ def config() -> Any:
             guest_day_cap="MOODY_GUEST_DAY_CAP",
             signup_grants_per_network="MOODY_SIGNUP_GRANTS_PER_NETWORK",
         ),
-        **given(switch, agent_thinking="MOODY_AGENT_THINKING", checkout_terms="MOODY_CHECKOUT_TERMS"),
+        **given(
+            switch, agent_thinking="MOODY_AGENT_THINKING", checkout_terms="MOODY_CHECKOUT_TERMS", away_work="MOODY_AWAY_WORK"
+        ),
         **given(listed, loop_env="MOODY_LOOP_ENV", agent_loops="MOODY_AGENT_LOOPS"),
         supabase_url=os.environ.get("SUPABASE_URL", ""),
         supabase_key=os.environ.get("SUPABASE_SECRET_KEY", ""),
@@ -430,6 +438,9 @@ class ModalJobs:
     def handover(self, project_id: str, started: str) -> None:
         handover_job.spawn(project_id, started)
 
+    def away(self, run_id: str) -> None:
+        away_job.spawn(run_id)
+
     # How many renderers `shader_segments` draws a clip's segments on at once (`Agent.shader_fan_out`)
     shader_lanes = SHADER_LANES
 
@@ -487,6 +498,16 @@ def name_job(project_id: str, text: str) -> None:
 
     service = sessions()
     name_project(service, deployed_providers(service), project_id, text)
+
+
+@app.function(image=image, secrets=[secret], timeout=AWAY_JOB_SECONDS)
+def away_job(run_id: str) -> None:
+    """Do one run of work for a person who is away (`away.run_away`)."""
+    from agent import deployed_providers
+    from away import run_away
+
+    service = sessions()
+    run_away(service, deployed_providers(service), service.fal(), run_id)
 
 
 @app.cls(

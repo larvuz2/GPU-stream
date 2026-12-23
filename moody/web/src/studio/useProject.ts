@@ -58,12 +58,15 @@
  * seen then ({@link ProjectCallbacks.onSeen}): as it opens, when the tab comes back into view, and
  * when an event that would ask for them arrives (a question, a card, an approval, a turn's end).
  * A turn's end then has the project list read again, once the mark is made, so the sidebar shows
- * what changed elsewhere without saying this session wants a look.
+ * what changed elsewhere without saying this session wants a look. It is also marked every few
+ * minutes while the person is using the page (`presence.ts`), which is how the control plane knows
+ * they have left; a message the agent left meanwhile (`away`) marks it only where they are using it.
  *
  * The first reading replays the log, which the conversation is folded from. It lasts until a read
  * comes back with nothing past it: a session opened again from memory or from the last visit
  * may be many pages behind, and what those pages hold happened while nobody looked. Events that
- * arrive after it are live, and also update what they describe: a `library` event puts its asset in the
+ * arrive after it are live, and also update what they describe: an `away` event with pictures
+ * re-reads the library that holds them, a `library` event puts its asset in the
  * library or sets the library's sections, an `engine` event re-reads the engines, an approval
  * answered "always" re-reads the project, whose permissions it changed, and the end of a turn
  * marks the project as just changed, re-reads the balance the turn may have spent, and re-reads
@@ -124,6 +127,7 @@ import {
   type UiLock,
   type UnrealProject,
 } from '../lib/api';
+import { browserPresence, keepPresence } from './presence';
 import { describeError, OUT_OF_CREDITS } from './messages';
 import { connected, type Availability } from './useAccount';
 
@@ -588,6 +592,15 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   const applyLive = useCallback(
     (live: StudioEvent[]): void => {
       let reread = false;
+      // The pictures of a message left while the person was away are named by their entries alone.
+      if (client !== null && live.some((event) => event.kind === 'away' && event.data.pictures.length > 0)) {
+        client
+          .getLibrary(projectId)
+          .then(setLibrary)
+          .catch(() => {
+            // The next opening of the project reads the library again.
+          });
+      }
       for (const event of live) {
         if (event.kind === 'library') {
           const { data } = event;
@@ -646,9 +659,12 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     let catchUpWanted = held !== undefined;
     let catchUpTimer: number | undefined;
     const readQueue = readWaiters.current;
-
     const looking = (): boolean => document.visibilityState === 'visible';
     const seen = (): Promise<void> => (looking() ? latest.current.onSeen() : Promise.resolve());
+    // Whether the person is using the page, and the mark that says so while they do.
+    const presence = keepPresence(browserPresence(), () => {
+      void seen();
+    });
 
     /** Fills in the log before what was read, a page at a time back to its start, retrying a page that fails. */
     const fill = async (): Promise<void> => {
@@ -724,7 +740,13 @@ export function useProject(client: ControlPlane | null, project: Project, callba
               }
             }
           }
-          if (!first && fresh.some((event) => ASKING.has(event.kind))) {
+          // What is written outside a turn may be written with nobody there (a message left while the
+          // person was away, and its card), so only somebody there marks it seen.
+          const asks = (event: StudioEvent): boolean =>
+            event.kind === 'away' || (event.kind === 'ui' && event.turn_id === null)
+              ? presence.here()
+              : ASKING.has(event.kind);
+          if (!first && fresh.some(asks)) {
             const ended = fresh.some((event) => event.kind === 'turn_end');
             void seen().finally(() => {
               if (ended) {
@@ -877,6 +899,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     window.addEventListener('online', onOnline);
     return () => {
       canceled = true;
+      presence.stop();
       window.clearTimeout(timer);
       window.clearTimeout(catchUpTimer);
       document.removeEventListener('visibilitychange', onVisibility);

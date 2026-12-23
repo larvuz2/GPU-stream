@@ -1341,6 +1341,8 @@ export type LibraryData =
   | {
       /** The asset, as it now stands. */
       asset: Asset;
+      /** Whether the person asked for the file it holds; absent for one the agent kept on its own. */
+      asked?: true;
     }
   | {
       /** The library's sections, in the order they are shown. */
@@ -2147,6 +2149,55 @@ export interface UsageData {
   credits?: number;
 }
 
+/** A picture the agent made while the person was away, by its library entry. */
+export interface AwayPicture {
+  /** The library entry that holds it. */
+  asset_id: string;
+  /** The entry's tag. */
+  tag: string;
+  /** The entry's name. */
+  name: string;
+}
+
+/** A next step the agent offers after a piece of work of its own. */
+export interface AwayOption {
+  /** The step, which is sent as the person's message when chosen. */
+  label: string;
+  /** What it would come to, in a line. */
+  note: string;
+}
+
+/** A piece of writing the agent did while the person was away, such as an analysis. */
+export interface AwayNote {
+  /** What it is, in a line. */
+  title: string;
+  /** The writing, as Markdown. */
+  text: string;
+}
+
+/** The message the agent leaves after a piece of work it did while the person was away. */
+export interface AwayData {
+  /** What it says, as Markdown. */
+  text: string;
+  /** What it tried, at most {@link AWAY_PICTURES_AT_MOST}. */
+  pictures: AwayPicture[];
+  /** What it wrote, at most {@link AWAY_NOTES_AT_MOST}. */
+  notes: AwayNote[];
+  /** The `ui_id` of a take card written right after the event, which the message shows, or `null`. */
+  take: string | null;
+  /** The next steps, ranked, the agent's pick first; one to {@link AWAY_OPTIONS_AT_MOST}. */
+  options: AwayOption[];
+  /** The credits the work was charged, absent where the event does not say. */
+  credits?: number;
+}
+
+/** The most pictures an `away` message shows. */
+const AWAY_PICTURES_AT_MOST = 4;
+/** The most pieces of writing an `away` message holds. */
+const AWAY_NOTES_AT_MOST = 3;
+/** The most next steps an `away` message offers. */
+const AWAY_OPTIONS_AT_MOST = 3;
+
 /** An event of a project's log, one of the kinds `moody/STUDIO.md` names. */
 export type StudioEvent = EventEnvelope &
   (
@@ -2172,6 +2223,7 @@ export type StudioEvent = EventEnvelope &
     | { kind: 'browser_request'; data: BrowserRequest }
     | { kind: 'game'; data: GameManifest }
     | { kind: 'memory'; data: MemoryEventData }
+    | { kind: 'away'; data: AwayData }
     | { kind: 'turn_end'; data: Record<string, unknown> }
     | { kind: 'error'; data: ErrorData }
   );
@@ -2672,7 +2724,10 @@ export interface ControlPlane {
   createProject(project: NewProject): Promise<Project>;
   /** Reads one project. */
   getProject(id: string): Promise<Project>;
-  /** Clears what a project asks of its person, once they look at it, and returns it so. */
+  /**
+   * Clears what a project asks of its person, once they look at it, and returns it so. It tells the
+   * control plane the browser's time zone, by which work done while they are away is timed.
+   */
   markSeen(id: string): Promise<Project>;
   /** Changes a project's name, pin, library sections, permissions, or use of the account's memory. */
   updateProject(id: string, changes: ProjectChanges): Promise<Project>;
@@ -4394,6 +4449,54 @@ const isAsk: Guard<AskData> = (value): value is AskData =>
   optional(isString)(value.recommended) &&
   optional(isNumber)(value.decide_seconds);
 
+/** Checks a value into an {@link AwayPicture}. */
+const isAwayPicture: Guard<AwayPicture> = (value): value is AwayPicture =>
+  isRecord(value) && isString(value.asset_id) && isString(value.tag) && isString(value.name);
+
+/** Checks a value into an {@link AwayOption}. */
+const isAwayOption: Guard<AwayOption> = (value): value is AwayOption =>
+  isRecord(value) && isString(value.label) && value.label.trim() !== '' && isString(value.note);
+
+/** Checks a value into an {@link AwayNote}. */
+const isAwayNote: Guard<AwayNote> = (value): value is AwayNote =>
+  isRecord(value) && isString(value.title) && value.title.trim() !== '' && isString(value.text);
+
+/**
+ * Reads an `away` event's data.
+ *
+ * A charge that is missing or is no amount leaves the message without one, and a take that is no
+ * identifier without a card, since the message is worth showing all the same.
+ *
+ * @param data The data as it was sent.
+ * @returns The message, or `null` for one with no words, more pictures or notes than it shows, a
+ *   picture or note of the wrong shape, or no option or too many.
+ */
+function toAway(data: Record<string, unknown>): AwayData | null {
+  const { text, pictures, options, credits, take } = data;
+  const notes = data.notes ?? [];
+  if (
+    !isString(text) ||
+    text.trim() === '' ||
+    !arrayOf(isAwayPicture)(pictures) ||
+    pictures.length > AWAY_PICTURES_AT_MOST ||
+    !arrayOf(isAwayNote)(notes) ||
+    notes.length > AWAY_NOTES_AT_MOST ||
+    !arrayOf(isAwayOption)(options) ||
+    options.length === 0 ||
+    options.length > AWAY_OPTIONS_AT_MOST
+  ) {
+    return null;
+  }
+  return {
+    text,
+    pictures,
+    notes,
+    take: isString(take) ? take : null,
+    options,
+    ...(isNumber(credits) && credits >= 0 ? { credits } : {}),
+  };
+}
+
 /**
  * Reads one event of a page, by the kind it names.
  *
@@ -4445,7 +4548,8 @@ export function parseEvent(value: unknown): StudioEvent | null {
       return isPlan(data.items) ? { ...envelope, kind: 'plan', data: { items: data.items } } : null;
     case 'library':
       if (isAsset(data.asset)) {
-        return { ...envelope, kind: 'library', data: { asset: data.asset } };
+        const { asset } = data;
+        return { ...envelope, kind: 'library', data: data.asked === true ? { asset, asked: true } : { asset } };
       }
       return isStrings(data.sections) ? { ...envelope, kind: 'library', data: { sections: data.sections } } : null;
     case 'engine':
@@ -4463,6 +4567,10 @@ export function parseEvent(value: unknown): StudioEvent | null {
     case 'memory': {
       const memory = toMemoryEvent(data);
       return memory === null ? null : { ...envelope, kind: 'memory', data: memory };
+    }
+    case 'away': {
+      const away = toAway(data);
+      return away === null ? null : { ...envelope, kind: 'away', data: away };
     }
     case 'turn_end':
       return { ...envelope, kind: 'turn_end', data };
@@ -5120,8 +5228,11 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     createProject: async (project) =>
       toProject(field(await request('POST', '/v1/projects', project), 'project', isProjectReport)),
     getProject: async (id) => toProject(field(await request('GET', projectPath(id)), 'project', isProjectReport)),
-    markSeen: async (id) =>
-      toProject(field(await request('POST', projectPath(id, '/seen')), 'project', isProjectReport)),
+    markSeen: async (id) => {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const body = timezone ? { timezone } : undefined;
+      return toProject(field(await request('POST', projectPath(id, '/seen'), body), 'project', isProjectReport));
+    },
     updateProject: async (id, changes) =>
       toProject(field(await request('PATCH', projectPath(id), changes), 'project', isProjectReport)),
     deleteProject: async (id) => {

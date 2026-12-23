@@ -3,18 +3,25 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Exercise fal queue failures and durable replay through Moody's real queue client."""
 
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+from typing import Any
 
 import httpx
 import pytest
 
 import fal_jobs
 import fal_queue
+from agent import PICKED_UP, WORKER_LOST
 from generation import Fal
-from scripted_fal import MUSIC, TEXT_TO_3D
-from test_api import ALICE, FakeStore, ended, fal_catalog, message, new_project, reply, say, studio, tool_charges, tool_results, use
+from history import UNFINISHED
+from scripted_fal import MUSIC, TEXT_TO_3D, ScriptedFal
+from test_api import (
+    ALICE, FakeStore, ended, events, fal_catalog, message, new_project, reply, say, studio, tool_charges, tool_results, use,
+)
+from test_own_loop import moody, spoken, text_of
 
-__all__ = ["fal_catalog", "studio"]
+__all__ = ["fal_catalog", "moody", "studio"]
 
 MODEL = "fal-ai/an-app"
 BASE = f"https://queue.fal.run/{MODEL}/requests/r1"
@@ -172,6 +179,127 @@ def test_a_concurrent_claim_and_a_later_replay_alias_share_the_original_member()
     first.finish(delivered=True)
     assert claim("retry").error().category == "already_delivered"
     assert claim("deliberate new take").owned
+
+
+class SharedMember:
+    """One fal job two workers claim: the first sent it as `r1`, and the second meets it under the first's live lease.
+
+    `seen` is the provider's requests by method, and the clock is the
+    test's own: the second worker's sleeps move it, and `at` calls what
+    happens to the first worker at a second of it.
+    """
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, state: str = "acknowledged") -> None:
+        self.store = FakeStore()
+        self.project = self.store.insert("projects", {"turn_id": "turn"})
+        self.now, self.seen, self.at = 0.0, [], {}
+        monkeypatch.setattr(fal_jobs, "time", SimpleNamespace(monotonic=lambda: self.now))
+        self.fal = Fal("elt", transport=httpx.MockTransport(self.respond))
+        self.fal.queue_sleep = self.sleep
+        self.first = self.claim("first call")
+        self.first.changed(state=state, **({"handle": HANDLE} if state == "acknowledged" else {}))
+        self.second = self.claim("second call")
+
+    def claim(self, reference: str) -> fal_jobs.Job:
+        return fal_jobs.claim(self.store, self.project["id"], "turn", reference, "0" * 64, 1)[0]
+
+    def respond(self, request: httpx.Request) -> httpx.Response:
+        self.seen.append(request.method)
+        return httpx.Response(200, json={"status": "COMPLETED"} if request.url.path.endswith("/status") else {"seed": 42})
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+        for second in [second for second in self.at if second <= self.now]:
+            self.at.pop(second)()
+
+    def lapse(self) -> None:
+        """The first worker is gone: its lease runs out with nothing renewing it."""
+        past = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+        self.store.tables["fal_jobs"][self.first.row["id"]]["lease_until"] = past
+
+    def run(self, seconds: float = 600, alive: Any = lambda: True) -> Any:
+        return self.second.run(self.fal, MODEL, {}, alive, seconds)
+
+
+def test_a_call_that_meets_another_workers_lease_waits_for_it_to_lapse_and_reads_the_same_request(monkeypatch):
+    member = SharedMember(monkeypatch)
+    member.at[70] = member.lapse
+    assert member.run() == ({"seed": 42}, None)
+    assert member.seen == ["GET", "GET"] and 70 <= member.now < 80, "one call waits it out, and nothing is submitted again"
+
+
+def test_a_call_waiting_on_another_worker_reports_what_that_worker_delivered(monkeypatch):
+    member = SharedMember(monkeypatch)
+
+    def delivered() -> None:
+        member.first.changed(state="result")
+        member.first.finish(delivered=True)
+
+    member.at[30] = delivered
+    with pytest.raises(fal_queue.QueueError) as failed:
+        member.run()
+    assert failed.value.category == "already_delivered" and member.seen == []
+
+
+def test_a_call_waiting_on_another_worker_ends_with_the_persons_stop_or_its_own_time(monkeypatch):
+    member = SharedMember(monkeypatch)
+    with pytest.raises(fal_queue.QueueError) as failed:
+        member.run(seconds=40)
+    assert failed.value.category == "already_running" and member.now == 40
+    with pytest.raises(fal_queue.GenerationStopped) as stopped:
+        member.run(alive=lambda: member.now < 50)
+    assert stopped.value.cancel_accepted is False and member.seen == [], "only the request's owner may cancel it"
+
+
+def test_a_submission_in_flight_is_waited_for_and_in_doubt_only_once_its_workers_lease_lapsed(monkeypatch):
+    member = SharedMember(monkeypatch, state="sending")
+    member.at[20] = member.lapse
+    with pytest.raises(fal_queue.QueueError) as failed:
+        member.run()
+    assert failed.value.category == "submit_uncertain" and member.seen == [] and member.now >= 20
+
+
+def test_a_turn_whose_worker_is_lost_while_a_generation_runs_is_picked_up_by_the_next_worker_with_the_same_request(moody, monkeypatch):
+    client, provider, agent = moody.client, moody.provider, moody.agent
+    provided = ScriptedFal()
+    agent.generator = Fal("fal-test", transport=provided.transport)
+    monkeypatch.setattr(fal_jobs, "CLAIM_SECONDS", 0.1)
+    film = new_project(client)
+    boat = {"endpoint": TEXT_TO_3D, "input": {"prompt": "A wooden boat"}}
+    first, second = use("fal_run", **boat), use("fal_run", **boat)
+    resume = agent.generator.resume
+
+    def taken_away(*args: Any) -> Any:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(agent.generator, "resume", taken_away)
+    moody.jobs.agent = None
+    provider.script(reply(first))
+    message(client, film["id"], "Build the boat.")
+    (started,) = moody.jobs.turns
+    with pytest.raises(KeyboardInterrupt):
+        agent.run(*started)
+    left = events(client, film["id"])
+    assert left["running"] and "turn_end" not in {event["kind"] for event in left["events"]}, "the turn is still the project's for the next worker"
+    # What a worker killed before it could unwind leaves: a call with no end, and its lease live for a moment more
+    written = moody.store.tables["project_events"]
+    del written[next(key for key, row in written.items() if row["kind"] == "tool_end")]
+    (job,) = moody.store.tables["fal_jobs"].values()
+    job.update(owner="the lost worker", lease_until=(datetime.now(timezone.utc) + timedelta(seconds=1)).isoformat())
+
+    monkeypatch.setattr(agent.generator, "resume", resume)
+    provider.script(reply(second), reply(say("Your boat is ready.")))
+    agent.run(*started)
+    lost, made = ended(client, film["id"])
+    assert (lost["call_id"], lost["ok"], lost["summary"]) == (first["id"], False, WORKER_LOST), "the page shows no call running that is not"
+    assert made["ok"] and made["media"] and len(provided.runs) == 1, "the one request sent is the one read"
+    assert PICKED_UP in spoken(provider.requests[1])[0] and text_of(answered_in(provider.requests[1], first["id"])) == UNFINISHED
+    assert not events(client, film["id"])["running"]
+
+
+def answered_in(request: Any, call_id: str) -> Any:
+    """The result a request's conversation carries for a call, in whichever message answers it."""
+    return next(part for kept in request.messages for part in kept["parts"] if part["type"] == "tool_result" and part["id"] == call_id)
 
 
 def test_a_replayed_full_perk_settlement_cannot_debit_again_after_the_perk_ends(studio):
