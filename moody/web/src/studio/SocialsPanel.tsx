@@ -47,7 +47,7 @@
  * no ad accounts the group is one quiet row, "Connect ad accounts", where the server connects a
  * platform and ads are for the person (`adWaysFor`), and nothing where they are not, where that is
  * not known yet, or where the control plane is from before ads, so nobody else sees a trace of them
- * here; the dialog's Ads tiles say "Soon" there. Accounts connected while ads were for the person
+ * here; the dialog's ad platforms say "Soon" there. Accounts connected while ads were for the person
  * are still listed and disconnected once they are not, with no "Reconnect". A platform's sign-in runs in another tab while the dialog waits on it
  * (`useAdConnect.ts`); once the dialog is closed, a card under the group says where it has come to
  * (`AdArrival.tsx`) and the account it connected is lit. A return from the ads service's page
@@ -69,7 +69,8 @@ import {
 import { brand, findAdPlatform, findSocialNetwork } from '../lib/catalog';
 import { AdArrivalNote } from './AdArrival';
 import { adName, adWaysFor } from './adConnect';
-import { ConnectSocialDialog, type ConnectStart } from './ConnectSocial';
+import { ConnectSocialDialog } from './ConnectSocial';
+import type { ConnectStart } from './connectionRows';
 import { ErrorNotice, Notice } from './Notice';
 import { Panel } from './Panel';
 import { SocialMark } from './SocialMarks';
@@ -458,7 +459,15 @@ export function SocialsPanel({
           {adsGroup}
         </div>
       </Panel>
-      <ConnectSocialDialog start={opened} onClose={closeDialog} socials={socials} adConnect={adConnect} health={health} adWays={adWays} />
+      <ConnectSocialDialog
+        start={opened}
+        onClose={closeDialog}
+        socials={socials}
+        adConnect={adConnect}
+        adAccounts={ads.list}
+        health={health}
+        adWays={adWays}
+      />
     </>
   );
 }

@@ -131,7 +131,7 @@
  * `own-voice` opens on a narrated explainer whose agent asks who narrates it, "Use your own voice"
  * first, which leads to a card of three paragraphs to read aloud, each slot recording on the
  * microphone or taking a file (`demoOwnVoice.ts`).
- * `style-picker` on a new short video whose agent offers six of the style library's sample styles on
+ * `style-picker` on a new short video whose agent offers a few of the style library's styles on
  * a `style_picker` card, with the whole library and a style of the person's own a press away.
  * `timeline` opens on a movie of thirty shots stitched from four chunks, upright, with its
  * timeline on the Screen and the place on it carried by every message (`demoTimeline.ts`);

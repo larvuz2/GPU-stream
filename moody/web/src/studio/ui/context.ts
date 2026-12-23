@@ -56,6 +56,11 @@ export interface Card {
   /** Whether the card is locked in: its inputs show what was chosen and no longer change. */
   frozen: boolean;
   /**
+   * Whether the card is locked in for good, where {@link Card.frozen} is also true of an instant
+   * card that takes no press for now.
+   */
+  locked: boolean;
+  /**
    * Whether choosing locks the card at once: it has no lock-in button, and its one input shows its
    * choices as buttons to press rather than as a selection to move through.
    */

@@ -5,38 +5,39 @@
  */
 
 /**
- * The `style_picker` input's body: the styles the agent offers as the style library's own tiles,
- * the whole library a press away, and a tile for a style of the person's own.
+ * The `style_picker` input's body: the style library as a showcase (`showcase/Showcase.tsx`), the
+ * styles the agent offers under its first tab, and a style of the person's own beside them.
  *
- * Each offered style is a tile of the AI video maker page's explorer (`styles/StyleTile.tsx`), its
- * poster always in place and its example clip playing under a resting mouse or from its play
- * button, and pressing it picks the style. More styles opens the explorer's own browser
- * (`styles/StyleBrowser.tsx`), the four filter groups and all, in a dialog, so the card offers what
- * the page offers from one source; a style picked there answers the card as an offered one does,
- * and takes the first place among the tiles once the card is locked.
+ * Behind the other tabs is the whole library (`showcase/libraryTabs.ts`): the styles that suit an
+ * explainer, all of them, with a search that finds a style by its name, its example, or any of its
+ * tags, and each visual style. A style picked anywhere answers the card as an offered one does, and
+ * takes the first place once the card is locked.
  *
- * A style of their own is a picture, a line, or both. The picture is attached as any file is to the
- * person's next message (the composer's attachments, {@link Card.attachments}), so it shows in the
- * composer too and reaches the agent as an attachment; the answer is set with `attached`, which
- * sends those files with it, and the tile shows the picture while it is described. On a page with
- * no composer the tile takes a line alone. Once the card is locked, the styles not picked step back.
+ * A style of their own is a picture, a line, or both, given in a panel that Your own style opens.
+ * The picture is attached as any file is to the person's next message (the composer's attachments,
+ * {@link Card.attachments}), so it shows in the composer too and reaches the agent as an
+ * attachment; the answer is set with `attached`, which sends those files with it. On a page with no
+ * composer the panel takes a line alone.
  *
  * The answer is `{id, name}` for a style of the library and `{own: true, line}` for their own
  * (`values.ts`).
  * @module
  */
-import { useId, useRef, useState } from 'react';
-import { ImagePlus, Sparkles } from 'lucide-react';
+import { useDeferredValue, useId, useMemo, useRef, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
 import { isString } from '../../../lib/narrow';
-import { findStyleEntry, type StyleEntry } from '../../../styles/catalog';
-import { StyleBrowser } from '../../../styles/StyleBrowser';
-import { StyleTile } from '../../../styles/StyleTile';
-import { Dialog } from '../../../components/Dialog';
+import { findStyleEntry, searchStyles, STYLE_CATALOG, styleCount, type StyleEntry } from '../../../styles/catalog';
 import { AttachmentChips } from '../../Attachments';
 import { useCard } from '../context';
+import { styleTabs } from '../showcase/libraryTabs';
+import type { Piece } from '../showcase/pieces';
+import { Showcase } from '../showcase/Showcase';
 import { flag, idOf, type UiNode } from '../tree';
 import { useInput, type ViewProps } from '../view';
-import { isOwnStyle, isPickedStyle } from '../values';
+import { isOwnStyle, isPickedStyle, type OwnStyle } from '../values';
+
+/** The key of the card a locked picker shows for a style of the person's own. */
+const OWN = 'own';
 
 /** The longest line a style of their own is described in. */
 const LINE_MAX = 200;
@@ -63,7 +64,25 @@ function offeredStyles(node: UiNode): StyleEntry[] {
 }
 
 /**
- * Renders the picker: the offered tiles, More styles, and a style of the person's own.
+ * A style of the person's own as the card a locked picker keeps it as: words alone.
+ *
+ * @param own Their style.
+ * @returns The card.
+ */
+function ownPiece(own: OwnStyle): Piece {
+  return {
+    key: OWN,
+    name: 'Your own style',
+    line: own.line === '' ? 'Your picture' : `“${own.line}”`,
+    shape: 'horizontal',
+    poster: null,
+    clip: null,
+    seconds: null,
+  };
+}
+
+/**
+ * Renders the picker.
  *
  * @param props The component's props.
  * @returns The picker.
@@ -71,42 +90,30 @@ function offeredStyles(node: UiNode): StyleEntry[] {
 export function StylePickerBody({ node }: ViewProps) {
   const card = useCard();
   const input = useInput(node);
-  const own = flag(node, 'own');
-  const [previewing, setPreviewing] = useState<string | null>(null);
-  const [browsing, setBrowsing] = useState(false);
+  const own = flag(node, 'own') && !input.frozen;
   const [writing, setWriting] = useState(false);
   const [line, setLine] = useState('');
+  const [query, setQuery] = useState('');
+  const sought = useDeferredValue(query);
   const picture = useRef<HTMLInputElement>(null);
   const uid = useId();
-  const titleId = `${uid}-more`;
   const panelId = `${uid}-own`;
   const lineId = `${uid}-line`;
 
-  const picked = isPickedStyle(input.value) ? input.value.id : null;
-  const ownAnswer = isOwnStyle(input.value) ? input.value : null;
-  const offered = offeredStyles(node);
-  const pickedEntry = picked === null ? undefined : findStyleEntry(picked);
-  const tiles =
-    pickedEntry === undefined || offered.includes(pickedEntry) ? offered : [pickedEntry, ...offered];
+  const offered = useMemo(() => offeredStyles(node), [node]);
+  const found = useMemo(() => searchStyles(STYLE_CATALOG.styles, sought), [sought]);
+  const tabs = useMemo(() => styleTabs(offered, found), [offered, found]);
+  const pickedId = isPickedStyle(input.value) ? input.value.id : isOwnStyle(input.value) ? OWN : null;
+  const pickedEntry = pickedId === null ? undefined : findStyleEntry(pickedId);
+  const kept = isOwnStyle(input.value)
+    ? ownPiece(input.value)
+    : ((pickedEntry === undefined ? undefined : styleTabs([pickedEntry], [])[0]?.pieces[0]) ?? null);
 
   const attachments = card.attachments;
   const pictures = attachments?.items ?? [];
   const hasPicture = pictures.some((item) => item.state === 'ready');
   const busy = attachments !== null && (attachments.uploading || attachments.failed);
   const ready = (line.trim() !== '' || hasPicture) && !busy;
-  const shownPicture =
-    writing && !input.frozen ? (pictures.find((item) => item.preview !== null && item.state !== 'failed')?.preview ?? null) : null;
-
-  /**
-   * Answers the card with a style of the library.
-   *
-   * @param entry The style.
-   */
-  const pick = (entry: StyleEntry): void => {
-    setPreviewing(null);
-    setBrowsing(false);
-    input.set({ id: entry.id, name: entry.name });
-  };
 
   /** Answers the card with a style of the person's own, sending any picture with it. */
   const answerOwn = (): void => {
@@ -116,161 +123,119 @@ export function StylePickerBody({ node }: ViewProps) {
     }
   };
 
-  const ownMeta =
-    ownAnswer === null ? 'A picture or a line' : ownAnswer.line === '' ? 'Your picture' : `“${ownAnswer.line}”`;
+  const search = (
+    <div className="sc-lead">
+      <input
+        type="search"
+        className="ui-field"
+        aria-label="Search the styles"
+        placeholder={`Search ${styleCount(STYLE_CATALOG.styles.length)}`}
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+        }}
+      />
+      {found.length === 0 ? <p className="sc-none">No style has all of those words.</p> : null}
+    </div>
+  );
 
   return (
-    <div className="ui-styles">
-      <ul className="sx-grid ui-styles-grid" aria-label={input.label}>
-        {tiles.map((entry) => (
-          <StyleTile
-            key={entry.id}
-            entry={entry}
-            playing={previewing === entry.id}
-            onPreview={(play) => {
-              setPreviewing((current) => (play ? entry.id : current === entry.id ? null : current));
+    <Showcase
+      label={input.label}
+      tabs={tabs.map((tab) => (tab.id === 'all' ? { ...tab, lead: search } : tab))}
+      borrow
+      frames
+      kept={card.locked ? kept : undefined}
+      choice={{
+        picked: pickedId,
+        disabled: input.frozen,
+        onPick: (piece) => {
+          input.set({ id: piece.key, name: piece.name });
+        },
+      }}
+      aside={
+        own ? (
+          <button
+            type="button"
+            className="sc-select"
+            aria-expanded={writing}
+            aria-controls={panelId}
+            aria-label="Your own style"
+            onClick={() => {
+              setWriting((open) => !open);
             }}
-            action={{
-              onPick: () => {
-                pick(entry);
-              },
-              picked: picked === entry.id,
-              disabled: input.frozen,
-            }}
-          />
-        ))}
-        {own ? (
-          <li className="sx-tile">
-            <button
-              type="button"
-              className="sx-open"
-              aria-pressed={input.frozen ? ownAnswer !== null : undefined}
-              aria-expanded={input.frozen ? undefined : writing}
-              aria-controls={input.frozen ? undefined : panelId}
-              disabled={input.frozen}
-              onClick={() => {
-                setPreviewing(null);
-                setWriting((open) => !open);
+          >
+            <ImagePlus className="size-3.5" aria-hidden="true" />
+            <span>
+              Your own<span className="sc-spare"> style</span>
+            </span>
+          </button>
+        ) : null
+      }
+      panel={
+        own && writing ? (
+          <div id={panelId} className="ui-styles-panel">
+            {attachments === null ? null : (
+              <>
+                <AttachmentChips items={pictures} onRemove={attachments.remove} />
+                <input
+                  ref={picture}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  tabIndex={-1}
+                  onChange={(event) => {
+                    attachments.add(Array.from(event.target.files ?? []));
+                    event.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm justify-self-start"
+                  onClick={() => picture.current?.click()}
+                >
+                  <ImagePlus className="size-4" aria-hidden="true" />
+                  Add a picture
+                </button>
+              </>
+            )}
+            <label htmlFor={lineId} className="ui-label">
+              {attachments === null ? 'Describe it in a line' : 'Or describe it in a line'}
+            </label>
+            <input
+              id={lineId}
+              type="text"
+              className="ui-field"
+              value={line}
+              maxLength={LINE_MAX}
+              placeholder="Warm and grainy, like an old home video"
+              onChange={(event) => {
+                setLine(event.target.value);
               }}
-            >
-              <span className="sx-frame ui-styles-own" data-open={writing || ownAnswer !== null ? 'true' : undefined}>
-                {shownPicture === null ? (
-                  <ImagePlus className="size-6" aria-hidden="true" />
-                ) : (
-                  <img src={shownPicture} alt="" />
-                )}
-              </span>
-              <span className="sx-name">Your own style</span>
-              <span className="sx-meta ui-styles-own-meta">{ownMeta}</span>
-            </button>
-          </li>
-        ) : null}
-      </ul>
-
-      {own && writing && !input.frozen ? (
-        <div id={panelId} className="ui-styles-panel">
-          {attachments === null ? null : (
-            <>
-              <AttachmentChips items={pictures} onRemove={attachments.remove} />
-              <input
-                ref={picture}
-                type="file"
-                accept="image/*"
-                hidden
-                tabIndex={-1}
-                onChange={(event) => {
-                  attachments.add(Array.from(event.target.files ?? []));
-                  event.target.value = '';
-                }}
-              />
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  answerOwn();
+                }
+              }}
+            />
+            <div className="ui-styles-actions">
+              <button type="button" className="btn btn-primary btn-sm" disabled={!ready} onClick={answerOwn}>
+                Use my style
+              </button>
               <button
                 type="button"
-                className="btn btn-ghost btn-sm justify-self-start"
-                onClick={() => picture.current?.click()}
+                className="btn btn-quiet btn-sm"
+                onClick={() => {
+                  setWriting(false);
+                }}
               >
-                <ImagePlus className="size-4" aria-hidden="true" />
-                Add a picture
+                Cancel
               </button>
-            </>
-          )}
-          <label htmlFor={lineId} className="ui-label">
-            {attachments === null ? 'Describe it in a line' : 'Or describe it in a line'}
-          </label>
-          <input
-            id={lineId}
-            type="text"
-            className="ui-field"
-            value={line}
-            maxLength={LINE_MAX}
-            placeholder="Warm and grainy, like an old home video"
-            onChange={(event) => {
-              setLine(event.target.value);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                answerOwn();
-              }
-            }}
-          />
-          <div className="ui-styles-actions">
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={!ready}
-              onClick={answerOwn}
-            >
-              Use my style
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet btn-sm"
-              onClick={() => {
-                setWriting(false);
-              }}
-            >
-              Cancel
-            </button>
+            </div>
           </div>
-        </div>
-      ) : null}
-
-      {input.frozen ? null : (
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm ui-styles-more"
-          onClick={() => {
-            setPreviewing(null);
-            setBrowsing(true);
-          }}
-        >
-          <Sparkles className="size-4" aria-hidden="true" />
-          More styles
-        </button>
-      )}
-
-      <Dialog
-        open={browsing}
-        onClose={() => {
-          setBrowsing(false);
-        }}
-        labelledBy={titleId}
-        wide
-        focusTitle
-      >
-        <h2 id={titleId} tabIndex={-1} className="ui-styles-more-title">
-          More styles
-        </h2>
-        <StyleBrowser
-          action={(entry) => ({
-            onPick: () => {
-              pick(entry);
-            },
-            picked: picked === entry.id,
-            disabled: false,
-          })}
-        />
-      </Dialog>
-    </div>
+        ) : null
+      }
+    />
   );
 }

@@ -235,6 +235,7 @@ function ComponentsCard({ ui, remember, locked, live, onSubmit, draft, onUpload,
       media: (name) => (typeof name === 'string' ? (files.get(name) ?? null) : null),
       // An instant card that cannot be answered, or whose choice is on its way, takes no press.
       frozen: frozen || (instant && (!live || sending)),
+      locked: frozen,
       instant,
       upload: onUpload ?? null,
       attachments: attachments ?? null,

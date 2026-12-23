@@ -28,6 +28,18 @@ is fetched to draw any of it. The development gallery shows every form at
 `/app/cards/?replies`, and the studio skill tells the agent how to write each
 (`skills/studio/references/replies.md`).
 
+Options that are judged by eye come as a **showcase** (`web/src/studio/ui/showcase/`):
+large rounded cards under a row of tabs, one shape to a row (vertical, horizontal,
+ultra-wide), whose clips play muted by themselves, four at most on the page, and which
+opens folded under a fade with Show more on it. A menu frames every card in one shape.
+Two components of `ui.json` draw it. `style_picker` asks a video's look, the first
+question of a video whose style is open: the styles the agent offers, the explainers,
+the whole style library, and each visual style, each behind its tab. `showcase` shows
+Moody's own examples of light or of camera moves (`libraries` in the page's style
+catalog, which `control/styles_build.py` chooses), or the agent's own pictures and
+clips; with an `id` it asks for one of them and is answered with `{id, name}`. Locked,
+either is one short row, the picked card first. `/app/cards/` has one of each.
+
 Clicking the screen rearranges the panes: the stream becomes the largest area,
 above the conversation, which stays visible below it. The library's sections are
 the project's own, never a fixed list: a film has characters, environments, and
@@ -430,6 +442,14 @@ credential (`MOODY_SECRET_KEY`), and Instagram, TikTok, YouTube, and X only wher
 it has Upload-Post's key (`UPLOAD_POST_API_KEY`); a network it does not name is
 not offered.
 
+The dialog the panel opens is one page of everything there is to connect, in
+four sections: the socials, the ad platforms (below), analytics and commerce,
+and creative assets. A service that can be connected here has a button in its
+brand's colors, and says so where the project has accounts of it; every other
+says "Soon". The services Moody only announces, which are the last two sections
+and every ad platform but Meta Ads and Google Ads, are named in one place,
+`ANNOUNCED` in `web/src/studio/connectionRows.ts`, and nothing connects them.
+
 Discord is the first, and needs no service between Moody and it: a Discord
 webhook posts a message with files to one channel, and its address is the
 whole credential. A person connects a channel one of two ways:
@@ -462,8 +482,8 @@ deletes on Discord a webhook Moody made through Discord's page; one the person
 pasted stays in the channel's settings, where they made it.
 
 A project starts with no socials, but the person need not connect again what
-they connected elsewhere: the dialog the Socials panel's + opens lists first,
-where there are any, the channels and accounts the person connected in their
+they connected elsewhere: the dialog the Socials panel's + opens lists above
+its sections, where there are any, the channels and accounts the person connected in their
 other projects that this project has not (`GET .../socials/elsewhere`), each
 once, newest first, with an Add on each and one Add all; connecting another
 account follows below it as before. Only the person's own socials are listed,

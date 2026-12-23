@@ -39,6 +39,7 @@ const STILL_CARD: Card = {
   set: () => undefined,
   media: () => null,
   frozen: true,
+  locked: true,
   instant: false,
   upload: null,
   attachments: null,
