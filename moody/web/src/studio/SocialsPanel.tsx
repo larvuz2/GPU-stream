@@ -45,9 +45,10 @@
  * that the campaigns keep running. An account the ads service can no longer reach
  * (`needs_reconnect`) shows "Reconnect", which opens the platform's step of the dialog again. With
  * no ad accounts the group is one quiet row, "Connect ad accounts", where the server connects a
- * platform (`Health.ads`), and nothing where it does not or where the control plane is from before
- * ads, so a server without the ads service shows no trace of them here; the dialog's Ads tiles say
- * "Soon" there. A platform's sign-in runs in another tab while the dialog waits on it
+ * platform and ads are for the person (`adWaysFor`), and nothing where they are not, where that is
+ * not known yet, or where the control plane is from before ads, so nobody else sees a trace of them
+ * here; the dialog's Ads tiles say "Soon" there. Accounts connected while ads were for the person
+ * are still listed and disconnected once they are not, with no "Reconnect". A platform's sign-in runs in another tab while the dialog waits on it
  * (`useAdConnect.ts`); once the dialog is closed, a card under the group says where it has come to
  * (`AdArrival.tsx`) and the account it connected is lit. A return from the ads service's page
  * (`?ads=returned&platform=`) is finished on that card alone.
@@ -62,11 +63,12 @@ import {
   type AdPlatform,
   type HostedNetwork,
   type Health,
+  type Me,
   type Social,
 } from '../lib/api';
 import { brand, findAdPlatform, findSocialNetwork } from '../lib/catalog';
 import { AdArrivalNote } from './AdArrival';
-import { adName } from './adConnect';
+import { adName, adWaysFor } from './adConnect';
 import { ConnectSocialDialog, type ConnectStart } from './ConnectSocial';
 import { ErrorNotice, Notice } from './Notice';
 import { Panel } from './Panel';
@@ -129,6 +131,8 @@ interface SocialsPanelProps {
   ads: Ads;
   /** What the control plane can do, which says how each network can be connected; `null` until it answers. */
   health: Health | null;
+  /** The person's account, which says whether ads are for them; `null` until it is read. */
+  me: Me | null;
   /** Whether the panel is unfolded. */
   open: boolean;
   /** Folds or unfolds it. */
@@ -167,6 +171,7 @@ export function SocialsPanel({
   socials,
   ads,
   health,
+  me,
   open,
   onToggle,
   returned,
@@ -191,7 +196,8 @@ export function SocialsPanel({
   const focusNextAd = useRef<string | null>(null);
   const { list, availability } = socials;
   const off = health !== null && Object.values(health.socials).every((ways) => ways.length === 0);
-  const adsOn = health !== null && Object.values(health.ads).some((ways) => ways.length > 0);
+  const adWays = adWaysFor(health, me);
+  const adsOn = Object.values(adWays).some((ways) => ways.length > 0);
   const adsReady = ads.availability === 'ready';
   const canConnect = (availability === 'ready' && !off && list.length < MAX_SOCIALS) || (adsOn && adsReady);
   const connectedCount = list.length + (adsReady ? ads.list.length : 0);
@@ -338,9 +344,13 @@ export function SocialsPanel({
                 key={account.id}
                 account={account}
                 fresh={adArrival?.phase === 'connected' && adArrival.fresh.some((one) => one.id === account.id)}
-                onReconnect={(platform, from) => {
-                  openDialog({ step: 'ad', platform, reconnect: true }, from);
-                }}
+                onReconnect={
+                  adsOn
+                    ? (platform, from) => {
+                        openDialog({ step: 'ad', platform, reconnect: true }, from);
+                      }
+                    : null
+                }
                 onDisconnect={disconnectAd}
               />
             ))}
@@ -448,7 +458,7 @@ export function SocialsPanel({
           {adsGroup}
         </div>
       </Panel>
-      <ConnectSocialDialog start={opened} onClose={closeDialog} socials={socials} adConnect={adConnect} health={health} />
+      <ConnectSocialDialog start={opened} onClose={closeDialog} socials={socials} adConnect={adConnect} health={health} adWays={adWays} />
     </>
   );
 }
@@ -779,8 +789,8 @@ interface AdRowProps {
   account: AdAccount;
   /** Whether it is an account just connected, which the row lights. */
   fresh: boolean;
-  /** Opens its platform's step of the connect dialog again, for an account that needs signing in again. */
-  onReconnect: (platform: AdPlatform, from: HTMLElement) => void;
+  /** Opens its platform's step of the connect dialog again, for an account that needs signing in again; `null` where the person cannot. */
+  onReconnect: ((platform: AdPlatform, from: HTMLElement) => void) | null;
   /** Forgets it. */
   onDisconnect: (account: AdAccount) => Promise<void>;
 }
@@ -837,7 +847,7 @@ function AdRow({ account, fresh, onReconnect, onDisconnect }: AdRowProps) {
         <span
           className="env-main"
           title={
-            account.needs_reconnect
+            account.needs_reconnect && onReconnect !== null
               ? `Sign in to ${platform} again so this project’s agent can reach ${name}`
               : `${platform} account ${account.external_id}${account.currency === '' ? '' : `, in ${account.currency}`}`
           }
@@ -847,7 +857,7 @@ function AdRow({ account, fresh, onReconnect, onDisconnect }: AdRowProps) {
             {name}
           </span>
         </span>
-        {account.needs_reconnect ? (
+        {account.needs_reconnect && onReconnect !== null ? (
           <button
             type="button"
             className="btn btn-quiet btn-sm h-7 flex-none px-2 text-xs text-warn"
@@ -861,7 +871,7 @@ function AdRow({ account, fresh, onReconnect, onDisconnect }: AdRowProps) {
           </button>
         ) : null}
         <span className="env-end">
-          {account.needs_reconnect || detail === '' ? null : <span className="env-value">{detail}</span>}
+          {(account.needs_reconnect && onReconnect !== null) || detail === '' ? null : <span className="env-value">{detail}</span>}
           <span className="env-actions" data-shown={confirming ? 'true' : undefined}>
             <button
               ref={disconnectButton}

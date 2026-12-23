@@ -614,6 +614,9 @@ MAX_AD_ACCOUNTS = 20
 # forgot. Whatever else the column may come to hold is not connected
 AD_ACTIVE = "active"
 AD_FORGOTTEN = "forgotten"
+# Who ads are for on a deployment with Pipeboard's key (`Config.ads_for`): the team alone, or every account
+ADS_FOR_TEAM = "team"
+ADS_FOR_EVERYONE = "everyone"
 # The most a call of an ad platform's tool may carry as its arguments, as JSON
 AD_ARGUMENTS_MOST_BYTES = 64 * 1024
 BRANCH_NAME = re.compile(r"[A-Za-z0-9._/-]{1,250}")
@@ -966,6 +969,8 @@ class Config:
     # Pipeboard's partner key, through which a project connects its Meta Ads and Google Ads accounts and its agent
     # manages them (`pipeboard.py`); unset leaves ads off
     pipeboard_key: str = field(default="", repr=False)
+    # Who ads are for where that key is set (`Sessions.ads_open`): the team (`team_emails`), or every account
+    ads_for: str = ADS_FOR_TEAM
     # Signs GitHub's `state` and seals the tokens it grants and a person's own Anthropic key; any long random string
     secret_key: str = field(default="", repr=False)
     # The accounts, by email in lowercase, that may start apps of status `team`
@@ -1051,17 +1056,20 @@ class Config:
     mail_from: str = ""
 
     def __post_init__(self) -> None:
-        """Refuse a configuration under which no turn could run, at startup rather than at a person's first message.
+        """Refuse a configuration the service cannot run as meant, at startup rather than at a person's first request.
 
         The limits of a turn are refused where they are none, since a default
         or a ceiling of zero would end every turn as it began. The loops are
         refused where they name a loop there is none of, allow none, leave the
         deployment's own loop out, or allow the Claude Agent SDK's on a
         deployment whose agent is on without the Anthropic key, which is the
-        only key that loop runs on.
+        only key that loop runs on. Who ads are for is refused where it is a
+        word of neither kind, so a misspelled one never passes for the other.
         """
         if type(self.media_ranking_percent) is not int or not 0 <= self.media_ranking_percent <= 100:
             raise ValueError("MOODY_MEDIA_RANKING_PERCENT must be a whole number from 0 through 100")
+        if self.ads_for not in (ADS_FOR_TEAM, ADS_FOR_EVERYONE):
+            raise ValueError(f"MOODY_ADS_FOR is {self.ads_for!r}; it is {ADS_FOR_TEAM} or {ADS_FOR_EVERYONE}")
         if min(self.turn_budget_usd, self.turn_budget_max_usd) <= 0:
             raise ValueError("MOODY_TURN_BUDGET_USD and MOODY_TURN_BUDGET_MAX_USD are positive numbers of dollars")
         if min(self.turn_limit, self.turn_limit_max) <= 0:
@@ -1143,7 +1151,11 @@ class Config:
 
     @property
     def ad_ways(self) -> dict[str, list[str]]:
-        """The ways each ad platform can be connected here: through Pipeboard where its partner key is set, else none."""
+        """The ways each ad platform can be connected here: through Pipeboard where its partner key is set, else none.
+
+        They are the deployment's; which of its accounts may use them is
+        `Sessions.ads_open`'s to say.
+        """
         if not self.supabase or not self.pipeboard_key:
             return {}
         return {platform: [pipeboard.VIA] for platform in pipeboard.PLATFORMS}
@@ -2151,7 +2163,8 @@ class Sessions:
         (`has_plan`), and `engines_open` whether cloud engines and video are
         open to it (`paid_for`: that, or credits bought or granted), which the
         page reads to offer a plan in their place; `plan` is the subscription
-        alone. `own_key` names the person's own Anthropic key by its last four
+        alone. `ads_open` is whether ads are for the account (`ads_open`),
+        without which the page offers none. `own_key` names the person's own Anthropic key by its last four
         characters where one is kept that this deployment can open
         (`opened_key`), and is `None` otherwise; the key itself is never in it.
         `chatgpt` is the person's own ChatGPT plan as the page shows it
@@ -2177,6 +2190,7 @@ class Sessions:
             "plan": self.public_plan(profile),
             "has_plan": self.has_plan(profile),
             "engines_open": self.paid_for(profile),
+            "ads_open": self.ads_open(profile),
             "perks": self.account_perks(profile),
             "own_key": {"hint": profile.get("anthropic_key_hint") or key[-4:]} if key else None,
             "chatgpt": self.chatgpt_status(profile),
@@ -2342,11 +2356,15 @@ class Sessions:
             })
         return listed
 
+    def on_team(self, profile: dict[str, Any]) -> bool:
+        """Whether an account is one of the deployment's own team: its address is one of `Config.team_emails`."""
+        return str(profile.get("email") or "").lower() in self.config.team_emails
+
     def has_plan(self, profile: dict[str, Any]) -> bool:
         """Whether an account has a plan, or is exempt from needing one, for what a plan opens (`paid_for`).
 
         It has with a plan (`held_plan`), and is exempt with a team address
-        (`Config.team_emails`), or one an operator marked `plan_free`. A
+        (`on_team`), or one an operator marked `plan_free`. A
         deployment that cannot sell a plan (`Config.billing` is off: no Stripe
         keys, or no site to return to) asks for none, since nobody could get
         one; an account's credits still pay for what it runs.
@@ -2355,7 +2373,7 @@ class Sessions:
             not self.config.billing
             or self.held_plan(profile) is not None
             or bool(profile.get("plan_free"))
-            or str(profile.get("email") or "").lower() in self.config.team_emails
+            or self.on_team(profile)
         )
 
     def funded(self, user_id: str) -> bool:
@@ -2635,14 +2653,13 @@ class Sessions:
 
         One person's plan serves only that person, and for now only accounts
         the operator names may connect one: a team address
-        (`Config.team_emails`), or an account an operator marked
+        (`on_team`), or an account an operator marked
         (`chatgpt_plan` on its profile); and only on a deployment with a
         secret to seal the tokens with. It is asked as a plan is connected and
         every time it would be used, so an account that leaves the team or
         loses its mark stops using a plan it kept.
         """
-        email = str(profile.get("email") or "").lower()
-        return bool(self.config.secret_key) and (email in self.config.team_emails or bool(profile.get("chatgpt_plan")))
+        return bool(self.config.secret_key) and (self.on_team(profile) or bool(profile.get("chatgpt_plan")))
 
     def chatgpt_connection(self, user_id: str) -> dict[str, Any] | None:
         """An account's row of `chatgpt_connections`, which holds a sign-in under way or a plan it connected, if any."""
@@ -9850,7 +9867,11 @@ class Sessions:
         return [row for row in self.ad_records(user_id, project_id) if self.ad_active(row)]
 
     def ads(self, user: User, project_id: str) -> list[dict[str, Any]]:
-        """The ad accounts connected in one of the user's projects, oldest first (`ad_view`); listed with ads off too.
+        """The ad accounts connected in one of the user's projects, oldest first (`ad_view`).
+
+        They are listed, and forgotten (`disconnect_ad`), with ads off or not
+        for the account too (`ads_open`), so what it connected while they were
+        never sits where its owner can neither see nor remove it.
 
         Raises:
             Refused: 404 as `owned_project` does.
@@ -9868,14 +9889,26 @@ class Sessions:
         if platform is not None and platform not in pipeboard.PLATFORMS:
             raise Refused(400, f"Moody does not connect {platform or 'that'} ads: it connects {' and '.join(pipeboard.TITLES.values())}.")
 
-    def require_ads(self, platform: str | None = None) -> None:
-        """Refuse where this deployment has no ads, or does not connect the platform.
+    def ads_open(self, profile: dict[str, Any]) -> bool:
+        """Whether ads are for an account: the deployment has them (`Config.ad_ways`), for everyone or for the team it is on.
+
+        It is asked as an account connects or syncs and every time its agent
+        would reach a platform, so an account that leaves the team
+        (`on_team`) loses both.
+        """
+        return bool(self.config.ad_ways) and (self.config.ads_for == ADS_FOR_EVERYONE or self.on_team(profile))
+
+    def require_ads(self, user: User, platform: str | None = None) -> None:
+        """Refuse where ads are not for the user (`ads_open`), or Moody does not connect the platform.
+
+        A deployment without ads and one whose ads are not for this account
+        refuse in the same words, which tell neither from the other.
 
         Raises:
-            Refused: 400 as `require_ad_platform` does, 503 where the deployment has no Pipeboard key.
+            Refused: 400 as `require_ad_platform` does, 503 where ads are not for the user.
         """
         self.require_ad_platform(platform)
-        if not self.config.ad_ways:
+        if not self.ads_open(self.profile(user)):
             raise Refused(503, "Ads are not switched on here yet.")
 
     @staticmethod
@@ -9935,10 +9968,10 @@ class Sessions:
 
         Raises:
             Refused: 400 for a platform Moody does not connect or a `return_to` that is not a page of the site, 503
-                where the deployment has no Pipeboard key, 404 for a project that is not the user's, 409 where it has
+                where ads are not for the user, 404 for a project that is not the user's, 409 where it has
                 `MAX_AD_ACCOUNTS` and none of the platform, and as `pipeboard_refusal` says.
         """
-        self.require_ads(platform)
+        self.require_ads(user, platform)
         if not self.site_page(return_to):
             raise Refused(400, "return_to has to be a page of this site.")
         self.me(user)
@@ -9970,8 +10003,8 @@ class Sessions:
         error (`NotConnected`) keeps its rows, marked as needing
         reconnecting, since that answer cannot tell a sign-in that lapsed from
         one never made. An account past `MAX_AD_ACCOUNTS` is left at
-        Pipeboard and not listed. Where ads are off, or the project has no
-        Pipeboard user yet, only lists.
+        Pipeboard and not listed. Where ads are not for the user
+        (`ads_open`), or the project has no Pipeboard user yet, only lists.
 
         Raises:
             Refused: 400 for a platform Moody does not connect, 404 as `owned_project` does, and as
@@ -9980,7 +10013,7 @@ class Sessions:
         self.require_ad_platform(platform)
         project = self.owned_project(user, project_id)
         connected = self.ad_rows(user.id, project["id"])
-        provider_user = self.ad_profile(project["id"]) if self.config.ad_ways else None
+        provider_user = self.ad_profile(project["id"]) if self.ads_open(self.profile(user)) else None
         if provider_user is None:
             return [self.ad_view(row) for row in connected]
         having = {row["platform"] for row in connected}
@@ -10066,10 +10099,10 @@ class Sessions:
         """The Pipeboard user through which the agent reaches a platform for one of the user's projects.
 
         Raises:
-            Refused: 400 for a platform Moody does not connect, 503 where ads are off, 404 for a project that is not
-                the user's, 409 where the project has no account of the platform connected.
+            Refused: 400 for a platform Moody does not connect, 503 where ads are not for the user, 404 for a project that
+                is not the user's, 409 where the project has no account of the platform connected.
         """
-        self.require_ads(platform)
+        self.require_ads(user, platform)
         project = self.owned_project(user, project_id)
         provider_user = self.ad_profile(project["id"])
         if provider_user is None or not any(row["platform"] == platform for row in self.ad_rows(user.id, project["id"])):
@@ -10083,9 +10116,9 @@ class Sessions:
         """The ad accounts connected in one of the user's projects, for its agent (`ad_view`); empty where none is.
 
         Raises:
-            Refused: 503 where ads are off, 404 for a project that is not the user's.
+            Refused: 503 where ads are not for the user, 404 for a project that is not the user's.
         """
-        self.require_ads()
+        self.require_ads(user)
         return self.ads(user, project_id)
 
     def ads_forgotten(self, user: User, project_id: str, platform: str) -> list[str]:

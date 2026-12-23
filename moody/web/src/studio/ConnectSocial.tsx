@@ -33,7 +33,8 @@
  *
  * Under the networks is the Ads group: the catalog's ad platforms (`ads` in `catalog.json`; none
  * where it lists none), Meta Ads and Google Ads, each a tile that can be chosen where the server
- * connects it through the ads service (`Health.ads` naming `pipeboard`) and says "Soon" otherwise.
+ * connects it through the ads service (`Health.ads` naming `pipeboard`) and ads are for the person
+ * (`adWaysFor`), and says "Soon" otherwise, as it does until both are known.
  * A platform's step is the same hosted step (`HostedWay`), saying in plain words what the person
  * is agreeing to: they sign in with Facebook or Google on a secure page Pipeboard runs, Moody never
  * sees their password, the agent asks before it changes a campaign or spends money, and the spend is
@@ -145,6 +146,8 @@ interface ConnectSocialDialogProps {
   adConnect: AdConnect;
   /** What the control plane can do, or `null` until it answers, when only the manual steps are offered. */
   health: Health | null;
+  /** The ways the person can connect each ad platform (`adWaysFor`). */
+  adWays: Health['ads'];
 }
 
 /**
@@ -153,12 +156,20 @@ interface ConnectSocialDialogProps {
  * @param props The component's props.
  * @returns The dialog, in a portal.
  */
-export function ConnectSocialDialog({ start, onClose, socials, adConnect, health }: ConnectSocialDialogProps) {
+export function ConnectSocialDialog({ start, onClose, socials, adConnect, health, adWays }: ConnectSocialDialogProps) {
   const titleId = useId();
   return createPortal(
     <Dialog open={start !== null} onClose={onClose} labelledBy={titleId}>
       {start === null ? null : (
-        <Steps titleId={titleId} start={start} socials={socials} adConnect={adConnect} health={health} onDone={onClose} />
+        <Steps
+          titleId={titleId}
+          start={start}
+          socials={socials}
+          adConnect={adConnect}
+          health={health}
+          adWays={adWays}
+          onDone={onClose}
+        />
       )}
     </Dialog>,
     document.body,
@@ -213,6 +224,8 @@ interface StepsProps {
   adConnect: AdConnect;
   /** What the control plane can do. */
   health: Health | null;
+  /** The ways the person can connect each ad platform. */
+  adWays: Health['ads'];
   /** Closes the dialog. */
   onDone: () => void;
 }
@@ -223,13 +236,14 @@ interface StepsProps {
  * @param props The component's props.
  * @returns The step.
  */
-function Steps({ titleId, start, socials, adConnect, health, onDone }: StepsProps) {
+function Steps({ titleId, start, socials, adConnect, health, adWays, onDone }: StepsProps) {
   const [step, setStep] = useState<ConnectStart>(start);
   if (step.step === 'networks') {
     return (
       <Networks
         titleId={titleId}
         health={health}
+        adWays={adWays}
         socials={socials}
         onPick={(network) => {
           setStep(isHostedNetwork(network) ? { step: 'hosted', network, reconnect: false } : { step: 'discord', failed: false });
@@ -327,6 +341,8 @@ interface NetworksProps {
   titleId: string;
   /** What the control plane can do. */
   health: Health | null;
+  /** The ways the person can connect each ad platform. */
+  adWays: Health['ads'];
   /** The project's socials, which the channels and accounts of the person's other projects are added to. */
   socials: Socials;
   /** Goes on to the step of the network chosen, by its identifier. */
@@ -336,22 +352,19 @@ interface NetworksProps {
 }
 
 /**
- * Whether an ad platform can be chosen here: one this page connects, that the server connects
- * through the ads service, or, while its health is unknown, that the catalog offers.
+ * Whether an ad platform can be chosen here: one this page connects, that the person can connect
+ * through the ads service.
  *
  * @param platform The catalog's platform.
- * @param health What the control plane can do.
+ * @param adWays The ways the person can connect each ad platform.
  * @returns The platform, where its tile can be chosen, else `null`.
  */
-function adConnectable(platform: AdPlatformEntry, health: Health | null): AdPlatform | null {
+function adConnectable(platform: AdPlatformEntry, adWays: Health['ads']): AdPlatform | null {
   const id = platform.id;
   if (!isAdPlatform(id)) {
     return null;
   }
-  if (health === null) {
-    return platform.status === 'available' ? id : null;
-  }
-  const ways = Object.hasOwn(health.ads, id) ? health.ads[id] : undefined;
+  const ways = Object.hasOwn(adWays, id) ? adWays[id] : undefined;
   return ways?.includes(ADS_WAY) === true ? id : null;
 }
 
@@ -361,7 +374,7 @@ function adConnectable(platform: AdPlatformEntry, health: Health | null): AdPlat
  * @param props The component's props.
  * @returns The step.
  */
-function Networks({ titleId, health, socials, onPick, onPickAd }: NetworksProps) {
+function Networks({ titleId, health, adWays, socials, onPick, onPickAd }: NetworksProps) {
   const first = useRef<HTMLButtonElement>(null);
   const adsTitleId = useId();
   const othersTitleId = useId();
@@ -385,7 +398,7 @@ function Networks({ titleId, health, socials, onPick, onPickAd }: NetworksProps)
   }, [elsewhere]);
   const firstHere =
     catalog.socials.find((network) => connectable(network, health))?.id ??
-    adPlatforms.find((platform) => adConnectable(platform, health) !== null)?.id;
+    adPlatforms.find((platform) => adConnectable(platform, adWays) !== null)?.id;
   return (
     <div>
       <h2 id={titleId} className="display pr-10 text-[1.6rem]">
@@ -442,7 +455,7 @@ function Networks({ titleId, health, socials, onPick, onPickAd }: NetworksProps)
           <p className="mt-0.5 text-xs text-faint">Where this project&rsquo;s agent reads and runs your campaigns.</p>
           <ul className="mt-3 grid auto-rows-fr grid-cols-3 gap-2">
             {adPlatforms.map((platform) => {
-              const here = adConnectable(platform, health);
+              const here = adConnectable(platform, adWays);
               return (
                 <li key={platform.id}>
                   <button
