@@ -5,8 +5,7 @@
  */
 
 /**
- * A style's picture, wherever the style library is shown: the AI video maker page's explorer and
- * the studio's style picker card draw every style with it.
+ * A style's picture on the AI video maker page, whose explorer draws every style with it.
  *
  * The frame is painted in the style's colors (`styleTint`), which is what shows where a file is
  * slow or missing; its poster, lazy and sized from the catalog so nothing moves as it loads, covers
@@ -19,7 +18,8 @@
  * link, and the clip has no browser controls, which would offer its file.
  * @module
  */
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { SilentClip } from '../components/SilentClip';
 import { cx } from '../lib/cx';
 import { mediaImage, mediaUrl, styleTint, type StyleEntry } from './catalog';
 import './library.css';
@@ -49,24 +49,8 @@ interface StyleFrameProps {
 export function StyleFrame({ entry, playing, large = false, eager = false, onClipFailed }: StyleFrameProps) {
   const [posterFailed, setPosterFailed] = useState(false);
   const [posterLoaded, setPosterLoaded] = useState(false);
-  const [drawn, setDrawn] = useState(false);
-  const video = useRef<HTMLVideoElement>(null);
   const [first, second] = styleTint(entry);
   const tall = entry.height > entry.width;
-
-  if (!playing && drawn) {
-    setDrawn(false);
-  }
-
-  useEffect(() => {
-    const element = video.current;
-    if (element === null || !playing) {
-      return;
-    }
-    // Set on the element, since React does not write `muted` as an attribute and only a muted clip may start by itself.
-    element.muted = true;
-    element.play().catch(() => undefined);
-  }, [playing]);
 
   return (
     <span
@@ -108,29 +92,13 @@ export function StyleFrame({ entry, playing, large = false, eager = false, onCli
         />
       )}
       {playing ? (
-        <video
-          ref={video}
-          className={cx(drawn && 'sx-video-on')}
+        <SilentClip
           src={mediaUrl(entry.clip)}
           poster={mediaUrl(entry.poster)}
           width={entry.width}
           height={entry.height}
-          preload="auto"
-          muted
-          loop
-          playsInline
-          disablePictureInPicture
-          disableRemotePlayback
-          controlsList="nodownload noplaybackrate"
-          onPlaying={() => {
-            setDrawn(true);
-          }}
-          onError={() => {
-            onClipFailed?.();
-          }}
-          onContextMenu={(event) => {
-            event.preventDefault();
-          }}
+          drawnClassName="sx-video-on"
+          onFailed={onClipFailed}
         />
       ) : null}
     </span>

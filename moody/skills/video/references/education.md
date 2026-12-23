@@ -48,9 +48,10 @@ below.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise one line and the `style_picker` card
-(the `cards` skill has its fields), holding four to eight styles from `video_styles` that fit
-their subject; that is the one question. Length, frame, platform, and audience are decided from
+you are making and start, with the words shown. Otherwise the look is the first thing you ask:
+one line and the `style_picker` card (the `cards` skill has its fields), holding four to eight
+styles from `video_styles` that fit their subject, drawn ones and code films together; that is
+the one question. Length, frame, platform, and audience are decided from
 the ask and said, never asked.
 
 The script is written from the topic, their notes, or the recording, and shown in the message

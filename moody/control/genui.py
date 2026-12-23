@@ -28,8 +28,10 @@ renderers cannot drift apart:
   `when`) has to name one that exists. The rules that span properties are
   written against the properties, never against a component's name (a
   starting value lies between `min` and `max`, a chosen option is one of
-  `options`, a row has a cell per column, a property whose `with` names
-  other properties' values is given only alongside them), so a new component is an entry in
+  `options`, a row has a cell per column, the items of `tabs` each answer
+  with a value of their own, a property whose `with` names
+  other properties' values is given only alongside them, and of the
+  properties a component lists in `exactly_one` it is given one), so a new component is an entry in
   the catalog and nothing here.
 - `limits` bounds a card: its nodes and depth, the size of its tree and of an
   `html` document, the files it carries. A limit is catalog data, changed
@@ -458,6 +460,12 @@ class Check:
                 self.children(spec, value[prop], f"{where}.{prop}", depth, name)
             else:
                 self.prop(spec, value[prop], f"{here}.{prop}")
+        either = entry.get("exactly_one", [])
+        given = [prop for prop in either if prop in value]
+        if either and len(given) != 1:
+            self.problem(
+                f"{here} takes exactly one of {' and '.join(either)}; it has {'both' if given else 'neither'}."
+            )
         self.consistent(properties, value, here)
 
     def define(self, value: dict[str, Any], here: str, component: str) -> None:
@@ -848,6 +856,15 @@ class Check:
                 self.problem(
                     f"{here}.value should be {'among' if many else 'one of'} its {'options' if 'options' in value else 'rows'}: {', '.join(map(key, allowed))}."
                 )
+        if isinstance(value.get("tabs"), list):
+            shown = [tab for tab in value["tabs"] if isinstance(tab, dict)]
+            self.distinct([tab["label"] for tab in shown if "label" in tab], f"{here}.tabs", "tab labels")
+            held = [item for tab in shown if isinstance(tab.get("items"), list) for item in tab["items"]]
+            self.distinct(
+                [item["value"] for item in held if isinstance(item, dict) and "value" in item],
+                f"{here}.tabs",
+                "item values",
+            )
         tabs = (
             [
                 child
@@ -1250,8 +1267,9 @@ DESCRIPTION = (
     "card's values back to you as the person's next message; `waits: true` also ends your turn until they do. For "
     "one choice among a few, `instant: true` in place of `submit` makes the choice itself lock the card: one click "
     "and it is sent. To let the person choose how a video looks, show a `style_picker` of the ids video_styles gave: "
-    "each style plays its example, the whole library is a press away, and they may bring a style of their own. A card "
-    "that is not valid is not shown, and the result says what to fix. Starting values are your "
+    "each style plays its example, the whole library is behind its tabs, and they may bring a style of their own. For "
+    "any other options best judged by eye (pictures or clips you made, a kind of light, a camera move), show a "
+    "`showcase`. A card that is not valid is not shown, and the result says what to fix. Starting values are your "
     "recommendation: a card whose lock-in would send as it stands locks in with them after a minute unless the person "
     "touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
     "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."
