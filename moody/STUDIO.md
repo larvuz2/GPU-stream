@@ -430,6 +430,14 @@ credential (`MOODY_SECRET_KEY`), and Instagram, TikTok, YouTube, and X only wher
 it has Upload-Post's key (`UPLOAD_POST_API_KEY`); a network it does not name is
 not offered.
 
+The dialog the panel opens is one page of everything there is to connect, in
+four sections: the socials, the ad platforms (below), analytics and commerce,
+and creative assets. A service that can be connected here has a button in its
+brand's colors, and says so where the project has accounts of it; every other
+says "Soon". The services Moody only announces, which are the last two sections
+and every ad platform but Meta Ads and Google Ads, are named in one place,
+`ANNOUNCED` in `web/src/studio/connectionRows.ts`, and nothing connects them.
+
 Discord is the first, and needs no service between Moody and it: a Discord
 webhook posts a message with files to one channel, and its address is the
 whole credential. A person connects a channel one of two ways:
@@ -462,8 +470,8 @@ deletes on Discord a webhook Moody made through Discord's page; one the person
 pasted stays in the channel's settings, where they made it.
 
 A project starts with no socials, but the person need not connect again what
-they connected elsewhere: the dialog the Socials panel's + opens lists first,
-where there are any, the channels and accounts the person connected in their
+they connected elsewhere: the dialog the Socials panel's + opens lists above
+its sections, where there are any, the channels and accounts the person connected in their
 other projects that this project has not (`GET .../socials/elsewhere`), each
 once, newest first, with an Add on each and one Add all; connecting another
 account follows below it as before. Only the person's own socials are listed,

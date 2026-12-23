@@ -6,7 +6,7 @@
 
 /**
  * Small hooks the studio's layout is built from: a preference remembered in this browser, a media
- * query, and a clock.
+ * query, and a clock; and the first focus of a dialog's step.
  *
  * A preference (a pane's width, a panel folded away) is the viewer's own convenience, so it lives
  * in `localStorage` and nowhere else. Storage can be refused (a private window, blocked site
@@ -14,7 +14,7 @@
  * The last known screen (`lastKnown.ts`) is kept through the same two functions.
  * @module
  */
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { Guard } from '../lib/narrow';
 
 /** The prefix of every key the studio stores, so its preferences are told apart from others'. */
@@ -125,4 +125,25 @@ export function useNow(ticking: boolean, everyMs = 1000): number {
     };
   }, [ticking, everyMs]);
   return now;
+}
+
+/**
+ * Puts the focus on a control once the dialog has settled: the dialog focuses its own first control
+ * as it opens, after the step's content has mounted.
+ *
+ * @param target The control.
+ * @param when Whether to, for a step that takes the focus only in some of its forms.
+ */
+export function useFirstFocus(target: RefObject<HTMLElement | null>, when = true): void {
+  useEffect(() => {
+    if (!when) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      target.current?.focus();
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [target, when]);
 }

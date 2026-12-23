@@ -5,8 +5,8 @@
  */
 
 /**
- * The dialog that connects a social, one step at a time: the networks, the chosen network's way
- * in, and the social it connected.
+ * The dialog that connects a social or an ad platform, one step at a time: everything there is to
+ * connect, the chosen service's way in, and the social it connected.
  *
  * Where the person connected channels or accounts in their other projects that this one has none
  * like, the first step opens with them (`socials.elsewhere`, read as the step shows, with nothing
@@ -15,15 +15,13 @@
  * channel at once, or, for an account of a hosted network, a Sign in that leaves for that
  * network's page for this project, since its sign-in is its own project's. Add all adds every
  * channel in one press. What is added leaves the rows and shows in the Socials panel at once, and a
- * line says so; the networks follow under "Or connect another".
+ * line says so.
  *
- * The networks are the catalog's (`socials` in `catalog.json`), in its order, each a tile with its
- * mark and name (`.discipline-card`). A
- * network can be chosen where this dialog has a step for it and the server reports a way to
- * connect it (`Health.socials`; before the server answers, where the catalog says it is
- * `available`); any other is dimmed and says "Soon", or that it is not here yet where the catalog
- * has it available. Discord has a step of its own, and Instagram, TikTok, YouTube, and X
- * ({@link HostedNetwork}) share one.
+ * The first step lists the networks, the ad platforms, and what is only announced, in sections
+ * (`Connections.tsx`), from the catalog and what the server and the person's account say
+ * (`connectionRows.ts`), and takes the dialog's page form; the other steps are as small as their
+ * content. Discord has a step of its own, and Instagram, TikTok, YouTube, and X ({@link HostedNetwork})
+ * share one.
  *
  * Their step is as small as it can be: the network's mark, one sentence of what happens, the one
  * requirement that stops people where there is one (Instagram posts only from a Business or
@@ -31,10 +29,6 @@
  * (`connectHosted`), which comes back to the studio; the Socials panel finishes that return. The
  * same step reconnects an account its network stopped taking posts from.
  *
- * Under the networks is the Ads group: the catalog's ad platforms (`ads` in `catalog.json`; none
- * where it lists none), Meta Ads and Google Ads, each a tile that can be chosen where the server
- * connects it through the ads service (`Health.ads` naming `pipeboard`) and ads are for the person
- * (`adWaysFor`), and says "Soon" otherwise, as it does until both are known.
  * A platform's step is the same hosted step (`HostedWay`), saying in plain words what the person
  * is agreeing to: they sign in with Facebook or Google on a secure page Pipeboard runs, Moody never
  * sees their password, the agent asks before it changes a campaign or spends money, and the spend is
@@ -60,20 +54,21 @@
  * Done. Pressing a social's row in the panel opens the
  * dialog there too.
  *
- * Each step puts the focus on its main control as it shows: the first network, Discord's button or
- * the webhook's field, and Done, which is also what a social no longer among the project's offers.
+ * Each step puts the focus on its main control as it shows: Discord's button or the webhook's field,
+ * and Done, which is also what a social no longer among the project's offers. The first step is read
+ * from its title, and going back to it puts the focus on the service that was left.
  * The dialog is drawn at the end of the page rather than inside the panel, so it shows whatever the
  * right column is doing: folded away, or behind the conversation on a narrow screen.
  * @module
  */
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject, type SubmitEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, ChevronDown, Plus, Send } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
 import {
   ApiError,
-  isAdPlatform,
   isHostedNetwork,
+  type AdAccount,
   type AdPlatform,
   SOCIAL_NAME_LIMIT,
   type Health,
@@ -83,32 +78,19 @@ import {
   type SocialTest,
   type SocialWay,
 } from '../lib/api';
-import {
-  adPlatforms,
-  brand,
-  catalog,
-  findAdPlatform,
-  findSocialNetwork,
-  type AdPlatformEntry,
-  type SocialNetwork,
-} from '../lib/catalog';
+import { brand, findAdPlatform, findSocialNetwork } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { ErrorNotice, Notice } from './Notice';
 import { AdArrivalStep } from './AdArrival';
 import { ADS_SERVICE } from './adConnect';
+import type { Connectable } from './brandTiles';
+import { Connections } from './Connections';
+import { DISCORD, waysOf, type ConnectStart } from './connectionRows';
+import { useFirstFocus } from './hooks';
 import { SocialMark } from './SocialMarks';
 import { copyable, offerLines, withoutAdded } from './socialOffers';
 import type { AdConnect } from './useAdConnect';
 import { postsAs, type Socials } from './useSocials';
-
-/** The network with a step of its own. */
-const DISCORD = 'discord';
-
-/** The way the networks of the hosted sign-in page are connected. */
-const HOSTED_WAY = 'upload-post';
-
-/** The way the ads service connects an ad platform, as `Health.ads` names it. */
-const ADS_WAY = 'pipeboard';
 
 /** For each ad platform, what the person signs in with on the ads service's page, and who bills the spend. */
 const AD_SIGN_IN: Readonly<Record<AdPlatform, { with: string; biller: string }>> = {
@@ -121,19 +103,6 @@ const HOSTED_REQUIREMENT: Readonly<Partial<Record<HostedNetwork, string>>> = {
   instagram: 'Needs an Instagram Business or Creator account (switching is free in Instagram’s settings).',
 };
 
-/** Where the dialog opens, and the step it shows. */
-export type ConnectStart =
-  /** The networks to choose from. */
-  | { step: 'networks' }
-  /** Discord's way in, saying where it was left that the last attempt did not connect. */
-  | { step: 'discord'; failed: boolean }
-  /** A hosted network's way in, to connect an account or to sign in to one again. */
-  | { step: 'hosted'; network: HostedNetwork; reconnect: boolean }
-  /** An ad platform's way in, to connect its accounts or to sign in to them again. */
-  | { step: 'ad'; platform: AdPlatform; reconnect: boolean }
-  /** A social connected, by its identifier. */
-  | { step: 'connected'; id: string };
-
 /** Props of {@link ConnectSocialDialog}. */
 interface ConnectSocialDialogProps {
   /** Where the dialog opens, or `null` while it is closed. */
@@ -144,6 +113,8 @@ interface ConnectSocialDialogProps {
   socials: Socials;
   /** The connecting of an ad platform, which a platform's step begins and waits on. */
   adConnect: AdConnect;
+  /** The project's ad accounts, which the first step counts. */
+  adAccounts: readonly AdAccount[];
   /** What the control plane can do, or `null` until it answers, when only the manual steps are offered. */
   health: Health | null;
   /** The ways the person can connect each ad platform (`adWaysFor`). */
@@ -151,23 +122,42 @@ interface ConnectSocialDialogProps {
 }
 
 /**
- * Renders the dialog at the end of the page.
+ * Renders the dialog at the end of the page: as a page of its own on the first step, and as small as
+ * its content on every other.
+ *
+ * The step it has moved on to is kept with the opening it moved on from, so the next opening starts
+ * where it says.
  *
  * @param props The component's props.
  * @returns The dialog, in a portal.
  */
-export function ConnectSocialDialog({ start, onClose, socials, adConnect, health, adWays }: ConnectSocialDialogProps) {
+export function ConnectSocialDialog({
+  start,
+  onClose,
+  socials,
+  adConnect,
+  adAccounts,
+  health,
+  adWays,
+}: ConnectSocialDialogProps) {
   const titleId = useId();
+  const [moved, setMoved] = useState<{ from: ConnectStart; to: ConnectStart } | null>(null);
+  const step = start !== null && moved?.from === start ? moved.to : start;
   return createPortal(
-    <Dialog open={start !== null} onClose={onClose} labelledBy={titleId}>
-      {start === null ? null : (
+    <Dialog open={start !== null} onClose={onClose} labelledBy={titleId} page={step?.step === 'networks'}>
+      {start === null || step === null ? null : (
         <Steps
           titleId={titleId}
-          start={start}
+          step={step}
+          listed={start.step === 'networks'}
           socials={socials}
           adConnect={adConnect}
+          adAccounts={adAccounts}
           health={health}
           adWays={adWays}
+          onStep={(to) => {
+            setMoved({ from: start, to });
+          }}
           onDone={onClose}
         />
       )}
@@ -176,68 +166,37 @@ export function ConnectSocialDialog({ start, onClose, socials, adConnect, health
   );
 }
 
-/**
- * Puts the focus on a control once the dialog has settled: the dialog focuses its own first control
- * as it opens, after the step's content has mounted.
- *
- * @param target The control.
- * @param when Whether to, for a step that takes the focus only in some of its forms.
- */
-function useFirstFocus(target: RefObject<HTMLElement | null>, when = true): void {
-  useEffect(() => {
-    if (!when) {
-      return;
-    }
-    const frame = window.requestAnimationFrame(() => {
-      target.current?.focus();
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-    };
-  }, [target, when]);
-}
-
-/**
- * The ways this server connects a network.
- *
- * @param health What the control plane can do, or `null` until it answers.
- * @param network The network's identifier.
- * @returns The ways, none where the server reports none, or `null` while that is unknown.
- */
-function waysOf(health: Health | null, network: string): readonly SocialWay[] | null {
-  if (health === null) {
-    return null;
-  }
-  const ways = Object.hasOwn(health.socials, network) ? health.socials[network] : undefined;
-  return ways ?? [];
-}
-
 /** Props of {@link Steps}. */
 interface StepsProps {
   /** The `id` the dialog is titled by, which each step's heading takes. */
   titleId: string;
-  /** The step the dialog opened on. */
-  start: ConnectStart;
+  /** The step the dialog is on. */
+  step: ConnectStart;
+  /** Whether the dialog opened on the first step, which a step that signs in again then goes back to. */
+  listed: boolean;
   /** The project's socials. */
   socials: Socials;
   /** The connecting of an ad platform. */
   adConnect: AdConnect;
+  /** The project's ad accounts. */
+  adAccounts: readonly AdAccount[];
   /** What the control plane can do. */
   health: Health | null;
   /** The ways the person can connect each ad platform. */
   adWays: Health['ads'];
+  /** Goes on, or back, to a step. */
+  onStep: (step: ConnectStart) => void;
   /** Closes the dialog. */
   onDone: () => void;
 }
 
 /**
- * Renders the step the dialog is on, from the one it opened on.
+ * Renders the step the dialog is on.
  *
  * @param props The component's props.
  * @returns The step.
  */
-function Steps({ titleId, start, socials, adConnect, health, adWays, onDone }: StepsProps) {
-  const [step, setStep] = useState<ConnectStart>(start);
+function Steps({ titleId, step, listed, socials, adConnect, adAccounts, health, adWays, onStep, onDone }: StepsProps) {
   if (step.step === 'networks') {
     return (
       <Networks
@@ -245,12 +204,9 @@ function Steps({ titleId, start, socials, adConnect, health, adWays, onDone }: S
         health={health}
         adWays={adWays}
         socials={socials}
-        onPick={(network) => {
-          setStep(isHostedNetwork(network) ? { step: 'hosted', network, reconnect: false } : { step: 'discord', failed: false });
-        }}
-        onPickAd={(platform) => {
-          setStep({ step: 'ad', platform, reconnect: false });
-        }}
+        adAccounts={adAccounts}
+        left={step.left}
+        onPick={onStep}
       />
     );
   }
@@ -263,10 +219,10 @@ function Steps({ titleId, start, socials, adConnect, health, adWays, onDone }: S
         connect={adConnect}
         onDone={onDone}
         onBack={
-          step.reconnect
+          step.reconnect && !listed
             ? undefined
             : () => {
-                setStep({ step: 'networks' });
+                onStep({ step: 'networks', left: step.platform });
               }
         }
       />
@@ -280,10 +236,10 @@ function Steps({ titleId, start, socials, adConnect, health, adWays, onDone }: S
         reconnect={step.reconnect}
         socials={socials}
         onBack={
-          step.reconnect
+          step.reconnect && !listed
             ? undefined
             : () => {
-                setStep({ step: 'networks' });
+                onStep({ step: 'networks', left: step.network });
               }
         }
       />
@@ -297,10 +253,10 @@ function Steps({ titleId, start, socials, adConnect, health, adWays, onDone }: S
         failed={step.failed}
         socials={socials}
         onBack={() => {
-          setStep({ step: 'networks' });
+          onStep({ step: 'networks', left: DISCORD });
         }}
         onConnected={(social) => {
-          setStep({ step: 'connected', id: social.id });
+          onStep({ step: 'connected', id: social.id });
         }}
       />
     );
@@ -310,29 +266,6 @@ function Steps({ titleId, start, socials, adConnect, health, adWays, onDone }: S
     return <Missing titleId={titleId} loading={socials.availability === 'loading'} onDone={onDone} />;
   }
   return <Connected titleId={titleId} social={social} socials={socials} onDone={onDone} />;
-}
-
-/**
- * Whether a network can be chosen here: one this dialog has a step for, that the server connects
- * a way that step takes, or, while its health is unknown, that the catalog offers.
- *
- * The server's word comes first, so a network it offers is open even where the catalog served with
- * this page still announces it as coming.
- *
- * @param network The network.
- * @param health What the control plane can do.
- * @returns Whether its tile can be chosen.
- */
-function connectable(network: SocialNetwork, health: Health | null): boolean {
-  const hosted = isHostedNetwork(network.id);
-  if (!hosted && network.id !== DISCORD) {
-    return false;
-  }
-  const ways = waysOf(health, network.id);
-  if (ways === null) {
-    return network.status === 'available';
-  }
-  return hosted ? ways.includes(HOSTED_WAY) : ways.length > 0;
 }
 
 /** Props of {@link Networks}. */
@@ -345,40 +278,21 @@ interface NetworksProps {
   adWays: Health['ads'];
   /** The project's socials, which the channels and accounts of the person's other projects are added to. */
   socials: Socials;
-  /** Goes on to the step of the network chosen, by its identifier. */
-  onPick: (network: string) => void;
-  /** Goes on to the step of the ad platform chosen. */
-  onPickAd: (platform: AdPlatform) => void;
+  /** The project's ad accounts. */
+  adAccounts: readonly AdAccount[];
+  /** The service whose step the person came back from, where they did. */
+  left?: Connectable;
+  /** Goes on to the step of the service chosen. */
+  onPick: (start: ConnectStart) => void;
 }
 
 /**
- * Whether an ad platform can be chosen here: one this page connects, that the person can connect
- * through the ads service.
- *
- * @param platform The catalog's platform.
- * @param adWays The ways the person can connect each ad platform.
- * @returns The platform, where its tile can be chosen, else `null`.
- */
-function adConnectable(platform: AdPlatformEntry, adWays: Health['ads']): AdPlatform | null {
-  const id = platform.id;
-  if (!isAdPlatform(id)) {
-    return null;
-  }
-  const ways = Object.hasOwn(adWays, id) ? adWays[id] : undefined;
-  return ways?.includes(ADS_WAY) === true ? id : null;
-}
-
-/**
- * Renders the networks as a grid of tiles, and the ad platforms under them.
+ * Renders everything there is to connect, under the socials of the person's other projects.
  *
  * @param props The component's props.
  * @returns The step.
  */
-function Networks({ titleId, health, adWays, socials, onPick, onPickAd }: NetworksProps) {
-  const first = useRef<HTMLButtonElement>(null);
-  const adsTitleId = useId();
-  const othersTitleId = useId();
-  useFirstFocus(first);
+function Networks({ titleId, health, adWays, socials, adAccounts, left, onPick }: NetworksProps) {
   const [offers, setOffers] = useState<SocialOffer[]>([]);
   const { elsewhere } = socials;
   useEffect(() => {
@@ -396,95 +310,21 @@ function Networks({ titleId, health, adWays, socials, onPick, onPickAd }: Networ
       current = false;
     };
   }, [elsewhere]);
-  const firstHere =
-    catalog.socials.find((network) => connectable(network, health))?.id ??
-    adPlatforms.find((platform) => adConnectable(platform, adWays) !== null)?.id;
   return (
-    <div>
-      <h2 id={titleId} className="display pr-10 text-[1.6rem]">
-        Connect a social
-      </h2>
-      <p className="lede mt-1.5 text-sm">Where this project&rsquo;s agent and routines post what they make.</p>
-      <Elsewhere offers={offers} socials={socials} onAdded={(ids) => {
-        setOffers((previous) => withoutAdded(previous, ids));
-      }} />
-      {offers.length === 0 ? null : (
-        <h3 id={othersTitleId} className="mt-6 text-sm font-semibold">
-          Or connect another
-        </h3>
-      )}
-      <ul
-        className={cx('grid auto-rows-fr grid-cols-3 gap-2', offers.length === 0 ? 'mt-5' : 'mt-3')}
-        aria-labelledby={offers.length === 0 ? undefined : othersTitleId}
-      >
-        {catalog.socials.map((network) => {
-          const here = connectable(network, health);
-          return (
-            <li key={network.id}>
-              <button
-                ref={network.id === firstHere ? first : undefined}
-                type="button"
-                className="discipline-card h-full w-full items-center justify-center px-2 py-3 text-center"
-                data-featured={here}
-                disabled={!here}
-                onClick={() => {
-                  onPick(network.id);
-                }}
-              >
-                <SocialMark
-                  network={network.id}
-                  name={network.name}
-                  className={cx('size-6', here ? 'text-fg' : 'text-muted')}
-                />
-                <span className="text-[0.8125rem] font-semibold tracking-tight">{network.name}</span>
-                {here ? null : (
-                  <span className="text-[0.6875rem] text-faint">
-                    {network.status === 'available' ? 'Not here yet' : 'Soon'}
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {adPlatforms.length === 0 ? null : (
-        <section aria-labelledby={adsTitleId} className="mt-6">
-          <h3 id={adsTitleId} className="text-sm font-semibold">
-            Ads
-          </h3>
-          <p className="mt-0.5 text-xs text-faint">Where this project&rsquo;s agent reads and runs your campaigns.</p>
-          <ul className="mt-3 grid auto-rows-fr grid-cols-3 gap-2">
-            {adPlatforms.map((platform) => {
-              const here = adConnectable(platform, adWays);
-              return (
-                <li key={platform.id}>
-                  <button
-                    ref={platform.id === firstHere ? first : undefined}
-                    type="button"
-                    className="discipline-card h-full w-full items-center justify-center px-2 py-3 text-center"
-                    data-featured={here !== null}
-                    disabled={here === null}
-                    onClick={() => {
-                      if (here !== null) {
-                        onPickAd(here);
-                      }
-                    }}
-                  >
-                    <SocialMark
-                      network={platform.id}
-                      name={platform.name}
-                      className={cx('size-6', here === null ? 'text-muted' : 'text-fg')}
-                    />
-                    <span className="text-[0.8125rem] font-semibold tracking-tight">{platform.name}</span>
-                    {here === null ? <span className="text-[0.6875rem] text-faint">Soon</span> : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-    </div>
+    <Connections
+      titleId={titleId}
+      reach={{ health, adWays, socials: socials.list, adAccounts }}
+      left={left}
+      onPick={onPick}
+    >
+      <Elsewhere
+        offers={offers}
+        socials={socials}
+        onAdded={(ids) => {
+          setOffers((previous) => withoutAdded(previous, ids));
+        }}
+      />
+    </Connections>
   );
 }
 
@@ -558,7 +398,7 @@ function Elsewhere({ offers, socials, onAdded }: ElsewhereProps) {
   return (
     <>
       {offers.length === 0 ? null : (
-        <section aria-labelledby={titleId} className="mt-5">
+        <section aria-labelledby={titleId} className="mt-10">
           <div className="flex items-center justify-between gap-3">
             <h3 id={titleId} className="text-sm font-semibold">
               Already connected
