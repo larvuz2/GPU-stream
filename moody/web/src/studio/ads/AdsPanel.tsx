@@ -8,10 +8,11 @@
  *
  * It shows where ads are for the person and the project has an ad account or a plan: the budget of
  * the plan's period, the plan's metrics as up to four tiles, how many campaigns run and are paused,
- * and when the figures were read. A project with accounts and no plan has one line and the way to set
- * one up; one with a plan and nothing read yet, the way to have the figures read. The shapes that
- * stand in while it loads and a failed read appear only where there is an ad account, since until
- * the overview is read nothing says a project without one has a plan.
+ * when the figures were read, and which connected accounts they leave out. A project with accounts
+ * and no plan has one line and the way to set one up; one with a plan and nothing read yet, the way
+ * to have the figures read. The shapes that stand in while it loads and a failed read appear only
+ * where there is an ad account, since until the overview is read nothing says a project without one
+ * has a plan.
  *
  * What it asks of Moody goes to the chat (`requests.ts`, `useAsking.ts`), and the dashboard closes as
  * it does, so the person sees the answer and the approval card.
@@ -25,7 +26,7 @@ import { Panel } from '../Panel';
 import { PLACEHOLDER_TONE } from '../Placeholder';
 import type { Ads } from '../useAds';
 import { AdsDashboard } from './AdsDashboard';
-import { coversPeriod, kindNote, readingText, resultKinds, shareText, unspentText, unsummedText } from './figures';
+import { coversPeriod, kindNote, readingText, resultKinds, spentText, unsummedText } from './figures';
 import { BudgetBar, ReadFailure, ReadTime, StatTile } from './parts';
 import { refreshRequest, setUpRequest } from './requests';
 import type { Department } from './useDepartment';
@@ -62,7 +63,7 @@ export function AdsPanel({ department, ads, on, projectName, open, onToggle, onA
   if (!on || department.missing || (accounts.length === 0 && (overview?.plan ?? null) === null)) {
     return null;
   }
-  const share = overview?.period?.share ?? null;
+  const spent = overview === null ? null : spentText(overview);
 
   /**
    * Asks Moody for something, closing the dashboard so the chat is in view.
@@ -76,7 +77,7 @@ export function AdsPanel({ department, ads, on, projectName, open, onToggle, onA
 
   return (
     <>
-      <Panel title="Ads" open={open} onToggle={onToggle} badge={open || share === null ? undefined : `${shareText(share)} spent`}>
+      <Panel title="Ads" open={open} onToggle={onToggle} badge={open || spent === null ? undefined : spent}>
         <div aria-busy={overview === null && department.error === null}>
           {overview === null ? (
             department.error === null ? (
@@ -177,7 +178,7 @@ function Summary({ overview, onSetUp, onRead, onOpen }: SummaryProps) {
   const kinds = resultKinds(overview.campaigns, plan.currency);
   return (
     <>
-      {period === null ? null : <BudgetBar period={period} unspent={unspentText(overview)} />}
+      {period === null ? null : <BudgetBar period={period} overview={overview} />}
       {reading === null ? (
         <p className="mt-4 text-sm text-muted">
           {onRead === null
@@ -207,7 +208,7 @@ function Summary({ overview, onSetUp, onRead, onOpen }: SummaryProps) {
           )}
           <p className="mt-4 text-sm text-soft tabular-nums">
             {overview.campaigns.length === 0 ? (
-              'No campaigns yet'
+              overview.unread_accounts.length === 0 ? 'No campaigns yet' : 'No campaigns in the accounts read'
             ) : (
               <>
                 {countOf(counts.active, 'active campaign')} <span className="text-faint">·</span> {counts.paused} paused
@@ -222,7 +223,7 @@ function Summary({ overview, onSetUp, onRead, onOpen }: SummaryProps) {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <ReadTime at={overview.read_at} />
         <div className="flex flex-wrap gap-2">
-          {!coversPeriod(overview) && onRead !== null ? (
+          {(!coversPeriod(overview) || overview.unread_accounts.length > 0) && onRead !== null ? (
             <button type="button" className="btn btn-primary btn-sm" onClick={onRead}>
               Read the figures
             </button>

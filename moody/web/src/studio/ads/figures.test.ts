@@ -38,6 +38,8 @@ import {
   sortCampaigns,
   spanText,
   spendShare,
+  spentText,
+  unreadText,
   unspentText,
   unsummedText,
   withOlder,
@@ -113,6 +115,7 @@ function decision(id: string): AdsDecision {
     account: 'act_1',
     tool: 'update_campaign',
     summary: '',
+    change: '',
     detail: '',
     decided_by: 'person',
     outcome: 'done',
@@ -235,6 +238,7 @@ function overview(fields: Partial<AdsOverview> = {}): AdsOverview {
     decisions: [],
     more_decisions: false,
     mixed_currencies: false,
+    unread_accounts: [],
     ...fields,
   };
 }
@@ -251,6 +255,21 @@ check('The days read are said, and that they are over where the period began aft
   );
   const lately = overview({ reading: { since: '2026-12-10', until: '2026-12-23' } });
   same([plain(readingText(lately)), unspentText(lately)], ['Dec 10 – 23', 'Spend not read for this month'], 'part of the period');
+});
+
+check('Accounts not read are named, and the part spent is then of those read alone', () => {
+  const unread_accounts = [
+    { platform: 'meta', account: 'act_1', name: 'Shop' },
+    { platform: 'google', account: '482-915-3076', name: '' },
+  ];
+  const period = { since: '2026-12-01', until: '2026-12-31', budget: 1500, currency: 'USD', spent: 412.5, share: 0.275 };
+  same([unreadText(overview()), unreadText(overview({ unread_accounts }))], [null, 'Not read yet: Shop and 482-915-3076'], 'names');
+  same(
+    [overview(), overview({ period }), overview({ period, unread_accounts })].map(spentText),
+    [null, '28% spent', '28% in accounts read'],
+    'part',
+  );
+  same(unspentText(overview({ unread_accounts })), 'No spend in USD read yet', 'none read');
 });
 
 check('Figures read in another currency than the plan’s are said not to be added up, never to be missing', () => {

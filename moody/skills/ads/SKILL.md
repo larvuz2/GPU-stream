@@ -162,6 +162,10 @@ the number, and `unit`: 1 for whole units and for every count, 100 where the ans
 - Leave out what the platform did not give. Zero is a figure; absent is not zero.
 - Read the plan's period so far (`action: plan` gives its first day) through yesterday, then the
   span `record` answers to compare with, and keep both. Include every campaign that spent.
+- Do so for every connected account: `action: plan` lists as unread those its figures leave
+  out, and until it lists none, the spend it says is only a part, so say which accounts are missing
+  whenever you give it. An account that has no campaigns is kept with an empty
+  `campaigns` list, from a read that names the account.
 
 ## Diagnosing
 

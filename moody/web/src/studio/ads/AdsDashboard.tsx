@@ -27,8 +27,8 @@ import { brand } from '../../lib/catalog';
 import { Notice } from '../Notice';
 import { CampaignsTable } from './CampaignsTable';
 import { DecisionLog } from './DecisionLog';
-import { kindNote, kindsText, metricOrder, readingText, resultKinds, unspentText, unsummedText } from './figures';
-import { BudgetBar, ReadFailure, ReadTime, StatTile } from './parts';
+import { kindNote, kindsText, metricOrder, readingText, resultKinds, unsummedText } from './figures';
+import { BudgetBar, ReadFailure, ReadTime, StatTile, UnreadLine } from './parts';
 import { PlanForm } from './PlanForm';
 import { refreshRequest, reviewRequest, setUpRequest } from './requests';
 import type { Department } from './useDepartment';
@@ -141,7 +141,7 @@ function DashboardBody({ titleId, onClose, department, overview, accounts, proje
               ) : null}
               {period === null ? null : (
                 <div className="mt-5 max-w-[34rem]">
-                  <BudgetBar period={period} unspent={unspentText(overview)} />
+                  <BudgetBar period={period} overview={overview} />
                 </div>
               )}
             </div>
@@ -195,6 +195,11 @@ function DashboardBody({ titleId, onClose, department, overview, accounts, proje
                 </span>
               )}
             </h3>
+            {period === null && reading !== null ? (
+              <div className="mb-3">
+                <UnreadLine overview={overview} />
+              </div>
+            ) : null}
             {reading === null ? (
               <p className="text-sm text-muted">
                 No figures yet. &ldquo;Refresh figures&rdquo; asks {brand} to read them from your ad accounts.
@@ -232,7 +237,9 @@ function DashboardBody({ titleId, onClose, department, overview, accounts, proje
               <p className="text-sm text-muted">
                 {overview.read_at === null
                   ? 'Campaigns show here once the figures are read.'
-                  : `No campaigns in these accounts yet. Ask ${brand} in the chat to plan the first one.`}
+                  : overview.unread_accounts.length === 0
+                    ? `No campaigns in these accounts yet. Ask ${brand} in the chat to plan the first one.`
+                    : 'No campaigns in the accounts read.'}
               </p>
             ) : (
               <CampaignsTable

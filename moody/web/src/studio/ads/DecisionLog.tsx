@@ -7,8 +7,9 @@
  * The dashboard's record of decisions: every change Moody tried on an ad platform, newest first, with
  * why, where, who decided, and what became of it.
  *
- * Each reads first as the sentence Moody gave for it. The platform's own words stand under one that
- * failed, and what the person was shown as they were asked is folded under the rest.
+ * Each reads first as the sentence Moody gave for it, then as what it does, in the control plane's
+ * line, where one was kept. The platform's own words stand under one that failed, and what the person
+ * was shown as they were asked is folded under the rest.
  * @module
  */
 import { useState } from 'react';
@@ -94,6 +95,7 @@ export function DecisionLog({ department, titledBy }: DecisionLogProps) {
             </time>
             <div className="min-w-0">
               <p className="text-sm text-pretty break-words">{decision.summary === '' ? toolTitle(decision.tool) : decision.summary}</p>
+              {decision.change === '' ? null : <p className="mt-1 text-xs text-pretty break-words text-soft">{decision.change}</p>}
               <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                 <span className="flex items-center gap-2">
                   <PlatformMark platform={decision.platform} />

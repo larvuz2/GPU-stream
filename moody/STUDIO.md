@@ -641,11 +641,14 @@ away has no tools, so it reaches neither `ads` nor the plan.
 
 Each change tried is logged once with the reason the agent gave for it
 (`ads_decisions`): `done`, `declined`, `expired` where nobody answered or the
-turn stopped first, or `failed` with the platform's words. One refused before
-the person was asked, one approved in a turn that stopped before it ran, and
-one whose worker was lost while the platform had it, leave no entry. A change
-that was made and could not be logged stands, and the log of the service says
-so.
+turn stopped first, or `failed` with the platform's words. Beside the reason
+and what the card said, it has the change in one plain line (`change`): the
+tool, the account by its name, and each argument, with money in the account's
+currency. The control plane writes it from the tool and the arguments. One
+refused before the person was asked, one approved in a turn that stopped before
+it ran, and one whose worker was lost while the platform had it, leave no
+entry. A change that was made and could not be logged stands, and the log of
+the service says so.
 
 The figures of the overview are readings (`ads_snapshots`), an account over a
 span of days by campaign, which the agent keeps with `ads`'s `record` from
@@ -657,8 +660,15 @@ of the same answer's, and that the span is the one the platform was asked for,
 are the agent's word. The period is the calendar week from Monday, or the
 calendar month, in UTC. With a plan, each account's latest reading from the
 period's first day is shown; where there is none, the newest span read is, and
-the period's `spent` is null. Forgetting an ad account deletes its readings and
-keeps the log. `moody/control/ads_plan.py` holds these rules.
+the period's `spent` is null. The project's connected accounts that no reading
+shown is of are named beside the figures (`unread_accounts`): until none is
+left, the spend is that of the accounts read and is never said to be the whole,
+on the page or to the agent. An account the agent read and found without
+campaigns is kept as a reading that holds none, from a read of that very
+account; its spend, results, clicks, and impressions are 0, its ratios null,
+and the counts 0, which is another answer than no reading at all. Forgetting an
+ad account deletes its readings and keeps the log. `moody/control/ads_plan.py`
+holds these rules.
 
 #### The Ads panel and the dashboard
 
@@ -667,11 +677,13 @@ and the project has an ad account or a plan: the period's budget and what was
 spent of it, the days the figures cover, the plan's metrics with their change
 against as many days before and what a result is, how many campaigns run, and
 when the figures were read. It says so where the period is not read yet, where
+a connected account is not in the figures ("Not read yet:" and its name), where
 the campaigns count different results, and where accounts in another currency
-than the plan's are left out of the sums. "Open dashboard" opens the
-same over the whole window with every metric that has a value, the campaigns in
-the order the person picks, each decision with its reason and outcome, and the
-plan in a form. The studio stays mounted under it.
+than the plan's are left out of the sums. "Open dashboard" opens the same over
+the whole window with every metric that has a value, the campaigns in the order
+the person picks, each decision with its reason, what it changes, and its
+outcome, the card's whole text folded under it, and the plan in a form. The
+studio stays mounted under it.
 
 The page never changes an ad platform. "Refresh figures", "Review with Moody",
 "Pause", "Resume", "Change budget", and "Set up the plan" each send a message
@@ -1002,8 +1014,11 @@ DELETE /v1/projects/{id}/ads/{ad}          -> 204; forgets the ad account until 
 GET    /v1/projects/{id}/ads/plan          {plan: AdsPlan | null}. This route and the two below read Moody's
                                            database alone and answer an owner ads are not for too
 PUT    /v1/projects/{id}/ads/plan          {objective, budget, currency, period, kpis, notes?} -> {plan: AdsPlan}, in
-                                           place of any before. 400 with a sentence that opens with the field's
-                                           name, 503 where ads are off or not for the person
+                                           place of any before. 400 with a sentence for the person that opens
+                                           with the field's name, which the page's form puts its own label
+                                           for, and names metrics as the page does (the agent's tool refuses
+                                           by the same rules in the words its call takes), 503 where ads are
+                                           off or not for the person
 GET    /v1/projects/{id}/ads/overview      AdsOverview
 GET    /v1/projects/{id}/ads/decisions?before=<id>&limit=<n>
                                            {decisions: [AdsDecision], more}: newest first, 50 at most and unless
@@ -2007,17 +2022,20 @@ AdsPlan      {objective, budget, currency, period: "week" | "month", kpis: [metr
 AdsOverview  {plan: AdsPlan | null, read_at, reading: {since, until} | null, period: {since, until, budget, currency, spent, share} | null, totals,
               previous, campaigns: [{platform, account, campaign, name, status, spend, results, cost_per_result,
               clicks, ctr, impressions, result_name, currency}], counts: {active, paused, ended}, decisions: [AdsDecision],
-              more_decisions, mixed_currencies}: `period` is null without a plan, and its `spent` and `share` (a fraction of the
-              budget) where the period has no reading. `totals` and `previous`, the span of as many days before,
+              more_decisions, mixed_currencies, unread_accounts: [{platform, account, name}]}: `period` is null without a
+              plan, and its `spent` and `share` (a fraction of the budget) where the period has no reading. `totals` and `previous`, the span of as many days before,
               hold every metric or are null; a metric that is not known, or has nothing to divide by, is null, never
-              0, and `ctr` is a fraction. Sums are of the plan's currency alone; `mixed_currencies` is true where
+              0, and `ctr` is a fraction. Where the readings hold no campaign the sums and the counts are 0.
+              Sums are of the plan's currency alone; `mixed_currencies` is true where
               the accounts, or an account and the plan, differ, and without a plan `totals` is then null.
               `decisions` are the latest 5, and `more_decisions` says there are older; `read_at` is the oldest of the
               readings shown and `reading` the span they cover, both null before any. `result_name` is the platform's
-              words for a result, or null. A campaign's `status` is
+              words for a result, or null. `unread_accounts` are the connected accounts no reading shown is of,
+              `name` as in AdAccount: until it is empty, the figures are of a part. A campaign's `status` is
               active, paused, ended, or other
-AdsDecision  {id, at, platform, account, tool, summary, detail, decided_by: "person", outcome: "done" | "declined" |
-              "expired" | "failed", error, agent}: `summary` is the agent's reason, `detail` what the approval card
+AdsDecision  {id, at, platform, account, tool, summary, change, detail, decided_by: "person", outcome: "done" | "declined" |
+              "expired" | "failed", error, agent}: `summary` is the agent's reason, `change` what it does in
+              one line of at most 500 characters, or empty for one logged without, `detail` what the approval card
               said, `agent` the subagent that asked, or empty for the project's agent
 Connector    {id, name, kind: "generation" | "tools" | "repository" | "search" | "license" | "mcp",
               state: "connected" | "available" | "off", detail}: a service the project's agent can

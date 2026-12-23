@@ -91,6 +91,12 @@ ads(action="record", platform="meta", reading={"account": "act_1234", "reads": [
   and record that one too.
 - Record every campaign that spent in the span, or the totals on the dashboard are wrong. Leave
   out a figure the platform did not give; never write 0 for it.
+- An account you read that has no campaigns is recorded too, with `campaigns` an empty list, citing a
+  read that named the account by its id: the dashboard then says so instead of that it was never
+  read. Never send an empty list where the answer shows a campaign or was cut.
+- The answer of `plan` lists the connected accounts its figures leave out (`unread_accounts`). While
+  it names any, what is spent of the budget is only a part: read and record those first, or say in
+  your report which are missing.
 - Record in the same job you read in. An answer is kept for this turn alone, and only the latest
   few. Where a reading is refused, the refusal names the figure: read it again and correct it.
 

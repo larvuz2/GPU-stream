@@ -14,7 +14,7 @@
  */
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, TriangleAlert } from 'lucide-react';
-import type { AdMetric, AdOutcome, AdsPeriod, AdTotals, CampaignStatus } from '../../lib/adsDepartment';
+import type { AdMetric, AdOutcome, AdsOverview, AdsPeriod, AdTotals, CampaignStatus } from '../../lib/adsDepartment';
 import { cx } from '../../lib/cx';
 import { useNow } from '../hooks';
 import { describeError } from '../messages';
@@ -28,9 +28,11 @@ import {
   momentText,
   moneyText,
   OUTCOME_NAMES,
-  shareText,
   spanText,
+  spentText,
   STATUS_NAMES,
+  unreadText,
+  unspentText,
   type Change,
 } from './figures';
 import { platformName } from './requests';
@@ -45,36 +47,58 @@ const MINUTE_MS = 60_000;
 interface BudgetBarProps {
   /** The plan's period. */
   period: AdsPeriod;
-  /** What stands for the part spent where it is not known. */
-  unspent: string;
+  /** The overview it is of, which says what the amount spent leaves out. */
+  overview: AdsOverview;
 }
 
 /**
- * Renders the period's budget: what was spent of it, as a bar and in words, and its days.
+ * Renders the period's budget: what was spent of it, as a bar and in words, its days, and the
+ * accounts that amount leaves out. While there are any, the amount is said to be the one read, never
+ * the one spent.
  *
  * @param props The component's props.
  * @returns The bar.
  */
-export function BudgetBar({ period, unspent }: BudgetBarProps) {
+export function BudgetBar({ period, overview }: BudgetBarProps) {
   const { share, spent, budget, currency } = period;
+  const part = spentText(overview);
+  const unread = unreadText(overview);
   const over = share !== null && share > 1;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <p className="min-w-0 text-sm text-muted tabular-nums">
           <span className="text-base font-semibold text-fg">{moneyText(spent ?? budget, currency, true)}</span>{' '}
-          {spent === null ? 'to spend' : `of ${moneyText(budget, currency, true)}`}
+          {spent === null ? 'to spend' : `${unread === null ? '' : 'read '}of ${moneyText(budget, currency, true)}`}
         </p>
         <p className={cx('flex-none text-xs tabular-nums', over ? 'text-bad' : 'text-muted')}>
-          {share === null ? unspent : over ? `${shareText(share)}, over budget` : `${shareText(share)} spent`}
+          {part === null ? unspentText(overview) : over ? `${part}, over budget` : part}
         </p>
       </div>
       <div className="ads-bar mt-2" aria-hidden="true">
         <div data-over={over} style={{ width: `${Math.min(1, Math.max(0, share ?? 0)) * 100}%` }} />
       </div>
       <p className="mt-1.5 text-xs text-faint tabular-nums">Budget for {spanText(period.since, period.until)}</p>
+      <UnreadLine overview={overview} />
     </div>
   );
+}
+
+/** Props of {@link UnreadLine}. */
+interface UnreadLineProps {
+  /** The overview. */
+  overview: AdsOverview;
+}
+
+/**
+ * Renders the names of the connected accounts the figures leave out.
+ *
+ * @param props The component's props.
+ * @returns The line, or nothing where every account was read.
+ */
+export function UnreadLine({ overview }: UnreadLineProps) {
+  const unread = unreadText(overview);
+  return unread === null ? null : <p className="mt-1 text-xs text-pretty break-words text-muted">{unread}</p>;
 }
 
 /** The ink of each tone a change reads in. */

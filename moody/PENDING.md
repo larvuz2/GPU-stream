@@ -19,8 +19,9 @@ docblock, which also lists what is not yet observed).
   - The owner's decisions: what a connected ad account costs a client, and who may connect one (every account, or those
     on a plan). Pipeboard charges about $10 a month for each.
 - **Now, for the team:**
-  1. Deploy the site and the control plane, apply `20270102000000_ads_forgotten.sql` and
-     `20270105000000_ads_department.sql` (before the control plane, whose agent reads its tables), see that `MOODY_TEAM_EMAILS`
+  1. Deploy the site and the control plane, apply `20270102000000_ads_forgotten.sql`,
+     `20270105000000_ads_department.sql`, and `20270106000000_ads_empty_reading.sql` (before the control plane, which
+     reads and writes what they add), see that `MOODY_TEAM_EMAILS`
      names the owner's account, put the partner key in the Modal Secret `moody` as `PIPEBOARD_PARTNER_KEY`, leave
      `MOODY_ADS_FOR` unset, and restart the service.
   2. From a team account, connect one real Meta Ads and one real Google Ads account from a project. See where the person lands after

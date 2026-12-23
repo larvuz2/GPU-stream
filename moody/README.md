@@ -376,8 +376,9 @@ through [Pipeboard](https://pipeboard.co)'s Partner Program, which holds the
 ad platforms' sign-ins and serves an MCP server for each that the project's
 agent calls. Set the partner key from its portal as `PIPEBOARD_PARTNER_KEY` in
 the `moody` secret, with
-[`20270102000000_ads_forgotten.sql`](supabase/migrations/20270102000000_ads_forgotten.sql)
-and [`20270105000000_ads_department.sql`](supabase/migrations/20270105000000_ads_department.sql)
+[`20270102000000_ads_forgotten.sql`](supabase/migrations/20270102000000_ads_forgotten.sql),
+[`20270105000000_ads_department.sql`](supabase/migrations/20270105000000_ads_department.sql),
+and [`20270106000000_ads_empty_reading.sql`](supabase/migrations/20270106000000_ads_empty_reading.sql)
 applied first; nothing else is registered. The key alone opens ads to the
 team's accounts (`MOODY_TEAM_EMAILS`) and leaves everyone else as if there were
 none; `MOODY_ADS_FOR=everyone` in the same secret opens them to every account.

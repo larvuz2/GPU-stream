@@ -167,6 +167,8 @@ export interface AdsDecision {
   tool: string;
   /** Why, in the sentence the agent gave. */
   summary: string;
+  /** What it does, in one line the control plane makes of the tool and its arguments, or the empty string where none was kept. */
+  change: string;
   /** What the approval card showed. */
   detail: string;
   /** Who decided. */
@@ -177,6 +179,16 @@ export interface AdsDecision {
   error: string;
   /** The subagent that asked, or the empty string for the project's own agent. */
   agent: string;
+}
+
+/** A connected ad account that none of the figures shown are of. */
+export interface UnreadAccount {
+  /** The platform. */
+  platform: string;
+  /** The ad account's identifier on the platform. */
+  account: string;
+  /** Its name there, or the empty string where the platform gives none. */
+  name: string;
 }
 
 /** How many campaigns stand where. */
@@ -196,7 +208,10 @@ export interface AdsOverview {
   reading: AdsReading | null;
   /** The plan's period, or `null` without a plan. */
   period: AdsPeriod | null;
-  /** The figures, or `null` before a reading and where nothing read is in the currency they are summed in. */
+  /**
+   * The figures, or `null` before a reading and where nothing read is in the currency they are summed
+   * in. Of accounts read to have no campaign the sums are zero, since nothing ran there.
+   */
   totals: AdTotals | null;
   /** The figures of the equal span before, or `null` where there are none. */
   previous: AdTotals | null;
@@ -210,6 +225,8 @@ export interface AdsOverview {
   more_decisions: boolean;
   /** Whether the accounts differ in currency from one another or from the plan, so the totals cover the plan's alone. */
   mixed_currencies: boolean;
+  /** The connected accounts the figures leave out, so that until it is empty they are of a part of what is spent. */
+  unread_accounts: UnreadAccount[];
 }
 
 /** A page of a project's decisions, newest first. */
@@ -321,11 +338,16 @@ const isAdsDecision: Guard<AdsDecision> = (value): value is AdsDecision =>
   isString(value.account) &&
   isString(value.tool) &&
   isString(value.summary) &&
+  isString(value.change) &&
   isString(value.detail) &&
   among(AD_DECIDERS)(value.decided_by) &&
   among(AD_OUTCOMES)(value.outcome) &&
   isString(value.error) &&
   isString(value.agent);
+
+/** Checks a value into an {@link UnreadAccount}. */
+const isUnreadAccount: Guard<UnreadAccount> = (value): value is UnreadAccount =>
+  isRecord(value) && isString(value.platform) && isString(value.account) && isString(value.name);
 
 /** Checks a value into an {@link AdsOverview}. */
 export const isAdsOverview: Guard<AdsOverview> = (value): value is AdsOverview =>
@@ -340,7 +362,8 @@ export const isAdsOverview: Guard<AdsOverview> = (value): value is AdsOverview =
   isCampaignCounts(value.counts) &&
   arrayOf(isAdsDecision)(value.decisions) &&
   isBoolean(value.more_decisions) &&
-  isBoolean(value.mixed_currencies);
+  isBoolean(value.mixed_currencies) &&
+  arrayOf(isUnreadAccount)(value.unread_accounts);
 
 /** Checks a value into an {@link AdsDecisionPage}. */
 export const isAdsDecisionPage: Guard<AdsDecisionPage> = (value): value is AdsDecisionPage =>

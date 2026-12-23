@@ -7,13 +7,17 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from ads_plan import (
     ANSWERS_MOST,
+    METRIC_LABELS,
+    METRICS,
     AdsError,
     Answer,
     Answers,
@@ -60,6 +64,25 @@ def test_a_plan_field_out_of_its_range_is_refused_in_a_sentence_that_names_it(fi
     with pytest.raises(AdsError) as refused:
         plan_of({**GIVEN, field: value})
     assert str(refused.value).startswith(said)
+
+
+@pytest.mark.parametrize(("field", "value", "agent", "person"), [
+    ("objective", "", "objective: say what the ads are for, in the person's words.", "objective: say what your ads are for."),
+    ("kpis", [], "kpis: give one to 4 different metrics, the deciding one first, of spend, results, cost_per_result, roas, clicks, ctr, cpc, "
+     "impressions, cpm.", "kpis: pick one to 4 different ones, the one that decides first, of Spend, Results, Cost per result, Return on ad "
+     "spend, Clicks, Click-through rate, Cost per click, Impressions, Cost per 1,000 views."),
+    ("budget", 0, "budget: give a number greater than 0 and at most 1,000,000,000.", "budget: give a number greater than 0 and at most 1,000,000,000."),
+])
+def test_a_refused_field_is_told_the_agent_and_the_person_each_in_their_own_words(field, value, agent, person):
+    with pytest.raises(AdsError) as refused:
+        plan_of({**GIVEN, field: value})
+    assert (str(refused.value), refused.value.person) == (agent, person)
+
+
+def test_the_person_is_told_the_metrics_by_the_names_the_page_has():
+    page = (Path(__file__).parent.parent / "web/src/studio/ads/figures.ts").read_text()
+    names = page.split("export const METRIC_NAMES", 1)[1].split("{", 1)[1].split("};", 1)[0]
+    assert dict(re.findall(r"(\w+): '([^']+)'", names)) == METRIC_LABELS and list(METRIC_LABELS) == list(METRICS)
 
 
 def test_a_plan_at_its_bounds_is_kept_with_its_currency_in_capitals_and_no_field_of_another_name():
@@ -166,7 +189,7 @@ def test_a_reading_cites_reads_of_this_turn_platform_and_account_and_names_campa
     kept = answers(json.dumps(ANSWER))
     for changes, said in (
         ({"reads": ["r2"]}, "reads: r2 is no read"), ({"reads": []}, "reads: name the platform reads"),
-        ({"campaigns": []}, "campaigns: give one entry"), ({"since": "January"}, "since: give the day"),
+        ({"campaigns": None}, "campaigns: give one entry"), ({"campaigns": [{}] * 201}, "campaigns: give one entry"), ({"since": "January"}, "since: give the day"),
         ({"until": "2026-12-31"}, "until: it is the last day read"), ({"until": "2027-02-19"}, "not in the future"),
         ({"campaign": {"campaign": "555"}}, "campaign: 555 is in none of the reads"),
         ({"campaign": {"status": "live"}}, "status: 555001's is one of active, paused, ended, other"),
@@ -180,6 +203,19 @@ def test_a_reading_cites_reads_of_this_turn_platform_and_account_and_names_campa
         record(answers(json.dumps(ANSWER), account="act_2"))
     asked = answers('{"spend": "3.10"}', arguments='{"object_id": "555001"}')
     assert record(asked, campaign={"spend": digits("3.10")})["campaigns"][0]["spend"] == 3.1, "a read of the one campaign names it in what it asked"
+
+
+def test_an_account_with_no_campaigns_is_a_reading_only_from_a_read_of_that_account():
+    nothing = '{"data": []}'
+    assert record(answers(nothing), campaigns=[]) == {
+        "platform": "meta", "account": "act_1", "currency": "EUR", "since": "2027-01-01", "until": "2027-01-19", "campaigns": [],
+    }
+    with pytest.raises(AdsError, match="r1 named no account, so it does not show that act_1 has no campaigns"):
+        record(answers(nothing, account=""), campaigns=[])
+    with pytest.raises(AdsError, match="r1 read another account than act_1"):
+        record(answers(nothing, account="act_2"), campaigns=[])
+    with pytest.raises(AdsError, match="reads: r1 is no read"):
+        record(Answers(), campaigns=[])
 
 
 def test_an_account_of_unknown_currency_takes_the_one_an_answer_says():
@@ -212,8 +248,11 @@ def reading(since: str, until: str, *rows: dict[str, Any], account: str = "act_1
             "until": until, "read_at": at, "campaigns": list(rows)}
 
 
+CONNECTED = [{"platform": "meta", "external_id": account, "name": account.upper()} for account in ("act_1", "act_2")]
+
+
 def shown(plan: dict[str, Any] | None, *readings: dict[str, Any]) -> dict[str, Any]:
-    return overview(plan, *chosen(plan, list(readings), TODAY), [], False, TODAY)
+    return overview(plan, *chosen(plan, list(readings), TODAY), [], False, TODAY, CONNECTED)
 
 
 def test_metrics_are_worked_out_of_the_sums_and_null_where_nothing_is_known_or_there_is_nothing_to_divide_by():
@@ -258,6 +297,28 @@ def test_a_period_no_account_was_read_in_shows_the_newest_reading_and_no_spend_o
     assert shown(None)["period"] is None and shown(None, reading("2026-12-01", "2026-12-31", row(spend=90)))["totals"]["spend"] == 90
 
 
+def test_a_reading_with_no_campaigns_says_nothing_was_spent_and_adds_nothing_to_another():
+    none = shown(PLAN, reading("2027-01-01", "2027-01-19"))
+    assert none["totals"] == {"spend": 0, "results": 0, "clicks": 0, "impressions": 0, "cost_per_result": None, "roas": None, "ctr": None,
+                              "cpc": None, "cpm": None}
+    assert (none["period"]["spent"], none["period"]["share"], none["counts"]) == (0, 0, {"active": 0, "paused": 0, "ended": 0})
+    beside = shown(PLAN, reading("2027-01-01", "2027-01-19"), reading("2027-01-01", "2027-01-19", row(spend=5), account="act_2"))
+    assert beside["totals"]["spend"] == 5 and beside["totals"]["results"] is None, "a figure a campaign lacks is still not known"
+    earlier = shown(PLAN, reading("2026-12-01", "2026-12-31"))
+    assert earlier["period"]["spent"] is None and earlier["totals"]["spend"] == 0, "the period itself was not read"
+    pesos = shown(PLAN, reading("2027-01-01", "2027-01-19", currency="MXN"))
+    assert pesos["totals"] is None and pesos["period"]["spent"] is None
+
+
+def test_a_connected_account_with_no_reading_among_those_shown_is_named():
+    first, second = ({"platform": "meta", "account": account, "name": account.upper()} for account in ("act_1", "act_2"))
+    assert shown(PLAN)["unread_accounts"] == [first, second]
+    now, before = reading("2027-01-01", "2027-01-19", row(spend=1)), reading("2026-12-01", "2026-12-31", row(spend=2), account="act_2")
+    assert shown(PLAN, now, before)["unread_accounts"] == [second], "its reading of another span is not among those shown"
+    assert shown(PLAN, now, reading("2027-01-01", "2027-01-19", account="act_2"))["unread_accounts"] == []
+    assert shown(PLAN, now, reading("2027-01-01", "2027-01-19", account="act_2", currency="MXN"))["unread_accounts"] == [], "read, and only not summed"
+
+
 def test_accounts_read_through_different_days_of_the_period_show_the_span_they_cover_together():
     page = shown(PLAN, reading("2027-01-01", "2027-01-19", row(spend=1)), reading("2027-01-01", "2027-01-17", row(spend=2), account="act_2"))
     assert page["reading"] == {"since": "2027-01-01", "until": "2027-01-19"} and page["totals"]["spend"] == 3
@@ -282,6 +343,6 @@ def test_sums_never_cross_currencies():
 
 
 def test_a_decision_is_shown_without_the_projects_id_and_its_time_in_utc():
-    kept = {"id": "d", "platform": "meta", "account": "", "tool": "t", "summary": "s", "detail": "", "decided_by": "person",
+    kept = {"id": "d", "platform": "meta", "account": "", "tool": "t", "summary": "s", "change": "t on Shop", "detail": "", "decided_by": "person",
             "outcome": "done", "error": "", "agent": "ads"}
     assert decision_view({**kept, "project_id": "p", "at": "2027-01-20T10:00:00.123456+01:00"}) == {**kept, "at": "2027-01-20T09:00:00.123456Z"}
