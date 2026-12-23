@@ -213,7 +213,7 @@ def reading(since: str, until: str, *rows: dict[str, Any], account: str = "act_1
 
 
 def shown(plan: dict[str, Any] | None, *readings: dict[str, Any]) -> dict[str, Any]:
-    return overview(plan, *chosen(plan, list(readings), TODAY), [], TODAY)
+    return overview(plan, *chosen(plan, list(readings), TODAY), [], False, TODAY)
 
 
 def test_metrics_are_worked_out_of_the_sums_and_null_where_nothing_is_known_or_there_is_nothing_to_divide_by():
@@ -240,19 +240,27 @@ def test_the_overview_shows_the_periods_latest_reading_against_the_span_before()
     assert (page["totals"]["spend"], page["totals"]["cost_per_result"]) == (375, 37.5)
     assert (page["previous"]["spend"], page["previous"]["cost_per_result"]) == (200, 40)
     assert page["counts"] == {"active": 1, "paused": 1, "ended": 0} and page["mixed_currencies"] is False
-    assert page["read_at"] == "2027-01-20T09:00:00Z"
+    assert page["read_at"] == "2027-01-20T09:00:00Z" and page["reading"] == {"since": "2027-01-01", "until": "2027-01-19"}
     assert [one["campaign"] for one in page["campaigns"]] == ["c1", "c2", "c3"]
     assert page["campaigns"][0] == {"platform": "meta", "account": "act_1", "campaign": "c1", "name": "C1", "status": "active", "spend": 300,
-                                    "results": 10, "cost_per_result": 30, "clicks": None, "ctr": None, "impressions": None, "currency": "USD"}
+                                    "results": 10, "cost_per_result": 30, "clicks": None, "ctr": None, "impressions": None,
+                                    "result_name": None, "currency": "USD"}
 
 
 def test_a_period_no_account_was_read_in_shows_the_newest_reading_and_no_spend_of_the_period():
     page = shown(PLAN, reading("2026-12-01", "2026-12-31", row(spend=90)), reading("2026-11-01", "2026-11-30", row(spend=10)))
     assert page["totals"]["spend"] == 90 and page["previous"] is None
     assert page["period"]["spent"] is None and page["period"]["share"] is None
+    assert page["reading"] == {"since": "2026-12-01", "until": "2026-12-31"}, "whose figures they are is said"
     empty = shown(PLAN)
+    assert (empty["reading"], empty["period"]["share"]) == (None, None)
     assert (empty["read_at"], empty["totals"], empty["previous"], empty["campaigns"], empty["period"]["spent"]) == (None, None, None, [], None)
     assert shown(None)["period"] is None and shown(None, reading("2026-12-01", "2026-12-31", row(spend=90)))["totals"]["spend"] == 90
+
+
+def test_accounts_read_through_different_days_of_the_period_show_the_span_they_cover_together():
+    page = shown(PLAN, reading("2027-01-01", "2027-01-19", row(spend=1)), reading("2027-01-01", "2027-01-17", row(spend=2), account="act_2"))
+    assert page["reading"] == {"since": "2027-01-01", "until": "2027-01-19"} and page["totals"]["spend"] == 3
 
 
 def test_the_span_before_is_compared_only_where_every_account_counted_has_it():

@@ -55,7 +55,7 @@ create table if not exists public.ads_decisions (
     agent text not null default '' check (char_length(agent) <= 100)
 );
 
-create index if not exists ads_decisions_project on public.ads_decisions (project_id, at desc);
+create index if not exists ads_decisions_project on public.ads_decisions (project_id, at desc, id desc);
 
 alter table public.ads_decisions enable row level security;
 revoke all on public.ads_decisions from anon, authenticated;

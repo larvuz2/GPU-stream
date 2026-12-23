@@ -10344,10 +10344,10 @@ class Sessions:
         current, before = ads_plan.chosen(plan, readings, today)
         ids = ",".join(row["id"] for row in [*current, *before])
         whole = {row["id"]: row for row in self.store.rows("ads_snapshots", id=f"in.({ids})")} if ids else {}
-        decisions, _ = self.ads_decisions(user, project["id"], limit=ads_plan.DECISIONS_SHOWN)
+        decisions, more = self.ads_decisions(user, project["id"], limit=ads_plan.DECISIONS_SHOWN)
         return ads_plan.overview(
             plan, [whole[row["id"]] for row in current if row["id"] in whole], [whole[row["id"]] for row in before if row["id"] in whole],
-            decisions, today,
+            decisions, more, today,
         )
 
     def ads_decisions(
@@ -10355,21 +10355,30 @@ class Sessions:
     ) -> tuple[list[dict[str, Any]], bool]:
         """The changes tried on the ads of one of the user's projects, newest first, and whether there are more past them.
 
-        `before` is the `at` of the last one shown, for the page after it.
+        `before` is the id of the last one shown, for the page after it. Of
+        decisions made at one time the higher id is first, on every page, so
+        none is shown twice or skipped.
 
         Raises:
-            Refused: 404 for a project that is not the user's, 400 for a `before` that is no time or a `limit` out of range.
+            Refused: 404 for a project that is not the user's, 400 for a `before` that is no decision of it or a `limit`
+                out of range.
         """
         project = self.owned_project(user, project_id)
         if not 1 <= limit <= ads_plan.DECISIONS_MOST:
             raise Refused(400, f"limit: ask for 1 to {ads_plan.DECISIONS_MOST} decisions.")
+        asked = {"project_id": f"eq.{project['id']}", "order": "at.desc,id.desc"}
+        rows: list[dict[str, Any]] = []
         earlier = {}
         if before is not None:
-            try:
-                earlier = {"at": f"lt.{ads_plan.moment(before).isoformat()}"}
-            except (ValueError, OverflowError) as error:
-                raise Refused(400, "before: give the time of a decision, as its `at` says it.") from error
-        rows = self.store.rows("ads_decisions", project_id=f"eq.{project['id']}", order="at.desc", limit=str(limit + 1), **earlier)
+            last = self.store.rows("ads_decisions", project_id=asked["project_id"], id=f"eq.{before}") if is_id(before) else []
+            if not last:
+                raise Refused(400, "before: give the id of a decision of this project.")
+            rows = self.store.rows(
+                "ads_decisions", at=f"eq.{last[0]['at']}", id=f"lt.{last[0]['id']}", limit=str(limit + 1), **asked
+            )
+            earlier = {"at": f"lt.{last[0]['at']}"}
+        if len(rows) <= limit:
+            rows += self.store.rows("ads_decisions", limit=str(limit + 1 - len(rows)), **earlier, **asked)
         return [ads_plan.decision_view(row) for row in rows[:limit]], len(rows) > limit
 
     def note_ads_decision(

@@ -541,14 +541,21 @@ def chosen(plan: dict[str, Any] | None, readings: list[dict[str, Any]], today: d
 
 
 def overview(
-    plan: dict[str, Any] | None, current: list[dict[str, Any]], before: list[dict[str, Any]], decisions: list[dict[str, Any]], today: date
+    plan: dict[str, Any] | None,
+    current: list[dict[str, Any]],
+    before: list[dict[str, Any]],
+    decisions: list[dict[str, Any]],
+    more_decisions: bool,
+    today: date,
 ) -> dict[str, Any]:
     """A project's ads as the page shows them, from the readings `chosen` gave, with their campaigns.
 
     `mixed_currencies` says that not everything read could be summed: the
     accounts differ in currency from one another, or from the plan. `read_at`
     is when the oldest of the readings shown was made, so no figure is older
-    than it says.
+    than it says. `reading` is the span of the figures shown, from the first
+    day to the last day of any account's: under a plan, accounts read on
+    different days start together and end apart.
     """
     currencies = {reading["currency"] for reading in current} | ({plan["currency"]} if plan and current else set())
     summed_in = plan["currency"] if plan else next(iter(currencies)) if len(currencies) == 1 else None
@@ -567,12 +574,16 @@ def overview(
     return {
         "plan": plan,
         "read_at": stamp(min((reading["read_at"] for reading in current), key=moment)) if current else None,
+        "reading": {
+            "since": min(reading["since"] for reading in current), "until": max(reading["until"] for reading in current),
+        } if current else None,
         "period": period,
         "totals": metrics([row for reading in counted for row in reading["campaigns"]]) if counted else None,
         "previous": metrics([row for reading in compared for row in reading["campaigns"]]) if counted and len(compared) == len(counted) else None,
         "campaigns": sorted(campaigns, key=lambda row: (row["spend"] is None, -(row["spend"] or 0))),
         "counts": {status: sum(row["status"] == status for row in campaigns) for status in ("active", "paused", "ended")},
         "decisions": decisions,
+        "more_decisions": more_decisions,
         "mixed_currencies": len(currencies) > 1,
     }
 
@@ -583,7 +594,7 @@ def _campaign_view(reading: dict[str, Any], row: dict[str, Any]) -> dict[str, An
     return {
         "platform": reading["platform"], "account": reading["account"], "campaign": row["campaign"], "name": row["name"],
         "status": row["status"], **{metric: of[metric] for metric in ("spend", "results", "cost_per_result", "clicks", "ctr", "impressions")},
-        "currency": reading["currency"],
+        "result_name": row["result_name"] or None, "currency": reading["currency"],
     }
 
 

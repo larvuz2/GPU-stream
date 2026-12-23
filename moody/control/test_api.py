@@ -333,7 +333,9 @@ def passes(row: dict[str, Any], column: str, condition: str) -> bool:
         # the annual plans' months come due by. SQL compares a null with nothing.
         if row.get(column) is None:
             return False
-        if isinstance(row[column], str):
+        if column == "id" and isinstance(row[column], str):
+            found, given = row[column], value
+        elif isinstance(row[column], str):
             found, given = datetime.fromisoformat(row[column]), datetime.fromisoformat(value)
         else:
             found, given = row[column], float(value)
@@ -1387,8 +1389,10 @@ class FakeStore:
             else:
                 rows = [r for r in rows if passes(r, column, condition)]
         if "order" in query:
-            column, _, direction = query["order"].partition(".")
-            rows.sort(key=lambda r: r[column], reverse=direction == "desc")
+            # The last column first, since each sort keeps the order of what it finds equal
+            for by in reversed(query["order"].split(",")):
+                column, _, direction = by.partition(".")
+                rows.sort(key=lambda r, column=column: r[column], reverse=direction == "desc")
         rows = rows[int(query.get("offset", 0)):]
         return rows[: int(query["limit"])] if "limit" in query else rows
 
@@ -10956,7 +10960,7 @@ def test_the_agent_leads_on_the_stronger_model_and_every_subagent_that_builds_ru
     skills = read_skills(skills_directory())
     agents, derived = read_agents(agents_directory()), operators(agents_directory(), CATALOG, skills)
     tiers = {agent.name: agent.model for agent in agents}
-    assert {name for name, tier in tiers.items() if tier == "inherit"} == {"story", "art-direction", "review"}, "an idea or a verdict"
+    assert {name for name, tier in tiers.items() if tier == "inherit"} == {"story", "art-direction", "review", "ads"}, "an idea or a verdict"
     assert all(agent.model == "balanced" for agent in derived), "an engine's agent builds from a brief"
     # A builder writes a game's scripts and world, and leaves the person, the publishing, and the generating to others
     builder = next(agent for agent in agents if agent.name == "builder")

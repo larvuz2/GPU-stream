@@ -106,10 +106,12 @@ def test_a_plan_is_set_whole_and_read_back_and_a_bad_field_is_a_400_that_names_i
 def test_the_overview_and_the_log_have_the_shapes_the_page_is_written_against(ads):
     film = new_project(ads.client)
     empty = get(ads, film["id"], "overview").json()
-    assert empty == {"plan": None, "read_at": None, "period": None, "totals": None, "previous": None, "campaigns": [],
-                     "counts": {"active": 0, "paused": 0, "ended": 0}, "decisions": [], "mixed_currencies": False}
+    assert empty == {"plan": None, "read_at": None, "reading": None, "period": None, "totals": None, "previous": None, "campaigns": [],
+                     "counts": {"active": 0, "paused": 0, "ended": 0}, "decisions": [], "more_decisions": False, "mixed_currencies": False}
     connect(ads, film)
     put(ads, film["id"], PLAN)
+    unread = get(ads, film["id"], "overview").json()
+    assert (unread["period"]["spent"], unread["period"]["share"], unread["reading"]) == (None, None, None), "not known is not 0"
     read(ads, film, MONTH[0], TODAY)
     run(ads, film["id"], "once", **CHANGE)
     page = get(ads, film["id"], "overview").json()
@@ -117,9 +119,11 @@ def test_the_overview_and_the_log_have_the_shapes_the_page_is_written_against(ad
     assert page["period"] == {"since": MONTH[0], "until": MONTH[1], "budget": 1500, "currency": "USD", "spent": 412.5, "share": 0.275}
     assert page["totals"] == {"spend": 412.5, "results": 25, "cost_per_result": 16.5, "roas": 4, "clicks": 315, "ctr": 0.021,
                               "cpc": 1.3095, "impressions": 15000, "cpm": 27.5}
+    assert page["reading"] == {"since": MONTH[0], "until": TODAY} and page["more_decisions"] is False
     assert page["previous"] is None and page["counts"] == {"active": 1, "paused": 0, "ended": 0}
     assert page["campaigns"] == [{"platform": "meta", "account": "act_1234", "campaign": "c1", "name": "Spring", "status": "active", "spend": 412.5,
-                                  "results": 25, "cost_per_result": 16.5, "clicks": 315, "ctr": 0.021, "impressions": 15000, "currency": "USD"}]
+                                  "results": 25, "cost_per_result": 16.5, "clicks": 315, "ctr": 0.021, "impressions": 15000,
+                                  "result_name": "purchases", "currency": "USD"}]
     log = get(ads, film["id"], "decisions").json()
     assert log == {"decisions": page["decisions"], "more": False} and len(page["decisions"]) == 1
     assert set(page["decisions"][0]) == {"id", "at", "platform", "account", "tool", "summary", "detail", "decided_by", "outcome", "error", "agent"}
@@ -133,12 +137,30 @@ def test_the_log_is_read_a_page_at_a_time_newest_first(ads):
         list(ads.store.tables["ads_decisions"].values())[-1]["at"] = (start + timedelta(seconds=at, microseconds=5)).isoformat()
     first = get(ads, film["id"], "decisions?limit=4").json()
     assert [one["summary"] for one in first["decisions"]] == ["Reason 6", "Reason 5", "Reason 4", "Reason 3"] and first["more"] is True
-    rest = get(ads, film["id"], f"decisions?limit=4&before={first['decisions'][-1]['at']}").json()
+    rest = get(ads, film["id"], f"decisions?limit=4&before={first['decisions'][-1]['id']}").json()
     assert [one["summary"] for one in rest["decisions"]] == ["Reason 2", "Reason 1", "Reason 0"] and rest["more"] is False
-    assert len(get(ads, film["id"], "overview").json()["decisions"]) == 5
-    for query, named in (("before=yesterday", "before: "), ("limit=0", "limit: "), ("limit=51", "limit: ")):
+    page = get(ads, film["id"], "overview").json()
+    assert len(page["decisions"]) == 5 and page["more_decisions"] is True
+    for query, named in (("before=yesterday", "before: "), (f"before={film['id']}", "before: "), ("limit=0", "limit: "), ("limit=51", "limit: ")):
         refused = get(ads, film["id"], f"decisions?{query}")
         assert refused.status_code == 400 and refused.json()["detail"].startswith(named)
+
+
+def test_decisions_made_at_one_time_are_each_shown_once_across_pages(ads):
+    film, other = new_project(ads.client), new_project(ads.client)
+    for project in (film, other):
+        for at in range(5):
+            ads.sessions.note_ads_decision(project["id"], platform="meta", account="", tool="t", summary=f"Reason {at}", detail="", outcome="done", error="", agent="")
+    for row in ads.store.tables["ads_decisions"].values():
+        row["at"] = "2027-01-01T00:00:00+00:00" if row["summary"] != "Reason 0" else "2026-12-31T00:00:00+00:00"
+    seen, page, before = [], {"more": True}, ""
+    while page["more"]:
+        page = get(ads, film["id"], f"decisions?limit=2{before}").json()
+        seen += [one["summary"] for one in page["decisions"]]
+        before = f"&before={page['decisions'][-1]['id']}"
+    assert sorted(seen) == [f"Reason {at}" for at in range(5)] and seen[-1] == "Reason 0"
+    foreign = next(row["id"] for row in ads.store.tables["ads_decisions"].values() if row["project_id"] == other["id"])
+    assert get(ads, film["id"], f"decisions?before={foreign}").status_code == 400
 
 
 def test_another_persons_project_has_no_ads_to_see_or_plan(ads):

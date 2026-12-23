@@ -963,10 +963,10 @@ PUT    /v1/projects/{id}/ads/plan          {objective, budget, currency, period,
                                            place of any before. 400 with a sentence that opens with the field's
                                            name, 503 where ads are off or not for the person
 GET    /v1/projects/{id}/ads/overview      AdsOverview
-GET    /v1/projects/{id}/ads/decisions?before=<at>&limit=<n>
+GET    /v1/projects/{id}/ads/decisions?before=<id>&limit=<n>
                                            {decisions: [AdsDecision], more}: newest first, 50 at most and unless
-                                           limit says fewer; before is the `at` of the last one shown. 400 for
-                                           either out of range
+                                           limit says fewer; before is the id of the last one shown. 400 for
+                                           no decision of the project, or a limit out of range
 GET    /v1/secrets                         {secrets: [{name, updated_at}]}: the account's secrets, by name; no
                                            route answers a value (Account secrets)
 PUT    /v1/secrets/{name}                  {value} -> {secret: {name, updated_at}}: keeps it, in place of any of
@@ -1962,15 +1962,17 @@ AdAccount    {id, platform: "meta" | "google", external_id, name, currency, via:
 AdsPlan      {objective, budget, currency, period: "week" | "month", kpis: [metric], notes, created_at,
               updated_at}: a metric is spend, results, cost_per_result, roas, clicks, ctr, cpc, impressions, or
               cpm; the first decides
-AdsOverview  {plan: AdsPlan | null, read_at, period: {since, until, budget, currency, spent, share} | null, totals,
+AdsOverview  {plan: AdsPlan | null, read_at, reading: {since, until} | null, period: {since, until, budget, currency, spent, share} | null, totals,
               previous, campaigns: [{platform, account, campaign, name, status, spend, results, cost_per_result,
-              clicks, ctr, impressions, currency}], counts: {active, paused, ended}, decisions: [AdsDecision],
-              mixed_currencies}: `period` is null without a plan, and its `spent` and `share` (a fraction of the
+              clicks, ctr, impressions, result_name, currency}], counts: {active, paused, ended}, decisions: [AdsDecision],
+              more_decisions, mixed_currencies}: `period` is null without a plan, and its `spent` and `share` (a fraction of the
               budget) where the period has no reading. `totals` and `previous`, the span of as many days before,
               hold every metric or are null; a metric that is not known, or has nothing to divide by, is null, never
               0, and `ctr` is a fraction. Sums are of the plan's currency alone; `mixed_currencies` is true where
               the accounts, or an account and the plan, differ, and without a plan `totals` is then null.
-              `decisions` are the latest 5; `read_at` is the oldest of the readings shown. A campaign's `status` is
+              `decisions` are the latest 5, and `more_decisions` says there are older; `read_at` is the oldest of the
+              readings shown and `reading` the span they cover, both null before any. `result_name` is the platform's
+              words for a result, or null. A campaign's `status` is
               active, paused, ended, or other
 AdsDecision  {id, at, platform, account, tool, summary, detail, decided_by: "person", outcome: "done" | "declined" |
               "expired" | "failed", error, agent}: `summary` is the agent's reason, `detail` what the approval card
