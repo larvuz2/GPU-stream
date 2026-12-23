@@ -18,7 +18,7 @@ import type { AdMetric, AdOutcome, AdsPeriod, AdTotals, CampaignStatus } from '.
 import { cx } from '../../lib/cx';
 import { useNow } from '../hooks';
 import { describeError } from '../messages';
-import { SocialMark } from '../SocialMarks';
+import { BrandTile } from '../BrandTile';
 import {
   agoText,
   changeOf,
@@ -35,6 +35,8 @@ import {
 } from './figures';
 import { platformName } from './requests';
 import type { Department } from './useDepartment';
+import '../connections.css';
+import './ads.css';
 
 /** How often the age of a reading follows the clock, in milliseconds. */
 const MINUTE_MS = 60_000;
@@ -43,6 +45,8 @@ const MINUTE_MS = 60_000;
 interface BudgetBarProps {
   /** The plan's period. */
   period: AdsPeriod;
+  /** What stands for the part spent where it is not known. */
+  unspent: string;
 }
 
 /**
@@ -51,18 +55,18 @@ interface BudgetBarProps {
  * @param props The component's props.
  * @returns The bar.
  */
-export function BudgetBar({ period }: BudgetBarProps) {
+export function BudgetBar({ period, unspent }: BudgetBarProps) {
   const { share, spent, budget, currency } = period;
   const over = share !== null && share > 1;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <p className="min-w-0 text-sm text-muted tabular-nums">
-          <span className="text-base font-semibold text-fg">{moneyText(spent, currency, true)}</span> of{' '}
-          {moneyText(budget, currency, true)}
+          <span className="text-base font-semibold text-fg">{moneyText(spent ?? budget, currency, true)}</span>{' '}
+          {spent === null ? 'to spend' : `of ${moneyText(budget, currency, true)}`}
         </p>
         <p className={cx('flex-none text-xs tabular-nums', over ? 'text-bad' : 'text-muted')}>
-          {share === null ? 'No spend read yet' : over ? `${shareText(share)}, over budget` : `${shareText(share)} spent`}
+          {share === null ? unspent : over ? `${shareText(share)}, over budget` : `${shareText(share)} spent`}
         </p>
       </div>
       <div className="ads-bar mt-2" aria-hidden="true">
@@ -99,6 +103,8 @@ interface StatTileProps {
   currency: string;
   /** Whether it is the metric the plan is judged by. */
   first?: boolean;
+  /** What the metric counts, or `null` where that needs no word. */
+  note?: string | null;
 }
 
 /**
@@ -107,7 +113,7 @@ interface StatTileProps {
  * @param props The component's props.
  * @returns The tile, a term and its descriptions in the list that holds it.
  */
-export function StatTile({ metric, totals, previous, currency, first = false }: StatTileProps) {
+export function StatTile({ metric, totals, previous, currency, first = false, note = null }: StatTileProps) {
   const value = totals[metric];
   const before = previous?.[metric] ?? null;
   const change = changeOf(metric, value, before);
@@ -139,6 +145,7 @@ export function StatTile({ metric, totals, previous, currency, first = false }: 
           )}
         </dd>
       )}
+      {note === null ? null : <dd className="mt-1 text-xs text-pretty break-words text-muted">{note}</dd>}
       {first ? <dd className="mt-1.5 text-xs text-soft">The plan is judged by this</dd> : null}
     </div>
   );
@@ -275,7 +282,7 @@ interface PlatformMarkProps {
 }
 
 /**
- * Renders a platform's mark, named on hover and to a screen reader.
+ * Renders a platform's mark on its tile, as the connect dialog has it, named on hover and to a screen reader.
  *
  * @param props The component's props.
  * @returns The mark.
@@ -283,8 +290,8 @@ interface PlatformMarkProps {
 export function PlatformMark({ platform }: PlatformMarkProps) {
   const name = platformName(platform);
   return (
-    <span className="inline-flex flex-none text-muted" title={name}>
-      <SocialMark network={platform} name={name} className="size-4" />
+    <span className="ads-mark" title={name}>
+      <BrandTile mark={platform} name={name} />
       <span className="sr-only">{name}</span>
     </span>
   );

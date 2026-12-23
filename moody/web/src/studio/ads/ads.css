@@ -40,6 +40,48 @@
     background: var(--color-ink-800);
   }
 
+  .ads-mark {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .ads-mark .brand-tile {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.4rem;
+  }
+
+  .ads-mark .brand-tile svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .ads-decisions .ads-mark .brand-tile {
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 0.3rem;
+  }
+
+  .ads-decisions .ads-mark .brand-tile svg {
+    width: 0.6875rem;
+    height: 0.6875rem;
+  }
+
+  .ads-kind {
+    display: block;
+    overflow: hidden;
+    max-width: 9rem;
+    margin-left: auto;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+  }
+
+  .ads-list .ads-kind {
+    max-width: none;
+    margin-left: 0;
+  }
+
   .ads-chip {
     display: inline-flex;
     flex: none;

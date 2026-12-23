@@ -27,6 +27,7 @@ import {
   moneyText,
   pressColumn,
   rateText,
+  resultText,
   shareText,
   sortCampaigns,
   spendShare,
@@ -116,17 +117,17 @@ export function CampaignsTable({ campaigns, currency, titledBy, canAsk, onAsk }:
           {sorted.map((campaign) => (
             <li key={keyOf(campaign)}>
               <div className="flex items-start gap-2.5">
-                <span className="mt-0.5">
-                  <PlatformMark platform={campaign.platform} />
-                </span>
-                <p className="min-w-0 flex-1 text-sm font-medium break-words">{campaign.name}</p>
+                <PlatformMark platform={campaign.platform} />
+                <p className="min-w-0 flex-1 pt-0.5 text-sm font-medium break-words">{campaign.name}</p>
                 <StatusChip status={campaign.status} />
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
                 <Figure name="Spend" value={moneyText(campaign.spend, campaign.currency)}>
                   <ShareBar share={spendShare(campaign, campaigns)} />
                 </Figure>
-                <Figure name="Results" value={countText(campaign.results)} />
+                <Figure name="Results" value={countText(campaign.results)}>
+                  <ResultKind name={campaign.result_name} />
+                </Figure>
                 <Figure name="Cost per result" value={moneyText(campaign.cost_per_result, campaign.currency)} />
                 <Figure name="CTR" value={rateText(campaign.ctr)} />
               </dl>
@@ -191,7 +192,10 @@ export function CampaignsTable({ campaigns, currency, titledBy, canAsk, onAsk }:
                 {moneyText(campaign.spend, campaign.currency)}
                 <ShareBar share={spendShare(campaign, campaigns)} />
               </td>
-              <td data-figure="true">{countText(campaign.results)}</td>
+              <td data-figure="true">
+                {countText(campaign.results)}
+                <ResultKind name={campaign.result_name} />
+              </td>
               <td data-figure="true">{moneyText(campaign.cost_per_result, campaign.currency)}</td>
               <td data-figure="true">{rateText(campaign.ctr)}</td>
               <td className="ads-table-actions">{actions(campaign)}</td>
@@ -286,6 +290,30 @@ function Figure({ name, value, children }: FigureProps) {
         {children}
       </dd>
     </div>
+  );
+}
+
+/** Props of {@link ResultKind}. */
+interface ResultKindProps {
+  /** What one of the campaign's results is, or `null` where it is not known. */
+  name: string | null;
+}
+
+/**
+ * Renders what a campaign's results are, under how many there were.
+ *
+ * @param props The component's props.
+ * @returns The words, or nothing where they are not known.
+ */
+function ResultKind({ name }: ResultKindProps) {
+  if (name === null) {
+    return null;
+  }
+  const words = resultText(name);
+  return (
+    <span className="ads-kind" title={words}>
+      {words}
+    </span>
   );
 }
 

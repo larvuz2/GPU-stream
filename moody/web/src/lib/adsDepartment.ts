@@ -72,8 +72,8 @@ const AD_OUTCOMES = ['done', 'declined', 'expired', 'failed'] as const;
 /** One end of a change. */
 export type AdOutcome = (typeof AD_OUTCOMES)[number];
 
-/** What the person asked of a project's ads. */
-export interface AdsPlan {
+/** What the person asks of a project's ads, as the plan's form sends it. */
+export interface AdsPlanFields {
   /** What the ads are for, in the person's own words. */
   objective: string;
   /** What may be spent in each period. */
@@ -88,6 +88,22 @@ export interface AdsPlan {
   notes: string;
 }
 
+/** A project's ads plan, as it is kept. */
+export interface AdsPlan extends AdsPlanFields {
+  /** When it was first set, as an ISO 8601 timestamp. */
+  created_at: string;
+  /** When it was last set, as an ISO 8601 timestamp. */
+  updated_at: string;
+}
+
+/** The days the figures shown cover. */
+export interface AdsReading {
+  /** The first, as `YYYY-MM-DD`. */
+  since: string;
+  /** The last, as `YYYY-MM-DD`. */
+  until: string;
+}
+
 /** The plan's current period, and what was spent in it. */
 export interface AdsPeriod {
   /** Its first day, as `YYYY-MM-DD`. */
@@ -98,9 +114,9 @@ export interface AdsPeriod {
   budget: number;
   /** The budget's currency. */
   currency: string;
-  /** What was spent, or `null` before a reading. */
+  /** What was spent, or `null` where nothing read covers it in the budget's currency. */
   spent: number | null;
-  /** The part of the budget spent, 1 for all of it, or `null` before a reading. */
+  /** The part of the budget spent, 1 for all of it, or `null` where what was spent is not known. */
   share: number | null;
 }
 
@@ -131,6 +147,8 @@ export interface AdCampaign {
   ctr: number | null;
   /** How often it was shown. */
   impressions: number | null;
+  /** What one of its results is, in the platform's words, or `null` where it is not known. */
+  result_name: string | null;
   /** The currency of its amounts, or the empty string where it is not known. */
   currency: string;
 }
@@ -155,10 +173,10 @@ export interface AdsDecision {
   decided_by: AdDecider;
   /** What became of it. */
   outcome: AdOutcome;
-  /** The platform's words where it failed, else `null` or the empty string. */
-  error: string | null;
-  /** The subagent that asked, or the empty string for the main agent. */
-  agent: string | null;
+  /** The platform's words where it failed, else the empty string. */
+  error: string;
+  /** The subagent that asked, or the empty string for the project's own agent. */
+  agent: string;
 }
 
 /** How many campaigns stand where. */
@@ -172,11 +190,13 @@ export interface CampaignCounts {
 export interface AdsOverview {
   /** The plan, or `null` where none is set. */
   plan: AdsPlan | null;
-  /** When figures were last read, as an ISO 8601 timestamp, or `null` before the first reading. */
+  /** When the oldest of the figures shown was read, as an ISO 8601 timestamp, or `null` before the first reading. */
   read_at: string | null;
+  /** The days they cover, or `null` before the first reading. Where the period has no reading they are the newest read. */
+  reading: AdsReading | null;
   /** The plan's period, or `null` without a plan. */
   period: AdsPeriod | null;
-  /** The figures, or `null` before a reading. */
+  /** The figures, or `null` before a reading and where nothing read is in the currency they are summed in. */
   totals: AdTotals | null;
   /** The figures of the equal span before, or `null` where there are none. */
   previous: AdTotals | null;
@@ -186,7 +206,9 @@ export interface AdsOverview {
   counts: CampaignCounts;
   /** The newest decisions, at most five, newest first. */
   decisions: AdsDecision[];
-  /** Whether the accounts differ in currency, so that the totals cover the plan's alone. */
+  /** Whether there are decisions older than those. */
+  more_decisions: boolean;
+  /** Whether the accounts differ in currency from one another or from the plan, so the totals cover the plan's alone. */
   mixed_currencies: boolean;
 }
 
@@ -217,7 +239,6 @@ function among<T extends string>(values: readonly T[]): Guard<T> {
 export const isAdMetric: Guard<AdMetric> = among(AD_METRICS);
 
 const isFigure = nullable(isNumber);
-const isText = nullable(isString);
 
 /**
  * Whether a value is a calendar day.
@@ -248,7 +269,13 @@ export const isAdsPlan: Guard<AdsPlan> = (value): value is AdsPlan =>
   among(AD_PERIODS)(value.period) &&
   arrayOf(isAdMetric)(value.kpis) &&
   value.kpis.length <= MAX_AD_KPIS &&
-  isString(value.notes);
+  isString(value.notes) &&
+  isMoment(value.created_at) &&
+  isMoment(value.updated_at);
+
+/** Checks a value into an {@link AdsReading}. */
+const isAdsReading: Guard<AdsReading> = (value): value is AdsReading =>
+  isRecord(value) && isDay(value.since) && isDay(value.until);
 
 /** Checks a value into an {@link AdsPeriod}. */
 const isAdsPeriod: Guard<AdsPeriod> = (value): value is AdsPeriod =>
@@ -278,6 +305,7 @@ const isAdCampaign: Guard<AdCampaign> = (value): value is AdCampaign =>
   isFigure(value.clicks) &&
   isFigure(value.ctr) &&
   isFigure(value.impressions) &&
+  nullable(isString)(value.result_name) &&
   isString(value.currency);
 
 /** Checks a value into {@link CampaignCounts}. */
@@ -296,20 +324,22 @@ const isAdsDecision: Guard<AdsDecision> = (value): value is AdsDecision =>
   isString(value.detail) &&
   among(AD_DECIDERS)(value.decided_by) &&
   among(AD_OUTCOMES)(value.outcome) &&
-  isText(value.error) &&
-  isText(value.agent);
+  isString(value.error) &&
+  isString(value.agent);
 
 /** Checks a value into an {@link AdsOverview}. */
 export const isAdsOverview: Guard<AdsOverview> = (value): value is AdsOverview =>
   isRecord(value) &&
   nullable(isAdsPlan)(value.plan) &&
   nullable(isMoment)(value.read_at) &&
+  nullable(isAdsReading)(value.reading) &&
   nullable(isAdsPeriod)(value.period) &&
   nullable(isAdTotals)(value.totals) &&
   nullable(isAdTotals)(value.previous) &&
   arrayOf(isAdCampaign)(value.campaigns) &&
   isCampaignCounts(value.counts) &&
   arrayOf(isAdsDecision)(value.decisions) &&
+  isBoolean(value.more_decisions) &&
   isBoolean(value.mixed_currencies);
 
 /** Checks a value into an {@link AdsDecisionPage}. */

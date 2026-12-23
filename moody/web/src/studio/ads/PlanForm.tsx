@@ -24,10 +24,11 @@ import {
   type AdMetric,
   type AdPeriodLength,
   type AdsPlan,
+  type AdsPlanFields,
 } from '../../lib/adsDepartment';
-import type { AdAccount } from '../../lib/api';
+import { ApiError, type AdAccount } from '../../lib/api';
 import { ErrorNotice } from '../Notice';
-import { METRIC_NAMES } from './figures';
+import { METRIC_NAMES, refusalText } from './figures';
 
 /** The plan as the form holds it. */
 interface Draft {
@@ -73,7 +74,7 @@ interface PlanFormProps {
   /** The project's ad accounts, whose currencies are suggested. */
   accounts: readonly AdAccount[];
   /** Saves the plan. Rejects with an `ApiError`, 400 naming the field refused. */
-  onSave: (plan: AdsPlan) => Promise<void>;
+  onSave: (plan: AdsPlanFields) => Promise<void>;
 }
 
 /**
@@ -124,7 +125,7 @@ export function PlanForm({ plan, accounts, onSave }: PlanFormProps) {
       setChanged(null);
       setSaved(true);
     } catch (failure) {
-      setError(failure);
+      setError(failure instanceof ApiError ? new ApiError(failure.status, refusalText(failure.message)) : failure);
     } finally {
       setBusy(false);
     }

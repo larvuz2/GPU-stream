@@ -61,6 +61,7 @@ const CAMPAIGN: AdCampaign = {
   clicks: 1,
   ctr: 0.01,
   impressions: 100,
+  result_name: null,
   currency: 'USD',
 };
 
@@ -75,7 +76,16 @@ const ACCOUNT: AdAccount = {
   connected_at: '2026-12-01T00:00:00Z',
 };
 
-const PLAN: AdsPlan = { objective: 'Sell 150 tickets', budget: 1500, currency: 'USD', period: 'month', kpis: ['cost_per_result'], notes: '' };
+const PLAN: AdsPlan = {
+  objective: 'Sell 150 tickets',
+  budget: 1500,
+  currency: 'USD',
+  period: 'month',
+  kpis: ['cost_per_result'],
+  notes: '',
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+};
 
 /**
  * Fails a check unless a text holds every part.

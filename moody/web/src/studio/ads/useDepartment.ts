@@ -19,16 +19,13 @@
  * @module
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AdsDecision, AdsOverview, AdsPlan } from '../../lib/adsDepartment';
+import type { AdsDecision, AdsOverview, AdsPlanFields } from '../../lib/adsDepartment';
 import { isMissing, type ControlPlane } from '../../lib/api';
 import { connected } from '../useAccount';
 import { withOlder } from './figures';
 
 /** How many older decisions are asked for at a time. */
 const PAGE = 10;
-
-/** How many decisions an overview holds at most: fewer means there are no older ones. */
-const OVERVIEW_DECISIONS = 5;
 
 /** What of a project's ads has been read. */
 interface Held {
@@ -63,7 +60,7 @@ export interface Department {
   /** Reads the next older decisions. Rejects with an `ApiError`. */
   older: () => Promise<void>;
   /** Saves the plan, then reads the overview it changes. Rejects with an `ApiError`, 400 naming the field refused. */
-  savePlan: (plan: AdsPlan) => Promise<void>;
+  savePlan: (plan: AdsPlanFields) => Promise<void>;
 }
 
 /**
@@ -114,8 +111,8 @@ export function useDepartment(client: ControlPlane | null, projectId: string, on
         error: null,
         missing: false,
         decisions,
-        // What followed the older ones held still does; otherwise a full overview may have older ones behind it.
-        more: decisions.length > read.decisions.length ? base.more : read.decisions.length >= OVERVIEW_DECISIONS,
+        // Whether any follow the older ones held is what the last page of them said.
+        more: decisions.length > read.decisions.length ? base.more : read.more_decisions,
       };
     });
   }, [client, projectId]);
@@ -144,24 +141,22 @@ export function useDepartment(client: ControlPlane | null, projectId: string, on
   }, [running, reads, reload]);
 
   const mine = held.projectId === projectId ? held : nothing(projectId);
-  const before = mine.decisions.at(-1)?.at;
+  const before = mine.decisions.at(-1)?.id;
   const older = useCallback(async (): Promise<void> => {
     if (before === undefined) {
       return;
     }
     const page = await connected(client).adsDecisions(projectId, before, PAGE);
     setHeld((previous) => {
-      if (previous.projectId !== projectId || previous.decisions.at(-1)?.at !== before) {
+      if (previous.projectId !== projectId || previous.decisions.at(-1)?.id !== before) {
         return previous;
       }
-      const known = new Set(previous.decisions.map((decision) => decision.id));
-      const added = page.decisions.filter((decision) => !known.has(decision.id));
-      return { ...previous, decisions: [...previous.decisions, ...added], more: page.more && added.length > 0 };
+      return { ...previous, decisions: [...previous.decisions, ...page.decisions], more: page.more };
     });
   }, [client, projectId, before]);
 
   const savePlan = useCallback(
-    async (plan: AdsPlan): Promise<void> => {
+    async (plan: AdsPlanFields): Promise<void> => {
       await connected(client).saveAdsPlan(projectId, plan);
       await reload();
     },

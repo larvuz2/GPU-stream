@@ -7,7 +7,7 @@
 /**
  * How the Ads panel and the dashboard read and write figures: the words and the good direction of
  * each metric, money, counts, and percentages, the change against the span before, the order of the
- * campaigns, how old a reading is, and the decisions held as more of them are read.
+ * campaigns, what the figures cover and leave out, how old a reading is, and the decisions held as more of them are read.
  *
  * A figure that is `null` is written as a dash, never as zero: the platform gave none. Whether a
  * change is good depends on the metric ({@link senseOf}): a cost for each result, click, or thousand
@@ -15,7 +15,7 @@
  * whether spending more is good is the plan's to say.
  * @module
  */
-import { AD_METRICS, type AdCampaign, type AdMetric, type AdOutcome, type AdsDecision, type CampaignStatus } from '../../lib/adsDepartment';
+import { AD_METRICS, type AdCampaign, type AdMetric, type AdOutcome, type AdsDecision, type AdsOverview, type CampaignStatus } from '../../lib/adsDepartment';
 
 /** What stands where a platform gave no figure. */
 export const NO_FIGURE = '–';
@@ -338,6 +338,156 @@ export function spanText(since: string, until: string): string {
     new Date(since),
     new Date(until),
   );
+}
+
+/**
+ * Names a list of things in a sentence.
+ *
+ * @param words The things.
+ * @returns Text such as `purchases and leads`.
+ */
+function listText(words: readonly string[]): string {
+  return new Intl.ListFormat('en-US').format(words);
+}
+
+/**
+ * Whether the figures shown say what the plan's period has spent so far, which takes a reading from
+ * the period's first day on.
+ *
+ * @param overview The overview.
+ * @returns Whether they do; never without a plan or a reading.
+ */
+export function coversPeriod({ period, reading }: Pick<AdsOverview, 'period' | 'reading'>): boolean {
+  return period !== null && reading !== null && reading.since === period.since && reading.until <= period.until;
+}
+
+/**
+ * Says which days the figures cover, and that they are over where the plan's period began after them.
+ *
+ * @param overview The overview.
+ * @returns Text such as `Dec 1 – 23` or `Nov 1 – 30, before this month`, or `null` with nothing read.
+ */
+export function readingText({ plan, period, reading }: Pick<AdsOverview, 'plan' | 'period' | 'reading'>): string | null {
+  if (reading === null) {
+    return null;
+  }
+  const days = spanText(reading.since, reading.until);
+  return plan !== null && period !== null && reading.until < period.since ? `${days}, before this ${plan.period}` : days;
+}
+
+/**
+ * Says why what the period spent is not known.
+ *
+ * @param overview The overview.
+ * @returns The words that stand where the part spent would.
+ */
+export function unspentText(overview: AdsOverview): string {
+  if (overview.reading === null) {
+    return 'No spend read yet';
+  }
+  return coversPeriod(overview)
+    ? `No spend in ${overview.period?.currency ?? 'this currency'}`
+    : `Spend not read for this ${overview.plan?.period ?? 'period'}`;
+}
+
+/**
+ * Says why the campaigns read are not added up: amounts in different currencies have no sum.
+ *
+ * @param overview The overview.
+ * @returns The sentence, or `null` where there are totals or nothing was read.
+ */
+export function unsummedText({ plan, reading, totals, campaigns }: AdsOverview): string | null {
+  if (reading === null || totals !== null) {
+    return null;
+  }
+  const currencies = [...new Set(campaigns.map((campaign) => campaign.currency))].filter((currency) => currency !== '');
+  if (plan === null || currencies.length === 0) {
+    return 'Your ad accounts use different currencies, so their figures are not added up.';
+  }
+  return `Your ad accounts spend in ${listText(currencies)} and your plan is in ${plan.currency}, so their figures are not added up.`;
+}
+
+/**
+ * Writes what a result is, as the platform names it but in words.
+ *
+ * @param name The platform's name for it.
+ * @returns Text such as `purchases`, also where the platform wrote `website_purchases`.
+ */
+export function resultText(name: string): string {
+  return name.replaceAll('_', ' ').trim();
+}
+
+/**
+ * The kinds of result the totals add up: those of the campaigns in the totals' currency that brought
+ * any, or, where none did, of those that count them.
+ *
+ * @param campaigns The campaigns.
+ * @param currency The currency the totals are in.
+ * @returns One name where all agree, each where they differ, and none where a campaign does not say,
+ *   so that a sum is never named for a part of it.
+ */
+export function resultKinds(campaigns: readonly AdCampaign[], currency: string): string[] {
+  const counting = campaigns.filter((campaign) => campaign.currency === currency && campaign.results !== null);
+  const bringing = counting.filter((campaign) => campaign.results !== 0);
+  const kinds = new Map<string, string>();
+  let unnamed = false;
+  for (const { result_name } of bringing.length === 0 ? counting : bringing) {
+    const words = result_name === null ? '' : resultText(result_name);
+    if (words === '') {
+      unnamed = true;
+    } else if (!kinds.has(words.toLowerCase())) {
+      kinds.set(words.toLowerCase(), words);
+    }
+  }
+  return unnamed && kinds.size === 1 ? [] : [...kinds.values()];
+}
+
+/**
+ * Says of a metric's tile what its results are.
+ *
+ * @param metric The metric.
+ * @param kinds The kinds of result the totals add up ({@link resultKinds}).
+ * @returns The words, or `null` for a metric without results in it or a kind that is not known.
+ */
+export function kindNote(metric: AdMetric, kinds: readonly string[]): string | null {
+  if (metric !== 'results' && metric !== 'cost_per_result') {
+    return null;
+  }
+  return kinds.length > 1 ? 'Different kinds together' : metric === 'results' ? (kinds[0] ?? null) : null;
+}
+
+/**
+ * Says that the totals add up results of different kinds.
+ *
+ * @param kinds The kinds.
+ * @returns The sentence, or `null` for one kind or none known.
+ */
+export function kindsText(kinds: readonly string[]): string | null {
+  return kinds.length < 2
+    ? null
+    : `Your campaigns count different results: ${listText(kinds)}. Results adds them all up and Cost per result divides by that sum, so compare campaigns that count the same.`;
+}
+
+/** The words the plan's form has for each field a refusal can open with. */
+const FIELD_WORDS: ReadonlyMap<string, string> = new Map([
+  ['objective', 'Objective'],
+  ['budget', 'Budget'],
+  ['currency', 'Currency'],
+  ['period', 'For each'],
+  ['kpis', 'Figures to watch'],
+  ['notes', 'Notes'],
+]);
+
+/**
+ * Writes the control plane's refusal of a plan with the field named as the form names it.
+ *
+ * @param sentence The sentence, which opens with the field's identifier.
+ * @returns It, such as `Budget: give a number greater than 0.`; any other sentence as it is.
+ */
+export function refusalText(sentence: string): string {
+  const colon = sentence.indexOf(':');
+  const words = colon === -1 ? undefined : FIELD_WORDS.get(sentence.slice(0, colon));
+  return words === undefined ? sentence : `${words}${sentence.slice(colon)}`;
 }
 
 /**

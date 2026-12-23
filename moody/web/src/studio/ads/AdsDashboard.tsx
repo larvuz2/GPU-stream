@@ -27,7 +27,7 @@ import { brand } from '../../lib/catalog';
 import { Notice } from '../Notice';
 import { CampaignsTable } from './CampaignsTable';
 import { DecisionLog } from './DecisionLog';
-import { metricOrder } from './figures';
+import { kindNote, kindsText, metricOrder, readingText, resultKinds, unspentText, unsummedText } from './figures';
 import { BudgetBar, ReadFailure, ReadTime, StatTile } from './parts';
 import { PlanForm } from './PlanForm';
 import { refreshRequest, reviewRequest, setUpRequest } from './requests';
@@ -94,7 +94,7 @@ interface DashboardBodyProps extends AdsDashboardProps {
  * @returns The content.
  */
 function DashboardBody({ titleId, onClose, department, overview, accounts, projectName, onAsk }: DashboardBodyProps) {
-  const { plan, period, totals, previous } = overview;
+  const { plan, period, reading, totals, previous } = overview;
   const figuresId = useId();
   const campaignsId = useId();
   const decisionsId = useId();
@@ -103,6 +103,8 @@ function DashboardBody({ titleId, onClose, department, overview, accounts, proje
   // Figures are the plan's currency's; without a plan they are the one the campaigns share.
   const currency = plan?.currency ?? overview.campaigns[0]?.currency ?? '';
   const shown = totals === null ? [] : metricOrder(plan?.kpis ?? []).filter((metric) => totals[metric] !== null);
+  const kinds = resultKinds(overview.campaigns, currency);
+  const kindsLine = kindsText(kinds);
   return (
     <>
       <header className="ads-dashboard-bar">
@@ -139,7 +141,7 @@ function DashboardBody({ titleId, onClose, department, overview, accounts, proje
               ) : null}
               {period === null ? null : (
                 <div className="mt-5 max-w-[34rem]">
-                  <BudgetBar period={period} />
+                  <BudgetBar period={period} unspent={unspentText(overview)} />
                 </div>
               )}
             </div>
@@ -176,7 +178,7 @@ function DashboardBody({ titleId, onClose, department, overview, accounts, proje
           </section>
 
           <ReadFailure department={department} />
-          {overview.mixed_currencies ? (
+          {overview.mixed_currencies && totals !== null ? (
             <Notice tone="info">
               Your accounts use more than one currency. The budget and the figures below count {currency} only; each campaign
               shows its own.
@@ -186,27 +188,38 @@ function DashboardBody({ titleId, onClose, department, overview, accounts, proje
           <section aria-labelledby={figuresId}>
             <h3 id={figuresId} className="ads-title">
               Figures
-              {totals === null || previous === null ? null : <span className="ads-title-count">Change against the span before</span>}
+              {reading === null ? null : (
+                <span className="ads-title-count">
+                  {readingText(overview)}
+                  {totals === null || previous === null ? null : '. Changes are against as many days before.'}
+                </span>
+              )}
             </h3>
-            {totals === null ? (
+            {reading === null ? (
               <p className="text-sm text-muted">
                 No figures yet. &ldquo;Refresh figures&rdquo; asks {brand} to read them from your ad accounts.
               </p>
+            ) : totals === null ? (
+              <p className="text-sm text-muted">{unsummedText(overview)} Each campaign below shows its own.</p>
             ) : shown.length === 0 ? (
               <p className="text-sm text-muted">The last reading had no totals. The ad platforms gave none for these accounts.</p>
             ) : (
-              <dl className="ads-tiles">
-                {shown.map((metric) => (
-                  <StatTile
-                    key={metric}
-                    metric={metric}
-                    totals={totals}
-                    previous={previous}
-                    currency={currency}
-                    first={metric === plan?.kpis[0]}
-                  />
-                ))}
-              </dl>
+              <>
+                {kindsLine === null ? null : <p className="mb-3 max-w-[46rem] text-sm text-pretty text-muted">{kindsLine}</p>}
+                <dl className="ads-tiles">
+                  {shown.map((metric) => (
+                    <StatTile
+                      key={metric}
+                      metric={metric}
+                      totals={totals}
+                      previous={previous}
+                      currency={currency}
+                      first={metric === plan?.kpis[0]}
+                      note={kindNote(metric, kinds)}
+                    />
+                  ))}
+                </dl>
+              </>
             )}
           </section>
 

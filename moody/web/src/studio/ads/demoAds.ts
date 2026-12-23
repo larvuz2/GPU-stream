@@ -13,7 +13,9 @@
  * too new to have results), and a dozen decisions, one declined, one failed, one not answered in
  * time. `ads-unread` is a plan with nothing read yet, `ads-currencies` accounts in dollars and Mexican
  * pesos, `ads-stale` a reading three days old and past the budget with very large and very small
- * figures, `ads-quiet` a reading that found no campaign, and `ads-down` the plan's scene where the
+ * figures, `ads-quiet` a reading that found no campaign, `ads-before` a new month with only the month
+ * before it read, `ads-kinds` campaigns that count different results, `ads-foreign` accounts that all
+ * spend in another currency than the plan's, and `ads-down` the plan's scene where the
  * first read of the project's ads fails and the next goes through. The other scenes about ads start
  * with no account, and set a plan as any project does.
  *
@@ -23,6 +25,7 @@
  * @module
  */
 import {
+  AD_METRICS,
   AD_OBJECTIVE_LIMIT,
   type AdCampaign,
   type AdOutcome,
@@ -31,6 +34,8 @@ import {
   type AdsDecisionPage,
   type AdsOverview,
   type AdsPlan,
+  type AdsPlanFields,
+  type AdsReading,
 } from '../../lib/adsDepartment';
 import { ApiError, type AdPlatform } from '../../lib/api';
 import { DAY, HOUR, SECOND, type EventBody, type Scheduled, type Script } from '../demoKit';
@@ -44,10 +49,20 @@ const META = 'act_120208815530491';
 const GOOGLE = '482-915-3076';
 
 /** The scenes that open with both accounts connected and a plan. */
-const PLANNED: ReadonlySet<string> = new Set(['ads-plan', 'ads-unread', 'ads-currencies', 'ads-stale', 'ads-quiet', 'ads-down']);
+const PLANNED: ReadonlySet<string> = new Set([
+  'ads-plan',
+  'ads-unread',
+  'ads-currencies',
+  'ads-stale',
+  'ads-quiet',
+  'ads-down',
+  'ads-before',
+  'ads-kinds',
+  'ads-foreign',
+]);
 
 /** What the scenes' plan is. */
-const PLAN: AdsPlan = {
+const PLAN: AdsPlanFields = {
   objective: 'Fill the first screening of The Beacon: sell 150 tickets by the end of the month, mostly to families nearby.',
   budget: 1500,
   currency: 'USD',
@@ -65,6 +80,7 @@ const PLAN: AdsPlan = {
  * @param status Where it stands.
  * @param figures What it spent, brought, was clicked, and was shown, `null` for a figure not given.
  * @param currency Its currency.
+ * @param result What one of its results is, in the platform's words, or `null` where it does not say.
  * @returns The campaign, its derived figures worked out.
  */
 function campaignOf(
@@ -74,6 +90,7 @@ function campaignOf(
   status: AdCampaign['status'],
   [spend, results, clicks, impressions]: readonly [number, number | null, number, number],
   currency = 'USD',
+  result: string | null = 'tickets',
 ): AdCampaign {
   return {
     platform,
@@ -87,6 +104,7 @@ function campaignOf(
     clicks,
     ctr: ratio(clicks, impressions),
     impressions,
+    result_name: result,
     currency,
   };
 }
@@ -116,7 +134,7 @@ const CAMPAIGNS: readonly AdCampaign[] = [
   campaignOf('meta', '120211870044015', 'Teaser · Video views, broad', 'paused', [52.1, 2, 131, 17600]),
   campaignOf('google', '21844093562', 'Search · Animated film tickets', 'active', [31.25, 2, 74, 1980]),
   campaignOf('meta', '120211870039961', 'Poster test · A and B', 'ended', [19.65, 0, 34, 4550]),
-  campaignOf('google', '21844094108', 'Performance Max · Tickets', 'active', [0, null, 0, 0]),
+  campaignOf('google', '21844094108', 'Performance Max · Tickets', 'active', [0, null, 0, 0], 'USD', null),
   campaignOf('google', '21844090023', 'Search · The Beacon', 'paused', [0, 0, 0, 0]),
 ];
 
@@ -125,6 +143,13 @@ const TWO_CURRENCIES: readonly AdCampaign[] = [
   ...CAMPAIGNS.slice(0, 2),
   campaignOf('google', '21844093317', 'Búsqueda · Cine en familia', 'active', [2480.5, 9, 388, 9020], 'MXN'),
   campaignOf('google', '21844093562', 'Búsqueda · Boletos de cine', 'paused', [612, 1, 90, 3110], 'MXN'),
+];
+
+/** The campaigns of the scene whose campaigns count different results. */
+const KINDS: readonly AdCampaign[] = [
+  ...CAMPAIGNS.slice(0, 3),
+  campaignOf('meta', '120211870044015', 'Teaser · Video views, broad', 'active', [52.1, 1840, 131, 17600], 'USD', 'video_views'),
+  campaignOf('google', '21844093562', 'Newsletter · Sign up for the premiere', 'active', [31.25, 26, 74, 1980], 'USD', 'leads'),
 ];
 
 /** The campaigns of the scene with very large and very small figures. */
@@ -156,7 +181,7 @@ const DECIDED: readonly [
   outcome: AdOutcome,
   error?: string,
 ][] = [
-  [3 * HOUR, 'meta', 'update_campaign', 'Move 10 USD a day to the families campaign: it sells a ticket for 8.72 USD, the best of the four running.', 'Screening · Families within 25 km\nDaily budget: 15 USD to 25 USD', 'done'],
+  [3 * HOUR, 'meta', 'update_campaign', 'Move 10 USD a day to the families campaign: it sells a ticket for 8.72 USD, the best of the four running.', 'Changes Meta Ads, on the account Short Film Club (act_120208815530491, USD), with update_campaign. Reason: Move 10 USD a day to the families campaign: it sells a ticket for 8.72 USD, the best of the four running. Arguments: {"campaign_id": "120211870042180", "daily_budget": 2500} Any spend is billed by Meta to your own ad account; you are asked again for every change.', 'done'],
   [3.2 * HOUR, 'meta', 'update_campaign', 'Pause the broad teaser views: 52 USD spent for two tickets, over twice the cost of any other.', 'Teaser · Video views, broad\nStatus: Active to Paused', 'done'],
   [DAY + 2 * HOUR, 'google', 'add_keywords', 'Add “cinema near me open now”, since the searches it matches already bring clicks under 0.30 USD.', 'Search · Family cinema this weekend\nKeyword: cinema near me open now (phrase)', 'declined'],
   [DAY + 3 * HOUR, 'google', 'create_pmax_campaign', 'Try Performance Max with 5 USD a day, to find buyers the two searches miss.', 'Performance Max · Tickets\nDaily budget: 5 USD', 'done'],
@@ -177,7 +202,7 @@ export interface DemoAds {
   /** Reads a project's plan. */
   plan: (projectId: string) => AdsPlan | null;
   /** Keeps a project's plan, or refuses it as the control plane would. */
-  save: (projectId: string, plan: AdsPlan) => AdsPlan;
+  save: (projectId: string, plan: AdsPlanFields) => AdsPlan;
   /** Reads a project's overview. */
   overview: (projectId: string) => AdsOverview;
   /** Reads a page of a project's decisions. */
@@ -192,6 +217,8 @@ interface Kept {
   readAt: number | null;
   campaigns: AdCampaign[];
   decisions: AdsDecision[];
+  /** The days read, or `null` where they are the period's so far. */
+  days: AdsReading | null;
 }
 
 /**
@@ -226,17 +253,20 @@ function totalsOf(campaigns: readonly AdCampaign[], currency: string): AdTotals 
  * @param plan The plan.
  * @returns The sentence, or `null` for a plan it takes.
  */
-function refusal(plan: AdsPlan): string | null {
-  if (plan.objective === '' || plan.objective.length > AD_OBJECTIVE_LIMIT) {
-    return `The objective must be 1 to ${AD_OBJECTIVE_LIMIT.toLocaleString('en-US')} characters.`;
+function refusal(plan: AdsPlanFields): string | null {
+  if (plan.objective === '') {
+    return 'objective: say what the ads are for, in the person’s words.';
   }
-  if (plan.budget <= 0) {
-    return 'The budget must be greater than zero.';
+  if (plan.objective.length > AD_OBJECTIVE_LIMIT) {
+    return `objective: keep it to ${AD_OBJECTIVE_LIMIT.toLocaleString('en-US')} characters.`;
+  }
+  if (plan.budget <= 0 || plan.budget > 1_000_000_000) {
+    return 'budget: give a number greater than 0 and at most 1,000,000,000.';
   }
   if (!/^[A-Z]{3}$/.test(plan.currency)) {
-    return 'The currency must be a three-letter code, such as USD.';
+    return 'currency: give its three-letter code, such as USD.';
   }
-  return plan.kpis.length === 0 ? 'The KPIs must name at least one metric.' : null;
+  return plan.kpis.length === 0 ? `kpis: give one to 4 different metrics, the deciding one first, of ${AD_METRICS.join(', ')}.` : null;
 }
 
 /**
@@ -271,11 +301,24 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
   let counter = 0;
   if (planned) {
     const read = scene !== 'ads-unread';
+    const before = scene === 'ads-before' ? daysOf('month', Date.parse(daysOf('month', opened).since) - DAY) : null;
+    const age = scene === 'ads-stale' ? 3 * DAY : 2 * HOUR;
     kept.set(FILM, {
-      plan: PLAN,
-      readAt: read ? opened - (scene === 'ads-stale' ? 3 * DAY : 2 * HOUR) : null,
+      plan: { ...PLAN, created_at: new Date(opened - 12 * DAY).toISOString(), updated_at: new Date(opened - 12 * DAY).toISOString() },
+      readAt: read ? (before === null ? opened - age : Date.parse(before.until) + 20 * HOUR) : null,
+      days: before,
       campaigns: [
-        ...(scene === 'ads-currencies' ? TWO_CURRENCIES : scene === 'ads-stale' ? EXTREMES : read && scene !== 'ads-quiet' ? CAMPAIGNS : []),
+        ...(scene === 'ads-currencies'
+          ? TWO_CURRENCIES
+          : scene === 'ads-foreign'
+            ? TWO_CURRENCIES.slice(2)
+            : scene === 'ads-kinds'
+              ? KINDS
+              : scene === 'ads-stale'
+                ? EXTREMES
+                : read && scene !== 'ads-quiet'
+                  ? CAMPAIGNS
+                  : []),
       ],
       decisions: (scene === 'ads-plan' || scene === 'ads-down' ? DECIDED : []).map(
         ([ago, platform, tool, summary, detail, outcome, error], index) => ({
@@ -288,8 +331,9 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
           detail,
           decided_by: 'person',
           outcome,
-          error: error ?? null,
-          agent: 'ads',
+          error: error ?? '',
+          // The first campaigns were made before the specialist had the job
+          agent: index < DECIDED.length - 3 ? 'ads' : '',
         }),
       ),
     });
@@ -302,7 +346,7 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
    * @returns It, which the caller may change.
    */
   function of(projectId: string): Kept {
-    const found = kept.get(projectId) ?? { plan: null, readAt: null, campaigns: [], decisions: [] };
+    const found = kept.get(projectId) ?? { plan: null, readAt: null, campaigns: [], decisions: [], days: null };
     kept.set(projectId, found);
     return found;
   }
@@ -315,38 +359,50 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
       if (wrong !== null) {
         throw new ApiError(400, wrong);
       }
-      of(projectId).plan = plan;
-      return plan;
+      const project = of(projectId);
+      const now = new Date().toISOString();
+      project.plan = { ...plan, created_at: project.plan?.created_at ?? now, updated_at: now };
+      return project.plan;
     },
     overview: (projectId) => {
       if (down) {
         down = false;
         throw new ApiError(502, 'The database did not answer. Try again in a moment.');
       }
-      const { plan, readAt, campaigns, decisions } = of(projectId);
-      const read = readAt !== null;
-      const totals = read ? totalsOf(campaigns, plan?.currency ?? 'USD') : null;
-      const spent = totals?.spend ?? null;
+      const { plan, readAt, campaigns, decisions, days } = of(projectId);
+      const now = Date.now();
+      const reading =
+        readAt === null ? null : (days ?? { since: daysOf(plan?.period ?? 'month', now).since, until: new Date(readAt).toISOString().slice(0, 10) });
+      const currencies = new Set([...campaigns.map((campaign) => campaign.currency), ...(plan === null ? [] : [plan.currency])]);
+      const currency = plan?.currency ?? (currencies.size === 1 ? [...currencies][0] : undefined);
+      const counted = campaigns.length === 0 || campaigns.some((campaign) => campaign.currency === currency);
+      const totals = reading !== null && currency !== undefined && counted ? totalsOf(campaigns, currency) : null;
+      const spent = days === null ? (totals?.spend ?? null) : null;
       const count = (status: AdCampaign['status']): number => campaigns.filter((campaign) => campaign.status === status).length;
       return {
         plan,
         read_at: readAt === null ? null : new Date(readAt).toISOString(),
+        reading,
         period:
           plan === null
             ? null
-            : { ...daysOf(plan.period, Date.now()), budget: plan.budget, currency: plan.currency, spent, share: ratio(spent, plan.budget) },
+            : { ...daysOf(plan.period, now), budget: plan.budget, currency: plan.currency, spent, share: ratio(spent, plan.budget) },
         totals,
-        previous: read && scene !== 'ads-stale' && scene !== 'ads-quiet' ? PREVIOUS : null,
+        previous: totals !== null && (scene === 'ads-plan' || scene === 'ads-down' || scene === 'ads-currencies') ? PREVIOUS : null,
         campaigns: [...campaigns],
         counts: { active: count('active'), paused: count('paused'), ended: count('ended') },
         decisions: decisions.slice(0, 5),
-        mixed_currencies: new Set(campaigns.map((campaign) => campaign.currency)).size > 1,
+        more_decisions: decisions.length > 5,
+        mixed_currencies: reading !== null && currencies.size > 1,
       };
     },
     decisions: (projectId, before, limit) => {
-      const older = of(projectId).decisions.filter(
-        (decision) => before === undefined || Date.parse(decision.at) < Date.parse(before),
-      );
+      const { decisions } = of(projectId);
+      const last = before === undefined ? -1 : decisions.findIndex((decision) => decision.id === before);
+      if (before !== undefined && last === -1) {
+        throw new ApiError(400, 'before: give the id of a decision of this project.');
+      }
+      const older = decisions.slice(last + 1);
       return { decisions: older.slice(0, limit), more: older.length > limit };
     },
     reply: (projectId, text, turn, start) => {
@@ -366,6 +422,7 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
           project.campaigns = [...CAMPAIGNS];
         }
         project.readAt = Date.now();
+        project.days = null;
         return { events: say(start, 'The figures are read and on the dashboard. Nothing was changed on the ad platforms.') };
       }
       if (text.startsWith('Set up the ads plan')) {
@@ -413,7 +470,7 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
                 detail: `${campaign.name}\n${change}`,
                 decided_by: 'person',
                 outcome: done ? 'done' : 'declined',
-                error: null,
+                error: '',
                 agent: 'ads',
               },
               ...project.decisions,

@@ -25,7 +25,7 @@ import { Panel } from '../Panel';
 import { PLACEHOLDER_TONE } from '../Placeholder';
 import type { Ads } from '../useAds';
 import { AdsDashboard } from './AdsDashboard';
-import { shareText } from './figures';
+import { coversPeriod, kindNote, readingText, resultKinds, shareText, unspentText, unsummedText } from './figures';
 import { BudgetBar, ReadFailure, ReadTime, StatTile } from './parts';
 import { refreshRequest, setUpRequest } from './requests';
 import type { Department } from './useDepartment';
@@ -155,7 +155,7 @@ interface SummaryProps {
  * @returns The body.
  */
 function Summary({ overview, onSetUp, onRead, onOpen }: SummaryProps) {
-  const { plan, period, totals, previous, counts } = overview;
+  const { plan, period, reading, totals, previous, counts } = overview;
   const openButton = (
     <button type="button" className="btn btn-ghost btn-sm" aria-haspopup="dialog" onClick={onOpen}>
       Open dashboard
@@ -169,15 +169,16 @@ function Summary({ overview, onSetUp, onRead, onOpen }: SummaryProps) {
           <button type="button" className="btn btn-primary btn-sm" onClick={onSetUp}>
             Set up the plan
           </button>
-          {totals === null && overview.decisions.length === 0 ? null : openButton}
+          {reading === null && overview.decisions.length === 0 ? null : openButton}
         </div>
       </>
     );
   }
+  const kinds = resultKinds(overview.campaigns, plan.currency);
   return (
     <>
-      {period === null ? null : <BudgetBar period={period} />}
-      {totals === null ? (
+      {period === null ? null : <BudgetBar period={period} unspent={unspentText(overview)} />}
+      {reading === null ? (
         <p className="mt-4 text-sm text-muted">
           {onRead === null
             ? 'No ad account is connected. Connect one under Socials to see figures here.'
@@ -185,11 +186,25 @@ function Summary({ overview, onSetUp, onRead, onOpen }: SummaryProps) {
         </p>
       ) : (
         <>
-          <dl className="mt-4 grid grid-cols-2 gap-2">
-            {plan.kpis.map((metric) => (
-              <StatTile key={metric} metric={metric} totals={totals} previous={previous} currency={plan.currency} />
-            ))}
-          </dl>
+          {totals === null ? (
+            <p className="mt-4 text-sm text-muted">{unsummedText(overview)} The dashboard shows each campaign.</p>
+          ) : (
+            <>
+              <p className="mt-4 text-xs text-muted tabular-nums">Figures for {readingText(overview)}</p>
+              <dl className="mt-2 grid grid-cols-2 gap-2">
+                {plan.kpis.map((metric) => (
+                  <StatTile
+                    key={metric}
+                    metric={metric}
+                    totals={totals}
+                    previous={previous}
+                    currency={plan.currency}
+                    note={kindNote(metric, kinds)}
+                  />
+                ))}
+              </dl>
+            </>
+          )}
           <p className="mt-4 text-sm text-soft tabular-nums">
             {overview.campaigns.length === 0 ? (
               'No campaigns yet'
@@ -199,7 +214,7 @@ function Summary({ overview, onSetUp, onRead, onOpen }: SummaryProps) {
               </>
             )}
           </p>
-          {overview.mixed_currencies ? (
+          {overview.mixed_currencies && totals !== null ? (
             <p className="mt-1 text-xs text-muted">Amounts count your {plan.currency} accounts only.</p>
           ) : null}
         </>
@@ -207,7 +222,7 @@ function Summary({ overview, onSetUp, onRead, onOpen }: SummaryProps) {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <ReadTime at={overview.read_at} />
         <div className="flex flex-wrap gap-2">
-          {totals === null && onRead !== null ? (
+          {!coversPeriod(overview) && onRead !== null ? (
             <button type="button" className="btn btn-primary btn-sm" onClick={onRead}>
               Read the figures
             </button>

@@ -16,22 +16,30 @@
  * A failure throws, so the run exits with an error.
  * @module
  */
-import { AD_METRICS, type AdCampaign, type AdsDecision } from '../../lib/adsDepartment';
+import { AD_METRICS, type AdCampaign, type AdsDecision, type AdsOverview } from '../../lib/adsDepartment';
 import {
   agoText,
   changeOf,
   countText,
+  coversPeriod,
   isStale,
+  kindNote,
+  kindsText,
   metricOrder,
   metricText,
   moneyText,
   pressColumn,
   rateText,
+  readingText,
+  refusalText,
+  resultKinds,
   senseOf,
   shareText,
   sortCampaigns,
   spanText,
   spendShare,
+  unspentText,
+  unsummedText,
   withOlder,
 } from './figures';
 
@@ -85,6 +93,7 @@ function campaign(name: string, spend: number | null, fields: Partial<AdCampaign
     clicks: null,
     ctr: null,
     impressions: null,
+    result_name: null,
     currency: 'USD',
     ...fields,
   };
@@ -107,8 +116,8 @@ function decision(id: string): AdsDecision {
     detail: '',
     decided_by: 'person',
     outcome: 'done',
-    error: null,
-    agent: null,
+    error: '',
+    agent: '',
   };
 }
 
@@ -196,6 +205,81 @@ check('A reading says how old it is, and is stale past a day', () => {
 
 check('A period reads as its own days wherever the person is', () => {
   same(spanText('2027-01-01', '2027-01-31').replaceAll(/\s/g, ' '), 'Jan 1 – 31', 'month');
+});
+
+/**
+ * Makes an overview of December's plan in dollars.
+ *
+ * @param fields What sets it apart.
+ * @returns The overview.
+ */
+function overview(fields: Partial<AdsOverview> = {}): AdsOverview {
+  return {
+    plan: {
+      objective: 'Sell',
+      budget: 1500,
+      currency: 'USD',
+      period: 'month',
+      kpis: ['results'],
+      notes: '',
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+    },
+    read_at: '2026-12-23T00:00:00Z',
+    reading: { since: '2026-12-01', until: '2026-12-23' },
+    period: { since: '2026-12-01', until: '2026-12-31', budget: 1500, currency: 'USD', spent: null, share: null },
+    totals: null,
+    previous: null,
+    campaigns: [],
+    counts: { active: 0, paused: 0, ended: 0 },
+    decisions: [],
+    more_decisions: false,
+    mixed_currencies: false,
+    ...fields,
+  };
+}
+
+check('The days read are said, and that they are over where the period began after them', () => {
+  const plain = (text: string | null): string | null => text?.replaceAll(/\s/g, ' ') ?? null;
+  const before = overview({ reading: { since: '2026-11-01', until: '2026-11-30' } });
+  same([overview(), before, overview({ reading: null })].map((one) => plain(readingText(one))), ['Dec 1 – 23', 'Nov 1 – 30, before this month', null], 'days');
+  same([overview(), before, overview({ reading: null })].map(coversPeriod), [true, false, false], 'covers');
+  same(
+    [overview(), before, overview({ reading: null })].map(unspentText),
+    ['No spend in USD', 'Spend not read for this month', 'No spend read yet'],
+    'why nothing is spent',
+  );
+  const lately = overview({ reading: { since: '2026-12-10', until: '2026-12-23' } });
+  same([plain(readingText(lately)), unspentText(lately)], ['Dec 10 – 23', 'Spend not read for this month'], 'part of the period');
+});
+
+check('Figures read in another currency than the plan’s are said not to be added up, never to be missing', () => {
+  const campaigns = [campaign('A', 5, { currency: 'MXN' })];
+  same(unsummedText(overview({ campaigns })), 'Your ad accounts spend in MXN and your plan is in USD, so their figures are not added up.', 'plan');
+  same(unsummedText(overview({ campaigns, plan: null })), 'Your ad accounts use different currencies, so their figures are not added up.', 'no plan');
+  same(unsummedText(overview({ reading: null })), null, 'nothing read');
+});
+
+check('Results are named where every campaign counts the same, and never for a part of them', () => {
+  const of = (name: string, results: number | null, result_name: string | null, currency = 'USD'): AdCampaign =>
+    campaign(name, 1, { results, result_name, currency });
+  const sale = of('A', 3, 'purchases');
+  same(resultKinds([sale, of('B', 1, 'Purchases'), of('C', 0, 'leads'), of('D', null, null)], 'USD'), ['purchases'], 'same');
+  same(resultKinds([sale, of('B', 9, 'leads', 'MXN')], 'USD'), ['purchases'], 'another currency is not in the sum');
+  same(resultKinds([sale, of('B', 9, 'video_views')], 'USD'), ['purchases', 'video views'], 'different');
+  same([resultKinds([sale, of('B', 9, null)], 'USD'), resultKinds([], 'USD')], [[], []], 'not known');
+  same(
+    [kindNote('results', ['leads']), kindNote('cost_per_result', ['leads']), kindNote('cost_per_result', ['leads', 'sales']), kindNote('spend', ['leads', 'sales'])],
+    ['leads', null, 'Different kinds together', null],
+    'notes',
+  );
+  same([kindsText(['leads']), kindsText(['leads', 'sales'])?.startsWith('Your campaigns count different results: leads and sales.')], [null, true], 'sentence');
+});
+
+check('A refusal names the field as the form does', () => {
+  same(refusalText('budget: give a number greater than 0 and at most 1,000,000,000.'), 'Budget: give a number greater than 0 and at most 1,000,000,000.', 'field');
+  same(refusalText('kpis: give one to 4.'), 'Figures to watch: give one to 4.', 'metrics');
+  same([refusalText('Ads are not switched on.'), refusalText('Not yet: wait.')], ['Ads are not switched on.', 'Not yet: wait.'], 'other sentences');
 });
 
 check('Older decisions stay under newer ones, and go where a gap opened between them', () => {

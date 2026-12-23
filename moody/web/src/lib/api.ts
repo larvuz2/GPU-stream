@@ -69,6 +69,7 @@ import {
   type AdsDecisionPage,
   type AdsOverview,
   type AdsPlan,
+  type AdsPlanFields,
 } from './adsDepartment';
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from './narrow';
 import {
@@ -2995,10 +2996,10 @@ export interface ControlPlane {
   /** Reads a project's ads plan, or `null` where none is set. */
   adsPlan(projectId: string): Promise<AdsPlan | null>;
   /** Sets a project's ads plan. Rejects with 400 and a sentence naming the field out of range. */
-  saveAdsPlan(projectId: string, plan: AdsPlan): Promise<AdsPlan>;
+  saveAdsPlan(projectId: string, plan: AdsPlanFields): Promise<AdsPlan>;
   /** Reads a project's ads at a glance: the plan, the figures last read, and the newest decisions. */
   adsOverview(projectId: string): Promise<AdsOverview>;
-  /** Reads at most `limit` (up to 50) of a project's ads decisions, newest first, those before the moment `before`. */
+  /** Reads at most `limit` (up to 50) of a project's ads decisions, newest first, those older than the one named `before`. */
   adsDecisions(projectId: string, before: string | undefined, limit: number): Promise<AdsDecisionPage>;
   /** Tells the control plane, and through it the agent, what became of an app in the person's tab. */
   browserState(projectId: string, app: string, state: BrowserState, error?: string): Promise<void>;

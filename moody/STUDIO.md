@@ -632,8 +632,11 @@ observed, is in one place (`moody/control/pipeboard.py`).
 
 The right column's Ads panel, after Socials, shows where ads are for the person
 and the project has an ad account or a plan: the period's budget and what was
-spent of it, the plan's metrics with their change against the span before, how
-many campaigns run, and when the figures were read. "Open dashboard" opens the
+spent of it, the days the figures cover, the plan's metrics with their change
+against as many days before and what a result is, how many campaigns run, and
+when the figures were read. It says so where the period is not read yet, where
+the campaigns count different results, and where accounts in another currency
+than the plan's are left out of the sums. "Open dashboard" opens the
 same over the whole window with every metric that has a value, the campaigns in
 the order the person picks, each decision with its reason and outcome, and the
 plan in a form. The studio stays mounted under it.

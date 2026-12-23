@@ -35,6 +35,16 @@ function whoText({ decided_by, outcome }: AdsDecision): string {
   return outcome === 'declined' ? 'You declined it' : outcome === 'expired' ? 'You did not answer in time' : 'You approved it';
 }
 
+/**
+ * Names the subagent that asked for a change.
+ *
+ * @param agent Its name.
+ * @returns Text such as `Proposed by the ads specialist`.
+ */
+function agentText(agent: string): string {
+  return `Proposed by ${agent === 'ads' ? 'the ads specialist' : agent}`;
+}
+
 /** Props of {@link DecisionLog}. */
 interface DecisionLogProps {
   /** The project's decisions, and the way to read more. */
@@ -92,9 +102,10 @@ export function DecisionLog({ department, titledBy }: DecisionLogProps) {
                 <span className="break-words" title={decision.tool}>
                   {toolTitle(decision.tool)}
                 </span>
+                {decision.agent === '' ? null : <span>{agentText(decision.agent)}</span>}
                 <span>{whoText(decision)}</span>
               </p>
-              {decision.error === null || decision.error === '' ? null : (
+              {decision.error === '' ? null : (
                 <p className="mt-1.5 text-xs break-words text-bad">
                   {platformName(decision.platform)} said: {decision.error}
                 </p>
