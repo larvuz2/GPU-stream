@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import guide_plan
 from agent import TOOLS
 from definitions import read_skills, skills_directory, skills_for
 from test_api import CATALOG
@@ -36,6 +37,15 @@ def test_every_tool_and_command_it_names_exists_and_every_link_stays_in_its_fold
     for path in FOLDER.rglob("*.md"):
         for link in re.findall(r"\]\((?!https?://)([^)]+)\)", path.read_text(encoding="utf-8")):
             assert (path.parent / link).resolve().is_relative_to(FOLDER) and (path.parent / link).is_file(), link
+
+
+def test_the_plan_it_shows_is_one_the_renderer_takes_and_its_lists_are_the_whole_lists() -> None:
+    draft = (FOLDER / "references" / "draft.md").read_text(encoding="utf-8")
+    (example,) = re.findall(r"```json\n(.*?)```", draft, re.S)
+    assert guide_plan.loads(example)["shots"]
+    for field, words in (("shape", guide_plan.SHAPES), ("pose", guide_plan.POSES)):
+        (listed,) = re.findall(rf"`{field}` is ([^.`]+)\.", draft)
+        assert set(re.findall(r"\w+", listed)) - {"or"} == set(words)
 
 
 def test_it_credits_its_source_and_never_talks_about_money() -> None:

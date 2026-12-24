@@ -224,9 +224,11 @@ def test_a_written_handoff_keeps_the_gray_video_for_the_person_and_drafts_on_lon
     run(studio, project, "Show it.", action="render", revision=saved)
     refused = run(studio, project, "Play it again.", action="review", revision=saved, motion="written")
     assert "Handoff options" in refused["content"]
-    drafted = run(studio, project, "Approve the guide", action="handoff", revision=saved, approved=True, motion="written",
-                  reference_tags={"traveler": "@traveler"})
+    picture_entry(studio, project, "@pier", "The pier")
+    drafted = run(studio, project, "Now the pictures.", action="handoff", revision=saved, approved=True, motion="written",
+                  reference_tags={"traveler": "@traveler", "pier": "@pier"})
     handoff = json.loads(drafted["content"])
     arguments = handoff["draft"]["arguments"]
-    assert arguments["model"] == "long" and arguments["references"] == ["@traveler"]
+    assert arguments["model"] == "long" and arguments["references"] == ["@traveler", "@pier"]
     assert "SHOT 2 | 2.0-4.0 s" in arguments["prompt"] and handoff["guide_video"] not in arguments["prompt"]
+    assert not [event for event in events(studio.client, project)["events"] if event["kind"] == "approval"]

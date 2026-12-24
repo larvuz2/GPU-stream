@@ -21,6 +21,7 @@ or submits a provider request.
 from __future__ import annotations
 
 import math
+import re
 from itertools import groupby
 from typing import Any
 
@@ -192,21 +193,42 @@ def _written_prompt(
 def _called(plan: dict[str, Any], look: list[dict[str, str]]) -> dict[str, str]:
     """Each object's name in the written blocking, with the stills of the roles that are its own.
 
-    A role belongs to an object where it is the object's id, or begins with it
-    and a space (`traveler` and `traveler face` for the object `traveler`).
+    A role belongs to an object where it is the object's id in words, or begins
+    with it and a space (`potting table` and `potting table top` for the
+    object `potting_table`).
     """
     called = {}
     for name, words in names_of(plan).items():
-        tags = [ref["tag"] for ref in look if ref["tag"] and (ref["role"].lower() == name or ref["role"].lower().startswith(f"{name} "))]
+        tags = [ref["tag"] for ref in look if ref["tag"] and f"{_in_words(ref['role'])} ".startswith(f"{_in_words(name)} ")]
         called[name] = f"{words} ({', '.join(tags)})" if tags else words
     return called
+
+
+def _in_words(name: str) -> str:
+    """A role or an object's id as plain words, however they are joined."""
+    return re.sub(r"[\s_-]+", " ", name).strip().lower()
+
+
+def _with_pictures(plan: dict[str, Any], reference_tags: dict[str, str]) -> dict[str, Any]:
+    """The plan with the pictures made since it was settled among its references.
+
+    A written camera is settled in gray before anyone is cast, so its handoff
+    brings pictures for roles the plan could not list. The shots stay as they
+    were settled.
+
+    Raises:
+        ValueError: A role no reference may have, or more pictures than a plan takes.
+    """
+    listed = {ref["role"] for ref in plan["references"]}
+    made = [{"role": role, "description": "As pictured.", "tag": tag} for role, tag in reference_tags.items() if role not in listed]
+    return validate({**plan, "references": [*plan["references"], *made]})
 
 
 def _written(
     plan: dict[str, Any], video_tag: str, reference_tags: dict[str, str], model: str | None, audio: bool | None,
 ) -> dict[str, Any]:
     """The handoff of a guide whose camera is written out: a draft call a part, and no gray video among the references."""
-    look = _look(plan, video_tag, reference_tags, MUSE)
+    look = _look(_with_pictures(plan, reference_tags), video_tag, reference_tags, MUSE)
     spans = _shot_ranges(plan)
     frames = spans[-1]["end_frame"]
     silent = plan["audio"].strip().lower().rstrip(".!?") in SILENT_NOTES

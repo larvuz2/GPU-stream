@@ -2017,7 +2017,8 @@ TOOLS = [
         "opt-in step and no question to the person about it. Invite feedback on the render. Review can open "
         "earlier revisions. Show only a changed shot when reviewing its motion, and render the entire current "
         "revision before asking for handoff. Handoff keeps the approved guide and prepares a prompt and reference "
-        "tags for a separate generation decision. motion chooses how the camera reaches the video model: clip sends "
+        "tags for a separate generation decision; with motion written it asks the person nothing, since the take card "
+        "that follows is their yes. motion chooses how the camera reaches the video model: clip sends "
         "the gray video as a motion reference to Happy Wan (cinematic), right where the take should trace the draft's "
         "composition and timing closely; written sends no gray video, which a model can hand back, and writes each "
         "shot's lens, height, distance, moves, and who stands where into the prompt in numbers for Muse Video 2 "
@@ -2034,7 +2035,8 @@ TOOLS = [
             "plan": {"type": "object", "description": "Complete rehearsal plan JSON you write, when no connected planner serves the person."},
             "quality": {"type": "string", "enum": ["draft", "full"], "description": "Preview quality. Draft is the default."},
             "approved": {"type": "boolean", "description": "For handoff, true if the person already explicitly approved this preview."},
-            "reference_tags": {"type": "object", "additionalProperties": STRING, "description": "Still tags by guide reference role."},
+            "reference_tags": {"type": "object", "additionalProperties": STRING, "description": "Still tags by guide reference role. With motion written a role "
+                               "may also be new: an object's name, that and a word (traveler body), or a place."},
             "model": {"type": "string", "description": "Preserve the person's pinned video model in handoff."},
             "audio": {"type": "boolean", "description": "Preserve the person's explicit audio choice in handoff."},
             "motion": {"type": "string", "enum": ["clip", "written"],
@@ -7050,7 +7052,8 @@ class Agent:
             "media_route": "Checking the media brief",
             "cinematic_guide": {
                 "plan": "Planning the shots", "revise": "Revising the camera rehearsal", "render": "Rendering the camera rehearsal",
-                "review": "Reviewing the camera rehearsal", "handoff": "Approve the camera rehearsal for handoff",
+                "review": "Reviewing the camera rehearsal",
+                "handoff": "Writing out the camera" if arguments.get("motion") == "written" else "Approve the camera rehearsal for handoff",
             }.get(arguments.get("action"), "Working on the camera rehearsal"),
             "media_edit": ("Checking" if arguments.get("preflight") else "Applying") + " a media edit",
             "media_feedback": "Recording your choice",
@@ -9558,7 +9561,13 @@ class Agent:
         self, turn: Turn, sandbox: str, folder: str, current: dict[str, Any], approved: bool,
         reference_tags: dict[str, str] | None, model: str | None, audio: bool | None, motion: str,
     ) -> Result:
-        """Bind the current reviewed revision to library assets and a provider-neutral handoff record."""
+        """Bind the current reviewed revision to library assets and a provider-neutral handoff record.
+
+        The person is asked to approve a guide whose gray video goes on to the
+        video model (`clip`), unless they just wrote that they do. A written
+        camera (`written`) reaches the model only as words on the take card,
+        which is where the person says yes, so its handoff asks nothing.
+        """
         import guide_handoff
 
         name, revision, quality = current["name"], current["revision"], current["quality"]
@@ -9592,11 +9601,11 @@ class Agent:
         message = opening[0]["data"] if opening and opening[0]["id"] > latest["id"] else {}
         typed = not (message.keys() & {"linked", "ui", "messages", "queued"})
         said = " ".join(re.findall(r"[a-z0-9]+", str(message.get("text", "")).lower())) if typed else ""
-        agreed = approved and not self.made_on_default(turn) and said in (
+        agreed = motion == "written" or (approved and not self.made_on_default(turn) and said in (
             "approved", "i approve", "i approve the guide", "i approve this guide", "approve the guide", "approve this guide",
             "use this guide", "use the guide", "go ahead with this guide", "yes approve the guide", "approve the motion guide",
             f"approve {revision[:12]}", f"approve {revision}",
-        )
+        ))
         if not agreed:
             allowed, told = self.wait_for_approval(
                 turn, "cinematic_guide", {"action": "handoff"}, None,

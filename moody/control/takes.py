@@ -827,7 +827,8 @@ def model_label(model: str) -> str:
 
 def headline(take: Take) -> str:
     """What a take makes, in plain words: `A 10-second video on Seedance 2.5, 9:16 at 720p`."""
-    return f"A {take.duration_seconds}-second video on {model_label(take.model)}, {take.aspect_ratio} at {take.resolution}"
+    article = "An" if take.duration_seconds in (8, 11, 18) else "A"
+    return f"{article} {take.duration_seconds}-second video on {model_label(take.model)}, {take.aspect_ratio} at {take.resolution}"
 
 
 def expected_seconds(take: Take) -> float | None:

@@ -64,6 +64,8 @@ def test_the_cuts_the_moves_and_the_colors_are_read_as_they_were_made(project: P
     shots = report["files"][0]["shots"]
     assert [shot["start"] for shot in shots] == pytest.approx([0.0, 3.0, 5.0, 6.5], abs=0.1)
     assert [shot["move"] for shot in shots] == ["pan right", "push in", "still", "tilt up"]
+    # The push narrows its window from 640 to 487 pixels from its first frame to its last
+    assert [shot["grows"] for shot in shots] == pytest.approx([1, 640 / 487, 1, 1], abs=0.05)
     # The first shot is tinted warm and the second cool
     assert shots[0]["warmth"] > 5 > -5 > shots[1]["warmth"]
     assert report["overall"]["shot_seconds"]["middle"] == pytest.approx(2.25, abs=0.15)

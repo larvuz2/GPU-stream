@@ -209,14 +209,16 @@ def cuts(scores: list[float]) -> list[int]:
 
 
 def camera(steps: list[tuple[float, float, float] | None], width: int, height: int) -> dict[str, Any]:
-    """A shot's camera move from its frame-to-frame motions: a name, and speeds a second of the frame's size.
+    """A shot's camera move from its frame-to-frame motions: a name, speeds a second of the frame's size, and how far the picture grew.
 
     The name is `still`, `handheld`, or the parts that pass stillness, such as
     `pan right` or `push in and tilt up`; `unclear` where nothing could be followed.
+    `grows` is how many times larger the picture is at the end of the shot than
+    at its start, which is what tells a push that fell short of its plan.
     """
     known = [step for step in steps if step is not None]
     if len(known) < max(2, len(steps) // 3):
-        return {"move": "unclear", "pan": 0.0, "tilt": 0.0, "zoom": 0.0, "jitter": 0.0}
+        return {"move": "unclear", "pan": 0.0, "tilt": 0.0, "zoom": 0.0, "grows": 1.0, "jitter": 0.0}
     right = [step[0] / width for step in known]
     down = [step[1] / height for step in known]
     grown = [math.log(step[2]) for step in known]
@@ -241,7 +243,10 @@ def camera(steps: list[tuple[float, float, float] | None], width: int, height: i
     move = " and ".join(parts) or "still"
     if jitter > HANDHELD:
         move = f"handheld, {move}" if parts else "handheld"
-    return {"move": move, "pan": round(pan, 3), "tilt": round(tilt, 3), "zoom": round(zoom, 3), "jitter": round(jitter, 4)}
+    grows = math.exp(sum(grown) * len(steps) / len(known))
+    return {
+        "move": move, "pan": round(pan, 3), "tilt": round(tilt, 3), "zoom": round(zoom, 3), "grows": round(grows, 2), "jitter": round(jitter, 4),
+    }
 
 
 def letterbox(pictures: list[np.ndarray]) -> tuple[int, int, int, int]:
@@ -384,11 +389,11 @@ def written(report: dict[str, Any]) -> str:
         lines.append(f"### {file['file']} ({file['seconds']:.1f} s, {file['width']}x{file['height']}"
                      f"{', letterboxed' if file['letterboxed'] else ''})")
         lines.append("")
-        lines.append("| shot | start | seconds | camera | lightness | contrast | warmth | colors |")
-        lines.append("|---|---|---|---|---|---|---|---|")
+        lines.append("| shot | start | seconds | camera | grows | lightness | contrast | warmth | colors |")
+        lines.append("|---|---|---|---|---|---|---|---|---|")
         for shot in file["shots"]:
             colors = " ".join(item["hex"] for item in shot["palette"][:3])
-            lines.append(f"| {shot['shot']} | {shot['start']} | {shot['seconds']} | {shot['move']} | {shot['key']} | {shot['contrast']} "
+            lines.append(f"| {shot['shot']} | {shot['start']} | {shot['seconds']} | {shot['move']} | ×{shot['grows']:.2f} | {shot['key']} | {shot['contrast']} "
                          f"| {shot['warmth']} | {colors} |")
         lines.append("")
     return "\n".join(lines)

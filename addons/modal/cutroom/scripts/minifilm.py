@@ -140,7 +140,7 @@ from typing import Any, NamedTuple
 from check import leveled, loudness
 from common import GLIMPSE_ENCODER, duration, run, subtitles_path, tool
 from cut import esc, even, ts
-from edit import CLIP, TAGGED, Refusal, framing, source
+from edit import CLIP, TAGGED, Refusal, eased, enlarged, framing, source
 from explainer import wrap2
 from narrate import prepared
 from sheet import labeled_grid
@@ -787,12 +787,6 @@ def cmd_stills(a: argparse.Namespace) -> None:
         sys.exit(1)
 
 
-def eased(count: int) -> str:
-    """The expression of a move's progress at input frame `in`, 0 to 1 over `count` frames: eased in and out, never at rest mid-way."""
-    p = f"(in/{max(1, count - 1)})"
-    return f"(0.75*(0.5-0.5*cos(PI*{p}))+0.25*{p})"
-
-
 def camera(move: str, still: bool, count: int, side: int) -> str:
     """The `perspective` filter that moves the camera over a shot of `count` frames, or nothing for `none`.
 
@@ -814,12 +808,7 @@ def camera(move: str, still: bool, count: int, side: int) -> str:
     else:
         z = f"{1 / (1 - 2 * drift) + 0.004:.4f}"
         cx = f"(0.5+{side * drift:g}*(2*{e}-1))"
-    left, right = f"W*({cx}-0.5/{z})", f"W*({cx}+0.5/{z})"
-    top, bottom = f"H*(0.5-0.5/{z})", f"H*(0.5+0.5/{z})"
-    return (
-        f"perspective=x0={left}:y0={top}:x1={right}:y1={top}:x2={left}:y2={bottom}:x3={right}:y3={bottom}"
-        ":interpolation=linear:eval=frame"
-    )
+    return enlarged(z, f"{cx}-0.5/{z}", f"0.5-0.5/{z}", "linear")
 
 
 def shot_chain(

@@ -10,11 +10,13 @@ viewer's right at the origin's depth falls at 0.5 + 1/5 = 0.7 of the frame.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
 
 import guide_spec
+from takes import PROMPT_CHARACTERS
 
 Json = dict[str, Any]
 
@@ -64,8 +66,43 @@ def test_a_person_facing_the_lens_and_one_turned_to_frame_right_are_said_so() ->
 
 def test_a_push_in_is_written_with_its_travel_and_distances() -> None:
     written = guide_spec.spec(plan(shot("s", [person("woman", (0, 0, 0))], [key(0, (0, 1.5, 6), (0, 1.2, 0)), key(71, (0, 1.5, 3), (0, 1.2, 0))])))
-    assert "dolly push-in, 3.0 m forward (6.0 to 3.0 m)" in written
+    assert "the camera dollies forward through the whole shot, from its first frame to its last, 3.0 m (6.0 to 3.0 m)" in written
     assert "pan" not in written
+
+
+def test_a_push_through_the_whole_shot_says_so_and_what_grows_and_one_that_stops_midway_how_it_ends() -> None:
+    def camera(last: int) -> str:
+        path = [key(0, (0, 1.5, 6), (0, 1.2, 0)), key(last, (0, 1.5, 4), (0, 1.2, 0))]
+        written = guide_spec.spec(plan(shot("s", [person("woman", (0, 0, 0))], path)))
+        return next(line for line in written.splitlines() if line.startswith("Camera:"))
+
+    whole, part = camera(71), camera(40)
+    assert "through the whole shot" in whole and "easing" not in whole
+    assert "easing" in part and "through the whole shot" not in part
+    for line in (whole, part):
+        before, after = (int(share) for share in re.search(r"the woman grows from (\d+)% to (\d+)% of the frame's height", line).groups())
+        # 1.7 m seen from 6 m and from 4 m
+        assert after / before == pytest.approx(6 / 4, abs=0.15)
+        assert "spreads toward the edges of the frame; ends on a full shot, no closer" in line
+
+
+def test_a_push_that_drifts_a_little_is_one_move_and_one_that_circles_the_subject_two() -> None:
+    def camera(x: float) -> str:
+        path = [key(0, (0, 1.5, 6), (0, 1.2, 0)), key(71, (x, 1.5, 4), (0, 1.2, 0))]
+        written = guide_spec.spec(plan(shot("s", [person("woman", (0, 0, 0))], path)))
+        return next(line for line in written.splitlines() if line.startswith("Camera:"))
+
+    slight, wide = camera(0.2), camera(1.5)
+    assert slight.startswith("Camera: the camera dollies forward") and " while " not in slight
+    assert "arc toward frame" in wide and "dollies forward" in wide
+
+
+def test_a_pull_back_says_what_shrinks_and_a_push_that_a_walker_keeps_ahead_of_says_no_growth() -> None:
+    back = guide_spec.spec(plan(shot("s", [person("woman", (0, 0, 0))], [key(0, (0, 1.5, 4), (0, 1.2, 0)), key(71, (0, 1.5, 6), (0, 1.2, 0))])))
+    assert "the woman shrinks from" in back and "draws in from the edges of the frame" in back
+    follow = [key(0, (0, 1.5, 6), (0, 1.2, 0)), key(71, (0, 1.5, 3), (0, 1.2, -3))]
+    kept = guide_spec.spec(plan(shot("s", [person("woman", (0, 0, 0), (71, 0, -3), turn=180, pose="walk")], follow)))
+    assert "dollies forward" in kept and "grows" not in kept
 
 
 def test_a_pan_is_written_with_its_side_and_angle_and_which_way_the_picture_slides() -> None:
@@ -108,7 +145,8 @@ def test_six_shots_of_thirty_seconds_with_two_people_stay_compact() -> None:
              [key(0, (0, 1.5, 6), (0, 1.2, 0)), key(119, (1, 1.5, 4), (0.4, 1.2, 0))], frames=120)
         for i in range(6)
     ]
-    assert len(guide_spec.spec(plan(*shots))) <= 3500
+    # Most of a take's prompt is left for the look, the pictures, the actions, and the lines
+    assert len(guide_spec.spec(plan(*shots))) <= PROMPT_CHARACTERS // 5
 
 
 def test_a_floor_slab_is_setting_and_not_blocked() -> None:

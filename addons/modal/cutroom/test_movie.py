@@ -404,6 +404,29 @@ def test_a_chunk_is_cut_where_its_picture_changes_and_a_flash_inside_a_shot_is_n
 
 
 @renders
+def test_a_faint_change_beside_a_planned_start_is_the_cut_and_no_cut_where_none_was_planned(
+    movie: Path,
+):
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error"]
+        + ["-f", "lavfi", "-i", "color=c=0x202020:s=320x180:r=24:d=2"]
+        + ["-f", "lavfi", "-i", "color=c=0x3a3a3a:s=320x180:r=24:d=2"]
+        + ["-filter_complex", "[0][1]concat=n=2:v=1", "-pix_fmt", "yuv420p"]
+        + [str(movie / "dark.mp4")],
+        check=True,
+    )
+    whole = last_json(cli("movie", "add", "dark.mp4", "--shots")[0])
+    assert whole["boundaries"] == []
+    planned = last_json(
+        cli("movie", "add", "dark.mp4", "--shots", "--expect", "0,2.2,3.5")[0]
+    )
+    assert [(b["frame"], b["confirmed"]) for b in planned["boundaries"]] == [
+        (48, True),
+        (84, False),
+    ]
+
+
+@renders
 def test_stems_play_in_place_of_the_shots_sound_and_stay_with_their_picture_through_trim_split_move_and_replace(
     movie: Path,
 ):

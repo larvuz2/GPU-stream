@@ -44,6 +44,8 @@ MOST_PLACED = 4
 WATCH_EVERY = 2
 # The least change between two camera keys that counts as a move: meters, degrees, and millimeters
 STILL_METERS, STILL_DEGREES, STILL_MILLIMETERS = 0.05, 0.75, 1.0
+# A travel toward or away from the subject that turns less than this, and drifts to the side under a third of its length, is said as straight
+STRAIGHT_DEGREES = 5.0
 # A camera tilted past this many degrees sees the ground as a map: a move along it slides the picture and brings nothing nearer
 STEEP_DEGREES = 60.0
 
@@ -356,15 +358,18 @@ def _framing(camera: Pose, body: Body, shape: tuple[float, float]) -> str:
     return "head-and-shoulders close-up"
 
 
+def _share(view: Seen) -> int:
+    """How much of the frame's height a thing fills, in percent to the nearest 5."""
+    return round(20 * (min(view.box[3], 1.0) - max(view.box[1], 0.0))) * 5
+
+
 def _where(view: Seen, camera: Pose, body: Body, person: bool, shape: tuple[float, float]) -> tuple[str, ...]:
     """A thing's place in one frame: third, depth unless middle, and framing with the share of the frame's height."""
-    filled = min(view.box[3], 1.0) - max(view.box[1], 0.0)
     size = _framing(camera, body, shape) if person else "large" if view.height >= 0.5 else "small" if view.height < 0.15 else "mid-sized"
     cut = [side for side, past in (("left", view.box[0] < -0.01), ("right", view.box[2] > 1.01)) if past]
     size += f", partly past the {cut[0]} edge" if len(cut) == 1 else ""
     depth = _depth(view, shape)
-    share = f"{size}, {round(100 * min(filled, 1.0) / 5) * 5}% tall"
-    return (_third(view.across), *([depth] if depth != "middle distance" else []), share)
+    return (_third(view.across), *([depth] if depth != "middle distance" else []), f"{size}, {_share(view)}% tall")
 
 
 def _facing(camera: Pose, body: Body) -> str:
@@ -523,6 +528,16 @@ def _keeps_framed(
     return all(views) and abs(views[1].down - views[0].down) < 0.15
 
 
+def _grown(name: str, before: Seen | None, after: Seen) -> str:
+    """What a travel does to the picture: how much of the frame its subject fills before and after, and which way the setting goes; nothing where they fill as much of it."""
+    if before is None or not before.inside() or _share(before) == _share(after):
+        return ""
+    larger = _share(after) > _share(before)
+    way = "spreads toward" if larger else "draws in from"
+    return (f": {name} {'grows' if larger else 'shrinks'} from {_share(before)}% to {_share(after)}% of the frame's height "
+            f"and the setting behind {way} the edges of the frame")
+
+
 def _move_words(
     shot: Mapping[str, Any], first: int, last: int, subject: Mapping[str, Any] | None, name: str, shape: tuple[float, float],
 ) -> str:
@@ -530,8 +545,12 @@ def _move_words(
 
     A tilt of a few degrees that only holds the subject in place while the
     camera travels is left unsaid, since a model told to tilt tilts the
-    wrong way or too far. A travel toward or away from a person ends on the
-    shot size the draft ends on, which models otherwise overshoot.
+    wrong way or too far, and so is a slight drift or turn to the side, which
+    beside the travel would read as a second move against it. A travel toward or away from a person ends on the
+    shot size the draft ends on, which models otherwise overshoot. One that
+    lasts the whole shot says so in place of its pace and its easing, and
+    every one says what it does to the picture (`_grown`): told of a slow move
+    and a gentle stop, a model often leaves the camera standing.
     """
     change = _change(shot, first, last)
     last = min(last, shot["frames"] - 1)
@@ -548,11 +567,18 @@ def _move_words(
     parts = []
     travels = bool({"push in", "pull back"} & set(change.kinds))
     held = travels and subject is not None and abs(change.tilt) < 8 and _keeps_framed(shot, first, last, subject, shape)
+    whole = travels and first == 0 and last == shot["frames"] - 1
+    straight = travels and abs(change.pan) < STRAIGHT_DEGREES and abs(change.across) < abs(change.ahead) / 3
     for kind in change.kinds:
+        if straight and kind.startswith(("pan", "track", "arc")):
+            continue
         if kind in ("push in", "pull back"):
             verb = "dolly push-in" if kind == "push in" else "dolly pull-back"
             way = "forward" if kind == "push in" else "backward"
             toward = f" ({near:.1f} to {far:.1f} m)" if subject else ""
+            if whole:
+                parts.append(f"the camera dollies {way} through the whole shot, from its first frame to its last, {abs(change.ahead):.1f} m{toward}")
+                continue
             parts.append(f"{_pace(abs(change.ahead) / aim / seconds)} {verb}, {abs(change.ahead):.1f} m {way}{toward}")
         elif kind in ("glide up", "glide down"):
             edge = "top" if kind == "glide up" else "bottom"
@@ -579,13 +605,15 @@ def _move_words(
             parts.append(f"rolls {abs(change.roll):.0f}° {'clockwise' if change.roll < 0 else 'counterclockwise'}")
         else:
             parts.append(f"zooms {kind.split()[1]} from {a.lens:.0f} to {b.lens:.0f} mm")
-    words = f"{' while '.join(parts)}, {_easing(shot, first, last)}"
+    words = " while ".join(parts) + ("" if whole else f", {_easing(shot, first, last)}")
     if subject is None:
         return words
     body = body_at(subject, last)
     view = seen(b, body, shape)
     if view is None or not view.inside():
         return words
+    if travels:
+        words += _grown(name, seen(a, body_at(subject, first), shape), view)
     if travels and subject["shape"] == "person":
         words += f"; ends on a {_framing(b, body, shape)}, {'no closer' if change.ahead > 0 else 'no wider'}"
     elif {"pan right", "pan left"} & set(change.kinds):

@@ -172,7 +172,8 @@ def test_a_take_is_sent_the_approved_picture_and_both_picked_frames(studio):
     studio.agent.takes_first = True
     take = {
         "take_id": "one", "title": "The keeper", "model": "standard", "duration_seconds": 6, "aspect_ratio": "16:9",
-        "beats": [{"start": 0, "end": 6, "action": "He lights the lamp.", "camera": "Medium, 40mm, locked off."}],
+        "beats": [{"start": 0, "end": 6, "action": "He lights the lamp.", "camera": "Medium, 40mm, locked off.",
+                   "sound": "Wind, then the lamp catching."}],
     }
     studio.model.script(reply(use("show_take", title="The keeper", takes=[take])))
     message(studio.client, project, "Show me")
@@ -255,7 +256,8 @@ def test_a_take_of_a_scene_carries_the_look_and_its_video_is_marked(studio):
     run(studio, project, use("scene_look", action="fix", light=LOW_KEY))
     take = {
         "take_id": "one", "title": "The keeper", "model": "standard", "duration_seconds": 6, "aspect_ratio": "16:9",
-        "beats": [{"start": 0, "end": 6, "action": "He lights the lamp.", "camera": "Medium, 40mm, locked off."}],
+        "beats": [{"start": 0, "end": 6, "action": "He lights the lamp.", "camera": "Medium, 40mm, locked off.",
+                   "sound": "Wind, then the lamp catching."}],
     }
     studio.model.script(reply(use("show_take", title="The keeper", takes=[take])))
     message(studio.client, project, "Show me")
@@ -313,7 +315,8 @@ def test_a_style_picked_for_one_scene_does_not_become_the_projects(studio):
 
 TAKE = {
     "take_id": "one", "title": "The keeper", "model": "standard", "duration_seconds": 6, "aspect_ratio": "16:9",
-    "beats": [{"start": 0, "end": 6, "action": "He lights the lamp.", "camera": "Medium, 40mm, locked off."}],
+    "beats": [{"start": 0, "end": 6, "action": "He lights the lamp.", "camera": "Medium, 40mm, locked off.",
+               "sound": "Wind, then the lamp catching."}],
 }
 
 

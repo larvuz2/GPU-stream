@@ -69,10 +69,12 @@ will play), the shots, and the lenses yourself, and say them in plain words.
    [the sheets](references/sheets.md): one face picture for each person, a full-body sheet with the
    head cut off, the props that matter, and one picture a place.
 
-5. **Write the camera.** `cinematic_guide(action="handoff", name="scene", revision=..., approved=true,
-   motion="written", reference_tags={"traveler": "@traveler", "traveler body": "@traveler-body",
-   "station": "@station"})` once the person says "approve the guide". It answers with the prompt, the
-   draft call (model `long`), and what is missing. The gray video is not sent. Read
+5. **Write the camera.** Once the person is happy with the draft and the sheets are made:
+   `cinematic_guide(action="handoff", name="scene", revision=..., motion="written",
+   reference_tags={"traveler": "@traveler", "traveler body": "@traveler-body", "station": "@station"})`.
+   A role is an object's name in the plan, that name and a word, or a place, and need not stand in
+   the plan. It asks the person nothing, and answers with the prompt, the draft call (model
+   `long`), and what is missing. The gray video is not sent. Read
    [the written camera](references/written-camera.md) before changing any line of it, and
    [dialogue](references/dialogue.md) where someone speaks.
 
@@ -90,9 +92,11 @@ will play), the shots, and the lenses yourself, and say them in plain words.
 
 - One idea a shot, and one camera move. Two moves at once come out as one.
 - Cut on a change of size or side; three seconds a shot reads, under two does not.
-- Say a move as distance and ending: "push in from 4 m to 2 m, end on a waist-up shot", never "slowly".
+- Say a move as what it does to the picture, through the whole shot, and how it ends, as the handoff
+  writes it. A distance alone, or "slowly", often leaves the camera standing.
 - A person who must stay whole in frame is placed away from the edges: the model pulls them inside.
-- Draft the moves a little smaller than you want: a push-in ends closer than written.
+- Measure each push in the film against the draft's, and add what is missing in the edit: the model
+  keeps the direction of a move, not its amount.
 - Leave half a second of picture before and after a line.
 - Reference pictures show one thing each: a face, a body, a prop, a place.
 
@@ -108,8 +112,8 @@ Pictures take about half a minute each.
   in another frame or use `cinematic`. It takes up to 20 pictures and 5 sounds, no video.
 - It always makes sound. For silence, say so in the prompt and mute the take in the edit.
 - A spoken line lands near its time, not on it: up to half a second or so either way in our takes.
-- Sizes are approximate: push-ins run closer than written, and a person written partly out of
-  frame is usually kept in.
+- Sizes are approximate: a push-in may run closer than written or hardly move, a low shot on the
+  ground most of all, and a person written partly out of frame is usually kept in.
 - The draft's own shapes are stand-ins: a face, clothes, or a hand gesture cannot be rehearsed.
 - A pan and a sideways move look the same to `cutroom study`, and a camera that tracks a person
   against a plain background can read as still.

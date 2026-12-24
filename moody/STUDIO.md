@@ -3062,8 +3062,11 @@ Both agent loops use `cinematic_guide` to plan, revise, render, review, and prep
 handoff. Shot plans use 24 fps and stable IDs. Saving a change expects the current
 revision, and the renderer can preview one shot and reuse unchanged shots. The
 full revision is shown and confirmed before preparing appearance stills or packaging
-the prompt and reference roles. FAL generation uses the ordinary provider preflight,
-pricing, and approval steps.
+the prompt and reference roles. A written camera (`motion: "written"`, the `previs-film`
+skill's way) asks for no confirmation of its own: it sends no gray video, and its words
+reach the model only through the take card the person answers. It also takes the pictures
+made since the plan was settled, under roles the plan does not list. FAL generation uses
+the ordinary provider preflight, pricing, and approval steps.
 
 The Astra planner asks its model on the ChatGPT plan of the account whose turn
 it is ([a person's own ChatGPT plan](#a-persons-own-chatgpt-plan)), through the
