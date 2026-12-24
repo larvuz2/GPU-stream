@@ -42,8 +42,8 @@
  * - Any other kind is asked what it is about, in one field.
  *
  * Beside the kinds, `?demo=style-picker` opens on a short video whose look is still open, and its
- * agent asks it with a `style_picker` of art styles, whose examples the site keeps
- * ({@link styleStartOpening}); the style picked, or one of the person's own, is told back.
+ * agent asks it with a `look_picker` of a style, a light, and a color, whose pictures the site keeps
+ * ({@link styleStartOpening}); what is picked, or a style of the person's own, is told back.
  *
  * Each of the three video openings ends on a turn that shows a version of the piece (a `preview`
  * with a `version`), so the Latest module has something to play. That turn is a delivery, so it
@@ -70,7 +70,7 @@ import type {
 import game from '../../../game.json' with { type: 'json' };
 import { asksKind, catalog, projectGame, type Discipline } from '../lib/catalog';
 import { SECOND, type Scheduled, type Script } from './demoKit';
-import { isOwnStyle, isPickedStyle } from './ui/values';
+import { isLookValue, lookWords } from './ui/values';
 import { BULB, EXTEND, HAMMER, LAYERS, PAGE, PHOTO, PIN, RULER, SHEET, SPARK, TRAY, WAVE } from './ui/gallery/icons';
 
 /** What of a project the card that asks its kind sets, which is also the id of the card's one input. */
@@ -488,23 +488,44 @@ export function unrealStartOpening(now: number): Script {
   };
 }
 
-/** What a style picker is answered by, which is also the step its answer is told by. */
+/** What a look picker is answered by, which is also the step its answer is told by. */
 const STYLE_STEP = 'look';
 
 /**
- * The art styles the demo's style picker offers for a harbor at dawn, in the order the agent gives
- * them: hyper-realistic and 3D animated, which lead every open look, then four that suit the place.
+ * What the demo's look picker offers for a harbor at dawn, in the order the agent gives them, each
+ * with the name the control plane writes beside it: the art styles, led by hyper-realistic and 3D
+ * animated as every open look is, then the light and the color of the hour.
  */
-const DEMO_STYLES: readonly string[] = ['mf-hyperreal', 'mf-3d', 'mf-cinematic', 'mf-anime', 'mf-watercolor', 'mf-clay'];
+const DEMO_LOOK = {
+  styles: ['mf-hyperreal', 'mf-3d', 'mf-cinematic', 'mf-anime', 'mf-watercolor', 'mf-clay'],
+  lights: ['lt-golden-hour-place', 'lt-blue-hour-place', 'lt-overcast-place', 'lt-haze-place'],
+  colors: ['cl-amber-place', 'cl-teal-orange-place', 'cl-natural-place', 'cl-pastel-place'],
+  names: {
+    'mf-hyperreal': 'Hyper-realistic',
+    'mf-3d': '3D animated',
+    'mf-cinematic': 'Cinematic',
+    'mf-anime': 'Anime',
+    'mf-watercolor': 'Watercolor',
+    'mf-clay': 'Clay',
+    'lt-golden-hour-place': 'Golden hour',
+    'lt-blue-hour-place': 'Blue hour',
+    'lt-overcast-place': 'Overcast',
+    'lt-haze-place': 'Haze and shafts',
+    'cl-amber-place': 'Warm amber',
+    'cl-teal-orange-place': 'Teal and orange',
+    'cl-natural-place': 'True to life',
+    'cl-pastel-place': 'Pastel',
+  },
+} as const;
 
-/** What the agent opens a short video with when its look is still open: a style picker. */
+/** What the agent opens a short video with when its look is still open: a look picker. */
 const FIRST_STYLE: Step = {
-  says: 'Before I make anything, pick a look for your harbor. These suit it, and more are behind the tabs.',
+  says: 'Before I make anything, here is the look I would give your harbor. Press to use it, or change any of it.',
   card: {
     step: STYLE_STEP,
     title: 'How should it look?',
-    spec: { type: 'style_picker', id: STYLE_STEP, styles: [...DEMO_STYLES], scene: 'place' },
-    submit: null,
+    spec: { type: 'look_picker', id: STYLE_STEP, scene: 'place', ...DEMO_LOOK },
+    submit: 'Use this look',
   },
 };
 
@@ -537,7 +558,7 @@ export function styleStartProject(now: number): Project {
 
 /**
  * The `style-picker` scene as it opens: the person asks for a short video, and the agent answers
- * with a style picker.
+ * with a look picker.
  *
  * @param now The time the demo opens at.
  * @returns The turn, already played.
@@ -581,19 +602,19 @@ export function versionsOpening(now: number): Script {
 }
 
 /**
- * What the demo's agent says to a style picked on its card, as the control plane's agent is told
- * it: a style of the library by its name, or one of the person's own.
+ * What the demo's agent says to a look picked on its card, as the control plane's agent is told
+ * it: the style, light, and color by their names, or a style of the person's own.
  *
  * @param value What the card was locked with.
  * @returns The agent's step.
  */
 function afterStyle(value: unknown): Step {
   const answer = answerTo(value, STYLE_STEP);
-  if (isPickedStyle(answer)) {
-    return { says: `${answer.name} it is. It is this project's style now, and I make the first shots in it next.` };
-  }
-  if (isOwnStyle(answer)) {
+  if (isLookValue(answer) && answer.own !== undefined) {
     return { says: 'Your own style, then. I study what you gave me and make the first shots in it next.' };
+  }
+  if (isLookValue(answer)) {
+    return { says: `${lookWords(answer)}. Every shot keeps to that, and I make the first ones next.` };
   }
   return { says: 'Got it. I make the first shots next.' };
 }

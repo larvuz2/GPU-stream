@@ -1,0 +1,3797 @@
+{
+ "version": 1,
+ "light": [
+  {
+   "id": "lt-window",
+   "name": "Window light",
+   "line": "Soft daylight from one side",
+   "say": "Window light: soft daylight from one large window, 5600K, a 3:1 key-to-fill ratio, shadows open and gentle, the far side of a face a stop and a half darker.",
+   "words": [
+    "window",
+    "natural light",
+    "daylight",
+    "soft light",
+    "side light",
+    "north light",
+    "calm",
+    "gentle"
+   ],
+   "frames": [
+    {
+     "id": "lt-window-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#151713",
+        "share": 0.287
+       },
+       {
+        "hex": "#a39787",
+        "share": 0.285
+       },
+       {
+        "hex": "#65543d",
+        "share": 0.255
+       },
+       {
+        "hex": "#e3e1df",
+        "share": 0.097
+       },
+       {
+        "hex": "#3a4a63",
+        "share": 0.075
+       }
+      ],
+      "key": 40.7,
+      "contrast": 5.8,
+      "shadows": 0.299,
+      "highlights": 0.062,
+      "warmth": 6.7,
+      "split": 4.3,
+      "chroma": 11.5
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 85,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "calm",
+       "quiet",
+       "intimate"
+      ]
+     }
+    },
+    {
+     "id": "lt-window-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#121206",
+        "share": 0.238
+       },
+       {
+        "hex": "#403f29",
+        "share": 0.231
+       },
+       {
+        "hex": "#a5a494",
+        "share": 0.209
+       },
+       {
+        "hex": "#706c56",
+        "share": 0.193
+       },
+       {
+        "hex": "#ebeae7",
+        "share": 0.128
+       }
+      ],
+      "key": 42.2,
+      "contrast": 6.4,
+      "shadows": 0.285,
+      "highlights": 0.102,
+      "warmth": 9.2,
+      "split": -1.8,
+      "chroma": 10.5
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "calm",
+       "working",
+       "quiet"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-golden-hour",
+   "name": "Golden hour",
+   "line": "Low sun, long warm shadows",
+   "say": "Golden hour: the sun ten degrees above the horizon, 3200K, raking from behind and to the side, long soft shadows, warm rims on hair and edges, the air and the whole frame warm, the shadow side soft and only a little cooler.",
+   "words": [
+    "sunset",
+    "sunrise",
+    "golden",
+    "magic hour",
+    "warm evening",
+    "low sun",
+    "nostalgic",
+    "summer",
+    "romantic"
+   ],
+   "frames": [
+    {
+     "id": "lt-golden-hour-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#473a2a",
+        "share": 0.44
+       },
+       {
+        "hex": "#97693f",
+        "share": 0.211
+       },
+       {
+        "hex": "#e2d8cd",
+        "share": 0.158
+       },
+       {
+        "hex": "#afbbbe",
+        "share": 0.1
+       },
+       {
+        "hex": "#e5c5a2",
+        "share": 0.092
+       }
+      ],
+      "key": 49.9,
+      "contrast": 4.4,
+      "shadows": 0.115,
+      "highlights": 0.13,
+      "warmth": 14.3,
+      "split": 1.5,
+      "chroma": 16.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "warm",
+       "hopeful",
+       "nostalgic"
+      ]
+     }
+    },
+    {
+     "id": "lt-golden-hour-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#623819",
+        "share": 0.328
+       },
+       {
+        "hex": "#9a5928",
+        "share": 0.315
+       },
+       {
+        "hex": "#2f2012",
+        "share": 0.241
+       },
+       {
+        "hex": "#e6a776",
+        "share": 0.078
+       },
+       {
+        "hex": "#966d64",
+        "share": 0.038
+       }
+      ],
+      "key": 34.1,
+      "contrast": 3.8,
+      "shadows": 0.227,
+      "highlights": 0.003,
+      "warmth": 26.6,
+      "split": 15.0,
+      "chroma": 31.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "high angle",
+      "setting": "exterior",
+      "moods": [
+       "warm",
+       "peaceful",
+       "nostalgic"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-low-key",
+   "name": "Low key",
+   "line": "One light, deep black around it",
+   "say": "Low key: one hard source from the side, no fill, an 8:1 ratio, faces half lit, the background falling to true black, the brightest skin well under white.",
+   "words": [
+    "dark and moody",
+    "noir",
+    "moody",
+    "dramatic",
+    "shadowy",
+    "mysterious",
+    "thriller",
+    "tense",
+    "single source",
+    "chiaroscuro"
+   ],
+   "frames": [
+    {
+     "id": "lt-low-key-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#060809",
+        "share": 0.638
+       },
+       {
+        "hex": "#363028",
+        "share": 0.146
+       },
+       {
+        "hex": "#57483b",
+        "share": 0.136
+       },
+       {
+        "hex": "#a78974",
+        "share": 0.08
+       }
+      ],
+      "key": 13.5,
+      "contrast": 4.7,
+      "shadows": 0.698,
+      "highlights": 0.0,
+      "warmth": 3.0,
+      "split": 7.3,
+      "chroma": 5.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "close-up",
+      "lens": 75,
+      "angle": "low angle",
+      "setting": "interior",
+      "moods": [
+       "tense",
+       "brooding",
+       "noir"
+      ]
+     }
+    },
+    {
+     "id": "lt-low-key-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#040a05",
+        "share": 0.521
+       },
+       {
+        "hex": "#1d271b",
+        "share": 0.307
+       },
+       {
+        "hex": "#4e432b",
+        "share": 0.105
+       },
+       {
+        "hex": "#916f4a",
+        "share": 0.047
+       },
+       {
+        "hex": "#e5c49f",
+        "share": 0.019
+       }
+      ],
+      "key": 12.5,
+      "contrast": 3.9,
+      "shadows": 0.797,
+      "highlights": 0.007,
+      "warmth": 6.1,
+      "split": 9.8,
+      "chroma": 8.2
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "low angle",
+      "setting": "interior",
+      "moods": [
+       "tense",
+       "ominous",
+       "noir"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-practicals",
+   "name": "Lamps in the room",
+   "line": "Lit by the lamps you see",
+   "say": "Practical light: only the lamps in the picture, tungsten at 2700K, small warm pools with a quick falloff, a 6:1 ratio, the corners of the room left dark.",
+   "words": [
+    "lamps",
+    "practical lights",
+    "tungsten",
+    "cozy",
+    "evening indoors",
+    "warm room",
+    "night interior",
+    "intimate"
+   ],
+   "frames": [
+    {
+     "id": "lt-practicals-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#090c09",
+        "share": 0.424
+       },
+       {
+        "hex": "#563e27",
+        "share": 0.254
+       },
+       {
+        "hex": "#362717",
+        "share": 0.197
+       },
+       {
+        "hex": "#885d39",
+        "share": 0.089
+       },
+       {
+        "hex": "#e4af7a",
+        "share": 0.036
+       }
+      ],
+      "key": 18.5,
+      "contrast": 4.2,
+      "shadows": 0.567,
+      "highlights": 0.006,
+      "warmth": 11.4,
+      "split": 17.3,
+      "chroma": 13.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cozy",
+       "intimate",
+       "quiet"
+      ]
+     }
+    },
+    {
+     "id": "lt-practicals-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#080e0b",
+        "share": 0.506
+       },
+       {
+        "hex": "#34331c",
+        "share": 0.256
+       },
+       {
+        "hex": "#725e30",
+        "share": 0.142
+       },
+       {
+        "hex": "#c8b879",
+        "share": 0.049
+       },
+       {
+        "hex": "#c58c34",
+        "share": 0.047
+       }
+      ],
+      "key": 19.8,
+      "contrast": 5.3,
+      "shadows": 0.629,
+      "highlights": 0.011,
+      "warmth": 12.6,
+      "split": 22.8,
+      "chroma": 14.6
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cozy",
+       "quiet",
+       "old"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-overcast",
+   "name": "Overcast",
+   "line": "Gray sky, soft on every side",
+   "say": "Overcast daylight: the whole sky as one soft source, 6500K, a 1.5:1 ratio, no cast shadows, contrast low and colors quiet.",
+   "words": [
+    "cloudy",
+    "gray sky",
+    "flat soft light",
+    "gloomy",
+    "melancholy",
+    "rainy day",
+    "documentary",
+    "scandinavian"
+   ],
+   "frames": [
+    {
+     "id": "lt-overcast-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#e2e4e5",
+        "share": 0.526
+       },
+       {
+        "hex": "#141e20",
+        "share": 0.262
+       },
+       {
+        "hex": "#9e8875",
+        "share": 0.13
+       },
+       {
+        "hex": "#6a472f",
+        "share": 0.061
+       },
+       {
+        "hex": "#a6782d",
+        "share": 0.02
+       }
+      ],
+      "key": 61.0,
+      "contrast": 6.0,
+      "shadows": 0.243,
+      "highlights": 0.504,
+      "warmth": 2.9,
+      "split": -7.7,
+      "chroma": 6.3
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 65,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "melancholy",
+       "quiet",
+       "honest"
+      ]
+     }
+    },
+    {
+     "id": "lt-overcast-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#b7c1cb",
+        "share": 0.44
+       },
+       {
+        "hex": "#161c1c",
+        "share": 0.193
+       },
+       {
+        "hex": "#4c5355",
+        "share": 0.176
+       },
+       {
+        "hex": "#737f89",
+        "share": 0.166
+       },
+       {
+        "hex": "#482521",
+        "share": 0.026
+       }
+      ],
+      "key": 51.4,
+      "contrast": 5.4,
+      "shadows": 0.189,
+      "highlights": 0.01,
+      "warmth": -4.0,
+      "split": -4.0,
+      "chroma": 6.2
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "melancholy",
+       "still",
+       "cold"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-neon",
+   "name": "Neon",
+   "line": "Colored signs, wet reflections",
+   "say": "Neon night: magenta and cyan tubes as the only sources, close and low, their colors meeting on skin, black between them, wet surfaces carrying the reflections.",
+   "words": [
+    "neon",
+    "cyberpunk",
+    "night city",
+    "signs",
+    "nightlife",
+    "rain at night",
+    "synthwave",
+    "club"
+   ],
+   "frames": [
+    {
+     "id": "lt-neon-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0d151b",
+        "share": 0.564
+       },
+       {
+        "hex": "#35596b",
+        "share": 0.205
+       },
+       {
+        "hex": "#a5dde3",
+        "share": 0.086
+       },
+       {
+        "hex": "#c7a5da",
+        "share": 0.081
+       },
+       {
+        "hex": "#823e7f",
+        "share": 0.064
+       }
+      ],
+      "key": 27.2,
+      "contrast": 6.7,
+      "shadows": 0.549,
+      "highlights": 0.057,
+      "warmth": -9.5,
+      "split": -10.3,
+      "chroma": 14.4
+     },
+     "words": [],
+     "tags": {
+      "shot": "close-up",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "urban",
+       "lonely",
+       "electric"
+      ]
+     }
+    },
+    {
+     "id": "lt-neon-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#111315",
+        "share": 0.432
+       },
+       {
+        "hex": "#383a4d",
+        "share": 0.326
+       },
+       {
+        "hex": "#58788b",
+        "share": 0.104
+       },
+       {
+        "hex": "#87567c",
+        "share": 0.103
+       },
+       {
+        "hex": "#cbafcb",
+        "share": 0.035
+       }
+      ],
+      "key": 23.2,
+      "contrast": 4.8,
+      "shadows": 0.506,
+      "highlights": 0.008,
+      "warmth": -7.1,
+      "split": -9.6,
+      "chroma": 12.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "low angle",
+      "setting": "exterior",
+      "moods": [
+       "urban",
+       "electric",
+       "rainy"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-high-key",
+   "name": "High key",
+   "line": "Bright and even, almost no shadow",
+   "say": "High key: broad, soft, frontal light, 5000K, a 1.5:1 ratio, exposed a stop over, the whole frame pale and airy, shadows lifted almost to nothing, dark things washed to light gray, whites clean and just under clipping.",
+   "words": [
+    "bright",
+    "clean",
+    "airy",
+    "commercial",
+    "comedy",
+    "fresh",
+    "white room",
+    "shadowless",
+    "optimistic"
+   ],
+   "frames": [
+    {
+     "id": "lt-high-key-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#f0f0f0",
+        "share": 0.573
+       },
+       {
+        "hex": "#c7b188",
+        "share": 0.198
+       },
+       {
+        "hex": "#c7bfb1",
+        "share": 0.105
+       },
+       {
+        "hex": "#7b573d",
+        "share": 0.095
+       },
+       {
+        "hex": "#222625",
+        "share": 0.03
+       }
+      ],
+      "key": 81.1,
+      "contrast": 2.6,
+      "shadows": 0.025,
+      "highlights": 0.583,
+      "warmth": 7.6,
+      "split": -15.8,
+      "chroma": 8.7
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 70,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cheerful",
+       "clean",
+       "optimistic"
+      ]
+     }
+    },
+    {
+     "id": "lt-high-key-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#e5e5e4",
+        "share": 0.596
+       },
+       {
+        "hex": "#ccbfae",
+        "share": 0.269
+       },
+       {
+        "hex": "#9c8063",
+        "share": 0.075
+       },
+       {
+        "hex": "#22353e",
+        "share": 0.034
+       },
+       {
+        "hex": "#818c8d",
+        "share": 0.026
+       }
+      ],
+      "key": 81.4,
+      "contrast": 1.5,
+      "shadows": 0.016,
+      "highlights": 0.558,
+      "warmth": 4.0,
+      "split": -7.8,
+      "chroma": 5.5
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 32,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "clean",
+       "cheerful",
+       "fresh"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-hard-sun",
+   "name": "Hard sun",
+   "line": "Midday sun, sharp shadows",
+   "say": "Hard sun: midday sun from high above, 5600K, small sharp-edged shadows, a 6:1 ratio, bright ground bouncing a little light back up, the sky a stop under white.",
+   "words": [
+    "harsh sun",
+    "noon",
+    "midday",
+    "desert",
+    "heat",
+    "hard shadows",
+    "western",
+    "summer glare"
+   ],
+   "frames": [
+    {
+     "id": "lt-hard-sun-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#e6e2dc",
+        "share": 0.294
+       },
+       {
+        "hex": "#c75b57",
+        "share": 0.265
+       },
+       {
+        "hex": "#a8cce1",
+        "share": 0.235
+       },
+       {
+        "hex": "#4b2613",
+        "share": 0.11
+       },
+       {
+        "hex": "#966f52",
+        "share": 0.096
+       }
+      ],
+      "key": 66.2,
+      "contrast": 3.7,
+      "shadows": 0.051,
+      "highlights": 0.233,
+      "warmth": 8.3,
+      "split": -25.7,
+      "chroma": 23.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "close-up",
+      "lens": 60,
+      "angle": "low angle",
+      "setting": "exterior",
+      "moods": [
+       "hot",
+       "stern",
+       "raw"
+      ]
+     }
+    },
+    {
+     "id": "lt-hard-sun-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#ede9e6",
+        "share": 0.393
+       },
+       {
+        "hex": "#1f537c",
+        "share": 0.191
+       },
+       {
+        "hex": "#4b7ea7",
+        "share": 0.181
+       },
+       {
+        "hex": "#96a9b5",
+        "share": 0.122
+       },
+       {
+        "hex": "#3e5e5f",
+        "share": 0.113
+       }
+      ],
+      "key": 64.7,
+      "contrast": 3.5,
+      "shadows": 0.013,
+      "highlights": 0.373,
+      "warmth": -10.8,
+      "split": 20.5,
+      "chroma": 14.2
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "hot",
+       "desolate",
+       "vintage"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-blue-hour",
+   "name": "Blue hour",
+   "line": "After sunset, the first lamps on",
+   "say": "Blue hour: a sunless dusk sky at 10000K as the fill, soft and shadowless, lamps at 2700K just brighter than the sky, exposed a stop under.",
+   "words": [
+    "dusk",
+    "twilight",
+    "evening blue",
+    "after sunset",
+    "wistful",
+    "early night"
+   ],
+   "frames": [
+    {
+     "id": "lt-blue-hour-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#1b1312",
+        "share": 0.389
+       },
+       {
+        "hex": "#554b4a",
+        "share": 0.216
+       },
+       {
+        "hex": "#046db9",
+        "share": 0.199
+       },
+       {
+        "hex": "#09315b",
+        "share": 0.143
+       },
+       {
+        "hex": "#c9923c",
+        "share": 0.052
+       }
+      ],
+      "key": 25.2,
+      "contrast": 4.5,
+      "shadows": 0.454,
+      "highlights": 0.006,
+      "warmth": -9.7,
+      "split": -14.6,
+      "chroma": 21.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "wistful",
+       "calm",
+       "romantic"
+      ]
+     }
+    },
+    {
+     "id": "lt-blue-hour-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#165ca9",
+        "share": 0.295
+       },
+       {
+        "hex": "#102e5f",
+        "share": 0.259
+       },
+       {
+        "hex": "#6ca2e3",
+        "share": 0.194
+       },
+       {
+        "hex": "#141621",
+        "share": 0.182
+       },
+       {
+        "hex": "#6b515d",
+        "share": 0.07
+       }
+      ],
+      "key": 33.5,
+      "contrast": 5.0,
+      "shadows": 0.289,
+      "highlights": 0.0,
+      "warmth": -31.0,
+      "split": -16.9,
+      "chroma": 33.3
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 45,
+      "angle": "high angle",
+      "setting": "exterior",
+      "moods": [
+       "peaceful",
+       "cold",
+       "wistful"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-moonlight",
+   "name": "Moonlight",
+   "line": "Cold, thin light at night",
+   "say": "Moonlight: one high, distant source, 4300K, pale and slightly blue, a 10:1 ratio, exposed a stop and a half under, faces still readable, shadows black with a trace of detail.",
+   "words": [
+    "moon",
+    "night",
+    "cold night",
+    "nocturnal",
+    "eerie",
+    "lonely night",
+    "day for night"
+   ],
+   "frames": [
+    {
+     "id": "lt-moonlight-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#253544",
+        "share": 0.374
+       },
+       {
+        "hex": "#111618",
+        "share": 0.3
+       },
+       {
+        "hex": "#535c5f",
+        "share": 0.121
+       },
+       {
+        "hex": "#809095",
+        "share": 0.106
+       },
+       {
+        "hex": "#acbec5",
+        "share": 0.1
+       }
+      ],
+      "key": 28.6,
+      "contrast": 5.2,
+      "shadows": 0.438,
+      "highlights": 0.007,
+      "warmth": -6.3,
+      "split": -0.9,
+      "chroma": 7.4
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "lonely",
+       "quiet",
+       "eerie"
+      ]
+     }
+    },
+    {
+     "id": "lt-moonlight-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#080f16",
+        "share": 0.368
+       },
+       {
+        "hex": "#303e4f",
+        "share": 0.242
+       },
+       {
+        "hex": "#192634",
+        "share": 0.241
+       },
+       {
+        "hex": "#556071",
+        "share": 0.134
+       },
+       {
+        "hex": "#a0a0ad",
+        "share": 0.014
+       }
+      ],
+      "key": 17.7,
+      "contrast": 4.0,
+      "shadows": 0.609,
+      "highlights": 0.002,
+      "warmth": -9.0,
+      "split": -5.2,
+      "chroma": 9.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "eerie",
+       "ancient",
+       "still"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-firelight",
+   "name": "Firelight",
+   "line": "Moving orange light, close and low",
+   "say": "Firelight: one low, moving flame, 1900K, light from below and close, soft orange on near faces, falling off to black within two meters.",
+   "words": [
+    "fire",
+    "campfire",
+    "candle",
+    "hearth",
+    "torch",
+    "flame light",
+    "medieval",
+    "storytelling"
+   ],
+   "frames": [
+    {
+     "id": "lt-firelight-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#080c0d",
+        "share": 0.56
+       },
+       {
+        "hex": "#572f1f",
+        "share": 0.148
+       },
+       {
+        "hex": "#a55f39",
+        "share": 0.143
+       },
+       {
+        "hex": "#071322",
+        "share": 0.119
+       },
+       {
+        "hex": "#f2d1a7",
+        "share": 0.029
+       }
+      ],
+      "key": 15.6,
+      "contrast": 5.0,
+      "shadows": 0.726,
+      "highlights": 0.017,
+      "warmth": 6.5,
+      "split": 16.4,
+      "chroma": 13.3
+     },
+     "words": [],
+     "tags": {
+      "shot": "close-up",
+      "lens": 65,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "intimate",
+       "ancient",
+       "warm"
+      ]
+     }
+    },
+    {
+     "id": "lt-firelight-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0d110b",
+        "share": 0.518
+       },
+       {
+        "hex": "#422713",
+        "share": 0.212
+       },
+       {
+        "hex": "#773e18",
+        "share": 0.128
+       },
+       {
+        "hex": "#ca7a35",
+        "share": 0.08
+       },
+       {
+        "hex": "#8c7867",
+        "share": 0.062
+       }
+      ],
+      "key": 18.6,
+      "contrast": 4.7,
+      "shadows": 0.655,
+      "highlights": 0.002,
+      "warmth": 14.2,
+      "split": 22.8,
+      "chroma": 17.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "warm",
+       "old",
+       "historical"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-silhouette",
+   "name": "Silhouette",
+   "line": "Dark shapes on a bright ground",
+   "say": "Silhouette: all the light behind the subject, the background exposed, the figure three stops under with no detail, its outline clean against the bright ground.",
+   "words": [
+    "silhouette",
+    "backlit figure",
+    "against the sky",
+    "shadow figure",
+    "epic",
+    "outline",
+    "mystery"
+   ],
+   "frames": [
+    {
+     "id": "lt-silhouette-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0b0e06",
+        "share": 0.441
+       },
+       {
+        "hex": "#fbfbfa",
+        "share": 0.248
+       },
+       {
+        "hex": "#dfdec3",
+        "share": 0.175
+       },
+       {
+        "hex": "#443f2f",
+        "share": 0.078
+       },
+       {
+        "hex": "#9e9280",
+        "share": 0.058
+       }
+      ],
+      "key": 47.2,
+      "contrast": 7.2,
+      "shadows": 0.463,
+      "highlights": 0.39,
+      "warmth": 5.4,
+      "split": 2.3,
+      "chroma": 6.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "full",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "mysterious",
+       "epic",
+       "solitary"
+      ]
+     }
+    },
+    {
+     "id": "lt-silhouette-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#dc9f87",
+        "share": 0.323
+       },
+       {
+        "hex": "#b18987",
+        "share": 0.262
+       },
+       {
+        "hex": "#f1cab7",
+        "share": 0.215
+       },
+       {
+        "hex": "#684e45",
+        "share": 0.103
+       },
+       {
+        "hex": "#13100a",
+        "share": 0.097
+       }
+      ],
+      "key": 61.1,
+      "contrast": 4.3,
+      "shadows": 0.097,
+      "highlights": 0.095,
+      "warmth": 13.2,
+      "split": 7.8,
+      "chroma": 19.8
+     },
+     "words": [],
+     "tags": {
+      "shot": "extreme wide",
+      "lens": 100,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "epic",
+       "peaceful",
+       "solitary"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-rim",
+   "name": "Rim light",
+   "line": "A bright edge drawn from behind",
+   "say": "Rim light: the one strong source is hard, high, and behind the subject, drawing a bright line along hair, shoulders, and jaw against a dark background; the face and the whole front stay two stops under, in soft shadow.",
+   "words": [
+    "rim light",
+    "backlight",
+    "edge light",
+    "halo",
+    "kicker",
+    "separation",
+    "portrait glow"
+   ],
+   "frames": [
+    {
+     "id": "lt-rim-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#293533",
+        "share": 0.371
+       },
+       {
+        "hex": "#0b1212",
+        "share": 0.367
+       },
+       {
+        "hex": "#566662",
+        "share": 0.128
+       },
+       {
+        "hex": "#775946",
+        "share": 0.08
+       },
+       {
+        "hex": "#bbb09b",
+        "share": 0.054
+       }
+      ],
+      "key": 22.3,
+      "contrast": 4.8,
+      "shadows": 0.538,
+      "highlights": 0.01,
+      "warmth": 1.6,
+      "split": 4.5,
+      "chroma": 7.4
+     },
+     "words": [],
+     "tags": {
+      "shot": "close-up",
+      "lens": 85,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "determined",
+       "tense",
+       "athletic"
+      ]
+     }
+    },
+    {
+     "id": "lt-rim-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0b1212",
+        "share": 0.557
+       },
+       {
+        "hex": "#d9af81",
+        "share": 0.214
+       },
+       {
+        "hex": "#a68567",
+        "share": 0.123
+       },
+       {
+        "hex": "#40362b",
+        "share": 0.065
+       },
+       {
+        "hex": "#f9e4c9",
+        "share": 0.04
+       }
+      ],
+      "key": 31.3,
+      "contrast": 6.3,
+      "shadows": 0.586,
+      "highlights": 0.047,
+      "warmth": 9.4,
+      "split": 21.5,
+      "chroma": 12.3
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 135,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "epic",
+       "warm",
+       "pastoral"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-spotlight",
+   "name": "Spotlight",
+   "line": "One pool of light in the dark",
+   "say": "Spotlight: one hard, narrow beam from above, a crisp-edged pool on the subject, everything outside it black.",
+   "words": [
+    "spotlight",
+    "stage",
+    "pool of light",
+    "theatrical",
+    "interrogation",
+    "solo",
+    "performance"
+   ],
+   "frames": [
+    {
+     "id": "lt-spotlight-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#080805",
+        "share": 0.562
+       },
+       {
+        "hex": "#35291c",
+        "share": 0.132
+       },
+       {
+        "hex": "#a27f5e",
+        "share": 0.124
+       },
+       {
+        "hex": "#6a4f37",
+        "share": 0.097
+       },
+       {
+        "hex": "#d4b899",
+        "share": 0.085
+       }
+      ],
+      "key": 20.5,
+      "contrast": 6.0,
+      "shadows": 0.649,
+      "highlights": 0.009,
+      "warmth": 8.5,
+      "split": 15.0,
+      "chroma": 9.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 70,
+      "angle": "low angle",
+      "setting": "interior",
+      "moods": [
+       "theatrical",
+       "passionate",
+       "solitary"
+      ]
+     }
+    },
+    {
+     "id": "lt-spotlight-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#050807",
+        "share": 0.718
+       },
+       {
+        "hex": "#2f2e26",
+        "share": 0.09
+       },
+       {
+        "hex": "#52524d",
+        "share": 0.089
+       },
+       {
+        "hex": "#dfdad4",
+        "share": 0.071
+       },
+       {
+        "hex": "#898580",
+        "share": 0.032
+       }
+      ],
+      "key": 14.3,
+      "contrast": 5.0,
+      "shadows": 0.768,
+      "highlights": 0.052,
+      "warmth": 1.4,
+      "split": 3.3,
+      "chroma": 2.5
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "high angle",
+      "setting": "interior",
+      "moods": [
+       "theatrical",
+       "solitary",
+       "solemn"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-chiaroscuro",
+   "name": "Chiaroscuro",
+   "line": "A painter's light and shadow",
+   "say": "Chiaroscuro: one soft source high at the side, 3000K, forms modeled from light into deep umber shadow, the background a shade above black.",
+   "words": [
+    "chiaroscuro",
+    "painterly",
+    "rembrandt",
+    "old master",
+    "dramatic portrait",
+    "baroque",
+    "candlelit painting"
+   ],
+   "frames": [
+    {
+     "id": "lt-chiaroscuro-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0c0e0a",
+        "share": 0.64
+       },
+       {
+        "hex": "#303121",
+        "share": 0.176
+       },
+       {
+        "hex": "#3e2213",
+        "share": 0.081
+       },
+       {
+        "hex": "#804d30",
+        "share": 0.058
+       },
+       {
+        "hex": "#c2906f",
+        "share": 0.045
+       }
+      ],
+      "key": 12.4,
+      "contrast": 3.3,
+      "shadows": 0.789,
+      "highlights": 0.001,
+      "warmth": 6.9,
+      "split": 12.2,
+      "chroma": 8.7
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 80,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "solemn",
+       "timeless",
+       "painterly"
+      ]
+     }
+    },
+    {
+     "id": "lt-chiaroscuro-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0b0e05",
+        "share": 0.477
+       },
+       {
+        "hex": "#402a11",
+        "share": 0.206
+       },
+       {
+        "hex": "#866039",
+        "share": 0.15
+       },
+       {
+        "hex": "#c59c72",
+        "share": 0.113
+       },
+       {
+        "hex": "#f0e8e1",
+        "share": 0.053
+       }
+      ],
+      "key": 24.9,
+      "contrast": 5.9,
+      "shadows": 0.602,
+      "highlights": 0.046,
+      "warmth": 13.4,
+      "split": 18.4,
+      "chroma": 14.7
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium wide",
+      "lens": 50,
+      "angle": "high angle",
+      "setting": "interior",
+      "moods": [
+       "timeless",
+       "painterly",
+       "quiet"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-haze",
+   "name": "Haze and shafts",
+   "line": "Beams you can see in the air",
+   "say": "Volumetric light: hard shafts through thick haze from behind the subject, the air itself glowing, far things washed pale, near things dark against them.",
+   "words": [
+    "haze",
+    "god rays",
+    "light shafts",
+    "beams",
+    "fog",
+    "smoke",
+    "volumetric",
+    "cathedral light",
+    "dust"
+   ],
+   "frames": [
+    {
+     "id": "lt-haze-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#677b7e",
+        "share": 0.274
+       },
+       {
+        "hex": "#131411",
+        "share": 0.259
+       },
+       {
+        "hex": "#324247",
+        "share": 0.21
+       },
+       {
+        "hex": "#cbd2cf",
+        "share": 0.165
+       },
+       {
+        "hex": "#4a3c2e",
+        "share": 0.091
+       }
+      ],
+      "key": 37.2,
+      "contrast": 5.8,
+      "shadows": 0.32,
+      "highlights": 0.063,
+      "warmth": -0.7,
+      "split": -2.5,
+      "chroma": 6.8
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 50,
+      "angle": "low angle",
+      "setting": "interior",
+      "moods": [
+       "heroic",
+       "dusty",
+       "epic"
+      ]
+     }
+    },
+    {
+     "id": "lt-haze-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#10110a",
+        "share": 0.332
+       },
+       {
+        "hex": "#3a382a",
+        "share": 0.241
+       },
+       {
+        "hex": "#72664f",
+        "share": 0.167
+       },
+       {
+        "hex": "#b7a381",
+        "share": 0.153
+       },
+       {
+        "hex": "#e4dacc",
+        "share": 0.107
+       }
+      ],
+      "key": 34.4,
+      "contrast": 6.3,
+      "shadows": 0.408,
+      "highlights": 0.07,
+      "warmth": 9.8,
+      "split": 8.9,
+      "chroma": 10.2
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 40,
+      "angle": "low angle",
+      "setting": "exterior",
+      "moods": [
+       "mystical",
+       "peaceful",
+       "epic"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-top",
+   "name": "Top light",
+   "line": "From straight above, eyes in shadow",
+   "say": "Top light: one soft source directly overhead, eye sockets and chins in shadow, tabletops bright, walls falling off to dark, a 6:1 ratio.",
+   "words": [
+    "top light",
+    "overhead light",
+    "from above",
+    "hidden eyes",
+    "gambling table",
+    "menacing",
+    "interrogation"
+   ],
+   "frames": [
+    {
+     "id": "lt-top-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0d120f",
+        "share": 0.491
+       },
+       {
+        "hex": "#3b372d",
+        "share": 0.193
+       },
+       {
+        "hex": "#725432",
+        "share": 0.145
+       },
+       {
+        "hex": "#a18d76",
+        "share": 0.11
+       },
+       {
+        "hex": "#e9dbca",
+        "share": 0.061
+       }
+      ],
+      "key": 24.6,
+      "contrast": 5.6,
+      "shadows": 0.574,
+      "highlights": 0.039,
+      "warmth": 7.7,
+      "split": 12.4,
+      "chroma": 10.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 60,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "menacing",
+       "tense",
+       "noir"
+      ]
+     }
+    },
+    {
+     "id": "lt-top-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0c110b",
+        "share": 0.537
+       },
+       {
+        "hex": "#302b17",
+        "share": 0.233
+       },
+       {
+        "hex": "#6f5a36",
+        "share": 0.112
+       },
+       {
+        "hex": "#b6da9c",
+        "share": 0.071
+       },
+       {
+        "hex": "#7ca262",
+        "share": 0.047
+       }
+      ],
+      "key": 20.0,
+      "contrast": 5.5,
+      "shadows": 0.698,
+      "highlights": 0.03,
+      "warmth": 10.5,
+      "split": 16.4,
+      "chroma": 12.8
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "high angle",
+      "setting": "interior",
+      "moods": [
+       "quiet",
+       "tense",
+       "vintage"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-screen",
+   "name": "Screen glow",
+   "line": "A face lit by a screen",
+   "say": "Screen glow: one small, cool source close in front and below eye level, 8000K, soft on the face, gone within a meter, the room behind in darkness.",
+   "words": [
+    "screen light",
+    "phone light",
+    "laptop glow",
+    "monitor",
+    "late night",
+    "insomnia",
+    "hacker",
+    "texting"
+   ],
+   "frames": [
+    {
+     "id": "lt-screen-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#02080b",
+        "share": 0.601
+       },
+       {
+        "hex": "#163b51",
+        "share": 0.147
+       },
+       {
+        "hex": "#2e647c",
+        "share": 0.113
+       },
+       {
+        "hex": "#423d3d",
+        "share": 0.073
+       },
+       {
+        "hex": "#797172",
+        "share": 0.065
+       }
+      ],
+      "key": 14.3,
+      "contrast": 4.5,
+      "shadows": 0.668,
+      "highlights": 0.0,
+      "warmth": -5.6,
+      "split": -8.4,
+      "chroma": 6.9
+     },
+     "words": [],
+     "tags": {
+      "shot": "close-up",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "lonely",
+       "modern",
+       "restless"
+      ]
+     }
+    },
+    {
+     "id": "lt-screen-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#060d0e",
+        "share": 0.944
+       },
+       {
+        "hex": "#bedce5",
+        "share": 0.027
+       },
+       {
+        "hex": "#365c67",
+        "share": 0.019
+       },
+       {
+        "hex": "#636158",
+        "share": 0.011
+       }
+      ],
+      "key": 6.8,
+      "contrast": 1.5,
+      "shadows": 0.939,
+      "highlights": 0.02,
+      "warmth": -1.9,
+      "split": -2.4,
+      "chroma": 3.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium wide",
+      "lens": 32,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "lonely",
+       "modern",
+       "quiet"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-fluorescent",
+   "name": "Fluorescent",
+   "line": "Flat tubes, a green cast",
+   "say": "Fluorescent: rows of overhead tubes, 4200K with a slight green cast, even and flat, a 2:1 ratio, weak soft shadows, no warmth on skin.",
+   "words": [
+    "fluorescent",
+    "office light",
+    "hospital",
+    "tube light",
+    "institutional",
+    "laundromat",
+    "subway",
+    "bureaucratic",
+    "sterile"
+   ],
+   "frames": [
+    {
+     "id": "lt-fluorescent-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#515e49",
+        "share": 0.41
+       },
+       {
+        "hex": "#253025",
+        "share": 0.205
+       },
+       {
+        "hex": "#738873",
+        "share": 0.204
+       },
+       {
+        "hex": "#43666e",
+        "share": 0.122
+       },
+       {
+        "hex": "#d0e4d8",
+        "share": 0.059
+       }
+      ],
+      "key": 40.8,
+      "contrast": 3.3,
+      "shadows": 0.114,
+      "highlights": 0.041,
+      "warmth": 6.3,
+      "split": 1.5,
+      "chroma": 13.3
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "tired",
+       "sterile",
+       "real"
+      ]
+     }
+    },
+    {
+     "id": "lt-fluorescent-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#3b4b39",
+        "share": 0.342
+       },
+       {
+        "hex": "#6c866c",
+        "share": 0.336
+       },
+       {
+        "hex": "#151b11",
+        "share": 0.141
+       },
+       {
+        "hex": "#abc5af",
+        "share": 0.116
+       },
+       {
+        "hex": "#533816",
+        "share": 0.065
+       }
+      ],
+      "key": 40.1,
+      "contrast": 4.2,
+      "shadows": 0.177,
+      "highlights": 0.028,
+      "warmth": 10.1,
+      "split": 1.3,
+      "chroma": 15.8
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "lonely",
+       "sterile",
+       "urban"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-mixed",
+   "name": "Warm inside, blue outside",
+   "line": "Two colors of light meeting",
+   "say": "Mixed light: tungsten at 2800K inside against blue dusk at 9000K through the glass, each keeping its own color, a 4:1 ratio, the two meeting across the face.",
+   "words": [
+    "mixed light",
+    "warm and cool",
+    "tungsten and daylight",
+    "window at dusk",
+    "blue hour indoors",
+    "contrast of temperature"
+   ],
+   "frames": [
+    {
+     "id": "lt-mixed-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#1b120d",
+        "share": 0.403
+       },
+       {
+        "hex": "#5a3a24",
+        "share": 0.193
+       },
+       {
+        "hex": "#1c3345",
+        "share": 0.154
+       },
+       {
+        "hex": "#1371a8",
+        "share": 0.129
+       },
+       {
+        "hex": "#c1905d",
+        "share": 0.12
+       }
+      ],
+      "key": 24.8,
+      "contrast": 4.8,
+      "shadows": 0.529,
+      "highlights": 0.009,
+      "warmth": 2.8,
+      "split": 1.0,
+      "chroma": 18.6
+     },
+     "words": [],
+     "tags": {
+      "shot": "close-up",
+      "lens": 60,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "pensive",
+       "intimate",
+       "wistful"
+      ]
+     }
+    },
+    {
+     "id": "lt-mixed-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0c1110",
+        "share": 0.385
+       },
+       {
+        "hex": "#246992",
+        "share": 0.2
+       },
+       {
+        "hex": "#4a4027",
+        "share": 0.172
+       },
+       {
+        "hex": "#b08140",
+        "share": 0.128
+       },
+       {
+        "hex": "#b4ab95",
+        "share": 0.115
+       }
+      ],
+      "key": 30.7,
+      "contrast": 6.1,
+      "shadows": 0.418,
+      "highlights": 0.016,
+      "warmth": 3.8,
+      "split": 5.2,
+      "chroma": 18.3
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cozy",
+       "urban",
+       "wistful"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "color": [
+  {
+   "id": "cl-natural",
+   "name": "True to life",
+   "line": "Colors as the eye sees them",
+   "say": "Natural color: neutral whites, true skin, greens and blues at their own strength, a gentle film curve with soft highlights.",
+   "words": [
+    "natural color",
+    "realistic",
+    "true colors",
+    "neutral",
+    "documentary",
+    "everyday",
+    "honest"
+   ],
+   "frames": [
+    {
+     "id": "cl-natural-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#71846b",
+        "share": 0.31
+       },
+       {
+        "hex": "#303c27",
+        "share": 0.277
+       },
+       {
+        "hex": "#bcc4bd",
+        "share": 0.228
+       },
+       {
+        "hex": "#b08466",
+        "share": 0.113
+       },
+       {
+        "hex": "#6e4124",
+        "share": 0.072
+       }
+      ],
+      "key": 49.8,
+      "contrast": 4.1,
+      "shadows": 0.102,
+      "highlights": 0.048,
+      "warmth": 11.7,
+      "split": -5.7,
+      "chroma": 16.5
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cheerful",
+       "honest",
+       "everyday"
+      ]
+     }
+    },
+    {
+     "id": "cl-natural-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#afa28d",
+        "share": 0.345
+       },
+       {
+        "hex": "#46443a",
+        "share": 0.198
+       },
+       {
+        "hex": "#1b1a15",
+        "share": 0.194
+       },
+       {
+        "hex": "#80725f",
+        "share": 0.136
+       },
+       {
+        "hex": "#7baabe",
+        "share": 0.128
+       }
+      ],
+      "key": 46.0,
+      "contrast": 4.8,
+      "shadows": 0.201,
+      "highlights": 0.004,
+      "warmth": 6.3,
+      "split": -0.4,
+      "chroma": 11.9
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "everyday",
+       "lively",
+       "honest"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-teal-orange",
+   "name": "Teal and orange",
+   "line": "Warm skin on cool shadows",
+   "say": "Teal and orange: shadows pushed to teal, skin and lamps held in warm orange, few other hues, blacks slightly lifted.",
+   "words": [
+    "teal and orange",
+    "blockbuster",
+    "cinematic color",
+    "action",
+    "complementary",
+    "thriller color"
+   ],
+   "frames": [
+    {
+     "id": "cl-teal-orange-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#121512",
+        "share": 0.393
+       },
+       {
+        "hex": "#433120",
+        "share": 0.27
+       },
+       {
+        "hex": "#1c6165",
+        "share": 0.23
+       },
+       {
+        "hex": "#7a4323",
+        "share": 0.079
+       },
+       {
+        "hex": "#e6a557",
+        "share": 0.028
+       }
+      ],
+      "key": 22.2,
+      "contrast": 4.4,
+      "shadows": 0.496,
+      "highlights": 0.006,
+      "warmth": 6.4,
+      "split": 4.1,
+      "chroma": 15.2
+     },
+     "words": [],
+     "tags": {
+      "shot": "close-up",
+      "lens": 75,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "intense",
+       "action",
+       "heroic"
+      ]
+     }
+    },
+    {
+     "id": "cl-teal-orange-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#39727b",
+        "share": 0.365
+       },
+       {
+        "hex": "#1a1713",
+        "share": 0.188
+       },
+       {
+        "hex": "#163438",
+        "share": 0.165
+       },
+       {
+        "hex": "#664230",
+        "share": 0.145
+       },
+       {
+        "hex": "#b87752",
+        "share": 0.137
+       }
+      ],
+      "key": 33.5,
+      "contrast": 4.2,
+      "shadows": 0.293,
+      "highlights": 0.002,
+      "warmth": 2.6,
+      "split": 0.3,
+      "chroma": 17.9
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 40,
+      "angle": "high angle",
+      "setting": "exterior",
+      "moods": [
+       "tense",
+       "industrial",
+       "epic"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-amber",
+   "name": "Warm amber",
+   "line": "Honey, brass, and brown",
+   "say": "Warm amber: the whole frame between honey, brass, and deep brown, whites cream, the only cool note a trace in the shadows.",
+   "words": [
+    "amber",
+    "warm tones",
+    "honey",
+    "brown",
+    "golden brown",
+    "autumn",
+    "vintage warm",
+    "cozy color"
+   ],
+   "frames": [
+    {
+     "id": "cl-amber-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0f100f",
+        "share": 0.329
+       },
+       {
+        "hex": "#412e21",
+        "share": 0.277
+       },
+       {
+        "hex": "#6f4e32",
+        "share": 0.184
+       },
+       {
+        "hex": "#ac8c6b",
+        "share": 0.113
+       },
+       {
+        "hex": "#e6dcd0",
+        "share": 0.097
+       }
+      ],
+      "key": 29.5,
+      "contrast": 6.2,
+      "shadows": 0.452,
+      "highlights": 0.068,
+      "warmth": 10.7,
+      "split": 12.6,
+      "chroma": 12.6
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 60,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "warm",
+       "old",
+       "hospitable"
+      ]
+     }
+    },
+    {
+     "id": "cl-amber-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#452d1a",
+        "share": 0.333
+       },
+       {
+        "hex": "#8e6643",
+        "share": 0.282
+       },
+       {
+        "hex": "#120e0a",
+        "share": 0.227
+       },
+       {
+        "hex": "#d9cfbf",
+        "share": 0.12
+       },
+       {
+        "hex": "#625f5c",
+        "share": 0.037
+       }
+      ],
+      "key": 32.7,
+      "contrast": 5.9,
+      "shadows": 0.382,
+      "highlights": 0.061,
+      "warmth": 14.6,
+      "split": 10.2,
+      "chroma": 17.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "warm",
+       "craft",
+       "old"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-steel",
+   "name": "Cold steel",
+   "line": "Blue-gray, little warmth",
+   "say": "Cold steel: blue-gray throughout, whites cool, skin pale and drained, no warm hue above a whisper.",
+   "words": [
+    "cold",
+    "blue gray",
+    "steel",
+    "winter",
+    "clinical",
+    "bleak",
+    "nordic noir",
+    "desaturated blue"
+   ],
+   "frames": [
+    {
+     "id": "cl-steel-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#cfdce7",
+        "share": 0.353
+       },
+       {
+        "hex": "#10202b",
+        "share": 0.292
+       },
+       {
+        "hex": "#657481",
+        "share": 0.201
+       },
+       {
+        "hex": "#a3b4c2",
+        "share": 0.152
+       },
+       {
+        "hex": "#20487f",
+        "share": 0.002
+       }
+      ],
+      "key": 54.7,
+      "contrast": 6.0,
+      "shadows": 0.24,
+      "highlights": 0.256,
+      "warmth": -8.4,
+      "split": 1.6,
+      "chroma": 9.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 85,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "bleak",
+       "cold",
+       "serious"
+      ]
+     }
+    },
+    {
+     "id": "cl-steel-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#486676",
+        "share": 0.294
+       },
+       {
+        "hex": "#adc6d5",
+        "share": 0.231
+       },
+       {
+        "hex": "#6e8d9e",
+        "share": 0.222
+       },
+       {
+        "hex": "#27414f",
+        "share": 0.156
+       },
+       {
+        "hex": "#10222d",
+        "share": 0.098
+       }
+      ],
+      "key": 48.1,
+      "contrast": 4.2,
+      "shadows": 0.113,
+      "highlights": 0.004,
+      "warmth": -11.7,
+      "split": -0.0,
+      "chroma": 13.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cold",
+       "clinical",
+       "modern"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-faded",
+   "name": "Faded film",
+   "line": "An old print, soft and yellowed",
+   "say": "Faded film: dyes shifted with age, blacks lifted to brown, whites yellowed, reds gone to rose, blues to gray-green.",
+   "words": [
+    "faded",
+    "vintage",
+    "old photo",
+    "retro",
+    "1970s",
+    "nostalgia",
+    "washed out",
+    "memory",
+    "film stock"
+   ],
+   "frames": [
+    {
+     "id": "cl-faded-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#504037",
+        "share": 0.269
+       },
+       {
+        "hex": "#7b685e",
+        "share": 0.248
+       },
+       {
+        "hex": "#241916",
+        "share": 0.21
+       },
+       {
+        "hex": "#ad9985",
+        "share": 0.184
+       },
+       {
+        "hex": "#e8dfcd",
+        "share": 0.089
+       }
+      ],
+      "key": 41.0,
+      "contrast": 5.0,
+      "shadows": 0.214,
+      "highlights": 0.058,
+      "warmth": 8.6,
+      "split": 4.1,
+      "chroma": 11.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 55,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "nostalgic",
+       "tender",
+       "vintage"
+      ]
+     }
+    },
+    {
+     "id": "cl-faded-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#ddd4b5",
+        "share": 0.388
+       },
+       {
+        "hex": "#887768",
+        "share": 0.238
+       },
+       {
+        "hex": "#65524a",
+        "share": 0.168
+       },
+       {
+        "hex": "#a99b85",
+        "share": 0.124
+       },
+       {
+        "hex": "#342522",
+        "share": 0.082
+       }
+      ],
+      "key": 60.6,
+      "contrast": 3.5,
+      "shadows": 0.058,
+      "highlights": 0.211,
+      "warmth": 12.2,
+      "split": 6.6,
+      "chroma": 13.2
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "nostalgic",
+       "wistful",
+       "vintage"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-mono",
+   "name": "Black and white",
+   "line": "Only light and shape",
+   "say": "Black and white: no color at all, a full range from true black to clean white, fine grain, skin a step brighter than middle gray.",
+   "words": [
+    "black and white",
+    "monochrome",
+    "noir",
+    "silver",
+    "classic",
+    "timeless",
+    "grayscale"
+   ],
+   "frames": [
+    {
+     "id": "cl-mono-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0e0e0e",
+        "share": 0.353
+       },
+       {
+        "hex": "#303030",
+        "share": 0.218
+       },
+       {
+        "hex": "#d5d5d5",
+        "share": 0.155
+       },
+       {
+        "hex": "#626262",
+        "share": 0.144
+       },
+       {
+        "hex": "#9d9d9d",
+        "share": 0.13
+       }
+      ],
+      "key": 33.4,
+      "contrast": 6.4,
+      "shadows": 0.468,
+      "highlights": 0.06,
+      "warmth": 0.0,
+      "split": 0.0,
+      "chroma": 0.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "close-up",
+      "lens": 80,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "dignified",
+       "timeless",
+       "noir"
+      ]
+     }
+    },
+    {
+     "id": "cl-mono-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#151515",
+        "share": 0.26
+       },
+       {
+        "hex": "#bbbbbb",
+        "share": 0.213
+       },
+       {
+        "hex": "#f2f2f2",
+        "share": 0.202
+       },
+       {
+        "hex": "#3c3c3c",
+        "share": 0.2
+       },
+       {
+        "hex": "#757575",
+        "share": 0.125
+       }
+      ],
+      "key": 48.5,
+      "contrast": 6.4,
+      "shadows": 0.3,
+      "highlights": 0.202,
+      "warmth": 0.0,
+      "split": -0.0,
+      "chroma": 0.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "low angle",
+      "setting": "exterior",
+      "moods": [
+       "timeless",
+       "solitary",
+       "quiet"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-bleach",
+   "name": "Bleach bypass",
+   "line": "Silver, hard, and drained",
+   "say": "Bleach bypass: color drained by two thirds, contrast hard, highlights silver, blacks dense, skin pale.",
+   "words": [
+    "bleach bypass",
+    "silver",
+    "gritty",
+    "war film",
+    "harsh desaturated",
+    "drained",
+    "raw"
+   ],
+   "frames": [
+    {
+     "id": "cl-bleach-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#dfe3e6",
+        "share": 0.312
+       },
+       {
+        "hex": "#151615",
+        "share": 0.282
+       },
+       {
+        "hex": "#3a3b38",
+        "share": 0.211
+       },
+       {
+        "hex": "#5f5f5c",
+        "share": 0.142
+       },
+       {
+        "hex": "#8f8f8d",
+        "share": 0.053
+       }
+      ],
+      "key": 44.3,
+      "contrast": 6.2,
+      "shadows": 0.33,
+      "highlights": 0.3,
+      "warmth": 0.3,
+      "split": -1.8,
+      "chroma": 1.7
+     },
+     "words": [],
+     "tags": {
+      "shot": "close-up",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "gritty",
+       "harsh",
+       "tense"
+      ]
+     }
+    },
+    {
+     "id": "cl-bleach-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0f0f0d",
+        "share": 0.289
+       },
+       {
+        "hex": "#aca9a4",
+        "share": 0.223
+       },
+       {
+        "hex": "#36322d",
+        "share": 0.211
+       },
+       {
+        "hex": "#d8d5d0",
+        "share": 0.153
+       },
+       {
+        "hex": "#69635d",
+        "share": 0.123
+       }
+      ],
+      "key": 39.5,
+      "contrast": 6.5,
+      "shadows": 0.385,
+      "highlights": 0.066,
+      "warmth": 2.7,
+      "split": 0.7,
+      "chroma": 2.9
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "low angle",
+      "setting": "exterior",
+      "moods": [
+       "gritty",
+       "desolate",
+       "harsh"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-pastel",
+   "name": "Pastel",
+   "line": "Soft pinks, mints, and creams",
+   "say": "Pastel: the place and its things pale, as if mixed with white: pink, mint, butter, and sky, side by side; low contrast, blacks lifted to light gray, nothing dark or saturated; the people in their own clothes.",
+   "words": [
+    "pastel",
+    "soft colors",
+    "candy",
+    "dreamy",
+    "whimsical",
+    "cute",
+    "sweet",
+    "light and playful",
+    "spring"
+   ],
+   "frames": [
+    {
+     "id": "cl-pastel-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#ede1c0",
+        "share": 0.448
+       },
+       {
+        "hex": "#d7b6b5",
+        "share": 0.235
+       },
+       {
+        "hex": "#a6b8b5",
+        "share": 0.15
+       },
+       {
+        "hex": "#906f65",
+        "share": 0.085
+       },
+       {
+        "hex": "#b18c61",
+        "share": 0.082
+       }
+      ],
+      "key": 78.4,
+      "contrast": 1.5,
+      "shadows": 0.0,
+      "highlights": 0.456,
+      "warmth": 12.1,
+      "split": 6.4,
+      "chroma": 16.2
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "dreamy",
+       "playful",
+       "sweet"
+      ]
+     }
+    },
+    {
+     "id": "cl-pastel-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#c8d1d9",
+        "share": 0.543
+       },
+       {
+        "hex": "#a3aeae",
+        "share": 0.165
+       },
+       {
+        "hex": "#c6c1a9",
+        "share": 0.144
+       },
+       {
+        "hex": "#74897e",
+        "share": 0.092
+       },
+       {
+        "hex": "#415d58",
+        "share": 0.056
+       }
+      ],
+      "key": 75.2,
+      "contrast": 1.5,
+      "shadows": 0.0,
+      "highlights": 0.161,
+      "warmth": -0.8,
+      "split": -4.5,
+      "chroma": 7.6
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "high angle",
+      "setting": "exterior",
+      "moods": [
+       "dreamy",
+       "playful",
+       "summer"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-electric",
+   "name": "Electric night",
+   "line": "Magenta and cyan on black",
+   "say": "Electric night: a black ground with magenta and cyan at full strength, skin taking both, no neutral light anywhere.",
+   "words": [
+    "magenta and cyan",
+    "neon colors",
+    "club",
+    "rave",
+    "vaporwave",
+    "electric",
+    "party night",
+    "saturated night"
+   ],
+   "frames": [
+    {
+     "id": "cl-electric-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#111110",
+        "share": 0.428
+       },
+       {
+        "hex": "#53243f",
+        "share": 0.178
+       },
+       {
+        "hex": "#284e64",
+        "share": 0.142
+       },
+       {
+        "hex": "#63bfcb",
+        "share": 0.131
+       },
+       {
+        "hex": "#c1539e",
+        "share": 0.122
+       }
+      ],
+      "key": 26.7,
+      "contrast": 5.7,
+      "shadows": 0.528,
+      "highlights": 0.026,
+      "warmth": -7.4,
+      "split": -12.9,
+      "chroma": 20.2
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 35,
+      "angle": "low angle",
+      "setting": "interior",
+      "moods": [
+       "euphoric",
+       "electric",
+       "youth"
+      ]
+     }
+    },
+    {
+     "id": "cl-electric-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#040a12",
+        "share": 0.543
+       },
+       {
+        "hex": "#123e58",
+        "share": 0.163
+       },
+       {
+        "hex": "#2f163d",
+        "share": 0.139
+       },
+       {
+        "hex": "#822777",
+        "share": 0.083
+       },
+       {
+        "hex": "#278699",
+        "share": 0.072
+       }
+      ],
+      "key": 13.9,
+      "contrast": 4.2,
+      "shadows": 0.722,
+      "highlights": 0.001,
+      "warmth": -12.0,
+      "split": -15.1,
+      "chroma": 16.8
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "euphoric",
+       "electric",
+       "playful"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-earth",
+   "name": "Earth tones",
+   "line": "Clay, olive, and sand",
+   "say": "Earth tones: clay, olive, sand, and bark, all of middling strength, no pure blue or red, whites like linen.",
+   "words": [
+    "earth tones",
+    "natural browns",
+    "olive",
+    "clay",
+    "desert",
+    "rustic",
+    "organic",
+    "muted warm"
+   ],
+   "frames": [
+    {
+     "id": "cl-earth-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#a89481",
+        "share": 0.369
+       },
+       {
+        "hex": "#795d48",
+        "share": 0.2
+       },
+       {
+        "hex": "#493c29",
+        "share": 0.191
+       },
+       {
+        "hex": "#cfc4ba",
+        "share": 0.16
+       },
+       {
+        "hex": "#131916",
+        "share": 0.08
+       }
+      ],
+      "key": 49.9,
+      "contrast": 4.1,
+      "shadows": 0.111,
+      "highlights": 0.012,
+      "warmth": 11.8,
+      "split": -2.0,
+      "chroma": 13.5
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 45,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "grounded",
+       "patient",
+       "rustic"
+      ]
+     }
+    },
+    {
+     "id": "cl-earth-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#bb9466",
+        "share": 0.425
+       },
+       {
+        "hex": "#87683f",
+        "share": 0.219
+       },
+       {
+        "hex": "#d4b593",
+        "share": 0.159
+       },
+       {
+        "hex": "#563f21",
+        "share": 0.136
+       },
+       {
+        "hex": "#251909",
+        "share": 0.061
+       }
+      ],
+      "key": 53.7,
+      "contrast": 3.4,
+      "shadows": 0.073,
+      "highlights": 0.01,
+      "warmth": 25.7,
+      "split": 2.3,
+      "chroma": 26.8
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "grounded",
+       "still",
+       "rustic"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-red-accent",
+   "name": "One red thing",
+   "line": "Everything quiet but one color",
+   "say": "One accent: a gray-beige frame with a single full-strength red on one thing only, every other color under a quarter strength.",
+   "words": [
+    "one red accent",
+    "single color",
+    "red coat",
+    "selective color",
+    "muted with a pop",
+    "spot of red"
+   ],
+   "frames": [
+    {
+     "id": "cl-red-accent-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#565b5c",
+        "share": 0.337
+       },
+       {
+        "hex": "#98948f",
+        "share": 0.311
+       },
+       {
+        "hex": "#292e31",
+        "share": 0.136
+       },
+       {
+        "hex": "#8c0d1f",
+        "share": 0.132
+       },
+       {
+        "hex": "#f1f1f1",
+        "share": 0.084
+       }
+      ],
+      "key": 46.4,
+      "contrast": 3.5,
+      "shadows": 0.075,
+      "highlights": 0.073,
+      "warmth": 3.9,
+      "split": -3.2,
+      "chroma": 12.0
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 65,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "striking",
+       "lonely",
+       "elegant"
+      ]
+     }
+    },
+    {
+     "id": "cl-red-accent-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#a3998a",
+        "share": 0.448
+       },
+       {
+        "hex": "#6e665a",
+        "share": 0.24
+       },
+       {
+        "hex": "#383129",
+        "share": 0.189
+       },
+       {
+        "hex": "#d5cfc6",
+        "share": 0.112
+       },
+       {
+        "hex": "#7b4e48",
+        "share": 0.012
+       }
+      ],
+      "key": 52.6,
+      "contrast": 3.6,
+      "shadows": 0.08,
+      "highlights": 0.053,
+      "warmth": 7.9,
+      "split": 0.8,
+      "chroma": 8.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "striking",
+       "quiet",
+       "solitary"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-green",
+   "name": "Uneasy green",
+   "line": "Sallow, institutional",
+   "say": "Uneasy green: a green cast in the midtones and lights, skin sallow, shadows near black, reds dulled to brown.",
+   "words": [
+    "green cast",
+    "sickly",
+    "unsettling",
+    "institutional green",
+    "eerie green",
+    "horror color",
+    "uneasy"
+   ],
+   "frames": [
+    {
+     "id": "cl-green-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#425f41",
+        "share": 0.346
+       },
+       {
+        "hex": "#233421",
+        "share": 0.242
+       },
+       {
+        "hex": "#080d07",
+        "share": 0.215
+       },
+       {
+        "hex": "#7b9d77",
+        "share": 0.158
+       },
+       {
+        "hex": "#cfe8d3",
+        "share": 0.04
+       }
+      ],
+      "key": 31.7,
+      "contrast": 5.7,
+      "shadows": 0.342,
+      "highlights": 0.025,
+      "warmth": 10.7,
+      "split": 7.5,
+      "chroma": 17.2
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 40,
+      "angle": "high angle",
+      "setting": "interior",
+      "moods": [
+       "uneasy",
+       "paranoid",
+       "tense"
+      ]
+     }
+    },
+    {
+     "id": "cl-green-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#3e4c2f",
+        "share": 0.369
+       },
+       {
+        "hex": "#637150",
+        "share": 0.259
+       },
+       {
+        "hex": "#1f2816",
+        "share": 0.22
+       },
+       {
+        "hex": "#050904",
+        "share": 0.123
+       },
+       {
+        "hex": "#c9d3c4",
+        "share": 0.03
+       }
+      ],
+      "key": 29.0,
+      "contrast": 4.3,
+      "shadows": 0.305,
+      "highlights": 0.015,
+      "warmth": 12.7,
+      "split": 6.0,
+      "chroma": 15.9
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "uneasy",
+       "eerie",
+       "decayed"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-vivid",
+   "name": "Vivid",
+   "line": "Loud, full, and playful",
+   "say": "Vivid: full-strength primaries and complements side by side, clean whites, crisp blacks, colors flat and bold as painted walls.",
+   "words": [
+    "vivid",
+    "bold colors",
+    "bright colors",
+    "colorful",
+    "pop",
+    "saturated",
+    "joyful",
+    "musical"
+   ],
+   "frames": [
+    {
+     "id": "cl-vivid-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#4e90c1",
+        "share": 0.556
+       },
+       {
+        "hex": "#bfa17e",
+        "share": 0.153
+       },
+       {
+        "hex": "#633e2a",
+        "share": 0.123
+       },
+       {
+        "hex": "#299076",
+        "share": 0.106
+       },
+       {
+        "hex": "#14322b",
+        "share": 0.062
+       }
+      ],
+      "key": 53.0,
+      "contrast": 2.8,
+      "shadows": 0.071,
+      "highlights": 0.018,
+      "warmth": -11.1,
+      "split": -9.3,
+      "chroma": 29.5
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium",
+      "lens": 35,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "joyful",
+       "bold",
+       "musical"
+      ]
+     }
+    },
+    {
+     "id": "cl-vivid-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#2f87c5",
+        "share": 0.393
+       },
+       {
+        "hex": "#eed360",
+        "share": 0.196
+       },
+       {
+        "hex": "#293422",
+        "share": 0.18
+       },
+       {
+        "hex": "#a3a284",
+        "share": 0.151
+       },
+       {
+        "hex": "#bc7a50",
+        "share": 0.079
+       }
+      ],
+      "key": 56.0,
+      "contrast": 4.1,
+      "shadows": 0.096,
+      "highlights": 0.073,
+      "warmth": 2.8,
+      "split": 36.7,
+      "chroma": 36.2
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "joyful",
+       "bold",
+       "lively"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-emerald",
+   "name": "Emerald and gold",
+   "line": "Deep green with warm metal",
+   "say": "Emerald and gold: deep greens and black-greens under warm gold highlights, skin olive and warm, nothing blue.",
+   "words": [
+    "emerald and gold",
+    "deep green",
+    "luxury",
+    "opulent",
+    "jewel tones",
+    "jazz age",
+    "rich",
+    "art deco"
+   ],
+   "frames": [
+    {
+     "id": "cl-emerald-person",
+     "scene": "person",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0a0e05",
+        "share": 0.537
+       },
+       {
+        "hex": "#402809",
+        "share": 0.255
+       },
+       {
+        "hex": "#a06b2d",
+        "share": 0.09
+       },
+       {
+        "hex": "#143926",
+        "share": 0.081
+       },
+       {
+        "hex": "#ecd6ab",
+        "share": 0.037
+       }
+      ],
+      "key": 16.1,
+      "contrast": 4.4,
+      "shadows": 0.744,
+      "highlights": 0.025,
+      "warmth": 13.0,
+      "split": 19.3,
+      "chroma": 15.6
+     },
+     "words": [],
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 85,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "opulent",
+       "dignified",
+       "elegant"
+      ]
+     }
+    },
+    {
+     "id": "cl-emerald-place",
+     "scene": "place",
+     "reading": {
+      "palette": [
+       {
+        "hex": "#0a0f04",
+        "share": 0.293
+       },
+       {
+        "hex": "#302b11",
+        "share": 0.27
+       },
+       {
+        "hex": "#5d4b26",
+        "share": 0.261
+       },
+       {
+        "hex": "#a38151",
+        "share": 0.096
+       },
+       {
+        "hex": "#e5d7c0",
+        "share": 0.08
+       }
+      ],
+      "key": 26.8,
+      "contrast": 5.7,
+      "shadows": 0.479,
+      "highlights": 0.045,
+      "warmth": 16.3,
+      "split": 13.5,
+      "chroma": 17.1
+     },
+     "words": [],
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "opulent",
+       "elegant",
+       "vintage"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

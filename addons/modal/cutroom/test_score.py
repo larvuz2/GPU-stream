@@ -498,3 +498,114 @@ def test_the_parts_made_in_code_play_in_tune_and_without_a_recording(play: Play)
         near = slice(round(hertz * 0.94 * 4), round(hertz * 1.06 * 4))
         heard = (spectrum[near] ** 2 * np.arange(near.start, near.stop)).sum() / (spectrum[near] ** 2).sum() / 4
         assert abs(1200 * np.log2(heard / hertz)) < 8, name
+
+
+def tone(hertz: float, seconds: float = 1.0) -> np.ndarray:
+    """A steady tone with soft ends."""
+    time = np.arange(round(seconds * RATE)) / RATE
+    return 0.4 * np.sin(2 * np.pi * hertz * time) * np.minimum(1, np.minimum(time / 0.005, (time[-1] - time) / 0.005))
+
+
+@pytest.fixture
+def chopped(project: Path) -> Path:
+    """A folder of two pads as `cutroom chop slice` leaves one: a low tone on pad 1 and a high one on pad 2."""
+    rows = []
+    for number, (name, hertz) in enumerate((("low", 220), ("high", 3520)), 1):
+        save(project / f"chops/pads/0{number}.wav", tone(hertz))
+        rows.append({"pad": number, "name": name, "file": f"pads/0{number}.wav", "start": float(number), "seconds": 1.0})
+    made = {"source": "record.wav", "bpm": 60, "bars": 1, "from": 1.0, "choke": True, "pads": rows}
+    (project / "chops/pads.json").write_text(json.dumps(made))
+    return project / "chops"
+
+
+def pads(*notes: list[Any], **fields: Any) -> dict[str, Any]:
+    return {"name": "Chops", "pads": "chops/pads.json", "notes": list(notes), **fields}
+
+
+def pitch(sound: np.ndarray, start: float, end: float) -> float:
+    """The loudest frequency in a stretch of a sound."""
+    piece = sound[0, round(start * RATE) : round(end * RATE)]
+    spectrum = np.abs(np.fft.rfft(piece * np.hanning(len(piece)), 1 << 18))
+    return float(spectrum.argmax()) * RATE / (1 << 18)
+
+
+def test_a_pad_stops_the_one_before_it_unless_choke_is_off(play: Play, chopped: Path) -> None:
+    choked = load(play(tracks=[pads(["1.1", 1, 1], ["1.1.5", "high", 1])]) / "stems/chops.wav")
+    assert pitch(choked, 0.1, 0.45) == pytest.approx(220, abs=2) and pitch(choked, 0.6, 0.95) == pytest.approx(3520, abs=2)
+    low = lambda sound: float(np.abs(np.fft.rfft(sound[0, 30000:45000] * np.hanning(15000), RATE))[220])  # noqa: E731
+    open_ = load(play(tracks=[pads(["1.1", 1, 1], ["1.1.5", "high", 1], choke=False)]) / "stems/chops.wav")
+    assert low(open_) > 100 * low(choked)
+    assert np.abs(np.diff(choked[0])).max() < 1.05 * np.abs(np.diff(tone(3520))).max()
+
+
+def test_semitones_play_a_pad_higher_and_shorter(play: Play, chopped: Path) -> None:
+    sound = load(play(tracks=[pads(["1.1", 1, 2], semitones=12)]) / "stems/chops.wav")
+    assert pitch(sound, 0.1, 0.4) == pytest.approx(440, abs=3)
+    assert level(sound, 0.55, 0.9) < -90
+
+
+def test_a_recording_played_higher_is_taken_from_its_own_place_in_the_file(play: Play, project: Path) -> None:
+    save(project / "record.wav", np.concatenate([tone(220, 3), tone(880, 3)]))
+    laid = {"name": "Record", "audio": "record.wav", "from": 3, "length": 1, "fade_in": 0, "fade_out": 0}
+    for semitones in (12, [["1", 12], ["1.2", 12.001]]):
+        sound = load(play(tracks=[{**laid, "semitones": semitones}]) / "stems/record.wav")
+        assert pitch(sound, 0.1, 0.9) == pytest.approx(1760, abs=4), semitones
+        assert level(sound, 1.05, 2) < -90, "its length is as it is heard"
+
+
+def test_a_pitch_that_falls_slows_the_recording_to_its_end_across_the_pieces_it_is_played_in(play: Play, project: Path) -> None:
+    save(project / "record.wav", tone(440, 16))
+    sound = load(play(bars=9, tracks=[{"name": "Record", "audio": "record.wav", "semitones": [["1", 0], ["4", -12], ["9", -12]]}]) / "stems/record.wav")
+    assert [pitch(sound, at, at + 0.5) for at in (0, 5.75, 14, 20)] == pytest.approx([440, 311, 220, 220], abs=8)
+    # Twelve seconds down an octave read 12 / ln 2 / 2 of the file, and the rest of it is read at half speed
+    ends = 12 + (16 - 6 / np.log(2)) * 2
+    assert level(sound, ends - 0.4, ends - 0.05) > -40 and level(sound, ends + 0.05, ends + 0.4) < -90
+    assert np.abs(np.diff(sound[0])).max() < 1.05 * np.abs(np.diff(tone(440))).max(), "no click where one piece meets the next"
+
+
+def test_a_low_pass_that_opens_lets_the_top_in_from_its_step_on(play: Play, chopped: Path) -> None:
+    opening = [["1", 300], ["2", 300, "step"], ["2", 20000]]
+    sound = load(play(tracks=[pads(["1", 2, 1], ["2", 2, 1], lowpass=opening)]) / "stems/chops.wav")
+    assert level(sound, 4.2, 4.8) - level(sound, 0.2, 0.8) > 40
+    assert np.abs(np.diff(sound[0])).max() <= 1.05 * np.abs(np.diff(sound[0, round(4.2 * RATE) : round(4.8 * RATE)])).max()
+
+
+def test_drive_adds_overtones_and_keeps_the_peak(play: Play, chopped: Path) -> None:
+    plain = load(play(tracks=[pads(["1", 1, 1])]) / "stems/chops.wav")
+    hard = load(play(tracks=[pads(["1", 1, 1], drive=24)]) / "stems/chops.wav")
+    third = lambda sound: float(np.abs(np.fft.rfft(sound[0, 4800:43200], RATE * 4))[660 * 4])  # noqa: E731
+    assert third(hard) > 100 * third(plain)
+    assert np.abs(hard).max() / np.abs(plain).max() < 1.15
+
+
+def test_the_lane_says_which_record_it_was_cut_from_and_the_score_plays_again(play: Play, project: Path, chopped: Path) -> None:
+    out = play(tracks=[pads(["1.1", 1, 1], ["2", "1 2", 1])])
+    assert "Chops: 1 bars from 1.00 s of `record.wav`" in (out / "credits.md").read_text()
+    played = json.loads((out / "score.json").read_text())
+    command.main(["out/score.json", "again"])
+    assert played["tracks"][0]["pads"].endswith("chops/pads.json")
+    assert (project / "again/mix.wav").read_bytes() == (out / "mix.wav").read_bytes()
+    assert (out / "piece.mid").stat().st_size > 40
+
+
+@pytest.mark.parametrize(
+    ("given", "said"),
+    [
+        (pads(["1.1", 7, 1]), "7 is not a pad of pads.json"),
+        (pads(["1.1", 1, 1], instrument="test sine"), '"instrument" is not for a track that plays "pads"'),
+        (pads(["1.1", 1, 1], transpose=3), '"semitones" plays pads higher or lower'),
+        (pads(["1.1", 1, 1], lowpass=10), '"lowpass" is 10, and goes from 30 to 20000'),
+        (pads(), "it has no notes"),
+        (track(semitones=2), 'an instrument\'s notes move with "transpose"'),
+    ],
+)
+def test_what_a_pads_track_cannot_be_is_said(play: Play, chopped: Path, given: dict[str, Any], said: str) -> None:
+    assert any(said in problem for problem in problems(play, tracks=[given]))
+
+
+def test_a_pad_is_only_a_file_beside_its_list(play: Play, project: Path, chopped: Path) -> None:
+    save(project / "other.wav", tone(100))
+    made = json.loads((chopped / "pads.json").read_text())
+    made["pads"][0]["file"] = "../other.wav"
+    (chopped / "pads.json").write_text(json.dumps(made))
+    assert any("has no file of its own beside it" in problem for problem in problems(play, tracks=[pads(["1.1", 1, 1])]))

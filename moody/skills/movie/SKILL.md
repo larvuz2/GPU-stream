@@ -59,7 +59,7 @@ Your instructions list the engines and their skills; offer one when the film cal
 |---|---|---|---|
 | 1. Brief | The story in a line, the main characters, the art style; then format, length, and audience | You, in conversation | Every answer |
 | 2. Story | Logline, beats, script, breakdown | You; `story` for a draft or a breakdown, `research` for facts | The logline, the beats, the script |
-| 3. Look | The style card, then one style frame and the style line; two or three directions of their own story where they want to compare | You; `art-direction` for the directions | The look |
+| 3. Look | The look card, then one style frame and the style line; two or three directions of their own story where they want to compare | You; `art-direction` for the directions | The look |
 | 4. Library | Each main character, environment, prop, and logo as a tagged entry with an approved reference image | `character-design` and `production-design`, one per entry, together; `librarian` afterwards | Each pick and each approval |
 | 5. Animation tests | A few seconds of each main character and key place in motion, at the lowest resolution | `animation` | Whether the look holds in motion |
 | 6. Shot list | Every shot with its references, length, and resolution | You; `review` before the lock | The lock |
@@ -157,11 +157,13 @@ skip what they already told you:
    recommend the cast you proposed. Each sentence becomes that character's description in the
    library, so settle it here.
 3. **The art style.** Skip it when the turn's state names a video style or the person already
-   chose a look: that look is the style line's start. Otherwise show the style card, a
-   `style_picker` of art styles with `"scene": "person"`: hyper-realistic (`mf-hyperreal`) and 3D animated
+   chose a look: that look is the style line's start. Otherwise show the look card, a
+   `look_picker` with `"scene": "person"`: art styles, hyper-realistic (`mf-hyperreal`) and 3D animated
    (`mf-3d`) first, then three to five more that suit the story (the `video` skill's "Which looks the
-   card offers").
-   - Picked: the style's own line with this story's palette and light, confirmed with one style frame.
+   card offers"), with the lights and colors that suit it.
+   - Picked: the style's own line, confirmed with one style frame. The light and the colors picked are
+     fixed for the film and travel with every picture and shot; a scene lit differently is fixed under
+     its own name with `scene_look` and named as `scene` in its calls.
    - Wanting to see their own story in several looks first: hand `art-direction` the story, the
      cast, the audience, and the format's aspect ratio, and present its style frames as a gallery
      card to pick from.

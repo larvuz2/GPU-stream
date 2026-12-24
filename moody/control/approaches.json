@@ -1,0 +1,2179 @@
+{
+  "approaches": [
+    {
+      "id": "long-takes-film",
+      "name": "Acted film in long takes",
+      "group": "cinema",
+      "what": "A generated, acted film of up to three minutes with dialogue, made in takes of up to 45 seconds and cut into shots.",
+      "good_for": "Short dramas, cinematic stories, and trailers where characters act and speak.",
+      "asks": [
+        "Make me a short film about a lighthouse keeper",
+        "A cinematic trailer for my story",
+        "A scene where two people argue, with dialogue"
+      ],
+      "words": [
+        "short film",
+        "movie",
+        "trailer",
+        "drama",
+        "cinematic",
+        "acted",
+        "dialogue",
+        "actors",
+        "pelicula",
+        "pelicula corta",
+        "con dialogo",
+        "dialogo",
+        "cortometraje",
+        "corto de cine",
+        "trailer de cine",
+        "actores"
+      ],
+      "steps": [
+        "Show a short brief, then pick the art style from pictures and keep it as @style",
+        "Make the faces in that style, lock them, and make their character sheets",
+        "Choose the places from options, then the structure and a storyboard",
+        "Make the takes on the cinematic model",
+        "Cut the takes into shots, separate the sound, lay a score, and change shots by time on request"
+      ],
+      "skill": "cinematic",
+      "references": [
+        "references/development.md",
+        "references/movie.md"
+      ],
+      "tools": [
+        "generate_image",
+        "show_take",
+        "generate_video",
+        "audio_stems",
+        "shot_redo",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom edit",
+        "cutroom inspect"
+      ],
+      "models": [
+        "cinematic",
+        "storyboard",
+        "best"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "vertical-episodes",
+      "name": "Vertical show, episode by episode",
+      "group": "cinema",
+      "what": "A serial drama in vertical episodes, each one begun from the last frame of the one before.",
+      "good_for": "Series for phone feeds where the same cast comes back in every episode.",
+      "asks": [
+        "Make me a vertical drama series",
+        "The next episode, starting where the last one ended",
+        "A soap for TikTok with the same characters"
+      ],
+      "words": [
+        "vertical show",
+        "episode",
+        "series",
+        "soap",
+        "microdrama",
+        "serie",
+        "episodio",
+        "capitulo",
+        "telenovela"
+      ],
+      "steps": [
+        "Settle the cast, places, and style once and keep them in the library",
+        "Plan the episode and its turn at the end",
+        "Start the episode from the last frame of the one before",
+        "Make the takes and cut them into the episode"
+      ],
+      "skill": "cinematic",
+      "references": [
+        "references/movie.md"
+      ],
+      "tools": [
+        "video_frame",
+        "show_take",
+        "generate_video",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom edit"
+      ],
+      "models": [
+        "cinematic"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "short-shots-film",
+      "name": "Mini film in short shots",
+      "group": "cinema",
+      "what": "A quiet vertical film of 10 to 90 seconds: a still for every shot, a clip from every still, and a few subtitled lines.",
+      "good_for": "Small stories with a turn at the end, told without long acting takes.",
+      "asks": [
+        "A mini film with subtitles",
+        "A short story told in quiet shots",
+        "A one minute film with a twist at the end"
+      ],
+      "words": [
+        "mini film",
+        "short shots",
+        "subtitles",
+        "silent shots",
+        "minipelicula",
+        "mini pelicula",
+        "subtitulos",
+        "tomas cortas"
+      ],
+      "steps": [
+        "Write the story and a shot plan",
+        "Make the cast sheet and one still a shot",
+        "Make a clip from every still and a voice for every line",
+        "Check the plan, then assemble the vertical cut"
+      ],
+      "skill": "cinematic",
+      "references": [
+        "references/shots.md",
+        "references/story.md"
+      ],
+      "tools": [
+        "generate_image",
+        "fal_run",
+        "generate_audio",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom minifilm"
+      ],
+      "models": [
+        "best",
+        "bytedance/seedance-2.5/image-to-video"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "one-take-clip",
+      "name": "One clip",
+      "group": "cinema",
+      "what": "A short video of one place, moment, person, or thing, made as a single take in an art style you pick.",
+      "good_for": "A lighthouse in a storm, a product turning, a picture brought to life.",
+      "asks": [
+        "Make a short video of a lighthouse in a storm",
+        "Bring this photo to life",
+        "A ten second shot of my dog running"
+      ],
+      "words": [
+        "clip",
+        "short video",
+        "one shot",
+        "animate photo",
+        "bring to life",
+        "single take",
+        "video corto",
+        "un video",
+        "toma",
+        "anima esta foto"
+      ],
+      "steps": [
+        "Pick the look on the look card if none is chosen",
+        "Write the take with its beats, light, and sound",
+        "Show the take card; the person presses Generate",
+        "Another look later is the same take with another style's line"
+      ],
+      "skill": "video",
+      "tools": [
+        "media_route",
+        "show_take",
+        "generate_video",
+        "media_edit"
+      ],
+      "commands": [],
+      "models": [
+        "standard",
+        "fast",
+        "draft"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "production-from-library",
+      "name": "Longer film from a library",
+      "group": "cinema",
+      "what": "A film over three minutes, an episode, or a campaign, made shot by shot from a library of characters and places, with you directing.",
+      "good_for": "Long work that has to stay consistent across many scenes or sessions.",
+      "asks": [
+        "Let's make a movie",
+        "A ten minute short film",
+        "A pilot episode for my series"
+      ],
+      "words": [
+        "long film",
+        "feature",
+        "pilot",
+        "season",
+        "documentary film",
+        "library",
+        "shot list",
+        "largometraje",
+        "temporada",
+        "guion",
+        "pelicula larga"
+      ],
+      "steps": [
+        "Agree the story in a line, the cast, and the art style",
+        "Write the logline, beats, and script, and lock them",
+        "Build the library: every character, place, and prop with an approved picture",
+        "Test them in motion, then lock the shot list",
+        "Generate the takes and cut them in the Cut Room"
+      ],
+      "skill": "movie",
+      "references": [
+        "references/story.md",
+        "references/library.md",
+        "references/shots.md"
+      ],
+      "tools": [
+        "generate_image",
+        "generate_video",
+        "library_upsert",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom edit"
+      ],
+      "models": [
+        "best",
+        "standard",
+        "quick"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "music-video",
+      "name": "Music video",
+      "group": "cinema",
+      "what": "Pictures designed and generated to one track, then cut to its timing.",
+      "good_for": "A song of yours, or one made with you, that needs a video.",
+      "asks": [
+        "Make a music video for my song",
+        "Cut pictures to this track",
+        "A video clip for our new single"
+      ],
+      "words": [
+        "music video",
+        "song video",
+        "videoclip",
+        "video musical",
+        "video para mi cancion",
+        "lyric video"
+      ],
+      "steps": [
+        "Settle the track first: yours, or made with you",
+        "Pick the art style",
+        "Design and generate the pictures from a library",
+        "Cut them to the track in the Cut Room"
+      ],
+      "skill": "movie",
+      "references": [
+        "references/shots.md"
+      ],
+      "tools": [
+        "generate_image",
+        "generate_video",
+        "generate_audio",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom edit"
+      ],
+      "models": [
+        "standard",
+        "best"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "camera-rehearsal",
+      "name": "Camera rehearsal in gray shapes",
+      "group": "cinema",
+      "what": "A silent preview in gray shapes that shows where the camera goes and when things happen before anything is generated.",
+      "good_for": "Getting the camera moves and timing right on a film or a single shot.",
+      "asks": [
+        "Show me the camera moves first",
+        "Rehearse this shot before you make it",
+        "A previsualization of the scene"
+      ],
+      "words": [
+        "rehearsal",
+        "previz",
+        "previsualization",
+        "gray shapes",
+        "camera moves",
+        "blocking",
+        "ensayo de camara",
+        "movimientos de camara",
+        "previsualizacion"
+      ],
+      "steps": [
+        "Gather the story, length, frame, and locked look",
+        "Write the frame-timed plan and agree the shot list",
+        "Render the gray rehearsal and take notes shot by shot",
+        "Hand the approved revision to the takes"
+      ],
+      "skill": "cinematic",
+      "references": [
+        "references/motion-guide.md",
+        "references/directing.md"
+      ],
+      "tools": [
+        "cinematic_guide",
+        "media_route"
+      ],
+      "commands": [
+        "cutroom guide"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "whiteout-reveal",
+      "name": "The slow reveal in weather",
+      "group": "cinema",
+      "what": "A quiet view that turns into a discovery through empty space, weather, and scale, worked through shot by shot.",
+      "good_for": "Reveals of something huge: a figure, a creature, a structure in fog, snow, or dust.",
+      "asks": [
+        "Something enormous appears out of the storm",
+        "A slow, eerie reveal in the snow",
+        "Make it feel huge and quiet"
+      ],
+      "words": [
+        "whiteout",
+        "reveal",
+        "giant",
+        "monster in the fog",
+        "snow storm",
+        "scale",
+        "revelacion",
+        "enorme",
+        "niebla",
+        "tormenta de nieve"
+      ],
+      "steps": [
+        "Fix one landmark for scale and leave open space beside it",
+        "Rehearse the camera low and locked through the reveal",
+        "Make the stills in order: subject sheet, figure sheet, empty place",
+        "Make the takes and repair single shots"
+      ],
+      "skill": "cinematic",
+      "references": [
+        "references/whiteout.md"
+      ],
+      "tools": [
+        "cinematic_guide",
+        "generate_image",
+        "show_take"
+      ],
+      "commands": [
+        "cutroom guide"
+      ],
+      "models": [
+        "cinematic",
+        "best"
+      ],
+      "source": {
+        "title": "Original WHITEOUT prompt library",
+        "creator": "Chase AI",
+        "url": "https://github.com/cth9191/cpp-motion-guide/blob/59217c675c8528a8ebcd5c2c71b4d9f5f5cad00d/WHITEOUT.md"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "draft-to-film",
+      "name": "Rough 3D draft, then the film",
+      "group": "cinema",
+      "what": "Camera, blocking, and timing are settled in a rough 3D draft, then the film is generated with the camera written out in numbers.",
+      "good_for": "Scenes where you want control of the camera and the timing, in the manner of films you like.",
+      "asks": [
+        "I want control of the camera",
+        "Block it out first, then film it",
+        "Make a previs and then the real scene",
+        "Like that film I love"
+      ],
+      "words": [
+        "previs",
+        "animatic",
+        "3d draft",
+        "three js",
+        "block out",
+        "control the camera",
+        "written camera",
+        "study a film",
+        "borrador 3d",
+        "animatica",
+        "filmes ultrarrealistas",
+        "controlar la camara",
+        "boceto 3d"
+      ],
+      "steps": [
+        "Build a rough 3D draft of the scene and agree it",
+        "Study a few reference videos as numbers: color, light, movement, shot length",
+        "Make headless full-body sheets, one face picture, props, and places",
+        "Write the camera into the prompt in numbers, without sending the gray video",
+        "Generate up to thirty seconds with sound, check it, and join the good parts"
+      ],
+      "skill": "previs-film",
+      "tools": [
+        "cinematic_guide",
+        "scene_look",
+        "generate_image",
+        "show_take",
+        "generate_video"
+      ],
+      "commands": [
+        "cutroom guide",
+        "cutroom study"
+      ],
+      "models": [
+        "long",
+        "best"
+      ],
+      "source": {
+        "title": "OPUS 5.6 + Three js = FILMES ULTRARREALISTAS… (passo a passo)",
+        "creator": "LABS",
+        "channel": "https://www.youtube.com/@canal-labs",
+        "url": "https://www.youtube.com/watch?v=8DVWyRjdcXA",
+        "published": "2026-12-23",
+        "language": "Portuguese",
+        "length_seconds": 729,
+        "note": "Moody writes the method in its own words and code."
+      },
+      "added": "2026-12-24",
+      "status": "live"
+    },
+    {
+      "id": "animated-story",
+      "name": "Animated short",
+      "group": "animation",
+      "what": "A painted or 3D character story of 20 to 45 seconds, with the look locked in stills before anything moves.",
+      "good_for": "Feed-length stories, character pieces, and physics or action moments.",
+      "asks": [
+        "Make an animated short",
+        "A 3D short of a cactus that wants a hug",
+        "A painted story about a lighthouse keeper's cat"
+      ],
+      "words": [
+        "animated short",
+        "cartoon",
+        "3d character",
+        "painted story",
+        "animation",
+        "corto animado",
+        "animacion",
+        "dibujos animados"
+      ],
+      "steps": [
+        "Write the idea in a line with its beats",
+        "Choose a hero picture with exact colors",
+        "Cut out the subjects and make turnarounds",
+        "Draft the motion small, then make the final"
+      ],
+      "skill": "animated-short",
+      "references": [
+        "references/painted.md",
+        "references/character.md",
+        "references/action.md"
+      ],
+      "tools": [
+        "generate_image",
+        "generate_video",
+        "show_take",
+        "workspace"
+      ],
+      "commands": [],
+      "models": [
+        "standard",
+        "cinematic",
+        "best"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-11",
+      "status": "live"
+    },
+    {
+      "id": "cutaway-explainer",
+      "name": "Cutaway and x-ray shot",
+      "group": "animation",
+      "what": "An animated look inside a living thing or a machine, checked for accuracy, with labels drawn on afterwards.",
+      "good_for": "Showing how something works on the inside.",
+      "asks": [
+        "A living x-ray of a frog",
+        "Show the inside of an engine working",
+        "A cutaway of how lungs breathe"
+      ],
+      "words": [
+        "x-ray",
+        "cutaway",
+        "inside",
+        "anatomy",
+        "cross section",
+        "rayos x",
+        "por dentro",
+        "corte transversal",
+        "como funciona por dentro"
+      ],
+      "steps": [
+        "Check the facts first",
+        "Make the hero picture of the cut-open subject",
+        "Draft the motion, then make the final",
+        "Draw callouts and labels in code"
+      ],
+      "skill": "animated-short",
+      "references": [
+        "references/cutaway.md"
+      ],
+      "tools": [
+        "generate_image",
+        "generate_video",
+        "workspace"
+      ],
+      "commands": [],
+      "models": [
+        "standard",
+        "cinematic"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-11",
+      "status": "live"
+    },
+    {
+      "id": "one-take-motion",
+      "name": "One continuous animated take",
+      "group": "animation",
+      "what": "One unbroken animated shot that travels through places and changes without a cut.",
+      "good_for": "A journey through a seed, a city, or a day, in one move.",
+      "asks": [
+        "One take that flies through a seed into a forest",
+        "A continuous shot with no cuts",
+        "Zoom endlessly from the city into a room"
+      ],
+      "words": [
+        "one take",
+        "continuous",
+        "no cuts",
+        "flythrough",
+        "infinite zoom",
+        "plano secuencia",
+        "sin cortes",
+        "una sola toma"
+      ],
+      "steps": [
+        "Plan the path and its stops",
+        "Make the sheet of the places it passes",
+        "Draft the take, then make the final"
+      ],
+      "skill": "animated-short",
+      "references": [
+        "references/one-take.md"
+      ],
+      "tools": [
+        "generate_image",
+        "generate_video"
+      ],
+      "commands": [],
+      "models": [
+        "standard",
+        "cinematic"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-11",
+      "status": "live"
+    },
+    {
+      "id": "code-film",
+      "name": "3D film drawn in code",
+      "group": "animation",
+      "what": "A short 3D film drawn entirely by code, in one of 630 ready looks adapted to your subject.",
+      "good_for": "A product, idea, or place shown in a striking look, exactly the same on every render.",
+      "asks": [
+        "Show my product in a thumbprint clay look",
+        "A 3D film drawn in code",
+        "Use this catalog style for my bakery"
+      ],
+      "words": [
+        "code film",
+        "c++",
+        "clay look",
+        "ink wash",
+        "neon street",
+        "catalog style",
+        "style catalog",
+        "pelicula en codigo",
+        "estilo de arcilla"
+      ],
+      "steps": [
+        "Choose the look from the style catalog",
+        "Change the code to draw your subject",
+        "Proof a few frames",
+        "Render the film and add sound"
+      ],
+      "skill": "code-film",
+      "tools": [
+        "video_styles",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom codefilm"
+      ],
+      "models": [],
+      "source": {
+        "title": "C++ 3D Styles",
+        "creator": "petergpt and contributors",
+        "url": "https://github.com/petergpt/cpp-3d-styles",
+        "note": "MIT."
+      },
+      "added": "2026-12-13",
+      "status": "live"
+    },
+    {
+      "id": "paper-theater",
+      "name": "Paper theater",
+      "group": "animation",
+      "what": "A story told with jointed cut-paper puppets on a layered stage, acting on the words that name what they do.",
+      "good_for": "Fables, histories, and children's stories with a narrator.",
+      "asks": [
+        "Tell a fable with paper puppets",
+        "A bedtime story as a paper theater",
+        "A history lesson with little cut-out people"
+      ],
+      "words": [
+        "paper theater",
+        "puppets",
+        "fable",
+        "cut paper",
+        "storybook",
+        "teatro de papel",
+        "titeres",
+        "fabula",
+        "cuento"
+      ],
+      "steps": [
+        "Write the script, one sentence a beat",
+        "Record or generate the voice",
+        "Cast the puppets and settings and time them to the words",
+        "Check the stills, then render"
+      ],
+      "skill": "motion",
+      "references": [
+        "references/theater.md"
+      ],
+      "tools": [
+        "generate_audio",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom motion"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "shadow-play",
+      "name": "Shadow play",
+      "group": "animation",
+      "what": "The paper stage lit from behind: silhouettes against a sky that changes with the time of day.",
+      "good_for": "Legends, night stories, and quiet, atmospheric tales.",
+      "asks": [
+        "A shadow puppet story",
+        "Tell this legend in silhouettes",
+        "Something atmospheric at dusk with shadows"
+      ],
+      "words": [
+        "shadow play",
+        "silhouettes",
+        "shadow puppets",
+        "legend",
+        "teatro de sombras",
+        "sombras chinas",
+        "siluetas",
+        "leyenda"
+      ],
+      "steps": [
+        "Write the script",
+        "Make the voice",
+        "Set the stage, the light cues, and the puppets",
+        "Check the stills, then render"
+      ],
+      "skill": "motion",
+      "references": [
+        "references/shadow.md"
+      ],
+      "tools": [
+        "generate_audio",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom motion"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "animated-gif",
+      "name": "Small animated GIF or emoji",
+      "group": "animation",
+      "what": "A tiny looping GIF drawn frame by frame, sized for chat.",
+      "good_for": "Emoji and reaction GIFs for Slack and other chats.",
+      "asks": [
+        "Make me a Slack emoji",
+        "A small looping GIF",
+        "An animated reaction for our chat"
+      ],
+      "words": [
+        "gif",
+        "emoji",
+        "sticker",
+        "loop for slack",
+        "pegatina"
+      ],
+      "steps": [
+        "Draw the frames in Python in the workspace",
+        "Check size and frame count",
+        "Show it and keep it"
+      ],
+      "skill": "slack-gif-creator",
+      "tools": [
+        "workspace",
+        "preview"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "title": "slack-gif-creator",
+        "creator": "Anthropic",
+        "url": "https://github.com/anthropics/skills",
+        "note": "Apache-2.0."
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "shader-art",
+      "name": "Shader video and loop",
+      "group": "animation",
+      "what": "Pictures and seamless loops drawn by shader code that run live in your browser and render to video.",
+      "good_for": "Generative backgrounds, seas and skies, simulations, and backdrops for titles.",
+      "asks": [
+        "A seamless loop of ocean waves",
+        "Generative art that moves",
+        "An animated background for my title"
+      ],
+      "words": [
+        "shader",
+        "glsl",
+        "shadertoy",
+        "loop",
+        "generative",
+        "raymarching",
+        "background",
+        "fondo animado",
+        "arte generativo",
+        "bucle"
+      ],
+      "steps": [
+        "Write the shader from tested functions",
+        "Check it, then watch it live beside the chat",
+        "Render a still or a clip and keep it"
+      ],
+      "skill": "shaders",
+      "references": [
+        "references/studies.md"
+      ],
+      "tools": [
+        "shader_check",
+        "shader_render"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "title": "shader-skills",
+        "creator": "gokayfem",
+        "url": "https://github.com/gokayfem/shader-skills",
+        "note": "MIT."
+      },
+      "added": "2026-12-10",
+      "status": "live"
+    },
+    {
+      "id": "motion-graphics",
+      "name": "Motion graphics in your own look",
+      "group": "explainers and motion",
+      "what": "An explainer drawn in code, in a style made from your words or pictures, with every piece landing on the word that names it.",
+      "good_for": "Animated explainers and branded videos from an idea, a script, or a voice-over.",
+      "asks": [
+        "Make an animated explainer",
+        "A video about this in our brand style",
+        "Animate my voice-over"
+      ],
+      "words": [
+        "explainer",
+        "motion graphics",
+        "animated explainer",
+        "infographic",
+        "brand style",
+        "video explicativo",
+        "explicar",
+        "animado"
+      ],
+      "steps": [
+        "Write the script, one sentence a beat",
+        "Design the style from words or pictures and pick a direction",
+        "Record or generate the voice",
+        "Draw the stills, check them, then render"
+      ],
+      "skill": "motion",
+      "references": [
+        "references/styles.md",
+        "references/pipeline.md"
+      ],
+      "tools": [
+        "generate_audio",
+        "workspace",
+        "video_styles"
+      ],
+      "commands": [
+        "cutroom motion"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "map-story",
+      "name": "Map story",
+      "group": "explainers and motion",
+      "what": "A camera flies over a true, engraved map while routes draw themselves and places are marked.",
+      "good_for": "Journeys, expeditions, battles, and anything where the point is where it happened.",
+      "asks": [
+        "Tell this voyage on a map",
+        "Show the route of the expedition",
+        "A map video of how it spread"
+      ],
+      "words": [
+        "map",
+        "route",
+        "journey",
+        "voyage",
+        "geography",
+        "mapa",
+        "ruta",
+        "viaje",
+        "recorrido"
+      ],
+      "steps": [
+        "Write the script and list the places",
+        "Make the voice",
+        "Time routes and marks to the words",
+        "Check the stills, then render"
+      ],
+      "skill": "motion",
+      "references": [
+        "references/map.md"
+      ],
+      "tools": [
+        "generate_audio",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom motion"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "bold-words",
+      "name": "Bold kinetic words",
+      "group": "explainers and motion",
+      "what": "Big type on a dark field, each word landing as it is said.",
+      "good_for": "Quotes, lines from a talk, and punchy hooks where the words are the point.",
+      "asks": [
+        "Kinetic typography of this quote",
+        "Make the words pop as they're spoken",
+        "Turn this line into a type video"
+      ],
+      "words": [
+        "kinetic typography",
+        "kinetic type",
+        "words",
+        "quote",
+        "lyrics on screen",
+        "tipografia cinetica",
+        "frase",
+        "palabras"
+      ],
+      "steps": [
+        "Choose the lines",
+        "Use your recording or make the voice",
+        "Time each word",
+        "Check the stills, then render"
+      ],
+      "skill": "motion",
+      "references": [
+        "references/words.md"
+      ],
+      "tools": [
+        "generate_audio",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom motion"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "evidence-board",
+      "name": "Evidence board",
+      "group": "explainers and motion",
+      "what": "A corkboard that fills clue by clue, with pins, photos, and red string.",
+      "good_for": "Mysteries, investigations, and how things connect.",
+      "asks": [
+        "Explain this mystery on a corkboard",
+        "Connect the dots like a detective",
+        "A true crime style board"
+      ],
+      "words": [
+        "evidence board",
+        "corkboard",
+        "detective",
+        "conspiracy",
+        "mystery",
+        "tablero de investigacion",
+        "detective",
+        "misterio"
+      ],
+      "steps": [
+        "Write the story as clues",
+        "Make the voice",
+        "Pin each card and string on its word",
+        "Check the stills, then render"
+      ],
+      "skill": "motion",
+      "references": [
+        "references/board.md"
+      ],
+      "tools": [
+        "generate_audio",
+        "generate_image",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom motion"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "whiteboard",
+      "name": "Whiteboard sketch",
+      "group": "explainers and motion",
+      "what": "A hand draws the idea on a whiteboard while it is explained.",
+      "good_for": "How something works, step by step.",
+      "asks": [
+        "A whiteboard explainer",
+        "Draw it out as you explain",
+        "Sketch the process step by step"
+      ],
+      "words": [
+        "whiteboard",
+        "sketch",
+        "hand drawing",
+        "doodle",
+        "pizarra",
+        "dibujando",
+        "paso a paso"
+      ],
+      "steps": [
+        "Write the script as steps",
+        "Make the voice",
+        "Draw icons, words, and arrows on their words",
+        "Check the stills, then render"
+      ],
+      "skill": "motion",
+      "references": [
+        "references/sketch.md"
+      ],
+      "tools": [
+        "generate_audio",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom motion"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "chart-story",
+      "name": "Chart story",
+      "group": "explainers and motion",
+      "what": "Charts that build on warm paper as the numbers are said, each naming its source.",
+      "good_for": "How numbers compare or change.",
+      "asks": [
+        "Animate these numbers",
+        "A data video about our growth",
+        "Show how prices changed with charts"
+      ],
+      "words": [
+        "chart",
+        "data",
+        "graph",
+        "statistics",
+        "numbers",
+        "grafica",
+        "datos",
+        "cifras",
+        "estadisticas"
+      ],
+      "steps": [
+        "Gather the numbers and their source",
+        "Make the voice",
+        "Build each chart on its word",
+        "Check the stills, then render"
+      ],
+      "skill": "motion",
+      "references": [
+        "references/chart.md"
+      ],
+      "tools": [
+        "generate_audio",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom motion"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "footage-explainer",
+      "name": "Narrated explainer from your footage",
+      "group": "explainers and motion",
+      "what": "Your recording cut under a narration, with subtitles, a headline, and music, wide or for a phone.",
+      "good_for": "Product demos, dev diaries, and tutorials from screen or camera recordings.",
+      "asks": [
+        "Make a narrated explainer from my recording",
+        "A dev diary from this footage",
+        "Add a voice-over and subtitles to my demo"
+      ],
+      "words": [
+        "demo",
+        "tutorial",
+        "dev diary",
+        "voice over my recording",
+        "screen recording",
+        "narrate",
+        "narracion",
+        "grabacion de pantalla",
+        "diario de desarrollo"
+      ],
+      "steps": [
+        "Map the footage: frames, scenes, words",
+        "Write the narration and make the voice",
+        "Cut the parts under it, glimpse first",
+        "Render it in full and check it"
+      ],
+      "skill": "cutroom",
+      "references": [
+        "references/cutting.md",
+        "references/commands.md"
+      ],
+      "tools": [
+        "engine_exec",
+        "generate_audio"
+      ],
+      "commands": [
+        "cutroom moments",
+        "cutroom narrate",
+        "cutroom vo_master",
+        "cutroom explainer",
+        "cutroom check"
+      ],
+      "models": [],
+      "source": {
+        "title": "gtavi-claudecode skills",
+        "creator": "Bodila51",
+        "note": "MIT. The Cut Room's scripts and this way of working are adapted from it."
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "html-motion",
+      "name": "Video written as a web page",
+      "group": "explainers and motion",
+      "what": "Titles, captions, charts, and motion design written as HTML and animation and rendered to video.",
+      "good_for": "Designed titles and diagrams, when you have chosen this engine in Settings.",
+      "asks": [
+        "Make this as an HTML video",
+        "Animated titles and diagrams with my footage",
+        "Compose it in HyperFrames"
+      ],
+      "words": [
+        "html video",
+        "hyperframes",
+        "css animation",
+        "title sequence",
+        "titulos animados"
+      ],
+      "steps": [
+        "Plan the beats and look",
+        "Write and check the composition",
+        "Watch the live preview",
+        "Render it and keep it"
+      ],
+      "skill": "hyperframes",
+      "tools": [
+        "engine_start",
+        "engine_exec"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "vertical-clips",
+      "name": "Vertical clips from a long video",
+      "group": "edit and social",
+      "what": "The best moments of a recording cut to vertical clips with captions and a hook.",
+      "good_for": "Turning streams, talks, and gameplay into posts.",
+      "asks": [
+        "Make clips from this stream",
+        "Cut the best moments for TikTok",
+        "Turn my podcast video into shorts"
+      ],
+      "words": [
+        "clips",
+        "shorts",
+        "reels",
+        "tiktok",
+        "highlights",
+        "best moments",
+        "clips de mi stream",
+        "recortes",
+        "mejores momentos"
+      ],
+      "steps": [
+        "Map the footage and score its moments",
+        "Agree which moment and which hook",
+        "Cut a glimpse, then the full clip",
+        "Check it for swears and framing"
+      ],
+      "skill": "cutroom",
+      "references": [
+        "references/cutting.md"
+      ],
+      "tools": [
+        "engine_import",
+        "engine_exec"
+      ],
+      "commands": [
+        "cutroom sheet",
+        "cutroom moments",
+        "cutroom cut",
+        "cutroom check"
+      ],
+      "models": [],
+      "source": {
+        "title": "gtavi-claudecode skills",
+        "creator": "Bodila51",
+        "note": "MIT. The Cut Room's scripts and this way of working are adapted from it."
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "edit-by-notes",
+      "name": "An edit, changed note by note",
+      "group": "edit and social",
+      "what": "Your clips, shots, and pictures assembled, then changed with plain notes: longer, swap, flip, slower, a voice, music.",
+      "good_for": "Putting takes or footage together and fine-tuning by talking.",
+      "asks": [
+        "Edit these clips together",
+        "Make the second shot a little longer",
+        "Swap the last two shots and add music"
+      ],
+      "words": [
+        "edit my videos",
+        "join clips",
+        "montage",
+        "assemble",
+        "editar",
+        "montaje",
+        "unir videos",
+        "junta estos clips"
+      ],
+      "steps": [
+        "Add the clips in order",
+        "Show a quick glimpse",
+        "Turn each note into one command",
+        "Render in full when you say so"
+      ],
+      "skill": "cutroom",
+      "references": [
+        "references/editing.md"
+      ],
+      "tools": [
+        "engine_exec"
+      ],
+      "commands": [
+        "cutroom edit"
+      ],
+      "models": [],
+      "source": {
+        "title": "gtavi-claudecode skills",
+        "creator": "Bodila51",
+        "note": "MIT. The Cut Room's scripts and this way of working are adapted from it."
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "translated-clip",
+      "name": "A clip in another language",
+      "group": "edit and social",
+      "what": "A cut clip given captions, a hook, and a spoken opening line in another language.",
+      "good_for": "Reaching audiences in other languages from the same footage.",
+      "asks": [
+        "Make this clip in Spanish",
+        "Translate the captions to Portuguese",
+        "A French version of my short"
+      ],
+      "words": [
+        "translate",
+        "another language",
+        "captions in spanish",
+        "version in french",
+        "traducir",
+        "otro idioma",
+        "en espanol",
+        "en ingles"
+      ],
+      "steps": [
+        "Read the sentences of the clip",
+        "Translate them",
+        "Make the other language's version",
+        "Check it"
+      ],
+      "skill": "cutroom",
+      "references": [
+        "references/commands.md"
+      ],
+      "tools": [
+        "engine_exec"
+      ],
+      "commands": [
+        "cutroom translate"
+      ],
+      "models": [],
+      "source": {
+        "title": "gtavi-claudecode skills",
+        "creator": "Bodila51",
+        "note": "MIT. The Cut Room's scripts and this way of working are adapted from it."
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "ad-openings",
+      "name": "One ad, several openings",
+      "group": "edit and social",
+      "what": "Several short openings tested against one shared body and ending.",
+      "good_for": "Finding which hook works before spending a campaign on it.",
+      "asks": [
+        "Make three hooks for this ad",
+        "Test different openings",
+        "Same ad, different first three seconds"
+      ],
+      "words": [
+        "variants",
+        "hooks",
+        "ab test",
+        "openings",
+        "variantes",
+        "ganchos",
+        "varias aperturas"
+      ],
+      "steps": [
+        "Agree what each opening tests",
+        "Make the shared body once",
+        "Make each opening on its own",
+        "Assemble and check every cut"
+      ],
+      "skill": "video",
+      "references": [
+        "references/variants.md"
+      ],
+      "tools": [
+        "generate_video",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom variants"
+      ],
+      "models": [
+        "standard",
+        "fast"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "commercial",
+      "name": "Commercial",
+      "group": "edit and social",
+      "what": "An ad for a product, brand, or event, at a length fixed to the second, with exact logos and lettering put in the edit.",
+      "good_for": "Product spots and campaign ads for named placements.",
+      "asks": [
+        "Make an ad for my coffee",
+        "A 15 second spot for our launch",
+        "A commercial with our logo at the end"
+      ],
+      "words": [
+        "ad",
+        "advert",
+        "commercial",
+        "spot",
+        "promo",
+        "launch video",
+        "anuncio",
+        "comercial",
+        "publicidad"
+      ],
+      "steps": [
+        "Confirm the product, the claims, and where it plays",
+        "Pick the art style, show the brief, lock cast and places",
+        "Make only the shots needed",
+        "Assemble to exact size and length, with logos and copy added in the edit"
+      ],
+      "skill": "video",
+      "references": [
+        "references/commercials.md"
+      ],
+      "tools": [
+        "generate_image",
+        "show_take",
+        "generate_video",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom edit"
+      ],
+      "models": [
+        "cinematic",
+        "standard",
+        "best"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "lesson-ad",
+      "name": "An ad that teaches first",
+      "group": "edit and social",
+      "what": "A small lesson that leaves the viewer with something true, then turns to the product in one line.",
+      "good_for": "Sponsored posts and ads that people watch to the end.",
+      "asks": [
+        "An ad that teaches something first",
+        "A lesson and then our product",
+        "Make an idea-led ad"
+      ],
+      "words": [
+        "parable",
+        "lesson ad",
+        "teaching ad",
+        "idea led",
+        "anuncio que ensena",
+        "leccion"
+      ],
+      "steps": [
+        "Check the idea against its source",
+        "Write the script: story, name of the idea, rule, the turn",
+        "Make the pictures and one voice",
+        "Deliver, then take notes"
+      ],
+      "skill": "video",
+      "references": [
+        "references/parable.md"
+      ],
+      "tools": [
+        "generate_image",
+        "generate_audio",
+        "workspace"
+      ],
+      "commands": [
+        "cutroom edit"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "timeline-finish",
+      "name": "Finish on a timeline",
+      "group": "edit and social",
+      "what": "Grade, mix, titles, captions, and a master export on a real editing timeline you can also work by hand.",
+      "good_for": "A final look over a film, a mix on tracks, or a ProRes master.",
+      "asks": [
+        "Color grade my film",
+        "I want to edit it by hand",
+        "Export a ProRes master"
+      ],
+      "words": [
+        "color grade",
+        "grade",
+        "timeline",
+        "editor",
+        "prores",
+        "lower thirds",
+        "color",
+        "etalonaje",
+        "linea de tiempo",
+        "editar a mano"
+      ],
+      "steps": [
+        "Bring the takes into the project",
+        "Assemble, rough cut, and lock the picture",
+        "Mix the sound and grade",
+        "Add titles and export"
+      ],
+      "skill": "filmcraft",
+      "references": [
+        "references/editing.md"
+      ],
+      "tools": [
+        "filmcraft",
+        "engine_import",
+        "engine_screenshot"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "versioned-edits",
+      "name": "Edits with every version kept",
+      "group": "edit and social",
+      "what": "Every cut of an edit is saved as a version you can compare and go back to, with comments on frames.",
+      "good_for": "Long review rounds, once you turn on versions in Settings.",
+      "asks": [
+        "Keep every version",
+        "Go back to the version from yesterday",
+        "Let me comment on a frame"
+      ],
+      "words": [
+        "versions",
+        "history",
+        "compare versions",
+        "revert",
+        "versiones",
+        "historial",
+        "comparar versiones"
+      ],
+      "steps": [
+        "Cut or render as usual",
+        "Save a version with what changed",
+        "Show the versions on the Screen",
+        "Read the comments and go back on request"
+      ],
+      "skill": "v2",
+      "tools": [
+        "engine_exec",
+        "preview"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "change-a-clip",
+      "name": "Change a clip you have",
+      "group": "edit and social",
+      "what": "A finished clip edited by instruction, extended, reframed, upscaled, or given a new background.",
+      "good_for": "Fixing one thing without making the shot again.",
+      "asks": [
+        "Change his jacket to red",
+        "Make this clip longer",
+        "Upscale this video",
+        "Reframe it to vertical"
+      ],
+      "words": [
+        "extend video",
+        "upscale",
+        "reframe",
+        "remove background",
+        "edit this video",
+        "change the video",
+        "alargar",
+        "mejorar calidad",
+        "quitar el fondo",
+        "cambia este video"
+      ],
+      "steps": [
+        "Name what changes and what must stay",
+        "Check the clip and the model that does it",
+        "Run the change",
+        "Compare with the original"
+      ],
+      "skill": "studio",
+      "references": [
+        "references/generation.md",
+        "references/footage.md"
+      ],
+      "tools": [
+        "media_route",
+        "media_edit",
+        "fal_run"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "motion-transfer",
+      "name": "Your character performs a movement",
+      "group": "edit and social",
+      "what": "A movement from one video performed by the person or character in a picture.",
+      "good_for": "Dances, gestures, and performances copied onto your own character.",
+      "asks": [
+        "Make my character do this dance",
+        "Copy the moves from this video",
+        "Put this performance on my mascot"
+      ],
+      "words": [
+        "dance",
+        "motion transfer",
+        "copy movement",
+        "motion control",
+        "baile",
+        "que baile",
+        "imitar movimiento"
+      ],
+      "steps": [
+        "Take the picture of who and the video of the movement",
+        "Check both and the rights to them",
+        "Run the transfer and compare"
+      ],
+      "skill": "studio",
+      "references": [
+        "references/generation.md"
+      ],
+      "tools": [
+        "media_route",
+        "media_edit"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "dub-and-lip-sync",
+      "name": "A new line or another voice on a shot",
+      "group": "edit and social",
+      "what": "Speech redone on footage: one line replaced with matching lips, a clip dubbed, or a voice changed.",
+      "good_for": "Fixing a line, dubbing into another language, or swapping the voice.",
+      "asks": [
+        "Change what she says here",
+        "Dub this into Spanish",
+        "Make the lips match this audio"
+      ],
+      "words": [
+        "dub",
+        "lip sync",
+        "change the line",
+        "voice change",
+        "doblaje",
+        "doblar",
+        "labios",
+        "cambia lo que dice"
+      ],
+      "steps": [
+        "Agree the exact words and the right to the voice",
+        "Make or bring the audio",
+        "Run the lip sync or dub",
+        "Check sync and timing"
+      ],
+      "skill": "studio",
+      "references": [
+        "references/generation.md"
+      ],
+      "tools": [
+        "shot_dialogue",
+        "media_edit",
+        "generate_audio"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "shader-edit",
+      "name": "Effects drawn over a clip",
+      "group": "edit and social",
+      "what": "A moving subject replaced, a color or material changed, or the whole frame restyled with shader code.",
+      "good_for": "Precise effects on footage where everything outside them stays untouched.",
+      "asks": [
+        "Turn the floor into water",
+        "Restyle this clip as a comic",
+        "Replace the balloon with a bubble"
+      ],
+      "words": [
+        "glsl effect",
+        "turn into water",
+        "restyle clip",
+        "replace object",
+        "efecto sobre video",
+        "convertir en agua"
+      ],
+      "steps": [
+        "Measure the clip",
+        "Write the selection and the new material",
+        "Check the matte at several frames",
+        "Render at the clip's frame rate"
+      ],
+      "skill": "shader-video-editing",
+      "tools": [
+        "workspace",
+        "preview"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "title": "video-edit-shaders",
+        "creator": "Başak Özsoy",
+        "url": "https://github.com/basakozsoy/video-edit-shaders",
+        "note": "MIT."
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "blender-animation",
+      "name": "3D animation and renders",
+      "group": "3D and engines",
+      "what": "Models, turntables, fly-arounds, and simulations built and rendered in Blender while you watch.",
+      "good_for": "Products, buildings, logos, and things that fall, drape, or flow.",
+      "asks": [
+        "A turntable of my bottle",
+        "A fly-around of the house",
+        "Make the logo spin in 3D"
+      ],
+      "words": [
+        "blender",
+        "turntable",
+        "fly around",
+        "3d render",
+        "simulation",
+        "3d",
+        "girar",
+        "renderizar",
+        "modelo 3d"
+      ],
+      "steps": [
+        "Propose the framing and light",
+        "Build it by script",
+        "Check a small glimpse",
+        "Render in full once you like it"
+      ],
+      "skill": "blender",
+      "references": [
+        "references/animation.md",
+        "references/rendering.md"
+      ],
+      "tools": [
+        "engine_start",
+        "engine_exec",
+        "engine_screenshot"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "design-builds-itself",
+      "name": "The design builds itself",
+      "group": "3D and engines",
+      "what": "A short film of a design assembling itself over its own plan, ending on the view you approved.",
+      "good_for": "Presenting a building or a room to a client or in a post.",
+      "asks": [
+        "A film of the house building itself",
+        "Show the plan turning into the building",
+        "A construction animation for my client"
+      ],
+      "words": [
+        "building itself",
+        "construction",
+        "assembly animation",
+        "architecture film",
+        "se construye sola",
+        "construccion",
+        "plano a casa"
+      ],
+      "steps": [
+        "Start from the approved model and view",
+        "Build the landing stages and camera",
+        "Check a glimpse",
+        "Render with its sound"
+      ],
+      "skill": "architecture",
+      "references": [
+        "references/build-film.md"
+      ],
+      "tools": [
+        "engine_start",
+        "engine_exec"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "title": "blueprint",
+        "creator": "Nyxera0x",
+        "url": "https://github.com/Nyxera0x/blueprint",
+        "note": "MIT. The method is written again here."
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "unreal-sequence",
+      "name": "Cinematic shot in Unreal Engine",
+      "group": "3D and engines",
+      "what": "A shot of a character with animation and camera moves, glimpsed quickly and rendered in the game engine.",
+      "good_for": "Game trailers, character turns, and engine shots of your own assets.",
+      "asks": [
+        "A shot of my game character walking",
+        "Orbit around the character in Unreal",
+        "A trailer shot from our level"
+      ],
+      "words": [
+        "unreal",
+        "game trailer",
+        "game engine",
+        "level sequence",
+        "trailer del juego",
+        "motor de juego"
+      ],
+      "steps": [
+        "Pick the character, animation, and camera move",
+        "Make the glimpse",
+        "Change frames on notes",
+        "Render in full on your yes"
+      ],
+      "skill": "unreal",
+      "tools": [
+        "unreal_preview",
+        "unreal_editor",
+        "engine_exec"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "composed-score",
+      "name": "Composed score",
+      "group": "music",
+      "what": "Music written note by note and played on recorded instruments, with separate parts and exact timing.",
+      "good_for": "Film scores, themes, loops, and anything you want to change one part at a time.",
+      "asks": [
+        "Write a score for this scene",
+        "A calm piano and strings theme",
+        "Music that hits when the door opens"
+      ],
+      "words": [
+        "score",
+        "compose",
+        "soundtrack",
+        "theme",
+        "background music",
+        "piano",
+        "orchestra",
+        "musica",
+        "banda sonora",
+        "componer"
+      ],
+      "steps": [
+        "List the moments and their times",
+        "Set the tempo and harmony, then the parts",
+        "Play it, measure it, and fix it",
+        "Hand over the mix, its parts, and a session"
+      ],
+      "skill": "soundcraft",
+      "references": [
+        "references/scoring.md",
+        "references/writing.md"
+      ],
+      "tools": [
+        "workspace",
+        "show_ui"
+      ],
+      "commands": [
+        "cutroom score",
+        "cutroom listen"
+      ],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "generated-song",
+      "name": "Song or track from words",
+      "group": "music",
+      "what": "A finished recording, sung or instrumental, made whole from a description and lyrics.",
+      "good_for": "Songs in a known style and quick music beds.",
+      "asks": [
+        "Make me a song about my dog",
+        "A lo-fi track to study to",
+        "A jingle with these lyrics"
+      ],
+      "words": [
+        "song",
+        "lyrics",
+        "sing",
+        "track",
+        "jingle",
+        "cancion",
+        "letra",
+        "cantada",
+        "pista"
+      ],
+      "steps": [
+        "Write the style and lyrics",
+        "Generate one or two takes",
+        "Play them and pick one",
+        "Keep it in the library"
+      ],
+      "skill": "soundcraft",
+      "tools": [
+        "generate_audio"
+      ],
+      "commands": [],
+      "models": [
+        "music",
+        "song"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "vibe-sampling",
+      "name": "Vibe sampling",
+      "group": "music",
+      "what": "Records that never existed are generated, chopped to sixteen pads, flipped, and played back with drums, bass, and a voice.",
+      "good_for": "Beats made the way a sampling producer makes them, with every part traceable and changeable.",
+      "asks": [
+        "Make me a beat",
+        "Sample a soul record",
+        "Boom bap with a rap on top",
+        "A track like in that vibe sampling video"
+      ],
+      "words": [
+        "beat",
+        "sample",
+        "chop",
+        "flip",
+        "boom bap",
+        "trap",
+        "lo-fi beat",
+        "boogaloo",
+        "mpc",
+        "vibe sampling",
+        "instrumental to rap on",
+        "hazme un beat",
+        "base de rap",
+        "samplear",
+        "ritmo para rapear"
+      ],
+      "steps": [
+        "Invent the record to sample and make a few",
+        "Read tempo and key and choose the bars",
+        "Chop to sixteen pads and flip them for verse and hook",
+        "Add drums as single hits, bass from the sample, an intro, and a voice",
+        "Mix it and hand over every part on a track card"
+      ],
+      "skill": "beat-sampling",
+      "tools": [
+        "generate_audio",
+        "audio_stems",
+        "workspace",
+        "show_ui"
+      ],
+      "commands": [
+        "cutroom chop",
+        "cutroom score"
+      ],
+      "models": [
+        "loop",
+        "song"
+      ],
+      "source": {
+        "title": "Claude Code Makes Beats Now: Vibe Sampling with AI (No DAW)",
+        "creator": "Nobody & The Computer",
+        "channel": "https://www.youtube.com/@nobodyandthecomputer",
+        "url": "https://www.youtube.com/watch?v=6a_1vLkNc7g",
+        "published": "2026-12-16",
+        "language": "English",
+        "length_seconds": 1138,
+        "note": "Moody writes the method in its own words and code."
+      },
+      "added": "2026-12-24",
+      "status": "live"
+    },
+    {
+      "id": "found-sounds",
+      "name": "Sound effects and real recordings",
+      "group": "music",
+      "what": "Effects generated from a description, or openly licensed recordings of real places and things with their credit.",
+      "good_for": "Rain, rooms, crowds, whooshes, and doors under a film, a page, or a game.",
+      "asks": [
+        "Rain on a window",
+        "A whoosh and a door slam",
+        "The sound of a busy market"
+      ],
+      "words": [
+        "sound effect",
+        "sfx",
+        "ambience",
+        "foley",
+        "rain",
+        "efectos de sonido",
+        "sonido",
+        "lluvia",
+        "ambiente"
+      ],
+      "steps": [
+        "Search open libraries for the real thing",
+        "Generate an effect where none fits",
+        "Trim and level it",
+        "Name the credit it needs"
+      ],
+      "skill": "soundcraft",
+      "tools": [
+        "workspace",
+        "generate_audio"
+      ],
+      "commands": [
+        "cutroom sounds"
+      ],
+      "models": [
+        "sound"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "studio-session",
+      "name": "Mix, master, and podcast on tracks",
+      "group": "music",
+      "what": "A session of tracks you can open: synths and beats, recordings cut and mixed, a podcast, a master.",
+      "good_for": "Editing recordings and finishing a mix by hand.",
+      "asks": [
+        "Edit my podcast",
+        "Mix and master this song",
+        "Open it as tracks I can change"
+      ],
+      "words": [
+        "podcast",
+        "mix",
+        "master",
+        "stems",
+        "daw",
+        "soundcraft",
+        "mezclar",
+        "masterizar",
+        "pistas"
+      ],
+      "steps": [
+        "Bring in the recordings",
+        "Arrange and clean them",
+        "Mix, then master to the right loudness",
+        "Play each stage and hand over the files"
+      ],
+      "skill": "soundcraft",
+      "references": [
+        "references/mixing.md",
+        "references/soundcraft-commands.md"
+      ],
+      "tools": [
+        "engine_start",
+        "engine_call",
+        "engine_screenshot"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-09",
+      "status": "live"
+    },
+    {
+      "id": "music-visualizer",
+      "name": "Music visualizer",
+      "group": "music",
+      "what": "Shapes and color drawn by shader code that move with the beat of your track, rendered as video.",
+      "good_for": "A video for a song or a loop for a release.",
+      "asks": [
+        "A visualizer for my song",
+        "Make the picture move with the bass",
+        "A spectrum video for this track"
+      ],
+      "words": [
+        "visualizer",
+        "audio reactive",
+        "spectrum",
+        "waveform",
+        "visualizador",
+        "se mueva con la musica"
+      ],
+      "steps": [
+        "Take the track from the library",
+        "Write a shader that reads its bass, beat, and treble",
+        "Watch it live",
+        "Render the clip with its sound"
+      ],
+      "skill": "shaders",
+      "tools": [
+        "shader_check",
+        "shader_render"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "title": "shader-skills",
+        "creator": "gokayfem",
+        "url": "https://github.com/gokayfem/shader-skills",
+        "note": "MIT."
+      },
+      "added": "2026-12-10",
+      "status": "live"
+    }
+  ]
+}

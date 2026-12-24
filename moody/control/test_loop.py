@@ -809,26 +809,29 @@ def test_a_first_video_turn_asks_its_look_in_one_request_with_the_skills_listed_
         assert events(client, project["id"])["events"] == [], "a video is not asked its kind"
 
         def from_state(body: dict[str, Any]) -> Reply:
-            # The section the state hands over names the one question, the look, on the style picker
+            # The section the state hands over names the one question, the look, on the look picker
             state = next(
                 block["text"]
                 for block in body["messages"][0]["content"]
                 if block["text"].startswith("<project_state>")
             )
-            if "`style_picker`" not in state:
+            if "`look_picker`" not in state:
                 return reply(say("What are we making?"))
             return reply(
                 say("A clip about tide pools for the feed. How should it look?"),
                 use(
                     "show_ui",
                     title="Pick a look",
-                    components={"type": "style_picker", "id": "look", "styles": ["cf-73", "cf-165", "cf-22", "cf-519"]},
-                    instant=True,
+                    components={
+                        "type": "look_picker", "id": "look", "styles": ["mf-hyperreal", "mf-3d", "mf-clay"],
+                        "lights": ["lt-overcast", "lt-golden-hour"], "colors": ["cl-natural", "cl-teal-orange"],
+                    },
+                    submit="Use this look",
                     waits=True,
                 ),
             )
 
-        api.script(AGENT, from_state, reply(say("Rain lenses it is. Here is the script.")))
+        api.script(AGENT, from_state, reply(say("Clay it is. Here is the script.")))
         client.post(
             f"/v1/projects/{project['id']}/messages",
             headers=auth("alice-token"),
@@ -860,7 +863,10 @@ def test_a_first_video_turn_asks_its_look_in_one_request_with_the_skills_listed_
         client.post(
             f"/v1/projects/{project['id']}/messages",
             headers=auth("alice-token"),
-            json={"text": "", "ui": {"ui_id": card["ui_id"], "value": {"id": "cf-73", "name": "Rain lenses"}}},
+            json={"text": "", "ui": {"ui_id": card["ui_id"], "value": {"look": {
+                "style": {"id": "mf-clay", "name": "Clay"}, "light": {"id": "lt-overcast-place", "name": "Overcast"},
+                "color": {"id": "cl-natural-place", "name": "True to life"},
+            }}}},
         )
         states = [
             block["text"]

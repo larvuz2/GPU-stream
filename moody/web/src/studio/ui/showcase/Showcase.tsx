@@ -17,6 +17,10 @@
  * behind them whatever its color. A row under the fade takes no focus and no press of its own;
  * pressing anywhere on it shows more.
  *
+ * A tab's cards may come in two lots, the ones offered and then the rest ({@link ShowcaseTab.rest}),
+ * each laid out in rows of its own, so the offered ones open the tab whatever their shapes. Which
+ * tab is open may be the caller's to say, for a card that opens one from outside the showcase.
+ *
  * Opening a tab or changing the shape keeps the showcase where it is on the screen: the
  * conversation is scrolled by however much its top moved, and where the new cards are too short for
  * that, the showcase keeps the height it needs ({@link keepTop}).
@@ -30,7 +34,7 @@ import { ChevronDown } from 'lucide-react';
 import { Menu } from '../../Menu';
 import { useWidth } from '../hooks';
 import type { Piece, ShowcaseTab } from './pieces';
-import { fold, GAP, RATIOS, rowsOf, type Framing, type Shape } from './rows';
+import { cardWidth, fold, GAP, RATIOS, rowsOf, type Framing, type Shape } from './rows';
 import { ShowcaseCard, type Choice } from './ShowcaseCard';
 import { ShowcaseTabs } from './ShowcaseTabs';
 import './showcase.css';
@@ -71,6 +75,10 @@ export interface ShowcaseProps {
   aside?: ReactNode;
   /** What stands under the first line, such as what the aside opens. */
   panel?: ReactNode;
+  /** The open tab's identifier, where the caller keeps it; absent where the showcase keeps its own. */
+  openTab?: string;
+  /** Says which tab the person opened. */
+  onOpenTab?: (id: string) => void;
 }
 
 /**
@@ -124,11 +132,24 @@ function rowStyle(across: number, shape: Shape): CSSProperties {
  * @param props The component's props.
  * @returns The showcase.
  */
-export function Showcase({ label, tabs, borrow, few = false, frames, choice, kept, aside, panel }: ShowcaseProps) {
+export function Showcase({
+  label,
+  tabs,
+  borrow,
+  few = false,
+  frames,
+  choice,
+  kept,
+  aside,
+  panel,
+  openTab,
+  onOpenTab,
+}: ShowcaseProps) {
   const base = useId();
   const [root, measured] = useWidth<HTMLDivElement>();
   const width = measured === 0 ? USUAL_WIDTH : measured;
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [ownId, setOwnId] = useState<string | null>(null);
+  const openId = openTab ?? ownId;
   const [framing, setFraming] = useState<Framing>('mixed');
   const [pages, setPages] = useState(0);
   // The first row the last press brought into view, from which its cards arrive one after another.
@@ -136,12 +157,20 @@ export function Showcase({ label, tabs, borrow, few = false, frames, choice, kep
   const cards = useRef<HTMLDivElement>(null);
   const top = useRef<number | null>(null);
   const firstNew = useRef<number | null>(null);
+  const [seen, setSeen] = useState(openTab);
+  // A tab the caller opened opens folded, as one opened by its pill does.
+  if (seen !== openTab) {
+    setSeen(openTab);
+    setPages(0);
+    setFrom(0);
+  }
 
   const open = tabs.find((tab) => tab.id === openId) ?? tabs[0];
   const pieces = open?.pieces;
+  const rest = open?.rest;
   const rows = useMemo(
-    () => rowsOf(pieces ?? [], { width, framing, borrow, few }),
-    [pieces, width, framing, borrow, few],
+    () => [...rowsOf(pieces ?? [], { width, framing, borrow, few }), ...rowsOf(rest ?? [], { width, framing, borrow })],
+    [pieces, rest, width, framing, borrow, few],
   );
   const cut = fold(rows, width, pages);
 
@@ -174,7 +203,15 @@ export function Showcase({ label, tabs, borrow, few = false, frames, choice, kep
       <div ref={root} className="sc" data-kept="">
         <ul className="sc-row" data-shape={shape} aria-label={label} style={rowStyle(across, shape)}>
           {row.map((piece, index) => (
-            <ShowcaseCard key={piece.key} piece={piece} order={index} live={piece === kept} choice={choice} />
+            <ShowcaseCard
+              key={piece.key}
+              piece={piece}
+              shape={shape}
+              width={cardWidth({ across, tall: false }, index, width)}
+              order={index}
+              live={piece === kept}
+              choice={choice}
+            />
           ))}
         </ul>
       </div>
@@ -195,7 +232,8 @@ export function Showcase({ label, tabs, borrow, few = false, frames, choice, kep
     <div ref={root} className="sc">
       <div className="sc-head">
         <h4 className="sc-title">
-          <span>{open.label}</span> <span className="sc-count">{open.pieces.length.toLocaleString('en-US')}</span>
+          <span>{open.label}</span>{' '}
+          <span className="sc-count">{(open.pieces.length + (open.rest?.length ?? 0)).toLocaleString('en-US')}</span>
         </h4>
         {aside}
         {frames ? (
@@ -233,7 +271,8 @@ export function Showcase({ label, tabs, borrow, few = false, frames, choice, kep
           onOpen={(id) => {
             if (id !== open.id) {
               change();
-              setOpenId(id);
+              setOwnId(id);
+              onOpenTab?.(id);
             }
           }}
         />
@@ -265,6 +304,8 @@ export function Showcase({ label, tabs, borrow, few = false, frames, choice, kep
                     <ShowcaseCard
                       key={piece.key}
                       piece={piece}
+                      shape={row.shape}
+                      width={cardWidth(row, place, width)}
                       order={(before[index] ?? 0) + place}
                       live={whole}
                       choice={choice}

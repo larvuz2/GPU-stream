@@ -62,6 +62,15 @@
     .admin-header-row > .segmented {
       margin-left: auto;
     }
+
+    /* The view switch stays beside the brand, where it is in either view */
+    .admin-header-row > .admin-views {
+      margin-left: 0.75rem;
+    }
+
+    .admin-header-row > .segmented[hidden] + div {
+      margin-left: auto;
+    }
   }
 
   .admin-main {
@@ -1437,5 +1446,125 @@
 
   .admin-below-accept {
     font-weight: 600;
+  }
+
+  /* The Video and cinema view: ways by group, a row each, its source beside its name and what it makes */
+  .admin-ways {
+    padding-bottom: 0.25rem;
+  }
+
+  .admin-ways-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  /* An endpoint is one word: the table scrolls sooner than break it */
+  .admin-endpoints {
+    white-space: nowrap;
+  }
+
+  .admin-way {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .admin-way-row {
+    display: grid;
+    gap: 0 1.5rem;
+    align-items: start;
+    padding-block: 0.6rem;
+  }
+
+  @media (min-width: 768px) {
+    .admin-way-row {
+      grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    }
+  }
+
+  .admin-way-open {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 0.5rem;
+    text-align: left;
+    border-radius: 0.4rem;
+  }
+
+  .admin-way-open > svg {
+    margin-top: 0.15rem;
+  }
+
+  .admin-way-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .admin-way-what,
+  .admin-way-source {
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .admin-way-source {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding-left: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .admin-way-source {
+      padding-left: 0;
+    }
+  }
+
+  .admin-way-detail {
+    display: grid;
+    gap: 0.15rem 1.5rem;
+    padding: 0.25rem 0 1rem 1.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  .admin-way-detail dt {
+    color: var(--color-muted);
+    font-weight: 600;
+    margin-top: 0.5rem;
+  }
+
+  .admin-way-detail dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-way-detail ul {
+    list-style: none;
+  }
+
+  .admin-way-detail ol {
+    list-style: decimal;
+    padding-left: 1.1rem;
+  }
+
+  @media (min-width: 768px) {
+    .admin-way-detail {
+      grid-template-columns: 8.5rem minmax(0, 46rem);
+    }
+
+    .admin-way-detail dt {
+      margin-top: 0;
+      padding-block: 0.25rem;
+    }
+
+    .admin-way-detail dd {
+      padding-block: 0.25rem;
+    }
   }
 }

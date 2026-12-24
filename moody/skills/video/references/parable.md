@@ -14,7 +14,7 @@ the ad. Use it when the person asks for an ad that teaches before it sells, a le
 idea-led ad, a lesson and then the product, or an explainer ad over illustrated pictures.
 
 It is made on the short road like any short video (the `video` skill's "The opening"): the look
-from the person's style or the `style_picker`, the idea check and the script shown in the
+from the person's style or the look card, the idea check and the script shown in the
 message that starts the work, one voice and one bed chosen by you, and the finished ad delivered
 before any change is asked. The `storytelling` skill's rules (the question opened in two
 seconds, the picture test, the story check) hold under all of it.

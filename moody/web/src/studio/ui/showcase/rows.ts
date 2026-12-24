@@ -233,6 +233,19 @@ export function rowsOf<T extends Shaped>(pieces: readonly T[], { width, framing,
 }
 
 /**
+ * How wide a row makes a card.
+ *
+ * @param row The row, or what it is laid out by.
+ * @param place The card's place in it.
+ * @param width The showcase's width in pixels.
+ * @returns The width in pixels.
+ */
+export function cardWidth(row: Pick<Row<unknown>, 'across' | 'tall'>, place: number, width: number): number {
+  const card = (width - GAP * (row.across - 1)) / row.across;
+  return row.tall && place === 0 ? 2 * card + GAP : card;
+}
+
+/**
  * How tall a row is.
  *
  * @param row The row.
@@ -240,7 +253,7 @@ export function rowsOf<T extends Shaped>(pieces: readonly T[], { width, framing,
  * @returns The height in pixels.
  */
 export function heightOf(row: Row<unknown>, width: number): number {
-  const card = (width - GAP * (row.across - 1)) / row.across / RATIOS[row.shape];
+  const card = cardWidth({ across: row.across, tall: false }, 0, width) / RATIOS[row.shape];
   return row.tall ? 2 * card + GAP : card;
 }
 

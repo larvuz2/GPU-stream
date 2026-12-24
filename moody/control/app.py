@@ -178,10 +178,14 @@ MODULES = (
     "generation.py",
     "takes.py",
     "video_look.py",
+    "looks.py",
+    "palettes.py",
     "guide_plan.py",
+    "guide_spec.py",
     "guide_openai.py",
     "guide_handoff.py",
     "media_route.py",
+    "approaches.py",
     "media_edit.py",
     "media_outcomes.py",
     "shot_dialogue.py",
@@ -197,6 +201,10 @@ MODULES = (
     "unreal_mcp_catalog.json",
     # Moody's catalog of video styles as the agent's `video_styles` looks it up (`styles.py`)
     "video_styles.json",
+    # The look library's frames, their words, and what each measures as (`looks.py`)
+    "look_frames.json",
+    # Every way to make video, film, and music the agent has, each with its source (`approaches.py`)
+    "approaches.json",
     # The page a shader runs live in, and the program that renders one, run as a child (`shaders.py`)
     "shader_player.html",
     "shader_raster.py",
@@ -295,6 +303,9 @@ def carried(base: modal.Image) -> modal.Image:
     # The pre-built Unreal templates (`agent.unreal_templates`), read from their one home beside the machine command
     # that copies them, never kept a second time in this folder
     made = made.add_local_file(REPO / "addons" / "modal" / "unreal" / "templates.json", "/root/unreal_templates.json")
+    # The look library's pictures, which the site serves and a scene's look keeps a copy of (`looks.picture`); the
+    # small ones beside them are the page's alone
+    made = made.add_local_dir(HERE.parent / "web" / "public" / "media" / "looks", "/root/looks", ignore=["small"])
     for name in DEFINITIONS:
         if (HERE.parent / name).is_dir():
             made = made.add_local_dir(HERE.parent / name, f"/root/{name}")

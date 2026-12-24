@@ -1,6 +1,6 @@
 ---
 name: video
-description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, a generated, acted film of up to three minutes by the cinematic skill, an animated short, their own footage edited by code, or by the movie skill work over three minutes, episodes and series, and work from a production's own library), to open with at most one question (the style, on the style picker card), to show the script, and to make the video; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you choose topics or moments from what is rising on a platform.
+description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, a generated, acted film of up to three minutes by the cinematic skill, an animated short, their own footage edited by code, or by the movie skill work over three minutes, episodes and series, and work from a production's own library), to open with at most one question (the look, on the look card), to show the script, and to make the video; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you choose topics or moments from what is rising on a platform.
 disciplines: media, animation
 ---
 
@@ -26,7 +26,7 @@ about the kind is a question.
 ## First decide what changes
 
 Keep a prompt, critique or library request to the requested result. A clip whose look is
-settled is one take ([One clip](#one-clip)); one whose look is open starts on the style card
+settled is one take ([One clip](#one-clip)); one whose look is open starts on the look card
 ([The opening](#the-opening)), before a library entry, a picture, or a take. A supplied photograph might define a product, cast member
 or opening frame. Infer its purpose from the request. Ask only if getting it wrong would
 materially change the result.
@@ -40,8 +40,8 @@ from existing files. Use `series` and the `movie` skill for independent producti
 placements using a shared library.
 
 New cinematic films and commercials start with the `cinematic` skill's
-[preproduction](../cinematic/references/development.md): a short brief, the style card, one
-picture of the story in the style picked kept as `@style`, the faces made in it and locked, then the places
+[preproduction](../cinematic/references/development.md): a short brief, the look card, one
+picture of the story in the look picked kept as `@style`, the faces made in it and locked, then the places
 picked from options in it, then the structure and the storyboard; then the takes. `media_route`
 returns the `development` route until the style is chosen and the faces and places are locked
 (`developed=true`), or the person asked for the film made without stopping (`direct=true`). A
@@ -98,26 +98,27 @@ comes to this. The person says what they want, and your first reply does one of 
    named even where you chose them, so the person knows what they are about to see, and the video
    is made in the frame named: vertical, 9:16, unless they ask for 16:9 or 21:9 or the material
    is plainly made for a wide screen.
-2. **Otherwise: one question, the style.** It is the first thing you ask, before a
+2. **Otherwise: one question, the look.** It is the first thing you ask, before a
    library entry, a picture, or a take (`media_route` hands you the same card where you plan first):
-   one line, then the `style_picker` card (the `cards` skill has its fields), holding the looks this video can take ([Which looks](#which-looks-the-card-offers)).
-   The person picks one, looks through the rest behind the tabs, or gives their own (a picture or
-   a description). Their pick is the start.
+   one line, then the look card (the `cards` skill has its fields), holding the looks this video can take ([Which looks](#which-looks-the-card-offers)):
+   a `look_picker` with a style, a light, and a palette for filmed or animated scenes, a
+   `style_picker` for a video drawn in code. The person takes what is picked already, changes any
+   of it, or gives their own (a picture or a description). Their pick is the start.
 
 A subject, a time of day, a mood, a length, or a platform is not a look: "a short video of a
 lighthouse in a storm" says what is filmed, not how it looks, so it gets the card. "Anime",
 "like real footage", "in clay", or a picture to match is a look, and "you choose" settles it.
 
-On the direct route the style picker is the opening's only routine question.
+On the direct route the look card is the opening's only routine question.
 Nothing else is asked about kind, source, purpose, length, format, audience,
 voice, or music. Decide them from the brief. The one exception is the narrator of a drawn video, while the account has no voice of its own:
 one question, first option "Use your own voice", asked with the script as the `studio` skill's
 `references/own-voice.md` says, which holds the whole flow.
 Where the message names no subject at all, that is the one question, asked in a line in place of
-the picker, and you choose the style from the answer.
+the card, and you choose the look from the answer.
 
 A cinematic production's first reply is its brief on a card to read, in place of the line, then the
-same style card, and it waits for the pick (the `cinematic` skill's preproduction), unless they brought
+same look card, and it waits for the pick (the `cinematic` skill's preproduction), unless they brought
 the style or asked for it made without stopping.
 
 ### Which looks the card offers
@@ -129,7 +130,8 @@ card:
   and whatever does not teach): the **art styles**, how the video looks whatever it shows.
   Hyper-realistic is always first and 3D animated second; then three to five more that suit the
   subject and differ from each other. Where they asked for an animation, leave the realistic ones
-  out and lead with 3D animated.
+  out and lead with 3D animated. Beside them on the same card go three to six lights and three to
+  six palettes that suit the subject, your recommendation first.
 - **A video drawn in code** (explain, teach, how something works, facts, numbers, a map, a quote):
   four to eight drawn styles found with `video_styles` by the subject's words and mood, a
   whiteboard, a chart, and a map among them where they fit. They are for these videos alone.
@@ -153,8 +155,14 @@ card:
 | `mf-wool` | Knitted wool | Winter, animals, babies, anything cozy |
 
 For the lighthouse in a storm: "How should your lighthouse look?", with `mf-hyperreal`, `mf-3d`,
-`mf-cinematic`, `mf-comic`, `mf-oil`, and `mf-noir`, and `"scene": "place"`; for a video about a person
-or an animal, `"scene": "person"`, which shows each look on a character.
+`mf-cinematic`, `mf-comic`, `mf-oil`, and `mf-noir`, the lights `lt-overcast`, `lt-blue-hour`, and
+`lt-moonlight`, the colors `cl-steel`, `cl-teal-orange`, and `cl-amber`, and `"scene": "place"`; for a video
+about a person or an animal, `"scene": "person"`, which shows each look on a character.
+
+The light and the palette picked are fixed by themselves: their pictures and their words go with every
+picture and take of the video, so a prompt names no other light or color. A scene lit differently has
+a look of its own (`scene_look`; the `cinematic` skill's
+[preproduction](../cinematic/references/development.md), "The light and the colors").
 
 An art style is a look, not a road: the ask still chooses the road, and the style goes on it. Its
 **look line** comes with the pick (`video_styles` with its id has it too) and is said word for

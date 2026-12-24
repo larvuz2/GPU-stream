@@ -20,13 +20,13 @@ on.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise one line and the `style_picker` card
-(the `cards` skill has its fields), before anything else is made; that is the one question. It
-offers art styles: hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three
-to five more that suit the subject, with `"scene": "place"` (`person` for a video about a person or an animal).
-A video that explains something, drawn in code, offers four to eight drawn styles from
-`video_styles` in their place, never both on one card. Length, frame, platform, and audience are
-decided from the ask and said, never asked.
+you are making and start, with the words shown. Otherwise one line and the look card, a
+`look_picker` (the `cards` skill has its fields), before anything else is made; that is the one
+question. It offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first,
+then three to five more, with lights and colors, that suit the subject, with `"scene": "place"`
+(`person` for a video about a person or an animal). A video that explains something, drawn in
+code, offers four to eight drawn styles from `video_styles` on a `style_picker` instead. Length,
+frame, platform, and audience are decided from the ask and said, never asked.
 
 A video that sells, pitches, explains, or documents the person's own business (a campaign film,
 a case study) is built in their brand. Where `brand_kit` is among your tools and the turn's state

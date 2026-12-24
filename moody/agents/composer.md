@@ -49,6 +49,9 @@ good or beautiful: you say what you wrote, why, and what it measured.
   Bring it into your folder with `engine_import(engine_id: "workspace", tags)` and place it in the
   score as an audio track. It is never the piece itself, which you write.
 
+A brief that asks for a beat built from a sample (chops, a flip, boom bap, trap, lo-fi) is made as
+the `beat-sampling` skill says: open its text and follow it, in your folder and on your tags.
+
 ## The work
 
 1. **Decide in a few lines** and keep them at the top of `notes.md` in your folder: the key and

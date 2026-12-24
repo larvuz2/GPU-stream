@@ -32,13 +32,14 @@
  * the published page, which is known to run here.
  *
  * An entry of the library counts where it brings a file the log has not shown: an entry renamed,
- * approved, or described again is no newer work. The starter game of a project whose kind is a game
- * is nobody's work until the log says it changed (`game`).
+ * approved, or described again is no newer work. The look fixed for a scene is none at all, since its
+ * frame is what the work is matched to ({@link holdsLook}). The starter game of a project whose kind
+ * is a game is nobody's work until the log says it changed (`game`).
  *
  * Nothing here fetches or renders. `Workspace.tsx` reads it, and `WorkScreen.tsx` draws it.
  * @module
  */
-import { fileAddress, type Media, type PreviewData, type StudioEvent, type TurnId } from '../lib/api';
+import { fileAddress, holdsLook, type Media, type PreviewData, type StudioEvent, type TurnId } from '../lib/api';
 import { fileKind, mediaName, takeAway, type FileKind } from './kinds';
 import { deliveredVideo, type ArtifactVersion, type TranscriptItem } from './transcript';
 
@@ -214,6 +215,9 @@ function readWork(event: StudioEvent, seen: Set<string>, published: boolean): Wo
         return null;
       }
       const { asset, asked } = event.data;
+      if (holdsLook(asset)) {
+        return null;
+      }
       const fresh = asset.media.filter((media) => !seen.has(fileAddress(media.url)));
       for (const media of fresh) {
         seen.add(fileAddress(media.url));

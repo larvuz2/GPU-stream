@@ -32,22 +32,27 @@ Options that are judged by eye come as a **showcase** (`web/src/studio/ui/showca
 large rounded cards under a row of tabs, one shape to a row (vertical, horizontal,
 ultra-wide), whose clips play muted by themselves, four at most on the page, and which
 opens folded under a fade with Show more on it. A menu frames every card in one shape.
-Two components of `ui.json` draw it. `style_picker` asks a video's look, the first
-question of a video whose style is open, and offers one of two sets, never both. For a
-filmed or animated video, the art styles: how a video a model generates can look,
-shown as the same moment in each, a place or a person (`scene`), hyper-realistic first
-and 3D animated second. The first card leads on a wide row of its own, or two cards
-tall, and every row is full; behind the other tabs are the rest by group (realistic,
-animated, painted, and handmade), each on both a person and a place, two cards with one
-answer. What the look is stands under its name wherever the card has room for it. For a
-video drawn in code, the drawn styles, with the explainers, all of them with a search,
-and each visual style behind their tabs, where no art style is shown or counted.
-`showcase` shows Moody's own examples of light or of camera moves (`libraries` in the
-page's style catalog, which `control/styles_build.py` chooses), or the agent's own
-pictures and clips; with an `id` it asks for one of them and is answered with
-`{id, name}`. Locked, either is one short row, the picked card first, and a picked art
-style keeps the example that was pressed while the page stays open. `/app/cards/` has
-one of each, and both sets of styles.
+Three components of `ui.json` draw it. `look_picker` asks how a filmed or animated video
+looks, the first question of a video whose look is open, under the tabs Style, Lighting,
+and Color, one pick on each. The card opens with the agent's recommendation picked on every
+tab, so its button can be pressed at once, and shows the picks in a row under the pictures.
+The styles are the art styles: how a video a model generates can look, shown as the same
+moment in each, a place or a person (`scene`), hyper-realistic first and 3D animated second.
+The lights and the palettes are frames of Moody's own look library (`control/looks.py`).
+Each tab has the rest of its library behind Show more, a tab is left out with its list, and
+a style of the person's own, a picture or a line, takes the place of the picked one.
+`style_picker` asks the look of a video drawn in code, and offers one of two sets, never
+both: the drawn styles, with the explainers, all of them with a search, and each visual
+style behind their tabs, where no art style is shown or counted; or the art styles, the rest
+of them by group behind the other tabs (realistic, animated, painted, and handmade), each on
+both a person and a place, two cards with one answer. Its first card leads on a wide row of
+its own, or two cards tall, every row is full, and what a look is stands under its name
+wherever the card has room for it. `showcase` shows Moody's own examples of light or of
+camera moves (`libraries` in the page's style catalog, which `control/styles_build.py`
+chooses), or the agent's own pictures and clips; with an `id` it asks for one of them and is
+answered with `{id, name}`. Locked, each is one short row, the picked cards first, and a
+picked art style keeps the example that was pressed while the page stays open. `/app/cards/`
+has one of each, and both sets of styles.
 
 A piece of music comes as a **track** (`web/src/studio/ui/track/`), one component of
 `ui.json`: the mix under its waveform, which is the seek bar and carries the agent's
@@ -83,7 +88,7 @@ A project is of one of twelve disciplines (`catalog.json`,
 and television, social media, vertical shows, commercials, music videos, and
 education. A video asks no kind: the kind is read from the first message
 ("Contract: starting a project by its kind"), and the agent opens with at most
-one question, the look, on a card of video styles, skipped where the project
+one question, the look, on a card of pictures, skipped where the project
 was started in a style or the person said to just go (`moody/skills/studio`,
 "A video"). No generated video is shown for approval before that look is chosen
 ("Contract: a generated video's look comes before its take").
@@ -1071,8 +1076,9 @@ Project  {id, name, discipline, format, pinned, created_at, updated_at,
           unreal_handover: UnrealHandover | null: the Unreal project's last switch of machines
           (20261220000000_unreal_handover.sql), null on a database before that migration,
           style: string, the id of the video style it was started in (`projects.video_style`,
-          20261221000000_video_styles.sql), or "" for none; a `style_picker` card's library pick
-          also sets it (`service.chosen_style`), and a style of the person's own does not,
+          20261221000000_video_styles.sql), or "" for none; a library style picked on a card, a
+          `style_picker` or a `look_picker` for the whole film, also sets it
+          (`service.chosen_style`), and a style of the person's own does not,
           brand: BrandKit | null: the brand kit the agent read from the person's website
           (`projects.brand`, 20261223000000_project_brand.sql), null for none and on a database
           before that migration,
@@ -1218,10 +1224,11 @@ picture.
 ### The operator's admin routes
 
 The site's admin page (`moody/web/admin/`, served at `/admin/` and linked from
-nowhere) reads six routes that answer the deployment's operator, not a user,
-and writes through two. `moody/control/admin.py` computes them, from the tables and
-events above, over a period of `days` whole UTC days, today's included: 1, 7
-(the default), 30, or 90; any other is a 400.
+nowhere) reads eight routes that answer the deployment's operator, not a user,
+and writes through three; the offers have routes of their own beside them.
+`moody/control/admin.py` computes all but the list of approaches, which is a file
+of the control plane, from the tables and events above, over a period of `days`
+whole UTC days, today's included: 1, 7 (the default), 30, or 90; any other is a 400.
 
 ```text
 GET /v1/admin/overview?days=   {days, since, generated_at,
@@ -1240,6 +1247,11 @@ GET /v1/admin/models           {models: [{id, label, input, output, new}], defau
                                 provider's price per million tokens (`new`: discovered), and for the default
                                 and builder roles what runs now (`inherit`: the default's), the admin's pick
                                 (empty where none is on offer), and what runs with no pick
+GET /v1/admin/approaches       {groups: [name], approaches: [{id, name, group, status, what, good_for, asks,
+                                steps, skill, references?, tools, commands, models, source, added}],
+                                models: {video, image, audio}}: every way Moody makes video, film, animation,
+                                and music (`moody/control/approaches.json`), drafts among them, and the models
+                                the generation tools offer; nothing of a user
 PUT /v1/admin/models/{role}    {model} -> the answer above; role `default` or `balanced`, an empty model
                                 clears the pick: 404 for another role, 400 for a model that is not a Claude
                                 model on offer, 503 before the migration `20270104000000_agent_models.sql`
@@ -1585,7 +1597,11 @@ every step re-reads the whole session; the next turn resumes from the summary.
   clip among the references sets the frame in its place (`auto`), so a wide
   picture animated stays wide. A voice is a library entry holding only its sound, made
   with `generate_audio` kind `speech` or attached by the person, and passed by
-  its tag like a character's picture.
+  its tag like a character's picture. `long` (`generate_video`, Muse Video 2 from
+  references, its text-to-video from words alone) is a preset of the same kind: one
+  scene of 4 to 30 seconds at 720p, 9:16 unless the call names another frame, with
+  its sound always on, so `audio: false` is refused in a sentence. The `previs-film`
+  skill writes its prompt, the camera and the moves in numbers.
 - **Outside tools on treg.** Where the deployment's secret has `TREG_TOKEN`,
   every project's agent, and the `research` subagent, searches treg's catalog
   by the job (`treg_search`: each tool's id, price, and inputs, from treg's
@@ -2379,7 +2395,7 @@ project's `Game`) is shown and named as it is, and only plays no game.
   card" (`references/<kind>.md` in the opening skill, the kind's name in
   lowercase words joined by hyphens: one to four kilobytes), so the agent
   answers with a line and that card in its first request to the model. Where
-  the kind asks how a generated video looks, the style card's whole `show_ui`
+  the kind asks how a generated video looks, the look card's whole `show_ui`
   call and every art style by its group follow the section
   (`video_look.question`), so naming them takes no lookup. It
   opens the opening skill, and the rest of the reference, when the work goes
@@ -2403,6 +2419,11 @@ project's `Game`) is shown and named as it is, and only plays no game.
   characters; the model chooses the length where `seconds` is left out), and
   Gemini 3.8 Flash TTS for `speech` (`prompt` is the words, `voice` one of its
   thirty, `style` a line of direction that is not spoken, and no `seconds`).
+  Two more for `music` are asked by name in `model`, for a beat or a record to
+  sample (the `beat-sampling` skill): `loop`, Stable Audio 3, one instrument
+  alone at the tempo asked, and `song`, Mureka v9.5, a whole record,
+  instrumental or sung by a `voice` that is `man` or `woman`, which sets its own
+  length.
   `count` is one to four takes, each a call of its own, run at once: a take
   that does not come back is told, and the others are kept. What a kind does
   not take is refused before anything is paid for. A result is a `tool_end`
@@ -2753,7 +2774,8 @@ POST   /v1/billing/webhook                 Stripe's signature, no credential, a 
   then a published page, the project's game once a `game` event changed it,
   a preview the agent called a version, or a video; then a 3D model (`.glb`),
   a sound, or a document the person asked for; then a picture kept in the
-  library or taken of the work in its engine. What the last turn that made
+  library or taken of the work in its engine, never the frame of a scene's
+  look, which the work is matched to. What the last turn that made
   any of these stands for is the work. A turn still running takes its place
   only with something as heavy, so a page stays while its next version is
   drawn; until then the newest `step` picture shows small beside it, with
@@ -2968,8 +2990,8 @@ entry whose `asset` the library no longer has is reported as not brought.
 `media_route` takes the agent's interpreted brief and existing project tags. It checks
 role types and final delivery constraints without generating assets. For a clip, an animation,
 an explainer, or a production whose look is still open, its answer leads with the look: `next` is `show_ui`, `first`
-holds the style card ready to show (`{why, show_ui, fit}`), and `then` says what the route comes to
-once a style is picked ("Contract: a generated video's look comes before its take"); the turn's
+holds the look card ready to show (`{why, show_ui, fit}`), and `then` says what the route comes to
+once the look is picked ("Contract: a generated video's look comes before its take"); the turn's
 trace carries `look: "open"` for it. `media_edit` preflight
 then checks the actual provider fields, source limits, available pricing and outstanding
 consent. The paid call rechecks the endpoint and passes through the ordinary plan, balance,
@@ -2999,9 +3021,10 @@ skill's [development reference](skills/cinematic/references/development.md) and 
 agent to read it before anything is made and to take its steps one at a time, each
 agreed in pictures on a card, starting with the brief:
 
-1. The art style comes first, picked on the style card after the brief ("Contract: a
-   generated video's look comes before its take"), which `media_route` hands for a
-   production as for a clip.
+1. The look comes first, its art style, light, and colors picked on the look card after
+   the brief ("Contract: a generated video's look comes before its take"), which
+   `media_route` hands for a production as for a clip. The light and the colors are the
+   film's from then on ("Contract: a scene's look is fixed once").
 2. One picture of the person's own story in that style is kept in the library under
    the tag `@style` (`media_route.STYLE_TAG`), with a one-sentence line of its look.
    A person who wants to compare their own story in several styles gets three or four
@@ -3098,7 +3121,7 @@ The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
   to the turn that opens with it) and given to the agent after the person's
   words as one line: `[On the Screen as they wrote: the movie "movie",
   playhead 0:43.2, shot c7]`.
-- **`audio_stems {path | tag, music?, engine_id?}`** separates the sound of a
+- **`audio_stems {path | tag, music?, instruments?, engine_id?}`** separates the sound of a
   file of the project's folder, or of a library entry's newest video or sound,
   into `stems/<name>-dialogue.wav`, `stems/<name>-effects.wav`, and with
   `music`, `stems/<name>-music.wav`, on the workspace unless an engine is
@@ -3108,7 +3131,9 @@ The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
   Seed Audio's stem separation does it; SAM Audio's separation where Seed
   Audio is not in the catalog, refuses the sound's length or size, or fails.
   It answers the files written, the lanes nothing was found for, the model,
-  and why it fell back; the credits are on its line on the page.
+  and why it fell back; the credits are on its line on the page. With
+  `instruments`, a song is separated by its players in place of those lanes,
+  into `stems/<name>-vocals.wav`, `-drums`, `-bass`, and `-other`, by Demucs.
 - **`shot_redo {edit, at | shot, how, prompt, seconds?, references?,
   keep_dialogue?, engine_id?}`** makes one shot again on Happy Wan and swaps
   it in with the editor's `replace`, keeping the old take: `change` edits the
@@ -3264,7 +3289,8 @@ names such an app; no kind's name is written in the page's code.
   line, said word for word in every prompt. `drawn` is every other style: each
   comes with the skill that makes it, and a code film with its recipe. `limit`
   asks for as many as eight, to fill a `style_picker` card, which takes one of
-  the two sets; more than three come without their recipes. A filter or a
+  the two sets, or the styles of a `look_picker`, which takes art styles alone;
+  more than three come without their recipes. A filter or a
   kind that names nothing is a 400. It only
   reads. A project started from a style (`style` on `POST /v1/projects`, or
   the guest reply it claims) has the style's sentence on its first turn in
@@ -3448,25 +3474,34 @@ the person to approve a video whose look was guessed. The rule is in
 `control/video_look.py` and is held by the tools, in every discipline and
 where none is known yet:
 
-- **The card.** `video_look.card` is one `show_ui` call: an instant
-  `style_picker` titled "How should it look?", its `scene` a person where the
-  video has one, its styles the first of each group with hyper-realistic and
-  3D animated leading; an animation is offered nothing realistic.
-  `media_route` puts it at the head of its answer, a project's first turn has
-  it in its state where the kind asks a generated video's look, and the
-  refusal below writes it out. The agent may swap the later styles for others
-  that fit. `show_ui` puts an offer that holds a realistic style in order
-  itself (`genui.arranged`): the two leaders are added where they are missing
-  and moved to the front, the last giving way past eight. A card that mixes
-  the two sets of styles is a 400 that says which ids are of which.
-- **The pick.** It becomes the project's video style (`Project.style`), and
-  the agent is told the style's look line, for every prompt, and to go on with
-  no further question about the look.
+- **The card.** `video_look.card` is one `show_ui` call: a `look_picker`
+  titled "How should it look?", its `scene` a person where the video has one,
+  its styles the first of each group with hyper-realistic and 3D animated
+  leading (an animation is offered nothing realistic), and its lights and
+  colors those the person's words name ahead of a varied few. The first of
+  each is picked as it opens, and its button is "Use this look". A video drawn
+  in code is not lit, so its card is an instant `style_picker`. `media_route`
+  puts the card at the head of its answer, a project's first turn has it in
+  its state where the kind asks a generated video's look, and the refusal below
+  writes it out. The agent may swap the later styles, the lights, and the
+  colors for others that fit. `show_ui` puts an offer that holds a realistic
+  style in order itself (`genui.arranged`): the two leaders are added where
+  they are missing and moved to the front, the last giving way past eight; on
+  a look card the agent's first style stays first, since it is the one picked.
+  A card that mixes the two sets of styles is a 400 that says which ids are of
+  which.
+- **The pick.** Its style becomes the project's video style (`Project.style`),
+  unless the card was for one scene; its light and its colors are the film's
+  look ("Contract: a scene's look is fixed once"). The agent is told the
+  style's look line, for every prompt, and to go on with no further question
+  about the look.
 - **The refusal.** `show_take` is a 409 while the look is open, as often as it
   is asked. What settles it, the first two with at most one read:
   - the project has a video style;
-  - its conversation has a `style_picker` card, answered or not, a take the
-    person approved, or an earlier take card that carries their words;
+  - its conversation has a card that asked the style (a `style_picker`, or a
+    `look_picker` with styles), answered or not, a take the person approved, or
+    an earlier take card that carries their words;
+  - a look is fixed for the film or for a scene;
   - `look`, an argument of `show_take`: the person's own words, quoted, where
     they named a look or left it to the agent ("as an anime", "just make it",
     "tú elige"). They must stand in a message the person sent, whatever their
@@ -3485,6 +3520,56 @@ where none is known yet:
 What goes to a take card without `show_take` is not held to it: the take the
 agent leaves after a visit while the person is away. Approving that take
 settles the look of the ones after it.
+
+## Contract: a scene's look is fixed once
+
+Every picture and take of a scene is lit and colored alike because the tools
+hold its look, not because the agent remembers to write it. `control/looks.py`
+says in its docblock how, and what the rules rest on.
+
+- **The library.** Kinds of light and palettes, each with one sentence a
+  prompt says it in and two frames, of a person and of a place. Every frame is
+  Moody's own, of invented people and places, and none is a still of a film
+  (`control/look_frames.json`, made and checked by `control/looks_build.py`;
+  the pictures are the site's `/media/looks/`). `scene_look` with `find`
+  searches them by words, by a color, or both.
+- **What fixes it.** What a person locks on a `look_picker` is the film's look,
+  or the look of the one scene the card names in `for`. The first call that asks
+  for the looks fixes it, so it is never lost to an agent that went straight to a
+  picture, and a turn that made no such call fixes it as it ends. A pick is taken
+  in once: a look the person deletes or rejects stays gone until they pick again.
+  `scene_look` with `fix` does the same from a frame's id, the person's
+  words, colors they named, or a library picture they want it `like`, and changes
+  only the parts it is given. A scene takes from the film's look what it is not
+  given.
+- **Where it is kept.** In the library entry `@look-<scene>` (Archive,
+  approved): its pictures, and a record in its metadata that is checked as it is
+  read. It has no table of its own.
+- **What a call gains.** `generate_image`, `generate_video`, and each take of
+  `show_take` name their `scene`. The prompt gains the library's sentences for
+  the light and the colors, and the references gain the look's pictures: first a
+  picture made in this same look that the person approved, then the frame or
+  frames picked, the last dropped first where the model has no room, and never at
+  the cost of a reference the call names itself. A look's picture is never what a
+  video starts from, what is edited, or what sets a video's frame: a model that
+  takes one picture alone gains the sentences, as a take on `cinematic` does.
+  Naming `@look-<scene>`, in a call or on a take's card, means the first frame of
+  that scene's look, whichever entry holds the file, so the card shows what is
+  sent. While only the film has a look, a call that names no scene is
+  made in it; once a scene has a look of its own, such a call is a 409 that names
+  the scenes; `"none"` is for what is outside the film. The pictures and the take
+  a visit makes while the person is away are in the film's look, and send no
+  picture a person uploaded.
+- **One look at a time.** A file made in a look is marked with its scene and with
+  the look's key (`look_scene`, `look_key`), so a picture of a look since changed
+  no longer stands for it. A prompt or a take says and shows the look it is made
+  in and no earlier one, for which a look remembers the words it held before. A
+  take approved in a look that has changed since is a 409: it is shown again
+  first.
+- **The check.** What was made is measured (its palette, brightness, contrast,
+  and warmth; a video at its middle frame), and the agent reads in one line what
+  is off and what to ask for, or that what was compared holds. It advises, and
+  nothing is refused or made again on its account.
 
 ## Contract: a video is approved on a take card before it is made
 

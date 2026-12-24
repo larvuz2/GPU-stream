@@ -34,6 +34,10 @@
  * and in what makes a version; a monthly figure, where the page compares one with a price, is
  * worked out from it (`monthCredits` in `lib/catalog.ts`).
  *
+ * `GET /v1/admin/approaches` ({@link AdminClient.approaches}) is the list of every way Moody makes video
+ * and music (`moody/control/approaches.py`), with where each comes from, and the models on offer. It has
+ * no period and holds nothing of a user.
+ *
  * {@link AdminClient} is what the page is written against; {@link createAdminClient} is its HTTP
  * implementation and the demo (`demo.ts`) its in-memory one.
  * @module
@@ -980,6 +984,12 @@ export interface AdminClient {
    */
   grants(user: string): Promise<CreditGrant[]>;
   /**
+   * Reads every way Moody makes video and music, and the models on offer.
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  approaches(): Promise<ApproachList>;
+  /**
    * Reads the pricing strategy: plans, promotions, perks, settings, the period's report, and the
    * public answer as it stands.
    *
@@ -1066,6 +1076,91 @@ export interface AdminClient {
   syncStripe(): Promise<StripeSyncObject[]>;
 }
 
+/** Where a way of making comes from: Moody's own names its creator alone. */
+export interface ApproachSource {
+  /** Who it comes from. */
+  creator: string;
+  /** The tutorial's or project's title. */
+  title?: string;
+  /** Where it can be read or watched. */
+  url?: string;
+  /** The creator's channel. */
+  channel?: string;
+  /** The day it was published, `2026-12-16`. */
+  published?: string;
+  /** The language it is in. */
+  language?: string;
+  /** How long it runs. */
+  length_seconds?: number;
+  /** A license, or how Moody took it. */
+  note?: string;
+}
+
+/** One way Moody makes video, film, animation, or music. */
+export interface Approach {
+  /** Its id. */
+  id: string;
+  /** Its name. */
+  name: string;
+  /** The group it is shown in, one of the list's `groups`. */
+  group: string;
+  /** What it makes, in a sentence. */
+  what: string;
+  /** What it suits. */
+  good_for: string;
+  /** What a person says to get it. */
+  asks: string[];
+  /** How it goes. */
+  steps: string[];
+  /** The skill the agent opens for it. */
+  skill: string;
+  /** The files of that skill that hold this way. */
+  references?: string[];
+  /** The agent's tools it uses. */
+  tools: string[];
+  /** The `cutroom` commands it runs. */
+  commands: string[];
+  /** The models it makes things with, by preset name or endpoint. */
+  models: string[];
+  /** Where it comes from. */
+  source: ApproachSource;
+  /** The day it was added. */
+  added: string;
+  /** A draft is listed here and never offered by the agent. */
+  status: 'live' | 'draft';
+}
+
+/** One model the generation tools offer. */
+export interface MediaModel {
+  /** The name a call says. */
+  name: string;
+  /** The maker's name for it, or `null` where none is kept. */
+  title: string | null;
+  /** The endpoints it runs. */
+  endpoints: string[];
+  /** The shortest and longest it makes, or `null` where length is not chosen. */
+  seconds: number[] | null;
+  /** The resolutions it makes, empty where none is chosen. */
+  resolutions: string[];
+  /** Whether what it makes has sound. */
+  sound: boolean;
+  /** How many reference files it takes, or only whether it takes any. */
+  references: number | boolean;
+}
+
+/** The kinds of model, in the order they are shown. */
+export const MEDIA_KINDS = ['video', 'image', 'audio'] as const;
+
+/** `GET /v1/admin/approaches`. */
+export interface ApproachList {
+  /** The groups, in the order they are shown. */
+  groups: string[];
+  /** Every way, drafts among them. */
+  approaches: Approach[];
+  /** The models on offer by what they make. */
+  models: Record<(typeof MEDIA_KINDS)[number], MediaModel[]>;
+}
+
 /** A refused or failed admin request. */
 export class AdminError extends Error {
   /** The HTTP status, or 0 when no answer arrived. */
@@ -1084,6 +1179,45 @@ export class AdminError extends Error {
 
 const isNullableString = nullable(isString);
 const isNullableNumber = nullable(isNumber);
+
+const isTexts = arrayOf(isString);
+const isOptionalString = (value: unknown): boolean => value === undefined || isString(value);
+
+/** Checks a value into an {@link ApproachSource}. */
+const isApproachSource: Guard<ApproachSource> = (value): value is ApproachSource =>
+  isRecord(value) &&
+  isString(value.creator) &&
+  ['title', 'url', 'channel', 'published', 'language', 'note'].every((name) => isOptionalString(value[name])) &&
+  (value.length_seconds === undefined || isNumber(value.length_seconds));
+
+/** Checks a value into an {@link Approach}. */
+const isApproach: Guard<Approach> = (value): value is Approach =>
+  isRecord(value) &&
+  ['id', 'name', 'group', 'what', 'good_for', 'skill', 'added'].every((name) => isString(value[name])) &&
+  ['asks', 'steps', 'tools', 'commands', 'models'].every((name) => isTexts(value[name])) &&
+  (value.references === undefined || isTexts(value.references)) &&
+  isApproachSource(value.source) &&
+  (value.status === 'live' || value.status === 'draft');
+
+/** Checks a value into a {@link MediaModel}. */
+const isMediaModel: Guard<MediaModel> = (value): value is MediaModel =>
+  isRecord(value) &&
+  isString(value.name) &&
+  nullable(isString)(value.title) &&
+  isTexts(value.endpoints) &&
+  nullable(arrayOf(isNumber))(value.seconds) &&
+  isTexts(value.resolutions) &&
+  isBoolean(value.sound) &&
+  (isNumber(value.references) || isBoolean(value.references));
+
+/** Checks a value into an {@link ApproachList}. */
+export const isApproachList: Guard<ApproachList> = (value): value is ApproachList => {
+  if (!isRecord(value) || !isTexts(value.groups) || !arrayOf(isApproach)(value.approaches)) {
+    return false;
+  }
+  const { models } = value;
+  return isRecord(models) && MEDIA_KINDS.every((kind) => arrayOf(isMediaModel)(models[kind]));
+};
 
 /** The text fields of a {@link UserSource}. */
 const SOURCE_TEXTS = ['referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'ref', 'landing', 'answer', 'detail'];
@@ -1651,6 +1785,7 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
           (value: unknown): value is { grants: CreditGrant[] } => isRecord(value) && arrayOf(isCreditGrant)(value.grants),
         )
       ).grants,
+    approaches: () => ask('approaches', {}, isApproachList, undefined, NO_APPROACHES),
     offers: (days) => ask('offers', { days: String(days) }, isAdminOffers, undefined, NO_OFFER_ROUTES),
     createPlan: (body) => ask('plans', {}, isAdminPlan, write('POST', body, NO_OFFER_ROUTES)),
     updatePlan: (id, body) => ask(`plans/${encodeURIComponent(id)}`, {}, isAdminPlan, write('PATCH', body, NO_PLAN)),
@@ -1697,6 +1832,8 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
 /** What a 404 of the pricing strategy's routes means: a control plane deployed before them. */
 const NO_OFFER_ROUTES =
   'This control plane has no pricing strategy routes yet. Deploy the control plane with the pricing change.';
+/** What a 404 of the approaches' route means: a control plane deployed before it. */
+const NO_APPROACHES = 'This control plane has no list of ways yet. Deploy the control plane with that change.';
 /** What a 404 of a plan's route means. */
 const NO_PLAN = 'The control plane has no such plan.';
 /** What a 404 of a version's route means. */

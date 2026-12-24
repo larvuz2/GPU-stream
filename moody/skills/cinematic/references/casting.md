@@ -86,7 +86,7 @@ generate_image(prompt="A cast sheet: a 2 by 2 grid of four separate head-and-sho
   same man at 75, clearly the same face, ... the same burn scar and chipped tooth. Style from @style: its medium,
   palette, light, and texture only; ignore its subject, its people, and its framing. [The look sentence, word for
   word.] No words, letters, numbers, or logos.",
-  references=["@style"], aspect_ratio="3:4",
+  references=["@style"], aspect_ratio="3:4", scene="none",
   save_to={"section": "Mini film", "name": "The Extra Slice, cast sheet A", "tag": "@slice-cast-a"})
 ```
 
@@ -150,7 +150,7 @@ shows her attaches it. A take whose character has no sheet is refused until it i
      through the left eyebrow, a red knee-length raincoat; wary, she looks just past the viewer. Plain mid-gray
      ground, even soft light. Style from @style: its medium, palette, light, and texture only; ignore its subject,
      its people, and its framing. [The look line, word for word.] No words, letters, numbers, or logos.",
-     references=["@style"], aspect_ratio="3:4", look=true,
+     references=["@style"], aspect_ratio="3:4", look=true, scene="none",
      save_to={"section": "Archive", "name": "Mara, look A", "tag": "@mara-look-a"})
    ```
 
@@ -167,7 +167,7 @@ shows her attaches it. A take whose character has no sheet is refused until it i
      left eyebrow, a red knee-length raincoat, the same clothes in every view. Plain mid-gray ground, even soft
      light. Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and
      its framing. [The look line, word for word.] No words, letters, numbers, or logos.",
-     references=["@mara", "@style"], aspect_ratio="16:9", look=true,
+     references=["@mara", "@style"], aspect_ratio="16:9", look=true, scene="none",
      save_to={"tag": "@mara-sheet"})
    ```
 
@@ -203,7 +203,8 @@ character is one card like this one, sent together, and a face the person picks 
 
 **A prop** the story turns on (what a hand holds, gives, hides, or breaks): clean views on
 plain light-gray ground, soft light, no hands, `aspect_ratio: "1:1"`, with the double reference,
-saved as `@locket`; one more held in a hand for scale where a take shows it close. A prop that matters
+saved as `@locket`, with `scene="none"`, as every portrait, sheet, and prop on a plain
+ground is made outside the film's light and colors (development.md, "The light and the colors"); one more held in a hand for scale where a take shows it close. A prop that matters
 is a library entry, attached to the stills, the storyboards, and the takes with role `prop`.
 
 **A location plate**, one a place and light: on the development route, three options of each key

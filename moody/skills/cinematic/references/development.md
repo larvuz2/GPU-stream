@@ -30,8 +30,8 @@ media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
 
 1. **The brief and the style** (your first reply): a card to read with the story in
    two or three lines, the characters as a list of keywords, and the structure as numbered
-   parts; then the style card, a `style_picker` of art styles.
-2. **The style locked**: one picture of the story's telling moment in the style picked, saved as
+   parts; then the look card, a `look_picker` of art styles, lights, and colors.
+2. **The style locked**: one picture of the story's telling moment in the look picked, saved as
    `@style`, its look line written into `cast.md`.
 3. **The characters, in that style**: candidate faces on pick cards; the person locks one each,
    and each locked face's character sheet is made at once (casting.md, "The sheet").
@@ -64,6 +64,39 @@ carries the style through its characters' sheets and its place pictures, and say
 in its prompt; `@style` is not added to a take's references, where it would push out a sheet or a
 place. Nor is a storyboard panel: the beats say what each panel shows.
 
+## The light and the colors
+
+The art style says what the film is drawn or photographed as; its light and colors are a second
+thing, fixed as the scene's look and held by the tools, not by your memory.
+
+- **The person picks them** on the look card, beside the style: that is the film's look, fixed by
+  itself. Where they describe it in words, name a color, or post a picture of the light they want,
+  fix it: `scene_look(action="fix", words=..., palette=[...], like="@ref")`. Where the direct route
+  leaves it to you, find frames for the story (`scene_look(action="find", words="winter dusk")`) and
+  fix one light and one color.
+- **It travels by itself.** Every `generate_image`, `generate_video`, and take of the film gets the
+  look's pictures and its light and color sentences. The frames the person picked go every time,
+  and once a picture of the scene is approved it goes before them. Do not restate the light or the colors in
+  your own words, and do not ask for a light that contradicts them.
+- **A scene lit differently** (the night on the rocks in a film of warm rooms) is fixed under its
+  own short name, `scene_look(action="fix", scene="rocks", light="lt-moonlight-place")`, takes what
+  it is not given from the film's look, and is named as `scene` on its pictures and takes. Where the
+  person wants to pick it themselves, the look card says `"for": "rocks"` in its `look_picker`, and
+  what they lock is that scene's look alone; without `for` a pick is the whole film's. Once a
+  scene has a look of its own, every picture and take names its scene, `"film"` for the rest, or `"none"`.
+- **A later word changes only what it names**: "make it blue hour" is
+  `scene_look(action="fix", light="lt-blue-hour-place")`, and the colors and style stay. A part is
+  cleared by giving it empty.
+- **On the `cinematic` preset** a take is sent no picture of the look, only its sentences: its
+  character sheets and places carry it, so make the places in the look first.
+- **Outside the look**: character sheets, props on a plain ground, logos, and title art are
+  `scene="none"`.
+- **The result is measured** against the look. Where the line under a picture says it came out
+  brighter, warmer, or in other colors, look at it, and make it again if the eye agrees; never
+  report the numbers.
+
+A question about light or color alone is a `look_picker` with that tab alone (`lights` or `colors`).
+
 ## 1. The brief and the style
 
 Your first reply is short and fits on a phone screen, in the person's language. The brief is a
@@ -74,7 +107,7 @@ card to read, the first call of the reply:
   of look and manner).
 - **The structure**: the length and the frame in a line, then its parts as three to five numbered
   lines, each what happens in it, the closing line last.
-- **The art style, on the style card**: hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`)
+- **The art style, on the look card**: hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`)
   first, then three to five more that suit this story (the `video` skill's "Which looks the card
   offers"). Each plays an example at once, so nothing is made before the pick. Hyper-realistic is one
   option among them, never the default.
@@ -84,7 +117,7 @@ named in it, or anywhere in preproduction. A limit is met by a choice of the sto
 that choice: a child who does not speak is a character who says it with looks and gestures.
 
 Where the story names a real person, the consent question (SKILL.md, "The opening") follows the
-brief card and ends the reply; the style card comes after the answer.
+brief card and ends the reply; the look card comes after the answer.
 
 Show the brief first, on a card with nothing to lock in, in a call of its own: `show_ui` with
 no `submit`, the film's title as its title, every line a `text` component, each numbered part a
@@ -109,36 +142,41 @@ your calls may never reach them, and a picture of a story the person has not rea
 }
 ```
 
-When the card has answered, show the style card in the same reply, a call of its own that ends it:
+When the card has answered, show the look card in the same reply, a call of its own that ends it.
+Its lights and colors are frames that suit the story (`scene_look(action="find", ...)`), three to
+six of each, of the `person` kind where someone is in the film and the `place` kind where not:
 
 ```json
 {
   "title": "How should The Keeper's Dog look?",
-  "components": {"type": "style_picker", "id": "look", "scene": "person",
-                 "styles": ["mf-hyperreal", "mf-3d", "mf-watercolor", "mf-oil", "mf-wool", "mf-anime"]},
-  "instant": true,
+  "components": {"type": "look_picker", "id": "look", "scene": "person",
+                 "styles": ["mf-hyperreal", "mf-3d", "mf-watercolor", "mf-oil", "mf-wool", "mf-anime"],
+                 "lights": ["lt-overcast-person", "lt-window-person", "lt-practicals-person", "lt-blue-hour-person"],
+                 "colors": ["cl-steel-person", "cl-natural-person", "cl-amber-person", "cl-faded-person"]},
+  "submit": "Use this look",
   "waits": true
 }
 ```
 
-The brief is a card to read and the style the one card to pick: a style is a continuity decision
+The brief is a card to read and the look the one card to pick: a look is a continuity decision
 of the whole project, so it is picked on a card, and the rest of the brief is changed in words.
 
 What the person brought decides what you read rather than make:
 
-- **A picture for the style**: no style card. Their picture is the style. Say its reading in
+- **A picture for the style**: no look card. Their picture is the style. Say its reading in
   keywords (its medium, palette, light, and line), keep it as `@style` in Archive (casting.md,
   "The person's own pictures"), and go straight on to step 3 in the same turn.
-- **A style named in words, or the project's video style**: no style card, and step 2 in the same
+- **A style named in words, or the project's video style**: no look card, and step 2 in the same
   turn as the brief.
 - **A script or a story**: the story and the characters are read from it, never invented over
   it. Their lines stay theirs. A gap you fill (an age, a costume) is said as your suggestion.
 
 ## 2. The style locked
 
-When the person picks on the style card, make one style frame: the telling moment of this story in the
-style picked, its look line in the prompt with this story's own palette and light, at the film's
-frame. Look at it, keep it as `@style`, and go on to step 3 in the same turn:
+When the person picks on the look card, make one style frame: the telling moment of this story in the
+style picked, its look line in the prompt, at the film's frame. The light and colors locked on the card are
+added by themselves, so the look line says the medium, line, and texture; where the person locked no light
+or colors, it says this story's own too. Look at it, keep it as `@style`, and go on to step 3 in the same turn:
 
 ```text
 generate_image(prompt="The lamp room of a lighthouse at night. A wiry woman of 61 with short gray hair, in a navy
@@ -151,7 +189,7 @@ generate_image(prompt="The lamp room of a lighthouse at night. A wiry woman of 6
 ### Their own story in several styles
 
 Where the person wants to see their own story in several styles before they choose, or cannot choose
-on the style card, make three or four options: each the same telling moment of this story in the same
+on the look card, make three or four options: each the same telling moment of this story in the same
 composition, so only the style differs. The first is hyper-realistic live action and the second 3D
 animation; the one or two after them are the ones that suit this story best. Every option's
 `generate_image` goes in one message, at the film's frame, saved to Archive as `@style-a`, `-b`,
@@ -312,7 +350,7 @@ and the score are made in it before any take, then the storyboards, then the tak
 ## A later episode
 
 A later episode of a show keeps its `@style`, `cast.md`, cast, voices, and look line: its brief is
-the episode's own story in a few lines, with no style card, and a new character or place is the
+the episode's own story in a few lines, with no look card, and a new character or place is the
 only new picture, made with the double reference.
 
 ## The example, as the person sees it
@@ -337,12 +375,12 @@ Written here in English; you write it in the person's language. First the brief 
 > 3. The boat comes for it, and she finds a reason to wait.
 > 4. The boat leaves without it. "You'll want feeding, then."
 
-Then the style card:
+Then the look card:
 
 > **How should The Keeper's Dog look?**
 >
-> Hyper-realistic, 3D animated, Watercolor, Oil painting, Knitted wool, and Anime, each playing its
-> example, and the rest of the art styles behind the tabs.
+> A tab of art styles (hyper-realistic, 3D animated, watercolor, oil painting, knitted wool, anime, each
+> playing its example), a tab of lights, and a tab of colors, each shown as pictures.
 
 Then, with the watercolor picked, Edda lifting the dog into the lamplight in it, a cast card for each character, and, once the faces are locked, the places card:
 

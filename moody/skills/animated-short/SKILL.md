@@ -70,10 +70,11 @@ the look, and none when the turn's state names a video style or the person said 
 Show the story in a line and its beats with seconds in the message that starts the work, then
 make it through to the final without waiting.
 
-- **The look** is the one question, asked before any picture is made: the `style_picker` card with
-  art styles, 3D animated (`mf-3d`) first and then three to five of the animated, painted, and
-  handmade ones that suit the story (the `video` skill's "Which looks the card offers"). In the
-  style chosen, make one hero keyframe, its look line word for word in the prompt, and go on.
+- **The look** is the one question, asked before any picture is made: the look card, a `look_picker`
+  with art styles, 3D animated (`mf-3d`) first and then three to five of the animated, painted, and
+  handmade ones that suit the story (the `video` skill's "Which looks the card offers"), and the
+  lights and colors that suit it. In the look chosen, make one hero keyframe, its look line word for
+  word in the prompt, and go on.
 - **The reference sheet and the draft** are your own checks: look at them (`look: true`), fix
   what is wrong, and go on to the final. Nothing moves before the sheet holds.
 - **After delivery** the person asks for changes: a new look, one take again, another length.

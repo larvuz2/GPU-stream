@@ -21,8 +21,8 @@ the lenses, and the pacing, and say what the person will see.
 **The order** of a cinematic production (a film, a commercial, a series or music video, a
 directed sequence; not a quick single clip), as [preproduction](references/development.md) has
 it. Preproduction: (1) your first reply, a short brief shown on a card to read (the story in two
-or three lines, the characters as keywords, the structure), then the style card, a `style_picker` of
-art styles; (2) one picture of the story in the style picked, kept as `@style`, its look line in `cast.md`;
+or three lines, the characters as keywords, the structure), then the look card, a `look_picker` of
+art styles, lights, and colors; (2) one picture of the story in the look picked, kept as `@style`, its look line in `cast.md`;
 (3) the characters made in that style, a face locked for each, and each locked face's character
 sheet made at once; (4) then the places in that style, three options a key place, picked on one card; (5) the structure confirmed and each
 part's storyboard made and reviewed. Production: (6) a camera rehearsal in gray shapes, only
@@ -34,6 +34,11 @@ in it (`developed=true`), or the person asked for it made without stopping (`dir
 same order, nothing waits, you choose the style). A plan card for a film lists style, characters,
 places, storyboard, takes, edit. Everything you write to the person is in their language.
 Never ask the person to choose a tool, a planner, or an account.
+
+**The light and the colors.** What the person locks on the look card, or what you fix with
+`scene_look`, travels by itself: every picture and take made in it gets its picture and its words,
+and each result says how it measures against them
+([development](references/development.md), "The light and the colors").
 
 **The double reference.** Once the style is chosen, every picture of the film (portrait, sheet,
 prop, plate, still, storyboard) attaches `@style` in `references` for its style only and says the
@@ -103,8 +108,8 @@ named here.
 
 ## The opening
 
-- **The look is the style chosen**: the one the person picked on the style card, shown as one style
-  frame of their story; a picture they posted as the style (no style card then: its reading names
+- **The art style is the one chosen**: the one the person picked on the look card, shown as one style
+  frame of their story; a picture they posted as the style (no look card then: its reading names
   the medium, the palette, and the light); a style they named or the project's video style, shown as one style frame; or, on the
   direct route, your choice. The style `mf-photoreal` is photoreal because it says so. It is kept
   as `@style` and written once as the look line (`cast.md`; for short shots, `plan.json`'s
@@ -115,7 +120,7 @@ named here.
   as its premise, its takes with their beats and seconds, and every line of dialogue in full,
   shown with the locked cast (step 5). Where the person asks for less (an episode in one take),
   cut it to that and show it again.
-- **On the development route the person has their say four times**: the style, the faces, the
+- **On the development route the person has their say four times**: the look, the faces, the
   places, and the structure with the storyboards; the takes start once they say the boards are
   right. Short shots ask nothing past their style: the faces, their sheets, the plates, and the film
   follow the pick without a question.
@@ -170,7 +175,7 @@ Most of the time is waiting on generations. Wait once per step, never once per p
 
 | Step | You do, in one step each | In the run folder |
 |---|---|---|
-| 1. Style | The brief and the style card, or the settled style's one frame (development.md); the pick kept as `@style`; the film written as numbered shots and shown; `plan.json` written, its `style` the look line | `@style`, `plan.json` |
+| 1. Style | The brief and the look card, or the settled style's one frame (development.md); the pick kept as `@style`; the film written as numbered shots and shown; `plan.json` written, its `style` the look line | `@style`, `plan.json` |
 | 2. Cast and places | The cast sheet, cut into a picture of each person, then each person's character sheet from their picture (casting.md), and a style frame a place, each with the double reference, looked at and shown; a voice for each speaker | `refs/cast.png`, `refs/<person>.png`, `@<slug>-<person>-sheet` |
 | 3. Stills, lines, and score | Every still, every line, and the score, sent at once | `shots/sNN.png`, `vo/sNN.wav`, `music/score.wav` |
 | 4. Takes | The stills checked and any failure made again; then every clip, sent at once | `clips/sNN.mp4` |
@@ -200,7 +205,7 @@ movie.md has every call; steps 2 to 5 are one message of parallel calls each.
 
 | Step | You do | Stored |
 |---|---|---|
-| 1. Style | The brief and the style card (development.md); the pick kept as `@style`, the look line in `cast.md` | `@style`, `cast.md` |
+| 1. Style | The brief and the look card (development.md); the pick kept as `@style`, the look line in `cast.md` | `@style`, `cast.md` |
 | 2. Characters | Three portraits a person, each with the double reference, a voice clip a speaker, one score at the movie's length (casting.md); the faces locked, and each locked face's character sheet made at once | `@mara`, `@mara-sheet`, `@mara-voice`, `@p1-score` |
 | 3. Places | Once the faces are locked: three options a key place, each with the double reference and the sheets of who is seen there; the places card; the picks kept (development.md) | `@kitchen-night-a`, `@kitchen-night` |
 | 4. Structure and storyboard | The takes, each shot timed to the second, shown and confirmed (story.md); one storyboard sheet of nine panels a take, shown, its panels read to write the beats from (storyboard.md) | `@p1-c02-board` |
@@ -278,6 +283,9 @@ Check silently; fix what fails before you call, and say only what the person mus
   its props, and its voices.
 - **Every picture** attaches `@style` and says the look line word for word; a take says the look
   line in LOOK and does not attach `@style`.
+- **The fixed light and colors** are added to a picture or a take by itself: write no other light
+  or palette into its prompt. A scene lit differently names its `scene`; a character sheet, a prop
+  on a plain ground, or a logo says `scene="none"`.
 - **Short shots**: the still asks for no writing; every shot but at most the last has its clip, and `"still":
   true` is on the last shot alone, or nowhere; the clip's prompt is one small motion and the
   motion rules, its length at least 4 seconds and at least the shot's, `audio` false; a shot

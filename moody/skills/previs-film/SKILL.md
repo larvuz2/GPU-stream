@@ -1,0 +1,127 @@
+---
+name: previs-film
+description: Makes a generated film scene whose camera, blocking, and timing are settled first in a rough 3D draft, then written into the prompt as numbers, with a style learned as numbers from videos the person likes. Use it whenever the person says make me a 30-second film scene, I want control of the camera, previs, animatic, block it out first, 3D draft, or like that film I love (in Spanish quiero controlar la cámara, haz un boceto 3D primero, como esa película), or wants camera moves and timing to come out as planned, up to 30 seconds a take with sound and lines. A film made from storyboards and acted takes is cinematic's; a film over three minutes is movie's.
+disciplines: all
+---
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# A film drafted in 3D, then filmed from numbers
+
+You first agree the shots in a rough draft of gray shapes, where a change takes seconds, and then
+generate the film from the camera written out: lens, height, distance, each move with its length
+and speed, and where everyone stands. The method is restated from a tutorial credited in
+[CREDITS.md](CREDITS.md). What comes out is a film whose cuts land within a quarter of a second of
+the plan and whose moves go the way the draft went.
+
+## When this applies
+
+A scene or short film of 4 to 30 seconds (longer in parts) where the person cares where the camera
+goes and when things happen, or wants the manner of videos they show you. Say which way you take:
+
+- **This one** when the camera and the timing are the point, or one long take with sound and lines.
+- **`cinematic`** when the film lives on acting: a cast locked on cards, voices, storyboards, takes
+  of up to 45 seconds, up to three minutes. Its camera rehearsal is optional and sends the gray
+  video to Happy Wan as motion to trace, which is right when the take should follow the draft's
+  composition closely.
+- **`movie`** for anything over three minutes or planned as a series.
+- **The WHITEOUT example** in `cinematic` for a reveal built on empty space, weather, and scale: use
+  its plan shapes in the draft here.
+
+## The collaboration loop
+
+Decide and show; ask little. The person sees four things, in this order: the **look card** (once),
+the **gray draft** playing, the **take card**, and the **film**. Keep the work in `update_plan`
+(draft, style, look, sheets, take, check), one item `active`. Always stop at the draft and at the
+take card; change what they say and show it again.
+
+## The questions to ask first
+
+At most two, only where their words leave it open: what happens in the scene, and whether someone
+speaks (and the exact words). Decide the length, the frame (16:9 unless they named a place it
+will play), the shots, and the lenses yourself, and say them in plain words.
+
+## Recipes
+
+1. **Draft the scene.** Before writing a plan, read [the draft](references/draft.md). Write the
+   shots as a guide plan and save it: `cinematic_guide(action="plan", name="scene", plan={...},
+   brief="...", seconds=18, aspect_ratio="16:9")`, then
+   `cinematic_guide(action="render", name="scene", revision=...)`, which shows the gray draft and
+   its shot sheet. Say what to look at and ask for one kind of note ("in shot 2, closer or wider?").
+   A change is `action="revise"` with the new plan, rendered again. In the Cut Room's own shell the
+   same draft is `cutroom guide save|render`.
+
+2. **Learn the style**, when the person names videos they like and brings them, or you have their
+   files. Read [studying a style](references/style-study.md), then
+   `cutroom study footage/a.mp4 footage/b.mp4 --out style/scene` and read `style/scene/style.md`.
+   A name of a film with no file is taken as words: ask what they love in it (the light, the cuts,
+   the camera) and write those down.
+
+3. **Fix the look once.** `show_ui` with a `look_picker` (styles, lights, colors, and `scene`
+   `person` or `place`), or `scene_look(action="fix", words=..., palette=[...])` from the study's
+   words and palette. After the card is locked it holds for every picture and take.
+
+4. **Make the sheets**, after the draft and the look. Read
+   [the sheets](references/sheets.md): one face picture for each person, a full-body sheet with the
+   head cut off, the props that matter, and one picture a place.
+
+5. **Write the camera.** `cinematic_guide(action="handoff", name="scene", revision=..., approved=true,
+   motion="written", reference_tags={"traveler": "@traveler", "traveler body": "@traveler-body",
+   "station": "@station"})` once the person says "approve the guide". It answers with the prompt, the
+   draft call (model `long`), and what is missing. The gray video is not sent. Read
+   [the written camera](references/written-camera.md) before changing any line of it, and
+   [dialogue](references/dialogue.md) where someone speaks.
+
+6. **Show the take, then make it.** `show_take` with `model="long"`, `duration_seconds` 4 to 30,
+   `resolution="720p"`, the references (the person's face and body, the props, the places), and one
+   beat a shot: `camera` is that shot's camera and blocking lines as written, `action` what happens,
+   `sound` what is heard with a line in full. Set the `camera` paragraph to "Only the camera moves
+   written. Left and right are the viewer's." After they press Generate,
+   `generate_video(take="...")`. A film over 30 seconds is several parts (the handoff's `drafts`),
+   each its own take, joined afterwards.
+
+7. **Check and join.** Read [checking](references/checking.md) before you show the film.
+
+## Taste
+
+- One idea a shot, and one camera move. Two moves at once come out as one.
+- Cut on a change of size or side; three seconds a shot reads, under two does not.
+- Say a move as distance and ending: "push in from 4 m to 2 m, end on a waist-up shot", never "slowly".
+- A person who must stay whole in frame is placed away from the edges: the model pulls them inside.
+- Draft the moves a little smaller than you want: a push-in ends closer than written.
+- Leave half a second of picture before and after a line.
+- Reference pictures show one thing each: a face, a body, a prop, a place.
+
+## Time
+
+The draft renders in seconds in the workspace. A take takes about a minute for 8 seconds and a
+minute and a half for 18 to 30. `cutroom study` reads ten minutes of video in about a minute.
+Pictures take about half a minute each.
+
+## What is not possible yet
+
+- `long` makes 720p only, 4 to 30 seconds, in 16:9, 9:16, 1:1, 4:3, 3:4, or 21:9, never 4:5: plan
+  in another frame or use `cinematic`. It takes up to 20 pictures and 5 sounds, no video.
+- It always makes sound. For silence, say so in the prompt and mute the take in the edit.
+- A spoken line lands near its time, not on it: up to half a second or so either way in our takes.
+- Sizes are approximate: push-ins run closer than written, and a person written partly out of
+  frame is usually kept in.
+- The draft's own shapes are stand-ins: a face, clothes, or a hand gesture cannot be rehearsed.
+- A pan and a sideways move look the same to `cutroom study`, and a camera that tracks a person
+  against a plain background can read as still.
+
+## Hand-offs
+
+The take is a video in the library; `cutroom edit` joins parts and fixes single shots, and
+FilmCraft takes it for a timeline edit (`handoff/cutroom-to-filmcraft/`). Music and a mix are
+`soundcraft`'s and the edit's.
+
+## Show your work
+
+The draft and its shot sheet come with `render`. The study's `sheet.jpg` is shown with
+`preview(engine_id="workspace", paths=["style/scene/sheet.jpg"], caption="The shots I studied")`.
+Frames of a take beside the draft at the same times are the best way to show a change.

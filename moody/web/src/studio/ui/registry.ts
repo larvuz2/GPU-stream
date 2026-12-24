@@ -20,6 +20,7 @@ import { Chart } from './components/Chart';
 import { Compare, Gallery, Image, Swatches, Text, Video } from './components/content';
 import { Checkboxes, ColorInput, Field, NumberInput, Segmented, Select, Slider, Toggle } from './components/inputs';
 import { Layers } from './components/Layers';
+import { LookPicker } from './components/LookPicker';
 import { Grid, Row, Stack, Tab, Tabs } from './components/layout';
 import { Model } from './components/Model';
 import { Pick, Reorder } from './components/pick';
@@ -73,5 +74,6 @@ export const COMPONENTS: Record<ComponentType, ComponentDef> = {
   reorder: { view: Reorder, start: STARTS.reorder, words: WORDS.reorder },
   upload: { view: Upload, start: STARTS.upload, words: WORDS.upload },
   style_picker: { view: StylePicker, start: STARTS.style_picker, words: WORDS.style_picker },
+  look_picker: { view: LookPicker, start: STARTS.look_picker, words: WORDS.look_picker },
   showcase: { view: ShowcaseView, start: STARTS.showcase, words: WORDS.showcase },
 };

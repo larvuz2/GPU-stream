@@ -211,3 +211,22 @@ def test_handoff_refuses_a_video_changed_after_preview(studio: SimpleNamespace, 
     denied = run(studio, project, "Approve the guide", action="handoff", revision=planned["revision"], approved=True)
     assert "changed since it was shown" in denied["content"]
     assert not studio.fal.calls
+
+
+def test_a_written_handoff_keeps_the_gray_video_for_the_person_and_drafts_on_long(
+    studio: SimpleNamespace, workspace: SimpleNamespace,
+) -> None:
+    project = new_project(studio.client)["id"]
+    studio.store.profiles[ALICE.id]["credits"] = 100_000
+    picture_entry(studio, project, "@traveler", "Traveler look")
+    wrote = run(studio, project, "Write the guide.", action="plan", brief="A traveler on a pier.", seconds=4, plan=scene())
+    saved = json.loads(wrote["content"])["revision"]
+    run(studio, project, "Show it.", action="render", revision=saved)
+    refused = run(studio, project, "Play it again.", action="review", revision=saved, motion="written")
+    assert "Handoff options" in refused["content"]
+    drafted = run(studio, project, "Approve the guide", action="handoff", revision=saved, approved=True, motion="written",
+                  reference_tags={"traveler": "@traveler"})
+    handoff = json.loads(drafted["content"])
+    arguments = handoff["draft"]["arguments"]
+    assert arguments["model"] == "long" and arguments["references"] == ["@traveler"]
+    assert "SHOT 2 | 2.0-4.0 s" in arguments["prompt"] and handoff["guide_video"] not in arguments["prompt"]

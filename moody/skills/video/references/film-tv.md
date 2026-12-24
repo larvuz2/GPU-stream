@@ -16,19 +16,19 @@ over.
 
 ## The opening card
 
-A short story is made on its road: a mini film, or a short drama or trailer of up
-to three minutes, is the `cinematic` skill's (a cinematic story in long takes, or a mini film in
-short shots, opened by its preproduction: a short brief on a card to read, then the style card
-below, then the cast and places made in the style picked), an animated story the
-`animated-short` skill's.
+A short story is made on its road: a mini film, or a short drama or trailer of up to three
+minutes, is the `cinematic` skill's (a cinematic story in long takes, or a mini film in short
+shots, opened by its preproduction: a short brief on a card to read, then the look card below,
+then the cast and places made in the look picked), an animated story the `animated-short`
+skill's.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise one line and the `style_picker` card
-(the `cards` skill has its fields), before anything else is made; that is the one question. It
-offers art styles: hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three
-to five more that suit the story, with `"scene": "person"`. Length, frame, platform, and audience
-are decided from the ask and said, never asked.
+you are making and start, with the words shown. Otherwise one line and the look card, a
+`look_picker` (the `cards` skill has its fields), before anything else is made; that is the one
+question. It offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first,
+then three to five more, with lights and colors, that suit the story, with `"scene": "person"`.
+Length, frame, platform, and audience are decided from the ask and said, never asked.
 
 A longer film (over three minutes, a pilot, an episode) goes to the `movie` skill after the
 style: its first question is where the story comes from, below.

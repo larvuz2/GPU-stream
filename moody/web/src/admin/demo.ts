@@ -66,6 +66,7 @@ import {
   type UserSource,
   type UsersPage,
 } from './api';
+import { DEMO_APPROACHES } from './demoApproaches';
 import { createOffersDemo, type OffersDemo } from './demoOffers';
 
 /** The demo's password. */
@@ -983,6 +984,7 @@ export function createDemoClient(password: string): AdminClient {
         check();
         return grantOf(user, credits, reference);
       }),
+    approaches: () => answered(() => DEMO_APPROACHES),
     grants: (user) =>
       later(() => {
         check();

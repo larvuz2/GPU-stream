@@ -3,10 +3,19 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Prepare a provider draft from a reviewed guide and the stills chosen for it.
 
-The motion clip supplies composition and timing. Ordered stills supply the
-look. A package contains arguments for the existing video tool when they fit
-the endpoint, or describes the local work and preflight needed before a call.
-It never signs assets, reserves credits, or submits a provider request.
+A guide's motion reaches a video model in one of two ways (`MOTIONS`).
+`clip`, the default, sends the rendered gray video as a motion reference to
+Happy Wan, the `cinematic` preset: the model traces its composition and
+timing. `written` sends no gray video, which a model can simply hand back:
+the camera and blocking go into the prompt as numbers (`guide_spec.py`) to
+Muse Video 2, the `long` preset, up to 30 seconds with sound a call. A longer
+guide is divided at its cuts into parts of one call each, each part's times
+counted from its own first frame, and the takes are joined in the edit.
+
+In both, ordered stills supply the look. A package contains arguments for the
+existing video tool when they fit the endpoint, or describes the local work
+and preflight needed before a call. It never signs assets, reserves credits,
+or submits a provider request.
 """
 
 from __future__ import annotations
@@ -15,8 +24,19 @@ import math
 from itertools import groupby
 from typing import Any
 
-from generation import HAPPY_WAN, VIDEO_ASPECT_RATIOS, VIDEO_MODELS, VIDEO_PRESETS, is_endpoint, names_for, reference_name
+from generation import (
+    HAPPY_WAN,
+    MUSE,
+    MUSE_WORDS,
+    VIDEO_ASPECT_RATIOS,
+    VIDEO_MODELS,
+    VIDEO_PRESETS,
+    is_endpoint,
+    names_for,
+    reference_name,
+)
 from guide_plan import FPS, validate
+from guide_spec import names_of, said, shots
 from media_edit import TAG
 
 # The catalog preset holds the published motion-reference limits. Its duration
@@ -26,10 +46,15 @@ VIDEO_LIMIT = VIDEO_PRESETS["cinematic"].limits["video"]
 MIN_FRAMES = int(VIDEO_LIMIT.shortest * FPS)
 MAX_FRAMES = int(VIDEO_LIMIT.longest * FPS)
 MAX_PROMPT = 25000
+MOTIONS = ("clip", "written")
+# The longest and shortest call of the long preset, in frames (Muse Video 2's schema, 4 to 30 seconds)
+LONG_MIN_FRAMES, LONG_MAX_FRAMES = 4 * FPS, 30 * FPS
+# The most pictures Muse Video 2 takes as references, and the longest prompt, by its schema
+LONG_REFERENCES, LONG_PROMPT = 20, 31964
 SILENT_NOTES = {"mute", "muted", "none", "silent", "silent throughout", "no audio", "no sound", "no audio track"}
 
 
-def _look(plan: dict[str, Any], guide_tag: str, overrides: dict[str, str]) -> list[dict[str, str]]:
+def _look(plan: dict[str, Any], guide_tag: str, overrides: dict[str, str], endpoint: str = HAPPY_WAN) -> list[dict[str, str]]:
     """Resolve still roles in plan order and share a label where roles reuse one image."""
     if overrides.keys() - {ref["role"] for ref in plan["references"]}:
         raise ValueError("Supply look stills under the reference roles in the approved guide.")
@@ -42,7 +67,7 @@ def _look(plan: dict[str, Any], guide_tag: str, overrides: dict[str, str]) -> li
             if tag == guide_tag:
                 raise ValueError("Give the motion guide and the look stills separate project tags.")
             place = places.setdefault(tag, len(places) + 1)
-            label = reference_name(names_for(HAPPY_WAN), "image", place)
+            label = reference_name(names_for(endpoint), "image", place)
         look.append({**ref, "tag": tag, "provider_label": label})
     return look
 
@@ -106,11 +131,158 @@ def _prompt(plan: dict[str, Any], guide_tag: str, look: list[dict[str, str]], sp
     return "\n".join(lines).strip()
 
 
+def _parts(plan: dict[str, Any]) -> list[tuple[int, int]] | str:
+    """The shots of each call of the long preset, as half-open ranges of shot indices, or why the cut cannot be divided.
+
+    Shots are gathered up to 30 seconds a call and never split, since a camera
+    move written in two calls would not join. A last part under 4 seconds
+    takes shots from the one before where that leaves both within bounds.
+    """
+    lengths = [shot["frames"] for shot in plan["shots"]]
+    for shot in plan["shots"]:
+        if shot["frames"] > LONG_MAX_FRAMES:
+            return f"Shot {shot['id']} runs over 30 seconds, which one take cannot make. Divide it in the plan at a cut."
+    parts, start, held = [], 0, 0
+    for index, frames in enumerate(lengths):
+        if held + frames > LONG_MAX_FRAMES:
+            parts.append((start, index))
+            start, held = index, 0
+        held += frames
+    parts.append((start, len(lengths)))
+    if len(parts) > 1:
+        (before, cut), (_, end) = parts[-2], parts[-1]
+        while sum(lengths[cut:end]) < LONG_MIN_FRAMES and cut - 1 > before:
+            cut -= 1
+        if LONG_MIN_FRAMES <= sum(lengths[cut:end]) <= LONG_MAX_FRAMES and sum(lengths[before:cut]) >= LONG_MIN_FRAMES:
+            parts[-2:] = [(before, cut), (cut, end)]
+    return parts
+
+
+def _written_prompt(
+    plan: dict[str, Any], called: dict[str, str], look: list[dict[str, str]], part: tuple[int, int], count: tuple[int, int],
+    audio: bool,
+) -> str:
+    """One call's prompt: the look, the references, the camera and blocking in numbers, and the sound.
+
+    The audio note goes whole into every part; where it times lines, its
+    times count from the part's own start, so a plan of several parts says
+    which lines belong to each in the person's words.
+    """
+    start, end = part
+    section = {**plan, "shots": plan["shots"][start:end]}
+    frames = sum(shot["frames"] for shot in section["shots"])
+    number, parts = count
+    lines = [f"{plan['title']} | {plan['aspect_ratio']} | {frames / FPS:.1f} seconds"
+             + (f" | part {number} of {parts} of one film" if parts > 1 else "")]
+    if plan["style"].strip():
+        lines.extend(("", "[LOOK]", plan["style"].strip()))
+    if plan["continuity"].strip():
+        lines.extend(("", "[CONTINUITY]", plan["continuity"].strip()))
+    if look:
+        lines.extend(("", "[REFERENCES]"))
+        lines.extend(f"{ref['tag'] or '[still needed]'} sets {ref['role']}. {ref['description']}" for ref in look)
+    lines.extend(("", said(shots(section, called), actions=True)))
+    heard = (plan["audio"].strip() or "Natural sound synchronized with the action. No music.") if audio else (
+        "Silence: no speech and no music.")
+    lines.extend(("", "[AUDIO]", heard, "", "[EXCLUSIONS]",
+                  "No text, captions, logos, or watermarks. No extra cuts and no camera shake unless written. " + plan["exclusions"].strip()))
+    return "\n".join(lines).strip()
+
+
+def _called(plan: dict[str, Any], look: list[dict[str, str]]) -> dict[str, str]:
+    """Each object's name in the written blocking, with the stills of the roles that are its own.
+
+    A role belongs to an object where it is the object's id, or begins with it
+    and a space (`traveler` and `traveler face` for the object `traveler`).
+    """
+    called = {}
+    for name, words in names_of(plan).items():
+        tags = [ref["tag"] for ref in look if ref["tag"] and (ref["role"].lower() == name or ref["role"].lower().startswith(f"{name} "))]
+        called[name] = f"{words} ({', '.join(tags)})" if tags else words
+    return called
+
+
+def _written(
+    plan: dict[str, Any], video_tag: str, reference_tags: dict[str, str], model: str | None, audio: bool | None,
+) -> dict[str, Any]:
+    """The handoff of a guide whose camera is written out: a draft call a part, and no gray video among the references."""
+    look = _look(plan, video_tag, reference_tags, MUSE)
+    spans = _shot_ranges(plan)
+    frames = spans[-1]["end_frame"]
+    silent = plan["audio"].strip().lower().rstrip(".!?") in SILENT_NOTES
+    audio = not silent if audio is None else audio
+    refs = list(dict.fromkeys(ref["tag"] for ref in look if ref["tag"]))
+    missing = [ref["role"] for ref in look if not ref["tag"]]
+    blocked = ["Choose approved look stills for the missing roles before submitting a draft."] if missing else []
+    pinned_elsewhere = model not in (None, "long", MUSE, MUSE_WORDS)
+    endpoint = (VIDEO_MODELS[model][1] if model in VIDEO_MODELS else VIDEO_PRESETS[model].referenced if model in VIDEO_PRESETS else model) if pinned_elsewhere else MUSE
+    preflight = {"tool": "fal_model", "arguments": {"endpoint": endpoint}} if is_endpoint(endpoint) else {
+        "tool": "fal_models", "arguments": {"query": model},
+    }
+    drafts: list[dict[str, Any]] = []
+    segments: list[dict[str, Any]] = []
+    parts = _parts(plan)
+    if pinned_elsewhere:
+        blocked.append("Preflight the selected model's still inputs, length, and limits, and send it the written prompt. "
+                       "Keep that model unless the person approves a change.")
+        for ref in look:
+            ref.pop("provider_label")
+    if isinstance(parts, str):
+        blocked.append(parts)
+        parts = [(0, len(plan["shots"]))]
+    if plan["aspect_ratio"] not in VIDEO_ASPECT_RATIOS:
+        blocked.append("Muse Video 2 needs a supported frame. Agree on 9:16, 16:9, or another it makes, and plan the shots in it.")
+    if len(refs) > LONG_REFERENCES:
+        blocked.append(f"Muse Video 2 takes at most {LONG_REFERENCES} pictures. Use fewer stills.")
+    called = _called(plan, look)
+    prompts = []
+    for number, (start, end) in enumerate(parts, 1):
+        first, last = spans[start]["start_frame"], spans[end - 1]["end_frame"]
+        length = last - first
+        seconds = min(30, max(4, math.ceil(length / FPS)))
+        prompt = _written_prompt(plan, called, look, (start, end), (number, len(parts)), audio)
+        if seconds * FPS > length and length <= LONG_MAX_FRAMES:
+            prompt += f"\nHold the last composition from {length / FPS:.1f} s to the end; the tail is trimmed in the edit."
+        prompts.append(prompt)
+        segments.append({"start_frame": first, "end_frame": last, "draft_seconds": seconds, "keep_output_frames": length,
+                         "shots": [shot["id"] for shot in plan["shots"][start:end]]})
+        if len(prompt) > LONG_PROMPT:
+            blocked.append(f"A part's prompt exceeds {LONG_PROMPT:,} characters. Shorten the actions or divide the plan.")
+        drafts.append({"tool": "generate_video", "arguments": {
+            "model": "long", "prompt": prompt, **({"references": refs} if refs else {}), "duration_seconds": seconds,
+            "aspect_ratio": plan["aspect_ratio"], "resolution": "720p",
+        }})
+    ready = not blocked
+    return {
+        "motion": "written", "model": model or "long",
+        "guide": {"tag": video_tag, "role": "the person's review only; it is not sent to the video model"},
+        "look": look, "missing_references": missing, "aspect_ratio": plan["aspect_ratio"],
+        "fps": FPS, "frames": frames, "seconds": frames / FPS, "audio": audio, "shots": spans,
+        "prompt": "\n\n".join(prompts), "preflight": preflight,
+        "draft": drafts[0] if ready else None, "drafts": drafts if ready else [], "blocked": blocked,
+        "segments": segments,
+        "prepare_segments": ("Make each draft in order, one call a part, and trim its take to keep_output_frames. Join the "
+                             "parts with `cutroom edit` at their cuts and check the people and light across each join."),
+        "verify": ("Run `cutroom study` on each take: its cuts against the shot times, the direction of each camera move, "
+                   "and who stands on which side. Look at frames at the planned times beside the draft's. Listen to every "
+                   "line against its time." + ("" if audio else " The model always makes sound: mute the take in the edit.")),
+        "patch": ("Regenerate only the part that fails, with its own draft, and keep the good parts. For a single shot inside "
+                  "a part, cut its own draft from the plan's shot and replace it in the edit with shot_redo."),
+    }
+
+
 def package(
     plan: dict[str, Any], video_tag: str, reference_tags: dict[str, str] | None = None, *,
-    model: str | None = None, audio: bool | None = None,
+    model: str | None = None, audio: bool | None = None, motion: str = "clip",
 ) -> dict[str, Any]:
-    """Package a timed prompt, exact edit ranges, and a possible draft call from an approved cut."""
+    """Package a timed prompt, exact edit ranges, and a possible draft call from an approved cut.
+
+    `motion` is how the guide's movement reaches the model (`MOTIONS`, the
+    module docblock).
+
+    Raises:
+        ValueError: A plan, tag, model, audio flag, or motion that is not one.
+    """
     plan = validate(plan)
     if not isinstance(video_tag, str) or not TAG.fullmatch(video_tag):
         raise ValueError("Use a project library @tag for the approved motion clip.")
@@ -122,9 +294,14 @@ def package(
         raise ValueError("Specify the chosen provider model or omit the pin.")
     if audio is not None and type(audio) is not bool:
         raise ValueError("Use true or false for audio.")
+    if motion not in MOTIONS:
+        raise ValueError("motion is clip or written.")
 
     video_tag = video_tag.lower()
-    look = _look(plan, video_tag, {role: tag.lower() for role, tag in reference_tags.items()})
+    overrides = {role: tag.lower() for role, tag in reference_tags.items()}
+    if motion == "written":
+        return _written(plan, video_tag, overrides, model, audio)
+    look = _look(plan, video_tag, overrides)
     spans = _shot_ranges(plan)
     chunks = _segments(spans, video_tag)
     frames = spans[-1]["end_frame"]

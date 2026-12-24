@@ -32,9 +32,10 @@ from generation import (
     AUDIO_MODELS,
     IMAGE_MODELS,
     IMAGE_PRESETS,
-    MODEL_NAMES,
     MEGABYTE,
+    MODEL_NAMES,
     REFERENCE_NAMES,
+    SONG_INSTRUMENTAL,
     VIDEO_MODELS,
     VIDEO_PRESETS,
     CatalogUnreachable,
@@ -42,7 +43,10 @@ from generation import (
     Price,
     TooLarge,
     Unfit,
+    audio_arguments,
+    audio_units,
     call_cost,
+    counted_cost,
     endpoint_input,
     fal_url,
     fitted,
@@ -528,3 +532,18 @@ def test_a_style_kept_from_a_picked_option_brings_the_reminder_to_an_image_made_
     studio.model.script(reply(keep), reply(after), reply(say("Done.")))
     message(studio.client, film, "Keep option C as the style, then Mara")
     assert reminds(tool_results(studio.model.requests[-1])[after["id"]]["content"].splitlines()[-1])
+
+
+def test_a_named_music_model_is_counted_as_fal_prices_it_whether_or_not_fal_says_what_it_billed():
+    live = {
+        AUDIO_MODELS["loop"]: Price(0.0376, "audio"), AUDIO_MODELS["song"]: Price(0.005, "unit"), SONG_INSTRUMENTAL: Price(0.005, "unit"),
+    }
+    loop_at, loop_given = audio_arguments("loop", "Solo drum break, 86 BPM", None, None, None, 24)
+    sung_at, sung = audio_arguments("song", "Slow soul, A minor", "[verse]\nHold on", "female", None, None)
+    band_at, band = audio_arguments("song", "Slow soul, no singing", None, None, None, None)
+    assert loop_at == "fal-ai/stable-audio-3/medium/text-to-audio" and loop_given["duration"] == 24 and loop_given["output_format"] == "wav"
+    assert sung_at == "mureka/v9.5/generate/song" and sung["gender"] == "female" and sung["lyrics"].startswith("[verse]")
+    assert band_at == "mureka/v9.5/generate/instrumental" and "lyrics" not in band
+    for endpoint, kind, dollars in ((loop_at, "loop", 0.0376), (sung_at, "song", 0.15), (band_at, "song", 0.15)):
+        units = audio_units(kind, "x", 171590)
+        assert counted_cost(live[endpoint], units) == pytest.approx(dollars), "Mureka answers its length in milliseconds, which is not what it bills"

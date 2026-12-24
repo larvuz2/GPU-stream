@@ -10,8 +10,9 @@
  *
  * They hold what a plausible change could break unseen: an input the agent sent without a label
  * takes the heading of the section it alone fills, never its id, while a heading over several
- * inputs names none of them; and the countdown's live region holds a count only while it is being
- * said, so the page never carries a second, stale count beside the one on screen. The package has
+ * inputs names none of them; a look locked in reads as its question and its parts; and the
+ * countdown's live region holds a count only while it is being said, so the page never carries a
+ * second, stale count beside the one on screen. The package has
  * no test runner, so the file runs as a bundle; the components' registry splits it and imports
  * style sheets and the PDF viewer's worker by its address (`?url`), which Node has no use for:
  *
@@ -24,7 +25,7 @@
  * @module
  */
 import { countdownText, spokenText, SAY_AGAIN_SECONDS } from '../decide';
-import { inputNames } from './answer';
+import { describeAnswer, inputNames } from './answer';
 import { readTree } from './tree';
 
 /** The checks that ran, by name. */
@@ -89,6 +90,22 @@ check('a heading over several inputs names none of them, and an input’s own la
   const names = inputNames(root);
   expect(names.get('para_1') !== 'Voices', 'a shared heading is not one input’s name');
   expect(names.get('para_2') === 'Second take', 'the input’s own label wins');
+});
+
+check('a look locked in reads as its question and its parts, with no name of the input between', () => {
+  const said = describeAnswer(
+    {
+      ui_id: 'a1',
+      title: 'How should it look?',
+      kind: 'components',
+      spec: { type: 'look_picker', id: 'look', scene: 'place', lights: ['lt-blue-hour-place'] },
+      submit: 'Use this look',
+      waits: true,
+      media: [],
+    },
+    { look: { light: { id: 'lt-blue-hour-place', name: 'Blue hour' }, color: { id: 'cl-amber-place', name: 'Warm amber' } } },
+  );
+  expect(said === 'Locked in How should it look? Lighting: Blue hour · Color: Warm amber.', `it reads "${said}"`);
 });
 
 check('the countdown’s live region is emptied between sayings', () => {

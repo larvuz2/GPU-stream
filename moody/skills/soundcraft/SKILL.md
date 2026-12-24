@@ -82,6 +82,9 @@ unsaved changes, ask. Nothing else in making music waits for a question.
 | A spoken line | `generate_audio`, `kind: "speech"` | one file per line |
 | A synth track, a beat, recordings to edit, a podcast, a mix by hand | SoundCraft ([The engine](#the-engine)) | a session of tracks |
 
+- **A beat made from a sample** ("make me a beat", "flip this", boom bap, trap, lo-fi, an
+  instrumental to rap on) is the `beat-sampling` skill's: it makes the record, cuts it to pads, and
+  plays it back with drums, bass, and a voice, through `cutroom chop` and `cutroom score`.
 - **They combine.** A score's own audio tracks take a generated texture, a found rain, or a voice,
   placed at a time, so everything ends in one mix with one set of parts.
 - **Asked for tracks, layers, "like a studio session", or music in time with something, compose

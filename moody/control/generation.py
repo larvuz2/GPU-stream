@@ -31,7 +31,14 @@ the agent makes per call:
   which their schemas do not show), and the words-only ones have no field
   for one.
 
-- Sound (`AUDIO_MODELS`), by what is made. `music` is MiniMax Music 3
+- Sound (`AUDIO_MODELS`), by what is made (`AUDIO_KINDS`), and two more for
+  music that is chosen by name. `loop` is Stable Audio 3
+  (`fal-ai/stable-audio-3/medium/text-to-audio`): one instrument or a short
+  piece that holds the tempo and the solo it was asked for, up to 380 seconds,
+  the raw matter a beat is cut from. `song` is Mureka v9.5: a whole record,
+  sung from lyrics by a man's or a woman's voice
+  (`mureka/v9.5/generate/song`), or with no singing (`SONG_INSTRUMENTAL`),
+  its length its own. `music` is MiniMax Music 3
   (`minimax/music-3`): a song from a description and lyrics, up to five
   minutes; it requires lyrics, so an instrumental is asked for with a lyric
   sheet that is one `[instrumental]` tag. `sound` is ElevenLabs Sound Effects
@@ -52,7 +59,11 @@ the agent makes per call:
   alone, which the reference endpoint refuses: takes of 2 to 45 seconds from up
   to 50 reference images, 10 reference videos, and 10 reference sounds (a
   cast's voices), at 720p where its own default is the dearest 1080p, with
-  its own sound track unless `audio` is false.
+  its own sound track unless `audio` is false; `long`, Meta's Muse Video 2
+  (`meta/muse-video-2/reference-to-video`), or its text-to-video from words
+  alone: takes of 4 to 30 seconds at 720p from up to 20 reference images and 5
+  reference sounds, no reference video, always with sound, which the endpoint
+  has no switch for.
 
 Every image and video model names its references in the prompt by position,
 in the order their URLs are given: `@Image1`, `@Image2`, `@Video1`
@@ -273,9 +284,17 @@ AUDIO_MODELS = {
     "music": "minimax/music-3",
     "sound": "elevenlabs/sound-effects/v3",
     "speech": "google/gemini-3.8-flash-tts",
+    "loop": "fal-ai/stable-audio-3/medium/text-to-audio",
+    "song": "mureka/v9.5/generate/song",
 }
+# The entries a call asks for by kind; the others are chosen as a music call's `model`
+AUDIO_KINDS = ("music", "sound", "speech")
+# Mureka sings on `AUDIO_MODELS["song"]` and plays without singing on an endpoint of its own
+SONG_INSTRUMENTAL = "mureka/v9.5/generate/instrumental"
+# What fal bills for one Mureka song or instrumental, in its price's units, whatever its length
+SONG_UNITS = 30.0
 # The shortest and the longest each model makes, in seconds; speech is as long as its words
-AUDIO_SECONDS = {"music": (1, 300), "sound": (0.5, 30)}
+AUDIO_SECONDS = {"music": (1, 300), "sound": (0.5, 30), "loop": (1, 380)}
 # The lyric sheet of a piece with no singing, which the music model requires lyrics for all the same
 INSTRUMENTAL_LYRICS = "[instrumental]"
 # The longest description the sound effects model takes
@@ -515,7 +534,9 @@ class CatalogPreset:
     reference videos beside those it makes (`billed_seconds`); and `pace`
     how long fal takes to make a video of it, where that was measured: the
     seconds before anything comes, and those each second made adds at 480p
-    (`expected_seconds`, `wait_seconds`).
+    (`expected_seconds`, `wait_seconds`). `always_sound` marks an endpoint that
+    makes every video with sound and has no switch for it, so a call that asks
+    for sound is left as it is (`placed`).
     """
 
     plain: str
@@ -525,6 +546,7 @@ class CatalogPreset:
     limits: dict[str, ReferenceLimit] = dataclasses.field(default_factory=dict)
     second_prices: dict[str, float] | None = None
     pace: tuple[float, float] | None = None
+    always_sound: bool = False
 
     def endpoint(self, referenced: bool) -> str:
         """The endpoint a call runs: the one that takes references where it is given any."""
@@ -590,6 +612,12 @@ HAPPY_WAN_PACE = (240.0, 15.0)
 # The power of a frame's pixels over 480p's that a second made takes at a higher resolution, fitted to those takes: by it
 # a 21 s take at 1080p is expected to take 1,393 s, and by the pixels alone 1,835 s
 PIXEL_POWER = 0.8
+# Meta's Muse Video 2, the `long` preset: with references and from words alone
+MUSE = "meta/muse-video-2/reference-to-video"
+MUSE_WORDS = "meta/muse-video-2/text-to-video"
+# How long Muse Video 2 takes on fal, from submit to result, as measured at 720p, the one resolution it makes: 31 and 35 s
+# for 9 s from words alone; 64 s for 8 s and 82 and 86 s for 18 s with three pictures
+MUSE_PACE = (55.0, 1.05)
 # How many times its measured pace a call is waited for, so a busy queue or a slower run is not canceled
 TAKE_WAIT_MARGIN = 2.0
 # Presets that are endpoints of fal's catalog, by what they make, beside the presets built here (`IMAGE_MODELS`, `VIDEO_MODELS`)
@@ -605,6 +633,13 @@ VIDEO_PRESETS = {
         {"video": ReferenceLimit(2, 45, 45, 100 * MEGABYTE), "audio": ReferenceLimit(2, 45, 45, 15 * MEGABYTE)},
         {"480p": 0.05, "720p": 0.10, "1080p": 0.20},
         HAPPY_WAN_PACE,
+    ),
+    "long": CatalogPreset(
+        MUSE_WORDS,
+        MUSE,
+        {"resolution": "720p", "aspect_ratio": VIDEO_FRAME},
+        pace=MUSE_PACE,
+        always_sound=True,
     ),
 }
 
@@ -628,9 +663,13 @@ MODEL_NAMES = {
     VIDEO_MODELS["standard"][0]: "Seedance 2.5",
     VIDEO_MODELS["fast"][0]: "Seedance 2.5 Flash",
     HAPPY_WAN_WORDS: "Happy Wan",
+    MUSE_WORDS: "Muse Video 2",
     AUDIO_MODELS["music"]: "MiniMax Music 3",
     AUDIO_MODELS["sound"]: "ElevenLabs Sound Effects v3",
     AUDIO_MODELS["speech"]: "Gemini 3.8 Flash TTS",
+    AUDIO_MODELS["loop"]: "Stable Audio 3",
+    AUDIO_MODELS["song"]: "Mureka v9.5",
+    SONG_INSTRUMENTAL: "Mureka v9.5",
 }
 # The most models a kind lists as its top (`top_models`)
 TOP_MODELS = 5
@@ -801,13 +840,20 @@ def video_arguments(
 def audio_arguments(
     kind: str, prompt: str, lyrics: str | None, voice: str | None, style: str | None, seconds: float | None
 ) -> tuple[str, dict[str, Any]]:
-    """The model and the input of one sound of a kind.
+    """The model and the input of one sound of a kind, or of a named music model.
 
     `prompt` is what each model takes first: a song's description, a sound's
     description, the words of a spoken line. `lyrics` are a song's, or
     `INSTRUMENTAL_LYRICS`; `voice` and `style` are a spoken line's; `seconds`
-    is the most a song may run, or how long a sound is.
+    is the most a song may run, or how long a sound or a loop is; a `song`
+    with no `lyrics` is instrumental, and its `voice` is `male` or `female`.
     """
+    if kind == "loop":
+        return AUDIO_MODELS[kind], {"prompt": prompt, "output_format": "wav", **({"duration": seconds} if seconds else {})}
+    if kind == "song":
+        if not lyrics:
+            return SONG_INSTRUMENTAL, {"prompt": prompt, "output_format": "wav"}
+        return AUDIO_MODELS[kind], {"prompt": prompt, "lyrics": lyrics, "output_format": "wav", **({"gender": voice} if voice else {})}
     if kind == "music":
         arguments: dict[str, Any] = {"prompt": prompt, "lyrics": lyrics or INSTRUMENTAL_LYRICS}
         if seconds:
@@ -824,7 +870,8 @@ def audio_arguments(
 
 
 def audio_units(kind: str, prompt: str, seconds: float | None) -> dict[str, float]:
-    """What one sound counts in the units fal prices its model by: seconds made, or thousands of characters spoken.
+    """What one sound counts in the units fal prices its model by: seconds made, thousands of characters spoken, or the
+    one loop or the song's units a named model bills however long it runs.
 
     `seconds` is how long the sound is where that is known: fal's answer
     for a song, what was asked for an effect. A unit that is not known is
@@ -832,6 +879,10 @@ def audio_units(kind: str, prompt: str, seconds: float | None) -> dict[str, floa
     """
     if kind == "speech":
         return {"1000 character": len(prompt) / 1000}
+    if kind == "loop":
+        return {"audio": 1.0}
+    if kind == "song":
+        return {"unit": SONG_UNITS}
     return {"second": float(seconds)} if seconds else {}
 
 
@@ -1322,6 +1373,8 @@ def placed(schema: Schema, role: str, value: Any) -> tuple[str, Any] | None:
         Unfit: the endpoint has no field for it, or its field does not take the value.
     """
     field = schema.role(role)
+    if role == "audio" and value is True and field is None and (preset := video_preset(schema.endpoint)) and preset.always_sound:
+        return None
     spoken = {"duration_seconds": "length", "audio": "switch for a sound track of its own"}.get(role, role.replace("_", " "))
     if role == "count":
         if field is None:

@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 
 import genui
+import looks
 import media_route
 import styles
 import takes
@@ -84,16 +85,30 @@ def cards(studio: SimpleNamespace, project: str) -> list[dict[str, Any]]:
 # What is read without a project
 
 
+def shown(asked: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+    """A card call as `show_ui` checks it: the card and the kind of each input."""
+    return genui.card(
+        genui.catalog(), "look", asked["title"], asked["components"], None, asked.get("submit"), asked["waits"], None, {},
+        asked.get("instant", False),
+    )
+
+
 def test_the_card_is_one_show_ui_takes_as_it_is_written():
     for scene in ("place", "person"):
         for animated in (False, True):
             asked = video_look.card(scene, animated)
-            data, inputs = genui.card(
-                genui.catalog(), "look", asked["title"], asked["components"], None, None, asked["waits"], None, {}, asked["instant"]
-            )
-            assert data["spec"] == asked["components"] and inputs == {"look": "style_picker"}, "its offer is in order already"
-            assert data["instant"] and data["waits"] and data["spec"]["scene"] == scene
+            data, inputs = shown(asked)
+            spec, asked_for = data["spec"], asked["components"]
+            assert inputs == {"look": "look_picker"} and data["waits"] and asked["submit"] == "Use this look"
+            assert spec["scene"] == scene and spec["styles"][0] == asked_for["styles"][0], "the recommendation stays first"
+            for part, aspect in (("lights", "light"), ("colors", "color")):
+                assert spec[part] == asked_for[part] and len(spec[part]) >= 4, "each offer is of frames the page shows"
+                assert all(looks.frame(one).aspect == aspect and looks.frame(one).scene == scene for one in spec[part])
     assert video_look.card()["components"]["styles"][:2] == ["mf-hyperreal", "mf-3d"]
+    moody = video_look.card(brief="two friends talk by moonlight, black and white")["components"]
+    assert looks.frame(moody["lights"][0]).kind == "lt-moonlight" and looks.frame(moody["colors"][0]).kind == "cl-mono"
+    explainer = video_look.card(drawn=True)
+    assert shown(explainer)[1] == {"look": "style_picker"}, "a video drawn in code is not lit"
     animation = [styles.by_id(one) for one in video_look.card(animated=True)["components"]["styles"]]
     assert animation[0]["id"] == "mf-3d" and all(style["art"] != "realistic" for style in animation)
     assert "mf-hyperreal" not in video_look.fitting(animated=True) and "keep mf-3d first" in video_look.fitting(animated=True)
@@ -176,7 +191,7 @@ def test_a_take_is_never_shown_before_the_look_and_is_shown_once_a_style_is_pick
     studio.model.script(reply(say("How should your harbor look?"), use("show_ui", **offered(told))))
     message(studio.client, project, "What do you need?")
     (card,) = cards(studio, project)
-    picked = {"look": {"id": "mf-hyperreal", "name": "Hyper-realistic"}}
+    picked = {"look": {"style": {"id": "mf-hyperreal", "name": "Hyper-realistic"}}}
     studio.model.script(reply(use("show_take", title="The harbor", takes=[harbor()])))
     assert lock(studio, {"id": project}, card, picked, "Hyper-realistic").status_code == 202
     words, state = said(studio.model.requests[-1])
@@ -295,7 +310,7 @@ def test_a_first_turn_whose_kind_asks_a_generated_videos_look_carries_the_card_a
 
 def test_a_first_turn_with_no_discipline_known_is_told_that_the_look_comes_before_the_take():
     prompt = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": "", "format": ""}, frozenset({"cpu"}), ["studio", "video"]).split())
-    assert prompt.count("a video's look is chosen first, on `media_route`'s style card, then it waits on a `show_take` card for Generate") == 1
+    assert prompt.count("a video's look is chosen first, on `media_route`'s look card, then it waits on a `show_take` card for Generate") == 1
     assert len(prompt) < 12000
 
 

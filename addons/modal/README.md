@@ -1664,6 +1664,10 @@ assemble, composite, and compare footage frame for frame (`offsets`, `splice`,
 `composite`, `same`, and `lag`, the method of the studio skill's
 `references/footage.md`).
 
+`cutroom study` measures the style of one to five reference videos (cuts, shot lengths, camera
+moves, palette, and light) into `style.md`, `style.json`, and a contact sheet, for the
+`previs-film` skill; a ten-minute 720p file takes about a minute on four cores.
+
 `cutroom motion` draws a motion-graphics video in code (the `motionkit`
 package of the scripts): one world in a ready-made style or one made for the project, a camera across
 it, and every piece cued on a word of the voice (`moody/skills/motion` has the
@@ -1695,6 +1699,21 @@ about seven and four times the clip's length on four cores, the most Moody's
 `cpu` tier gives, most of it two speech models listening for swear words, so a
 long one is started with `selkies-modal-job`.
 `pytest addons/modal/cutroom` runs the tests of the scripts' own logic.
+
+### A beat cut from a record
+
+`cutroom chop` takes a recording apart the way a sampling producer does, and
+`cutroom score` plays the pieces: a track with `pads` plays the slices or drum
+hits `chop` wrote, with pitch, filters, and saturation of its own. `cutroom chop
+--help` is the manual.
+
+```bash
+cutroom chop read records/soul.wav                     # tempo, downbeat, key, loudness, and the best windows
+cutroom chop slice records/soul.wav --from 135.8 --bars 2 --out chops/a    # 16 pads, pads.json, pads.png
+cutroom chop hits records/drums.wav --out chops/kit    # single kick, snare, hat, and clap
+cutroom chop loop records/keys.wav --bars 4 --bpm 84 --out loops/intro.wav
+cutroom chop voice stems/verse-vocals.wav --song records/verse.wav --bpm 84 --at 5 --out voice/verse.wav
+```
 
 ### A score played by recorded instruments
 
