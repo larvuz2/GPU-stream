@@ -582,33 +582,33 @@
      "reading": {
       "palette": [
        {
-        "hex": "#0d151b",
-        "share": 0.564
+        "hex": "#0f1721",
+        "share": 0.497
        },
        {
-        "hex": "#35596b",
-        "share": 0.205
+        "hex": "#27475f",
+        "share": 0.247
        },
        {
-        "hex": "#a5dde3",
-        "share": 0.086
+        "hex": "#622b52",
+        "share": 0.119
        },
        {
-        "hex": "#c7a5da",
-        "share": 0.081
+        "hex": "#50afc5",
+        "share": 0.077
        },
        {
-        "hex": "#823e7f",
-        "share": 0.064
+        "hex": "#c73ca6",
+        "share": 0.06
        }
       ],
-      "key": 27.2,
-      "contrast": 6.7,
-      "shadows": 0.549,
-      "highlights": 0.057,
-      "warmth": -9.5,
-      "split": -10.3,
-      "chroma": 14.4
+      "key": 22.7,
+      "contrast": 4.7,
+      "shadows": 0.553,
+      "highlights": 0.014,
+      "warmth": -12.1,
+      "split": -7.8,
+      "chroma": 19.4
      },
      "words": [],
      "tags": {
@@ -742,33 +742,33 @@
      "reading": {
       "palette": [
        {
-        "hex": "#e5e5e4",
-        "share": 0.596
+        "hex": "#dfdad5",
+        "share": 0.446
        },
        {
-        "hex": "#ccbfae",
-        "share": 0.269
+        "hex": "#f4f3f3",
+        "share": 0.282
        },
        {
-        "hex": "#9c8063",
-        "share": 0.075
+        "hex": "#bbaa99",
+        "share": 0.162
        },
        {
-        "hex": "#22353e",
-        "share": 0.034
+        "hex": "#a98a69",
+        "share": 0.08
        },
        {
-        "hex": "#818c8d",
-        "share": 0.026
+        "hex": "#755535",
+        "share": 0.03
        }
       ],
-      "key": 81.4,
-      "contrast": 1.5,
-      "shadows": 0.016,
-      "highlights": 0.558,
-      "warmth": 4.0,
-      "split": -7.8,
-      "chroma": 5.5
+      "key": 83.3,
+      "contrast": 1.6,
+      "shadows": 0.001,
+      "highlights": 0.646,
+      "warmth": 5.5,
+      "split": -8.9,
+      "chroma": 6.0
      },
      "words": [],
      "tags": {
@@ -1631,33 +1631,33 @@
      "reading": {
       "palette": [
        {
-        "hex": "#0b0e05",
-        "share": 0.477
+        "hex": "#0a0f0b",
+        "share": 0.647
        },
        {
-        "hex": "#402a11",
-        "share": 0.206
+        "hex": "#2f1f10",
+        "share": 0.209
        },
        {
-        "hex": "#866039",
-        "share": 0.15
+        "hex": "#6f4f32",
+        "share": 0.061
        },
        {
-        "hex": "#c59c72",
-        "share": 0.113
+        "hex": "#c69d7c",
+        "share": 0.049
        },
        {
-        "hex": "#f0e8e1",
-        "share": 0.053
+        "hex": "#f1eae2",
+        "share": 0.034
        }
       ],
-      "key": 24.9,
-      "contrast": 5.9,
-      "shadows": 0.602,
-      "highlights": 0.046,
-      "warmth": 13.4,
-      "split": 18.4,
-      "chroma": 14.7
+      "key": 14.1,
+      "contrast": 4.2,
+      "shadows": 0.834,
+      "highlights": 0.031,
+      "warmth": 6.0,
+      "split": 11.6,
+      "chroma": 7.8
      },
      "words": [],
      "tags": {
@@ -2076,33 +2076,33 @@
      "reading": {
       "palette": [
        {
-        "hex": "#3b4b39",
-        "share": 0.342
+        "hex": "#687a5d",
+        "share": 0.351
        },
        {
-        "hex": "#6c866c",
-        "share": 0.336
+        "hex": "#8aa288",
+        "share": 0.312
        },
        {
-        "hex": "#151b11",
-        "share": 0.141
+        "hex": "#2a180a",
+        "share": 0.165
        },
        {
-        "hex": "#abc5af",
-        "share": 0.116
+        "hex": "#484e36",
+        "share": 0.113
        },
        {
-        "hex": "#533816",
-        "share": 0.065
+        "hex": "#bed4c5",
+        "share": 0.059
        }
       ],
-      "key": 40.1,
-      "contrast": 4.2,
-      "shadows": 0.177,
-      "highlights": 0.028,
-      "warmth": 10.1,
-      "split": 1.3,
-      "chroma": 15.8
+      "key": 47.6,
+      "contrast": 4.5,
+      "shadows": 0.152,
+      "highlights": 0.02,
+      "warmth": 12.1,
+      "split": -1.9,
+      "chroma": 17.3
      },
      "words": [],
      "tags": {
@@ -2409,33 +2409,33 @@
      "reading": {
       "palette": [
        {
-        "hex": "#39727b",
-        "share": 0.365
+        "hex": "#131b19",
+        "share": 0.297
        },
        {
-        "hex": "#1a1713",
-        "share": 0.188
+        "hex": "#317c85",
+        "share": 0.285
        },
        {
-        "hex": "#163438",
-        "share": 0.165
+        "hex": "#0c4951",
+        "share": 0.174
        },
        {
-        "hex": "#664230",
-        "share": 0.145
+        "hex": "#54341e",
+        "share": 0.133
        },
        {
-        "hex": "#b87752",
-        "share": 0.137
+        "hex": "#a15b27",
+        "share": 0.111
        }
       ],
-      "key": 33.5,
+      "key": 29.7,
       "contrast": 4.2,
-      "shadows": 0.293,
-      "highlights": 0.002,
-      "warmth": 2.6,
-      "split": 0.3,
-      "chroma": 17.9
+      "shadows": 0.354,
+      "highlights": 0.0,
+      "warmth": 2.0,
+      "split": 0.0,
+      "chroma": 19.5
      },
      "words": [],
      "tags": {
@@ -2746,33 +2746,33 @@
      "reading": {
       "palette": [
        {
-        "hex": "#ddd4b5",
-        "share": 0.388
+        "hex": "#c7d0bb",
+        "share": 0.364
        },
        {
-        "hex": "#887768",
-        "share": 0.238
+        "hex": "#a19276",
+        "share": 0.2
        },
        {
-        "hex": "#65524a",
-        "share": 0.168
+        "hex": "#8b6f51",
+        "share": 0.188
        },
        {
-        "hex": "#a99b85",
-        "share": 0.124
+        "hex": "#664934",
+        "share": 0.17
        },
        {
-        "hex": "#342522",
-        "share": 0.082
+        "hex": "#3b1a10",
+        "share": 0.078
        }
       ],
-      "key": 60.6,
-      "contrast": 3.5,
-      "shadows": 0.058,
-      "highlights": 0.211,
-      "warmth": 12.2,
-      "split": 6.6,
-      "chroma": 13.2
+      "key": 58.2,
+      "contrast": 3.7,
+      "shadows": 0.066,
+      "highlights": 0.124,
+      "warmth": 14.8,
+      "split": -6.1,
+      "chroma": 16.8
      },
      "words": [],
      "tags": {
@@ -2921,33 +2921,33 @@
      "reading": {
       "palette": [
        {
-        "hex": "#dfe3e6",
-        "share": 0.312
+        "hex": "#131412",
+        "share": 0.365
        },
        {
-        "hex": "#151615",
-        "share": 0.282
+        "hex": "#363734",
+        "share": 0.273
        },
        {
-        "hex": "#3a3b38",
-        "share": 0.211
+        "hex": "#666460",
+        "share": 0.139
        },
        {
-        "hex": "#5f5f5c",
-        "share": 0.142
+        "hex": "#e9eff2",
+        "share": 0.122
        },
        {
-        "hex": "#8f8f8d",
-        "share": 0.053
+        "hex": "#9f9c99",
+        "share": 0.103
        }
       ],
-      "key": 44.3,
-      "contrast": 6.2,
-      "shadows": 0.33,
-      "highlights": 0.3,
-      "warmth": 0.3,
-      "split": -1.8,
-      "chroma": 1.7
+      "key": 32.6,
+      "contrast": 6.8,
+      "shadows": 0.459,
+      "highlights": 0.114,
+      "warmth": 1.1,
+      "split": -0.0,
+      "chroma": 2.5
      },
      "words": [],
      "tags": {

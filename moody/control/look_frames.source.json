@@ -263,7 +263,7 @@
    "frames": [
     {
      "scene": "person",
-     "prompt": "A lean Japanese man in his forties with silver-rimmed glasses and a damp black bomber jacket, waiting under an awning on a rainy side street at night, magenta and cyan tube light close on either side of his face. Close-up, 50mm, eye level. No legible lettering anywhere.",
+     "prompt": "A lean Japanese man in his forties, his hair wet from the rain, in a damp plain black raincoat, waiting under an awning on a rainy side street at night, a magenta tube close on one side of his face and a cyan tube close on the other, both colors strong on his wet skin, the street behind him only soft blurs of light. Close-up, 50mm, eye level.",
      "tags": {
       "shot": "close-up",
       "lens": 50,
@@ -327,7 +327,7 @@
     },
     {
      "scene": "place",
-     "prompt": "A bright white bakery interior in Copenhagen with pale birch shelves, round loaves, and a long white counter, broad soft light from all the front, hardly a shadow. Wide shot, 32mm, eye level.",
+     "prompt": "A bright white bakery interior in Copenhagen with pale birch shelves, round loaves, and a long white counter, a baker in a plain white apron and a customer in a plain pale linen coat, broad soft light from all the front, hardly a shadow. Wide shot, 32mm, eye level.",
      "tags": {
       "shot": "wide",
       "lens": 32,
@@ -704,7 +704,7 @@
     },
     {
      "scene": "place",
-     "prompt": "A luthier's workbench with unfinished violins, curls of wood, and glass varnish bottles in an old workshop, one soft high window at the side, forms modeled into deep umber shadow, the room's walls reaching every edge of the picture. Medium wide shot, 50mm, slightly high angle.",
+     "prompt": "A luthier's empty workshop at the end of the day with nobody in it: a workbench with unfinished violins, curls of wood, and plain unlabeled varnish bottles, one soft high window at the side, forms modeled into deep umber shadow, the room's walls reaching every edge of the picture. Medium wide shot, 50mm, slightly high angle.",
      "tags": {
       "shot": "medium wide",
       "lens": 50,
@@ -897,7 +897,7 @@
     },
     {
      "scene": "place",
-     "prompt": "An empty self-service laundry late at night, two rows of orange-doored machines and plastic chairs under bare ceiling tubes, linoleum floor. Wide shot, 24mm, eye level. No signs or lettering.",
+     "prompt": "An empty staff canteen late at night, long rows of pale tables and orange plastic chairs, a bare steel serving counter at the far end, bare ceiling tubes in rows, linoleum floor, blank walls. Wide shot, 24mm, eye level.",
      "tags": {
       "shot": "wide",
       "lens": 24,
@@ -1038,7 +1038,7 @@
     },
     {
      "scene": "place",
-     "prompt": "A container port at twilight, deep teal sky, shadows, and water, the cranes, stacked containers, and wet quay in the foreground lit strong warm orange by sodium floodlights, a single small figure walking. Wide shot, 40mm, high angle. No lettering or logos.",
+     "prompt": "A timber quay at twilight, deep teal sky, shadows, and water, the tall bare cranes, stacked logs, coiled rope, and wet planks in the foreground lit strong warm orange by sodium floodlights, a single small figure walking. Wide shot, 40mm, high angle.",
      "tags": {
       "shot": "wide",
       "lens": 40,
@@ -1183,7 +1183,7 @@
     },
     {
      "scene": "place",
-     "prompt": "A 1970s seaside promenade with a small funfair carousel, striped beach huts, and parked rounded cars with no badges, an overcast bright day, the print aged. Wide shot, 40mm, eye level. No signs or lettering.",
+     "prompt": "A 1970s seaside promenade with a row of striped beach huts and canvas deck chairs facing a flat sea, a few people in raincoats strolling, an overcast bright day. Wide shot, 40mm, eye level.",
      "tags": {
       "shot": "wide",
       "lens": 40,
@@ -1262,7 +1262,7 @@
    "frames": [
     {
      "scene": "person",
-     "prompt": "A young Latvian man with cropped hair, mud on his face, in a heavy drab canvas jacket, staring past the camera in hard gray side light on a ruined farm. Close-up, 50mm, eye level. No insignia.",
+     "prompt": "A young Latvian man with cropped hair, mud on his face, in a plain coarse wool coat with its collar turned up, staring past the camera in hard gray side light on a ruined farm. Close-up, 50mm, eye level.",
      "tags": {
       "shot": "close-up",
       "lens": 50,

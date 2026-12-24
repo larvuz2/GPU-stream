@@ -128,13 +128,17 @@
     object-position: 50% 30%;
   }
 
+  /* Inset and outlined as on the cards: at the edge, a palette's darkest color reads as a bite out of the picture. */
   .look-strip {
     position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    right: 0.3rem;
+    bottom: 0.3rem;
+    left: 0.3rem;
     display: flex;
-    height: 0.25rem;
+    height: 0.2rem;
+    overflow: hidden;
+    border-radius: 999px;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
   }
 
   .look-strip > span {
@@ -191,6 +195,13 @@
     aspect-ratio: 4 / 3;
     border-radius: 0.75rem;
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+
+  .look-picks[data-locked] .look-strip {
+    right: 0.6rem;
+    bottom: 0.6rem;
+    left: 0.6rem;
+    height: 0.3rem;
   }
 
   /* A narrow card has no room beside a picture: each pick stands with its words under it. */

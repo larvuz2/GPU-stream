@@ -27,7 +27,11 @@ writes `look_frames.json` beside this file and the site's
 a number of its own is held to it, so a "low key" frame that came out bright,
 or a "black and white" one with color in it, fails `--check` instead of
 teaching a person the wrong thing. A kind with no number (window light, rim
-light) is screened by eye on the contact sheets alone.
+light) is screened by eye on the contact sheets alone, and every new frame is
+looked at in full size, since no number sees a stray hand or a real maker's
+name. An image model writes on whatever usually carries writing (containers,
+machine panels, work jackets) however plainly it is told not to, so a frame's
+request leaves such things out of the scene.
 
 `--check` proves that the source and the two catalogs agree, that every picture
 exists at its size and weight, that each measures what the catalog says, and
@@ -67,8 +71,8 @@ QUALITIES = (84, 78, 72, 66, 60, 52, 44, 36, 30)
 HOUSE = (
     "A full-frame photograph by an accomplished cinematographer, the scene itself filling the picture edge to edge.",
     "Shot on 35mm film through a real lens: true depth of field, fine grain, skin with pores and creases, only motivated "
-    "light, no glow for its own sake, no text, letters, or watermarks, and no letterbox, pillarbox, border, frame, or "
-    "rounded corners.",
+    "light, no glow for its own sake, every surface and garment plain and unmarked, no text, letters, logos, badges, or "
+    "watermarks, and no letterbox, pillarbox, border, frame, or rounded corners.",
 )
 AT_ONCE = 6
 GENERATE_SECONDS = 600
