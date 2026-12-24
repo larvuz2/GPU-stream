@@ -21,6 +21,27 @@ word in every prompt that shows them ("a pale burn scar across the back of his l
 chipped front tooth"). Two ages of one person are two entries with the same marks, the second
 saying whose older or younger self it is.
 
+**Clothes no maker is known by.** An image model puts a real company's patch on a garment that
+company is known for, even where the prompt says no logos, and a sheet that has one carries it
+into the shots made from it. A brown duck canvas work jacket came back with a real patch in four
+sheets of four, and running shoes with a real maker's marks in four of four.
+
+- **Name the cut, the cloth, the color, and the fastening** ("a plain brown cotton chore coat with
+  horn buttons"), never the kind one maker is known for (a duck canvas work jacket, running shoes).
+  Where the person asked for that very garment, say that its pockets are bare, unbroken cloth.
+- **End every portrait and sheet as the recipes below do**, on garments that are plain and unmarked.
+- **Look before anything is made from it**: the chest, the pockets, and the hat, then the sides and
+  heels of the shoes, where a small tab can slip through even on plain canvas ones. A mark comes
+  off in one edit of that same picture, which leaves the rest as it was (for shoes: "Take the
+  maker's marks off the shoes in every view and leave plain material of the same color and wear in
+  their place."). The mark of the person's own brand stays.
+
+```text
+generate_image(prompt="Take the small patch off the chest of the jacket in every view and leave bare cloth of the
+  same color and wear in its place. Change nothing else in the picture.",
+  references=["@mara-sheet"], aspect_ratio="16:9", look=true, scene="none", save_to={"tag": "@mara-sheet"})
+```
+
 ## Tags
 
 A tag is `@` and lowercase letters, digits, and dashes; unique, never reused, never changed.
@@ -85,7 +106,8 @@ generate_image(prompt="A cast sheet: a 2 by 2 grid of four separate head-and-sho
   right eye, hair cut to the shoulders, a charcoal wool coat. Bottom left: a broad man of 55 ... Bottom right: the
   same man at 75, clearly the same face, ... the same burn scar and chipped tooth. Style from @style: its medium,
   palette, light, and texture only; ignore its subject, its people, and its framing. [The look sentence, word for
-  word.] No words, letters, numbers, or logos.",
+  word.] Every garment is plain and unmarked: no maker's patch, label, tag, or badge. No words, letters, numbers, or
+  logos.",
   references=["@style"], aspect_ratio="3:4", scene="none",
   save_to={"section": "Mini film", "name": "The Extra Slice, cast sheet A", "tag": "@slice-cast-a"})
 ```
@@ -149,7 +171,8 @@ shows her attaches it. A take whose character has no sheet is refused until it i
    generate_image(prompt="A head-and-shoulders portrait of Mara, 34: close-cropped black hair, a small scar
      through the left eyebrow, a red knee-length raincoat; wary, she looks just past the viewer. Plain mid-gray
      ground, even soft light. Style from @style: its medium, palette, light, and texture only; ignore its subject,
-     its people, and its framing. [The look line, word for word.] No words, letters, numbers, or logos.",
+     its people, and its framing. [The look line, word for word.] Every garment is plain and unmarked: no maker's
+     patch, label, tag, or badge. No words, letters, numbers, or logos.",
      references=["@style"], aspect_ratio="3:4", look=true, scene="none",
      save_to={"section": "Archive", "name": "Mara, look A", "tag": "@mara-look-a"})
    ```
@@ -157,7 +180,8 @@ shows her attaches it. A take whose character has no sheet is refused until it i
 3. **The sheet**, right after the face is locked: with `@mara` and `@style` as references and
    the look line in the prompt, a turnaround of front, three-quarter, profile, and back, full
    body, same clothes in every view, plain mid-gray, even light, 16:9, kept as an entry of its
-   own, made first so it names her, with `look: true` to check every view is there:
+   own, made first so it names her, with `look: true` to check every view is there and no
+   garment carries a maker's mark:
 
    ```text
    library_upsert(section="Cast", name="Mara, character sheet", tag="@mara-sheet",
@@ -166,7 +190,8 @@ shows her attaches it. A take whose character has no sheet is refused until it i
      side by side, full body, standing straight, arms relaxed; close-cropped black hair, a small scar through the
      left eyebrow, a red knee-length raincoat, the same clothes in every view. Plain mid-gray ground, even soft
      light. Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and
-     its framing. [The look line, word for word.] No words, letters, numbers, or logos.",
+     its framing. [The look line, word for word.] Every garment is plain and unmarked: no maker's patch, label, tag,
+     or badge. No words, letters, numbers, or logos.",
      references=["@mara", "@style"], aspect_ratio="16:9", look=true, scene="none",
      save_to={"tag": "@mara-sheet"})
    ```

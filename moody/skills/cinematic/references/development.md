@@ -271,8 +271,8 @@ generate_image(prompt="A head-and-shoulders portrait of Edda, 61, a lighthouse k
   short gray hair, a navy sweater with patched elbows; she looks just past the viewer, dry and watchful. Plain
   paper-gray ground, even soft light. Style from @style: its medium, palette, light, and texture only; ignore its
   subject, its people, and its framing. Hand-drawn 2D animation: ink outlines of varying weight, flat watercolor
-  washes on textured paper, slate blue and sea gray against warm amber lamplight, soft edges. No words, letters,
-  numbers, or logos.",
+  washes on textured paper, slate blue and sea gray against warm amber lamplight, soft edges. Every garment is
+  plain and unmarked: no maker's patch, label, tag, or badge. No words, letters, numbers, or logos.",
   references=["@style"], aspect_ratio="3:4", look=true,
   save_to={"section": "Archive", "name": "Edda, look A", "tag": "@edda-look-a"})
 ```

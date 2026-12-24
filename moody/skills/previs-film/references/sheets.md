@@ -12,9 +12,10 @@ object in the plan.
 1. **The face**, one a person: head and shoulders, plain ground, calm, even light, `aspect_ratio`
    "3:4". It is the only picture that shows the face, so the face never drifts.
 2. **The body, without the head.** Make an ordinary turnaround of the same person (front,
-   three-quarter, profile, back, full body, plain gray, 16:9) from the face picture, look at it,
-   then cut the heads off with the picture itself, never by asking the model to leave them out:
-   asked for a headless figure, it leaves a chin and may change the body.
+   three-quarter, profile, back, full body, plain gray, 16:9) from the face picture, look at it
+   (a maker's patch on a garment comes off now: the `cinematic` skill's casting.md, "Clothes no
+   maker is known by"), then cut the heads off with the picture itself, never by asking the model
+   to leave them out: asked for a headless figure, it leaves a chin and may change the body.
 
    ```bash
    ffmpeg -v error -y -i library/traveler-turn/turn.jpg -vf "crop=iw:ih*0.765:0:ih*0.235" -q:v 2 sheets/traveler-body.jpg
