@@ -28,19 +28,26 @@ renderers cannot drift apart:
   `when`) has to name one that exists. The rules that span properties are
   written against the properties, never against a component's name (a
   starting value lies between `min` and `max`, a chosen option is one of
-  `options`, a row has a cell per column, a property whose `with` names
-  other properties' values is given only alongside them), so a new component is an entry in
+  `options`, a row has a cell per column, the items of `tabs` each answer
+  with a value of their own, a property whose `with` names
+  other properties' values is given only alongside them, and of the
+  properties a component lists in `exactly_one` it is given one), so a new component is an entry in
   the catalog and nothing here.
 - `limits` bounds a card: its nodes and depth, the size of its tree and of an
   `html` document, the files it carries. A limit is catalog data, changed
   there.
 
 One component reaches past the card: a `style_picker` names video styles of
-Moody's style library by their ids, which the check looks up where the
+Moody's catalog by their ids, which the check looks up where the
 agent's `video_styles` does (`styles.by_id`), never in a copy of its own, so
-an id the agent was not given is refused by name. What it answers is read
-back by `style_answer`, which the control plane follows to record the
-project's style and to tell the agent which style was picked.
+an id the agent was not given is refused by name. The catalog has two sets,
+art styles and drawn ones, and the page's tabs follow the set the card
+offers, so a card that mixes them is refused with the ids of each. An offer
+of art styles is put in its order (`arranged`, `styles.offered`) as the card
+is prepared, so what is stored, shown, and read back is one list. What the
+picker answers is read back by `style_answer`, which the control plane
+follows to record the project's style and to tell the agent which style was
+picked.
 
 A problem is a sentence the model can act on: where it is in the tree, which
 component and property, what was expected, and the nearest name where one was
@@ -458,6 +465,12 @@ class Check:
                 self.children(spec, value[prop], f"{where}.{prop}", depth, name)
             else:
                 self.prop(spec, value[prop], f"{here}.{prop}")
+        either = entry.get("exactly_one", [])
+        given = [prop for prop in either if prop in value]
+        if either and len(given) != 1:
+            self.problem(
+                f"{here} takes exactly one of {' and '.join(either)}; it has {'both' if given else 'neither'}."
+            )
         self.consistent(properties, value, here)
 
     def define(self, value: dict[str, Any], here: str, component: str) -> None:
@@ -651,19 +664,21 @@ class Check:
                 self.prop(of, item, f"{where}[{index}]")
 
     def kind_styles(self, spec: dict[str, Any], value: Any, where: str) -> None:
-        """Check a list of video styles: ids of Moody's style library as `styles.by_id` reads it, each once.
+        """Check a list of video styles: ids of Moody's catalog as `styles.by_id` reads it, each once, all of one set.
 
-        The library is the one `video_styles` looks up, so an id the agent
-        was given passes and nothing else does. Every id the library lacks is
+        The catalog is the one `video_styles` looks up, so an id the agent
+        was given passes and nothing else does. Every id the catalog lacks is
         named in one problem, with the id of a style whose name was given in
-        its place, and the right spelling of one written in other letters.
+        its place, and the right spelling of one written in other letters. An
+        offer of art styles and drawn ones together is one problem that says
+        which ids are which.
         """
         least, most = (
             spec.get("min_items", 1),
             spec.get("max_items", self.catalog.limits["list_items"]),
         )
         if not isinstance(value, list) or not all(isinstance(one, str) for one in value):
-            self.wrong(where, 'a list of video style ids from video_styles, such as ["cf-503", "mo-paper-theater"]', value)
+            self.wrong(where, 'a list of video style ids from video_styles, such as ["mf-hyperreal", "mf-3d"]', value)
             return
         if not least <= len(value) <= most:
             self.problem(f"{where} should have from {least} to {most} styles; it has {len(value)}.")
@@ -672,6 +687,7 @@ class Check:
         unknown = [one for one, style in found.items() if style is None or style["id"] != one]
         if not unknown:
             self.distinct(value, where, "style ids")
+            self.one_set(found, where)
             return
         named = {style["name"].lower(): style["id"] for style in styles.styles()}
         hints = []
@@ -685,6 +701,17 @@ class Check:
             f"{where} names {'a style' if len(unknown) == 1 else 'styles'} the style library does not have: "
             f"{', '.join(json.dumps(one) for one in unknown)}.{''.join(hints)} Give the ids video_styles answers with."
         )
+
+    def one_set(self, offered: dict[str, Any], where: str) -> None:
+        """Note an offer of styles, by id, that mixes art styles with drawn ones, naming the ids of each set."""
+        art = [one for one, style in offered.items() if styles.is_art(style)]
+        drawn = [one for one in offered if one not in art]
+        if art and drawn:
+            self.problem(
+                f"{where} mixes the two sets of styles, and a card offers one. Art styles, how a generated video looks: "
+                f"{', '.join(art)}. Drawn styles, each a kind of film made by its own skill: {', '.join(drawn)}. Give the "
+                "art styles for a filmed or animated video, or the drawn styles for one drawn in code."
+            )
 
     def shape(self, name: str, value: Any, where: str) -> None:
         """Check one item of a list against its shape; a bare value stands for the shape's `short` property."""
@@ -848,6 +875,15 @@ class Check:
                 self.problem(
                     f"{here}.value should be {'among' if many else 'one of'} its {'options' if 'options' in value else 'rows'}: {', '.join(map(key, allowed))}."
                 )
+        if isinstance(value.get("tabs"), list):
+            shown = [tab for tab in value["tabs"] if isinstance(tab, dict)]
+            self.distinct([tab["label"] for tab in shown if "label" in tab], f"{here}.tabs", "tab labels")
+            held = [item for tab in shown if isinstance(tab.get("items"), list) for item in tab["items"]]
+            self.distinct(
+                [item["value"] for item in held if isinstance(item, dict) and "value" in item],
+                f"{here}.tabs",
+                "item values",
+            )
         tabs = (
             [
                 child
@@ -1068,6 +1104,17 @@ def nodes_of(spec: Any) -> Iterator[dict[str, Any]]:
             yield from nodes_of(child)
 
 
+def arranged(spec: dict[str, Any]) -> dict[str, Any]:
+    """A checked card's tree with each style picker's offer in the order it is shown (`styles.offered`).
+
+    The tree it was given, which is the call as the agent wrote it, is left as it was.
+    """
+    if spec.get("type") == STYLE_PICKER:
+        return {**spec, "styles": styles.offered(spec["styles"])}
+    children = spec.get("children")
+    return {**spec, "children": [arranged(child) for child in children]} if isinstance(children, list) else spec
+
+
 def style_answer(data: dict[str, Any], value: Any) -> dict[str, Any] | None:
     """What a locked card's style picker (`STYLE_PICKER`) answered, or nothing for a card without one.
 
@@ -1207,7 +1254,7 @@ def card(
             if refused is not None:
                 raise Invalid([refused])
             data["instant"] = True
-        return {**data, "spec": components}, check.inputs
+        return {**data, "spec": arranged(components)}, check.inputs
     if not isinstance(html, str) or not html.strip():
         raise Invalid(
             [
@@ -1249,9 +1296,11 @@ DESCRIPTION = (
     "catalog cannot express). With `submit`, the card has a lock-in button of that label, and pressing it sends the "
     "card's values back to you as the person's next message; `waits: true` also ends your turn until they do. For "
     "one choice among a few, `instant: true` in place of `submit` makes the choice itself lock the card: one click "
-    "and it is sent. To let the person choose how a video looks, show a `style_picker` of the ids video_styles gave: "
-    "each style plays its example, the whole library is a press away, and they may bring a style of their own. A card "
-    "that is not valid is not shown, and the result says what to fix. Starting values are your "
+    "and it is sent. To let the person choose how a video looks, show a `style_picker` of video_styles ids, all of one "
+    "set: art styles for a generated video, drawn styles for one drawn in code. Each style plays its example, the rest "
+    "of its set is behind its tabs, and they may bring a style of their own. For any other options best judged by eye "
+    "(pictures or clips you made, a kind of light, a camera move), show a "
+    "`showcase`. A card that is not valid is not shown, and the result says what to fix. Starting values are your "
     "recommendation: a card whose lock-in would send as it stands locks in with them after a minute unless the person "
     "touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
     "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."

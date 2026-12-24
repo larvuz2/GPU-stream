@@ -11,7 +11,9 @@ import pytest
 
 from generation import VIDEO_MODELS
 from media_edit import OPERATIONS
-from media_route import PROPERTIES, STYLE_TAG, candidates, resolve
+import styles
+import video_look
+from media_route import PROPERTIES, STYLE_TAG, WORKFLOWS, asks_look, candidates, look_first, resolve
 from test_api import ended, message, new_project, picture_entry, reply, say, studio, tool_results, use
 
 __all__ = ["studio"]
@@ -314,6 +316,57 @@ def test_a_developed_or_direct_production_reaches_the_route_its_delivery_selects
     developed = resolve(**brief, developed=True)
     assert developed["route"] == route == resolve(**brief, direct=True)["route"]
     assert developed["media"] == brief.get("media", {})
+
+
+def test_a_plan_whose_look_is_open_leads_with_the_card_of_the_styles_its_video_takes():
+    clip = look_first(resolve("clip", seconds=8))
+    assert (clip["next"], clip["then"], clip["model"]) == ("show_ui", "generate_video", "standard")
+    assert clip["first"]["show_ui"] == video_look.card()
+    assert look_first(resolve("clip", media={"cast": ["@mara"]}))["first"]["show_ui"]["components"]["scene"] == "person"
+
+    animation = look_first(resolve("animation"))
+    offer = animation["first"]["show_ui"]["components"]["styles"]
+    assert offer[0] == "mf-3d" and all(styles.by_id(one)["art"] != styles.REALISTIC for one in offer)
+    assert (animation["then"], animation["skill"]) == ("Skill", "animated-short") and "mf-hyperreal" not in animation["first"]["fit"]
+
+    explainer = look_first(resolve("explainer"))
+    assert explainer["first"]["show_ui"]["components"]["styles"] == [] and "with kind drawn" in explainer["first"]["fit"]
+    assert (explainer["next"], explainer["then"], explainer["skill"]) == ("show_ui", "Skill", "motion")
+
+    for intent, scene in (("film", "person"), ("commercial", "place")):
+        production = look_first(resolve(intent, seconds=60))
+        assert production["first"]["show_ui"] == video_look.card(scene)
+        assert "The brief goes before this card" in production["first"]["why"] and "brief" not in clip["first"]["why"]
+        assert (production["then"], production["skill"], production["route"]) == ("Skill", "cinematic", "development")
+
+
+@pytest.mark.parametrize(("brief", "asks"), [
+    (dict(intent="clip"), True),
+    (dict(intent="clip", media={"start_frame": "@pier"}), True),
+    (dict(intent="animation"), True),
+    (dict(intent="explainer"), True),
+    (dict(intent="clip", direct=True), False),
+    (dict(intent="clip", local_only=True), False),
+    (dict(intent="clip", preview=True), False),
+    (dict(intent="clip", media={"source_video": "@cut"}), False),
+    (dict(intent="film"), True),
+    (dict(intent="commercial", seconds=15), True),
+    (dict(intent="film", direct=True), False),
+    (dict(intent="film", developed=True), False),
+    (dict(intent="image"), False),
+    (dict(intent="edit"), False),
+])
+def test_the_look_is_asked_first_of_every_new_video_and_of_nothing_else(brief, asks):
+    assert asks_look(resolve(**brief)) is asks
+
+
+def test_the_catalog_says_a_clips_look_comes_first():
+    assert WORKFLOWS["clip"].startswith("The look comes first") and resolve("catalog")["workflows"]["clip"] == WORKFLOWS["clip"]
+
+
+def test_a_productions_style_is_picked_on_the_style_card_and_then_made_one_picture_of_its_story():
+    check = resolve("film")["check"]
+    assert check.index("the brief") < check.index("on the style card") < check.index("one picture of their story in the style picked")
 
 
 def test_a_camera_rehearsal_belongs_to_production_after_the_storyboard_and_only_on_request():

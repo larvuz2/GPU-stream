@@ -28,6 +28,27 @@ is fetched to draw any of it. The development gallery shows every form at
 `/app/cards/?replies`, and the studio skill tells the agent how to write each
 (`skills/studio/references/replies.md`).
 
+Options that are judged by eye come as a **showcase** (`web/src/studio/ui/showcase/`):
+large rounded cards under a row of tabs, one shape to a row (vertical, horizontal,
+ultra-wide), whose clips play muted by themselves, four at most on the page, and which
+opens folded under a fade with Show more on it. A menu frames every card in one shape.
+Two components of `ui.json` draw it. `style_picker` asks a video's look, the first
+question of a video whose style is open, and offers one of two sets, never both. For a
+filmed or animated video, the art styles: how a video a model generates can look,
+shown as the same moment in each, a place or a person (`scene`), hyper-realistic first
+and 3D animated second. The first card leads on a wide row of its own, or two cards
+tall, and every row is full; behind the other tabs are the rest by group (realistic,
+animated, painted, and handmade), each on both a person and a place, two cards with one
+answer. What the look is stands under its name wherever the card has room for it. For a
+video drawn in code, the drawn styles, with the explainers, all of them with a search,
+and each visual style behind their tabs, where no art style is shown or counted.
+`showcase` shows Moody's own examples of light or of camera moves (`libraries` in the
+page's style catalog, which `control/styles_build.py` chooses), or the agent's own
+pictures and clips; with an `id` it asks for one of them and is answered with
+`{id, name}`. Locked, either is one short row, the picked card first, and a picked art
+style keeps the example that was pressed while the page stays open. `/app/cards/` has
+one of each, and both sets of styles.
+
 Clicking the screen rearranges the panes: the stream becomes the largest area,
 above the conversation, which stays visible below it. The library's sections are
 the project's own, never a fixed list: a film has characters, environments, and
@@ -51,7 +72,8 @@ education. A video asks no kind: the kind is read from the first message
 ("Contract: starting a project by its kind"), and the agent opens with at most
 one question, the look, on a card of video styles, skipped where the project
 was started in a style or the person said to just go (`moody/skills/studio`,
-"A video").
+"A video"). No generated video is shown for approval before that look is chosen
+("Contract: a generated video's look comes before its take").
 
 ## The film workflow (the first one built)
 
@@ -430,6 +452,14 @@ credential (`MOODY_SECRET_KEY`), and Instagram, TikTok, YouTube, and X only wher
 it has Upload-Post's key (`UPLOAD_POST_API_KEY`); a network it does not name is
 not offered.
 
+The dialog the panel opens is one page of everything there is to connect, in
+four sections: the socials, the ad platforms (below), analytics and commerce,
+and creative assets. A service that can be connected here has a button in its
+brand's colors, and says so where the project has accounts of it; every other
+says "Soon". The services Moody only announces, which are the last two sections
+and every ad platform but Meta Ads and Google Ads, are named in one place,
+`ANNOUNCED` in `web/src/studio/connectionRows.ts`, and nothing connects them.
+
 Discord is the first, and needs no service between Moody and it: a Discord
 webhook posts a message with files to one channel, and its address is the
 whole credential. A person connects a channel one of two ways:
@@ -462,8 +492,8 @@ deletes on Discord a webhook Moody made through Discord's page; one the person
 pasted stays in the channel's settings, where they made it.
 
 A project starts with no socials, but the person need not connect again what
-they connected elsewhere: the dialog the Socials panel's + opens lists first,
-where there are any, the channels and accounts the person connected in their
+they connected elsewhere: the dialog the Socials panel's + opens lists above
+its sections, where there are any, the channels and accounts the person connected in their
 other projects that this project has not (`GET .../socials/elsewhere`), each
 once, newest first, with an Add on each and one Add all; connecting another
 account follows below it as before. Only the person's own socials are listed,
@@ -607,6 +637,72 @@ asks as every change does. Deleting a project deletes its rows and its Pipeboard
 their own table, so `social_post` and the socials the agent's state lists never
 see one. What the Partner API answers, and what of Pipeboard is not yet
 observed, is in one place (`moody/control/pipeboard.py`).
+
+**The ads department.** A project has one ads plan (`ads_plans`): the
+objective in the person's words, a budget for each calendar week or month, one
+to four metrics to judge by with the deciding one first, and notes. The person
+sets it on the page, or approves the card the agent proposes it on. It says
+what the agent works toward and is no cap on the platform. The ads specialist
+(`moody/agents/ads.md`) is the subagent the agent hands ads work to: it judges
+by the plan and by the account's own history, proposes, and carries out what
+was agreed. Every change on a platform waits for the person, each time, whoever
+of the two asks, and none is made on a clock: work while the person is
+away has no tools, so it reaches neither `ads` nor the plan.
+
+Each change tried is logged once with the reason the agent gave for it
+(`ads_decisions`): `done`, `declined`, `expired` where nobody answered or the
+turn stopped first, or `failed` with the platform's words. Beside the reason
+and what the card said, it has the change in one plain line (`change`): the
+tool, the account by its name, and each argument, with money in the account's
+currency. The control plane writes it from the tool and the arguments. One
+refused before the person was asked, one approved in a turn that stopped before
+it ran, and one whose worker was lost while the platform had it, leave no
+entry. A change that was made and could not be logged stands, and the log of
+the service says so.
+
+The figures of the overview are readings (`ads_snapshots`), an account over a
+span of days by campaign, which the agent keeps with `ads`'s `record` from
+platform reads of the same turn. The server looks for each figure's digits in
+the answer and divides by the unit itself, and refuses the reading, naming the
+figure, where they are not a number there; a ratio is worked out of the sums on
+each read and never stored. That a figure is its campaign's own and not another
+of the same answer's, and that the span is the one the platform was asked for,
+are the agent's word. The period is the calendar week from Monday, or the
+calendar month, in UTC. With a plan, each account's latest reading from the
+period's first day is shown; where there is none, the newest span read is, and
+the period's `spent` is null. The project's connected accounts that no reading
+shown is of are named beside the figures (`unread_accounts`): until none is
+left, the spend is that of the accounts read and is never said to be the whole,
+on the page or to the agent. An account the agent read and found without
+campaigns is kept as a reading that holds none, from a read of that very
+account; its spend, results, clicks, and impressions are 0, its ratios null,
+and the counts 0, which is another answer than no reading at all. Forgetting an
+ad account deletes its readings and keeps the log. `moody/control/ads_plan.py`
+holds these rules.
+
+#### The Ads panel and the dashboard
+
+The right column's Ads panel, after Socials, shows where ads are for the person
+and the project has an ad account or a plan: the period's budget and what was
+spent of it, the days the figures cover, the plan's metrics with their change
+against as many days before and what a result is, how many campaigns run, and
+when the figures were read. It says so where the period is not read yet, where
+a connected account is not in the figures ("Not read yet:" and its name), where
+the campaigns count different results, and where accounts in another currency
+than the plan's are left out of the sums. "Open dashboard" opens the same over
+the whole window with every metric that has a value, the campaigns in the order
+the person picks, each decision with its reason, what it changes, and its
+outcome, the card's whole text folded under it, and the plan in a form. The
+studio stays mounted under it.
+
+The page never changes an ad platform. "Refresh figures", "Review with Moody",
+"Pause", "Resume", "Change budget", and "Set up the plan" each send a message
+in the chat as the person, naming the campaign, its identifier, its platform,
+and its account, and the agent asks before each change. While a turn runs, or
+where the agent cannot take a message, the request waits in the message box. The
+plan is the one thing the form saves itself. The page reads the overview as the
+project opens, as the window is come back to, as a turn ends, and as the
+dashboard opens, and on no timer (`moody/web/src/studio/ads/`).
 
 ## Contract: the control plane's API
 
@@ -925,6 +1021,19 @@ POST   /v1/projects/{id}/ads/sync          {platform?} -> {ads: [AdAccount]}: re
                                            answered with no listing, saying what it said
 DELETE /v1/projects/{id}/ads/{ad}          -> 204; forgets the ad account until its platform is connected again
                                            (Pipeboard has no disconnect call); 404 as above
+GET    /v1/projects/{id}/ads/plan          {plan: AdsPlan | null}. This route and the two below read Moody's
+                                           database alone and answer an owner ads are not for too
+PUT    /v1/projects/{id}/ads/plan          {objective, budget, currency, period, kpis, notes?} -> {plan: AdsPlan}, in
+                                           place of any before. 400 with a sentence for the person that opens
+                                           with the field's name, which the page's form puts its own label
+                                           for, and names metrics as the page does (the agent's tool refuses
+                                           by the same rules in the words its call takes), 503 where ads are
+                                           off or not for the person
+GET    /v1/projects/{id}/ads/overview      AdsOverview
+GET    /v1/projects/{id}/ads/decisions?before=<id>&limit=<n>
+                                           {decisions: [AdsDecision], more}: newest first, 50 at most and unless
+                                           limit says fewer; before is the id of the last one shown. 400 for
+                                           no decision of the project, or a limit out of range
 GET    /v1/secrets                         {secrets: [{name, updated_at}]}: the account's secrets, by name; no
                                            route answers a value (Account secrets)
 PUT    /v1/secrets/{name}                  {value} -> {secret: {name, updated_at}}: keeps it, in place of any of
@@ -1668,12 +1777,15 @@ every step re-reads the whole session; the next turn resumes from the summary.
   reads none. A project is offered the operators of its discipline's engines
   and of the engines whose skill it is offered. A definition's text may open
   with a comment (its license header), which is not part of the prompt. A
-  definition that names a tool or a skill that does not exist, or whose
+  definition has `ads` only by writing that name, which no pattern stands
+  for, and is then offered only to a person ads are for. One
+  that names a tool or a skill that does not exist, or whose
   `name` is not its file's, keeps the agent from starting.
 - **Approvals.** A tool whose definition says `approval: ask` is one whose
   call other people see done in the person's name (`github_pr`,
   `github_merge`, `social_post`, and an `http_request` that is not a read),
-  or that changes their ad accounts (an `ads` call that is not a read),
+  or that changes their ad accounts or ads plan (an `ads` call that is not
+  a read),
   and it waits for the person, unless the project's
   permissions say `always` for it. `ads` asks every time: its `approval`
   event carries `always: false`, so the page offers no "always", its
@@ -1914,6 +2026,27 @@ AdAccount    {id, platform: "meta" | "google", external_id, name, currency, via:
               Ads customer id), `name` and `currency` are as the platform listed them (empty where it did not),
               and `needs_reconnect` is true where the platform's listing failed at the last sync, which the
               same connect route mends. The credential is never in it
+AdsPlan      {objective, budget, currency, period: "week" | "month", kpis: [metric], notes, created_at,
+              updated_at}: a metric is spend, results, cost_per_result, roas, clicks, ctr, cpc, impressions, or
+              cpm; the first decides
+AdsOverview  {plan: AdsPlan | null, read_at, reading: {since, until} | null, period: {since, until, budget, currency, spent, share} | null, totals,
+              previous, campaigns: [{platform, account, campaign, name, status, spend, results, cost_per_result,
+              clicks, ctr, impressions, result_name, currency}], counts: {active, paused, ended}, decisions: [AdsDecision],
+              more_decisions, mixed_currencies, unread_accounts: [{platform, account, name}]}: `period` is null without a
+              plan, and its `spent` and `share` (a fraction of the budget) where the period has no reading. `totals` and `previous`, the span of as many days before,
+              hold every metric or are null; a metric that is not known, or has nothing to divide by, is null, never
+              0, and `ctr` is a fraction. Where the readings hold no campaign the sums and the counts are 0.
+              Sums are of the plan's currency alone; `mixed_currencies` is true where
+              the accounts, or an account and the plan, differ, and without a plan `totals` is then null.
+              `decisions` are the latest 5, and `more_decisions` says there are older; `read_at` is the oldest of the
+              readings shown and `reading` the span they cover, both null before any. `result_name` is the platform's
+              words for a result, or null. `unread_accounts` are the connected accounts no reading shown is of,
+              `name` as in AdAccount: until it is empty, the figures are of a part. A campaign's `status` is
+              active, paused, ended, or other
+AdsDecision  {id, at, platform, account, tool, summary, change, detail, decided_by: "person", outcome: "done" | "declined" |
+              "expired" | "failed", error, agent}: `summary` is the agent's reason, `change` what it does in
+              one line of at most 500 characters, or empty for one logged without, `detail` what the approval card
+              said, `agent` the subagent that asked, or empty for the project's agent
 Connector    {id, name, kind: "generation" | "tools" | "repository" | "search" | "license" | "mcp",
               state: "connected" | "available" | "off", detail}: a service the project's agent can
               use, or could once the person connects it. The ids are `moody` (named for the brand),
@@ -2005,7 +2138,7 @@ agent            {agent_id, group, name, title, task, state: "working" | "comple
 approval         {approval_id, tool, title, detail, always?}   the agent waits for the person;
                                             `detail` is what the call does and where others will see
                                             it; `always: false` where "always" is not offered (an
-                                            `ads` change)
+                                            `ads` change or plan)
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html" | "unreal_templates" | "take", spec?, html?, height?, submit: string | null,
                  waits, instant?, media: [{name, kind, url, thumb_url?}], decide_seconds?}
@@ -2220,7 +2353,10 @@ project's `Game`) is shown and named as it is, and only plays no game.
   after its state, the section of its kind's reference headed "The opening
   card" (`references/<kind>.md` in the opening skill, the kind's name in
   lowercase words joined by hyphens: one to four kilobytes), so the agent
-  answers with a line and that card in its first request to the model. It
+  answers with a line and that card in its first request to the model. Where
+  the kind asks how a generated video looks, the style card's whole `show_ui`
+  call and every art style by its group follow the section
+  (`video_look.question`), so naming them takes no lookup. It
   opens the opening skill, and the rest of the reference, when the work goes
   past the card; no skill is opened before a turn's first words, which the
   agent writes in the step that opens it.
@@ -2778,7 +2914,11 @@ entry whose `asset` the library no longer has is reported as not brought.
 ## Media decisions and release checks
 
 `media_route` takes the agent's interpreted brief and existing project tags. It checks
-role types and final delivery constraints without generating assets. `media_edit` preflight
+role types and final delivery constraints without generating assets. For a clip, an animation,
+an explainer, or a production whose look is still open, its answer leads with the look: `next` is `show_ui`, `first`
+holds the style card ready to show (`{why, show_ui, fit}`), and `then` says what the route comes to
+once a style is picked ("Contract: a generated video's look comes before its take"); the turn's
+trace carries `look: "open"` for it. `media_edit` preflight
 then checks the actual provider fields, source limits, available pricing and outstanding
 consent. The paid call rechecks the endpoint and passes through the ordinary plan, balance,
 approval and queue controls. Start with a single real shot where its result determines
@@ -2807,12 +2947,13 @@ skill's [development reference](skills/cinematic/references/development.md) and 
 agent to read it before anything is made and to take its steps one at a time, each
 agreed in pictures on a card, starting with the brief:
 
-1. The art style comes first, chosen from pictures: three or four pictures of the
-   person's own story in different types of art (live action, 3D animation,
-   hand-drawn 2D, stop-motion, painterly, and so on), since not every film is
-   photorealistic.
-2. The chosen picture is kept in the library under the tag `@style`
-   (`media_route.STYLE_TAG`), with a one-sentence line of its look:
+1. The art style comes first, picked on the style card after the brief ("Contract: a
+   generated video's look comes before its take"), which `media_route` hands for a
+   production as for a clip.
+2. One picture of the person's own story in that style is kept in the library under
+   the tag `@style` (`media_route.STYLE_TAG`), with a one-sentence line of its look.
+   A person who wants to compare their own story in several styles gets three or four
+   such pictures on a card, and the one they pick is kept instead:
    `library_upsert(tag="@style", description=..., media_from="@style-c")` gives the
    entry the picked option's newest picture as its own, copied inside Storage, with
    no machine, no generation, and no charge.
@@ -3060,16 +3201,22 @@ names such an app; no kind's name is written in the page's code.
   is the page's check and picture, as `game_world`'s is, and says the piece
   is ready-made. Neither charges anything. The `games` skill looks on the
   shelf before it builds a model with `game_prop`.
-- **`video_styles {query?, filters?, id?, limit?}`** looks up Moody's catalog of
+- **`video_styles {query?, filters?, id?, limit?, kind?}`** looks up Moody's catalog of
   video styles (`styles.lookup`) in the copy carried on the image: up to three
   matches by words and filters (`visual`, `subject`, `mood`, `color`,
-  `simple`), or one by its id, each with its name, line, the skill that makes
-  it, and a code film's recipe. `limit` asks for as many as eight, to fill a
-  `style_picker` card; more than three come without their recipes. A filter that names nothing is a 400. It only
+  `simple`), or one by its id. The catalog holds two sets, and `kind` asks for
+  one (both when left out). `art` is the art styles, how a video a model
+  generates can look whatever it shows, on whatever road fits: each comes with
+  its group (`art`: realistic, animated, painted, or handmade) and its `look`
+  line, said word for word in every prompt. `drawn` is every other style: each
+  comes with the skill that makes it, and a code film with its recipe. `limit`
+  asks for as many as eight, to fill a `style_picker` card, which takes one of
+  the two sets; more than three come without their recipes. A filter or a
+  kind that names nothing is a 400. It only
   reads. A project started from a style (`style` on `POST /v1/projects`, or
   the guest reply it claims) has the style's sentence on its first turn in
   place of the kind's opening card (`styles.first_turn`), and every turn's
-  state names the style's id.
+  state names the style's id, with an art style's look line.
 - **`game_script {name, code?, files?, remove?}`** writes, replaces, or
   removes a script (`scripts.limits` bound its count and size). The code is
   kept in the bucket at `<user>/<project>/game/<sha256 prefix>-<name>.js`,
@@ -3240,6 +3387,51 @@ they play.
   line naming the template and the call it asks for, and the agent calls
   `unreal_new` with it; an answer typed in words is read the same way. Like a
   question, the card is one per turn.
+
+## Contract: a generated video's look comes before its take
+
+The look decides everything a take card shows, so a card shown before it asks
+the person to approve a video whose look was guessed. The rule is in
+`control/video_look.py` and is held by the tools, in every discipline and
+where none is known yet:
+
+- **The card.** `video_look.card` is one `show_ui` call: an instant
+  `style_picker` titled "How should it look?", its `scene` a person where the
+  video has one, its styles the first of each group with hyper-realistic and
+  3D animated leading; an animation is offered nothing realistic.
+  `media_route` puts it at the head of its answer, a project's first turn has
+  it in its state where the kind asks a generated video's look, and the
+  refusal below writes it out. The agent may swap the later styles for others
+  that fit. `show_ui` puts an offer that holds a realistic style in order
+  itself (`genui.arranged`): the two leaders are added where they are missing
+  and moved to the front, the last giving way past eight. A card that mixes
+  the two sets of styles is a 400 that says which ids are of which.
+- **The pick.** It becomes the project's video style (`Project.style`), and
+  the agent is told the style's look line, for every prompt, and to go on with
+  no further question about the look.
+- **The refusal.** `show_take` is a 409 while the look is open, as often as it
+  is asked. What settles it, the first two with at most one read:
+  - the project has a video style;
+  - its conversation has a `style_picker` card, answered or not, a take the
+    person approved, or an earlier take card that carries their words;
+  - `look`, an argument of `show_take`: the person's own words, quoted, where
+    they named a look or left it to the agent ("as an anime", "just make it",
+    "tú elige"). They must stand in a message the person sent, whatever their
+    case, spacing, and punctuation, and must be more than words that only name
+    a video or its length ("a short video"). They are kept on the card's event
+    as `look_words`;
+  - a picture or clip among the take's references that the look comes from: one
+    the person attached to a message or added in the library panel (the file is
+    stored with the mark `uploaded`), one approved before this turn, a frame an
+    earlier take ends on, or a `style` they have seen. A picture the agent made
+    in this turn settles nothing, and neither does a voice, a prop, or a
+    product;
+  - the film's `@style` picture, taken from the option the person picked or
+    there since an earlier turn.
+
+What goes to a take card without `show_take` is not held to it: the take the
+agent leaves after a visit while the person is away. Approving that take
+settles the look of the ones after it.
 
 ## Contract: a video is approved on a take card before it is made
 

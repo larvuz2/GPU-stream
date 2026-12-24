@@ -131,8 +131,8 @@
  * `own-voice` opens on a narrated explainer whose agent asks who narrates it, "Use your own voice"
  * first, which leads to a card of three paragraphs to read aloud, each slot recording on the
  * microphone or taking a file (`demoOwnVoice.ts`).
- * `style-picker` on a new short video whose agent offers six of the style library's sample styles on
- * a `style_picker` card, with the whole library and a style of the person's own a press away.
+ * `style-picker` on a new short video whose agent offers a few art styles on a `style_picker` card,
+ * with the rest of them and a style of the person's own a press away.
  * `timeline` opens on a movie of thirty shots stitched from four chunks, upright, with its
  * timeline on the Screen and the place on it carried by every message (`demoTimeline.ts`);
  * `timeline-16x9` and `timeline-21x9` are the same movie wide, and `timeline-time` the upright one
@@ -182,7 +182,8 @@
  * account on it (or, for one that needed a reconnect, reachable again). `ads-unfinished` is
  * `ads-connect` with a sign-in that is never finished, so every sync finds nothing new, and
  * `ads-refused` with an ads service that does not answer a page's first sync, and does after. A
- * project's ad accounts are its own and go with it, as its socials do.
+ * project's ad accounts are its own and go with it, as its socials do. The scenes with an ads plan and
+ * figures (`ads-plan`, `ads-unread`, and others) are `ads/demoAds.ts`'s.
  *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
@@ -295,6 +296,7 @@ import {
 import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
 import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply, timelineTimedOut } from './demoTimeline';
+import { AD_ACCOUNTS, demoAds } from './ads/demoAds';
 import {
   asset,
   DAY,
@@ -2707,12 +2709,6 @@ function elsewhereSocials(opened: number, webhooks: Map<string, string>, socials
   ]);
 }
 
-/** The club's ad account on each platform in the demo: its id there, its name, and its currency. */
-const AD_ACCOUNTS: Readonly<Record<AdPlatform, { external_id: string; name: string; currency: string }>> = {
-  meta: { external_id: 'act_120208815530491', name: 'Short Film Club', currency: 'USD' },
-  google: { external_id: '482-915-3076', name: 'Short Film Club · Search', currency: 'USD' },
-};
-
 /**
  * The club's ad account on a platform, as the control plane's sync lists it once the person signed
  * in to it on the ads service's page.
@@ -3030,6 +3026,13 @@ export function createDemoControlPlane(
     adAccounts.set('demo-film', [
       clubAdAccount('meta', 'demo-ad-meta-0', new Date(opened - 12 * DAY).toISOString()),
       { ...clubAdAccount('google', 'demo-ad-google-0', new Date(opened - 5 * DAY).toISOString()), needs_reconnect: true },
+    ]);
+  }
+  const adsDesk = demoAds(scene, opened);
+  if (adsDesk.connected) {
+    adAccounts.set('demo-film', [
+      clubAdAccount('meta', 'demo-ad-meta-0', new Date(opened - 12 * DAY).toISOString()),
+      clubAdAccount('google', 'demo-ad-google-0', new Date(opened - 5 * DAY).toISOString()),
     ]);
   }
   if (scene === 'reconnect') {
@@ -4393,6 +4396,7 @@ export function createDemoControlPlane(
         const answer =
           takeReply(answered, ui?.value, libraries.get(projectId) ?? [], turn, now) ??
           ownVoiceTurn(projectId, answered, ui?.value, text, turn, now, (tag) => soundOf(projectId, tag)) ??
+          adsDesk.reply(projectId, text, turn, now) ??
           openingTurn(project, answered, ui?.value, text, turn, now) ??
           (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16', text, entries) : null) ??
           (scene === 'streaming' ? { events: streamedTurn(turn, now) } : null) ??
@@ -4840,6 +4844,11 @@ export function createDemoControlPlane(
           list.filter((account) => account.id !== id),
         );
       }),
+    adsPlan: (projectId) => (legacy ? missing() : soon(() => adsDesk.plan(projectId))),
+    saveAdsPlan: (projectId, plan) => (legacy ? missing() : soon(() => adsDesk.save(projectId, plan))),
+    adsOverview: (projectId) => (legacy ? missing() : soon(() => adsDesk.overview(projectId, adAccounts.get(projectId) ?? []))),
+    adsDecisions: (projectId, before, limit) =>
+      legacy ? missing() : soon(() => adsDesk.decisions(projectId, before, limit)),
     // An app in the person's tab is the real one in the demo too: only what it stores with the
     // project is kept here, in memory, and every request the demo's agent makes is this page's.
     browserState: () => soon(() => undefined, 50),

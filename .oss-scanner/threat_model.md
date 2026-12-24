@@ -459,7 +459,7 @@
 - Moody's approvals and credits (`moody/control/agent.py`, `Agent.approved` and `Agent.run_tool`): the person
   approves only what other people see done in their name, a pull request opened or merged (`github_pr`,
   `github_merge`), a post to a social (`social_post`), and an `http_request` that is not a read, and a change to
-  their ad accounts (an `ads` call that is not a read); a definition marked
+  their ad accounts or ads plan (an `ads` call that is not a read); a definition marked
   `approval: ask` is that set, and both agent loops read it, so neither runs one unasked. A definition marked
   `always: false` (`ads`) asks every time: an "always" never stands for it. What is kept in the account's memory is
   not approved but proposed, under the account memory's rules above. Spending is never
@@ -771,7 +771,7 @@
 - Moody's Meta Ads and Google Ads accounts (`moody/control/pipeboard.py`, `Sessions.ads_connect`, `Sessions.sync_ads`,
   `Sessions.ads_call` and its neighbors, and the routes `GET /v1/projects/{id}/ads`,
   `POST /v1/projects/{id}/ads/{platform}/connect`, `POST /v1/projects/{id}/ads/sync`, and
-  `DELETE /v1/projects/{id}/ads/{ad id}`): reached through Pipeboard (an outbound service) with the deployment's one
+  `DELETE /v1/projects/{id}/ads/{ad id}`; the plan, figures, and log beside them are the next entry's): reached through Pipeboard (an outbound service) with the deployment's one
   partner key (`PIPEBOARD_PARTNER_KEY`), a credential that reaches every Pipeboard user the deployment made and so
   every project's connected ad accounts, to read them and to change their campaigns, budgets, and bids. It lives only
   in the control plane's environment and goes only to Pipeboard's own constant hosts (`pipeboard.co`'s partner API
@@ -804,16 +804,33 @@
   asks (`Agent.ads_accounts`). Pipeboard holds the sign-in for the platform as a whole, so a call that names only a
   campaign of a forgotten account is not recognized as one: a change there still waits for approval. The project's
   agent reaches the accounts through the tool `ads` (`Agent.tool_ads`), whose values are an `action` (`accounts`,
-  `tools`, `describe`, or `call`), a `platform` (`meta` or `google`, compared against the fixed set), a tool's name
+  `tools`, `describe`, `call`, `plan`, or `record`), a `platform` (`meta` or `google`, compared against the fixed set), a tool's name
   (checked against a fixed pattern before it is sent), and the tool's arguments (a JSON object of bounded size), each
   sent as data in an MCP request to that platform's constant host for the project's own Pipeboard user; the answer is
   bounded in size and handed to the model as data. A call runs unasked only where the platform's server marks its tool read-only, or, where the server gives
-  no mark, its name begins as a read's does (`get_`, `list_`, `search_`, `describe_`; `pipeboard.read_only`); every other call waits for the person's approval every time, from the main agent alone:
+  no mark, its name begins as a read's does (`get_`, `list_`, `search_`, `describe_`; `pipeboard.read_only`); every other call waits for the person's approval every time, from the main agent or
+  from a subagent whose definition writes the tool's name (`ads.md` alone; no pattern selects it, and the loops' offer
+  is held again where a call is asked about and where it runs, `Agent.held`). A subagent reaching `ads` loosens only
+  which agent of the same person's turn calls it: each change asks the same person, on a card that says a subagent asked:
   the tool offers no "always", a standing `always` in the project's permissions is never read for it, and an
   "always" answered all the same runs that one call alone (`Agent.approved`). The card names the platform, the
-  account, the tool, every figure of money in the arguments with the account's currency, and the arguments. Spend is
+  account, the tool, the agent's reason, without which a change is refused, every figure of money in the arguments with the account's currency, and the arguments. Spend is
   billed by Meta or Google to the person's own ad account; Moody holds no payment method for it and charges no
   credits for these calls.
+- Moody's ads plan, log of changes, and figures (`moody/control/ads_plan.py`, `Sessions.kept_ads_plan` and its
+  neighbors; the routes `GET` and `PUT /v1/projects/{id}/ads/plan`, `GET /v1/projects/{id}/ads/overview`, and
+  `GET /v1/projects/{id}/ads/decisions`; the tables `ads_plans`, `ads_decisions`, and `ads_snapshots`,
+  `20270105000000_ads_department.sql` and `20270106000000_ads_empty_reading.sql`, with row-level security on and no policy, so a browser's keys reach none). Each
+  route loads the project as the caller's first, 404 for another's; reading reaches no platform and stays open to an
+  owner whose ads are closed, and writing the plan does not. The main agent sets the plan with the person's approval of
+  a card that shows all of it, every time, and a subagent cannot set it. The plan guides the agent and authorizes
+  nothing. A change's row is written by the control plane where its outcome is known, never by the model, whose only
+  words in it are the reason and the arguments (`change`, its plain line, is made of the tool and the arguments, with
+  nested values counted), and says `person` decided it. A reading is the model's, held to what
+  the platform answered in the same turn: each figure's digits have to be a whole number of a cited answer and each
+  campaign's id in that answer or its request, with the division done by the server; which figure of the answer
+  belongs to which campaign, the names, the span, and that an account read has no campaigns are not verified, so the overview is a report and authorizes
+  nothing. Every field is bounded, and the page shows them as text.
 - Moody's brand kit from a website (`moody/control/brand.py`, `Agent.tool_brand_kit`, `Sessions.save_brand`; the
   column `projects.brand`, `20261223000000_project_brand.sql`): a person pastes their site's address, and the agent's
   `brand_kit` reads the brand behind it. The address is the person's (or the model's, steered by what it reads), so it

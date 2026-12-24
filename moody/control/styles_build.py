@@ -7,6 +7,10 @@ One catalog lists every video style Moody can make, each with an example
 film: the 630 code films of cpp-3d-styles (MIT, Copyright (c) 2026 petergpt
 and contributors), which the `code-film` skill makes, and Moody's own styles
 (`MOODY_STYLES`), each tagged by hand and named for the skill that makes it.
+Beside them are the art styles (`ART_STYLES`): how a video made by a video
+model can look, whatever it shows, from hyper-realistic to knitted wool. Each
+has two example clips, the look on a place and on a person, so a card shows
+the one nearest what was asked for, and a look line that a prompt says.
 Nothing here runs in the service; an operator runs it from the repository root
 against a checkout of the upstream repository and its release's films:
 
@@ -31,6 +35,12 @@ or logo, a recognizable real person, a known character, or a living artist's
 look by name. Brand and studio names are also taken out of the words a style
 is found by (`BRAND_WORDS`), so the agent never offers a style by a name that
 is not ours to use.
+
+**The example libraries** (`LIBRARIES`) are the kinds of light and of camera
+move the code films are filmed in, each as the recipe names it
+(`recipe.light`, `recipe.camera`) with a line that says what it does and the
+code films that show it best, chosen by eye. The page's catalog carries them,
+so a card can put the kinds side by side without the recipes the agent reads.
 
 **Outputs.** `catalog` writes the page's `moody/web/src/styles/catalog.json`
 (what the grid and a style's detail view need, and nothing the agent alone
@@ -167,6 +177,78 @@ MOODY_STYLES: list[dict[str, Any]] = [
 ]
 MOODY_FILM_SIZE = (720, 1280)
 
+# How a generated video can look, whatever it shows: the art styles, by the group whose tab holds them, in the page's order
+ART_GROUPS = {"realistic": "Realistic", "animated": "Animated", "painted": "Painted", "handmade": "Handmade"}
+# Where the art styles' examples are served, two a style: the look on a place (16:9) and on a person (9:16)
+ART_FILMS = "/media/art"
+ART_SCENES: dict[str, tuple[int, int]] = {"place": (848, 480), "person": (480, 848)}
+ART_SECONDS = 5
+ART_SKILL, ART_MADE = "video", "Generated video"
+# Each art style: its id's stem, its group, its name, what it looks like in a few words, the look line a prompt says word
+# for word, and its tags by hand; the first is hyper-realistic and the first animated one is 3D, which every open look offers
+ART_STYLES: list[dict[str, Any]] = [
+    {"stem": "hyperreal", "group": "realistic", "name": "Hyper-realistic", "line": "Looks like real life, filmed on a real camera",
+     "look": "Hyper-realistic live action: natural light, true skin and material texture, real lens depth, no stylization",
+     "visual": ["cinematic", "naturalistic"], "subject": ["land-sky", "people"], "mood": ["awe"], "color": ["gold"],
+     "words": ["photoreal", "photorealistic", "realistic", "real life", "live action"]},
+    {"stem": "cinematic", "group": "realistic", "name": "Cinematic", "line": "Movie lighting, rich color, and shallow focus",
+     "look": "Cinematic live action: anamorphic lens, shallow focus, motivated light, deep contrast, graded color, fine film grain",
+     "visual": ["cinematic"], "subject": ["architecture", "people"], "mood": ["tense"], "color": ["teal"],
+     "words": ["movie", "film still", "blockbuster", "trailer", "anamorphic"]},
+    {"stem": "documentary", "group": "realistic", "name": "Documentary", "line": "Handheld, honest, in the light that was there",
+     "look": "Observational documentary: handheld camera, available light, muted natural color, unposed moments",
+     "visual": ["naturalistic"], "subject": ["people", "objects"], "mood": ["quiet"], "color": ["neutral"],
+     "words": ["handheld", "natural", "reportage", "behind the scenes"]},
+    {"stem": "vintage", "group": "realistic", "name": "Vintage film", "line": "Faded color and grain, like an old home movie",
+     "look": "Vintage 16 mm home movie: faded warm color, heavy grain, soft focus, light leaks, gate weave",
+     "visual": ["cinematic"], "subject": ["transport", "people"], "mood": ["tender"], "color": ["orange"],
+     "words": ["retro", "old film", "super 8", "seventies", "nostalgic"]},
+    {"stem": "noir", "group": "realistic", "name": "Black and white", "line": "Hard shadows and silver light, no color",
+     "look": "Black-and-white film: hard single-source light, long shadows, silver highlights, deep blacks, no color at all",
+     "visual": ["cinematic"], "subject": ["architecture", "people"], "mood": ["tense"], "color": ["neutral"],
+     "words": ["noir", "monochrome", "black and white", "shadows"]},
+    {"stem": "3d", "group": "animated", "name": "3D animated", "line": "Rounded characters and warm light, like a family film",
+     "look": "3D animated family film: rounded stylized shapes, soft global light, rich clean color",
+     "visual": ["surreal"], "subject": ["architecture", "people"], "mood": ["playful"], "color": ["orange"],
+     "words": ["animated", "animation", "3d cartoon", "cgi", "family film"]},
+    {"stem": "anime", "group": "animated", "name": "Anime", "line": "Clean ink lines, painted skies, and big feeling",
+     "look": "Hand-drawn anime: clean ink lines, flat cel shading, painted backgrounds, luminous light, clear saturated color",
+     "visual": ["drawing-print"], "subject": ["land-sky", "people"], "mood": ["dreamlike"], "color": ["blue"],
+     "words": ["manga", "cel shaded", "japanese animation"]},
+    {"stem": "cartoon", "group": "animated", "name": "2D cartoon", "line": "Bold outlines, flat color, bouncy movement",
+     "look": "2D cartoon: bold even outlines, flat bright color, simple rounded shapes, squash-and-stretch movement",
+     "visual": ["drawing-print"], "subject": ["architecture", "people"], "mood": ["mischievous"], "color": ["red"],
+     "words": ["cartoon", "flat", "hand drawn", "kids"]},
+    {"stem": "pixel", "group": "animated", "name": "Pixel art", "line": "Tiny square dots, like a classic video game",
+     "look": "Pixel art: a coarse visible pixel grid, a small limited palette, dithered shading, stepped animation",
+     "visual": ["graphic-design"], "subject": ["architecture", "people"], "mood": ["playful"], "color": ["violet"],
+     "words": ["8-bit", "16-bit", "retro game", "arcade"]},
+    {"stem": "watercolor", "group": "painted", "name": "Watercolor", "line": "Soft washes of paint on textured paper",
+     "look": "Watercolor painting in motion: translucent washes, soft bleeding edges, white paper grain showing through",
+     "visual": ["painterly"], "subject": ["water-sea-life", "people"], "mood": ["quiet"], "color": ["blue"],
+     "words": ["painting", "storybook", "illustration", "aquarelle"]},
+    {"stem": "oil", "group": "painted", "name": "Oil painting", "line": "Thick brushstrokes that move with the light",
+     "look": "Oil painting in motion: thick visible brushstrokes, layered impasto, warm glazed light, canvas weave",
+     "visual": ["painterly"], "subject": ["land-sky", "people"], "mood": ["elegant"], "color": ["gold"],
+     "words": ["painting", "painterly", "canvas", "brushstrokes", "classical"]},
+    {"stem": "comic", "group": "painted", "name": "Comic book", "line": "Heavy ink, halftone dots, and strong color",
+     "look": "Comic book art in motion: heavy black ink, halftone dots, flat saturated color, dramatic angles, no lettering",
+     "visual": ["drawing-print"], "subject": ["architecture", "people"], "mood": ["kinetic"], "color": ["red"],
+     "words": ["graphic novel", "ink", "halftone", "superhero"]},
+    {"stem": "clay", "group": "handmade", "name": "Clay", "line": "Modeled by hand, moved a frame at a time",
+     "look": "Clay stop-motion: hand-modeled shapes with fingerprints in the clay, a small built set, soft lamps, stepped movement",
+     "visual": ["puppets-models", "handcrafted"], "subject": ["architecture", "people"], "mood": ["playful"], "color": ["orange"],
+     "words": ["claymation", "stop motion", "plasticine", "handmade"]},
+    {"stem": "paper", "group": "handmade", "name": "Cut paper", "line": "Layers of colored paper with real shadows",
+     "look": "Cut-paper animation: layered colored card, crisp cut edges, real shadows between layers, visible paper fiber",
+     "visual": ["handcrafted"], "subject": ["land-sky", "people"], "mood": ["dreamlike"], "color": ["teal"],
+     "words": ["papercraft", "origami", "collage", "diorama"]},
+    {"stem": "wool", "group": "handmade", "name": "Knitted wool", "line": "A soft world of yarn, felt, and stitches",
+     "look": "Needle-felt and knitted stop-motion: everything made of yarn and felt, visible stitches, fuzzy edges, soft light",
+     "visual": ["handcrafted", "puppets-models"], "subject": ["land-sky", "people"], "mood": ["tender"], "color": ["green"],
+     "words": ["yarn", "felt", "knit", "crochet", "cozy"]},
+]
+
 # Code films left out of the page and the agent, by upstream number, each with why (screened on every poster and name)
 HIDDEN: dict[int, str] = {
     264: "its name is a trademark (Technicolor), a real brand in the title",
@@ -177,6 +259,40 @@ HIDDEN: dict[int, str] = {
 
 # Brand, studio, and product names taken out of the words a style is found by, compared lowercase
 BRAND_WORDS = ("pixar", "disney", "play-doh", "playstation", "matrix", "technicolor", "frutiger", "ps1", "lego")
+
+# The kinds of each example library, in the page's order: the recipe's own value, what it does in a few words, and the
+# code films that show it, the clearest first, which stands for the kind (chosen by eye from the stills and the samples)
+LIBRARIES: dict[str, list[tuple[str, str, tuple[int, ...]]]] = {
+    "light": [
+        ("Studio", "Even, controlled light on a clean set", (611, 613, 618, 506, 590, 622, 580)),
+        ("Daylight", "Open sun with crisp shadows", (589, 588, 365, 575, 597, 482, 519)),
+        ("Sunset", "Low, warm sun and long shadows", (34, 324, 444, 386, 408, 552, 230)),
+        ("Backlit", "Light from behind that rims the edges", (614, 12, 128, 317, 585, 570, 383)),
+        ("Firelight", "The warm flicker of a flame", (78, 56, 15, 29, 532, 479, 227)),
+        ("Chiaroscuro", "One hard light, the rest in shadow", (278, 568, 250, 340, 424, 60, 571)),
+        ("Night", "Lamps, neon, or the moon in the dark", (503, 73, 566, 569, 275, 582, 573)),
+        ("Overcast", "Soft, flat light with no hard shadows", (504, 185, 172, 574, 54, 81, 473)),
+        ("Underwater", "Blue light rippling down through water", (62, 299, 13, 114, 79, 303, 268)),
+        ("Transmitted", "Light that shines through the subject", (46, 380, 121, 107, 596, 404, 310)),
+        ("Reflected", "Light seen in glass, metal, or water", (253, 117, 581, 254, 351, 1, 505)),
+        ("Emissive", "The subject itself glows", (48, 7, 599, 513, 484, 564, 548)),
+        ("False colour", "Colors that stand for heat or depth", (40, 25, 147, 562, 512, 526, 182)),
+    ],
+    "camera": [
+        ("Locked", "The camera holds still", (299, 503, 589, 502, 587, 591, 540)),
+        ("Push in", "It moves closer to the subject", (567, 165, 77, 250, 317, 254, 380)),
+        ("Pull back", "It backs away and shows more", (257, 155, 467, 411, 622, 406, 261)),
+        ("Pan", "It turns sideways on the spot", (348, 570, 58, 80, 5, 143, 488)),
+        ("Tilt", "It turns up or down on the spot", (362, 70, 36, 421, 440, 401, 27)),
+        ("Track", "It glides alongside the subject", (365, 13, 34, 584, 117, 585, 444)),
+        ("Follow", "It stays with a subject on the move", (72, 482, 62, 128, 519, 271, 48)),
+        ("Orbit", "It circles the subject", (611, 613, 189, 588, 618, 507, 609)),
+        ("Overhead", "It looks straight down", (31, 22, 541, 556, 428, 247, 545)),
+        ("Fly through", "It travels through the scene", (107, 12, 55, 337, 335, 239, 225)),
+        ("Handheld", "It sways as a person carrying it would", (292, 575, 571, 432, 430)),
+        ("Change focus", "Sharpness moves from one thing to another", (582, 73, 437, 241, 441, 446)),
+    ],
+}
 
 
 # British spellings of upstream's names and lines, and the American English the page shows instead
@@ -318,6 +434,35 @@ def moody_style(style: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     return shown, agent
 
 
+def art_style(style: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """An art style as the page lists it and as the agent reads it.
+
+    It is an entry like any other, its poster and clip the look on a place,
+    and it carries its group (`art`) and its second example, the look on a
+    person (`person`). The agent's copy adds the look line a prompt says.
+    """
+    examples = {
+        scene: {
+            "poster": f"{ART_FILMS}/{style['stem']}-{scene}.webp", "clip": f"{ART_FILMS}/{style['stem']}-{scene}.mp4",
+            "width": width, "height": height, "seconds": ART_SECONDS,
+        }
+        for scene, (width, height) in ART_SCENES.items()
+    }
+    shown = {
+        "id": f"mf-{style['stem']}",
+        "name": style["name"],
+        "line": style["line"],
+        "skill": ART_SKILL,
+        "made_with": ART_MADE,
+        **{group: list(style[group]) for group in GROUPS},
+        "simple": False,
+        **examples["place"],
+        "art": style["group"],
+        "person": examples["person"],
+    }
+    return shown, {**shown, "words": [style["name"], *style["words"]], "look": style["look"]}
+
+
 def filters(styles: list[dict[str, Any]], order: dict[str, list[str]]) -> dict[str, list[dict[str, Any]]]:
     """Each group's values with the count of shown styles carrying them, most first, ties in upstream's label order."""
     made: dict[str, list[dict[str, Any]]] = {}
@@ -332,20 +477,42 @@ def filters(styles: list[dict[str, Any]], order: dict[str, list[str]]) -> dict[s
     return made
 
 
+def libraries(recipes: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """The page's example libraries (`LIBRARIES`), each kind with its id, label, line, and its examples' style ids.
+
+    Raises `ValueError` where a library leaves out a value the recipes use, or an example is hidden or is not of its kind.
+    """
+    shown = {recipe["number"]: recipe["recipe"] for recipe in recipes if recipe["number"] not in HIDDEN}
+    made: dict[str, list[dict[str, Any]]] = {}
+    for library, kinds in LIBRARIES.items():
+        absent = {recipe[library] for recipe in shown.values()} - {kind for kind, _, _ in kinds}
+        if absent:
+            raise ValueError(f"the {library} library leaves out {sorted(absent)}")
+        for kind, _, numbers in kinds:
+            wrong = [number for number in numbers if number not in shown or shown[number][library] != kind]
+            if wrong:
+                raise ValueError(f"the {library} library shows {kind} with {wrong}, which are not it")
+        made[library] = [
+            {"id": slug(american(kind)), "label": american(kind), "line": line, "styles": [f"cf-{number}" for number in numbers]}
+            for kind, line, numbers in kinds
+        ]
+    return made
+
+
 def build(source: Path, media: Path | None) -> tuple[dict[str, Any], dict[str, Any]]:
     """The page's catalog and the agent's, from upstream's checkout and, where given, the media folder's manifest."""
     recipes, scenes, metadata = read_upstream(source)
-    pairs = [moody_style(style) for style in MOODY_STYLES]
+    pairs = [art_style(style) for style in ART_STYLES] + [moody_style(style) for style in MOODY_STYLES]
     pairs += [code_film(recipe, scenes, metadata) for recipe in recipes if recipe["number"] not in HIDDEN]
     order = {group: [] for group in GROUPS}
     for recipe in recipes:
         for group, values in facets(recipe, scenes).items():
             order[group] += [value for value in values if value not in order[group]]
-    for style in MOODY_STYLES:
+    for style in [*MOODY_STYLES, *ART_STYLES]:
         for group in GROUPS:
             missing = [key for key in style[group] if key not in {slug(label) for label in order[group]}]
             if missing:
-                raise ValueError(f"{style['id']} names {group} {missing}, not one of upstream's")
+                raise ValueError(f"{style['name']} names {group} {missing}, not one of upstream's")
     sampled = {path.stem for path in (SAMPLES / "posters").glob("*.webp")} if (SAMPLES / "posters").is_dir() else set()
     shown = [{**page, "sample": page["id"] in sampled} for page, _ in pairs]
     if media is not None and (media / "manifest.json").is_file():
@@ -361,6 +528,8 @@ def build(source: Path, media: Path | None) -> tuple[dict[str, Any], dict[str, A
         "bucket": "styles",
         "filters": filters(shown, order),
         "simple": {"label": "Simple", "count": sum(1 for style in shown if style["simple"])},
+        "libraries": libraries(recipes),
+        "art": [{"id": group, "label": label} for group, label in ART_GROUPS.items()],
         "styles": shown,
     }
     agent = {"version": 1, "credit": CREDIT, "source": UPSTREAM, "styles": [agent for _, agent in pairs]}

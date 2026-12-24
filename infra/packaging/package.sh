@@ -173,8 +173,10 @@ package() {
     cp -a "${ROOT}/." "\$pkgdir"/
 }
 EOF
+        # abuild's own default for this folder differs between its releases
+        export ABUILD_USERDIR="${WORK}/abuild"
         abuild-keygen -a -n
-        cp -f "${HOME}"/.abuild/*.rsa.pub /etc/apk/keys/
+        cp -f "${ABUILD_USERDIR}"/*.rsa.pub /etc/apk/keys/
         (cd "${WORK}/apk" && REPODEST="${WORK}/apkrepo" abuild -F rootpkg)
         apks="$(find "${WORK}/apkrepo" -name 'selkies-*.apk')"
         count="$(printf '%s\n' "${apks}" | grep -c .)" || true

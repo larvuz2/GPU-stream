@@ -8,7 +8,15 @@
  * Every video style Moody can start from, as the generated catalog lists it (`catalog.json`,
  * written by the control plane's build of the styles and committed), and what the pages work out
  * from it: where a style's poster and clip are served, which styles a choice of filters leaves,
- * how many each filter would leave, and the kind of project a style starts.
+ * how many each filter would leave, which styles suit an explainer or answer a few words, and the
+ * kind of project a style starts. It carries the example libraries too: the kinds of light and the
+ * camera moves the styles' films show, each with the styles that show it best.
+ *
+ * The catalog holds two kinds of style. An **art style** is how a video made by a video model looks
+ * whatever it shows, such as hyper-realistic or clay: it names its group ({@link StyleEntry.art})
+ * and has two examples, the look on a place and on a person ({@link exampleOf}). Every other style
+ * is a **drawn** one, a film with a subject and a way of being made of its own. The two answer
+ * different questions, so a card that asks for a look offers one kind or the other ({@link isArtStyle}).
  *
  * Filters combine as a shop's do: a style must match every group that has a choice (AND across
  * groups) and any one of the choices within a group (OR within it), and the Simple switch keeps
@@ -40,8 +48,25 @@ export interface StyleFilter {
 /** The filter groups a style is tagged in. */
 export type FilterKey = 'visual' | 'subject' | 'mood' | 'color';
 
-/** One style of the catalog. */
-export interface StyleEntry {
+/** One example of a style: a short clip and the poster shown before it. */
+export interface StyleExample {
+  /** The poster, a lit frame of the clip: a site path, or a path in the bucket ({@link mediaUrl}). */
+  poster: string;
+  /** The clip, addressed as the poster is. */
+  clip: string;
+  /** The poster's and the clip's width in pixels. */
+  width: number;
+  /** Their height in pixels. */
+  height: number;
+  /** The clip's length in seconds. */
+  seconds: number;
+}
+
+/** What an example of an art style shows the look on: a place, on a wide clip, or a person, on a tall one. */
+export type StyleScene = 'place' | 'person';
+
+/** One style of the catalog, with its example; an art style's is the look on a place. */
+export interface StyleEntry extends StyleExample {
   /** Its identifier, such as `cf-503` ({@link isStyleId} in `id.ts`). */
   id: string;
   /** Its name. */
@@ -62,19 +87,36 @@ export interface StyleEntry {
   color: readonly string[];
   /** Whether it is one of the simple styles, which the Simple switch keeps. */
   simple: boolean;
-  /** Its poster, a lit frame of its clip: a site path, or a path in the bucket ({@link mediaUrl}). */
-  poster: string;
-  /** Its example clip, addressed as its poster is. */
-  clip: string;
-  /** The poster's and the clip's width in pixels. */
-  width: number;
-  /** Their height in pixels. */
-  height: number;
-  /** The clip's length in seconds. */
-  seconds: number;
+  /** The group of art styles it is in ({@link StyleCatalog.art}), such as `painted`; absent for a drawn style. */
+  art?: string;
+  /** An art style's second example, the look on a person; absent for a drawn style. */
+  person?: StyleExample;
   /** Whether its files are among the few kept with the site for development (`public/media/styles`). */
   sample?: boolean;
 }
+
+/** One kind of an example library, such as a light or a camera move. */
+export interface ExampleKind {
+  /** Its identifier. */
+  id: string;
+  /** Its name on the page. */
+  label: string;
+  /** What it does, in a few words. */
+  line: string;
+  /** The styles whose films show it, the clearest first. */
+  styles: readonly string[];
+}
+
+/** One group of the art styles. */
+export interface ArtGroup {
+  /** Its identifier, as the styles in it name it. */
+  id: string;
+  /** Its name on the page. */
+  label: string;
+}
+
+/** The example libraries, by what their kinds are kinds of. */
+export type ExampleLibrary = 'light' | 'camera';
 
 /** The catalog file. */
 export interface StyleCatalog {
@@ -84,12 +126,41 @@ export interface StyleCatalog {
   bucket: string;
   /** Each group's choices, in the order the page shows them. */
   filters: Readonly<Record<FilterKey, readonly StyleFilter[]>>;
+  /** Each example library's kinds, in the order the page shows them. */
+  libraries: Readonly<Record<ExampleLibrary, readonly ExampleKind[]>>;
+  /** The groups of the art styles, in the order the page shows them. */
+  art: readonly ArtGroup[];
   /** Every style, in the order the page shows them. */
   styles: readonly StyleEntry[];
 }
 
 /** The catalog. */
 export const STYLE_CATALOG: StyleCatalog = raw;
+
+/**
+ * Whether a style is an art style: a look a video model gives whatever it is asked to show, rather
+ * than a film drawn or made one way.
+ *
+ * @param entry The style.
+ * @returns `true` for one the catalog files under a group of art styles.
+ */
+export function isArtStyle(entry: StyleEntry): boolean {
+  return entry.art !== undefined;
+}
+
+/** The styles that are not art styles, in catalog order: what a video drawn in code chooses from. */
+export const DRAWN_STYLES: readonly StyleEntry[] = STYLE_CATALOG.styles.filter((entry) => !isArtStyle(entry));
+
+/**
+ * The example of a style on a place or on a person.
+ *
+ * @param entry The style.
+ * @param scene What the example shows.
+ * @returns The example, which for a drawn style is its one example whatever was asked for.
+ */
+export function exampleOf(entry: StyleEntry, scene: StyleScene): StyleExample {
+  return scene === 'person' ? (entry.person ?? entry) : entry;
+}
 
 /** A filter group as the page shows it. */
 export interface FilterGroup {
@@ -249,20 +320,81 @@ export function labelsOf(entry: StyleEntry, key: FilterKey): string[] {
   return STYLE_CATALOG.filters[key].filter((filter) => entry[key].includes(filter.id)).map((filter) => filter.label);
 }
 
-/** The kind of project a style starts: a discipline of the product catalog and one of its formats. */
+/** The looks that draw a thing plainly, on a clear ground, which is what an explanation is read on. */
+const PLAIN_LOOKS: ReadonlySet<string> = new Set(['graphic-design', 'drawing-print', 'scientific-imaging']);
+
+/** The subjects that are things to explain, rather than scenes. */
+const THINGS: ReadonlySet<string> = new Set(['science-space', 'machines', 'objects']);
+
+/**
+ * What kind of look a style is, in a word or two, as its tile says it under its name.
+ *
+ * @param entry The style.
+ * @returns An art style's group, whose filters say what its examples show rather than what it is;
+ *   a drawn style's first visual style; `undefined` where the catalog names neither.
+ */
+export function lookOf(entry: StyleEntry): string | undefined {
+  return isArtStyle(entry) ? STYLE_CATALOG.art.find((group) => group.id === entry.art)?.label : labelsOf(entry, 'visual')[0];
+}
+
+/** The skill of the films drawn in code, which are most of the library; every other drawn style is a film of Moody's own. */
+const CODE_FILM = 'code-film';
+
+/**
+ * The styles that suit an explainer: Moody's own films, then the code films that explain well.
+ *
+ * Moody's own come first because the skill that opens an explainer makes most of them: a
+ * whiteboard, a chart, a map, or bold words under a narrator. Of the code films, which show one
+ * action each, the ones that explain are marked simple (one subject, little else in the frame) and
+ * drawn plainly ({@link PLAIN_LOOKS}), so the eye goes to the thing and the words stay readable
+ * beside it. The ones about a thing come before the ones about a scene.
+ *
+ * @param styles The drawn styles ({@link DRAWN_STYLES}); an art style explains nothing.
+ * @returns The ones that suit it, in that order.
+ */
+export function explainerStyles(styles: readonly StyleEntry[]): StyleEntry[] {
+  const films = styles.filter(
+    (entry) => entry.skill === CODE_FILM && entry.simple && entry.visual.some((look) => PLAIN_LOOKS.has(look)),
+  );
+  const shows = (entry: StyleEntry): boolean => entry.subject.some((subject) => THINGS.has(subject));
+  return [
+    ...styles.filter((entry) => entry.skill !== CODE_FILM),
+    ...films.filter(shows),
+    ...films.filter((entry) => !shows(entry)),
+  ];
+}
+
+/**
+ * The styles a few words find: every word is in the style's name, in the sentence on its example,
+ * or in the name of a filter it carries, so "food" and "tense" find what the filters would.
+ *
+ * @param styles The styles.
+ * @param query The words.
+ * @returns The styles that have them all, in catalog order; every style for no words.
+ */
+export function searchStyles(styles: readonly StyleEntry[], query: string): StyleEntry[] {
+  const words = query.toLowerCase().split(/\s+/).filter((word) => word !== '');
+  return styles.filter((entry) => {
+    const said = [entry.name, entry.line, ...FILTER_GROUPS.flatMap(({ key }) => labelsOf(entry, key))].join(' ').toLowerCase();
+    return words.every((word) => said.includes(word));
+  });
+}
+
+/** The kind of project a style starts: a discipline of the product catalog, and one of its formats where the style settles it. */
 export interface StyleKind {
   /** The discipline's identifier. */
   discipline: string;
-  /** The format. */
-  format: string;
+  /** The format; absent for a look any format can have, which what the person asks for then decides. */
+  format?: string;
 }
 
 /** The kind each skill's styles start, by the skill's name. */
 const SKILL_KINDS: Readonly<Record<string, StyleKind>> = {
-  'code-film': { discipline: 'animation', format: 'Short' },
+  [CODE_FILM]: { discipline: 'animation', format: 'Short' },
   'animated-short': { discipline: 'animation', format: 'Short' },
   motion: { discipline: 'animation', format: 'Motion graphics' },
   cinematic: { discipline: 'media', format: 'Film & TV' },
+  video: { discipline: 'media' },
 };
 
 /** The kind of a style whose skill {@link SKILL_KINDS} does not name. */

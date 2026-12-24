@@ -8,10 +8,10 @@
  * The shape of a style's identifier, apart from the catalog, so that the studio's links can check
  * one without loading every style.
  *
- * An identifier is a two-letter prefix that names the skill (`cf-` a code film, `mo-` a motion
- * style, `as-` an animated short, `mf-` a photoreal film of the
- * `cinematic` skill), a hyphen, and lowercase letters, digits, and
- * hyphens (`cf-503`, `mo-paper-theater`). A link carries one as the visitor's choice, so anything
+ * An identifier is a two-letter prefix that names the family of the style (`cf-` a code film, `mo-`
+ * a motion style, `as-` an animated short, `mf-` a look Moody generates: the art styles and the
+ * photoreal mini film), a hyphen, and lowercase letters, digits, and hyphens (`cf-503`,
+ * `mo-theater`, `mf-hyperreal`). A link carries one as the visitor's choice, so anything
  * else in its place is dropped rather than passed on.
  * @module
  */

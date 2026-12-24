@@ -353,6 +353,17 @@ export function clock(milliseconds: number): string {
 }
 
 /**
+ * Writes how long a clip lasts, as short as a mark on its picture has room for.
+ *
+ * @param seconds The length.
+ * @returns Whole seconds under a minute, such as `6 s`, and a clock from there, such as `1:55`.
+ */
+export function clipLength(seconds: number): string {
+  const whole = Math.max(1, Math.round(seconds));
+  return whole < 60 ? `${whole} s` : clock(whole * 1000);
+}
+
+/**
  * Parses a timestamp of the control plane.
  *
  * @param iso An ISO 8601 timestamp, or `null`.

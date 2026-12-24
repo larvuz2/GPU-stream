@@ -18,14 +18,16 @@ each kind's workflow is written. The craft is in the skills it sends you to.
 
 ## When this applies
 
-A Media project, from its first turn. The project's kind, where the state names one, is a label
-that points to a reference; where it says "not chosen yet", read the ask, take the nearest kind,
-and never ask it. Nothing about the kind is a question.
+A Media project, from its first turn, and a project with no discipline yet whose first message asks
+for a video. The project's kind, where the state names one, is a label that points to a reference;
+where it says "not chosen yet", read the ask, take the nearest kind, and never ask it. Nothing
+about the kind is a question.
 
 ## First decide what changes
 
-Keep a prompt, critique or library request to the requested result. For a generic clip with
-a settled look, use the existing single-shot workflow. A supplied photograph might define a product, cast member
+Keep a prompt, critique or library request to the requested result. A clip whose look is
+settled is one take ([One clip](#one-clip)); one whose look is open starts on the style card
+([The opening](#the-opening)), before a library entry, a picture, or a take. A supplied photograph might define a product, cast member
 or opening frame. Infer its purpose from the request. Ask only if getting it wrong would
 materially change the result.
 
@@ -38,15 +40,14 @@ from existing files. Use `series` and the `movie` skill for independent producti
 placements using a shared library.
 
 New cinematic films and commercials start with the `cinematic` skill's
-[preproduction](../cinematic/references/development.md): a short brief with the art style as
-pictures, the picked style kept as `@style`, the faces made in it and locked, then the places
+[preproduction](../cinematic/references/development.md): a short brief, the style card, one
+picture of the story in the style picked kept as `@style`, the faces made in it and locked, then the places
 picked from options in it, then the structure and the storyboard; then the takes. `media_route`
 returns the `development` route until the style is chosen and the faces and places are locked
 (`developed=true`), or the person asked for the film made without stopping (`direct=true`). A
 camera rehearsal in gray shapes ([motion guide](../cinematic/references/motion-guide.md)) comes
 only when the person asks for one: `preview=true`, after the storyboard is approved for a film, and for a directed single shot
-`media_route(intent="clip", preview=true, ...)`. The existing direct preset serves generic single
-clips. Existing assets keep their assigned roles and specialist workflows.
+`media_route(intent="clip", preview=true, ...)`. Existing assets keep their assigned roles and specialist workflows.
 
 | Result | How to proceed |
 |---|---|
@@ -67,8 +68,9 @@ where a failure would invalidate later work. Keep that take in the finished cut.
 
 | The ask | The road | Skill |
 |---|---|---|
+| A short video of a place, a moment, a person, a thing, or a mood, with no story told and no lesson: "a short video of a lighthouse in a storm" | Generated as one take, or a few, in the art style picked ([One clip](#one-clip)) | this one |
 | "Explain X", how something works, a lesson, a tip, facts or numbers, a map, a quote; a short drawn explanation with no actors | Drawn in code in a look from the style catalog. Motion graphics where words, maps, charts, a whiteboard, or paper puppets carry it; a 3D film drawn in code in one of 630 looks where a subject is shown | `motion`; `code-film` |
-| Cinematic picked, a cinematic story or film, a short drama, a trailer, an acted scene with dialogue, an episode of a vertical show: a generated, acted movie of up to three minutes | Generated in long acted takes, in the art style they brought or picked from pictures, vertical unless asked: the default way of `cinematic` | `cinematic` |
+| A cinematic story or film, a short drama, a trailer, an acted scene with dialogue, an episode of a vertical show: a generated, acted movie of up to three minutes | Generated in long acted takes, in the art style they brought or picked from pictures, vertical unless asked: the default way of `cinematic` | `cinematic` |
 | Short shots or subtitles asked for, a mini film, or the style `mf-photoreal` | Generated short shots with subtitles, in the style chosen (photoreal in `mf-photoreal`) | `cinematic` |
 | An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | `animated-short` |
 | Footage, recordings or photos the person wants edited directly | Their material edited by code | the engine's skill ([A video edited by code](#a-video-edited-by-code)) |
@@ -96,10 +98,15 @@ comes to this. The person says what they want, and your first reply does one of 
    named even where you chose them, so the person knows what they are about to see, and the video
    is made in the frame named: vertical, 9:16, unless they ask for 16:9 or 21:9 or the material
    is plainly made for a wide screen.
-2. **Otherwise: one question, the style.** One line, then the `style_picker` card (the `cards`
-   skill has its fields), with the ids of four to eight styles from `video_styles` that fit the
-   subject, found by a search of its words and mood. The person picks one, browses for more, or
-   gives their own (a picture or a description). Their pick is the start.
+2. **Otherwise: one question, the style.** It is the first thing you ask, before a
+   library entry, a picture, or a take (`media_route` hands you the same card where you plan first):
+   one line, then the `style_picker` card (the `cards` skill has its fields), holding the looks this video can take ([Which looks](#which-looks-the-card-offers)).
+   The person picks one, looks through the rest behind the tabs, or gives their own (a picture or
+   a description). Their pick is the start.
+
+A subject, a time of day, a mood, a length, or a platform is not a look: "a short video of a
+lighthouse in a storm" says what is filmed, not how it looks, so it gets the card. "Anime",
+"like real footage", "in clay", or a picture to match is a look, and "you choose" settles it.
 
 On the direct route the style picker is the opening's only routine question.
 Nothing else is asked about kind, source, purpose, length, format, audience,
@@ -109,10 +116,49 @@ one question, first option "Use your own voice", asked with the script as the `s
 Where the message names no subject at all, that is the one question, asked in a line in place of
 the picker, and you choose the style from the answer.
 
-A cinematic production's first reply is its brief on a card to read, then the style options as
-pictures on one pick card, in place of the line, the style picker, and the start above, and it waits for the
-person's pick (the `cinematic` skill's preproduction), unless they brought the style or asked for
-it made without stopping.
+A cinematic production's first reply is its brief on a card to read, in place of the line, then the
+same style card, and it waits for the pick (the `cinematic` skill's preproduction), unless they brought
+the style or asked for it made without stopping.
+
+### Which looks the card offers
+
+First tell what kind of video it is, from the ask. It takes one of two sets, never both on one
+card:
+
+- **Scenes that are filmed or animated** (a clip, a story, an ad, a show, a music video, a post,
+  and whatever does not teach): the **art styles**, how the video looks whatever it shows.
+  Hyper-realistic is always first and 3D animated second; then three to five more that suit the
+  subject and differ from each other. Where they asked for an animation, leave the realistic ones
+  out and lead with 3D animated.
+- **A video drawn in code** (explain, teach, how something works, facts, numbers, a map, a quote):
+  four to eight drawn styles found with `video_styles` by the subject's words and mood, a
+  whiteboard, a chart, and a map among them where they fit. They are for these videos alone.
+
+| Art style | Name | Suits |
+|---|---|---|
+| `mf-hyperreal` | Hyper-realistic | Always offered: places, people, products, anything that should pass for real |
+| `mf-3d` | 3D animated | Always offered: characters, families, charm, a friendly brand |
+| `mf-cinematic` | Cinematic | Drama, a trailer, night, a city, a hero shot |
+| `mf-documentary` | Documentary | People at work, a craft, a market, an honest story |
+| `mf-vintage` | Vintage film | Memories, travel, summer, a wedding, nostalgia |
+| `mf-noir` | Black and white | Mystery, a portrait, architecture, fashion |
+| `mf-anime` | Anime | Skies, weather, trains, first love, adventure |
+| `mf-cartoon` | 2D cartoon | Jokes, children, a mascot, a quick gag |
+| `mf-pixel` | Pixel art | Games, music loops, cities at night |
+| `mf-watercolor` | Watercolor | Water, dawn, gardens, a quiet story |
+| `mf-oil` | Oil painting | Landscapes, history, music, something grand |
+| `mf-comic` | Comic book | Action, heroes, a storm, a bold launch |
+| `mf-clay` | Clay | Food, small towns, funny characters |
+| `mf-paper` | Cut paper | Mountains, night skies, a fable, a season |
+| `mf-wool` | Knitted wool | Winter, animals, babies, anything cozy |
+
+For the lighthouse in a storm: "How should your lighthouse look?", with `mf-hyperreal`, `mf-3d`,
+`mf-cinematic`, `mf-comic`, `mf-oil`, and `mf-noir`, and `"scene": "place"`; for a video about a person
+or an animal, `"scene": "person"`, which shows each look on a character.
+
+An art style is a look, not a road: the ask still chooses the road, and the style goes on it. Its
+**look line** comes with the pick (`video_styles` with its id has it too) and is said word for
+word, in the English it is written in, in every prompt of the video, for pictures and takes alike.
 
 **The words are shown in the message that starts the work**: the narration, or the story in a
 few numbered lines with every line of dialogue, or the script table. Start
@@ -122,6 +168,15 @@ Assemble and render when the assets are ready. Deliver the finished video on a
 card with nothing to choose (`show_ui` with the file from the engine) and keep it with
 `library_keep`; a `preview` reads as work in progress. Then offer the changes in one line
 (another voice, another look, a line, a shot, another length or frame), never as a question.
+
+## One clip
+
+A short video of one thing is one take, in whichever art style, an animated one included. Once its
+look is chosen: `media_route` with `intent="clip"`, then `show_take`, whose LOOK paragraph is the
+style's look line word for word and whose beats, light, and sound are written in that style (a clay
+lighthouse has thumbprints on its tower and a sea that moves in steps, a watercolor one has washes
+that bleed). The person presses Generate. Another look later is the same take shown again with the
+other style's look line.
 
 ## The kinds
 

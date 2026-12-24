@@ -62,6 +62,15 @@
  * @module
  */
 import type { Arrival } from './arrival';
+import {
+  isAdsDecisionPage,
+  isAdsOverview,
+  isAdsPlan,
+  type AdsDecisionPage,
+  type AdsOverview,
+  type AdsPlan,
+  type AdsPlanFields,
+} from './adsDepartment';
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from './narrow';
 import {
   isMemory,
@@ -2984,6 +2993,14 @@ export interface ControlPlane {
    * for an ad account of another project.
    */
   disconnectAd(projectId: string, id: string): Promise<void>;
+  /** Reads a project's ads plan, or `null` where none is set. */
+  adsPlan(projectId: string): Promise<AdsPlan | null>;
+  /** Sets a project's ads plan. Rejects with 400 and a sentence naming the field out of range. */
+  saveAdsPlan(projectId: string, plan: AdsPlanFields): Promise<AdsPlan>;
+  /** Reads a project's ads at a glance: the plan, the figures last read, and the newest decisions. */
+  adsOverview(projectId: string): Promise<AdsOverview>;
+  /** Reads at most `limit` (up to 50) of a project's ads decisions, newest first, those older than the one named `before`. */
+  adsDecisions(projectId: string, before: string | undefined, limit: number): Promise<AdsDecisionPage>;
   /** Tells the control plane, and through it the agent, what became of an app in the person's tab. */
   browserState(projectId: string, app: string, state: BrowserState, error?: string): Promise<void>;
   /**
@@ -5403,6 +5420,13 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       parseAds(await request('POST', adsPath(projectId, '/sync'), platform === undefined ? undefined : { platform })),
     disconnectAd: async (projectId, id) => {
       await request('DELETE', adsPath(projectId, `/${encodeURIComponent(id)}`));
+    },
+    adsPlan: async (projectId) => field(await request('GET', adsPath(projectId, '/plan')), 'plan', nullable(isAdsPlan)),
+    saveAdsPlan: async (projectId, plan) => field(await request('PUT', adsPath(projectId, '/plan'), plan), 'plan', isAdsPlan),
+    adsOverview: async (projectId) => expect(await request('GET', adsPath(projectId, '/overview')), isAdsOverview),
+    adsDecisions: async (projectId, before, limit) => {
+      const query = new URLSearchParams({ ...(before === undefined ? {} : { before }), limit: String(limit) });
+      return expect(await request('GET', adsPath(projectId, `/decisions?${query.toString()}`)), isAdsDecisionPage);
     },
     browserState: async (projectId, app, state, error) => {
       await request(

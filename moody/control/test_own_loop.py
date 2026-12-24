@@ -21,6 +21,7 @@ keeps a transcript of its own), that is held here on its own.
 from __future__ import annotations
 
 import base64
+import gc
 import json
 from collections import Counter
 from datetime import datetime
@@ -1083,6 +1084,8 @@ def test_a_message_at_no_credits_is_refused_with_the_way_on_unless_it_runs_on_th
 
 
 def test_a_turn_that_runs_out_its_time_ends_its_generation_and_tells_the_person_a_message_goes_on_the_same_on_both_loops(moody, monkeypatch):
+    # A full collection late in the suite takes over a second, more than the whole time the turn below has
+    gc.collect()
     client, fal = moody.client, moody.fal
     moody.store.profiles[ALICE.id]["credits"] = 100
     running = moody.agent.run

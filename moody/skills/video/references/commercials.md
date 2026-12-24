@@ -21,9 +21,12 @@ product's photo and logo, where they attach them, become its library entries.
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
 you are making and start, with the words shown. Otherwise one line and the `style_picker` card
-(the `cards` skill has its fields), holding four to eight styles from `video_styles` that fit
-their subject; that is the one question. Length, frame, platform, and audience are decided from
-the ask and said, never asked.
+(the `cards` skill has its fields), before anything else is made; that is the one question. It
+offers art styles: hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three
+to five more that suit the product, with `"scene": "place"`. An ad drawn in code offers drawn
+styles from `video_styles` in their place, never both on one card. An ad with a story of its own
+shows its brief first, on a card to read, in place of the line (the `cinematic` skill's
+preproduction). Length, frame, platform, and audience are decided from the ask and said, never asked.
 
 A campaign with a brand library, many placements, or the product rebuilt in its every view is
 longer work, the `movie` skill's, and learns the rest in the order below.

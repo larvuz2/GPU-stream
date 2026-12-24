@@ -12,13 +12,15 @@
  * document for the sandboxed frame, so the gallery is also the worked reference for both: a look
  * tuned by sliders over a before and after pair, a lead picked from portraits, a style chosen
  * from boards, a storyboard put in order, a poster taken apart into its layers, a shot list with
- * its budget, two cues to choose between, and three documents of the agent's own
- * (`documents.ts`): an equalizer, a simulation, and the frame's self-test. The first cards are
- * how a project opens: the kind of video, chosen from squares with pixel icons (`icons.ts`) in
- * one press, where a film's story comes from, and the track of a music video, given as a file.
- * The last cards are the states a card can be in besides open: changed, with the way back to how
- * it opened in view, locked in, unable to be answered for now (a card with a button, and one
- * that locks on its choice), and asking for a file on a page that cannot take one.
+ * its budget, two cues to choose between, four showcases (the video styles an explainer may take,
+ * the kinds of light, the camera moves, and a project's own cuts and stills in every shape), and
+ * three documents of the agent's own (`documents.ts`): an equalizer, a simulation, and the frame's
+ * self-test. The first cards are how a project opens: the kind of video, chosen from squares with
+ * pixel icons (`icons.ts`) in one press, where a film's story comes from, and the track of a music
+ * video, given as a file. The last cards are the states a card can be in besides open: changed,
+ * with the way back to how it opened in view, locked in (a look, and a video style), unable to be
+ * answered for now (a card with a button, and one that locks on its choice), and asking for a file
+ * on a page that cannot take one.
  *
  * The photographs are the site's own artwork (`public/media`), named here for the part they play.
  * The rest was made for the gallery, computed from nothing but code (`public/media/card-*`):
@@ -116,6 +118,13 @@ const LOOK_SPEC = {
       ],
     },
   ],
+};
+
+/** The drawn styles offered for an explainer, which the card that was answered shares. */
+const DRAWN_STYLES_SPEC = {
+  type: 'style_picker',
+  id: 'look',
+  styles: ['mo-sketch', 'mo-chart', 'mo-board', 'cf-165', 'cf-22', 'cf-519'],
 };
 
 /** The card that asks where a film's story comes from, which the card that cannot be answered now shares. */
@@ -671,6 +680,119 @@ export const EXAMPLES: Example[] = [
     },
   },
   {
+    id: 'styles',
+    asked: 'A short video of a harbor waking up at dawn.',
+    says: 'First, the look. These suit a harbor at dawn, and more are behind the tabs.',
+    ui: {
+      ui_id: 'ui-styles',
+      title: 'How should it look?',
+      kind: 'components',
+      spec: {
+        type: 'style_picker',
+        id: 'look',
+        styles: ['mf-hyperreal', 'mf-3d', 'mf-cinematic', 'mf-anime', 'mf-watercolor', 'mf-clay'],
+        scene: 'place',
+      },
+      submit: null,
+      waits: true,
+      instant: true,
+      media: [],
+    },
+  },
+  {
+    id: 'drawn-styles',
+    asked: 'I want an explainer about how vaccines work.',
+    says: 'First, the look. These suit it, and the whole library is behind the tabs.',
+    ui: {
+      ui_id: 'ui-drawn-styles',
+      title: 'Pick a look',
+      kind: 'components',
+      spec: DRAWN_STYLES_SPEC,
+      submit: null,
+      waits: true,
+      instant: true,
+      media: [],
+    },
+  },
+  {
+    id: 'light',
+    asked: 'How should the scene be lit?',
+    says: 'Pick a light, or open one to see more films in it.',
+    ui: {
+      ui_id: 'ui-light',
+      title: 'The light',
+      kind: 'components',
+      spec: { type: 'showcase', id: 'light', library: 'light' },
+      submit: null,
+      waits: true,
+      instant: true,
+      media: [],
+    },
+  },
+  {
+    id: 'camera',
+    asked: 'What can the camera do here?',
+    says: 'These are the moves, each in a film that shows it clearly.',
+    ui: {
+      ui_id: 'ui-camera',
+      title: 'Camera moves',
+      kind: 'components',
+      spec: { type: 'showcase', library: 'camera' },
+      submit: null,
+      waits: false,
+      media: [],
+    },
+  },
+  {
+    id: 'takes',
+    asked: 'Show me everything we have for the launch.',
+    says: 'Every cut and still so far. Pick the one the launch opens on.',
+    ui: {
+      ui_id: 'ui-takes',
+      title: 'What opens the launch',
+      kind: 'components',
+      spec: {
+        type: 'showcase',
+        id: 'opening',
+        tabs: [
+          {
+            label: 'The film',
+            items: [
+              { value: 'token', title: 'The token', line: 'Vertical cut', media: 'token' },
+              { value: 'mara', title: 'Mara', line: 'Portrait, take 2', media: 'mara', shape: 'vertical' },
+              { value: 'iris', title: 'Iris', line: 'Portrait, take 1', media: 'iris', shape: 'vertical' },
+              { value: 'city', title: 'The city', line: 'Rough cut', media: 'city' },
+              { value: 'salt', title: 'The salt flats', line: 'Key art', media: 'salt' },
+              { value: 'whale', title: 'The whale', line: 'Ultra-wide key art', media: 'whale' },
+            ],
+          },
+          {
+            label: 'Places',
+            items: [
+              { value: 'glasshouse', title: 'The glasshouse', line: 'By the cliffs', media: 'glasshouse' },
+              { value: 'boats', title: 'The harbor', line: 'At noon', media: 'boats' },
+              { value: 'rooftop', title: 'The rooftop', line: 'Golden hour', media: 'rooftop' },
+            ],
+          },
+        ],
+      },
+      submit: null,
+      waits: true,
+      instant: true,
+      media: [
+        { ...file('token', 'minifilm/the-brass-token.mp4', 'video'), thumb_url: '/media/minifilm/the-brass-token-poster.webp' },
+        file('mara', 'character-mara.webp'),
+        file('iris', 'character-iris.webp'),
+        file('city', 'preview-cut.mp4', 'video'),
+        file('salt', 'discipline-experiences.webp'),
+        file('whale', 'hero.webp'),
+        file('glasshouse', 'discipline-architecture.webp'),
+        file('boats', 'discipline-photography.webp'),
+        file('rooftop', 'discipline-music.webp'),
+      ],
+    },
+  },
+  {
     id: 'eq',
     asked: 'The market cue is muddy under the dialogue. Can you clear it up?',
     says: 'I put the cue through three bands of equalization so you can hear the difference yourself. Press play, shape it, and lock in the curve: I will apply it to the stem in SoundCraft.',
@@ -781,6 +903,22 @@ export const EXAMPLES: Example[] = [
       media: [file('shot', 'discipline-media.webp')],
     },
     locked: { warmth: 34, contrast: 22, saturation: -18, fade: 16, grain: 38, vignette: 42 },
+  },
+  {
+    id: 'styled',
+    asked: 'Which look did we pick for the explainer?',
+    says: 'This one. Every scene is drawn in it.',
+    ui: {
+      ui_id: 'ui-styled',
+      title: 'Pick a look',
+      kind: 'components',
+      spec: DRAWN_STYLES_SPEC,
+      submit: null,
+      waits: true,
+      instant: true,
+      media: [],
+    },
+    locked: { look: { id: 'mo-chart', name: 'Chart story' } },
   },
   {
     id: 'nofile',

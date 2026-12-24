@@ -28,7 +28,8 @@ Use the lightest thing that settles the matter:
 | A decision of theirs that steers substantial work, among a few answers that need no picture | `ask_user` |
 | Work in progress to look at, nothing to decide | `preview` |
 | One choice that sets where the work goes next: a kind, a way in, a platform | `show_ui` with `instant` |
-| How a video looks, while no style is chosen yet | `show_ui` with a `style_picker` |
+| How a video looks, while no style is chosen yet: the first thing you ask, before any take or picture | `show_ui` with a `style_picker` |
+| Options judged by eye: pictures or clips, of any shape, or the kinds of light and the camera moves | `show_ui` with a `showcase` |
 | A decision made by looking, hearing, comparing, ordering, or tuning | `show_ui` with `submit` |
 | Something the person has and you need: a track, a script, a logo, footage | `show_ui` with an `upload` |
 | Something to explore that sends nothing back: a model to turn, a chart to read | `show_ui` without `submit` |
@@ -78,7 +79,8 @@ The person's next message carries the card's answer.
   cell of each picked row; a model with an id, `{"azimuth", "elevation", "zoom"}`; layers with an
   id, `{"selected", "layers": {name: {"visible", "opacity"}}}`; an upload, `{"tag", "name",
   "kind"}` for the file the person gave, or null where they gave none; a style picker,
-  `{"id", "name"}` for a style of the library, or `{"own": true, "line"}` for one of their own.
+  `{"id", "name"}` for a style of the library, or `{"own": true, "line"}` for one of their own; a
+  showcase with an id, `{"id", "name"}`, the picked item's `value` and its title.
 - A file from an `upload` is in the project's library by the time the answer arrives: name it by
   its `tag` wherever a tool takes one, as you would any other entry.
 - An `html` card answers with whatever its document last passed to `moody.setState`, or to
@@ -191,29 +193,84 @@ that follow it.
 }
 ```
 
-### A video's look, from the style library
+### A video's look
 
 Whenever a video's look is still open and no style has been chosen, let the person see the styles
-rather than read their names. Find four to eight with `video_styles` (its `limit`, with the brief's words or the
-filters it offers), best first, and put their ids in a `style_picker`, the card's only component. Each
-tile shows the style's poster and plays its example under the pointer or the person's finger;
-More styles opens the whole library with its filters, and a last tile, Your own style, takes a
-picture or a line of theirs (`"own": false` leaves it out). A press is the answer, so the card is
-`instant`. An id the library does not have is refused, by name.
+rather than read their names, on a `style_picker`, the card's only component. Each card is large
+and plays its example by itself. Yours open first, under For you, in the order you give them;
+the rest of the set is behind the tabs; and Your own style takes a picture or a line of theirs (`"own": false`
+leaves it out). A press is the answer, so the card is `instant`. An id the library does not have
+is refused, by name.
+
+The ids you give choose the set, and one card holds one set. The `video` skill's "Which looks the
+card offers" says which a video takes and has the art styles' ids.
+
+**Art styles**, for a video of filmed or animated scenes: hyper-realistic, 3D animated, cinematic,
+anime, watercolor, clay, and more, under Realistic, Animated, Painted, and Handmade. Hyper-realistic and
+3D animated lead, then three to five that suit the subject. `scene` shows each look on a `place`
+or on a `person`, whichever is nearer the ask (a `person` for an animal too). The title asks about their video, in their words.
 
 ```json
 {
-  "title": "Pick a look",
-  "components": {"type": "style_picker", "id": "look", "styles": ["cf-73", "cf-165", "cf-22", "cf-519"]},
+  "title": "How should your lighthouse look?",
+  "components": {"type": "style_picker", "id": "look", "scene": "place",
+                 "styles": ["mf-hyperreal", "mf-3d", "mf-cinematic", "mf-comic", "mf-oil", "mf-noir"]},
   "instant": true,
   "waits": true
 }
 ```
 
-A style of the library comes back as `{"id": "cf-73", "name": "Rain lenses"}` and is the project's
-video style from then on, so the next turn's state names it; take its details from `video_styles`
-with that id. A style of their own comes back as `{"own": true, "line": "..."}`, with any picture
+**Drawn styles**, for an explainer or another video drawn in code: four to eight found with
+`video_styles` (`kind` "drawn", its `limit`, the brief's words or the filters it offers), whiteboard, chart,
+map, and code film styles together, so the first rows already differ. The explainers, the whole
+library with a search, and each visual style are behind their tabs.
+
+```json
+{
+  "title": "Pick a look for the lesson",
+  "components": {"type": "style_picker", "id": "look", "styles": ["mo-sketch", "mo-chart", "cf-73", "cf-165"]},
+  "instant": true,
+  "waits": true
+}
+```
+
+A style picked comes back as `{"id": "mf-watercolor", "name": "Watercolor"}` and is the project's
+video style from then on, so the next turn's state names it; an art style's look line comes with
+the answer, and a drawn style's details from `video_styles` with that id. A style of their own comes back as `{"own": true, "line": "..."}`, with any picture
 they gave attached to the same message: look at it before you decide how the video is made.
+
+### Options judged by eye, in a showcase
+
+When what separates the options is how they look (two cuts, five takes of a shot, key art in
+every shape), show them in a `showcase`: large cards, one shape to a row, clips playing muted by
+themselves, in tabs you name. A `pick` is for options told apart by a word and a small picture, and
+a `gallery` for a few references beside something else. Give each item a `value`, a `title`, its
+`media`, and a `line` of what differs; give `shape` where you know it. With an `id` the person picks
+one, so the card is `instant`; without one it only shows, which suits what you made along the way.
+
+```json
+{
+  "title": "Which opening?",
+  "components": {"type": "showcase", "id": "opening", "tabs": [
+    {"label": "Cuts", "items": [
+      {"value": "slow", "title": "Slow dawn", "line": "One long push in", "media": "slow", "shape": "vertical"},
+      {"value": "quick", "title": "Quick cuts", "line": "Six shots in 8 s", "media": "quick", "shape": "vertical"}]},
+    {"label": "Key art", "items": [
+      {"value": "pier", "title": "The pier", "line": "Fog, one lamp", "media": "pier", "shape": "ultrawide"}]}]},
+  "instant": true,
+  "waits": true,
+  "media": [{"name": "slow", "engine_id": "ENGINE", "path": "out/opening-slow.mp4"},
+            {"name": "quick", "engine_id": "ENGINE", "path": "out/opening-quick.mp4"},
+            {"name": "pier", "engine_id": "ENGINE", "path": "out/pier.png"}]
+}
+```
+
+Moody has examples of its own for two things that are hard to name and easy to see: give
+`"library": "light"` in place of `tabs` for the kinds of light (studio, sunset, backlit, firelight,
+and more), or `"library": "camera"` for the camera moves. A kind picked comes back as its id
+(`{"id": "backlit", "name": "Backlit"}`), and one of the films behind its tab as both
+(`"backlit/cf-614"`, whose second half is a style of `video_styles`). Use one when the light or the
+move is the open question, never to ask what you can decide from the brief.
 
 ### Sounds, compared by ear
 

@@ -3,14 +3,33 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Moody's catalog of video styles: the agent's lookup, a chosen style's first turn, and the operator's publish.
 
-The catalog is one list of every video style Moody can make, each with an
-example film: the code films of cpp-3d-styles (MIT, petergpt and
-contributors; ids `cf-<number>`, made by the `code-film` skill) and Moody's
-own styles (`mo-*` by the `motion` skill, `mf-*` by `cinematic`, `as-*` by
-`animated-short`). `styles_build.py` writes it from its sources: the page's
-grid (`moody/web/src/styles/catalog.json`) and, beside this module, the
-agent's copy (`video_styles.json`), which adds each code film's recipe and
-the words a style is found by. Hidden styles are in neither.
+The catalog is one list of two sets (`KINDS`). The **art** styles are how a
+video made by a video model can look, whatever it shows, from hyper-realistic
+to knitted wool: `mf-*` ids with a group (`art`: realistic, animated,
+painted, or handmade), an example on a place and one on a person (`person`),
+and a line (`look`) that is said word for word in every prompt of a video in
+that style. An art style is a look and never a road, so a single take, a film
+by `cinematic`, an animation by `animated-short`, and a long one by `movie`
+take the same one. The **drawn** styles are the library: each is a kind of
+film with an example and one skill that makes it, the code films of
+cpp-3d-styles (MIT, petergpt and contributors; ids `cf-<number>`, made by the
+`code-film` skill) and Moody's own (`mo-*` by the `motion` skill,
+`mf-photoreal` by `cinematic`, `as-*` by `animated-short`). A `style_picker`
+card offers one set, since a person choosing a look and a person choosing a
+kind of film answer different questions. `styles_build.py` writes the catalog
+from its sources: the page's grid (`moody/web/src/styles/catalog.json`) and,
+beside this module, the agent's copy (`video_styles.json`), which adds each
+code film's recipe, each art style's look line, and the words a style is
+found by. Hidden styles are in neither.
+
+**An offer of art styles** has one order wherever it is made. The first
+realistic style of the catalog and its first animated one (`leaders`:
+hyper-realistic and 3D animated) are what most people mean by a video, so an
+open look always offers them, first; `offered` puts an offer so, and leaves
+one with nothing realistic, an animation's, as it was given. `suggested` is
+the offer ready to show before anyone has read the subject, and `looks_line`
+the whole set in one line to swap from, so the agent needs no lookup before
+its first card.
 
 **The lookup** (`lookup`, behind the agent's tool `video_styles`) reads the
 bundled copy, so it answers on a deployment whose database was never
@@ -20,12 +39,13 @@ found by words and narrowed by filters. Words are matched as a style's name,
 the words it is found by (upstream's aliases, terms, and tags), its filter
 labels, its line, and its recipe's signature and mechanism, weighted in that
 order and by how rare a word is across the catalog; a word of four letters or
-more also matches as the start of one ("water" finds "watercolor"). A filter
-names a group (`visual`, `subject`, `mood`, `color`) and one value or several,
+more also matches as the start of one ("water" finds "watercolor"). `kind`
+looks in one set, and left out in both. A filter names a group (`visual`, `subject`, `mood`, `color`) and one value or several,
 by id or label, and keeps a style carrying any of them; `simple` keeps the
 simple styles. What a code film answers carries the recipe fields the
 `code-film` skill builds from (`AGENT_RECIPE`); one of Moody's own styles
-names its skill and, for `motion`, the ready-made style.
+names its skill and, for `motion`, the ready-made style; an art style carries
+its group and its look line, and no skill.
 
 **A project started from a style** (`first_turn`) carries the style's id from
 the landing page's "Build with Moody"; its first turn's state names the style
@@ -50,6 +70,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import lru_cache
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any, Callable
 
@@ -61,6 +82,18 @@ GROUPS = ("visual", "subject", "mood", "color")
 USUAL = 3
 # The most styles one lookup answers: what a `style_picker` card offers
 MOST = 8
+# The two sets of the catalog: looks a video model takes, and films each made by a skill of its own
+ART, DRAWN = "art", "drawn"
+KINDS = (ART, DRAWN)
+# The group of an art style that looks filmed, which an animation is not offered
+REALISTIC = "realistic"
+# How many art styles the offer ready to show holds
+SUGGESTED = 6
+# What an art style is, as every answer that carries one says it
+ART_SAID = (
+    "a look any generated video can take, not a road: choose the road from what they ask for (one take, `cinematic`, "
+    "`animated-short`, or `movie`), and say its look line word for word in every prompt"
+)
 QUERY_CHARACTERS = 200
 # The recipe fields a code film's answer carries, which the code-film skill builds from
 AGENT_RECIPE = ("number", "signature", "form", "surface", "optics", "timing", "check", "entry", "source")
@@ -139,6 +172,66 @@ def by_id(style_id: str) -> dict[str, Any] | None:
     return next((style for style in styles() if style["id"] == wanted), None)
 
 
+def is_art(style: dict[str, Any]) -> bool:
+    """Whether a style is an art style, a look any generated video can take, rather than a film of the library."""
+    return bool(style.get("art"))
+
+
+@lru_cache(maxsize=1)
+def art_groups() -> dict[str, tuple[dict[str, Any], ...]]:
+    """The art styles by their group, groups and styles in the catalog's order."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for style in filter(is_art, styles()):
+        groups.setdefault(style["art"], []).append(style)
+    return {group: tuple(members) for group, members in groups.items()}
+
+
+def leaders() -> tuple[str, str]:
+    """The ids of the two styles that lead an offer of art styles: hyper-realistic, then 3D animated.
+
+    They are the first realistic and the first animated style of the catalog,
+    whose order `styles_build.py` keeps, so no id is written a second time.
+    """
+    groups = art_groups()
+    return groups[REALISTIC][0]["id"], groups["animated"][0]["id"]
+
+
+def offered(ids: list[str]) -> list[str]:
+    """An offer of styles in the order a card shows it.
+
+    An offer of art styles with a realistic one among them is an open look, so
+    the two leaders come first, added where they were left out, and the rest
+    keep their order, the last dropped beyond `MOST`. Any other offer, of
+    drawn styles or of an animation's looks, is as it was given.
+    """
+    members = [style for style in map(by_id, ids) if style is not None]
+    if not members or not all(map(is_art, members)) or all(style["art"] != REALISTIC for style in members):
+        return ids
+    first = leaders()
+    return [*first, *(one for one in ids if one not in first)][:MOST]
+
+
+def suggested(animated: bool = False) -> list[str]:
+    """The ids of an offer of art styles ready to show, a spread the subject has not narrowed yet.
+
+    One style of each group in turn until there are `SUGGESTED`, so the
+    leaders open it and no group is missing; `animated` leaves the realistic
+    group out.
+    """
+    groups = [members for group, members in art_groups().items() if not (animated and group == REALISTIC)]
+    turns = zip_longest(*groups)
+    return [style["id"] for turn in turns for style in turn if style is not None][:SUGGESTED]
+
+
+def looks_line(animated: bool = False) -> str:
+    """Every art style in one line, by group, each its id and its name; `animated` leaves the realistic group out."""
+    listed = []
+    for group, members in art_groups().items():
+        if not (animated and group == REALISTIC):
+            listed.append(f"{group.capitalize()}: " + ", ".join(f"{style['id']} {style['name']}" for style in members))
+    return "; ".join(listed)
+
+
 def narrowed(filters: dict[str, Any] | None) -> tuple[dict[str, set[str]], bool]:
     """A lookup's filters as each group's wanted value ids, and whether only simple styles are wanted.
 
@@ -184,20 +277,27 @@ def score(style_id: str, terms: list[str]) -> float:
     return total
 
 
-def search(query: str = "", filters: dict[str, Any] | None = None, limit: int = USUAL) -> list[dict[str, Any]]:
+def search(
+    query: str = "", filters: dict[str, Any] | None = None, limit: int = USUAL, kind: str | None = None
+) -> list[dict[str, Any]]:
     """The bundled styles that best match words and filters, best first, at most `limit` (up to `MOST`).
 
     With no words, the filtered styles in the catalog's order. A style whose
-    name is the query outright comes first.
+    name is the query outright comes first. `kind` looks in one set of
+    `KINDS`, and left out in both.
 
     Raises:
-        ValueError: as `narrowed` does.
+        ValueError: as `narrowed` does, and for a kind there is not.
     """
+    if kind and kind not in KINDS:
+        raise ValueError(f"No kind {kind!r}: it is {' or '.join(KINDS)}.")
     wanted, simple = narrowed(filters)
     limit = max(1, min(int(limit), MOST))
     asked = " ".join(str(query or "").split())[:QUERY_CHARACTERS]
     terms = list(dict.fromkeys(words(asked)))
-    candidates = [style for style in styles() if kept(style, wanted, simple)]
+    candidates = [
+        style for style in styles() if (not kind or is_art(style) == (kind == ART)) and kept(style, wanted, simple)
+    ]
     if not terms:
         return candidates[:limit]
     ranked = []
@@ -212,16 +312,17 @@ def search(query: str = "", filters: dict[str, Any] | None = None, limit: int = 
 
 
 def answer(style: dict[str, Any], recipe: bool = True) -> dict[str, Any]:
-    """A style as the agent is told of it: what it is, the skill that makes it, and, for a code film, its recipe's fields.
+    """A style as the agent is told of it: what it is, and the skill that makes it, with a code film's recipe fields.
 
-    `recipe` false leaves the recipe out, for the longer list a card is
+    An art style tells its group and the look line its prompts say instead of
+    a skill, since no one skill makes it. `recipe` false leaves the recipe out, for the longer list a card is
     filled from: the agent reads the chosen style by its id afterwards.
     """
     told: dict[str, Any] = {
         "id": style["id"],
         "name": style["name"],
         "line": style["line"],
-        "skill": style["skill"],
+        **({"art": style["art"], "look": style["look"]} if is_art(style) else {"skill": style["skill"]}),
         "made_with": style["made_with"],
         "filters": {group: style[group] for group in GROUPS},
         "simple": style["simple"],
@@ -235,7 +336,8 @@ def answer(style: dict[str, Any], recipe: bool = True) -> dict[str, Any]:
 
 
 def lookup(
-    query: str | None = None, filters: dict[str, Any] | None = None, id: str | None = None, limit: int = USUAL
+    query: str | None = None, filters: dict[str, Any] | None = None, id: str | None = None, limit: int = USUAL,
+    kind: str | None = None,
 ) -> dict[str, Any]:
     """What the agent's `video_styles` answers: one style by its id, or up to `limit` found by words and filters.
 
@@ -244,32 +346,46 @@ def lookup(
     answer with no styles that says so. More than `USUAL` matches come
     without their recipes, which would crowd out the list itself: such a
     list is for a `style_picker` card, and the style the person picks is
-    read by its id.
+    read by its id. `said` tells what an art style is wherever one is found,
+    since the skill a drawn style names is not how one of those is made, and
+    a search of the art styles alone ends on the whole set, which is short
+    enough to choose an offer from.
 
     Raises:
-        ValueError: as `narrowed` does, for a filter that names nothing.
+        ValueError: as `search` does, for a filter or a kind that names nothing.
     """
     if id:
         style = by_id(id)
         if style is None:
             return {"said": f"No video style has the id {id!r}; look it up by words instead.", "styles": []}
-        return {"said": f"{style['name']} ({style['id']}), made with the {style['skill']} skill.", "styles": [answer(style)]}
-    found = search(query or "", filters, limit)
+        what = f"an art style: {ART_SAID}" if is_art(style) else f"made with the {style['skill']} skill"
+        return {"said": f"{style['name']} ({style['id']}), {what}.", "styles": [answer(style)]}
+    found = search(query or "", filters, limit, kind)
     asked = f" for {query!r}" if query and query.strip() else ""
     if not found:
         return {"said": f"No video style matches{asked}; try other words or fewer filters.", "styles": []}
     full = len(found) <= USUAL
-    read = "" if full else " Read the one that is chosen by its id for its recipe."
-    return {
-        "said": f"{len(found)} video style{'s' if len(found) > 1 else ''}{asked}, best first. Make one with the skill each names.{read}",
-        "styles": [answer(style, recipe=full) for style in found],
-    }
+    art = sum(map(is_art, found))
+    said = [f"{len(found)} video style{'s' if len(found) > 1 else ''}{asked}, best first."]
+    if art:
+        which = "Each is an art style" if art == len(found) else "Each with a `look` is an art style"
+        said.append(f"{which}, {ART_SAID}.")
+    if art < len(found):
+        said.append(f"Make {'any other' if art else 'one'} with the skill {'it' if art else 'each'} names.")
+    if 0 < art < len(found):
+        said.append("A style_picker card offers one of the two sets, never both.")
+    if not full and any(style.get("recipe") for style in found):
+        said.append("Read the one that is chosen by its id for its recipe.")
+    if kind == ART:
+        said.append(f"The whole set: {looks_line()}.")
+    return {"said": " ".join(said), "styles": [answer(style, recipe=full) for style in found]}
 
 
 def first_turn(style_id: str | None) -> tuple[dict[str, Any], str] | None:
     """A project's chosen style and the sentence its first turn's state carries, or nothing for no style or an unknown id.
 
-    The sentence names the style and its skill. The page asks what the video
+    The sentence names the style and its skill, or an art style's look line,
+    which is all that style's prompts need. The page asks what the video
     is about before anything is sent (`StyleQuestion.tsx`), so the person's
     first message is normally the answer: the sentence sends the agent
     straight to work, and has it ask only where the message names no subject.
@@ -278,9 +394,14 @@ def first_turn(style_id: str | None) -> tuple[dict[str, Any], str] | None:
     if style is None:
         return None
     ready = f", its ready-made style `{style['style']}`" if style.get("style") else ""
+    made = (
+        f"It is {ART_SAID}: \"{style['look']}\". "
+        if is_art(style)
+        else f"It is made with the `{style['skill']}` skill{ready}; video_styles with id {style['id']} gives its details. "
+    )
     sentence = (
-        f"Video style: the person chose \"{style['name']}\" ({style['id']}) on the landing page: {style['line']} "
-        f"It is made with the `{style['skill']}` skill{ready}; video_styles with id {style['id']} gives its details. "
+        f"Video style: the person chose \"{style['name']}\" ({style['id']}) on the landing page: {style['line'].rstrip('.')}. "
+        f"{made}"
         "The page already asked them what the video is about, so their message is the answer: go straight to work in this "
         "style. Ask, in one line, only if the message names no subject."
     )

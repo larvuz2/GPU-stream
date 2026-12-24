@@ -89,6 +89,23 @@
         "caption": { "kind": "string" }
       }
     },
+    "showcase_tab": {
+      "doc": "One tab of a showcase, whose label heads its cards. A showcase with one tab shows no row of tabs.",
+      "props": {
+        "label": { "kind": "string", "required": true },
+        "items": { "kind": "list", "of": "showcase_item", "required": true }
+      }
+    },
+    "showcase_item": {
+      "doc": "One card of a showcase: a picture or a clip of the card's media, its title over it, and a few words under the title in `line`. `value` is what the answer carries, different for every item of the card. `shape` is vertical, horizontal, or ultrawide; give it where you know it, else it is read from the file.",
+      "props": {
+        "value": { "kind": "value", "required": true, "doc": "What the answer carries." },
+        "title": { "kind": "string", "required": true },
+        "line": { "kind": "string" },
+        "media": { "kind": "media", "kinds": ["image", "video"], "required": true },
+        "shape": { "kind": "enum", "values": ["vertical", "horizontal", "ultrawide"] }
+      }
+    },
     "point": {
       "doc": "One value of a chart.",
       "props": {
@@ -405,13 +422,28 @@
     },
     "style_picker": {
       "group": "input",
-      "doc": "Video styles of Moody's style library as tiles, each its poster with its example playing under the pointer; then More styles, the whole library with its filters, and, with own, a tile for a style of the person's own, a picture or a line. For a video whose look is still open.",
+      "doc": "How a video will look, as large cards, each playing its example: yours first, under For you, more behind their tabs, and, with own, a style of the person's own, a picture or a line. For a video whose look is still open. It shows one of two sets, by the ids you give, never both: the art styles (mf-hyperreal, mf-3d, and the rest), for a video of filmed or animated scenes, whose tabs are Realistic, Animated, Painted, and Handmade; or the library's drawn styles from video_styles, for an explainer or another video drawn in code, whose tabs are the explainers and the whole library.",
       "input": "{id, name}: the library's style picked; or {own: true, line}: a style of their own, in their words, with any picture they add attached to the same message",
       "instant": true,
       "props": {
         "id": { "kind": "id", "required": true },
-        "styles": { "kind": "styles", "required": true, "max_items": 8, "doc": "The ids video_styles gave, best first, four to eight of them." },
-        "own": { "kind": "boolean", "default": true, "doc": "Whether a tile offers a style of the person's own." },
+        "styles": { "kind": "styles", "required": true, "max_items": 8, "doc": "Four to eight ids of one set, best first. Of the art styles, hyper-realistic and 3D animated lead wherever the look is open." },
+        "scene": { "kind": "enum", "values": ["place", "person"], "default": "place", "doc": "For the art styles: whether For you shows each look on a place or on a person, whichever is nearer what they asked for." },
+        "own": { "kind": "boolean", "default": true, "doc": "Whether they may bring a style of their own." },
+        "required": { "kind": "boolean", "default": true }
+      }
+    },
+    "showcase": {
+      "group": "input",
+      "doc": "Pictures and clips as large cards, the clips playing by themselves, one shape to a row (vertical, horizontal, ultra-wide), under tabs: for options judged by eye. Give exactly one of `library` (Moody's own examples: a card for every kind of light, or every camera move, with more of each behind its tab) and `tabs` (your own files). With an id the person picks one; without, it only shows.",
+      "input": "{id, name}: the picked item's value and its title; from a library, id is the kind's, such as backlit, or backlit/cf-614 where they picked one example of it (a style id)",
+      "instant": true,
+      "optional_id": true,
+      "exactly_one": ["library", "tabs"],
+      "props": {
+        "id": { "kind": "id" },
+        "library": { "kind": "enum", "values": ["light", "camera"], "doc": "Moody's own examples: the kinds of light, or the camera moves." },
+        "tabs": { "kind": "list", "of": "showcase_tab", "min_items": 1, "doc": "Your own pictures and clips, in one tab or several." },
         "required": { "kind": "boolean", "default": true }
       }
     }
