@@ -17,24 +17,20 @@
  * its address (`artifactTab.ts`), so it is a link, which a middle click follows; the tab the
  * address opened shows no such link, since it would open the same thing.
  *
- * The page is read afresh each time a version opens: its address and its files' are signed again
- * at that moment (`useFreshAddress`), since what the log returned expires, and the page's HTML is
- * fetched as text and run in the sandbox an `html` card runs in (`ui/sandbox.ts`), under the
- * policy of a published page and as a browser would show it ({@link pageDocument}). It fills the
- * viewer and scrolls inside its frame. While it is read the viewer's body is empty, and a page
- * that cannot be read is said so in a line.
+ * The page is read afresh each time a version opens (`publishedPage.ts`) and runs in the sandbox an
+ * `html` card runs in (`ui/sandbox.ts`). It fills the viewer and scrolls inside its frame. While it
+ * is read the viewer's body is empty, and a page that cannot be read is said so in a line.
  * @module
  */
 import { useEffect, useRef, useState } from 'react';
 import { AppWindow, Download, ExternalLink, Lock, Maximize2, Minimize2, X } from 'lucide-react';
-import type { ArtifactData, Media } from '../lib/api';
+import type { ArtifactData } from '../lib/api';
 import { artifactFrameUrl } from '../lib/env';
 import { FileLink } from './FileLink';
-import { useFreshAddress } from './freshAddress';
+import { pageFile, usePublishedPage } from './publishedPage';
 import type { ArtifactVersion } from './transcript';
-import { ARTIFACT_HOSTS } from './ui/catalog';
 import { useShellHandoff } from './ui/frame';
-import { mediaAddresses, PAGE_ALLOW, pageDocument, policy, posterAddresses, shellDocument } from './ui/sandbox';
+import { PAGE_ALLOW } from './ui/sandbox';
 
 /** Props of {@link ArtifactCard}. */
 interface ArtifactCardProps {
@@ -68,16 +64,6 @@ export function ArtifactCard({ artifact, onOpen }: ArtifactCardProps) {
       </span>
     </button>
   );
-}
-
-/** A version of the page, built into the frame's documents. */
-interface Built {
-  /** The version's event. */
-  id: number;
-  /** The page's document, or `null` where it could not be read. */
-  page: string | null;
-  /** The shell the page writes where no control plane serves one. */
-  shell: string | null;
 }
 
 /** Props of {@link ArtifactViewer}. */
@@ -115,51 +101,11 @@ export function ArtifactViewer({ version, expanded, tabAddress, onExpand, takeFo
   const { artifact } = version;
   const root = useRef<HTMLElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
-  const sign = useFreshAddress();
-  const [built, setBuilt] = useState<Built | null>(null);
+  const built = usePublishedPage(version);
   // What had the focus as the viewer opened, which has it again once it closes.
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
   const shown = built?.id === version.id ? built : null;
   useShellHandoff(frame, shown?.page ?? null, artifact.title);
-
-  const reading = useRef(artifact);
-  useEffect(() => {
-    reading.current = artifact;
-  });
-  const { id } = version;
-  useEffect(() => {
-    let current = true;
-    const read = reading.current;
-    void (async (): Promise<Built> => {
-      try {
-        const [address, files] = await Promise.all([
-          sign(read.url),
-          Promise.all(
-            read.media.map(async (file) => {
-              const url = await sign(file.url);
-              return file.thumb_url === undefined ? { ...file, url } : { ...file, url, thumb_url: await sign(file.thumb_url) };
-            }),
-          ),
-        ]);
-        const response = await fetch(address);
-        if (!response.ok) {
-          return { id, page: null, shell: null };
-        }
-        const csp = policy(files, ARTIFACT_HOSTS);
-        const page = pageDocument(await response.text(), mediaAddresses(files), csp, posterAddresses(files));
-        return { id, page, shell: artifactFrameUrl === null ? shellDocument(page, csp, read.title) : null };
-      } catch {
-        return { id, page: null, shell: null };
-      }
-    })().then((done) => {
-      if (current) {
-        setBuilt(done);
-      }
-    });
-    return () => {
-      current = false;
-    };
-  }, [id, sign]);
 
   useEffect(() => {
     if (takeFocus) {
@@ -167,12 +113,21 @@ export function ArtifactViewer({ version, expanded, tabAddress, onExpand, takeFo
     }
   }, [takeFocus]);
 
+  // The focus goes back once the viewer is gone, since what it stands over is `inert` until then.
+  const returns = useRef(false);
+  useEffect(
+    () => () => {
+      if (returns.current) {
+        opener?.focus();
+      }
+    },
+    [opener],
+  );
+
   const closing = useRef<() => void>(() => undefined);
-  /** Ends the viewer: the focus goes back where it was, and the parent takes it away. */
+  /** Ends the viewer: the parent takes it away, and the focus goes back where it was. */
   const finish = (): void => {
-    if (root.current?.contains(document.activeElement) === true && opener?.isConnected === true) {
-      opener.focus();
-    }
+    returns.current = root.current?.contains(document.activeElement) === true;
     onClose();
   };
   /** Slides the viewer away, or ends it at once for a person who asked for less motion. */
@@ -199,7 +154,6 @@ export function ArtifactViewer({ version, expanded, tabAddress, onExpand, takeFo
     };
   }, []);
 
-  const download: Media = { kind: 'file', url: artifact.url, name: `${artifact.name}.html` };
   return (
     <section
       ref={root}
@@ -221,7 +175,7 @@ export function ArtifactViewer({ version, expanded, tabAddress, onExpand, takeFo
           <Lock className="size-3.5" aria-hidden="true" />
           <span aria-hidden="true">Private</span>
         </span>
-        <FileLink download={download} className="icon-btn" aria-label="Download" title="Download">
+        <FileLink download={pageFile(artifact)} className="icon-btn" aria-label="Download" title="Download">
           <Download aria-hidden="true" />
         </FileLink>
         {tabAddress === null ? null : (

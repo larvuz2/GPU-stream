@@ -46,6 +46,8 @@
  * plane serves it, is that policy's (`artifactFrameUrl`). Its document is the page as a browser
  * would show it ({@link pageDocument}): no theme, no font, and no bridge, white until it styles
  * itself, with each of its files' references (`moody-media://<name>`) written as the file's address.
+ * The same page drawn small on the Screen (`WorkPage.tsx`) runs one script more ahead of its own,
+ * {@link beSmall}, which has it draw fewer and smaller frames and make no sound.
  *
  * In both documents a video of one of the files is given the file's small picture as its poster,
  * and goes back to it when it ends, where the agent wrote it with none (`givePosters`): a film's
@@ -414,20 +416,205 @@ function stayOnPage(): void {
   );
 }
 
+/** How a published page is drawn small, which its document is told as it is written ({@link beSmall}). */
+export interface SmallPage {
+  /** How many of the screen's pixels one of the page's own takes, at the size it is shown. */
+  ratio: number;
+  /** Whether the page holds still after its opening, for a person who asked for less motion. */
+  still: boolean;
+}
+
+/**
+ * What a published page drawn small runs before its own scripts, so it costs little beside the
+ * conversation, is never heard, and never takes the keyboard from it.
+ *
+ * - **Frames.** `requestAnimationFrame` lets the page draw 24 times a second at most. What the page
+ *   asks for is kept here and run together on one of the browser's frames, as the browser runs its
+ *   own: with that frame's time, what is asked for meanwhile waiting for the next, and what is
+ *   canceled meanwhile not run. In between a timer sleeps, rather than the browser waking the page
+ *   for every frame of the screen, and a frame is due a step after the last one was due, not after
+ *   it ran, so a screen of any rate comes to 24. A page whose frames take long, in its own script or
+ *   in what the browser draws of them, rests as long as each took, so the conversation it shares the
+ *   thread and the graphics card with keeps at least half of both.
+ * - **Pixels.** `devicePixelRatio` is the ratio at the size the page is shown, so a canvas sized by
+ *   it has as many pixels as are seen. When that size changes the studio says so (`moodyRatio`), and
+ *   the page hears `resize`, where one that follows the ratio reads it again.
+ * - **Sound.** Every media element is muted and stays so, nothing reaches an audio context's
+ *   output, and speech is not spoken. A browser refuses a page nobody pressed most of this already,
+ *   but one may count a press on the studio around it.
+ * - **Focus.** `focus()` does nothing, on an element and on the window. A frame that takes no pointer
+ *   and no key (`inert`) can still take the focus from script, as a page does that waits for its keys,
+ *   and what the person is typing in the studio would then go to the page.
+ * - **Less motion.** Where the person asked for it, the page draws for two seconds once it has
+ *   loaded, so it is seen as it opens, and then holds: no further frame, its animations and videos
+ *   paused. A page resized after that gets one frame more, since a canvas given a new size is blank
+ *   until it is drawn again.
+ *
+ * Once the page has loaded and has had a frame to draw in, it says so (`moodyPage`), and the studio
+ * shows it.
+ *
+ * @param small How the page is drawn.
+ */
+export function beSmall(small: SmallPage): void {
+  const step = 1000 / 24;
+  const early = 6;
+  const longest = 1000;
+  const opening = 2000;
+  // The studio is two windows up: the frame's parent is the shell that confines it.
+  const studio = window.parent.parent;
+  const clock = window.performance;
+  const nextFrame = window.requestAnimationFrame.bind(window);
+  const later = window.setTimeout.bind(window);
+
+  const waiting = new Map<number, FrameRequestCallback>();
+  let given = 0;
+  let asked = false;
+  let askedAt = 0;
+  let due = 0;
+  let opened: number | null = null;
+  let held = false;
+  const ask = (): void => {
+    if (asked || held || waiting.size === 0) {
+      return;
+    }
+    asked = true;
+    const rest = due - early - clock.now();
+    if (rest > 1) {
+      later(next, rest);
+    } else {
+      next();
+    }
+  };
+  const next = (): void => {
+    askedAt = clock.now();
+    nextFrame(draw);
+  };
+  const draw = (now: number): void => {
+    due = (due + step < now ? now : due) + step;
+    if (small.still && document.readyState === 'complete') {
+      opened ??= now;
+      held = now - opened >= opening;
+    }
+    const started = clock.now();
+    for (const id of [...waiting.keys()]) {
+      const callback = waiting.get(id);
+      waiting.delete(id);
+      try {
+        callback?.(now);
+      } catch (error) {
+        window.reportError(error);
+      }
+    }
+    const ended = clock.now();
+    // A frame asked for comes at the screen's next one, unless the last is still being drawn.
+    const took = Math.max(ended - started, started - askedAt - step);
+    due = Math.max(due, ended + Math.min(longest, took));
+    asked = false;
+    ask();
+  };
+  window.requestAnimationFrame = (callback) => {
+    given += 1;
+    waiting.set(given, callback);
+    ask();
+    return given;
+  };
+  window.cancelAnimationFrame = (id) => {
+    waiting.delete(id);
+  };
+
+  let { ratio } = small;
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => ratio });
+  window.addEventListener('resize', () => {
+    held = false;
+    ask();
+  });
+  window.addEventListener('message', (event: MessageEvent<unknown>) => {
+    const { data } = event;
+    if (event.source !== studio || typeof data !== 'object' || data === null || !('moodyRatio' in data)) {
+      return;
+    }
+    event.stopImmediatePropagation();
+    if (typeof data.moodyRatio === 'number' && data.moodyRatio !== ratio) {
+      ratio = data.moodyRatio;
+      window.dispatchEvent(new Event('resize'));
+    }
+  });
+
+  const wrap = (owner: object, name: string, around: (call: () => unknown, self: unknown, to: unknown) => unknown): void => {
+    const native: unknown = Object.getOwnPropertyDescriptor(owner, name)?.value;
+    if (typeof native === 'function') {
+      const value = new Proxy(native, {
+        apply: (target, self: unknown, args: unknown[]) =>
+          around((): unknown => Reflect.apply(target, self, args), self, args[0]),
+      });
+      Object.defineProperty(owner, name, { configurable: true, writable: true, value });
+    }
+  };
+  const muted = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'muted');
+  const mute = (element: unknown): void => {
+    muted?.set?.call(element, true);
+  };
+  Object.defineProperty(HTMLMediaElement.prototype, 'muted', { configurable: true, get: () => true, set: () => undefined });
+  wrap(HTMLMediaElement.prototype, 'play', (call, element) => {
+    mute(element);
+    return call();
+  });
+  // One that plays by itself is never told to, but starts to load before it does.
+  document.addEventListener(
+    'loadstart',
+    (event) => {
+      if (event.target instanceof HTMLMediaElement) {
+        mute(event.target);
+      }
+    },
+    true,
+  );
+  wrap(AudioNode.prototype, 'connect', (call, _node, to) =>
+    to instanceof AudioDestinationNode && !(to.context instanceof OfflineAudioContext) ? to : call(),
+  );
+  if ('speechSynthesis' in window) {
+    wrap(SpeechSynthesis.prototype, 'speak', () => undefined);
+  }
+
+  for (const owner of [window, HTMLElement.prototype, SVGElement.prototype]) {
+    wrap(owner, 'focus', () => undefined);
+  }
+
+  window.addEventListener('load', () => {
+    nextFrame(() =>
+      nextFrame(() => {
+        studio.postMessage({ moodyPage: 'drawn' }, '*');
+      }),
+    );
+    if (small.still) {
+      later(() => {
+        document.getAnimations().forEach((animation) => {
+          animation.pause();
+        });
+        document.querySelectorAll('video').forEach((video) => {
+          video.pause();
+        });
+      }, opening);
+    }
+  });
+}
+
 /**
  * Writes the document a published page runs as: the page as a browser would show it.
  *
  * Nothing of the studio's look goes in: no theme, no font, and no bridge, and the document is
- * light, so it starts white with the browser's own type until the page styles itself. The one
- * thing written ahead of the page keeps it in its frame ({@link stayOnPage}). A whole document is
- * written into the body as it is, where the browser's parser keeps its head's styles, scripts, and
- * title and merges its `html` and `body` attributes into the ones here, as it does for a card's.
+ * light, so it starts white with the browser's own type until the page styles itself. What is
+ * written ahead of the page keeps it in its frame ({@link stayOnPage}) and, for a page drawn small,
+ * keeps it light and silent ({@link beSmall}). A whole document is written into the body as it is,
+ * where the browser's parser keeps its head's styles, scripts, and title and merges its `html` and
+ * `body` attributes into the ones here, as it does for a card's.
  *
  * @param html The page, whole or a fragment.
  * @param media The addresses of the page's files by name ({@link mediaAddresses}); a reference to a
  *   name the page does not carry is left as it is, which loads nothing.
  * @param csp The frame's policy.
  * @param posters The pictures of the page's videos, by the videos' addresses ({@link posterAddresses}).
+ * @param small How the page is drawn small, or `null` for a page at its own size.
  * @returns The document.
  */
 export function pageDocument(
@@ -435,6 +622,7 @@ export function pageDocument(
   media: Readonly<Record<string, string>>,
   csp: string,
   posters: Readonly<Record<string, string>> = {},
+  small: SmallPage | null = null,
 ): string {
   const page = html.replace(MEDIA_REFERENCE, (reference: string, name: string) =>
     Object.hasOwn(media, name) ? (media[name] ?? reference) : reference,
@@ -444,6 +632,7 @@ export function pageDocument(
     `<meta http-equiv="Content-Security-Policy" content="${attribute(csp)}">`,
     '<meta name="color-scheme" content="light">',
     `<script>(${stayOnPage.toString()})();</script>`,
+    small === null ? '' : `<script>(${beSmall.toString()})(${JSON.stringify(small)});</script>`,
     postersScript(posters),
     '</head><body>',
     page,

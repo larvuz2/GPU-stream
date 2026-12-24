@@ -258,7 +258,9 @@
   can read notes from the person's instruments and send to them. The frames stay as they were, scripts in an opaque
   origin (and pointer lock for a game) under their policies, which let out no `fetch` or socket to any host: a card
   or a game sends what is played nowhere, and an artifact could put it only in the address of a script, style sheet,
-  or font it loads from the hosts `ui.json`'s `artifact` lists. X's embed and a machine's stream are not given it.
+  or font it loads from the hosts `ui.json`'s `artifact` lists. X's embed and a machine's stream are not given it,
+  nor is the project's artifact as the Screen runs it, small and silent, each time the project opens (`WorkPage.tsx`),
+  which is under the same policy and sandbox as the one a person opens, less the delegation.
 - Moody's microphone (`moody/web/src/studio/ui/record.ts`, a card's `upload` input with `record`): the site's
   Permissions-Policy (`netlify.toml`) gives the microphone to the site's own origin (`microphone=(self)`) and to no
   other: the engine stream's frame of another origin keeps nothing for its `allow="microphone"`, and the camera,

@@ -12,10 +12,14 @@
  * the expression of that name (`lib/moodyEyes.ts`) and the label is the catalog's. An identifier
  * the eyes do not know plays as thinking, as the brand's library plays it, and still reads as the
  * catalog labels it.
+ *
+ * What the agent is doing now is also said in a few words away from the conversation, under the
+ * work on the Screen ({@link doingText}).
  * @module
  */
 import { activityLabel } from '../lib/catalog';
 import { expressionOf, type Expression } from '../lib/moodyEyes';
+import { agentActivity, workingSubagents, type TranscriptItem } from './transcript';
 
 /** An activity as the page shows it. */
 export interface ShownActivity {
@@ -34,4 +38,25 @@ export interface ShownActivity {
 export function showActivity(activity: string): ShownActivity {
   const expression = expressionOf(activity);
   return { expression, label: activityLabel(activity) ?? activityLabel(expression) ?? expression };
+}
+
+/**
+ * Says what the agent is doing now, for a part of the page that shows it without the conversation.
+ *
+ * @param items The conversation, whose turn is running.
+ * @returns A few words, such as the title of the tool that is running.
+ */
+export function doingText(items: readonly TranscriptItem[]): string {
+  if (items.some((item) => item.type === 'approval' && item.outcome === null)) {
+    return 'Waiting for your approval';
+  }
+  const doing = agentActivity(items);
+  if (doing !== null) {
+    return doing.detail ?? showActivity(doing.activity).label;
+  }
+  const helpers = workingSubagents(items).length;
+  if (helpers > 0) {
+    return helpers === 1 ? 'A subagent is at work' : `${String(helpers)} subagents are at work`;
+  }
+  return 'Writing to you';
 }
