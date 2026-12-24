@@ -11,7 +11,8 @@
  * `SocialsPanel.tsx`, `useSocials.ts`, with the ad accounts its agent manages under them: `useAds.ts`),
  * then Ads, the plan and the figures of those accounts, which opens a dashboard over the window (`ads/AdsPanel.tsx`),
  * then the Subagents while one works, then the Latest (the newest version of
- * the piece, once the session has shown one) and the Library, which starts folded.
+ * the piece, once the session has shown one and while the Screen shows something else) and the
+ * Library, which starts folded.
  *
  * It renders three regions of the studio's grid (`studio.css`) and is keyed by the project, so
  * opening another project starts its data afresh. Each region knows how to lead to the others: a
@@ -26,10 +27,13 @@
  * on screen does not, and leaves them reading. Leading back to an entry of the conversation shows
  * the conversation again. The view that is not shown stays mounted, so a stream stays loaded.
  *
- * What the screen shows, the engine and which of its pictures (an Unreal engine's Desktop, and
- * Unreal or its Game view), is chosen here, by whoever chose last: the person, with the screen's toggle, its keys,
- * or an engine's card, or the agent, whose `screen` event the screen follows as it arrives and
- * shows on opening the project until the person picks something else.
+ * What the screen shows is chosen here. While no engine is at work on it, that is the work itself
+ * (`work.ts`): the piece the project was left at, or the one a running turn makes, or an earlier one
+ * the person went back to, until a newer one arrives. The engine that takes its place, and which of
+ * its pictures (an Unreal engine's Desktop, and Unreal or its Game view), is chosen by whoever chose
+ * last: the person, with the screen's toggle, its keys, or an engine's card, or the agent, whose
+ * `screen` event the screen follows as it arrives and shows on opening the project until the person
+ * picks something else.
  *
  * The conversation is folded here from the project's events, once for both the views that read
  * it: the center pane, and the library's Process tab, which gathers the media the session showed
@@ -57,10 +61,12 @@
  * log never holds leaves the project open as usual. The parameter stays while that page is open, so
  * a reload stays on it, and goes when the viewer closes or shows another page.
  *
- * A project whose kind is a game played in the tab (`useGameEngine.ts`) has the game on its Screen
- * from the start: it stands first among the project's engines, and the screen shows it whenever
- * nothing else was chosen, by the person or the agent. What the agent asks of it arrives as it does
- * for an app in the tab, and puts it on screen. The welcome of a project with no conversation yet
+ * A project whose kind is a game played in the tab (`useGameEngine.ts`) has the game from the start:
+ * it stands first among the project's engines, and the screen shows it while it is the project's
+ * work. The starter nobody changed is that only until the first message: what the project makes
+ * after it is, whatever it is. What the agent asks of the game arrives as it does for an app in the
+ * tab, and puts it on screen for as long as the turn goes on without newer work. The person can put
+ * it there too, until newer work arrives. The welcome of a project with no conversation yet
  * leads to it with one button, which on a narrow screen opens the Screen's view and on a wide one
  * enters focus mode with the keys in the game.
  *
@@ -121,6 +127,7 @@ import { describeAnswer } from './ui/answer';
 import type { Uploaded } from './ui/context';
 import { pointerStore } from './pointing';
 import { Stage, type StreamStandIn } from './Stage';
+import { doingText } from './activity';
 import {
   buildTranscript,
   newestArtifacts,
@@ -130,7 +137,6 @@ import {
   versions,
   workingSubagents,
   type Reveal,
-  type Version,
 } from './transcript';
 import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
 import type { WebLinkCalls } from './webLink';
@@ -143,6 +149,7 @@ import { useNaming } from './useNaming';
 import { useProject } from './useProject';
 import { useSocials } from './useSocials';
 import { takeServices } from './take/context';
+import { workNow, workPage, workPlace } from './work';
 
 /** A module of the right column, by the id it folds under. */
 type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'ads' | 'library';
@@ -272,7 +279,8 @@ export function Workspace(props: WorkspaceProps) {
       showEngine(request.engineId, false);
     },
     onArtifact: (artifact) => {
-      if (!narrow) {
+      // The Screen shows the page as it is published; the viewer is for where it cannot be seen there.
+      if (!narrow && (covered || !workSeen)) {
         // A page named in the address that the log did not hold leaves no viewer to stay expanded.
         if (viewed === undefined) {
           setExpanded(false);
@@ -289,8 +297,7 @@ export function Workspace(props: WorkspaceProps) {
       const played = gameRef.current;
       if (played !== null && played.engine.app.id === request.app) {
         // The game is looked at where it is drawn, so what the agent asks of it puts it on screen.
-        setVersionsOver(null);
-        showEngine(played.engine.id, false);
+        showGame(true);
         played.engine.handle(request);
         return;
       }
@@ -300,7 +307,7 @@ export function Workspace(props: WorkspaceProps) {
       }
       // The app works only while it is drawn, so what the agent asks of it puts it on screen.
       if (request.op !== 'close') {
-        setVersionsOver(null);
+        setWorkOver(null);
         showEngine(local.engine.id, false);
       }
       local.engine.handle(request);
@@ -320,6 +327,7 @@ export function Workspace(props: WorkspaceProps) {
     [onRunning],
   );
   const game = useGameEngine(project, client, data.events);
+  const playable = game !== null;
   const shelf = useReadyMade(client);
   const projectId = project.id;
   // One object for the project, so the Share that reads it starts no new read on every render.
@@ -381,16 +389,15 @@ export function Workspace(props: WorkspaceProps) {
       window.history.replaceState(null, '', next);
     }
   }, [viewing]);
-  const viewed = viewing === null ? undefined : artifacts.get(viewing.name);
-  // What the viewer stands over: the right column, and the whole window on a narrow screen or expanded.
-  const covered = viewed !== undefined;
-  const filled = covered && (narrow || expanded);
   const process = useMemo(() => processMedia(items), [items]);
   const leads = useMemo(() => libraryLeads(items), [items]);
   const working = useMemo(() => workingSubagents(items), [items]);
   const shown = useMemo(() => versions(items), [items]);
-  // What the Screen's player takes: a document is a version of the work, though nothing plays it.
-  const played = useMemo(() => shown.filter((version) => version.media.kind !== 'file'), [shown]);
+  // What the Screen's player takes, from the newest whose edit is known: a document is a version of the work, though nothing plays it.
+  const played = useMemo(
+    () => shown.slice(shown.findIndex((version) => version.edit !== null)).filter((version) => version.media.kind !== 'file'),
+    [shown],
+  );
   // The newest render of a movie with its timeline, which takes the versions' place on the Screen.
   const movie = useMemo(() => newestMovie(items), [items]);
   // Where the person is on that movie, from the Screen to the message box.
@@ -403,17 +410,47 @@ export function Workspace(props: WorkspaceProps) {
   const [typed, setTyped] = useState(0);
   const firstTaken = useRef(false);
 
+  const work = useMemo(() => workNow(data.events, running, playable), [data.events, running, playable]);
+  const viewed = viewing === null ? undefined : (artifacts.get(viewing.name) ?? workPage(work, viewing.name));
+  // What the viewer stands over: the right column, and the whole window on a narrow screen or expanded.
+  const covered = viewed !== undefined;
+  const filled = covered && (narrow || expanded);
+  const newest = work.pieces[0] ?? null;
+  // An earlier piece the person went back to stays until a newer one arrives, which the newest's key tells.
+  const [pickedPiece, setPickedPiece] = useState<{ key: string; newest: string | null } | null>(null);
+  const piece =
+    (pickedPiece !== null && pickedPiece.newest === (newest?.key ?? null)
+      ? work.pieces.find((one) => one.key === pickedPiece.key)
+      : undefined) ?? newest;
+  // The game put on screen over other work: by the person, until newer work arrives or they leave it, and by the
+  // agent, while its turn goes on.
+  const [gameOver, setGameOver] = useState<{ newest: string | null; byAgent: boolean } | null>(null);
+  const gameHeld =
+    gameOver !== null && (focus || (gameOver.newest === (newest?.key ?? null) && (running || !gameOver.byAgent)));
+  // The starter is what a new game project is about until something is said there.
+  const reading = data.eventsStatus === 'loading' || (data.eventsStatus === 'ready' && !data.eventsWhole);
+  const untouched = !reading && newest === null && !data.events.some((event) => event.kind === 'user_message');
+  const gameWorked = piece === null ? untouched : piece.kind === 'game';
+  if (gameOver !== null && !gameHeld) {
+    // It gave way to the work for good, rather than to come back with focus mode.
+    setGameOver(null);
+  }
   const agentShown = data.screenRequest;
   // A minute's tick is enough for an engine that ended a while ago to leave the screen
   const now = useNow(true, 60_000);
-  const screen = pickScreen(engines, screenId, screenAt, agentShown?.engineId ?? null, now, game?.session.id ?? null);
-  // The versions take the screen where an edit of one is known: while no engine is at work on it,
-  // and over the one engine the person chose them over, so another engine put on screen shows itself.
-  const tracked = useMemo(() => movie !== null || shown.some((version) => version.edit !== null), [movie, shown]);
-  const [versionsOver, setVersionsOver] = useState<string | null>(null);
-  const versionsShown = tracked && (screen === null || !isActive(screen) || versionsOver === screen.id);
-  // Where the Screen plays the versions, the Latest module would play the same files under it.
-  const versionsOnScreen = versionsShown && movie === null && (unfolded('screen') || focus);
+  const screen =
+    (gameHeld ? game?.session : undefined) ??
+    pickScreen(machines, screenId, screenAt, agentShown?.engineId ?? null, now, gameWorked ? (game?.session ?? null) : null);
+  // The work has the screen while no engine is at work on it, and over the one engine the person
+  // chose it over, so another engine put on screen shows itself.
+  const [workOver, setWorkOver] = useState<string | null>(null);
+  const drawnWork = piece === null || piece.kind === 'game' ? null : piece;
+  const workShown = drawnWork !== null && (screen === null || !isActive(screen) || workOver === screen.id);
+  // Whether newer work shows itself on the Screen: only the game gives way to it, and not while it is played.
+  const engineStays = screen !== null && isActive(screen) && workOver !== screen.id;
+  const gameGives = screen !== null && screen.id === game?.session.id && !focus;
+  const workSeen = unfolded('screen') && (focus || !props.paneCollapsed) && (!engineStays || gameGives);
+  const doing = useMemo(() => (running ? doingText(items) : null), [items, running]);
   const screenEngineId = screen?.id ?? null;
   const shownPicture =
     [picked, agentShown].find((choice) => choice !== null && choice.engineId === screenEngineId)?.stream ?? null;
@@ -549,8 +586,14 @@ export function Workspace(props: WorkspaceProps) {
    * @param id The engine.
    */
   function pickEngine(id: string): void {
-    setScreenId(id);
-    setScreenAt(Date.now());
+    if (id === game?.engine.id) {
+      setWorkOver(null);
+      setGameOver({ newest: newest?.key ?? null, byAgent: false });
+    } else {
+      setGameOver(null);
+      setScreenId(id);
+      setScreenAt(Date.now());
+    }
   }
 
   /**
@@ -562,10 +605,51 @@ export function Workspace(props: WorkspaceProps) {
    */
   function showEngine(id: string, switchView = true): void {
     pickEngine(id);
+    unfoldScreen(switchView);
+  }
+
+  /**
+   * Unfolds the Screen in the right column.
+   *
+   * @param switchView Whether a narrow screen switches from the conversation to it.
+   */
+  function unfoldScreen(switchView: boolean): void {
     folds.unfold('screen');
     if (props.paneCollapsed && !focus && (switchView || !narrow)) {
       props.onPaneCollapsed(false);
     }
+  }
+
+  /**
+   * Puts the project's game on screen over any other work.
+   *
+   * @param byAgent Whether the agent asked something of it, rather than the person.
+   */
+  function showGame(byAgent: boolean): void {
+    setWorkOver(null);
+    setGameOver({ newest: newest?.key ?? null, byAgent });
+    unfoldScreen(!byAgent);
+  }
+
+  /** Puts the game on screen for the person, and on a wide one enters focus mode with the keys in it. */
+  function playGame(): void {
+    showGame(false);
+    if (!narrow) {
+      onFocus(true);
+      game?.engine.focus();
+    }
+  }
+
+  /**
+   * Opens a page the agent published in its viewer.
+   *
+   * @param name The page's name.
+   */
+  function openPage(name: string): void {
+    if (viewed === undefined) {
+      setExpanded(false);
+    }
+    setViewing({ name, takeFocus: true, leaving: false });
   }
 
   /**
@@ -726,12 +810,7 @@ export function Workspace(props: WorkspaceProps) {
               }}
               onOpenAsset={openAsset}
               onShowEngine={showEngine}
-              onOpenArtifact={(name) => {
-                if (viewed === undefined) {
-                  setExpanded(false);
-                }
-                setViewing({ name, takeFocus: true, leaving: false });
-              }}
+              onOpenArtifact={openPage}
               onChoose={data.send}
               onApprove={data.approve}
               onLimits={props.onLimits}
@@ -762,18 +841,7 @@ export function Workspace(props: WorkspaceProps) {
               onUpload={upload}
               attachments={attaching}
               onSuggest={setDraft}
-              onPlay={
-                game === null
-                  ? null
-                  : () => {
-                      setVersionsOver(null);
-                      showEngine(game.engine.id);
-                      if (!narrow) {
-                        onFocus(true);
-                        game.engine.focus();
-                      }
-                    }
-              }
+              onPlay={game === null ? null : playGame}
               agent={props.agent}
               typed={typed}
             />
@@ -843,14 +911,30 @@ export function Workspace(props: WorkspaceProps) {
             }}
             narrow={narrow}
             standIn={props.standIn}
-            versions={tracked ? played : NO_VERSIONS}
-            versionsShown={versionsShown}
-            onVersions={(over) => {
-              setVersionsOver(over ? (screen?.id ?? null) : null);
+            work={{
+              piece,
+              pieces: work.pieces,
+              look: work.look,
+              shown: workShown ? drawnWork : null,
+              reading,
+              activity: doing,
+              versions: played,
+              movie,
+              pointer,
+              onPick: (one) => {
+                setPickedPiece({ key: one.key, newest: newest?.key ?? null });
+                setGameOver(null);
+                setWorkOver(one.kind === 'game' ? null : (screen?.id ?? null));
+              },
+              onOver: (over) => {
+                setGameOver(null);
+                setWorkOver(over ? (screen?.id ?? null) : null);
+              },
+              onOpenPage: openPage,
+              placeOf: (one) => workPlace(one, items),
+              onShow: showInConversation,
+              onPlay: game === null ? null : playGame,
             }}
-            onShowVersion={showInConversation}
-            movie={movie}
-            pointer={pointer}
             game={game}
             webLink={webLink}
             away={props.paneCollapsed && !focus}
@@ -882,7 +966,7 @@ export function Workspace(props: WorkspaceProps) {
                       const local = tier === BROWSER_TIER ? locals.find((one) => one.engine.app.id === app) : undefined;
                       if (local !== undefined) {
                         local.engine.start();
-                        setVersionsOver(null);
+                        setWorkOver(null);
                         showEngine(local.engine.id);
                         return;
                       }
@@ -902,7 +986,7 @@ export function Workspace(props: WorkspaceProps) {
                     elsewhere={locals.filter((one) => one.snapshot.phase === 'elsewhere')}
                     onTakeOver={(one) => {
                       one.engine.takeOver();
-                      setVersionsOver(null);
+                      setWorkOver(null);
                       showEngine(one.engine.id);
                     }}
                   />
@@ -963,7 +1047,7 @@ export function Workspace(props: WorkspaceProps) {
                 </Panel>
               </div>
             )}
-            {shown.length === 0 || versionsOnScreen ? null : (
+            {shown.length === 0 || (workShown && (unfolded('screen') || focus)) ? null : (
               <Panel
                 title="Latest"
                 open={unfolded('latest')}
@@ -1051,16 +1135,14 @@ export function SidebarButton({ onOpen }: SidebarButtonProps) {
   );
 }
 
-/** The versions the Screen is offered where no edit of one is known. */
-const NO_VERSIONS: readonly Version[] = [];
-
 /** How long after it ended an engine the agent put on screen still shows there, saying how it ended. */
 const RECENT_END_MS = 10 * 60 * 1000;
 
 /**
- * The engine the screen shows: the one chosen while it is active, else the project's game, else
- * the newest running one, else the newest coming up. The game is shown whatever its status, so a
- * game that could not start says why where it would have played.
+ * The engine the screen shows: the one chosen while it is active, else the project's game where
+ * that is what the project works on, else the newest running one, else the newest coming up. The
+ * game is shown whatever its status, so a game that could not start says why where it would have
+ * played.
  *
  * With none active, an ended engine shows for `RECENT_END_MS` after it ended, or after the person
  * put it on screen in this page where that was later, and only where they or the agent chose it.
@@ -1068,12 +1150,12 @@ const RECENT_END_MS = 10 * 60 * 1000;
  * kept in the project's log for good, so without the bound an engine that ended yesterday would
  * greet every visit with how it ended, and the page would keep asking it for a link it cannot give.
  *
- * @param engines The project's engines.
+ * @param engines The project's engines but for its game.
  * @param picked The engine the person put on screen in this page, or `null`.
  * @param pickedAt When they did, in milliseconds since the epoch.
  * @param asked The engine the agent last put on screen, or `null`.
  * @param now The time to measure "recently" from, in milliseconds.
- * @param game The project's game, which shows while nothing else was chosen, or `null` for none.
+ * @param game The project's game, where it is the project's work; else `null`.
  * @returns The engine, or `null` when none is to be shown.
  */
 function pickScreen(
@@ -1082,7 +1164,7 @@ function pickScreen(
   pickedAt: number,
   asked: string | null,
   now: number,
-  game: string | null,
+  game: Session | null,
 ): Session | null {
   const active = engines.filter(isActive).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const chosen = picked ?? asked;
@@ -1090,7 +1172,7 @@ function pickScreen(
     engine.ended_at !== null && now - Math.max(Date.parse(engine.ended_at), since) < RECENT_END_MS;
   return (
     active.find((engine) => engine.id === chosen) ??
-    engines.find((engine) => engine.id === game) ??
+    game ??
     active.find((engine) => engine.status === 'running') ??
     active[0] ??
     engines.find((engine) => engine.id === picked && lingers(engine, pickedAt)) ??

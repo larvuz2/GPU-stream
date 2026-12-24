@@ -18,6 +18,8 @@ declare module 'react' {
     '--versions-shape'?: number;
     /** The shape of the movie on the Screen, as width over height (`studio.css`, `MovieScreen.tsx`). */
     '--movie-shape'?: number;
+    /** The shape of the work on the Screen's box, as width over height (`studio.css`, `WorkScreen.tsx`). */
+    '--work-shape'?: number;
     /** The shape of a preview's frame as `aspect-ratio` takes it, such as `1080 / 1920` (`studio.css`). */
     '--preview-aspect'?: string;
     /** How long a question's count runs in all, which its dial's shade sweeps round once (`Countdown.tsx`). */

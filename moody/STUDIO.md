@@ -15,7 +15,7 @@ The app is three panes, the layout of a coding agent's workspace:
 | --- | --- |
 | Left sidebar | New project (an empty conversation, ready to type into), **Create** (the short list of things to start, which is `catalog.json`'s `shortcuts`: each starts a project of a discipline, with a format where it means one, and one that is not available yet shows what is coming instead), **Pinned** and **Recent** projects with search opened from the Recent row, the account (**Settings**, the balance, sign out; Settings is a dialog of tabs: Profile, Billing, Agent, Video editing, Connections, API keys) |
 | Center | The project's conversation with the agent: messages, tool activity, the agent's plan as a checklist under the turn's work, the agent's questions as choices, generated images and videos inline, a faint icon by each file the agent shows that downloads it, the composer |
-| Right pane | Modular panels the project shows as it needs them, each folded and unfolded by a quiet arrow: **Screen** (the live stream of an engine, and with none on it, the versions of a video over their tracks where the project keeps them with their edits), **Latest** (the newest version of the piece, to play, to open full screen, and to download, with the versions before it), **Environment** (the engines running, start and stop, **Connect GitHub**, and, for Unreal Engine listed as `byol` alone, **Connect Epic**), **Library** (the project's characters, environments, props, products, or whatever sections the project has) |
+| Right pane | Modular panels the project shows as it needs them, each folded and unfolded by a quiet arrow: **Screen** (what the project is working on, always in view: the live stream of an engine while one is on it, else the piece itself, whatever it is, as the project was left or as the agent is making it; a click opens it in full), **Latest** (while an engine has the Screen, the newest version of the piece, to play, to open full screen, and to download, with the versions before it), **Environment** (the engines running, start and stop, **Connect GitHub**, and, for Unreal Engine listed as `byol` alone, **Connect Epic**), **Library** (the project's characters, environments, props, products, or whatever sections the project has) |
 
 The agent's words are GitHub Flavored Markdown, drawn as the things they describe
 (`web/src/studio/markdown.ts`, `Prose.tsx`, `rich/`): tables, checklists, callouts,
@@ -2745,6 +2745,33 @@ POST   /v1/billing/webhook                 Stripe's signature, no credential, a 
   it. No engine is started or kept running for it. Its commands that send a
   project to its maker's service are refused in the engine, so nothing leaves
   the studio through it.
+- **The Screen always shows the work.** With no engine at work on it, the
+  Screen shows what the project is working on, so opening any project shows
+  where it was left. The page reads that from the log it already holds
+  (`studio/work.ts`), with no request and no engine. A turn stands for its
+  heaviest thing, the newest of those: a movie or a version with its edit;
+  then a published page, the project's game once a `game` event changed it,
+  a preview the agent called a version, or a video; then a 3D model (`.glb`),
+  a sound, or a document the person asked for; then a picture kept in the
+  library or taken of the work in its engine. What the last turn that made
+  any of these stands for is the work. A turn still running takes its place
+  only with something as heavy, so a page stays while its next version is
+  drawn; until then the newest `step` picture shows small beside it, with
+  what the agent is doing. A web page handed over as a file is a page where
+  the project has published none, and a copy of the work otherwise. The
+  starter game of a game project is on the Screen until the first message,
+  and after it only once something of it changed, or when the person or the
+  agent puts it there. A published page runs small in the same sandbox its
+  viewer uses, laid out at a desktop's width, drawn at a low frame rate and
+  resolution, silent and out of reach of the pointer and keyboard, and is
+  not loaded while the panel is folded or the viewer is open
+  (`studio/WorkPage.tsx`), and changes in place as the agent publishes it
+  again; its viewer opens by itself only where the Screen is out of sight or
+  has an engine on it. A click opens the full view the conversation
+  opens: a page's viewer, the media viewer for a picture, a video, or a PDF,
+  and focus mode for the rest (`studio/workOpen.ts`). The line under it names
+  the piece, says whether the agent is on it or when it was left, and goes
+  back to the earlier ones.
 - **The Screen shows the versions with their tracks, with no engine.** v2's
   own page of versions is served inside the engine and shown in a browser
   there, which costs a running machine for as long as anyone looks at it
@@ -2760,7 +2787,7 @@ POST   /v1/billing/webhook                 Stripe's signature, no credential, a 
   that the engine's ffmpeg measures in one pass (`moody/control/edits.py`).
   Everything kept is checked and bounded, since the record is a file the
   agent's commands wrote. From then on the page's **Screen** shows the
-  versions whenever no engine is at work on it: the version playing from
+  versions while they are the work: the version playing from
   storage over a timeline of lanes (Text, Captions, Graphics, Video, Voice,
   Music, Effects, Cuts), what this version changed lit and what earlier
   versions made carried forward through its cuts, the sound drawn under the
@@ -2768,8 +2795,8 @@ POST   /v1/billing/webhook                 Stripe's signature, no credential, a 
   the other versions one press away, and any two side by side
   (`studio/VersionsScreen.tsx`, `studio/tracks.ts`). An engine put on screen
   takes the versions' place, and a switch in the Screen's header brings them
-  back over it; while they are shown the stream is not loaded. The Latest
-  module steps aside while the Screen plays the versions. v2's page in the
+  back over it, as it does any work; while it is shown the stream is not
+  loaded, and the Latest module steps aside. v2's page in the
   engine (`v2-versions`) is still what a comment on a frame is left on, so
   the agent opens it only when the person wants to mark one up.
 - **Four apps run in the person's own tab.** An app whose catalog entry has

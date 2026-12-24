@@ -1433,8 +1433,13 @@ export function firstDelivery(events: readonly StudioEvent[], firstLiveId: numbe
   return null;
 }
 
-/** The first video on a finished media card, for the version list. */
-function deliveredVideo(ui: UiData): Media | null {
+/**
+ * The first video on a finished media card, for the version list and the Screen (`work.ts`).
+ *
+ * @param ui The card.
+ * @returns The video, or `null` for a card that delivers none or asks something.
+ */
+export function deliveredVideo(ui: UiData): Media | null {
   if (!deliversMedia(ui)) return null;
   return ui.media.flatMap((file) => cardMedia(file) ?? []).find((media) => media.kind === 'video') ?? null;
 }

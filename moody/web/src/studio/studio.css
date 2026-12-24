@@ -2449,6 +2449,195 @@
     background: #000;
   }
 
+  /*
+   * The work in the engine's place (`WorkScreen.tsx`): the column's width in the work's shape, no
+   * taller than leaves the panels under it in reach, so an upright picture stands in the middle of
+   * a taller box.
+   */
+  .stream-box.work-box {
+    max-height: min(46dvh, 24rem);
+    aspect-ratio: var(--work-shape, 16 / 9);
+  }
+
+  .studio[data-focus='true'] .stream-box.work-box {
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  /* On a narrow screen the Screen is a view of its own, so an upright picture has more of its height. */
+  @media (max-width: 1023.98px) {
+    .studio-stage .stream-box.work-box {
+      max-width: none;
+      max-height: 56dvh;
+    }
+  }
+
+  .work-fill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* A video's player lies on the box's own ground, as a picture does. */
+  .work-box .video-player {
+    background: transparent;
+  }
+
+  img.work-fill {
+    opacity: 0;
+  }
+
+  img.work-fill[data-shown='true'] {
+    opacity: 1;
+  }
+
+  .work-gone {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    padding: 1rem;
+    color: var(--color-faint);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  /* A page run small. Its frame is laid out for a desktop and scaled to the box from its corner. */
+  .work-page {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .stream-box .work-page-frame {
+    inset: 0 auto auto 0;
+    max-width: none;
+    background: transparent;
+    opacity: 0;
+    transform-origin: 0 0;
+  }
+
+  .stream-box .work-page-frame[data-drawn='true'] {
+    opacity: 1;
+    transition: opacity 0.3s ease;
+  }
+
+  /* A sound's player in the middle of the box, on a track's own classes (`ui/track/track.css`). */
+  .work-sound {
+    position: absolute;
+    inset: 0;
+    align-content: center;
+    max-width: 60rem;
+    margin-inline: auto;
+    padding: 1rem;
+  }
+
+  .work-sound .track-play {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .work-sound .track-title {
+    font-size: 0.9375rem;
+  }
+
+  /* Its place is told four times a second, and moves from each to the next. */
+  .work-sound[data-playing='true'] .track-bars-played {
+    transition: clip-path 0.25s linear;
+  }
+
+  .work-sound[data-playing='true'] .track-head-line {
+    transition: left 0.25s linear;
+  }
+
+  /* A model's stage fills the box; under the layer that opens it, it is a picture without controls. */
+  .work-box .ui-model {
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    aspect-ratio: auto;
+  }
+
+  .work-box .ui-missing {
+    height: 100%;
+    justify-content: center;
+    border: 0;
+  }
+
+  .work-box > [inert] :is(.ui-badge, .ui-model-reset) {
+    display: none;
+  }
+
+  /* A text's opening fills the box, and where the Screen is its full view it scrolls in a page's width. */
+  .work-text,
+  .work-text > * {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .work-text-whole > .latest-doc {
+    overflow: auto;
+    padding: 1.5rem max(1rem, calc((100% - 44rem) / 2));
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    mask-image: none;
+  }
+
+  /*
+   * The line under the work: its name and buttons over how it stands, and the newest look at it
+   * beside both. The name and the state are cut off where they do not fit.
+   */
+  .work-bar {
+    display: grid;
+    grid-template: 'name actions look' auto 'state state look' auto / minmax(0, 1fr) auto auto;
+    align-items: center;
+    margin-top: 0.4rem;
+  }
+
+  .work-bar-name {
+    min-width: 0;
+    grid-area: name;
+  }
+
+  .work-bar-state {
+    display: flex;
+    overflow: hidden;
+    min-width: 0;
+    align-items: center;
+    padding-inline: 0.25rem;
+    color: var(--color-faint);
+    font-size: 0.75rem;
+    grid-area: state;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .work-bar-actions {
+    display: flex;
+    grid-area: actions;
+  }
+
+  .work-look {
+    width: 3.5rem;
+    height: 2.25rem;
+    margin-left: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.45rem;
+    background: var(--color-ink-800);
+    cursor: zoom-in;
+    grid-area: look;
+  }
+
+  .work-look img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
   /* One picture of the engine on screen; the others stay loaded beneath it, hidden. */
   .stream-picture {
     position: absolute;
