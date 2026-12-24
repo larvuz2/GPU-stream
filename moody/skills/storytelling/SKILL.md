@@ -182,6 +182,7 @@ it the work with "the story check" as the standard. Each row passes or comes bac
 | Stay | Credential | Any credential shown is true and visible |
 | Feel | Viewer | It is told at the consequence or the value, not the attribute (ads and brands) |
 | Feel | Pictures | Every spoken line and every line on screen passes the picture test |
+| Feel | Sound | Each beat says what is heard in it: voice, music, effects, place (the `studio` skill's `references/sound.md`) |
 | Finish | Joins | Every beat follows by "but" or "therefore" |
 | Finish | Payoffs | Every setup in the ledger pays off; nothing in it is left hanging |
 | Finish | New information | No clip or shot repeats what the viewer already knows |

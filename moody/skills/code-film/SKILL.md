@@ -102,20 +102,22 @@ Set `update_plan` to these steps as the work starts, and keep it current.
    frame is a lit picture. Fix and render again before showing it. The upstream library's own
    instruction to have films reviewed by a particular outside model does not apply here: you are
    the reviewer, and the person is the judge.
-7. **Deliver.** Sound first, when the film should have it (below). Then show the film on a
+7. **Deliver.** Its sound first (below). Then show the film on a
    delivery card with nothing to choose, straight from the engine (never a `preview`, which reads
    as work in progress), keep the film and its cover with `library_keep` in a `Code film`
    section, and end as the `studio` skill's delivery says: a short paragraph of what you made
-   and the changes (another look, another subject, a longer cut, a score) offered in one line.
+   and the changes (another look, another subject, a longer cut, another score) offered in one line.
 
 ## Sound
 
-The studies are silent. A film for a feed or a page gets a score; a film with something to say
-gets a voice. Both are made with Moody's tools and laid by the Cut Room's edit, which levels the
-mix to -14 LUFS:
+A render comes without sound and is never delivered so. Its score, the effects of what moves in it,
+the sound of its place, and a voice where it has something to say are planned with its shots, as the
+`studio` skill's `references/sound.md` says, and laid by the Cut Room's edit, which levels the mix to
+-14 LUFS:
 
 ```text
 generate_audio(kind="music", prompt="...", seconds=8, save_to=...)           a score a little longer than the film
+generate_audio(kind="sound", prompt="...", seconds=4)                        an effect, or the place's ambience
 generate_audio(kind="speech", prompt="the line", voice=...)                  a voice, where the film needs words
 engine_import(engine_id="workspace", tags=["@..."])                          -> library/<tag>/01-<name>.wav
 workspace(command="cutroom edit NAME add codefilm/DIR/out/FILM.mp4 && cutroom edit NAME sound 'library/<tag>/01-<name>.wav' --as music --fade-out 1 && cutroom edit NAME render")

@@ -56,7 +56,7 @@ error prints the compiler's message and stops.
 
 ## Sound and joining shots
 
-The film is silent. `cutroom edit` adds sound and joins shots:
+A render has no sound yet. `cutroom edit` lays it and joins shots:
 
 ```
 cutroom edit NAME add codefilm/DIR/out/FILM.mp4      # once per shot, in order

@@ -11,6 +11,7 @@ import pytest
 
 from generation import VIDEO_MODELS
 from media_edit import OPERATIONS
+import soundtrack
 import styles
 import video_look
 from media_route import PROPERTIES, STYLE_TAG, WORKFLOWS, asks_look, candidates, look_first, resolve
@@ -155,6 +156,30 @@ def test_shared_and_acted_commercials_preserve_placement_and_claims():
     assert resolve("commercial", seconds=15, aspect_ratio="4:5", direct=True)["route"] == "spot"
     assert resolve("edit", aspect_ratio="4:5", local_only=True)["route"] == "local_edit"
     assert resolve("clip", aspect_ratio="4:5")["route"] == "discover"
+
+
+@pytest.mark.parametrize("brief", [
+    dict(intent="clip", seconds=8), dict(intent="film", seconds=20), dict(intent="film", seconds=45, direct=True),
+    dict(intent="commercial", seconds=15), dict(intent="explainer", seconds=60), dict(intent="animation", seconds=20),
+    dict(intent="variants", seconds=15),
+])
+def test_every_plan_for_a_video_designs_its_sound_with_a_tool_that_makes_it_and_has_it_heard_first(brief):
+    plan = resolve(**brief)
+    for tool in ("`generate_audio`", "kind `music` on MiniMax Music 3", "kind `sound`", "kind `speech`", "Listen to it"):
+        assert tool in plan["sound"]
+    assert resolve(**brief, audio=True)["sound"] == plan["sound"]
+    quiet = resolve(**brief, audio=False, silent_because="no sound please")
+    assert quiet["sound"] == soundtrack.NO_SOUND and quiet["route"] == plan["route"]
+    assert "sound" not in resolve("image") and "sound" not in resolve("edit", local_only=True)
+
+
+def test_clips_cut_to_a_recording_are_planned_with_no_sound_of_their_own_and_a_film_that_has_it():
+    plan = resolve("film", seconds=20, direct=True, audio=False, silent_because="@score")
+    assert "cut to @score" in plan["sound"] and "--audio absent" not in plan["check"], "the film keeps the score"
+    assert plan["constraints"]["silent_because"] == "@score"
+    assert resolve("variants", audio=False, silent_because="@score")["flags"] == []
+    with pytest.raises(ValueError, match="goes with audio false alone"):
+        resolve("film", silent_because="@score")
 
 
 def test_the_assembler_decides_whether_the_final_format_is_available():

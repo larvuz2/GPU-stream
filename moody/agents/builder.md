@@ -49,6 +49,8 @@ your report.
   the person's own page. What is simply there is world data, in one `game_world` call for a whole
   area; a script is for what reacts or changes. Read what each call answers: a script the page
   turned off has not been delivered.
+- **A piece with motion is heard too.** Play the sounds the brief names as the `studio` skill's
+  `references/page-sound.md` says; where it names none, report which moments want one.
 - **Ready-made before made:** search the shelf (`catalog_search`) before you build scenery from
   shapes.
 - **An error is read, then its cause changed.** The same call again gives the same answer. After

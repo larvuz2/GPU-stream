@@ -38,7 +38,7 @@ which action appears first. Keep the audience, offer, CTA, and body fixed across
 Export each edited take with the same square-pixel size, constant frame rate, and color
 settings. Use MOV, MP4, or Matroska with one picture track. For delivery with sound, give each
 take one mixed audio track whose start aligns with its picture. Include a silent track for a
-silent opening on a body with sound. For a delivery that must omit the audio stream, set
+silent opening on a body with sound. Where the person asked for no sound at all, set
 `"audio": false` in the manifest's `format` or pass `--no-audio` to `check` and `build`.
 Picture-only delivery also accepts sources with no audio. Place the files in the project and
 create a `variants.json` in a run folder, for example `ads/spring-demo/variants.json`. Asset
@@ -112,7 +112,7 @@ music carry across the splice. Add placement rules with `cutroom check` when the
 cutroom inspect ads/spring-demo/out/problem.mp4 --size 1080x1920 --fps 24 --duration 15 --audio required --out ads/spring-demo/out/problem.inspect.json
 ```
 
-Use `--audio absent` in the inspection when the export calls for no audio stream.
+Use `--audio absent` in the inspection only where the person asked for no sound at all.
 
 Keep and show the finished cuts with their IDs and labels, and tag them separately in the
 project library. Keep a copy of the receipt with each approved or deployed revision for

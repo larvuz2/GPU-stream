@@ -37,7 +37,8 @@ In this order, 40 to 120 words, present tense, concrete nouns and verbs:
 4. **Camera move:** one move, or "static, locked off".
 5. **Style line:** the project's, word for word.
 6. **Spoken line**, if any, in quotation marks with how it is said. One or two sentences.
-7. **Sound:** what is heard besides speech.
+7. **Sound:** what is heard besides speech: the place, and each thing that moves. No music. `audio: false`
+   only where the brief gives the tag of the voice or score the take is cut to, as `silent_because`.
 
 Leave out text that should appear on screen, and say "empty" for an empty place instead of "no
 people".
@@ -110,6 +111,6 @@ what you asked for and what to check, not how it looks.
 
 - **Made.** Each clip: its tag, the shot or the test it is, seconds, resolution, and model.
 - **To check.** For each clip, what could have gone wrong in that prompt: a face against its
-  sheet, hands, two characters blending, text, screen direction, a spoken line.
+  sheet, hands, two characters blending, text, screen direction, a spoken line, a sound that is missing.
 - **Not made.** Each shot or test that was not generated, and why: a reference missing or
   unapproved, a refusal's own words, the limit reached.

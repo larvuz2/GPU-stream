@@ -226,7 +226,6 @@ from claude_agent_sdk import (
     create_sdk_mcp_server,
 )
 
-from proving import asks_for_plugin
 from definitions import Skill, skill_document
 from looking import RESULT_PICTURE_BYTES
 from models import CLAUDE_SDK, Model
@@ -282,6 +281,9 @@ MESSAGE_BYTES = 3 * RESULT_PICTURE_BYTES
 # How long the program has to answer a control request of the turn's (`ProgramClient.ask`) before the turn takes it
 # as unanswered; the program answers one in milliseconds
 ASK_SECONDS = 10.0
+# How long the program waits for a hook of the turn's, which may have a piece of music made before it answers
+# (`turn.BaseTurn.piece`); the program's own limit is a minute, and past it the note the hook would give is lost
+HOOK_SECONDS = 900.0
 # What a hook that ends the turn at its cap gives the program as the reason (`TurnLoop.at_cap`), which the model
 # reads in the next turn's conversation: it names no money
 CAP_REACHED = "The turn ends here, at the limit it runs under."
@@ -643,6 +645,7 @@ class TurnLoop(BaseTurn):
             settings.by_credits,
         )
         self.brief = brief
+        self.specs = {spec.name: spec for spec in brief.tools}
         self.settings = settings
         self.calls: dict[str, Call] = {}
         # Calls of Moody's tools the loop announced (its hook before a tool runs), by tool and input, for the
@@ -700,10 +703,10 @@ class TurnLoop(BaseTurn):
             permission_mode="default",
             can_use_tool=self.permit,
             hooks={
-                "PreToolUse": [HookMatcher(hooks=[self.before], on_failure="block")],
-                "PostToolUse": [HookMatcher(hooks=[self.after])],
+                "PreToolUse": [HookMatcher(hooks=[self.before], timeout=HOOK_SECONDS, on_failure="block")],
+                "PostToolUse": [HookMatcher(hooks=[self.after], timeout=HOOK_SECONDS)],
                 "PostToolUseFailure": [HookMatcher(hooks=[self.after_failure])],
-                "Stop": [HookMatcher(hooks=[self.stopping])],
+                "Stop": [HookMatcher(hooks=[self.stopping], timeout=HOOK_SECONDS)],
             },
             agents={
                 subagent.name: AgentDefinition(
@@ -1212,8 +1215,10 @@ class TurnLoop(BaseTurn):
         its subagent's card is what the page shows. A call of Moody's tools
         is then announced to the handler that will run it. A call the agent
         itself makes while it owes the person an answer is refused with why
-        (`BaseTurn.hold`), judged once the block that makes it was reported,
-        so the words the model wrote before the call count.
+        (`BaseTurn.hold`), as is one that would end the turn while it owes
+        them work it can do (`BaseTurn.withheld`), both judged once the block
+        that makes the call was reported, so the words the model wrote before
+        it count.
         """
         name, arguments, agent_id = (
             given["tool_name"],
@@ -1221,11 +1226,13 @@ class TurnLoop(BaseTurn):
             given.get("agent_id"),
         )
         tool = moody_name(name)
-        if agent_id is None and self.unanswered:
+        spec = self.specs.get(tool or "") if agent_id is None else None
+        ends = spec is not None and spec.ends(arguments)
+        if agent_id is None and (self.unanswered or ends):
             if call_id is not None:
                 with anyio.move_on_after(SEEN_SECONDS):
                     await self.call(call_id).seen.wait()
-            owed = self.hold(self.steps)
+            owed = self.hold(self.steps) or await self.withheld(spec, arguments, self.steps)
             if owed is not None:
                 return self.refusal(owed)
         if name == SUBAGENT_TOOL:
@@ -1319,7 +1326,7 @@ class TurnLoop(BaseTurn):
         capped = await self.at_cap(None)
         if capped:
             return capped
-        note = self.reminder()
+        note = await self.reminder(self.steps)
         if note is None:
             return {}
         return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
@@ -1349,8 +1356,12 @@ class TurnLoop(BaseTurn):
         if self.turn.stopped.is_set() or await self.reached_cap():
             return {}
         # The program may ask before its last message was read here, and then gives its words itself
-        self.asked_plugin = self.asked_plugin or asks_for_plugin(given.get("last_assistant_message") or "")
-        notes = self.owed(ending=True)
+        self.ahead = (given.get("last_assistant_message") or "").strip()
+        if self.ahead and not any(said.strip() in self.ahead for said in self.closing):
+            self.weigh(self.ahead)
+        else:
+            self.ahead = ""
+        notes = await self.owed(ending=True, step=self.steps)
         if not self.nudged and not given.get("stop_hook_active"):
             self.nudged = True
             engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)

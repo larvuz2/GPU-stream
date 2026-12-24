@@ -87,7 +87,9 @@ Each rule is here because skipping it produced a result that looked right and wa
    samples, and derive times from them: seconds round, and a cut that is one frame off shows.
 2. **Lossless until the end.** Every intermediate is lossless, the piece is encoded once, and
    sound that is meant to stay is cut from the original and never regenerated: each lossy pass
-   loses quality that no later step returns.
+   loses quality that no later step returns. A finished video goes back with its sound: its
+   source's, or the voice, music, and effects the brief names, made with `generate_audio`
+   (`references/sound.md` in the `studio` skill). One left silent is reported, with why.
 3. **A generated run is measured against its source before you build on it**: its frame count,
    its cuts, which source frame each of its frames matches, and how far the parts that should
    not have changed did change. A run that drifts by one frame looks fine alone and wrong in

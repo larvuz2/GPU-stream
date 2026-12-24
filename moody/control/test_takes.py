@@ -297,7 +297,8 @@ def test_a_long_text_a_person_wrote_fits_whole_in_one_beat_up_to_what_the_model_
     # A card of long takes, each letter four bytes, is answered whole
     client, model = studio.client, studio.model
     film = film_with_cast(studio)
-    long = [{**whole, "take_id": f"t{number}", "beats": [{"start": 0, "end": 21, "action": "\U0001f30a" * 20_000, "camera": "Wide shot, 24mm, locked off"}]} for number in range(5)]
+    waves = {"start": 0, "end": 21, "action": "\U0001f30a" * 20_000, "camera": "Wide shot, 24mm, locked off", "sound": "Surf."}
+    long = [{**whole, "take_id": f"t{number}", "beats": [waves]} for number in range(5)]
     model.script(reply(use("show_take", title="The deck", takes=long)))
     message(client, film["id"], "Five takes")
     model.script(reply(say("Revising.")))
@@ -320,7 +321,8 @@ def test_an_approved_take_is_waited_for_by_its_pace_and_the_agent_is_told_how_lo
     cinematic = VIDEO_PRESETS["cinematic"]
     for made_by in ("cinematic", cinematic.referenced):
         sharp = door(model=made_by, duration_seconds=21, resolution="1080p", references=[{"tag": "@kitchen", "role": "place"}],
-                     beats=[{"start": 0, "end": 21, "action": "Rain runs down the window of @kitchen.", "camera": "Wide shot, 24mm, locked off"}])
+                     beats=[{"start": 0, "end": 21, "action": "Rain runs down the window of @kitchen.",
+                             "camera": "Wide shot, 24mm, locked off", "sound": "Rain on the glass."}])
         shown, made = use("show_take", title="The window", takes=[sharp]), use("generate_video", take="door")
         model.script(reply(shown))
         message(client, film["id"], "The kitchen in the rain")

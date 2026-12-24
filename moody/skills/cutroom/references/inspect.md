@@ -50,7 +50,7 @@ For a transition from an approved closed product shot to an open one, check the 
 alongside the delivery format.
 
 ```sh
-cutroom inspect edits/bottle-transition.mp4 --duration 5 --aspect 9:16 --audio absent \
+cutroom inspect edits/bottle-transition.mp4 --duration 5 --aspect 9:16 --audio required \
   --start-frame library/bottle-closed.png --end-frame library/bottle-open.png \
   --frames review/transition --out review/transition.json
 ```

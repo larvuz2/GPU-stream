@@ -35,6 +35,15 @@ bar 5, beat 3; `"17.3s"` is a time), and a length is in beats.
 6. **The notes**, the most important part first.
 7. **Render, listen, fix**, then show it.
 
+## Described instead of written
+
+Where a finished recording is enough, or you may not write notes yourself, `generate_audio` makes the
+piece from the same plan. Take step 1's times and step 5's table and say them in its `prompt`, in
+order ("Instrumental, no voice. 92 bpm, bass and brushes alone, clarinet joins at 0:12, everything
+stops at 0:42"), with `kind: "music"`, `seconds`, and a `lyrics` sheet of structure tags that holds an
+instrumental to its length. Bring it in with `engine_import`, run the same `cutroom listen` with your
+times as `--cues`, and where a turn misses its moment, move the cut to it or make the piece again.
+
 ## Meeting a picture's moments
 
 Do not stretch music to a cut afterwards: write it so the cut falls on a bar.

@@ -45,14 +45,15 @@ only up to `OFFICE_PART_BYTES` a part.
 A message hands the agent the text of a text file it attaches at once, by
 the same decision and decoding (`text_in`). The same reading serves the
 facts a message lists of each file it attaches (`facts`): a PDF's pages,
-and a video's or a sound's length, which are cheap to know while the file is
-in hand and costly to learn later.
+a video's or a sound's length, and whether a video has sound, which are cheap
+to know while the file is in hand and costly to learn later.
 """
 
 from __future__ import annotations
 
 import codecs
 import io
+import json
 import mimetypes
 import re
 import shutil
@@ -60,7 +61,7 @@ import stat
 import zipfile
 import zlib
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 from xml.etree import ElementTree
 
@@ -72,6 +73,13 @@ TEXT_CHARACTERS = 50_000
 PDF_PAGES = 20
 # The widest or tallest a page is drawn, in pixels: what `looking.picture_of` makes of an image
 PAGE_PIXELS = 1280
+# What a video's facts say of its sound where a person hears none: it has no track, or one with nothing in it
+NO_TRACK, SILENT_TRACK = "none", "silent"
+MUTE = frozenset({NO_TRACK, SILENT_TRACK})
+# The loudest peak, in decibels, of a track with nothing in it
+SILENT_PEAK = -60.0
+# How long this machine listens to a video's sound for a peak; one it cannot get through in that is given by its codec
+LISTEN_SECONDS = 5
 # The most a reading program may write, and the most of what it wrote that is read
 OUTPUT_BYTES = 16 * 1024 * 1024
 # The most members an archive's directory may claim, and the most it may claim they unpack to
@@ -426,20 +434,61 @@ def pdf_picture(data: bytes, page: int) -> bytes:
         return picture.read_bytes()
 
 
-def seconds_of(data: bytes) -> float:
-    """How long a video or a sound plays, as ffprobe reads it, or zero where it cannot say."""
-    with holding(data) as folder:
-        try:
-            return length(folder)
-        except NoPicture:
-            return 0.0
+def seconds_in(folder: Path) -> float:
+    """How long the video or the sound in `folder` plays, as ffprobe reads it, or zero where it cannot say."""
+    try:
+        return length(folder)
+    except NoPicture:
+        return 0.0
+
+
+def sound_said(codec: str | None, peak: float | None) -> str:
+    """What a video's facts say of its sound: its track's codec, `NO_TRACK`, or `SILENT_TRACK` for one whose peak is silence.
+
+    `peak` is the track's loudest, in decibels, or nothing where it was not listened to.
+    """
+    if not codec:
+        return NO_TRACK
+    return SILENT_TRACK if peak is not None and peak <= SILENT_PEAK else codec
+
+
+def peak_in(folder: Path) -> float | None:
+    """The loudest peak of the first sound track of the file in `folder`, in decibels, or nothing where ffmpeg cannot say."""
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        return None
+    command = [ffmpeg, "-nostdin", "-hide_banner", "-nostats", "-protocol_whitelist", "file", "-i", SOURCE, "-map", "0:a:0",
+               "-af", "volumedetect", "-f", "null", "-"]
+    try:
+        found = re.search(r"max_volume: (-?[\d.]+) dB", run(folder, command, LISTEN_SECONDS).stderr)
+    except NoPicture:
+        return None
+    return float(found[1]) if found else None
+
+
+def sound_in(folder: Path) -> str | None:
+    """What the video in `folder` has for sound (`sound_said`), or nothing where ffprobe is not there or reads no video in it."""
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe is None:
+        return None
+    command = [ffprobe, "-v", "error", "-protocol_whitelist", "file", "-show_entries", "stream=codec_type,codec_name",
+               "-of", "json", SOURCE]
+    try:
+        streams = json.loads(run(folder, command).stdout or "{}").get("streams") or []
+    except (NoPicture, ValueError):
+        return None
+    tracks = {stream.get("codec_type"): stream.get("codec_name") or "unknown" for stream in reversed(streams)}
+    if "video" not in tracks:
+        return None
+    return sound_said(tracks.get("audio"), peak_in(folder) if "audio" in tracks else None)
 
 
 def facts(data: bytes, name: str, content_type: str, kind: str) -> dict[str, Any]:
-    """What a message lists of a file it attaches beside its kind and size: a PDF's pages, a video's or a sound's length.
+    """What a message lists of a file it attaches beside its kind and size.
 
-    Best effort, and cheap while the file is in hand: a fact that cannot be
-    had is left out, never the file.
+    It is a PDF's pages, a video's or a sound's length, and what a video has
+    for sound (`sound_said`). Best effort, and cheap while the file is in
+    hand: a fact that cannot be had is left out, never the file.
     """
     sorted_as = category(data, name, content_type, kind)
     if sorted_as == "pdf":
@@ -448,8 +497,9 @@ def facts(data: bytes, name: str, content_type: str, kind: str) -> dict[str, Any
         except Unreadable:
             return {}
     if sorted_as in ("video", "audio"):
-        seconds = seconds_of(data)
-        return {"seconds": round(seconds, 2)} if seconds > 0 else {}
+        with holding(data) as folder:
+            seconds, sound = seconds_in(folder), sound_in(folder) if sorted_as == "video" else None
+        return {**({"seconds": round(seconds, 2)} if seconds > 0 else {}), **({"sound": sound} if sound else {})}
     return {}
 
 
@@ -746,7 +796,8 @@ def media_read(data: bytes, kind: str, nested: bool) -> Read:
             except NoPicture as reason:
                 return Read(NAMED["image"], f"No picture could be made of it: {reason}", "Could not look at it")
         return Read(NAMED["image"], "library_look hands you its picture.", "Pointed to library_look")
-    seconds = seconds_of(data)
+    with holding(data) as folder:
+        seconds = seconds_in(folder)
     played = f" of {seconds:.1f} seconds" if seconds > 0 else ""
     how = (
         "To see or hear it, import the archive into an engine (engine_import) and unzip it there."

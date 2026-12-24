@@ -149,7 +149,7 @@ Then ask the person to lock the list.
   shots and finals.
 - **Sound.** The video model generates sound effects, ambience, and lip-synced speech with the
   picture. Write the line in the prompt as it should be spoken; that production sound is the
-  dialogue track in the edit. Music comes later.
+  dialogue track in the edit. No music in a take: the film's one score is laid over the cut.
 - **Continuity.** The same tags and descriptions every time, the continuity sheet checked before
   each call, screen direction kept (the 180-degree rule). A shot that must flow out of the one
   before takes that take's tag as a reference.

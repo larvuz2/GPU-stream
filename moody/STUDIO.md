@@ -1993,14 +1993,37 @@ every step re-reads the whole session; the next turn resumes from the summary.
   starts the next turn.
 - **The agent does the sound work, and the person hears it.** Everything the
   agent can do is on already, so there is nothing for the person to add. An
-  agent that tells them to add a plug-in, or that one is missing, is told in
-  the same turn that there is none and which routes make the sound, with its
-  next results or in place of the turn's end. A turn that changed a SoundCraft
-  session and let the person hear nothing (no preview, card, or generated
-  sound) is told so once in place of its end, and goes on to play the piece or
-  says in its first sentence that it is silent (`proving.py`,
-  `BaseTurn.owed`). Either note reaches the agent once a turn, on both loops,
-  and the person sees neither.
+  agent that tells them to add a plug-in, or that something it makes cannot be
+  made here, is told in the same turn that nothing is missing and what makes
+  it, with its next results or in place of the turn's end; one that does so
+  again is told the very call to make; and where it refuses a third time the
+  music their words of the turn ask for, Moody makes the piece itself, once a
+  turn: a light model writes its brief from their words, and the agent's own
+  `generate_audio` runs on it, shown and charged as any call (`scoring.py`).
+  A question or a card that ends the turn on such words, or that asks them for
+  a recording Moody could make, is answered with the note and not shown, but
+  where they wrote that they bring their own. What an agent reads of its
+  earlier replies and of a summary of them leaves out the sentences that are
+  false of Moody, with nothing changed in the database (`history.py`), and no
+  message of a visit while they are away says one (`away.py`). A turn that
+  changed a SoundCraft session and let the person hear nothing (no preview,
+  card, or generated sound) is told so once in place of its end, and goes on
+  to play the piece or says in its first sentence that it is silent; and one
+  that ends on a plain "that is not possible" is sent once to look for another
+  way, or to give the ways there are with the one it recommends (`proving.py`,
+  `BaseTurn.owed`).
+  The person sees none of these notes, on either loop.
+- **A video is heard.** `show_take`, `generate_video`, and `media_route` take
+  `audio: false` only beside `silent_because`: the person's own words asking
+  for no sound, copied from a message they sent, or the library tag of the
+  recording the video is cut to in the edit. Any other reason, or none, is a
+  409 that says how to give the video its sound, and a take with sound whose
+  beats say nothing of what is heard is refused the same way. A take the
+  person approved is made as they approved it. What makes, keeps, previews,
+  or looks at a video answers its `sound`: the track's codec, `none`, or
+  `silent` for a track with nothing in it. A turn whose last finished video
+  is one of the two, which the person never asked for, is told so once in
+  place of its end (`soundtrack.py`, `Agent.note_sound`).
 
 Additions to the API:
 
@@ -2970,7 +2993,9 @@ role types and final delivery constraints without generating assets. For a clip,
 an explainer, or a production whose look is still open, its answer leads with the look: `next` is `show_ui`, `first`
 holds the style card ready to show (`{why, show_ui, fit}`), and `then` says what the route comes to
 once a style is picked ("Contract: a generated video's look comes before its take"); the turn's
-trace carries `look: "open"` for it. `media_edit` preflight
+trace carries `look: "open"` for it. The plan of every video, and of versions of one, says in
+`sound` what to design and make for it to be heard, or that the person asked for none
+("A video is heard"). `media_edit` preflight
 then checks the actual provider fields, source limits, available pricing and outstanding
 consent. The paid call rechecks the endpoint and passes through the ordinary plan, balance,
 approval and queue controls. Start with a single real shot where its result determines

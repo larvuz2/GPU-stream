@@ -25,7 +25,8 @@ has stopped and needs no engine to look at. v2 also has a page of its own, insid
 engine, where the person can leave a comment on a frame for you to read.
 
 It makes nothing. The cut is still the Cut Room's or HyperFrames', and everything their skills
-say still holds. v2 is what you do after a cut exists.
+say still holds, its sound included (the `studio` skill's `references/sound.md`). v2 is what you do
+after a cut exists.
 
 ## What it can do
 

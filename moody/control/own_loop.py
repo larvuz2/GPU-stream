@@ -203,6 +203,10 @@ files, branches), each exactly as it was written.
 - What was done, what is in progress, what is still open, and the next step the agent was on.
 - Anything the person is waiting for, or was promised.
 
+Never record that a tool, a plug-in, or an ability is missing, nor a rule against making something, unless the \
+person gave it: what the agent can do is told to it fresh each turn, and it can make music, sound, voices, pictures, and \
+video. Where such a thing kept work from being done, write that the work is still to be made.
+
 Leave out greetings, repetition, and the detail of finished steps that changed nothing that matters. Write plain \
 text, under short headings where that helps, in at most about 1500 words."""
 SUMMARY_ASK = "The conversation so far:\n\n<conversation>\n{conversation}\n</conversation>\n\nWrite the summary."
@@ -701,7 +705,7 @@ class OwnTurn(BaseTurn):
                     answer["parts"] += notes
                     if not ends:
                         answer["parts"] += await self.read_queue(actor)
-                        if actor.agent_id is None and (note := self.reminder()) is not None:
+                        if actor.agent_id is None and (note := await self.reminder(actor.requests)) is not None:
                             answer["parts"].append(text_part(note))
                     await self.keep(actor, [answer])
                     actor.waiting = []
@@ -754,7 +758,7 @@ class OwnTurn(BaseTurn):
         """As the agent is about to end the turn: tell it once what it owes (`BaseTurn.owed`) and which engines are still open, and whether it was told."""
         if actor.agent_id is not None or self.turn.stopped.is_set():
             return False
-        notes = self.owed(ending=True)
+        notes = await self.owed(ending=True, step=actor.requests)
         if not self.nudged:
             self.nudged = True
             engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
@@ -1117,7 +1121,9 @@ class OwnTurn(BaseTurn):
         A call of a tool the actor was not offered is answered and not shown,
         as is a read of a path outside the skills; any other call shows from
         its start, and one whose input is wrong or the person did not approve
-        ends there, failed.
+        ends there, failed. One of the agent's own that would end the turn
+        while it owes the person the work is answered with why it did not run,
+        and not shown either (`BaseTurn.withheld`).
         """
         name, arguments, call_id, agent_id = call["name"], call["arguments"], call["id"], actor.agent_id
         if name not in actor.offered:
@@ -1128,6 +1134,10 @@ class OwnTurn(BaseTurn):
             source = located(str(arguments["file_path"]), actor.skills, actor.skill)
             if source is None:
                 return failure(call_id, READ_REFUSED)
+        if agent_id is None and problem is None:
+            held = await self.withheld(self.specs.get(name), arguments, actor.requests)
+            if held is not None:
+                return failure(call_id, held)
         tool, title, activity, expected = await self.shown(name, arguments)
         await self.start_call(call_id, tool, title, activity, agent_id, expected)
         if problem is not None:
