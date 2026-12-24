@@ -50,7 +50,7 @@ to three minutes, open the `cinematic` skill and follow it instead; for an anima
 feed, the `animated-short` skill. Otherwise this skill stays the path for longer work.
 
 Not here: the edit's commands (the `cutroom` skill, and the `filmcraft` skill for what the Cut
-Room does not do); music, a poster, exact vector artwork, and 3D, which are other engines' work.
+Room does not do); a poster, exact vector artwork, and 3D, which are other engines' work.
 Your instructions list the engines and their skills; offer one when the film calls for it.
 
 ## The production
@@ -62,7 +62,7 @@ Your instructions list the engines and their skills; offer one when the film cal
 | 3. Look | The look card, then one style frame and the style line; two or three directions of their own story where they want to compare | You; `art-direction` for the directions | The look |
 | 4. Library | Each main character, environment, prop, and logo as a tagged entry with an approved reference image | `character-design` and `production-design`, one per entry, together; `librarian` afterwards | Each pick and each approval |
 | 5. Animation tests | A few seconds of each main character and key place in motion, at the lowest resolution | `animation` | Whether the look holds in motion |
-| 6. Shot list | Every shot with its references, length, and resolution | You; `review` before the lock | The lock |
+| 6. Shot list | Every shot with its references, length, resolution, and sound: who speaks, the music, effects, and ambience (the `studio` skill's `references/sound.md`) | You; `review` before the lock | The lock |
 | 7. Shots | Takes | `animation`, one per scene | Which takes |
 | 8. Edit | Assembly, cut, sound, color, titles, delivery | You with the `cutroom` skill, or the Cut Room agent | Each glimpse, and the render in full |
 
@@ -351,8 +351,8 @@ Never call a picture good that you were not shown.
   clip; a shot is continued by giving the take before it as a reference, or its last frame taken
   with `video_frame` (prompting.md, "Continuing a shot").
 - **A shot's own sound comes with its picture.** The video model makes ambience and spoken lines
-  with each shot, and they cannot be changed afterwards. A song, a voice-over, or a sound effect
-  on its own is made with `generate_audio`, supplied by the person, or made in a sound engine.
+  with each shot, and they cannot be changed afterwards. The score, a song, a voice-over, and an
+  effect on its own are made with `generate_audio`.
 
 ## Hand-offs
 
@@ -376,10 +376,11 @@ Never call a picture good that you were not shown.
   other than a dissolve or a fade, anything that changes during a clip, a mix on tracks, a
   ProRes master, and a timeline the person cuts on by hand. Say which the film calls for as
   soon as you can see it, before an edit is built that would be built again.
-- **To sound and to a poster.** A score needs the cut, and a poster needs a frame of it, so both
-  come after the first render in full: the cut is that render, one movie file in the project
-  folder, and `cutroom edit NAME still N` writes a frame of clip N. Read the receiving engine's
-  skill for how it takes each in before you promise the route.
+- **To sound and to a poster.** The score planned in the shot list is made to the cut's own times, and
+  a poster needs a frame of it, so both come after the first render in full, and the film is delivered
+  with its score: the cut is that render, one movie file in the project folder, and
+  `cutroom edit NAME still N` writes a frame of clip N. Read the receiving engine's skill for how it
+  takes each in before you promise the route.
 - **From the person.** A script arrives as text in the conversation, or as a file attached to a
   message, which `library_read` reads. Pictures, footage, music, and logo files arrive through a
   card with an upload, attached to a message, or as files they add in the Library panel.

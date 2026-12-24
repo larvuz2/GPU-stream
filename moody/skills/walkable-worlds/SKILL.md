@@ -62,7 +62,8 @@ question and its options. Recommend with `ask_user`'s `recommended`, never in an
    the way back, with the walk's length in meters and seconds. Ask once whether to build it.
 3. **A first look early.** Build the plan in plain boxes, check, and show the opening and one
    waypoint, so a wrong scale or a blind first view is caught before any detail goes on.
-4. **Forms, light, and sound**, checked after each, every screenshot looked at before it is shown.
+4. **Forms, light, and sound** (the `studio` skill's `references/sound.md`), checked after each, every
+   screenshot looked at before it is shown.
 5. **Publish when the check passes**, then deliver as the `studio` skill says.
 6. **Changes** go into the world's files, are built and checked, and are published again with the
    same `name` and `path`, which updates the page in place.

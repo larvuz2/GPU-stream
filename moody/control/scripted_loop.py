@@ -31,8 +31,9 @@ runs the same turns through it, against a scripted API):
   results in the calls' order; every other call alone, in order. A
   subagent's calls run in order.
 - A hook after a tool, whether it ran or failed, or one that refuses a call
-  may end the turn, and the hook at the turn's end may send the model on once
-  more.
+  may end the turn, what a hook after a tool that ran adds
+  (`additionalContext`) follows the step's results, and the hook at the
+  turn's end may send the model on once more.
 - The conversation is written to the options' session store as it grows, in
   the shape the SDK's own readers take, and read back from it where a turn
   resumes, so a second client of the same store goes on where the first
@@ -129,10 +130,11 @@ def blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
 
 @dataclass
 class Outcome:
-    """How one call ended: its result block, and whether a hook after it ended the turn."""
+    """How one call ended: its result block, whether a hook after it ended the turn, and what that hook adds for the model."""
 
     result: dict[str, Any]
     stops: bool = False
+    context: str = ""
 
 
 @dataclass
@@ -368,6 +370,7 @@ class ScriptedClient:
                 await self.remember("user", f"Stop hook feedback:\n{feedback}")
                 continue
             results: list[dict[str, Any]] = []
+            added: list[str] = []
             ended = False
             started = [call for call in self.calls(reply) if call["name"] == "Agent"]
             tasks = {call["id"]: uuid.uuid4().hex[:17] for call in started}
@@ -379,12 +382,14 @@ class ScriptedClient:
                 if len(batch) > 1:
                     for outcome in await self.together(batch):
                         results.append(outcome.result)
+                        added.append(outcome.context)
                         ended = ended or outcome.stops
                     continue
                 call = batch[0]
                 async for item in self.run(call, None, None, tasks.get(call["id"])):
                     if isinstance(item, Outcome):
                         results.append(item.result)
+                        added.append(item.context)
                         ended = ended or item.stops
                     else:
                         yield item
@@ -394,8 +399,9 @@ class ScriptedClient:
                 else await self.take()
             )
             if results:
+                context = [{"type": "text", "text": words} for words in added if words]
                 await self.remember(
-                    "user", results + [block for message in told for block in blocks(message)]
+                    "user", results + context + [block for message in told for block in blocks(message)]
                 )
                 yield UserMessage(
                     [
@@ -671,6 +677,9 @@ class ScriptedClient:
             call["id"],
         )
         outcome.stops = any(answer.get("continue_") is False for answer in answers)
+        outcome.context = "\n".join(
+            filter(None, ((answer.get("hookSpecificOutput") or {}).get("additionalContext") for answer in answers))
+        )
         yield outcome
 
     def unasked(self, name: str, given: dict[str, Any]) -> bool:

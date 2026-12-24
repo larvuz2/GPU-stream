@@ -76,7 +76,7 @@ These are blueprint's rules, each kept by the script or by you:
    wrong in the numbers at the top and run step 2 again: it starts from `house.blend` each time.
 4. **The sound.** `generate_audio` makes a few takes of a short sound for each stage, named for
    the material (a dull stone knock, a hollow wood tap, a glass tick, a thin metal tink, a soft
-   thud of earth), one swell for the reveal, and, where wanted, a music track.
+   thud of earth), one swell for the reveal, and a music track.
    Bring them to the engine (`engine_import`), set their paths in `scripts/film_sound.py`
    (below), and run it: `blender -b --factory-startup --python-exit-code 1 --python
    scripts/film_sound.py 2>&1 | grep "^SOUND\|rror:"`.

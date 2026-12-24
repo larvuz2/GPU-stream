@@ -6060,7 +6060,7 @@ def test_a_preview_shows_each_kind_of_file_as_a_card_and_tells_the_model_only_it
     assert [{k: v for k, v in item.items() if k != "url"} for item in items] == [
         {"kind": "image", "name": "frame.png", "width": 1920, "height": 1080},
         {"kind": "audio", "name": "chorus.wav", "seconds": 5.0},
-        {"kind": "video", "name": "cut.mp4", "seconds": 12.48, "width": 1280, "height": 720},
+        {"kind": "video", "name": "cut.mp4", "seconds": 12.48, "width": 1280, "height": 720, "sound": "aac"},
         {"kind": "file", "name": "plan.pdf"},
         {"kind": "image", "name": "frame.png", "width": 1920, "height": 1080},
     ]
@@ -13984,10 +13984,10 @@ def test_a_cinematic_take_names_its_pictures_clips_and_voices_as_happy_wan_docum
     voice = media_entry(studio, film["id"], "@mara-voice", "Mara's voice", "audio", 6.0)
     take = use("generate_video", prompt='@mara walks the length of @pier. She says, in @mara-voice\'s voice: "You came back."',
                references=["@mara", "@pier", "@mara-voice"], duration_seconds=30, aspect_ratio="9:16", audio=False, model="cinematic",
-               save_to={"section": "Shots", "name": "E01 S01 T1", "tag": "@e01-s01-t1"})
+               silent_because="no sound please", save_to={"section": "Shots", "name": "E01 S01 T1", "tag": "@e01-s01-t1"})
     fal_catalog.billing[HAPPY_WAN] = "38"
     model.script(reply(take), reply(say("Made.")))
-    message(client, film["id"], "Mara on the pier, the cinematic way")
+    message(client, film["id"], "Mara on the pier, the cinematic way, no sound please")
 
     ((ran, sent),) = fal_catalog.runs
     assert ran == HAPPY_WAN
@@ -14325,7 +14325,8 @@ def test_a_cinematic_take_from_words_alone_runs_on_happy_wans_text_to_video_and_
 def test_the_sound_track_switch_reaches_seedance_as_its_own_field(studio):
     client, fal, model = studio.client, studio.fal, studio.model
     film = new_project(client)
-    model.script(reply(use("generate_video", prompt="A quiet coast", duration_seconds=6, audio=False)), reply(say("Done.")))
+    shot = use("generate_video", prompt="A quiet coast", duration_seconds=6, audio=False, silent_because="A silent shot")
+    model.script(reply(shot), reply(say("Done.")))
     message(client, film["id"], "A silent shot")
     ((_, sent),) = fal.calls
     assert sent["generate_audio"] is False

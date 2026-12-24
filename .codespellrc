@@ -27,4 +27,6 @@ skip = ./.git,./moody/control/unreal_mcp_catalog.json,./moody/skills-upstream/an
 # thirdparty: Unreal Engine's `Engine/Binaries/ThirdParty` folder.
 # serie, foto, nieve, momentos, variantes, comercial, historial, and mis: Spanish
 # words a request is matched by in Moody's list of approaches.
-ignore-words-list = renderd,requestor,requestors,currenty,initialy,chage,anc,zink,parm,datas,propertyst,notin,ue,rightt,doubleclick,trun,re-declares,retuned,inout,atleast,atmost,liquify,oint,multline,thirdparty,serie,foto,nieve,momentos,variantes,comercial,historial,mis
+# posible/hace: Spanish, which Moody reads in what its agent says
+# (`moody/control/proving.py`).
+ignore-words-list = renderd,requestor,requestors,currenty,initialy,chage,anc,zink,parm,datas,propertyst,notin,ue,rightt,doubleclick,trun,re-declares,retuned,inout,atleast,atmost,liquify,oint,multline,thirdparty,serie,foto,nieve,momentos,variantes,comercial,historial,mis,posible,hace

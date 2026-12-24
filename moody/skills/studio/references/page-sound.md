@@ -6,8 +6,9 @@
 
 # Sound in a page, an artifact, or a game
 
-A picture that should have sound and has none is unfinished. Make the sound (the `soundcraft`
-skill), put it in with what follows, and prove that it is heard before you say it is ready.
+A page with a timeline and no sound is unfinished. Make its music, effects, and voices with
+`generate_audio` as [sound.md](sound.md) says, put them in with what follows, and prove that they are
+heard before you say the page is ready.
 
 ## In a page the artifact tool publishes
 

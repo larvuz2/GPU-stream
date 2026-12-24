@@ -171,8 +171,9 @@ word, in the English it is written in, in every prompt of the video, for picture
 **The words are shown in the message that starts the work**: the narration, or the story in a
 few numbered lines with every line of dialogue, or the script table. Start
 work in the same turn. Make the video with one voice
-(the person's own where they have one) and one score when the brief calls for them.
-Assemble and render when the assets are ready. Deliver the finished video on a
+(the person's own where they have one), one score, and the effects and ambience of what it shows, planned
+and measured as the `studio` skill's `references/sound.md` says: captions stand in for no voice.
+Assemble and render when the assets are ready. Deliver the finished video, heard, on a
 card with nothing to choose (`show_ui` with the file from the engine) and keep it with
 `library_keep`; a `preview` reads as work in progress. Then offer the changes in one line
 (another voice, another look, a line, a shot, another length or frame), never as a question.

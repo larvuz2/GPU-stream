@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), cut, change, join, composite, or check picture or sound that already exists (references/footage.md), call treg's outside tools or a connected service (references/outside-tools.md), choose who narrates a video or make the person's own voice (references/own-voice.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
+description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), cut, change, join, composite, or check picture or sound that already exists (references/footage.md), call treg's outside tools or a connected service (references/outside-tools.md), plan the sound of a video or a page (references/sound.md), choose who narrates it or make the person's own voice (references/own-voice.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
 disciplines: all
 ---
 
@@ -86,9 +86,15 @@ A new cinematic production starts with preproduction, as the `cinematic` skill's
 card, one picture of the story in the style picked kept as `@style`, the cast
 and the places made and locked in it, then the structure and the storyboard; production follows
 with the takes. Every picture of the film attaches `@style` and says its look line. A camera
-rehearsal in gray shapes is a production step, made only when the person asks for one, after
-the storyboard is approved.
+rehearsal is made only when the person asks for one, after the storyboard is approved.
 
+- **Sound is part of the work from the first plan.** Anything that moves (a film, an explainer, an
+  ad, a render, a page with a timeline) is planned with its voices, its music, the effects of what
+  we see happen, and the ambience of its places, and is delivered with all of these that fit,
+  measured before you call it ready. It is silent only where the person asks for silence in their own
+  words, or as a loop behind something else; captions go with a voice, never in its place.
+  `generate_audio` makes all of it, the music from your description: read
+  [sound.md](references/sound.md) with the plan.
 - **Words are shown before they are voiced or rendered.** Every word a video will speak or show
   (a script, a narration, dialogue, a subtitle, on-screen text) is shown to the person in the
   conversation, in full, before it is generated as a voice or drawn into a picture or a render:
@@ -155,9 +161,9 @@ The person's own words outrank this skill and every other, as your instructions 
 - **Find the route; never hand the work back.** "Run it on fal yourself" or "use your own tool"
   is not an answer while Moody has a route: a model they name is found with `fal_models` and run
   with `generate_image`, `generate_video`, `generate_audio`, or `fal_run`. Say a thing cannot be
-  done only after you looked for the route, and then as a limit, above. There is no plug-in, add-on,
-  or connector of Moody's for the person to add before you can make a picture, a film, a voice, or
-  music: what your tools list is on already, so never ask for one and never wait for one.
+  done only after you looked for the route, and then as a limit, with the ways there are and the one
+  you recommend, never a bare no. A picture, a film, a voice, or music never waits for a plug-in, a
+  connector, or a recording from them: what your tools list is on already.
 - **Moody's tools are Moody's own.** To the person, the generation models and the outside tools
   are Moody's, one connector named Moody: name a model by its maker's name (Seedance 2.5, Nano
   Banana Pro) and a tool by what it does ("a TikTok profile lookup"), not by the service behind it
@@ -239,7 +245,7 @@ stopped, whether or not anyone is using it, and most of a project needs none.
 | Writing: a script, lyrics, copy, a specification (`github_save` keeps it) | Editing, compositing, grading, mixing, retouching, drafting, modeling, rendering in an application |
 | Research on the web | Trimming or cutting what the person will watch and change |
 | Generating pictures, video, and sound (the `generate_*` tools) | Exporting a deliverable from an application's project |
-| Composing music and playing it with recorded instruments, finding openly licensed sounds, checking that a file or a page is heard: your workspace (the `soundcraft` skill) | Mixing or playing with the tracks by hand, in SoundCraft |
+| Finding openly licensed sounds, checking that a file or a page is heard, music in separate parts: your workspace (the `soundcraft` skill) | Mixing or playing with the tracks by hand, in SoundCraft |
 | Converting, measuring, or checking a file, a script, a person's command-line steps: your workspace (`workspace`) | |
 | Cutting, joining, compositing, labeling, and encoding picture and sound by code, for a piece the person watches and does not open in an application: your workspace ([footage.md](references/footage.md)) | |
 | Building and ordering the library (`library_list`, `library_upsert`, `set_library_sections`) | Looking at an application's screen, or the person working in it by hand |
@@ -495,7 +501,7 @@ name.
   decision that is theirs, if one is open, as a question with your recommendation. Short paragraphs or a short
   list with bold lead-ins, and no headings on a short answer.
 - **A delivery ends the same way every time.** When a video, a set of pictures, a document, or
-  any other finished piece is delivered: first a card that shows it and the new voices and
+  any other finished piece is delivered: first a card that shows it and the voices, music, and
   pictures made for it, with nothing on it to choose (no input, no button, no "What next?"; the
   `cards` skill has it; a finished render is shown on it straight from the engine and kept with
   `library_keep`); then one short paragraph, never left out: what it is, its length or size,
@@ -564,11 +570,10 @@ card, so never paste the page's code into the reply.
 
 ### Sound in a page
 
-A page that should have music, a voice, or effects plays them from the library, from a click, with
-the sound's own time driving the picture. Read
-[references/page-sound.md](references/page-sound.md) before the first line of it, and run its check
-(`cutroom listen --page`) before you say the page has sound. The music itself is made with the
-`soundcraft` skill.
+A page with a timeline, or one asked to be heard, plays its music, voice, and effects
+([sound.md](references/sound.md)) from the library, from a click, with the sound's own time driving
+the picture. Read [references/page-sound.md](references/page-sound.md) before its first line, and run
+its check (`cutroom listen --page`) before you say it has sound.
 
 ### Playing a page from a MIDI keyboard
 

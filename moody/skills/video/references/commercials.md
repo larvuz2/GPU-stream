@@ -95,7 +95,7 @@ longer work, the `movie` skill's, and learns the rest in the order below.
 | The first seconds | A scene can build | The hook is in the first 3 seconds and opens a question; the product is never the hook and has appeared, as the turn, by the halfway point ([first-seconds.md](first-seconds.md)) |
 | Words on screen | Titles in the edit | Every claim, price, and date is the person's, typed by them and read back letter by letter before the final export. Say only what the brand can stand behind |
 | Labels and logos | Generated as concepts | Never generated into a shot. The real logo's own file is the end card, a clip of the cut; a real label or logo over a shot is laid in FilmCraft, so plan pack shots with room for them |
-| Voice and music | Whatever the shots carry | A voice-over and a music bed made with `generate_audio`, or supplied; the `sound` subagent makes versions to compare |
+| Voice and music | The shots' own sound and lines, and one score over the cut | A voice-over and a music bed made with `generate_audio`; the `sound` subagent makes versions to compare |
 | Versions | One | One per placement and per length: generate the hero shots in each aspect ratio, and reframe the rest in the edit |
 
 ## The default pipeline

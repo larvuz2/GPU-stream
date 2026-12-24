@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -376,8 +377,8 @@ def test_a_turn_is_told_what_an_engine_without_a_picture_shows_its_editor_and_th
     assert "Editor: open on DriftKing, its tools answer." in state
     assert "If the person wants to watch, offer unreal_editor open." in state
     assert "Play link: not published yet; last build none yet." in state
-    for word in ("headless", "light", "lite", " mode"):
-        assert word not in state.lower(), word
+    for word in ("headless", "light", "lite", r"\bmode\b"):
+        assert not re.search(word, state.lower()), word
 
 
 def test_the_agents_unreal_editor_switches_the_machine_and_answers_once_it_is_done(studio, unreal_for_everyone):

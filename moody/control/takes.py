@@ -249,6 +249,10 @@ class Take:
         """The references' tags, in the take's order, which is the order the model is sent them in."""
         return [reference.tag for reference in self.references]
 
+    def says_sound(self) -> bool:
+        """Whether any beat says what is heard."""
+        return any(beat.sound for beat in self.beats)
+
     def as_data(self) -> dict[str, Any]:
         """The take as JSON, as the card shows it and the person's answer sends it back."""
         return {
@@ -826,9 +830,10 @@ def model_label(model: str) -> str:
 
 
 def headline(take: Take) -> str:
-    """What a take makes, in plain words: `A 10-second video on Seedance 2.5, 9:16 at 720p`."""
+    """What a take makes, in plain words: `A 10-second video on Seedance 2.5, 9:16 at 720p`, and that it has no sound if so."""
     article = "An" if take.duration_seconds in (8, 11, 18) else "A"
-    return f"{article} {take.duration_seconds}-second video on {model_label(take.model)}, {take.aspect_ratio} at {take.resolution}"
+    made = f"{article} {take.duration_seconds}-second video on {model_label(take.model)}, {take.aspect_ratio} at {take.resolution}"
+    return f"{made}, with no sound of its own" if take.audio is False else made
 
 
 def expected_seconds(take: Take) -> float | None:
@@ -935,6 +940,8 @@ class Standing:
     # Each approved content's hash, with the ids of the answers that approved it, oldest first
     approvals: dict[str, list[str]]
     save_to: dict[str, Any] | None
+    # Whether the person emptied the sound of every beat on a card, so that it says none by their hand
+    hushed: bool
 
 
 def standing_of(events: list[dict[str, Any]], take_id: str, names: dict[str, str]) -> Standing | None:
@@ -946,6 +953,7 @@ def standing_of(events: list[dict[str, Any]], take_id: str, names: dict[str, str
     as a take is passed over, as the log may hold cards of an earlier shape.
     """
     current: Take | None = None
+    hushed = False
     save_to: dict[str, Any] | None = None
     approvals: dict[str, list[str]] = {}
     cards: dict[str, dict[str, Any]] = {}
@@ -960,6 +968,7 @@ def standing_of(events: list[dict[str, Any]], take_id: str, names: dict[str, str
                     except Invalid:
                         continue
                     save_to = item.get("save_to") if isinstance(item.get("save_to"), dict) else None
+                    hushed = hushed and not current.says_sound()
             continue
         locked = data.get("ui") if event.get("kind") == "user_message" else None
         card = cards.get(str(locked.get("ui_id"))) if isinstance(locked, dict) else None
@@ -972,9 +981,10 @@ def standing_of(events: list[dict[str, Any]], take_id: str, names: dict[str, str
         edited = next((take for take in answer.takes if take.take_id == take_id), None)
         if edited is None:
             continue
+        hushed = not edited.says_sound() and (hushed or current is not None and current.says_sound())
         current = edited
         if answer.action == "generate" and take_id in answer.approve:
             approvals.setdefault(content_hash(edited, names), []).append(str(event.get("id")))
     if current is None:
         return None
-    return Standing(current, assemble(current, names), content_hash(current, names), approvals, save_to)
+    return Standing(current, assemble(current, names), content_hash(current, names), approvals, save_to, hushed)

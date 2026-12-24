@@ -64,6 +64,15 @@ answer first. Which words count is decided where every event is written
 (`BaseTurn.emit`): the agent's own, never a subagent's and never the line
 written in its name.
 
+The same place weighs what those words say (`BaseTurn.weigh`, `proving.py`):
+an agent that turns the person away for something Moody makes is set right
+with its next step's results or in place of the turn's end, one step further
+each time it does so again (`BaseTurn.owed`, `BaseTurn.correction`), until
+Moody makes the music for it (`BaseTurn.piece`). A question or a card that
+would end the turn on such words, or that hands the work back itself, is
+answered with the note and never shown (`BaseTurn.withheld`), as a call made
+before the person was answered is.
+
 The line between this module and a loop's is drawn at the loop's own types:
 nothing here knows the SDK's messages or a provider's steps. `Blocks` and
 `Cards` take neutral calls (a message begins, a block opens, grows, closes; a
@@ -90,8 +99,11 @@ import anyio
 from anyio.abc import TaskGroup
 
 import timeline
-from proving import PLUGIN_NOTE, UNHEARD_NOTE, asks_for_plugin
+from proving import BARE_NOTE, PLUGIN_NOTE, UNHEARD_NOTE, asks_for_plugin, bare_no, brings_own, cannot_make, hands_back, next_call
 from replying import REPLY_SECONDS
+from scoring import BRIEF_SECONDS, made_note
+from scoring import TOOL as MUSIC_TOOL
+from soundtrack import MUTE_NOTE
 
 if TYPE_CHECKING:
     # The definitions read the service's catalog, and the service reads this module
@@ -121,6 +133,8 @@ ANSWER_FIRST = (
     "answer now, in full where they ask something, or a line saying what you will do about it, and then make the "
     "call again."
 )
+# How many of the person's last messages say whether they bring sound of their own (`BaseTurn.withheld`)
+LAST_MESSAGES = 3
 # How soon a message sent while a turn works is read: at the agent's next step, or at once, cutting short what it
 # is writing; the first is a message's own unless it says otherwise
 PRIORITIES = ("next", "now")
@@ -270,7 +284,8 @@ class ToolSpec:
     depends on no other call of its step and none on it, though it may write
     (a generation: its own provider request, its own charge, its own files).
     Either lets a loop run the call beside the step's other such calls
-    (`together`).
+    (`together`). `ends_turn` says a call's result ends the turn, always or
+    where the argument it names is true (`ends`).
     """
 
     name: str
@@ -279,6 +294,11 @@ class ToolSpec:
     activity: str
     read_only: bool
     alongside: bool = False
+    ends_turn: bool | str = False
+
+    def ends(self, arguments: dict[str, Any]) -> bool:
+        """Whether a call with these arguments ends the turn once it ran, which its result then says (`Outcome.ends_turn`)."""
+        return bool(arguments.get(self.ends_turn)) if isinstance(self.ends_turn, str) else self.ends_turn
 
     @property
     def together(self) -> bool:
@@ -372,6 +392,19 @@ class Host(Protocol):
 
     def open_engines(self, turn: Any) -> list[str]:
         """The project's engines that are open now, each as a line for the model."""
+
+    def generates(self) -> bool:
+        """Whether this deployment makes pictures, video, and sound, so that an agent that says it cannot is mistaken."""
+
+    def persons_words(self, turn: Any) -> list[str]:
+        """What the person wrote in each of their messages in the project, oldest first."""
+
+    def music_call(self, turn: Any, refused: frozenset[str]) -> dict[str, Any] | None:
+        """The arguments of the call that makes the music this turn wants and its agent refused (`scoring.py`), or nothing.
+
+        `refused` holds the kinds the agent refused by name (`proving.MADE`).
+        Whatever it raises means that no brief was written.
+        """
 
     def message_blocks(self, turn: Any, words: str, attachments: list[str]) -> list[dict[str, Any]]:
         """The person's words and the files they attach as the model reads them, in the Messages API's blocks."""
@@ -783,12 +816,22 @@ class BaseTurn:
         self.quiet = 0
         self.reminded = 0
         self.pictured = 0
-        # Whether the agent asked the person for a plug-in and is still to be set right, and what it was already set
-        # right about (`proving.py`), each once a turn
-        self.asked_plugin = False
+        # Whether the agent turned the person away for something Moody makes, in words or a card it is still to be set
+        # right about, what it refused so far (`proving.MADE`), how often it was set right, and the step the last such
+        # note was told in, with the note (`correction`); the other notes it was told, each once a turn (`owed`)
+        self.refusing = False
+        self.refused: set[str] = set()
+        self.set_right = 0
+        self.told: tuple[int, str] | None = None
         self.corrected: set[str] = set()
+        # The words the agent wrote the person since its last call or note, which are what a turn that ends now ends on,
+        # and words a loop weighed before they were reported here, which their report does not weigh again
+        self.closing: list[str] = []
+        self.ahead = ""
+        # Held while the agent is set right, which can take as long as a piece of music does (`piece`)
+        self.correcting = anyio.Lock()
 
-    def reminder(self) -> str | None:
+    async def reminder(self, step: int) -> str | None:
         """What the agent is told before its next request where it has worked too long without a word or a picture, or nothing.
 
         A person watching a run of calls with nothing said cannot tell the
@@ -800,7 +843,8 @@ class BaseTurn:
         the agent is told to show it or say what holds it up, at most
         `PICTURE_REMINDERS` times a turn. A note is added after the results
         it follows, never in place of anything, so the conversation stays a
-        prefix of the next request.
+        prefix of the next request. `step` is the number of the agent's
+        request whose results these are.
         """
         notes = []
         if self.quiet >= QUIET_STEPS and self.reminded < QUIET_REMINDERS:
@@ -811,21 +855,151 @@ class BaseTurn:
             self.turn.unseen_work(None)
             self.pictured += 1
             notes.append(PICTURE_NOTE)
-        notes += self.owed(ending=False)
+        notes += await self.owed(ending=False, step=step)
         return " ".join(notes) or None
 
-    def owed(self, ending: bool) -> list[str]:
-        """What the agent is to be set right about now, each once a turn (`proving.py`).
+    async def owed(self, ending: bool, step: int) -> list[str]:
+        """What the agent is to be set right about now (`proving.py`).
 
-        That it asked the person for a plug-in is said at its next step, so
-        the work it gave up goes on; that the person heard nothing of the
-        sound it worked on (`agent.Turn.unheard`), only where the turn is
-        `ending`, since a session is silent until its parts are written.
+        That it turned the person away for something Moody makes is said at
+        its next step, so the work it gave up goes on, and again, more
+        plainly, each time it does so again (`correction`). The rest is said
+        once a turn, only where the turn is `ending`: that the person heard
+        nothing of the sound it worked on (`agent.Turn.unheard`), since a
+        session is silent until its parts are written; that its last
+        finished video has no sound, which nobody asked for
+        (`agent.Turn.mute`, `soundtrack.py`); and that its last words refuse
+        something and give no way on (`proving.bare_no`), where no
+        correction of them is told already.
         """
-        due = {PLUGIN_NOTE: self.asked_plugin, UNHEARD_NOTE: ending and self.turn.unheard}
+        correction = await self.correction(step)
+        due = {
+            UNHEARD_NOTE: ending and self.turn.unheard,
+            MUTE_NOTE: ending and self.turn.mute,
+            BARE_NOTE: ending and correction is None and bare_no("\n".join(self.closing)),
+        }
+        self.closing = [] if ending else self.closing
         notes = [note for note, is_due in due.items() if is_due and note not in self.corrected]
         self.corrected.update(notes)
-        return notes
+        return [correction, *notes] if correction is not None else notes
+
+    async def correction(self, step: int) -> str | None:
+        """What the agent is told for the refusal it is still to be set right about, or nothing.
+
+        Each refusal is answered once, one step further than the last.
+        The first note says that nothing is missing and what makes the thing
+        (`PLUGIN_NOTE`); the second gives the call to make next
+        (`next_call`), since a model that refuses after the first goes by a
+        rule it brought with it, which being told again does not move. At
+        the third the music it will not make is made for it (`piece`).
+        `step` is the request the note is told after (`told`).
+        """
+        async with self.correcting:
+            if not self.refusing:
+                return None
+            self.refusing = False
+            self.set_right += 1
+            if self.set_right == 1:
+                note = PLUGIN_NOTE
+            elif self.set_right == 2:
+                note = next_call(self.refused)
+            else:
+                note = await self.piece() if self.set_right == 3 else None
+            if note is not None:
+                self.told = (step, note)
+            return note
+
+    async def piece(self) -> str | None:
+        """Make the music the agent refused a third time, and return what it is told of it (`scoring.py`).
+
+        The person asked for a score whatever the agent believes, so Moody
+        writes the brief (`Host.music_call`) and runs the agent's own tool
+        on it, as a call of the agent's: the page shows it from its start,
+        and it is kept, charged, and logged as any other. Nothing where no
+        music is wanted, or the turn is stopped. Where the brief could not
+        be written, or the call failed, the agent is told once more to make
+        the call itself, and the turn goes on.
+        """
+        if self.turn.stopped.is_set():
+            return None
+        try:
+            with anyio.fail_after(BRIEF_SECONDS):
+                arguments = await anyio.to_thread.run_sync(
+                    self.host.music_call, self.turn, frozenset(self.refused), abandon_on_cancel=True
+                )
+            if arguments is None:
+                return None
+            if await self.made(MUSIC_TOOL, arguments):
+                kept = arguments["save_to"]
+                return made_note(kept["tag"], kept["name"], self.turn.scored)
+        except Exception:
+            # The agent is told to make the call itself instead
+            traceback.print_exc()
+        return next_call(self.refused)
+
+    async def made(self, name: str, arguments: dict[str, Any]) -> bool:
+        """Run one of Moody's tools as a call of the agent's that its model did not make, and say whether it succeeded."""
+        call_id = f"moody_{uuid.uuid4().hex}"
+        allowed, _ = await anyio.to_thread.run_sync(self.host.approved, self.turn, name, arguments, None)
+        if not allowed:
+            return False
+        title = await anyio.to_thread.run_sync(self.host.title, self.turn, name, arguments)
+        expected = await anyio.to_thread.run_sync(self.host.expected_seconds, self.turn, name, arguments)
+        await self.start_call(call_id, name, title, self.activities.get(name, "processing"), None, expected)
+        outcome = await anyio.to_thread.run_sync(self.host.run_tool, self.turn, name, arguments, call_id, None)
+        # The tool wrote its own `tool_end`
+        self.open.pop(call_id, None)
+        return outcome.ok
+
+    def weigh(self, words: str) -> None:
+        """Note whether words of the agent's own, once whole, turn the person away for what Moody makes (`proving.py`).
+
+        What the deployment has no generator for the agent rightly says it
+        cannot make (`Host.generates`); a plug-in to add there is none of
+        either way.
+        """
+        self.closing.append(words)
+        kinds = cannot_make(words) if self.host.generates() else frozenset()
+        if kinds or asks_for_plugin(words):
+            self.refusing = True
+            self.refused |= kinds
+
+    async def withheld(self, spec: ToolSpec | None, arguments: dict[str, Any], step: int) -> str | None:
+        """Why a call of the agent's own that would end the turn does not run, or nothing: it hands back work that is Moody's.
+
+        A question or a card ends the turn, so whatever is wrong with the
+        reply that shows it would reach the person and never be set right
+        (`owed` is told with a step's results, or in place of the turn's
+        end). Such a call is therefore held where the words of its own reply
+        turn the person away, or where it itself asks them for sound Moody
+        makes or for a plug-in (`hands_back`), and is answered with the note
+        in place of a result. Every other call of the reply runs. Nothing is
+        held where the person wrote, in their last messages
+        (`LAST_MESSAGES`), that they bring sound of their own, nor once the
+        agent was told every note there is, so a card it keeps to is shown.
+        `step` numbers the request the call came with: a note told with
+        another call's result of the same step holds this one too, and one
+        still being written is waited for.
+        """
+        if spec is None or not spec.ends(arguments):
+            return None
+        async with self.correcting:
+            told = self.told[1] if self.told is not None and self.told[0] == step else None
+        asks = self.host.generates() and hands_back(arguments)
+        if not (self.refusing or told or asks):
+            return None
+        try:
+            words = await anyio.to_thread.run_sync(self.host.persons_words, self.turn)
+        except Exception:
+            # Words that could not be read say nothing of a recording; the note lets the agent show its card again
+            traceback.print_exc()
+            words = []
+        if brings_own(words[-LAST_MESSAGES:]):
+            return None
+        if told is None:
+            self.refusing = True
+            told = await self.correction(step)
+        return told
 
     async def emit(self, kind: str, data: dict[str, Any]) -> None:
         """Write an event of the turn without holding the loop up for the database, noting the first ones (`waited`).
@@ -835,13 +1009,15 @@ class BaseTurn:
         (`acknowledge`) is not the agent's work, so neither is a first event.
         Words of the agent's own, a snapshot of them included, are what
         answers the messages it has read (`replied`), and, once a block is
-        whole, what it may have to be set right about (`owed`).
+        whole, what it may have to be set right about (`weigh`).
         """
         aside = kind == "message_read" or "reply_to" in data
         own_words = kind == "text" and not aside and "agent_id" not in data and bool(str(data.get("text", "")).strip())
         if own_words:
             self.replied()
-            self.asked_plugin = self.asked_plugin or (not data.get("partial") and asks_for_plugin(data["text"]))
+            if not data.get("partial") and not (self.ahead and data["text"].strip() in self.ahead):
+                self.ahead = ""
+                self.weigh(data["text"])
         await anyio.to_thread.run_sync(self.turn.event, kind, data)
         written = datetime.now(timezone.utc)
         if self.first_event is None and not aside:
@@ -1048,6 +1224,8 @@ class BaseTurn:
         """
         if tool in BUILT_INS and BUILT_INS[tool].outside:
             await anyio.to_thread.run_sync(self.turn.took_in, tool)
+        if agent_id is None:
+            self.closing = []
         self.open[call_id] = agent_id
         self.titled[call_id] = (title, time.monotonic())
         started: dict[str, Any] = {"call_id": call_id, "tool": tool, "title": title, "activity": activity}

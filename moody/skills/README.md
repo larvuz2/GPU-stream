@@ -135,6 +135,11 @@ finds the same thing in the same place in every skill.
    large a preview is stays the agent's judgment for the moment, never a number in the skill.
    `moody/skills/studio` holds when to preview and how the tool behaves.
 
+A skill whose work moves (a film, an animation, a render, a page with a timeline) names the
+`studio` skill's `references/sound.md` in a line, plans sound with the picture, and has it among its
+checks before delivery. It never makes silence the default, and never waits for a plug-in, a
+connector, or a recording from the person. `test_sound_standard.py` holds this.
+
 Write to the agent as "you", in the imperative, about the person as "the person". Name tools and
 their parameters as they are in `TOOLS` (`moody/control/agent.py`).
 

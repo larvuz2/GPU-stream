@@ -66,9 +66,11 @@ The mini-film edit is vertical 1080×1920, 24 fps and 10–90 seconds, with the 
 existing asset edit, or critique. Keep the roles and exact model
 specified in the brief.
 
-For delivery without an audio stream, omit voice and score generation. Check that the cut
-can stand on its picture alone. If the assembler adds a silent track, remux the finished
-picture with `ffmpeg -i CUT.mp4 -map 0:v:0 -c:v copy -an SILENT.mp4` and check that file with
+Every film's voices, score, effects, and ambience are planned with its shots, as the `studio`
+skill's `references/sound.md` says. Only where the person asks for silence in their own words, omit
+voice and score generation and check that the cut can stand on its picture alone. If the assembler
+adds a silent track, remux the finished picture with
+`ffmpeg -i CUT.mp4 -map 0:v:0 -c:v copy -an SILENT.mp4` and check that file with
 `cutroom inspect SILENT.mp4 --audio absent` before delivery.
 
 ## Two production recipes
@@ -87,8 +89,8 @@ Both start from preproduction: the brief, `@style`, and the look line.
 
 **Which way.** A movie in long takes is the default: a cinematic story or
 film, a drama, a trailer, a scene, an episode of a show, or any ask that names no way is a
-movie. Short shots are made only when the person asks for them (short shots, subtitles over
-silent shots, a mini film) or picks the style `mf-photoreal`, which names them and their look.
+movie. Short shots are made only when the person asks for them (short shots, subtitled shots, a
+mini film) or picks the style `mf-photoreal`, which names them and their look.
 The brief names the frame ("vertical 9:16"), and the film is made in it: every style option,
 storyboard, take, and the edit's `size`. The person can ask for the other way or another frame.
 
@@ -288,8 +290,9 @@ Check silently; fix what fails before you call, and say only what the person mus
   on a plain ground, or a logo says `scene="none"`.
 - **Short shots**: the still asks for no writing; every shot but at most the last has its clip, and `"still":
   true` is on the last shot alone, or nowhere; the clip's prompt is one small motion and the
-  motion rules, its length at least 4 seconds and at least the shot's, `audio` false; a shot
-  with a line shows a listener, hands, an object, or a wide view, never the speaker's mouth.
+  motion rules, its length at least 4 seconds and at least the shot's, `audio` false
+  with the score's or a line's tag as `silent_because`, since it is cut to them; a shot with a line shows a listener, hands, an object,
+  or a wide view, never the speaker's mouth.
 - **A movie's takes**: every character is named by their tag, role `character`, and has a
   character sheet; at least one place is attached, role `place`; every speaking character's
   voice is attached and named in DIALOGUE;
@@ -325,7 +328,8 @@ the person presses Generate, and then `generate_video` with the take's `take_id`
 
 ## What is not possible yet
 
-- **No lip sync in short shots.** Their clips are silent and nobody is seen speaking. In long
+- **No lip sync in short shots.** Nobody is seen speaking: their clips are taken without sound, and
+  the edit lays the lines, the score, the effects, and the room under them. In long
   takes lip sync is not guaranteed: short lines, the speaker facing the camera, and one speaker
   at a time help.
 - **No child's voice.** The speech model's voices are adult voices, so a child acts and never
@@ -357,13 +361,14 @@ the person presses Generate, and then `generate_video` with the take's `take_id`
 
 ## Verify the export
 
-Run `cutroom inspect` on the export with its requested geometry, duration, and audio before
-delivery (the `cutroom` skill's inspect reference). Check the frames at flagged joins, and the
-opening and closing anchors where supplied. For dialogue, compare a timed transcript to the
-displayed text and verify speakers and sync separately: a contact sheet cannot establish what was
-said. Check product appearance and lettering against the supplied assets. Fix assembly problems
-in the edit, rebuild only a defective shot, inspect the corrected export again, and say plainly
-what was not verified.
+Run `cutroom inspect` on the export with its requested geometry, duration, and `--audio required`
+before delivery (the `cutroom` skill's inspect reference), and `cutroom listen` against the sound
+planned: each line, the score's turns, the effects, and every place's ambience. Check the frames at
+flagged joins, and the opening and closing anchors where supplied. For dialogue, compare a timed
+transcript to the displayed text and verify speakers and sync separately: a contact sheet cannot
+establish what was said. Check product appearance and lettering against the supplied assets. Fix
+assembly problems in the edit, rebuild only a defective shot, inspect the corrected export again, and
+say plainly what was not verified.
 
 ## Show your work
 

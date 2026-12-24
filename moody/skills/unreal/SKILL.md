@@ -512,7 +512,8 @@ and render it for real only when they say so:
    `selkies-modal-job start render-<seq> -- selkies-modal-unreal-render <path> --final`.
    `selkies-modal-job wait render-<seq> --timeout 240` returns as it ends, or with how long it has
    run and its log's last lines; between waits, do other work. When it is done, preview and keep
-   `renders/<SEQ>-final.mp4` the same way.
+   `renders/<SEQ>-final.mp4` the same way. Delivered as a film, it goes through the Cut Room for its
+   voice, music, and effects (the `studio` skill's `references/sound.md`).
 
 The full render, `still`, and `playtest` play the level, which runs the game. Where the game cannot
 start on this machine (Blueprints that do not compile, often for a plugin it lacks), the tool stops

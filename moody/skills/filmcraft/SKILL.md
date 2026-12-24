@@ -53,8 +53,9 @@ check that the work is here:
   that changes during a clip, a mix on tracks, or a ProRes master. Assemble the selected takes
   here: the Cut Room's render is one picture and one sound, with nothing left to take apart.
 
-A poster or key art (PhotoCraft), a score or designed sound (SoundCraft), and 3D are other
-engines' work on the same project folder: see [Hand-offs](#hand-offs).
+A poster or key art (PhotoCraft) and 3D are other engines' work on the same project folder: see
+[Hand-offs](#hand-offs). The score, voices, and effects are made with `generate_audio`, planned and
+measured as the `studio` skill's `references/sound.md` says.
 
 ## The loop: propose, decide, execute
 
@@ -276,7 +277,7 @@ says. When FilmCraft runs in the person's browser it has no folder: everything
 comes in through the library (another app's export kept with `library_keep`, then
 `engine_import`), and its own exports leave the same way. FilmCraft's side:
 
-- **In.** Library entries (takes, stills, music the person supplied) come with
+- **In.** Library entries (takes, stills, voices, music, effects) come with
   `engine_import(engine_id, tags)`. A cut made in the Cut Room arrives as one movie file in
   `handoff/cutroom-to-filmcraft/`; the `cutroom` skill says how it gets there. A score or
   designed sound made in SoundCraft arrives as files with a cue list; the `soundcraft` skill

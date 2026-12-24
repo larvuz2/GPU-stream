@@ -91,7 +91,7 @@ What the person did not already say is decided by you and stated in a line, neve
 | What happens, in a line, and how it ends | Theirs written back sharper, or your own where they gave only a subject |
 | How it looks | The one question, or the chosen style; the family references say which |
 | The shape and the length | Vertical 9:16 for a feed; 20 to 30 seconds for a story, 6 to 15 for one explainer shot |
-| Sound | The video's own sound (ambience and effects), no music in the take; music or a voice laid after, only where they want one |
+| Sound | The take's own ambience and effects, with no music in it; a score laid after, and a voice where it has something to say (the `studio` skill's `references/sound.md`) |
 
 Decide by yourself and say in a line: the family reference that fits, whether a shot is made
 from its first frame or from references (below), how many takes the piece needs, and each one's
@@ -156,9 +156,9 @@ motion can differ from the draft's: look at it before you show it.
 
 - **Callouts, labels, titles**: drawn in code over the final, never by the video or image
   model, which garbles letters ([references/cutaway.md](references/cutaway.md), "Callouts").
-- **A voice or music**: `generate_audio`, laid in the Cut Room (the `cutroom` skill).
+- **The score, and a voice**: `generate_audio`, laid in the Cut Room (the `cutroom` skill).
 - **Several takes**: cut in the Cut Room in order, by the `cutroom` skill.
-- **A single take with nothing laid over it is finished as it comes**: keep it and deliver it.
+- **A single take is finished once its score is under it** and the file is measured: keep it and deliver it.
 
 ## Taste
 

@@ -14,6 +14,12 @@ still open (which the caller reads from the project, `Agent.look_unsettled`)
 leads with the look card, ready to send, and names its own next step after it
 (`look_first`).
 
+Every plan for one of those, and for versions of a finished one, says what its
+sound is (`sound`, `soundtrack.planned`): what to design, the tool that makes
+it, and that it is listened to before it is delivered. One asked for with
+`audio` false says the opposite, for the reason that lets it
+(`soundtrack.REASON`), which `Agent.silence_refused` holds to being one.
+
 A production (`PRODUCTIONS`) is developed with the person in pictures before
 anything is animated. The look comes first, picked on the look card, and
 one picture of the person's own story in it is kept in the library as
@@ -55,6 +61,7 @@ from generation import (
     VIDEO_REFERENCES, VIDEO_RESOLUTIONS, VIDEO_SHORTEST, is_endpoint, preset_named,
 )
 from guide_plan import ASPECT_RATIOS, FPS, MAX_FRAMES, frame_count
+import soundtrack
 import video_look
 
 # A catalog entry is also the instruction returned when the agent asks for just this workflow.
@@ -112,6 +119,8 @@ UNPLACED = ("A film is developed once its places are chosen too: every take is s
             "location.")
 # The deliverables whose plan leads with the look card while the look is open
 LOOK_INTENTS = {"clip", "animation", "explainer", *PRODUCTIONS}
+# The deliverables whose plan says what their sound is
+SOUND_INTENTS = LOOK_INTENTS | {"variants"}
 # How the card of a video drawn in code is filled, from the set of styles that are drawn
 DRAWN_LOOKS = ("A drawn video takes drawn styles, not art styles: fill styles with four to eight ids video_styles answers for "
                "the subject with kind drawn, a whiteboard, a chart, and a map among them where they fit.")
@@ -146,7 +155,9 @@ PROPERTIES = {
     "fps": {"type": ["number", "string"],
             "description": "Delivery frames per second, e.g. 24 or 30000/1001."},
     "on_camera": {"type": "boolean", "description": "Visible synchronized speech."},
-    "audio": {"type": "boolean", "description": "Whether the delivered video should have sound."},
+    "audio": {"type": "boolean", "description": "Leave out: a video is delivered with sound. False only with "
+              f"{soundtrack.REASON}."},
+    soundtrack.REASON: soundtrack.REASON_SCHEMA,
     "model": {"type": "string", "description": "A model the person chose, including an earlier choice for this work."},
     "operation": {"type": "string", "enum": list(OPERATIONS), "description": "For a specialist edit, the media_edit operation to preflight."},
     "local_only": {"type": "boolean", "description": "Keep original pixels or tracks. No generative edit."},
@@ -202,7 +213,8 @@ def resolve(
     operation: str | None = None, local_only: bool = False,
     width: int | None = None, height: int | None = None, fps: float | str | None = None,
     preserve: list[str] | None = None, language: str | None = None, output_format: str | None = None,
-    direct: bool = False, preview: bool = False, developed: bool = False, approach: str | None = None,
+    direct: bool = False, preview: bool = False, developed: bool = False, silent_because: str | None = None,
+    approach: str | None = None,
 ) -> dict[str, Any]:
     """Return the next step and the constraints it must preserve. Routes never execute a tool.
 
@@ -211,7 +223,9 @@ def resolve(
     `dialogue`). `preview` reaches `cinematic_guide` for a clip, and for a film or commercial
     only when it is `developed`, whatever its length. A film `developed` with a cast and no
     `location` returns `development` too, for its places (`UNPLACED`).
-    `approach` is looked up as `approaches.answer` reads it.
+    `approach` is looked up as `approaches.answer` reads it. `audio` false with a
+    recording's tag as `silent_because` is a video of clips with no sound of their own, delivered
+    with that recording; with the person's words, one delivered silent.
     """
     if approach is not None and (not isinstance(approach, str) or not 0 < len(approach.strip()) <= APPROACH_CHARACTERS):
         raise ValueError(f"Give the approach as text of at most {APPROACH_CHARACTERS} characters.")
@@ -256,16 +270,19 @@ def resolve(
             raise ValueError("Bind the allowed edit region as mask before changing the image.")
         if audio is False and {"audio", "dialogue"} & set(preserve):
             raise ValueError("Resolve whether to retain the protected audio or deliver a silent file.")
-    for value in (resolution, model, operation, language, output_format):
+    if silent_because is not None and audio is not False:
+        raise ValueError(f"{soundtrack.REASON} goes with audio false alone. Leave both out for a video with sound.")
+    for value in (resolution, model, operation, language, output_format, silent_because):
         if value is not None and (not isinstance(value, str) or not value.strip()):
-            raise ValueError("Supply nonempty text for the selected model, operation, language and format settings.")
+            raise ValueError("Supply nonempty text for the selected model, operation, language, reason and format settings.")
     if (not all(type(flag) is bool for flag in (local_only, on_camera, direct, preview, developed))
             or audio is not None and type(audio) is not bool):
         raise ValueError("Use true or false for audio, on_camera, local_only, direct, preview, and developed.")
     if direct and preview:
         raise ValueError("Choose either a camera rehearsal or direct generation.")
     constraints = {name: value for name, value in {
-        "seconds": seconds, "aspect_ratio": aspect_ratio, "resolution": resolution, "audio": audio, "model": model,
+        "seconds": seconds, "aspect_ratio": aspect_ratio, "resolution": resolution, "audio": audio,
+        soundtrack.REASON: silent_because, "model": model,
         "language": language, "output_format": output_format, "preserve": preserve,
         "width": width, "height": height, "fps": fps, "local_only": local_only or None, "on_camera": on_camera or None,
         "direct": direct or None, "preview": preview or None, "developed": developed or None,
@@ -273,7 +290,10 @@ def resolve(
     plan = {"intent": intent, "media": media, "constraints": constraints, "instruction": WORKFLOWS[intent]}
     if approach is not None:
         plan["asked"] = approaches.answer(approach)
+    mute = audio is False and not soundtrack.names_recording(silent_because)
 
+    if intent in SOUND_INTENTS and not local_only:
+        plan["sound"] = soundtrack.planned(audio, silent_because)
     if intent == "commercial":
         plan.update(reference="video/references/commercials.md",
                     delivery="Verify approved claims and rights. Composite exact logos and copy locally. Check final length.")
@@ -293,7 +313,7 @@ def resolve(
     if intent == "variants":
         return choose("variants", "workspace", skill="video", reference="references/variants.md",
                       check="Use only existing material." if local_only else "Approve the common body before making hooks.",
-                      flags=["--no-audio"] if audio is False else [])
+                      flags=["--no-audio"] if mute else [])
     if local_only:
         return choose("local_edit", "workspace", skill="cutroom", check="Use only existing media. Verify unchanged regions.")
     if "mask" in media and intent in ("image", "edit", "clip"):
@@ -368,7 +388,7 @@ def resolve(
             return choose("spot" if intent == "commercial" else "custom_cut", "Skill", skill="video",
                           rejected=rejected, check="Plan shots for the exact frame and duration. Composite locked marks locally.")
         check = "Plan timed beats, animate each shot and check the cut."
-        if audio is False:
+        if mute:
             check += " Export video only with ffmpeg -i CUT.mp4 -map 0:v:0 -c:v copy -an SILENT.mp4 and inspect --audio absent."
         return choose("minifilm", "Skill", skill="cinematic", check=check)
     if "end_frame" in media and "start_frame" not in media:
