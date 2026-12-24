@@ -110,8 +110,9 @@ A grade, picture laid over picture, a mix on tracks, and a timeline the person c
 are FilmCraft's (`filmcraft`). Picture laid over picture for a piece the person only watches (a
 label, a card, a wipe, a region of a clip replaced and put back frame for frame) needs no
 FilmCraft: it is drawn in code on your workspace, by the `studio` skill's
-`references/footage.md`. Music and sound made from nothing are `generate_audio`'s or
-SoundCraft's. A motion-graphics video drawn in code (an animated explainer, a map story, a story
+`references/footage.md`. Music written to the cut's own moments (`cutroom score`), sounds found in
+public libraries (`cutroom sounds`), and music and sound made from nothing are the `soundcraft`
+skill's. A motion-graphics video drawn in code (an animated explainer, a map story, a story
 told with paper puppets) is made here with `cutroom motion`, by the `motion` skill: open it
 before the first `cutroom motion` command. A video composed from HTML and animation is
 HyperFrames' (`hyperframes`), where the person has switched it on.

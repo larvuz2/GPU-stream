@@ -20,7 +20,7 @@
  *
  * A long turn can show many previews, and each address is a signed one fetched on demand, so the
  * card stays light. A picture loads lazily. Sound and video are given their address only once
- * the card is near the view ({@link useNearView}), and then only their metadata is fetched: the
+ * the card is near the view (`nearView.ts`), and then only their metadata is fetched: the
  * first frame and the length, never the file, until the person plays it. Nothing autoplays. A
  * file that fails to load says so quietly; its address is its identity here, so one the log later
  * returns under a fresh address is loaded again.
@@ -36,7 +36,7 @@
  * why it carries no icon to keep it by.
  * @module
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { FileText, ImageOff, Maximize2, Music } from 'lucide-react';
 import type { PreviewItem } from '../lib/api';
 import { cx } from '../lib/cx';
@@ -44,45 +44,14 @@ import type { Picture } from './calls';
 import { FileLink, SaveLink } from './FileLink';
 import { MadeWithButton } from './MadeWith';
 import { LiveAudio } from './LiveAudio';
+import { useNearView } from './nearView';
 import { VideoPlayer } from './VideoPlayer';
 import { aspectOf, useVideoShape } from './videoShape';
 import { viewerItem } from './viewer/items';
 import { ExpandButton, Viewable } from './viewer/Viewable';
 
-/** How far outside the view, in CSS pixels, a card's sound and video are given their address. */
-const NEAR_VIEW_MARGIN = '600px';
-
 /** The shape a frame takes for a file whose size on screen is not known. */
 const DEFAULT_ASPECT = '16 / 9';
-
-/**
- * Says whether an element has come near the view, and stays true once it has.
- *
- * @returns The ref to put on the element, and whether it has been near the view.
- */
-function useNearView<T extends Element>(): [RefObject<T | null>, boolean] {
-  const ref = useRef<T>(null);
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    const element = ref.current;
-    if (element === null || near) {
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setNear(true);
-        }
-      },
-      { rootMargin: NEAR_VIEW_MARGIN },
-    );
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-    };
-  }, [near]);
-  return [ref, near];
-}
 
 /**
  * Writes a length as a person reads one: `0:07`, `3:49`, `1:02:10`.

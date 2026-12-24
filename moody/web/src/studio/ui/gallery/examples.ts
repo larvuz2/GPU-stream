@@ -12,7 +12,8 @@
  * document for the sandboxed frame, so the gallery is also the worked reference for both: a look
  * tuned by sliders over a before and after pair, a lead picked from portraits, a style chosen
  * from boards, a storyboard put in order, a poster taken apart into its layers, a shot list with
- * its budget, two cues to choose between, four showcases (the video styles an explainer may take,
+ * its budget, two cues to choose between, a piece of music with its parts and its files (`tune.ts`,
+ * which makes it from code as the page opens), four showcases (the video styles an explainer may take,
  * the kinds of light, the camera moves, and a project's own cuts and stills in every shape), and
  * three documents of the agent's own (`documents.ts`): an equalizer, a simulation, and the frame's
  * self-test. The first cards are how a project opens: the kind of video, chosen from squares with
@@ -43,6 +44,7 @@
 import type { CardData, UiMedia } from '../tree';
 import { CONTACT_DOCUMENT, EQ_DOCUMENT, ISOLATION_DOCUMENT, LANTERNS_DOCUMENT, RUNAWAY_DOCUMENT } from './documents';
 import { BOOK, BULB, CLAPPER, DOTS, HEART, MEGAPHONE, NOTES, PAGE, PHONE, SPARK, TRAY, WAVE } from './icons';
+import { TUNE_SECONDS, tuneFiles } from './tune';
 
 /** One card of the gallery, with the exchange it answers. */
 export interface Example {
@@ -62,6 +64,8 @@ export interface Example {
   idle?: boolean;
   /** Whether it is shown on a page that has no way to take a file from the person. */
   takesNoFiles?: boolean;
+  /** Makes the files of a card whose files are made in the page, asked for as the card is shown. */
+  files?: () => Promise<UiMedia[]>;
 }
 
 /**
@@ -650,6 +654,42 @@ export const EXAMPLES: Example[] = [
       waits: true,
       media: [file('harbor', 'card-cue-harbor.m4a', 'audio'), file('market', 'card-cue-market.m4a', 'audio')],
     },
+  },
+  {
+    id: 'low-tide',
+    asked: 'Make me a slow piano piece with a whale in it. I want to use it under my video.',
+    says: 'Low Tide is done. Play it through, then open the parts and try it without the drums. Everything is there to download.',
+    ui: {
+      ui_id: 'ui-low-tide',
+      title: 'Low Tide',
+      kind: 'components',
+      spec: {
+        type: 'track',
+        title: 'Low Tide',
+        src: 'mix',
+        facts: ['84 BPM', 'D minor', '4/4'],
+        length: TUNE_SECONDS,
+        markers: [
+          { name: 'Bass', at: 11.4 },
+          { name: 'Whale', at: 12.5 },
+          { name: 'Drums', at: 22.9 },
+          { name: 'Second call', at: 33.4 },
+          { name: 'Last bar', at: 42.9 },
+        ],
+        stems: [
+          { name: 'Piano', src: 'piano' },
+          { name: 'Bass', src: 'bass' },
+          { name: 'Pad', src: 'pad' },
+          { name: 'Drums', src: 'drums' },
+          { name: 'Whale song', src: 'whale' },
+        ],
+        files: ['notes', 'session'],
+      },
+      submit: null,
+      waits: false,
+      media: [],
+    },
+    files: tuneFiles,
   },
   {
     id: 'sounds',

@@ -15,8 +15,8 @@
  *
  * The gallery has no library and no engine, so a file named by a tag or an engine's path is
  * stood in for: by the site's picture of that name where there is one, else by a picture, a
- * sound, or a model of the gallery's, by what the path's ending says it is. An item may also
- * give a `url` of its own.
+ * sound, or a model of the gallery's, by what the path's ending says it is, and one that is only
+ * downloaded by an empty file with its own ending. An item may also give a `url` of its own.
  * @module
  */
 import { isBoolean, isNumber, isRecord, isString } from '../../../lib/narrow';
@@ -42,6 +42,9 @@ const PICTURES = [
 
 /** The gallery's sounds that stand in for any sound, in turn, so that takes to compare differ. */
 const SOUNDS = ['card-sfx-bell.m4a', 'card-sfx-gong.m4a', 'card-sfx-knock.m4a', 'card-cue-market.m4a'];
+
+/** The endings of the files a card hands over and shows nothing of. */
+const HANDED_OVER = /\.(mid|midi|scraft|zip|pdf|musicxml)$/i;
 
 /** What stands in for a file that is not a picture, by the ending of its path. */
 const BY_ENDING: readonly (readonly [RegExp, string, string])[] = [
@@ -69,6 +72,9 @@ function standIns(media: unknown): UiMedia[] {
     const name = isString(item.name) ? item.name : (tag ?? stem.toLowerCase().replace(/[^a-z0-9_-]+/g, '-'));
     if (isString(item.url)) {
       return { name, kind: isString(item.kind) ? item.kind : 'image', url: item.url };
+    }
+    if (item.kind === 'file' || HANDED_OVER.test(path)) {
+      return { name, kind: 'file', url: `${URL.createObjectURL(new Blob([]))}#${path.split('/').at(-1) ?? ''}` };
     }
     const other = BY_ENDING.find(([ending]) => ending.test(path));
     if (other?.[1] === 'audio') {

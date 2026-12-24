@@ -123,6 +123,28 @@
         "blend": { "kind": "enum", "values": "blends", "default": "normal" }
       }
     },
+    "marker": {
+      "doc": "One moment of a track worth jumping to, such as a drop: its name, and its time in seconds, inside the track's `length`.",
+      "props": {
+        "name": { "kind": "string", "required": true, "max_chars": 24 },
+        "at": { "kind": "number", "min": 0, "required": true }
+      }
+    },
+    "stem": {
+      "doc": "One part of a track by itself, such as its piano. Every stem starts where the mix does, silence included, since they all play at once from one clock.",
+      "props": {
+        "name": { "kind": "string", "required": true, "max_chars": 32 },
+        "src": { "kind": "media", "kinds": ["audio"], "required": true }
+      }
+    },
+    "track_file": {
+      "doc": "One more file of a track to take away. A bare string is short for {src}. It is named by what it is (another WAV or MP3 is Mix, a .mid Notes, a .scraft Project, a .zip All files) unless `label` says otherwise.",
+      "short": "src",
+      "props": {
+        "src": { "kind": "media", "kinds": ["audio", "file"], "required": true },
+        "label": { "kind": "string", "max_chars": 32 }
+      }
+    },
     "swatch": {
       "doc": "One color of a palette. A bare color is short for {color}.",
       "short": "color",
@@ -209,6 +231,19 @@
       "props": {
         "src": { "kind": "media", "kinds": ["audio"], "required": true },
         "label": { "kind": "string" }
+      }
+    },
+    "track": {
+      "group": "content",
+      "doc": "A piece of music you made, to hear, listen into, and take away: the mix with its waveform and any markers, its stems to mute, solo, and set the volume of, all in time, and a download of every file the card carries (`src`, the stems, and `files`).",
+      "props": {
+        "title": { "kind": "string", "required": true, "max_chars": 80, "doc": "The piece's name, which its downloads carry too." },
+        "src": { "kind": "media", "kinds": ["audio"], "required": true, "doc": "The mix, which plays." },
+        "facts": { "kind": "list", "of": { "kind": "string", "max_chars": 32 }, "max_items": 4, "doc": "What it is in a few words each, such as 84 BPM, D minor." },
+        "length": { "kind": "number", "min": 1, "max": 7200, "doc": "How long the mix is, in seconds; markers need it." },
+        "markers": { "kind": "list", "of": "marker", "max_items": 12 },
+        "stems": { "kind": "list", "of": "stem", "min_items": 2, "max_items": 12, "doc": "The parts, two to twelve." },
+        "files": { "kind": "list", "of": "track_file", "max_items": 10, "doc": "What else there is to take away: the mix in another format, the MIDI, the project, a zip of it all." }
       }
     },
     "gallery": {

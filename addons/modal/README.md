@@ -1543,6 +1543,10 @@ addons/modal/selkies-modal up --app soundcraft --name song --gpu none --env SELK
   days back: a track, a fader, and a marker made without saving were there, the
   session marked changed. Where the press does not land, the question stays on
   screen for the person.
+- Its own instruments are synths and a sampler of one sample. A score for real
+  ones is played by the Cut Room's `cutroom score`, which also writes the
+  commands that build its session here ("A score played by recorded
+  instruments").
 - Sound reaches the page. SoundCraft plays to the default ALSA device, which
   the base container's PipeWire carries to the sink Selkies captures. Checked
   with a stand-in page on the session's WebSocket: no audio frames while the
@@ -1692,12 +1696,109 @@ about seven and four times the clip's length on four cores, the most Moody's
 long one is started with `selkies-modal-job`.
 `pytest addons/modal/cutroom` runs the tests of the scripts' own logic.
 
+### A score played by recorded instruments
+
+SoundCraft has a drum synth, a subtractive synth, and a sampler of one sample,
+so a piano or a string section has to come from somewhere else. `cutroom
+score` is that: a score written as one short JSON file, played by recordings
+of real instruments, and written out as parts, a mix, and a SoundCraft session
+to go on with. `cutroom score --help` is the whole format, with a complete
+example in it, and `cutroom score --instruments` what there is to play it.
+
+```bash
+cutroom score --instruments strings       # what a word finds, with its range and its license
+cutroom score night.json --check          # everything that is wrong with a score at once, and where held notes rub
+cutroom score night.json                  # play it, into music/<title>/
+cutroom score night.json --from 38s --to 50s
+selkies-modal-soundcraft < music/night/soundcraft.jsonl
+```
+
+It writes `mix.wav` (48 kHz, 24-bit, at the loudness asked for and under
+-1 dBTP) and `mix.mp3`; `stems/`, a file for each part or group of parts and
+one for what each reverb or delay gives back, all as long as the mix, whose
+sum is the mix but for its limiter; a MIDI file; `score.json`, the score with
+every note as it was played, which plays again to the same sample;
+`credits.md`; and `soundcraft.jsonl`, the commands that build the session: a
+track for each part, an aux track with SoundCraft's own reverb or delay for
+each space, sends, tempo, meters, and markers. A part that comes out silent is
+an error, with nothing written and a status of 1.
+
+The player is the Cut Room's own (`scorekit`, beside the script), written on
+the NumPy and Pedalboard already in its environment: nothing more to install or
+to pin, notes placed to the sample, and pitch moved by whole Fourier
+transforms, which adds no noise of its own. The reverbs, the delay, and five
+synthesized parts (a warm pad, a sub bass, a soft pulse, tape noise, and a
+riser) are its own as well.
+
+**The instruments** are a layer of their own over the motion assets
+(`with_score_instruments`). `cutroom/instruments.lock` pins 1,327 files by
+commit and SHA-256; `cutroom/score-assets.sh` downloads and checks them, and
+`scorekit/convert.py` trims each recording, measures its pitch and its
+loudness, loops the held ones, and stores it as FLAC. What stays is 558 MB of
+the 1.8 GB downloaded, each source's license beside it:
+
+| Recordings | Plays | License |
+| --- | --- | --- |
+| [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios | felt and upright piano, string sections, solo violin, double bass bowed and plucked, woodwinds, brass, big drums | CC0 |
+| [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | harp, glockenspiel, vibraphone struck and bowed, marimba, tubular bells, timpani, percussion, the felt piano's keys and pedal | CC0 |
+| [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano), Alexander Holm | grand piano | CC BY 3.0, credit required |
+| [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d), Jeff Learman | electric piano | CC BY 4.0 for the recordings; music made with them is free of it |
+| [bigcat cello](https://github.com/sfzinstruments/karoryfer-bigcat.cello) and [Growlybass](https://github.com/sfzinstruments/karoryfer.growlybass), Karoryfer | solo cello, electric bass | CC0 |
+| FreePats' [Spanish guitar](https://github.com/freepats/spanish-classical-guitar) and [clean electric guitar](https://github.com/freepats/electric-guitar-FSBS-clean) | nylon and electric guitar | CC0 |
+| [MuldjordKit](https://github.com/freepats/muldjordkit), Lars Muldjord for DrumGizmo | drum kit | CC BY 4.0, credit required |
+| [MS Basic](https://github.com/musescore/MuseScore), MuseScore's General MIDI sound font | everything else, choir and celesta among it | MIT |
+
+Where a license asks for a credit, `credits.md` opens with the line to publish,
+and the credits of sounds brought in with `cutroom sounds` are carried into it.
+No felt piano is recorded on terms that let it be here: `felt piano` is the
+upright, darkened and softened as felt does it, with that piano's own keys and
+pedal under it. Seven of the font's programs are left out, since it does not
+say whose recordings they are.
+
+Measured on two cores, but for the first row:
+
+| What | Measured |
+| --- | --- |
+| Downloading, checking, and converting the instruments, on four cores | 1 min 50 s and 2 min 8 s, in two runs |
+| A 60 s score of eight parts, all files written | 12 s, 0.85 GB of memory at its most |
+| The same score at 5 min | 62 s, 2.8 GB |
+| Pitch of single notes, every third semitone of each instrument at two velocities | pianos, harp, guitars, woodwinds, brass, glockenspiel, vibraphone, and the held string sections but the violas: all within 10 cents of equal temperament |
+| Loudness from one velocity to a harder one | never falls by more than 1.6 dB, and on the felt, upright, and grand piano never falls |
+| A 30 s piece's SoundCraft session, bounced, against its `mix.wav` | -15.9 against -16.0 LUFS, and within 0.9 dB in every second until the last one fades out |
+
+The violas, the solo violin and cello, the electric bass, and the marimba are
+within 10 cents in 88 to 97% of their notes, vibrato included; a plucked
+double bass glides as it is plucked, and is within 10 cents in 79%. A
+section's tremolo, plucked, and short notes are read less surely, and are
+within 10 cents in 60 to 96% by the same measure.
+
+### Proof that a sound is heard, and sounds from public libraries
+
+`cutroom listen` proves that a file or a web page is heard, since the agent
+cannot hear: loudness, faults with their times, tempo and key as estimates,
+what lands on each cue (`--cues`), and a waveform over a spectrogram
+(`--picture`). `--page` opens a page in Chrome as the studio does, presses its
+button (`--click`), and records what it sends out, its library files named with
+`--media NAME=FILE`. Silence is an error, with its cause where it shows. A
+page's recording matched the file it played within 0.2 LU, and a sound of 30
+minutes took 41 s and 543 MB of memory. A browser's own speech cannot be
+recorded.
+
+`cutroom sounds "rain window"` searches Openverse, Wikimedia Commons, the
+Internet Archive, and NASA, with no key, for recordings under CC0, public
+domain, or CC BY, and `cutroom sounds get ID` checks one, writes it to
+`sounds/` as a 48 kHz, 24-bit WAV beside its original, and adds its credit to
+`credits.md`. Licenses are as the uploader declared them. The libraries limit
+what one address may ask: Openverse about ten searches a day, Commons a few
+requests a minute; one over its limit is named in a line and the others still
+answer.
+
 ## Skills taken from upstream
 
 The agent's own workspace runs the Cut Room's image, so that image carries the
 skills Moody takes from other repositories (`moody/skills-upstream`,
 `moody/skills/README.md`) and what their recipes call, in one layer of its own
-over the motion assets (`with_skills`, `skills/install.sh`):
+over the score's instruments (`with_skills`, `skills/install.sh`):
 
 - **Their files**, at `/opt/moody-skills/<name>`, where the overlays tell the
   agent to run them: copied from every source's folder under

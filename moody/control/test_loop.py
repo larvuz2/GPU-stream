@@ -83,6 +83,7 @@ from loop import PREFIX, LoopClient, bundled_cli, sdk_loop
 from scripted_api import ScriptedAPI, system_text
 from scripted_loop import Reply
 from service import Sessions
+from proving import PLUGIN_NOTE
 from turn import ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, QUIET_NOTE, QUIET_STEPS
 from test_models import NEWER, NEWER_USD, with_a_newer_claude
 from test_api import (
@@ -1590,6 +1591,16 @@ def test_an_agent_that_works_on_without_a_word_is_reminded_once_by_the_hook_afte
     reminded = [index for index, body in enumerate(model.asked(AGENT)) if QUIET_NOTE in json.dumps(body["messages"][-2:])]
     assert reminded[:1] == [QUIET_STEPS], "the results after a run of silent steps carry the note"
     assert spoken(model.asked(AGENT)[-1]).count(QUIET_NOTE) == 1, "and only once for that run"
+
+
+def test_an_agent_that_asks_the_person_for_a_plug_in_is_set_right_by_the_same_hook_once(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    asked = "The Sound plugin isn't connected. Add the Sound plugin for that part."
+    model.script(AGENT, reply(say(asked), use("library_list")), reply(say(asked), use("library_list")), reply(say("Done.")))
+    message(client, film["id"], "Score the scene")
+    assert PLUGIN_NOTE in json.dumps(model.asked(AGENT)[1]["messages"][-2:], ensure_ascii=False), "with the results of the step that said it"
+    assert spoken(model.asked(AGENT)[-1]).count(PLUGIN_NOTE) == 1
 
 
 def one_turn(phase: str, state: Path, root: Path, definitions: Path) -> dict[str, Any]:

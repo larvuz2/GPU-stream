@@ -1,6 +1,6 @@
 ---
 name: cards
-description: Answer with an interactive card in the conversation (show_ui) when the person should see, try, and decide rather than read and reply: a look tuned by sliders over the frame, a lead picked from portraits, a style chosen from boards, a video's look picked from the style library, takes compared by ear, a storyboard put in order, a poster taken apart into layers, a 3D model turned to its angle, a file to upload, or a delivery to look at. Open it before the first card you write yourself, for the components, custom HTML cards, and what comes back at lock-in. A page or an app to open beside the chat is an artifact, not a card.
+description: Answer with an interactive card in the conversation (show_ui) when the person should see, try, and decide rather than read and reply: a look tuned by sliders over the frame, a lead picked from portraits, a style chosen from boards, a video's look picked from the style library, takes compared by ear, a piece of music to hear and take away, a storyboard put in order, a poster taken apart into layers, a 3D model turned to its angle, a file to upload, or a delivery to look at. Open it before the first card you write yourself, for the components, custom HTML cards, and what comes back at lock-in. A page or an app to open beside the chat is an artifact, not a card.
 disciplines: all
 ---
 
@@ -33,6 +33,7 @@ Use the lightest thing that settles the matter:
 | A decision made by looking, hearing, comparing, ordering, or tuning | `show_ui` with `submit` |
 | Something the person has and you need: a track, a script, a logo, footage | `show_ui` with an `upload` |
 | Something to explore that sends nothing back: a model to turn, a chart to read | `show_ui` without `submit` |
+| Music you made: the mix, its parts, the files to take away | `show_ui` with a `track`, without `submit` |
 | A delivery: the finished work and the voices and pictures made for it | `show_ui` without `submit` or any input, then a short paragraph, then the changes in a line (the next steps with `ask_user` only after long work) |
 
 A card earns its place when the choice is a value on a scale (how warm, how loud, how long), a
@@ -295,6 +296,56 @@ one stops the other, so the person hears them back to back and picks. Keep the l
 }
 ```
 
+### A piece of music, to hear and take away
+
+Music you made is shown on a `track`, not described and not left as a path. The mix plays under
+its waveform, which is also where the person seeks. `markers` name the moments worth jumping to.
+Under Parts each stem has its own waveform, Mute, Solo, and volume, and they play together in
+time, so "less piano" is something the person tries before they ask for it. Download offers every
+file the card carries, by name: the mix, each part, and what you add under `files`.
+
+```json
+{
+  "title": "Low Tide",
+  "components": {"type": "track", "title": "Low Tide", "src": "mix",
+    "facts": ["84 BPM", "D minor"], "length": 64,
+    "markers": [{"name": "Whale", "at": 18.5}, {"name": "Drop", "at": 34.3}],
+    "stems": [{"name": "Piano", "src": "piano"}, {"name": "Bass", "src": "bass"},
+              {"name": "Drums", "src": "drums"}, {"name": "Whale song", "src": "whale"}],
+    "files": ["master", "notes", "session"]},
+  "media": [{"name": "mix", "engine_id": "ENGINE", "path": "masters/low-tide.mp3"},
+            {"name": "master", "engine_id": "ENGINE", "path": "masters/low-tide.wav", "kind": "file"},
+            {"name": "piano", "engine_id": "ENGINE", "path": "stems/low-tide-piano.wav"},
+            {"name": "bass", "engine_id": "ENGINE", "path": "stems/low-tide-bass.wav"},
+            {"name": "drums", "engine_id": "ENGINE", "path": "stems/low-tide-drums.wav"},
+            {"name": "whale", "engine_id": "ENGINE", "path": "stems/low-tide-whale.wav"},
+            {"name": "notes", "engine_id": "ENGINE", "path": "midi/low-tide.mid"},
+            {"name": "session", "engine_id": "ENGINE", "path": "project.scraft"}]
+}
+```
+
+- **`src` is the mix that plays**: the MP3 where there is one, since it opens faster, with the WAV
+  under `files`. `length` is the mix's own, in seconds, as you measured it, and every marker lies
+  inside it. Put a marker where something happens (an entrance, a drop, a hit to picture), named in
+  a word or two; a piece with nothing to point at has none.
+- **Bounce every stem from the first bar to the last**, silence included, so that all of them are as
+  long as the mix and start with it: they are played together from one clock and never moved to
+  fit. Two to twelve, named as a person hears them (Drums, not Kick, Snare, and Hat), and together
+  they are the whole mix. Without separate parts, leave `stems` out: never offer the mix as a part.
+- **What each download is called** comes from the file: another WAV or MP3 is the Mix, a `.mid`
+  Notes, a `.scraft` Project, a `.zip` All files. Give `{"src": "short", "label": "30 second cut"}`
+  for anything that is something else. Carry the MIDI and the project whenever you have them: they
+  are how the person goes on with the piece.
+- **A file goes as it is, or as a copy to play.** A sound straight from an engine that is over 8 MB
+  is carried as a lighter copy. `"kind": "file"` keeps an engine's file untouched for `files`, as
+  the master above; for stems the person takes away as WAV, keep them with `library_keep` in one
+  entry and name each by its `tag` and `file`. No file may be over 50 MB. You need no zip:
+  All files, which heads the list, makes one of everything on the card.
+
+Use `track` for a piece: a song, a cue, a loop, a score. Use `audio` for one sound with nothing
+inside it to open (a voice, an effect, a first sketch), and a `pick` with `audio` when the person has to
+choose between takes. The next version is a new card, with the same title.
+
 ### A voice, read aloud
 
 The card that records the person reading three paragraphs, so their own voice can narrate, is an
@@ -338,7 +389,7 @@ ends on one line saying what is in it.
 - **Layers**: `{"type": "layers", "id": "poster", "layers": [{"name": "Sky", "src": "sky"}, {"name": "Lanterns", "src": "lanterns", "blend": "screen"}]}`, the first at the bottom. Each layer is a picture of the full canvas with transparency.
 - **A 3D model**: `{"type": "model", "id": "angle", "src": "pip", "finish": "$finish", "spin": true}` beside a `segmented` whose id is `finish` and whose options are finishes. The file is a `.glb`: export one from Blender into the project's folder and name it in `media`.
 - **A table to pick from, and a chart that follows it**: a `table` with `id` and `pick: "many"`, and a `chart` whose `highlight` is `"$<the table's id>"` and whose labels are the rows' first cells. `kind` is `bar` to compare, `line` or `area` over an ordered axis, `share` for the parts of one whole (six at most).
-- **Sound to listen to**: `{"type": "audio", "src": "cue", "label": "A · Slow harbor pad"}` plays a file with its waveform. To choose between sounds, use tiles that play (above).
+- **Sound to listen to**: `{"type": "audio", "src": "cue", "label": "A · Slow harbor pad"}` plays a file with its waveform and hands it over. To choose between sounds, use tiles that play (above); for a piece of music with parts or files to take away, a `track` (above).
 - **A file from the person**: `{"type": "upload", "id": "track", "label": "The track", "accept": "audio", "section": "Music"}` takes a file they drop or pick (`accept` is `audio`, `image`, `video`, or `any`) into the library's `section`, and shows it once it is in. Ask for a file only when they may have one, and give the other way out beside it: a `pick` of "I have it" and "Make one with me", with the `upload` shown `when` the first is chosen and a `field` for the second.
 - **A follow-up only where it applies**: `{"type": "field", "id": "instead", "required": true, "when": {"cue": "neither"}}`.
 
@@ -429,7 +480,9 @@ conversation, so keep it to what the decision needs.
 - **An `html` card cannot take a file or be `instant`.** Where a gesture in it is the answer, the
   document calls `moody.submit`.
 - **3D is a `.glb` only**, shown still or turning: no animation playback, no editing.
-- **The `audio` component plays a file as it is.** Processing sound needs an `html` card.
+- **`audio` plays a file as it is, and a `track` only balances its stems.** Processing sound needs an
+  `html` card, and what the person sets under Parts does not come back to you: ask for the change
+  they want in words, make it in the session, and show the new mix.
 - **Limits**: a card may have 120 components, 8 levels deep, in 24,000 bytes; 60 items in any
   list; 24 files; an `html` document of 200,000 bytes. A card over a limit, or one that names a
   component, property, or file that does not exist, is not shown: the result says what to fix, and

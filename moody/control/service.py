@@ -1901,10 +1901,14 @@ def media_kind(content_type: str) -> str:
     under. A DXF drawing is `image/vnd.dxf`, a DWG `image/vnd.dwg`, and a
     Photoshop document `image/vnd.adobe.photoshop`, and none of them is a
     picture a page can show, the agent can look at, or an image model can take
-    as a reference: each is opened by the engine that reads it.
+    as a reference: each is opened by the engine that reads it. A MIDI file is
+    one too, though its type is `audio/midi`, `audio/sp-midi`, or a spelling of
+    either: it holds notes and no sound, so no browser plays it, and it is
+    handed over as a download.
     """
     kind, _, subtype = content_type.partition("/")
-    return kind if kind in ("image", "video", "audio") and not subtype.startswith("vnd.") else "file"
+    held = subtype.startswith("vnd.") or subtype.endswith(("midi", "mid"))
+    return kind if kind in ("image", "video", "audio") and not held else "file"
 
 
 def attachment_tag(filename: str) -> str:

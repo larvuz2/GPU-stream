@@ -27,6 +27,7 @@ import { ShowcaseView } from './components/ShowcaseView';
 import { StylePicker } from './components/StylePicker';
 import { Table } from './components/Table';
 import { Upload } from './components/Upload';
+import { Track } from './track/Track';
 import type { UiNode } from './tree';
 import { STARTS, WORDS } from './values';
 import type { View } from './view';
@@ -52,6 +53,7 @@ export const COMPONENTS: Record<ComponentType, ComponentDef> = {
   image: { view: Image },
   video: { view: Video },
   audio: { view: Audio },
+  track: { view: Track },
   gallery: { view: Gallery },
   compare: { view: Compare },
   swatches: { view: Swatches },
