@@ -90,6 +90,7 @@ import anyio
 from anyio.abc import TaskGroup
 
 import timeline
+from proving import PLUGIN_NOTE, UNHEARD_NOTE, asks_for_plugin
 from replying import REPLY_SECONDS
 
 if TYPE_CHECKING:
@@ -782,6 +783,10 @@ class BaseTurn:
         self.quiet = 0
         self.reminded = 0
         self.pictured = 0
+        # Whether the agent asked the person for a plug-in and is still to be set right, and what it was already set
+        # right about (`proving.py`), each once a turn
+        self.asked_plugin = False
+        self.corrected: set[str] = set()
 
     def reminder(self) -> str | None:
         """What the agent is told before its next request where it has worked too long without a word or a picture, or nothing.
@@ -806,7 +811,21 @@ class BaseTurn:
             self.turn.unseen_work(None)
             self.pictured += 1
             notes.append(PICTURE_NOTE)
+        notes += self.owed(ending=False)
         return " ".join(notes) or None
+
+    def owed(self, ending: bool) -> list[str]:
+        """What the agent is to be set right about now, each once a turn (`proving.py`).
+
+        That it asked the person for a plug-in is said at its next step, so
+        the work it gave up goes on; that the person heard nothing of the
+        sound it worked on (`agent.Turn.unheard`), only where the turn is
+        `ending`, since a session is silent until its parts are written.
+        """
+        due = {PLUGIN_NOTE: self.asked_plugin, UNHEARD_NOTE: ending and self.turn.unheard}
+        notes = [note for note, is_due in due.items() if is_due and note not in self.corrected]
+        self.corrected.update(notes)
+        return notes
 
     async def emit(self, kind: str, data: dict[str, Any]) -> None:
         """Write an event of the turn without holding the loop up for the database, noting the first ones (`waited`).
@@ -815,12 +834,14 @@ class BaseTurn:
         shows, and a line that tells the person a message arrived
         (`acknowledge`) is not the agent's work, so neither is a first event.
         Words of the agent's own, a snapshot of them included, are what
-        answers the messages it has read (`replied`).
+        answers the messages it has read (`replied`), and, once a block is
+        whole, what it may have to be set right about (`owed`).
         """
         aside = kind == "message_read" or "reply_to" in data
         own_words = kind == "text" and not aside and "agent_id" not in data and bool(str(data.get("text", "")).strip())
         if own_words:
             self.replied()
+            self.asked_plugin = self.asked_plugin or (not data.get("partial") and asks_for_plugin(data["text"]))
         await anyio.to_thread.run_sync(self.turn.event, kind, data)
         written = datetime.now(timezone.utc)
         if self.first_event is None and not aside:

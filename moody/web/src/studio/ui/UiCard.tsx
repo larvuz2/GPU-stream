@@ -69,6 +69,7 @@ import { useSending } from './hooks';
 import { HtmlCard } from './HtmlCard';
 import { LockBar } from './LockBar';
 import { NodeView } from './NodeView';
+import type { Playing } from './oneSound';
 import { instantOf, readTree, type UiData, type UiMedia } from './tree';
 import { cardOf } from './unrealTemplates';
 import './ui.css';
@@ -195,7 +196,7 @@ function ComponentsCard({ ui, remember, locked, live, onSubmit, draft, onUpload,
     }
   }, [kept, changes, locked]);
   const files = useMemo(() => new Map(ui.media.map((file): [string, UiMedia] => [file.name, file])), [ui.media]);
-  const [sounds] = useState(() => new Set<HTMLAudioElement>());
+  const [sounds] = useState(() => new Set<Playing>());
   const [holds, setHolds] = useState<Readonly<Record<string, string>>>({});
   const [sending, send] = useSending();
   // Whether the answer as last set carries the files being attached to the next message.
@@ -241,6 +242,7 @@ function ComponentsCard({ ui, remember, locked, live, onSubmit, draft, onUpload,
       attachments: attachments ?? null,
       hold,
       sounds,
+      title: ui.title,
       words: (id) => {
         const node = inputs.get(id);
         return node === undefined ? '' : wordsOf(node, state[id]);
@@ -248,7 +250,7 @@ function ComponentsCard({ ui, remember, locked, live, onSubmit, draft, onUpload,
       names,
       uid,
     }),
-    [state, frozen, instant, live, sending, send, onSubmit, onUpload, attachments, hold, sounds, files, inputs, names, uid],
+    [state, frozen, instant, live, sending, send, onSubmit, onUpload, attachments, hold, sounds, ui.title, files, inputs, names, uid],
   );
 
   if (root === null) {

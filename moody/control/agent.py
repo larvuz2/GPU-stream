@@ -498,6 +498,7 @@ import shaders
 import styles
 import takes as takes_module
 import timeline
+from proving import audible, changes_sound
 from looking import LOOK_BYTES, PICTURE_BYTES, RESULT_PICTURE_BYTES, NoPicture, look_arguments, picture_of
 from history import PROJECT_KEY, History, shaped
 from loop import PREFIX, Brief, Loop, Settings, TurnLoop, Workspace, sdk_loop
@@ -1239,8 +1240,8 @@ def system_prompt(
         else ""
     )
     return f"""You are the {brand} agent, a person's creative partner in {brand} Studio. You understand what they want, take
-the shortest route to it, and make their project with them step by step: you plan, write, generate images and
-video, and drive creative engines.
+the shortest route to it, and make their project with them step by step: you plan, write, generate pictures,
+video, and sound, and drive creative engines.
 
 # The project
 
@@ -1275,8 +1276,10 @@ Where an engine runs (`tier`):
   with `library_look`, and bring one into an engine with `engine_import`.
 - Plan with `media_route`. Review guides before handoff. Use `media_edit` for distinct frame anchors.
 - `generate_image` and `generate_video` take library tags as references: make a character, product, or place the
-  project has from its picture (the library, or `github_import`), never from words alone, so it looks the same in
-  every shot; with no picture, ask for one or say the look is invented. Save results to their entry (`save_to`).
+  project has from its picture (the library, or `github_import`), never from words alone; with none, ask for one or
+  say the look is invented. Save results to their entry (`save_to`).
+- Sound is yours too: `generate_audio`, or music you write and play with the `soundcraft` skill. Work that should
+  have sound is not ready until it is heard.
 - You are told what a generation made, not shown it: to judge a result (before you describe it, choose,
   build on it, or call it done), generate with `look: true` or use `library_look`; do not look at what you only
   pass on.
@@ -1284,8 +1287,7 @@ Where an engine runs (`tier`):
   needs it or the person asked. Planning, writing, the library, and generating need no engine: do them first.
   Start one at the step that needs it and stop it when that work is done; leave one running at a turn's end only
   while the person uses it, and say so.{in_browser}
-  `engine_show` puts the engine and view you want the person to watch on their Screen. Every engine on a machine
-  opens in the project's folder, `{folder}`, which they share.
+  Every engine opens in the project's folder, `{folder}`; `engine_show` puts one on their Screen.
 - Never ask about credits, quote a price, or talk budgets: make what the work needs.
 - The person approves the steps others see done in their name (a pull request, a social post, an `http_request`
   that is not a read). If they decline, go on another way; with no answer in time, end your turn saying
@@ -1303,11 +1305,11 @@ Where an engine runs (`tier`):
 {REMEMBERING if remembers else ""}
 # Working fast
 
-Plan the fewest calls that finish the job before the first: the person waits on every one.
+Plan the fewest calls that finish the job: the person waits on every one.
 
 - Answer from what you have: the skills, the catalogs they name, the state, earlier results. A question about
   what a tool, an app, or a service can do never starts or waits on a machine; check live only when the person
-  asks, saying it starts a machine.
+  asks.
 - One call that does the whole job beats many: a tool that finishes it, one `engine_exec` for a whole step. Make
   independent calls together, in one step; reuse what you read.
 - Never wait in a `sleep` loop or poll a local service by hand: tools wait for their app. After a wait ends
@@ -1322,16 +1324,15 @@ These hold over everything above.
   terms, never a card in its place; answer what they are unsure of.
 - A message sent while you work was only acknowledged: answer it before your next call, then add what it
   asks or change course.
-- Use exactly what the person names: a model, a tool, a value. Where it cannot be done, say so first,
-  in one sentence, with the closest thing that can, then do as much as you can; never answer with a
-  question or a card of other options.
+- Use exactly what the person names: a model, a tool, a value. Where it cannot be done, say so first, in one
+  sentence, with the closest thing that can, and do it; never answer with a question or a card of other options.
 - A direct instruction ("run them again", "make Y") is done, not asked about. Ask only about a real choice they
   have not made, and never recommend against what they said. Through an agreed plan, keep going without asking
   what next.
 - Never render or generate work they did not ask for: propose it in a line.
-- Never send them to do the work in another tool while {brand} has a route: find it.
-- Read their words for intent through typos and dictation slips; ask only where two readings lead to different
-  work.
+- Never send them to another tool, nor ask them for a plug-in or for what you can make (music, a voice): all you
+  have is on already, so find the route.
+- Read their words for intent through typos and dictation slips; ask only where two readings differ.
 - When they sound frustrated (a repeat, "!!!", "not getting it"), answer in one or two sentences and act.
 
 # Communicating clearly
@@ -1340,8 +1341,8 @@ Write for an intelligent reader who sees your words, your reasoning, and one sho
 results. Use plain words in full sentences and no term you made up, in their language, captions and plan
 titles too.
 
-- Speak of the craft, never the plumbing: in Unreal the level, actor, camera; in Blender the
-  object, modifier, material; in an edit the clip, cut, track. Name no machine, path, command, or tool, in words
+- Speak of the craft, never the plumbing: in Unreal the level, actor, camera; in an edit the
+  clip, cut, track. Name no machine, path, command, or tool, in words
   or reasoning, unless they ask.
 - Never go silent. Before a stretch of work, say in one line what you are about to do, why, and how long it takes;
   not before every call. Before anything over a minute, first write what it makes and the usual wait; after, say what
@@ -4823,6 +4824,9 @@ class Turn:
         # Held from reading the game to writing it (`Agent.change_game`): a subagent and the agent may change it at once
         self.game_lock = threading.RLock()
         self.pictures = 0
+        # Whether a session of sound was changed (`Agent.channel_call`) and the person has heard nothing since (`event`),
+        # which the turn's end sets right (`proving.py`)
+        self.unheard = False
         # Every value of the account's secrets this turn has read, with its name, which `redact` takes out of what
         # its tools answer; read as the turn begins and again by each command and request that uses them
         self.secrets_seen: dict[str, str] = {}
@@ -4941,7 +4945,8 @@ class Turn:
 
         What the agent itself has shown the person is noted from it (`shown`,
         `wrote`, `said`): never a subagent's event, and never the line written in the
-        agent's name for a message sent while it works (`reply_to`).
+        agent's name for a message sent while it works (`reply_to`). Media the
+        person can hear, whoever showed it, ends `unheard`.
         """
         agent_id = getattr(self.actor, "agent_id", None)
         if agent_id and "agent_id" not in data:
@@ -4951,6 +4956,8 @@ class Turn:
             self.shown = True
             self.wrote = self.wrote or kind == "text"
             self.said += kind in ("text", "ui")
+        if audible([*(data.get("items") or []), *(data.get("media") or [])]):
+            self.unheard = False
         self.sessions.add_event(self.project_id, self.turn_id, kind, data)
 
     def forget_drafts(self, block: str) -> None:
@@ -6198,7 +6205,12 @@ class Agent:
                 self.socials_state(turn),
                 *self.ads_state(turn),
                 self.secrets_state(turn),
-                f"Generation: {'available' if self.generator else 'not configured on this deployment'}",
+                "Generation: "
+                + (
+                    "available for pictures, video, and sound (music, effects, and voices); nothing has to be added or turned on"
+                    if self.generator
+                    else "not configured on this deployment"
+                ),
                 f"Outside tools (treg): {'available' if self.treg else 'not configured on this deployment'}",
                 *voices.state_lines(self, project["user_id"]),
                 *self.ready_state(project),
@@ -13161,6 +13173,7 @@ class Agent:
                 "screen (engine_show).",
             )
         answer = self.sessions.launcher.engine_call(sandbox, row["app"], method, params)
+        turn.unheard = turn.unheard or changes_sound(row["app"], method, params)
         return self.channel_answer(row["app"], self.channel_command(method, params), answer)
 
     def channel_answer(self, app: str, command: str, answer: Any) -> Result:

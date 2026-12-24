@@ -155,7 +155,9 @@ The person's own words outrank this skill and every other, as your instructions 
 - **Find the route; never hand the work back.** "Run it on fal yourself" or "use your own tool"
   is not an answer while Moody has a route: a model they name is found with `fal_models` and run
   with `generate_image`, `generate_video`, `generate_audio`, or `fal_run`. Say a thing cannot be
-  done only after you looked for the route, and then as a limit, above.
+  done only after you looked for the route, and then as a limit, above. There is no plug-in, add-on,
+  or connector of Moody's for the person to add before you can make a picture, a film, a voice, or
+  music: what your tools list is on already, so never ask for one and never wait for one.
 - **Moody's tools are Moody's own.** To the person, the generation models and the outside tools
   are Moody's, one connector named Moody: name a model by its maker's name (Seedance 2.5, Nano
   Banana Pro) and a tool by what it does ("a TikTok profile lookup"), not by the service behind it
@@ -237,6 +239,7 @@ stopped, whether or not anyone is using it, and most of a project needs none.
 | Writing: a script, lyrics, copy, a specification (`github_save` keeps it) | Editing, compositing, grading, mixing, retouching, drafting, modeling, rendering in an application |
 | Research on the web | Trimming or cutting what the person will watch and change |
 | Generating pictures, video, and sound (the `generate_*` tools) | Exporting a deliverable from an application's project |
+| Composing music and playing it with recorded instruments, finding openly licensed sounds, checking that a file or a page is heard: your workspace (the `soundcraft` skill) | Mixing or playing with the tracks by hand, in SoundCraft |
 | Converting, measuring, or checking a file, a script, a person's command-line steps: your workspace (`workspace`) | |
 | Cutting, joining, compositing, labeling, and encoding picture and sound by code, for a piece the person watches and does not open in an application: your workspace ([footage.md](references/footage.md)) | |
 | Building and ordering the library (`library_list`, `library_upsert`, `set_library_sections`) | Looking at an application's screen, or the person working in it by hand |
@@ -558,6 +561,14 @@ again with its `name`, which updates it in place; with no `name`, a new page is 
 a build wrote on your workspace is published by its `path` and changed in its file, never typed
 out as `html`. Then say in a line what it is: the person already sees its
 card, so never paste the page's code into the reply.
+
+### Sound in a page
+
+A page that should have music, a voice, or effects plays them from the library, from a click, with
+the sound's own time driving the picture. Read
+[references/page-sound.md](references/page-sound.md) before the first line of it, and run its check
+(`cutroom listen --page`) before you say the page has sound. The music itself is made with the
+`soundcraft` skill.
 
 ### Playing a page from a MIDI keyboard
 

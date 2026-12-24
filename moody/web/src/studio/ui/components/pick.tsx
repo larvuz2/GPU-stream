@@ -137,7 +137,7 @@ export function Pick({ node }: ViewProps) {
                 data-art="audio"
                 data-chosen={picked ? 'true' : undefined}
               >
-                {sound === null ? <Missing name={choice.audio} /> : <Sound url={sound.url} name={choice.label} titled={false} />}
+                {sound === null ? <Missing name={choice.audio} /> : <Sound url={sound.url} name={choice.label} titled={false} saves />}
                 {input.instant ? (
                   <button {...press} className="ui-pick-choose">
                     {words}

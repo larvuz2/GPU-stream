@@ -126,6 +126,20 @@ def test_cutroom_builds_the_guide_engine_with_the_shared_plan_module(monkeypatch
     assert steps.index(sources) < steps.index(schema) < steps.index(build)
 
 
+def test_the_scores_instruments_are_made_and_checked_with_nothing_beside_them_but_their_converter() -> None:
+    steps = sandbox.with_score_instruments(Layers()).steps
+    shared = f"{sandbox.SHARE}/cutroom"
+    install = f"RUN sh {shared}/score-assets.sh"
+    assert [step for step in steps if step[0] == "run"] == [
+        ("run", f"{install} instruments {shared}/instruments.lock {shared}/score"),
+        ("run", f"{install} verify {shared}/score"),
+    ]
+    assert steps[-2:] == [step for step in steps if step[0] == "run"], "every file they read is there before them"
+    copied = {remote: Path(local) for _, local, remote in steps[:-2]}
+    assert all(local.is_file() for local in copied.values())
+    assert {remote for remote in copied if remote.startswith(f"{shared}/score/")} == {f"{shared}/score/scorekit/{module}" for module in sandbox.SCORE_CONVERTER}
+
+
 def test_cutroom_finds_the_guide_plan_carried_by_the_control_plane(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     launcher = tmp_path / "root" / "launcher"
     launcher.mkdir(parents=True)

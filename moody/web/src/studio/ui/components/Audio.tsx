@@ -8,16 +8,14 @@
  * A card's sound: its waveform, with a player. {@link Audio} is the `audio` component, and
  * {@link Sound} the player itself, which a tile that plays and an uploaded sound also use.
  *
- * The file is fetched once and decoded off the audio device (an offline context, which needs no
- * gesture and makes no sound) to find the loudest sample of each of {@link BARS} slices, which is
- * the waveform drawn. Playing is an ordinary `audio` element, so the browser streams and
- * buffers as it would anywhere, and nothing plays until the person presses play. The waveform is
- * also the seek bar: a native range input lies over it, so it is sought by pointer, touch, and
- * the arrow keys, and the part already played is lit.
+ * The file is read once for the waveform (`wave.ts`), drawn as {@link BARS} bars. Playing is an
+ * ordinary `audio` element, so the browser streams and buffers as it would anywhere, and nothing
+ * plays until the person presses play. The waveform is also the seek bar: a native range input
+ * lies over it, so it is sought by pointer, touch, and the arrow keys, and the part already
+ * played is lit. A sound with no waveform to read plays over a flat line.
  *
- * Where the file cannot be decoded (a format this browser's decoder lacks, an address that
- * does not allow the read), the player still works over a flat line: the picture of the sound
- * is an aid, and the sound itself never waits on it.
+ * A sound the agent made ends in the icon that hands it over ({@link SaveLink}), saved under the
+ * words the card shows for it (`savedName.ts`); one the person gave the card themselves has none.
  *
  * The file is read, and played, from an address kept live (`useLiveSource` in `freshAddress.ts`):
  * one about to lapse is signed afresh, at the latest as the pointer or keyboard focus reaches the
@@ -30,48 +28,17 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
+import { SaveLink } from '../../FileLink';
 import { useLiveSource } from '../../freshAddress';
 import { useCard } from '../context';
+import { savedName } from '../savedName';
 import { text } from '../tree';
 import type { ViewProps } from '../view';
+import { clock, FLAT, useWave } from '../wave';
 import { Missing } from './Adjusted';
 
 /** How many bars the waveform is drawn with. */
 const BARS = 96;
-
-/** The height a bar has where the waveform is not known, as a share of the frame. */
-const FLAT = 0.08;
-
-/**
- * Writes a time as minutes and seconds.
- *
- * @param seconds The time.
- * @returns The time, such as `0:07`.
- */
-function clock(seconds: number): string {
-  const whole = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
-}
-
-/**
- * Finds the loudest sample of each slice of a sound.
- *
- * @param audio The decoded sound.
- * @returns One peak per bar, 0 to 1, scaled so the loudest bar is full.
- */
-function peaksOf(audio: AudioBuffer): number[] {
-  const samples = audio.getChannelData(0);
-  const size = Math.max(1, Math.floor(samples.length / BARS));
-  const peaks = Array.from({ length: BARS }, (_unused, bar) => {
-    let peak = 0;
-    for (let index = bar * size; index < Math.min(samples.length, (bar + 1) * size); index += 1) {
-      peak = Math.max(peak, Math.abs(samples[index] ?? 0));
-    }
-    return peak;
-  });
-  const loudest = Math.max(...peaks, 0.0001);
-  return peaks.map((peak) => peak / loudest);
-}
 
 /**
  * Renders the `audio` component: a sound with its waveform and a player.
@@ -85,7 +52,7 @@ export function Audio({ node }: ViewProps) {
   if (media === null) {
     return <Missing name={text(node, 'src') ?? 'A sound'} />;
   }
-  return <Sound url={media.url} name={text(node, 'label') ?? media.name} />;
+  return <Sound url={media.url} name={text(node, 'label') ?? media.name} saves />;
 }
 
 /** Props of {@link Sound}. */
@@ -96,6 +63,8 @@ interface SoundProps {
   name: string;
   /** Whether the name is written over the waveform; a tile that says it elsewhere leaves it out. */
   titled?: boolean;
+  /** Whether it can be downloaded: a sound the agent made, not one the person gave the card. */
+  saves?: boolean;
 }
 
 /**
@@ -104,16 +73,17 @@ interface SoundProps {
  * @param props The component's props.
  * @returns The player, or a placeholder where the browser cannot play the file.
  */
-export function Sound({ url, name, titled = true }: SoundProps) {
+export function Sound({ url, name, titled = true, saves = false }: SoundProps) {
   const card = useCard();
   const element = useRef<HTMLAudioElement>(null);
-  const [peaks, setPeaks] = useState<number[] | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
-  const [length, setLength] = useState(0);
+  const [told, setTold] = useState(0);
   const [failed, setFailed] = useState(false);
   const live = useLiveSource(url);
   const source = live.src;
+  const wave = useWave(source, BARS);
+  const length = told > 0 ? told : (wave?.seconds ?? 0);
 
   // The card knows its sounds, so that it plays one at a time.
   const sounds = card.sounds;
@@ -127,28 +97,6 @@ export function Sound({ url, name, titled = true }: SoundProps) {
       sounds.delete(audio);
     };
   }, [sounds, failed]);
-
-  useEffect(() => {
-    if (source === undefined) {
-      return;
-    }
-    const leaving = new AbortController();
-    void (async () => {
-      try {
-        const bytes = await (await fetch(source, { signal: leaving.signal })).arrayBuffer();
-        const decoded = await new OfflineAudioContext(1, 1, 44_100).decodeAudioData(bytes);
-        if (!leaving.signal.aborted) {
-          setPeaks(peaksOf(decoded));
-          setLength((known) => (known > 0 ? known : decoded.duration));
-        }
-      } catch {
-        // The sound plays without its picture.
-      }
-    })();
-    return () => {
-      leaving.abort();
-    };
-  }, [source]);
 
   if (failed) {
     return <Missing name={name} />;
@@ -171,7 +119,7 @@ export function Sound({ url, name, titled = true }: SoundProps) {
         onLoadedMetadata={(event) => {
           const audio = event.currentTarget;
           if (Number.isFinite(audio.duration)) {
-            setLength(audio.duration);
+            setTold(audio.duration);
           }
           live.resume(audio)?.catch(() => {
             setPlaying(false);
@@ -228,7 +176,7 @@ export function Sound({ url, name, titled = true }: SoundProps) {
         </div>
         <div className="ui-wave">
           <svg viewBox={`0 0 ${BARS} 1`} preserveAspectRatio="none" aria-hidden="true">
-            {(peaks ?? Array.from({ length: BARS }, () => FLAT)).map((peak, bar) => {
+            {(wave?.peaks ?? Array.from({ length: BARS }, () => FLAT)).map((peak, bar) => {
               const height = Math.max(FLAT, peak);
               return (
                 <rect
@@ -263,6 +211,7 @@ export function Sound({ url, name, titled = true }: SoundProps) {
           />
         </div>
       </div>
+      {saves ? <SaveLink media={{ kind: 'audio', url, name: savedName(name, url) }} /> : null}
     </div>
   );
 }

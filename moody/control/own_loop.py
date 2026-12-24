@@ -74,8 +74,9 @@ path's own words (`turn.BaseTurn`):
   the turn (`agent.Turn.forgot`).
 - A reply cut off at its length is told to go on; one the provider paused is
   sent again as it stands; one the model refused ends the turn.
-- A turn about to end with engines of the project still open is told so once,
-  in the words the SDK's loop uses, and goes on (`OwnTurn.nudge`).
+- A turn about to end with engines of the project still open, or with what it
+  owes the person not done (`BaseTurn.owed`), is told so once, in the words the
+  SDK's loop uses, and goes on (`OwnTurn.nudge`).
 - After a run of the agent's requests with nothing written for the person,
   the results of the last carry a note telling it to say where it is
   (`BaseTurn.reminder`), as the SDK's loop adds it after a tool's result.
@@ -750,14 +751,17 @@ class OwnTurn(BaseTurn):
         return problem["message"], False
 
     async def nudge(self, actor: Actor) -> bool:
-        """As the agent is about to end the turn: tell it once which engines are still open, and whether it was told."""
-        if actor.agent_id is not None or self.nudged or self.turn.stopped.is_set():
+        """As the agent is about to end the turn: tell it once what it owes (`BaseTurn.owed`) and which engines are still open, and whether it was told."""
+        if actor.agent_id is not None or self.turn.stopped.is_set():
             return False
-        self.nudged = True
-        engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
-        if not engines:
+        notes = self.owed(ending=True)
+        if not self.nudged:
+            self.nudged = True
+            engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
+            notes += [engines_note(engines)] if engines else []
+        if not notes:
             return False
-        await self.keep(actor, [user([text_part(engines_note(engines))])])
+        await self.keep(actor, [user([text_part("\n\n".join(notes))])])
         return True
 
     # Asking the model

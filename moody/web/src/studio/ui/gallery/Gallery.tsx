@@ -20,9 +20,10 @@
  * rich replies instead (`Replies.tsx`).
  * @module
  */
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MoodyFace } from '../../../components/Moody';
 import { describeAnswer } from '../answer';
+import type { CardData, UiMedia } from '../tree';
 import { UiCard } from '../UiCard';
 import { EXAMPLES, type Example } from './examples';
 import { Replies } from './Replies';
@@ -36,6 +37,25 @@ interface ExchangeProps {
 }
 
 /**
+ * Gives a card with the files it has made in the page, where it has any.
+ *
+ * @param example The card.
+ * @returns The card's data, or `null` until its files are made.
+ */
+function useMadeFiles({ ui, files }: Example): CardData | null {
+  const [made, setMade] = useState<readonly UiMedia[] | null>(null);
+  useEffect(() => {
+    void files?.().then(setMade);
+  }, [files]);
+  return useMemo(() => {
+    if (files === undefined) {
+      return ui;
+    }
+    return made === null ? null : { ...ui, media: [...ui.media, ...made] };
+  }, [ui, files, made]);
+}
+
+/**
  * Renders one exchange: the person's message, the agent's words and card, and the answer once locked in.
  *
  * @param props The component's props.
@@ -46,6 +66,7 @@ function Exchange({ example }: ExchangeProps) {
     example.locked === undefined ? null : { value: example.locked },
   );
   const sent = answer !== null && example.locked === undefined;
+  const ui = useMadeFiles(example);
   return (
     <section id={example.id} aria-label={example.ui.title} className="grid grid-cols-1 gap-y-3">
       <div className="message-user">{example.asked}</div>
@@ -57,16 +78,18 @@ function Exchange({ example }: ExchangeProps) {
         </span>
         <div className="grid min-w-0 flex-1 grid-cols-1 gap-y-3">
           <p className="prose-studio">{example.says}</p>
-          <UiCard
-            ui={example.ui}
-            locked={answer}
-            live={example.idle !== true}
-            draft={example.changed}
-            onUpload={example.takesNoFiles === true ? undefined : keepInPage}
-            onSubmit={(value) => {
-              setAnswer({ value });
-            }}
-          />
+          {ui === null ? null : (
+            <UiCard
+              ui={ui}
+              locked={answer}
+              live={example.idle !== true}
+              draft={example.changed}
+              onUpload={example.takesNoFiles === true ? undefined : keepInPage}
+              onSubmit={(value) => {
+                setAnswer({ value });
+              }}
+            />
+          )}
         </div>
       </div>
       {sent ? (
