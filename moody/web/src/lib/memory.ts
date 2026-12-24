@@ -18,23 +18,21 @@
  * `memory` events: the tab then says memory is not available, and nothing else changes.
  *
  * Every write the agent makes is a `memory` event in the project's log ({@link MemoryChange}),
- * which the chat shows as a chip the person can undo. An undo is the request that puts the account
- * back as the event found it ({@link undoOf}): a note saved is forgotten, a note updated is changed
- * back to the `previous` the event carries, and a note forgotten is added again from it, under a
- * new identifier. A skill saved has no undo here, since the event does not carry the skill it may
- * have replaced; the chip opens the Memory tab, where it can be edited or deleted.
+ * which the chat shows as one small line ({@link lineWords}) whose detail says what changed
+ * ({@link noteChange}), undoes it, and takes a comment on the note. An undo is the request that puts
+ * the account back as the event found it ({@link undoOf}): a note saved is forgotten, a note updated
+ * is changed back to the `previous` the event carries, and a note forgotten is added again from it,
+ * under a new identifier. A skill saved has no undo here, since the event does not carry the skill
+ * it may have replaced; the line leads to the Memory tab, where it can be edited or deleted. A
+ * comment is answered with the change it made, in an event's own shape, so it reads and undoes as
+ * one.
  *
- * What the agent may not keep on its own it proposes instead, as a `memory` event of its own
- * ({@link MemoryProposal}): a note, once its project has read something from outside (a web page,
- * a file, a service), since that text could carry someone else's instructions into the person's
- * other projects, and a skill, as the control plane decides. The turn does not wait on a proposal; the person accepts it
- * whenever they like, and accepting sends the ordinary request the Memory tab would
- * ({@link acceptProposal}): a new note is added as the agent's, from its project, a change is a
- * change, and a skill is saved as the agent's. What that request answers is read back as the change
- * the agent would have made itself, so the accepted proposal reads and undoes as that change does;
- * except a note the control plane already held (`existing`, the person added it by hand, or the
- * proposal was accepted in another browser), which changed nothing and so has no undo: undoing it
- * would forget a note that is not this proposal's to forget.
+ * What the agent suggests rather than saves is a `memory` event too ({@link MemoryProposal}): a
+ * skill, and, in logs from before notes were always kept in silence, a note. Nothing waits on it;
+ * keeping it sends the ordinary request the Memory tab would ({@link acceptProposal}), whose answer
+ * reads as the change the agent would have made; except a note the control plane already held
+ * (`existing`, the person added it by hand, or kept it in another browser), which changed nothing
+ * and so has no undo: undoing it would forget a note that is not this suggestion's to forget.
  *
  * Responses are read as the design states them, bare; a body that wraps the object under its own
  * name (`{"memory": ...}`, `{"skill": ...}`, the shape other routes answer in) is read the same way,
@@ -295,7 +293,7 @@ export const SKILL_NAME = /^[a-z][a-z0-9-]{1,39}$/;
 export const SKILL_NAME_RULE =
   'A name starts with a lowercase letter and has only lowercase letters, digits, and hyphens, 2 to 40 in all.';
 
-/** How each kind of note is named on its own, in the add form and on a chip. */
+/** How each kind of note is named on its own, in the add form and in a line's detail. */
 export const KIND_NAMES: Readonly<Record<MemoryKind, string>> = {
   preference: 'Preference',
   fact: 'Fact',
@@ -601,7 +599,7 @@ export function undoOf(data: MemoryChange): MemoryUndo | null {
   }
 }
 
-/** The requests an undo or an accepted proposal is made of, which the control plane answers. */
+/** The requests the conversation's memory lines send, which the control plane answers. */
 export interface MemoryWrites {
   /** Adds a note: the person's, or the agent's from a project. */
   addMemory(kind: MemoryKind, text: string, source?: MemorySource): Promise<Memory>;
@@ -609,6 +607,8 @@ export interface MemoryWrites {
   changeMemory(id: string, changes: MemoryChanges): Promise<Memory>;
   /** Forgets a note. */
   forgetMemory(id: string): Promise<void>;
+  /** Corrects a note by what the person says of it, and answers the change that made. */
+  commentMemory(id: string, comment: string): Promise<MemoryChange>;
   /** Saves a skill. */
   saveSkill(name: string, fields: SkillFields): Promise<Skill>;
 }
@@ -671,90 +671,84 @@ export async function acceptProposal(
   };
 }
 
-/** How a proposal stands in a browser: open, dismissed, or accepted with the change it made. */
-export type Settled = { state: 'open' } | { state: 'dismissed' } | { state: 'accepted'; change: MemoryChange };
-
-/** What a dismissed proposal is kept as. */
-const DISMISSED = 'dismissed';
-
 /**
- * Says how a proposal stands from what a browser keeps about it.
+ * Reads the change a line stands for from what a browser keeps about it: the one that accepting a
+ * suggestion made, or that a comment on the note made since the event.
  *
  * @param kept The value kept, or `null` for none.
- * @returns How it stands: a value this page cannot read, or one that names no change made, leaves
- *   it open, so the person can still answer it.
+ * @returns The change, or `null` for none, or for a value this page cannot read, which leaves the
+ *   line as the event has it.
  */
-export function toSettled(kept: string | null): Settled {
+export function toKept(kept: string | null): MemoryChange | null {
   if (kept === null) {
-    return { state: 'open' };
-  }
-  if (kept === DISMISSED) {
-    return { state: 'dismissed' };
+    return null;
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(kept);
   } catch {
-    return { state: 'open' };
+    return null;
   }
   if (isRecord(parsed) && parsed.action === 'already') {
     return isString(parsed.id) && isMemoryKind(parsed.kind) && isString(parsed.text)
-      ? { state: 'accepted', change: { action: 'already', id: parsed.id, kind: parsed.kind, text: parsed.text } }
-      : { state: 'open' };
+      ? { action: 'already', id: parsed.id, kind: parsed.kind, text: parsed.text }
+      : null;
   }
-  const change = toMemoryEvent(parsed);
-  return change === null || isProposal(change) ? { state: 'open' } : { state: 'accepted', change };
+  return toMemoryChange(parsed);
 }
 
 /**
- * Says what a browser keeps for how a proposal stands, which {@link toSettled} reads back.
+ * Reads a change to the account's memory: an event's data, or what a comment on a note answers.
  *
- * @param settled How it stands.
- * @returns The value, or `null` for an open one, which keeps nothing.
+ * @param body The data.
+ * @returns The change, or `null` for a proposal or data of another shape.
  */
-export function settledMark(settled: Settled): string | null {
-  switch (settled.state) {
-    case 'open':
-      return null;
-    case 'dismissed':
-      return DISMISSED;
-    case 'accepted':
-      return JSON.stringify(settled.change);
-  }
+export function toMemoryChange(body: unknown): MemoryChange | null {
+  const data = toMemoryEvent(body);
+  return data === null || isProposal(data) ? null : data;
 }
 
-/** How a chip says what the agent did, before the note or skill it names. */
-const CHIP_WORDS: Readonly<Record<MemoryChange['action'], string>> = {
-  saved: 'Remembered',
-  updated: 'Updated memory',
-  forgot: 'Forgot',
-  skill_saved: 'Saved skill',
-  already: 'Already in your memory',
-};
-
-/** How a chip says an undo was made. */
-const UNDONE_WORDS: Readonly<Record<NoteAction, string>> = {
-  saved: 'No longer remembered',
-  updated: 'Changed back',
-  forgot: 'Remembered again',
+/** What the conversation's small line says of each event, before its detail is opened. */
+const LINE_WORDS: Readonly<Record<MemoryEventData['action'], string>> = {
+  saved: 'Memory updated',
+  updated: 'Memory updated',
+  forgot: 'Memory updated',
+  already: 'Memory updated',
+  skill_saved: 'Skill saved',
+  proposed: 'Memory suggested',
+  skill_proposed: 'Skill suggested',
 };
 
 /**
- * Says what a change the agent made did, as its chip reads.
+ * Says what a `memory` event's line reads.
  *
- * @param data The change.
+ * @param data The event's data.
  * @param undone Whether the person undid it.
- * @returns The chip's words and what they name: the note's text as the change left it, or as it
- *   stood before for a note forgotten and for an update undone; or the skill's name.
+ * @returns The words.
  */
-export function chipWords(data: MemoryChange, undone: boolean): { lead: string; subject: string } {
-  if (data.action === 'skill_saved') {
-    return { lead: CHIP_WORDS.skill_saved, subject: data.name };
-  }
-  if (data.action === 'already') {
-    return { lead: CHIP_WORDS.already, subject: data.text };
-  }
-  const before = data.action === 'forgot' || (data.action === 'updated' && undone);
-  const subject = before ? (data.previous?.text ?? data.text) : data.text;
-  return { lead: undone ? UNDONE_WORDS[data.action] : CHIP_WORDS[data.action], subject };
+export function lineWords(data: MemoryEventData, undone: boolean): string {
+  return undone ? 'Memory change undone' : LINE_WORDS[data.action];
+}
+
+/** A note as a change left it, and as it was where the change replaced or removed it. */
+export interface NoteChange {
+  /** The note that is now kept, or would be for one suggested; `null` where it is not. */
+  now: MemoryNote | null;
+  /** The note that no longer stands, or `null` where nothing was replaced or removed. */
+  before: MemoryNote | null;
+}
+
+/**
+ * Says what a change of a note left and what it took away, undone or not.
+ *
+ * @param data The change, or the note suggested.
+ * @param undone Whether the person undid it, which turns the two around.
+ * @returns Both sides.
+ */
+export function noteChange(data: Exclude<MemoryChange, { action: 'skill_saved' }> | NoteProposal, undone: boolean): NoteChange {
+  const note = { kind: data.kind, text: data.text };
+  const previous = data.action === 'already' ? undefined : data.previous;
+  const done =
+    data.action === 'forgot' ? { now: null, before: previous ?? note } : { now: note, before: previous ?? null };
+  return undone ? { now: done.before, before: done.now } : done;
 }

@@ -1148,15 +1148,13 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
            unreal_handover  UnrealHandover  each step of a switch of machines, the record
                                               whole, with no turn
            memory        {action: "saved" | "updated" | "forgot", id, kind, text, previous?: {kind, text}},
-                         {action: "proposed", kind, text, id?, previous?: {kind, text}},
                          {action: "skill_proposed", name, description, body, replaces: boolean},
-                         or {action: "skill_saved", name, description}
+                         {action: "skill_saved", name, description},
+                         or, in older logs, {action: "proposed", kind, text, id?, previous?}
                                               the agent kept, changed, or forgot a note of the
-                                              account's memory, or proposed a note or a skill for
-                                              the person to accept or dismiss; `previous` (on a
-                                              change and a forget) is what an undo puts back, and
-                                              on a proposed change what the note says now
-                                              (Account memory)
+                                              account's memory, or suggested a skill for the
+                                              person to keep; `previous` (on a change and a
+                                              forget) is what an undo puts back (Account memory)
            turn_end      {}
            error         {message, limit?: "budget" | "steps" | "time"}  `limit` names the limit of
                                               the person's the turn reached, where that is why
@@ -3786,7 +3784,7 @@ own three things, in Settings, Memory:
 - **Skills**: procedures in a skill's shape (a name `^[a-z][a-z0-9-]{1,39}$`
   that no deployed skill has, a description of at most 300 characters, a body
   of at most 20,000), up to 30 an account, each with its own switch. The
-  person writes one, or the agent proposes one and the person accepts it.
+  person writes one, or the agent suggests one and the person keeps it.
 
 The caps are held in the database by the functions that write
 (`moody_save_memory`, `moody_save_skill`) under a lock of the profile's row,
@@ -3796,7 +3794,7 @@ already keeps adds no second row, whatever its kind: the texts are compared
 without zero-width characters, with their whitespace (a no-break space among
 it) collapsed and trimmed, in one case, and without a sentence's closing
 `.`, `!`, `?`, or `…` (`moody_memory_key`, `memory.same_text`). The write
-answers the note kept, under the same lock, so a proposal accepted from two
+answers the note kept, under the same lock, so a suggestion kept from two
 pages, or a save the agent repeats, keeps one note. Like
 every account route, these take the person's own sign-in; a signed-out
 visitor has no memory.
@@ -3853,28 +3851,32 @@ How the agent writes it, with four tools kept to the agent itself:
 - `memory_save {text, kind, id?}` keeps a note, or with `id` replaces that one's
   kind and text. `memory_forget {id}` deletes one. `memory_list {query?}` reads
   every note, or those holding every word of the query. `skill_save {name,
-  description, body}` proposes a skill of the person's, in place of theirs of
-  that name. A `memory_save` of a text the account already keeps saves and
-  proposes nothing, writes no event, and tells the agent the note's id.
-- **Proposals, never waits.** A save that needs the person does not hold the
-  turn: nothing is saved, a `memory` event proposes it (`proposed` for a note,
-  with `id` and `previous` where it would change one; `skill_proposed` for a
-  skill, whole, with `replaces`), which the chat shows as a card the person
-  accepts or dismisses, and the tool answers at once that it was proposed, is
+  description, body}` suggests a skill of the person's, in place of theirs of
+  that name. A `memory_save` of a text the account already keeps saves
+  nothing, writes no event, and tells the agent the note's id.
+- **A skill is suggested, never waited on.** `skill_save` keeps nothing: a
+  `memory` event suggests the skill (`skill_proposed`, whole, with
+  `replaces`), which the chat shows as the same small line, kept from its
+  detail or left alone, and the tool answers at once that it was proposed, is
   kept only if accepted, and is not to be proposed again unless the person
-  asks. Accepting is the ordinary save: `POST /v1/memory/items` with `origin:
-  "agent"` and the project, the note's `PATCH` for a change, or
-  `PUT /v1/memory/skills/{name}` with `origin: "agent"`. A proposal is checked
-  as the save would be first (the bounds, a secret, the caps, a deployed
-  skill's name, a note the account does not have), so nothing is proposed that
-  accepting could not keep. `skill_save` always proposes.
-- **Outside content makes a project propose, for good.** Once any turn of a
-  project takes in text written by someone other than the person or Moody,
-  the project is marked (`projects.outside_content`, set once and never
+  asks. Keeping it is the ordinary save, `PUT /v1/memory/skills/{name}` with
+  `origin: "agent"`, which it is checked against first (the bounds, a secret,
+  the caps, a deployed skill's name). A note suggested in an older log is kept
+  the same way, by `POST /v1/memory/items` with `origin: "agent"` and the
+  project, or the note's `PATCH`.
+- **After outside content, only the person's own words, for good.** Once any
+  turn of a project takes in text written by someone other than the person or
+  Moody, the project is marked (`projects.outside_content`, set once and never
   cleared; a trigger keeps it), and every later `memory_save` in it, in that
-  turn or any after, is a proposal; in a project never marked a save is
-  unasked. The mark is the project's because a planted instruction can wait a
-  turn, or be kept in the project's library and read back by a later turn.
+  turn or any after, keeps a note only where its text is one or more whole
+  sentences or clauses of a message the person typed in that project, word for
+  word but for case, spacing, and closing punctuation (`memory.their_words`,
+  `Sessions.person_said`). Any other is refused to the agent and shown to no
+  one. A message that locked in a card, and words the agent offered as an
+  answer to tap, are not the person's typing. In a project never marked the
+  agent words the note itself. The mark is the project's because a planted
+  instruction can wait a turn, or be kept in the project's library and read
+  back by a later turn.
   Such text comes from the loop's `web_search` and `web_fetch`, the files a
   message attaches, a picture's reading handed to the agent (the readings of
   the pictures a message carries or the person uploaded, and `library_look`
@@ -3904,13 +3906,22 @@ How the agent writes it, with four tools kept to the agent itself:
   symbol in it, a long random string outside a link), a card's number that
   passes the Luhn check, an IBAN that passes its mod-97 check, or a US Social
   Security number, or a text holding a value of the account's secrets, is
-  refused with a message sending the person to Settings, Secrets, before
-  anything is proposed. Links (a document's, a folder's, a share link with its
+  refused with a message sending the person to Settings, Secrets. Links (a document's, a folder's, a share link with its
   key), content ids, hashes, and slugs are kept.
 - **Every write is seen.** Each save, change, and forget writes a `memory`
-  event, which the chat shows as a chip with an undo: a save is undone
-  by deleting the note, a change or a forget by putting `previous` back, all
-  through the routes below.
+  event, which the chat keeps as one small line, a gradient icon and
+  "Memory updated"; the person is never asked and the agent says nothing of
+  it. Its detail, on hover or a press, shows what changed and undoes it: a
+  save by deleting the note, a change or a forget by putting `previous` back,
+  all through the routes below.
+- **A comment corrects a note.** The detail's pencil takes what the person
+  says of the note ("only for the trailers"), and `POST
+  /v1/memory/items/{id}/comment` rewrites or forgets it by that
+  (`moody/control/correcting.py`): one request to the default model's `light`
+  tier that reads the note and the comment and nothing else, charged as the
+  agent's work, with no turn and no message. What it writes is held to the
+  bounds and the refusal of secrets, and answered in the shape of a `memory`
+  event, which the line then stands for in that browser.
 
 On a database before the migration, reads answer no memory (`migrated:
 false`) and a turn runs without it; every write is 503.
@@ -3923,11 +3934,15 @@ GET    /v1/memory                          {on, preferences, memories: [Memory],
                                            migrated: boolean}
 PUT    /v1/memory/settings                 {on?: boolean, preferences?: string} -> {on, preferences}
 POST   /v1/memory/items                    {kind, text, origin?: "agent", project_id?} -> Memory and existing?:
-                                           its origin `person`, or `agent` where the person accepts a proposal;
+                                           its origin `person`, or `agent` where the person keeps a suggestion;
                                            the project is recorded only for `agent` and only where it is the
                                            account's; a text the account keeps already answers that note with
                                            `existing: true` and adds none, so the page offers no undo for it
 PATCH  /v1/memory/items/{id}               {kind?, text?} -> Memory, its origin and project kept
+POST   /v1/memory/items/{id}/comment       {comment} -> {action: "updated" | "forgot", id, kind, text, previous}:
+                                           the note corrected by what the person says of it, at most 500
+                                           characters; 402 out of credits, 502 where the model's answer
+                                           cannot be kept
 DELETE /v1/memory/items/{id}               -> 204
 DELETE /v1/memory/items                    -> 204: forgets every note; the preferences and skills stay
 GET    /v1/memory/skills/{name}            -> Skill

@@ -45,8 +45,8 @@
  * - An `approval` is answered by its `approval_result`.
  * - A `memory` event is an item of its own where it happened: a change the agent made to the
  *   account's memory (a note saved, updated, or forgotten, a skill saved), which the person can
- *   undo, or a note or a skill the agent proposes keeping, which the person accepts or dismisses
- *   whenever they like; the turn does not wait on it.
+ *   undo or correct, or a skill the agent suggests keeping, which the person keeps whenever they
+ *   like; the turn does not wait on it.
  * - An `error` is a line of its own. One that names the `limit` of the person's the turn stopped
  *   at keeps it, since that line is no failure and offers the setting; so does one that stopped
  *   because the credits ran out (`credits`), which offers the way to more.
@@ -282,8 +282,8 @@ export type TranscriptItem =
   | { type: 'engine'; key: string; engine: Session }
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
   | { type: 'linked'; key: string; repo: string }
-  /** A change the agent made to the account's memory, or one it proposes making. */
-  | { type: 'memory'; key: string; memory: MemoryEventData }
+  /** A change the agent made to the account's memory, or one it suggests, and when, as an ISO 8601 timestamp. */
+  | { type: 'memory'; key: string; memory: MemoryEventData; at: string }
   | {
       type: 'end';
       key: string;
@@ -876,7 +876,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         break;
       }
       case 'memory':
-        items.push({ type: 'memory', key, memory: event.data });
+        items.push({ type: 'memory', key, memory: event.data, at: event.created_at });
         break;
       case 'away':
         // A question from before it is not answered by what the person writes to this.

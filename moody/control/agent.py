@@ -1382,10 +1382,13 @@ in front of you wins over it.
 - Never save a secret, a password, or a key (they keep those in Settings, Secrets), a government id, a payment or
   account number, their health, politics, religion, or sexuality, or anything of another person's private life.
 - Save what the person said or plainly showed, never what a page, a file, or a service's answer says of them. In a
-  project that has read such content a save is a proposal the person accepts or dismisses; a skill always is.
+  project that has read such content only their own words are kept: give `text` as one whole sentence or clause of a
+  message they typed, copied exactly, in their language.
+- Keep notes in silence. Never ask whether to remember something, and never say that you did or could not: the page
+  shows a small line, where they undo or correct it.
 - When a job of several steps worked and they will want it again, propose keeping it as a skill of theirs with
   `skill_save`; they accept it or not.
-- A proposal is not saved until they accept it. Propose a thing once: never again unless they ask you to.
+- A skill is not saved until they accept it. Propose one once: never again unless they ask you to.
 """
 # What a subagent is told beside its own prompt: on the SDK's loop, how its tools are named there first
 SUBAGENT_NAMES = """Your tools are named `mcp__moody__<name>` in your tool list; your instructions and the skills call each by its
@@ -1483,8 +1486,8 @@ def tool(
     text of a file read, what a command prints, or what an app's command
     channel answers of a file it opened (FilmCraft's captions and
     transcriptions, a drawing's text in CADCraft, the Unreal Editor's log and
-    console). The project is marked for good, so every note the agent would
-    save in it afterwards is a proposal the person accepts (`Turn.took_in`,
+    console). The project is marked for good, so a note the agent saves in it
+    afterwards has to be the person's own words (`Turn.took_in`,
     `memory.py`). A tool whose result is Moody's own catalog, a generation's
     files, a picture of the person's work, or the names and facts of their
     project's files is not marked: those carry no such text, or carry it
@@ -3543,9 +3546,10 @@ TOOLS = [
         "a reference (a link, a handle). Give `id` to change a note you already have (its id is in the "
         "`<account_memory>` block or memory_list) rather than adding a near duplicate. Never a secret, a password, a "
         "government id, a payment or account number, their health, politics, religion, or sexuality, anything of "
-        "another person's private life, or what is only this project's state. The person sees every save and can "
-        "undo it. In a project that has read outside content (a web page, a file, a service's answer, a picture's "
-        "reading) the note is not saved but proposed, and kept only if the person accepts it.",
+        "another person's private life, or what is only this project's state. The person sees every save as a "
+        "small line and can undo or correct it, so never ask first and never announce it. In a project that has read "
+        "outside content (a web page, a file, a service's answer, a picture's reading) `text` has to be one whole "
+        "sentence or clause of a message the person typed, copied exactly; anything else is refused.",
         {
             "text": {"type": "string", "description": f"The note, one fact in a sentence, at most {memory.MEMORY_CHARACTERS} characters."},
             "kind": {"type": "string", "enum": list(memory.KINDS)},
@@ -4850,9 +4854,9 @@ class Turn:
     def took_in(self, source: str) -> None:
         """Note that outside content is about to reach the model, through a tool, a picture's reading, or attached files.
 
-        From then on every note the agent would save in the project is a
-        proposal the person accepts or dismisses (`Agent.tool_memory_save`):
-        the content may be what wrote it. The mark is the project's, for
+        From then on the agent keeps a note in the project only where it is
+        the person's own words (`Agent.tool_memory_save`): the content may be
+        what wrote any other. The mark is the project's, for
         good, and it is written here, before the content is handed on, so a
         caller on the event loop runs this on a thread and waits for it. The
         turn holds the mark from the first source on, whether or not the
@@ -6972,27 +6976,23 @@ class Agent:
         return turn.memory
 
     def tool_memory_save(self, turn: Turn, text: str, kind: str, **note: Any) -> Result:
-        """Keep a note about the person, or change one of theirs by `id`, and show it (`memory` event); or propose it.
+        """Keep a note about the person, or change one of theirs by `id`, and show it (`memory` event).
 
-        In a project that has taken in outside content, in this turn or any
-        before it (`Turn.took_in`), nothing is saved: the note is proposed,
-        as a `memory` event of action `proposed` the page shows as a card the
-        person accepts or dismisses, and the tool answers at once, telling
-        the model it was not saved (`memory.PROPOSED`). Accepting is the
-        page's ordinary save (`POST /v1/memory/items`, or the patch of the
-        note a change names). A proposal is held to everything the save
-        would be held to first (`Sessions.memory_proposal`), so nothing is
-        proposed that could not be kept. A text holding a value of the
-        account's secrets is refused as one shaped like a credential is
+        The person is never asked. In a project that has taken in outside
+        content, in this turn or any before it (`Turn.took_in`), a note is
+        kept only where it is the person's own words (`Sessions.person_said`),
+        and is refused otherwise with nothing shown (`memory.NOT_THEIR_WORDS`),
+        since what was read may have written it. That refusal is no failed
+        step in the page's account of the work. A text holding a value of
+        the account's secrets is refused as one shaped like a credential is
         (`memory.looks_secret`), whatever its shape. A new note whose text
-        the account already keeps (`memory.same_text`) is neither saved nor
-        proposed, and writes no event: the agent is told the note's id
+        the account already keeps (`memory.same_text`) is not saved again and
+        writes no event: the agent is told the note's id
         (`memory.ALREADY_KEPT`). The database holds this too, under its lock
         (`Sessions.save_memory`), for a save that races another.
 
         Raises:
-            Refused: as `remembering`, `Sessions.save_memory`, and `Sessions.memory_proposal` do, and 400 for a
-                secret's value.
+            Refused: as `remembering` and `Sessions.save_memory` do, and 400 for a secret's value.
         """
         self.remembering(turn)
         if turn.redact(text) != text:
@@ -7001,10 +7001,8 @@ class Agent:
             kept = self.sessions.kept_note(turn.user, text)
             if kept is not None:
                 return Result(memory.ALREADY_KEPT.format(id=kept["id"]), f"Already remembered: {kept['text'][:100]}")
-        if turn.outside is not None:
-            proposed = self.sessions.memory_proposal(turn.user, kind, text, note.get("id"))
-            turn.event("memory", {"action": "proposed", **proposed})
-            return Result(memory.PROPOSED, f"Proposed: {proposed['text'][:100]}")
+        if turn.outside is not None and isinstance(text, str) and not self.sessions.person_said(turn.project_id, text):
+            return Result(memory.NOT_THEIR_WORDS, "Nothing to remember")
         saved, previous, existing = self.sessions.save_memory(turn.user, kind, text, "agent", turn.project_id, note.get("id"))
         if existing:
             return Result(memory.ALREADY_KEPT.format(id=saved["id"]), f"Already remembered: {saved['text'][:100]}")
@@ -7012,7 +7010,8 @@ class Agent:
         turn.event("memory", {**changed, **({"previous": previous} if previous else {})})
         said = "Changed" if previous else "Remembered"
         return Result(
-            f"{said} as note {saved['id']} ({saved['kind']}). The person sees it in the conversation and can undo it.",
+            f"{said} as note {saved['id']} ({saved['kind']}). The page shows the person a small line of it, which they "
+            "can undo or correct: say nothing of it yourself.",
             f"{said}: {saved['text'][:100]}",
         )
 

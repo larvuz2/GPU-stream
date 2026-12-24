@@ -28,9 +28,9 @@
  * for an earlier one. A change the agent made to the library or an engine reads as a line that
  * leads to it; an entry it added to the library reads as one quiet line with the square
  * that stands for the entry (`AssetThumb.tsx`), which opens it, and the icon that downloads its
- * newest file where that is a picture, a video, or a sound. A change the agent made to the account's memory reads as a line of what it
- * remembered, changed, or forgot, with Undo and the way to the Memory tab (`MemoryLine.tsx`); one it
- * proposes reads as a card the person accepts or dismisses at any time (`MemoryProposalCard.tsx`). A
+ * newest file where that is a picture, a video, or a sound. A change the agent made to the account's
+ * memory reads as a small icon and two words, whose detail on hover says what changed, undoes it,
+ * and takes a comment (`MemoryLine.tsx`). A
  * file to take away (an archive, a document) that the person asked for is no such
  * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`); one the
  * agent kept on its own is such a line, with no download, which the Library panel offers. A
@@ -128,7 +128,7 @@ import { MoodyFace } from '../components/Moody';
 import { ArtifactCard } from './ArtifactViewer';
 import { MoodyEyes } from '../components/MoodyEyes';
 import type { AgentModels, ApprovalDecision, Asset, Project, Session, TurnLimit, UiData } from '../lib/api';
-import { applyUndo, isProposal, type MemoryWrites } from '../lib/memory';
+import type { MemoryWrites } from '../lib/memory';
 import { findApp, findTier, startersFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { chargeText, midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
@@ -141,7 +141,6 @@ import { AwayMessage } from './AwayMessage';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
 import { MemoryLine } from './MemoryLine';
-import { MemoryProposalCard } from './MemoryProposalCard';
 import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
@@ -451,8 +450,8 @@ interface ConversationProps {
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
   onLimits: ((reached: TurnLimit) => void) | null;
   /**
-   * Sends what undoes a change the agent made to the account's memory, or accepts one it proposed,
-   * or `null` where nothing can be sent.
+   * Sends what undoes or corrects a change the agent made to the account's memory, or keeps one it
+   * suggested, or `null` where nothing can be sent.
    */
   memoryWrites: MemoryWrites | null;
   /** What a take card asks the control plane as the person edits it, or `null` where nothing can be asked. */
@@ -1455,19 +1454,13 @@ function Entry({
     case 'linked':
       return <LinkedLine repo={item.repo} />;
     case 'memory':
-      return isProposal(item.memory) ? (
-        <MemoryProposalCard
-          proposal={item.memory}
+      return (
+        <MemoryLine
+          event={item.memory}
+          at={item.at}
           projectId={project.id}
           remember={`${project.id}:${item.key}`}
           writes={memoryWrites}
-          onOpen={onOpenMemory}
-        />
-      ) : (
-        <MemoryLine
-          memory={item.memory}
-          remember={`${project.id}:${item.key}`}
-          onUndo={memoryWrites === null ? null : (undo) => applyUndo(memoryWrites, undo)}
           onOpen={onOpenMemory}
         />
       );

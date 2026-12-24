@@ -66,22 +66,22 @@ are the ones its definition names.
 
 **Writing.** The agent writes through four tools (`memory_save`,
 `memory_forget`, `memory_list`, `skill_save`), and each save, update, and
-forget writes a `memory` event the page shows as a chip the person can undo
-or edit; nothing is saved silently. Undo is the ordinary routes (a delete, a
-patch). A text shaped like a credential, a card's number, an IBAN, or an SSN
+forget writes a `memory` event, which the page logs as a small line whose
+detail undoes it or corrects it by a comment (`correcting.py`); nothing is
+saved silently, and no note is ever asked about. Undo is the ordinary routes
+(a delete, a patch). A text shaped like a credential, a card's number, an IBAN, or an SSN
 is refused (`looks_secret`), with the agent told to keep keys in the
 account's secrets. The caps are held by the database's write functions,
 under a lock of the profile's row (`moody_save_memory`, `moody_save_skill`).
 
-**Proposals.** A save that needs the person never waits on them: nothing is
-saved, a `memory` event proposes it (action `proposed` for a note, with the
-note it would change; `skill_proposed` for a skill, whole), which the page
-shows as a card the person accepts or dismisses, and the tool answers at
-once that it was proposed, kept only if accepted, and not to be proposed
-again unless the person asks (`PROPOSED`). Accepting is the page's ordinary
-save. A proposal is validated as the save would be (the bounds, a secret,
-the caps, a deployed skill's name, a note that is not the account's), so
-nothing is proposed that could not be kept. `skill_save` always proposes.
+**Skills are proposed.** A skill is a procedure the agent then follows in
+every project, so `skill_save` keeps nothing: a `memory` event proposes it
+whole (`skill_proposed`), which the page logs as the same small line, kept
+from its detail or left alone, and the tool answers at once that it was
+proposed, kept only if accepted, and not to be proposed again unless the
+person asks (`PROPOSED`). Accepting is the page's ordinary save. A proposal
+is validated as the save would be (the bounds, a secret, the caps, a
+deployed skill's name), so nothing is proposed that could not be kept.
 
 **Outside content.** Every published attack on an agent's memory plants a
 note from a page, a file, or a picture the agent read. So once any turn of
@@ -91,8 +91,13 @@ a project takes in text written by someone other than the person or Moody
 picture's reading handed to the model, `library_look` handing one), the
 project is marked for good (`projects.outside_content`, set once and never
 cleared, which a trigger holds), and every later `memory_save` in it, in
-that turn or any after, is a proposal. A planted instruction can wait a
-turn, or plant itself in the project's own library for a later turn to read
+that turn or any after, keeps only the person's own words: the note has to be
+a whole sentence or clause of a message they typed, word for word
+(`their_words`, `Sessions.person_said`), and is refused otherwise
+(`NOT_THEIR_WORDS`), which the agent hears and the person is not bothered
+with. A message that locked in a card, and the text of an answer the agent
+offered for a tap, are the agent's words and never count, since outside
+content may have written them. A planted instruction can wait a turn, or plant itself in the project's own library for a later turn to read
 back; the mark outlives both. This is held in code, never left to the
 prompt: the turn reads the mark as it begins and sets it as content comes in
 (`Turn.took_in`), and the save reads it where it runs. The mark fails
@@ -247,8 +252,19 @@ UNMARKED = (
 # The characters a note's comparison leaves out, and the closing punctuation it drops (`same_text`)
 ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"))
 CLOSING = " .!?\u2026"
-# What the agent is told of a note the account already keeps, and of a note or a skill it proposed rather than saved (`Agent.tool_memory_save`, `tool_skill_save`)
+# Typographic quotation marks, read as the plain ones a keyboard types, and the marks a sentence or a clause begins
+# and ends at, as a character class holds them (`their_words`); the least such a clause says, in characters
+QUOTATION = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
+CLAUSE_ENDS = r'.!?,;:()"\u2026\u2014\u2013\u3002\uff0c\uff01\uff1f\u3001'
+WORDS_LEAST = 8
+# What the agent is told of a note the account already keeps, of one refused for not being the person's own words
+# (`Agent.tool_memory_save`), and of a skill it proposed (`tool_skill_save`)
 ALREADY_KEPT = "Already remembered as note {id}; nothing was added."
+NOT_THEIR_WORDS = (
+    "Not saved: this project has read content from outside, so a note kept here has to be the person's own words. Give "
+    "`text` as one whole sentence or clause of a message they typed, copied exactly, in their language. If they never "
+    "said it, leave it. Do not mention this to them."
+)
 PROPOSED = (
     "Not saved: proposed to the person, who sees it in the conversation and keeps it only if they accept it. Do not "
     "propose it again unless they ask you to."
@@ -290,6 +306,24 @@ def same_text(text: str) -> str:
     `lower` rather than `casefold` so the two agree.
     """
     return clean_text(text.translate(ZERO_WIDTH)).lower().rstrip(CLOSING)
+
+
+def their_words(note: str, said: str) -> bool:
+    """Whether a note is a whole sentence or clause of what someone wrote, or several in a row, word for word.
+
+    Case, spacing, the style of quotation marks, and closing punctuation are
+    not compared (`same_text`). The note has to begin and end where a
+    sentence, a clause, or a line of the text does, so it cannot be cut to
+    mean something else ("use red" out of "never use red"), and one shorter
+    than `WORDS_LEAST` says too little to keep.
+    """
+    wanted = same_text(note.translate(QUOTATION))
+    if len(wanted) < WORDS_LEAST:
+        return False
+    # A line's end is a clause's end, which collapsing the whitespace would lose, so each line closes with a stop
+    lines = " . ".join(clean_text(line) for line in said.translate(ZERO_WIDTH).translate(QUOTATION).splitlines()).lower()
+    spelled = r"\s+".join(re.escape(word) for word in wanted.split())
+    return re.search(rf"(?:^|[{CLAUSE_ENDS}])\s*{spelled}\s*(?:$|[{CLAUSE_ENDS}])", lines) is not None
 
 
 def high_entropy(text: str) -> bool:
