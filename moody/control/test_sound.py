@@ -12,6 +12,7 @@ from __future__ import annotations
 import inspect
 import json
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -31,16 +32,18 @@ from proving import (
     hands_back,
     next_call,
 )
-from generation import AUDIO_MODELS, MODEL_NAMES
+from generation import AUDIO_MODELS, MODEL_NAMES, SONG_INSTRUMENTAL, Endpoint, Price, counted_cost, schema_of
 from history import COMPACTION
+from scripted_fal import FILES, openapi
 from scripted_provider import failing
 from definitions import agents_for, read_agents, read_skills, skills_directory, skills_for
 from models import CLAUDE_SDK, MOODY
-from test_api import CATALOG, WAV, events, message, new_project, probe, reply, say, start_engine, use
+from test_api import CATALOG, WAV, FakeFal, events, message, new_project, probe, reply, say, start_engine, studio, tool_results, use
+from test_movie_tools import FILE_OUT, MovieFal, answer_of, ledger, on_workspace, ran
 from test_own_loop import SUMMARY, moody, on, openrouter, stand_in, transcript
 from turn import ToolSpec
 
-__all__ = ["moody"]
+__all__ = ["moody", "studio"]
 
 SCORE = "Create a one-minute experience and compose a cinematic score for it, like Ableton with a lot of tracks and effects."
 
@@ -504,6 +507,96 @@ def test_the_notes_name_the_routes_the_guides_teach():
     for route in ("cutroom score", "cutroom listen"):
         assert route in PLUGIN_NOTE + UNHEARD_NOTE and route in skills["soundcraft"].body, route
     assert proving.SOUND_APP in CATALOG.apps
+
+
+class BeatFal(FakeFal):
+    """`FakeFal` with the named music models and their instrumental endpoint, priced as fal's pricing API prices them."""
+
+    PRICES = {
+        AUDIO_MODELS["loop"]: Price(0.0376, "audio"), AUDIO_MODELS["song"]: Price(0.005, "unit"), SONG_INSTRUMENTAL: Price(0.005, "unit"),
+    }
+
+    def result(self, model: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        if model in self.PRICES:
+            self.calls.append((model, arguments))
+            # Mureka answers its length in milliseconds
+            return {"audio": {"url": f"https://fal.example.test/files/take-{len(self.calls)}.wav"}, "duration": 171590}
+        return super().result(model, arguments)
+
+    def price(self, model: str) -> Price | None:
+        return self.PRICES.get(model) or super().price(model)
+
+    def cost(self, model: str, units: dict[str, float]) -> float | None:
+        if model in self.PRICES:
+            return counted_cost(self.PRICES[model], units)
+        return super().cost(model, units)
+
+
+def test_a_loop_and_a_song_are_made_by_name_each_on_its_own_model_and_priced(studio):
+    client, model = studio.client, studio.model
+    studio.agent.generator = fal = BeatFal()
+    film = new_project(client)
+    loop = use("generate_audio", kind="music", model="loop", prompt="Solo drum break, 86 BPM", seconds=20)
+    sung = use("generate_audio", kind="music", model="song", prompt="Slow soul, 72 BPM", lyrics="[verse]\nHold on", voice="woman")
+    band = use("generate_audio", kind="music", model="song", prompt="Slow soul, no singing", instrumental=True)
+    refused = [
+        use("generate_audio", kind="music", model="loop", prompt="A horn", lyrics="[verse]\nHey"),
+        use("generate_audio", kind="music", model="song", prompt="Soul", instrumental=True, seconds=30),
+        use("generate_audio", kind="sound", model="loop", prompt="A horn"),
+        use("generate_audio", kind="music", model="song", prompt="Soul", lyrics="[verse]\nHey", voice="Kore"),
+    ]
+    model.script(reply(loop, sung, band, *refused), reply(say("Listen.")))
+    message(client, film["id"], "Make a beat")
+    # The calls of one step run at once, so they are read in no order
+    assert sorted((endpoint, given.get("gender") or "", given.get("duration") or 0) for endpoint, given in fal.calls) == [
+        ("fal-ai/stable-audio-3/medium/text-to-audio", "", 20),
+        ("mureka/v9.5/generate/instrumental", "", 0),
+        ("mureka/v9.5/generate/song", "female", 0),
+    ]
+    told = tool_results(model.requests[-1])
+    assert all(not told[one["id"]].get("is_error") for one in (loop, sung, band))
+    assert all(told[one["id"]]["is_error"] for one in refused)
+    spent = sorted(row["cost_usd"] for row in ledger(studio))
+    assert spent == [pytest.approx(0.0376), pytest.approx(0.15), pytest.approx(0.15)]
+
+
+DEMUCS = "fal-ai/demucs"
+
+
+class BandFal(MovieFal):
+    """`MovieFal` with Demucs, its input and price as fal's."""
+
+    def endpoint(self, endpoint: str) -> Endpoint | None:
+        return Endpoint(endpoint, endpoint, "audio-to-audio", "", "active") if endpoint == DEMUCS else None
+
+    def schema(self, endpoint: str) -> Any:
+        inputs = {name: {"type": "string"} for name in ("audio_url", "model", "output_format")}
+        inputs["stems"] = {"type": "array", "items": {"type": "string"}}
+        return schema_of(endpoint, openapi(endpoint, inputs, ["audio_url"], {"vocals": FILE_OUT}))
+
+    def prices(self, endpoints: Any) -> dict[str, Price]:
+        return {DEMUCS: Price(0.0007, "second")} if DEMUCS in endpoints else {}
+
+    def cost(self, model: str, units: dict[str, float]) -> float | None:
+        return counted_cost(Price(0.0007, "second"), units)
+
+
+def test_a_song_is_separated_into_its_instruments_as_four_files(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    on_workspace(studio, film["id"])
+    studio.agent.generator = fal = BandFal()
+    fal.answers = {DEMUCS: [{name: {"url": f"{FILES}/{name}.wav"} for name in ("vocals", "drums", "bass", "other")}]}
+    call = use("audio_stems", path="music/song.wav", instruments=True)
+    model.script(reply(call), reply(say("Done.")))
+    message(client, film["id"], "Take the song apart")
+    answer = answer_of(tool_results(model.requests[-1])[call["id"]])
+    assert answer["stems"] == {name: f"stems/song-{name}.wav" for name in ("vocals", "drums", "bass", "other")}
+    ((endpoint, given),) = fal.calls
+    assert endpoint == DEMUCS and given["stems"] == ["vocals", "drums", "bass", "other"] and given["output_format"] == "wav"
+    (written,) = ran(studio, "-c:a pcm_s16le stems/song-vocals.wav")
+    assert "stems/song-other.wav" in written
+    assert len(ledger(studio)) == 1
 
 
 NO_SCORE_CARD = (

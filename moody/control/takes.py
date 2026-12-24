@@ -30,7 +30,8 @@ same take the card shows, so the words the person approves are the words
 sent. Video models read prompts in different shapes, so assembly sits behind
 one interface (`PromptFamily`) with one implementation per family of models
 (`family_for`): `timed` for the models that follow a timestamped shot list
-(Seedance 2.5 and its Flash, and Happy Wan, the cinematic preset), laid out
+(Seedance 2.5 and its Flash, Happy Wan, the cinematic preset, and Muse Video
+2, the long preset), laid out
 as the cinematic skill's chunk prompt (`skills/cinematic/references/prompt.md`);
 `paragraph` for every other endpoint, which reads one flowing paragraph with
 the times said in words.
@@ -77,10 +78,11 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Protocol
 
+import looks
 from approval import STATUS, STATUSES, normal_status, settled_metadata
 from generation import (
     VIDEO_ASPECT_RATIOS,
@@ -88,6 +90,7 @@ from generation import (
     VIDEO_LONGEST,
     VIDEO_MODELS,
     VIDEO_PRESETS,
+    VIDEO_REFERENCES,
     VIDEO_RESOLUTIONS,
     VIDEO_SHORTEST,
     Price,
@@ -135,6 +138,8 @@ TITLE_CHARACTERS = 120
 MOST_REFERENCES = 50
 # The longest take the cinematic preset makes, and its shortest, in seconds (`generate_video`'s schema)
 CINEMATIC_SECONDS = (2, 45)
+# The shortest and longest take of the long preset (Muse Video 2), in seconds
+LONG_SECONDS = (4, 30)
 # A beat's fields the person edits, in the order the card shows them
 BEAT_FIELDS = ("action", "camera", "sound")
 
@@ -180,6 +185,7 @@ STANDING_DEFAULTS = {key: default for key, _, default in STANDING}
 PRESET_SECONDS: dict[str, tuple[int, int]] = {
     **{model: (VIDEO_SHORTEST, VIDEO_LONGEST[model]) for model in VIDEO_MODELS},
     "cinematic": CINEMATIC_SECONDS,
+    "long": LONG_SECONDS,
 }
 # The longest and shortest take a fal endpoint named by its id is held to here; the endpoint's schema holds it further
 ENDPOINT_SECONDS = (2, 45)
@@ -229,6 +235,11 @@ class Take:
     references: tuple[Reference, ...]
     beats: tuple[Beat, ...]
     standing: tuple[tuple[str, str], ...]
+    # The scene whose look the take is made in (`looks.py`), empty where it names none. A take's card keeps it beside
+    # the take and not in it (`as_data`): the page sends a take back without it, and it changes nothing that is sent
+    scene: str = ""
+    # Which look of that scene it was shown in (`looks.Look.key`), kept the same way
+    look_key: str = ""
 
     def standing_text(self, key: str) -> str:
         """The standing paragraph under `key` (`STANDING_KEYS`), as the take has it."""
@@ -294,9 +305,11 @@ def seconds_for(model: str) -> tuple[int, int]:
 
 
 def resolutions_for(model: str) -> tuple[str, ...]:
-    """The resolutions a model makes a take at: cinematic's priced ones, a preset's own, else standard's."""
+    """The resolutions a model makes a take at: cinematic's priced ones, long's one, a preset's own, else standard's."""
     if model == "cinematic":
         return tuple(VIDEO_PRESETS["cinematic"].second_prices or {})
+    if model == "long":
+        return ("720p",)
     return VIDEO_RESOLUTIONS.get(model, VIDEO_RESOLUTIONS["standard"])
 
 
@@ -409,7 +422,9 @@ def read_take(raw: Any, where: str = "The take") -> Take:
             for tag in TAG_IN_TEXT.findall(getattr(beat, field)):
                 if tag.lower() not in named:
                     raise Invalid(f"Beat {number} names {tag}, which is not among the take's references: add it or write the name in words.")
-    take = Take(take_id, title, model, duration, aspect, resolution, audio, tuple(references), tuple(beats), standing)
+    scene = _text(raw.get("scene"), f"{where}'s scene", TITLE_CHARACTERS)
+    look_key = _text(raw.get("look_key"), f"{where}'s look", TITLE_CHARACTERS)
+    take = Take(take_id, title, model, duration, aspect, resolution, audio, tuple(references), tuple(beats), standing, scene, look_key)
     room = PROMPT_CHARACTERS - REFERENCE_CHARACTERS * len(references)
     written = len(assemble(take, {}))
     if written > room:
@@ -440,6 +455,42 @@ def read_takes(raw: Any) -> list[Take]:
             f"The takes of this card come to {written} characters, and one card holds {CARD_CHARACTERS}; show some on another."
         )
     return takes
+
+
+def in_look(take: Take, held: Mapping[str, looks.Look], rows: Sequence[Mapping[str, Any]]) -> Take:
+    """The take made in the look of the scene it names, of the looks `held` and the library `rows` with their pictures.
+
+    The look's sentences end the take's look paragraph and its pictures are
+    references, added here rather than left to the agent, so every take of a
+    scene says and shows the same. The approved picture and then the look's own
+    entry (`looks.entry_of`) go last, so neither moves a character or a place
+    from the front; an entry the take already sends is not sent again, and none
+    is added where the take has no room. A card lists an entry once, by the
+    first frame of the look (`looks.sent_as`), and a second one follows as the
+    take is made. A take on the cinematic preset is given no picture
+    (`cinematic_refusal`).
+
+    A take revised from one shown before holds the sentences and the pictures
+    of the look that one was shown in. They give way to these, or go with
+    nothing in their place where the take is now outside every look.
+
+    Raises:
+        looks.NotFixed: as `looks.resolved` does.
+    """
+    look = looks.resolved(held, take.scene)
+    sentences = look.sentences() if look is not None else ""
+    paragraph = looks.unsaid(take.standing_text("look"), looks.words_of(held)) or STANDING_DEFAULTS["look"]
+    if sentences:
+        paragraph = f"{_sentence(paragraph)} {sentences}"
+    references = tuple(one for one in take.references if one.note not in looks.LINES and not one.tag.startswith(looks.TAG))
+    for picture in looks.pictures(look, rows) if look is not None and take.model != CINEMATIC else ():
+        tag = picture.tag if picture.line == looks.APPROVED else looks.entry_of(look, held)
+        if tag not in (reference.tag for reference in references) and len(references) < VIDEO_REFERENCES:
+            references = (*references, Reference(tag, "other", picture.line))
+    return replace(
+        take, scene=look.scene if look is not None else "", look_key=look.key() if look is not None else "", references=references,
+        standing=tuple((key, paragraph if key == "look" else said) for key, said in take.standing),
+    )
 
 
 def approved_first(take: Take, statuses: Mapping[str, Any]) -> Take:
@@ -763,7 +814,7 @@ def quote(
 
 def models_offered(model: str) -> list[dict[str, Any]]:
     """The models a take's card offers to switch to: the presets, and the take's own endpoint where it is one, each with its lengths and resolutions."""
-    labels = {"standard": "Seedance 2.5", "fast": "Seedance 2.5 Flash", "draft": "Seedance 2.5 draft (480p)", "cinematic": "Happy Wan (cinematic)"}
+    labels = {"standard": "Seedance 2.5", "fast": "Seedance 2.5 Flash", "draft": "Seedance 2.5 draft (480p)", "cinematic": "Happy Wan (cinematic)", "long": "Muse Video 2 (long)"}
     offered = [
         {"id": name, "label": label, "seconds": list(PRESET_SECONDS[name]), "resolutions": list(resolutions_for(name))}
         for name, label in labels.items()
@@ -780,7 +831,8 @@ def model_label(model: str) -> str:
 
 def headline(take: Take) -> str:
     """What a take makes, in plain words: `A 10-second video on Seedance 2.5, 9:16 at 720p`, and that it has no sound if so."""
-    made = f"A {take.duration_seconds}-second video on {model_label(take.model)}, {take.aspect_ratio} at {take.resolution}"
+    article = "An" if take.duration_seconds in (8, 11, 18) else "A"
+    made = f"{article} {take.duration_seconds}-second video on {model_label(take.model)}, {take.aspect_ratio} at {take.resolution}"
     return f"{made}, with no sound of its own" if take.audio is False else made
 
 
@@ -822,8 +874,10 @@ class Answer:
 def read_answer(value: Any, card: dict[str, Any]) -> Answer:
     """A take card's answer, checked against the card it answers.
 
-    Each take is one the card showed, as the person left it, checked whole;
-    `approve` names takes of the answer, at least one to generate.
+    Each take is one the card showed, as the person left it, checked whole, in
+    the scene and the look (`Take.look_key`) this card showed it in, whatever the
+    answer says and whatever a later card shows; `approve` names takes of the
+    answer, at least one to generate.
 
     Raises:
         Invalid: with what is wrong.
@@ -831,10 +885,14 @@ def read_answer(value: Any, card: dict[str, Any]) -> Answer:
     if not isinstance(value, dict) or value.get("action") not in ACTIONS:
         raise Invalid(f"A take card's answer is an object whose action is {' or '.join(ACTIONS)}.")
     edited = read_takes(value.get("takes"))
-    shown = {str(item.get("take_id")) for item in card.get("takes") or [] if isinstance(item, dict)}
+    shown = {str(item.get("take_id")): item for item in card.get("takes") or [] if isinstance(item, dict)}
     stray = [take.take_id for take in edited if take.take_id not in shown]
     if stray:
         raise Invalid(f"The card showed no take {stray[0]}.")
+    edited = [
+        replace(take, scene=str(shown[take.take_id].get("scene") or ""), look_key=str(shown[take.take_id].get("look_key") or ""))
+        for take in edited
+    ]
     approve = value.get("approve") or []
     if not isinstance(approve, list) or not all(isinstance(item, str) for item in approve):
         raise Invalid("approve lists the take_ids approved.")

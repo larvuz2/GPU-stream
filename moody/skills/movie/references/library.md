@@ -147,9 +147,11 @@ views above.
    `waits: true`; the `cards` skill has the components), or ask with `ask_user` and the tags as
    options. None of them: change the description with the person and make new candidates.
 4. **The sheet.** With the pick as the only reference, generate the turnaround sheet into the
-   character's own entry, with `look: true` so you can check that every view is there. It is
-   now what `@mara` sends to every prompt, and its `view` is `sheet` (step 6), which a take on
-   `model="cinematic"` requires of every character:
+   character's own entry, with `look: true` so you can check that every view is there and no
+   garment carries a maker's mark (the `cinematic` skill's casting.md, "Clothes no maker is known
+   by", says how to keep one off and how to take one off). It is now what `@mara` sends to every
+   prompt, and its `view` is `sheet` (step 6), which a take on `model="cinematic"` requires of
+   every character:
 
    ```text
    generate_image(prompt="Character turnaround sheet of @mara-look-b, the same woman as the reference, ...",

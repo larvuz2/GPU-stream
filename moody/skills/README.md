@@ -169,6 +169,31 @@ and saw do what the skill says. That rule is what makes a skill worth more than 
   the change that adds the skill.
 - When the engine's version moves, run the recipes again before the skill is called current.
 
+## A skill made from a tutorial
+
+A method someone shows in a tutorial becomes a skill of Moody's own, credited where it is used:
+
+1. The skill's folder, written as any other: the method restated in your own words, each command
+   run before it is written down.
+2. `CREDITS.md` in the folder, with the tutorial's title as its page gives it, the creator, the
+   channel, the link, and the date.
+3. An entry in [`moody/control/approaches.json`](../control/approaches.json), the list of every way
+   Moody makes video and music, which the agent looks up and the admin page shows: what it makes,
+   what a person says to get it, the `words` a request is matched by (in English and Spanish), its
+   steps, the skill, tools, `cutroom` commands, and models, and a `source` with `title`, `creator`,
+   `channel`, `url`, `published`, `language`, `length_seconds`, and a `note`. A way of an existing
+   skill needs the entry alone.
+
+`moody/control/test_approaches.py` then holds that every skill, reference file, tool, command, and
+model an entry names exists, that each link is `https` and a video's carries its id, that the link
+in any form YouTube writes it and the creator's name find the entry, and that no skill that makes
+video or music is left out. Run it before the change lands.
+
+Nothing of the tutorial is copied into the tree or into a generation: no text, code, picture, or
+sound of its own, no frame of a film it studies, and no real person's likeness or voice. No prompt,
+skill, or test names a film, director, artist, or brand; the creator, title, and link in the
+credits are the exception.
+
 ## Testing a skill
 
 1. **It loads.** `pytest moody/control` reads the real skills

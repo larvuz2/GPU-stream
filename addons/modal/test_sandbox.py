@@ -113,7 +113,7 @@ def test_the_workspace_image_holds_every_sources_skills_in_one_folder_and_checks
     assert steps.index(files) > steps.index(copied[-1]), "the check runs on the folder once every source's skills are in it"
 
 
-def test_cutroom_builds_the_guide_engine_with_the_shared_plan_module(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cutroom_builds_the_guide_engine_with_the_modules_it_shares_with_the_control_plane(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sandbox, "cutroom_tools", Layers)
     monkeypatch.setattr(sandbox, "with_v2", lambda image: image)
     monkeypatch.setattr(sandbox, "with_motion_assets", lambda image: image)
@@ -121,9 +121,9 @@ def test_cutroom_builds_the_guide_engine_with_the_shared_plan_module(monkeypatch
     steps = sandbox.cutroom_image().steps
     repository = Path(__file__).resolve().parents[2]
     sources = ("dir", str(repository / "addons" / "modal" / "cutroom" / "scripts"), f"{sandbox.CUTROOM_ROOT}/scripts")
-    schema = ("file", str(repository / "moody" / "control" / "guide_plan.py"), f"{sandbox.CUTROOM_ROOT}/lib/guide_plan.py")
+    shared = [("file", str(repository / "moody" / "control" / name), f"{sandbox.CUTROOM_ROOT}/lib/{name}") for name in ("guide_plan.py", "palettes.py")]
     build = ("run", f"RUN sh {sandbox.SHARE}/cutroom/install.sh guide")
-    assert steps.index(sources) < steps.index(schema) < steps.index(build)
+    assert steps.index(sources) < steps.index(shared[0]) < steps.index(shared[1]) < steps.index(build)
 
 
 def test_the_scores_instruments_are_made_and_checked_with_nothing_beside_them_but_their_converter() -> None:
@@ -140,13 +140,15 @@ def test_the_scores_instruments_are_made_and_checked_with_nothing_beside_them_bu
     assert {remote for remote in copied if remote.startswith(f"{shared}/score/")} == {f"{shared}/score/scorekit/{module}" for module in sandbox.SCORE_CONVERTER}
 
 
-def test_cutroom_finds_the_guide_plan_carried_by_the_control_plane(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cutroom_finds_a_shared_module_carried_by_the_control_plane(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     launcher = tmp_path / "root" / "launcher"
     launcher.mkdir(parents=True)
     schema = launcher.parent / "guide_plan.py"
     schema.touch()
     monkeypatch.setattr(sandbox, "HERE", launcher)
-    assert sandbox.cutroom_guide_plan() == schema
+    assert sandbox.control_module("guide_plan.py") == schema
+    with pytest.raises(FileNotFoundError, match="palettes.py"):
+        sandbox.control_module("palettes.py")
 
 
 def test_the_cut_rooms_image_alone_proves_the_shader_renderer_and_does_so_above_the_studios_python() -> None:

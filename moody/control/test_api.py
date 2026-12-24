@@ -306,15 +306,19 @@ def moment() -> datetime:
 def passes(row: dict[str, Any], column: str, condition: str) -> bool:
     """Whether a row meets one filter of the Data API's, `column=operator.value`."""
     operator, _, value = condition.partition(".")
-    field, arrow, key = column.partition("->>")
+    path, arrow, key = column.partition("->>")
     if arrow:
-        # A field of a JSON column as text, which is how the Data API spells `data->>request`
-        found = (row.get(field) or {}).get(key)
+        # A field of a JSON column as text, which is how the Data API spells `data->>request` and `data->ui->>ui_id`
+        found: Any = row
+        for step in (*path.split("->"), key):
+            found = found.get(step) if isinstance(found, dict) else None
         if operator == "is":
             assert value == "null", f"no such filter: {column}={condition}"
             return found is None
         if operator == "not" and value == "is.null":
             return found is not None
+        if operator == "in":
+            return text(found) in [one.strip('"') for one in value.strip("()").split(",")]
         assert operator == "eq", f"no such filter: {column}={condition}"
         return text(found) == value
     if operator == "eq":
@@ -9268,7 +9272,7 @@ def test_sound_is_generated_by_kind_shown_with_a_player_and_kept_like_pictures(s
     assert asked[4][1] == {"text": "A heavy wooden door creaks open in a stone hallway", "duration_seconds": 3} and asked[6][1] == {"text": "One wave breaks on rock"}
     assert asked[7][1] == {"prompt": "Three cuts, one hook, and you are done.", "voice": "Fenrir", "style_instructions": "Warm, at a brisk pace."}
     assert asked[8][1] == {"prompt": "Keep the light.", "voice": "Kore"}
-    assert set(AUDIO_MODELS) == {"music", "sound", "speech"} and len(SPEECH_VOICES) == 30 and {"Fenrir", "Puck", "Kore", "Charon"} <= set(SPEECH_VOICES)
+    assert set(AUDIO_MODELS) == {"music", "sound", "speech", "loop", "song"} and len(SPEECH_VOICES) == 30 and {"Fenrir", "Puck", "Kore", "Charon"} <= set(SPEECH_VOICES)
     assert audio_arguments("speech", "Hi", None, None, None, None) == ("google/gemini-3.8-flash-tts", {"prompt": "Hi", "voice": "Kore"})
     assert audio_units("speech", "x" * 500, None) == {"1000 character": 0.5} and audio_units("sound", "x", None) == {} and audio_units("music", "x", 42.5) == {"second": 42.5}
 
@@ -10209,8 +10213,10 @@ def test_every_kind_hands_its_first_turn_an_opening_card_and_no_skill_asks_to_be
             card = opening_card(skill, kind)
             whole = (skill.directory / "references" / kind_reference(kind)).read_text()
             if skill.name == "video":
-                # A video asks one thing at most, its look, on the style picker whose fields the cards skill holds
-                assert "`style_picker`" in card and "```json" not in card, kind
+                # A video asks one thing at most, its look, on the picker whose fields the cards skill holds: drawn styles
+                # for an explainer, and a style, a light, and a palette for anything filmed or animated
+                picker = "`style_picker`" if kind == "Education" else "`look_picker`"
+                assert picker in card and "```json" not in card, kind
             else:
                 assert card.count("```json") >= 1 and '"waits": true' in card, kind
             assert len(card) < len(whole) // 2 or len(whole) < 2000, (kind, "the card's section, not the whole reference")
@@ -11137,7 +11143,7 @@ def test_a_short_video_is_made_whole_from_its_ask_and_its_words_are_shown_first_
     for name in ("video", "cinematic", "motion", "animated-short", "cutroom"):
         assert '"A video"' in skills[name].body, f"{name} defers to the studio skill's rule"
     video = " ".join(skills["video"].body.split())
-    assert "`style_picker`" in video and "Nothing else is asked" in video, "the one question is the look"
+    assert "`look_picker`" in video and "Nothing else is asked" in video, "the one question is the look"
     assert "A short video never goes to `movie`." in video and "An explainer defaults to the drawn road." in video
     movie = " ".join(skills["movie"].description.split())
     assert "longer work" in movie and "never this skill's" in movie, "the movie skill says a short video is not its"

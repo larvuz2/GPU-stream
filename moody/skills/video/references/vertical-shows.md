@@ -15,19 +15,19 @@ episode in long takes is the `cinematic` skill's.
 
 A show asked for as a cinematic story, one episode, or a short drama of up to three minutes is
 the `cinematic` skill's movie in long takes: its preproduction comes first, a short brief on a
-card to read, then the style card below, or the style read from the picture the person posted. The cast and the places are made in the picked style, then the
-episode is shown as its chunks and lines, cut to one take where the
-person asks; the cast is locked on cards, the voices cast, each take made from one storyboard
-sheet of nine panels cut into panels, and each next episode begins from the last frame of the
-one before.
+card to read, then the look card below, or the style read from the picture the person posted. The
+cast and the places are made in the picked look, then the episode is shown as its chunks and
+lines, cut to one take where the person asks; the cast is locked on cards, the voices cast, each
+take made from one storyboard sheet of nine panels cut into panels, and each next episode begins
+from the last frame of the one before.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise one line and the `style_picker` card
-(the `cards` skill has its fields), before anything else is made; that is the one question. It
-offers art styles: hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three
-to five more that suit the show, with `"scene": "person"`. Length, frame, platform, and audience
-are decided from the ask and said, never asked.
+you are making and start, with the words shown. Otherwise one line and the look card, a
+`look_picker` (the `cards` skill has its fields), before anything else is made; that is the one
+question. It offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first,
+then three to five more, with lights and colors, that suit the show, with `"scene": "person"`.
+Length, frame, platform, and audience are decided from the ask and said, never asked.
 
 A season planned as a whole is longer work, made by the `movie` skill; after the style its first
 question is where the show comes from, below.

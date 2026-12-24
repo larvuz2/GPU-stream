@@ -51,7 +51,10 @@ settle a charge of their own as each lands. No call runs unpriced
 `proposed`; it changes, approves, and deletes nothing of the person's. A
 reference is a picture of the project's library that was generated in the
 project and not rejected (`reference`): an uploaded picture may be of a real
-person whose consent nothing here can read, so none is ever sent. Everything
+person whose consent nothing here can read, so none is ever sent. A picture
+and a take are made in the film's fixed look (`looks.py`), whose pictures are
+held to the same rule (`look_sent`); one that carries lettering, a title or a
+layout, is made in none. Everything
 of the person's in a request is quoted as data (`memory.quoted`), and what a
 model writes back is checked in code before any of it is kept or shown. No
 word of it may say that a plug-in is needed or that Moody cannot make sound
@@ -76,7 +79,7 @@ import mimetypes
 import random
 import re
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Callable
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -84,6 +87,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import anyio
 
 import approval
+import looks
 import memory
 import rhythm
 import soundtrack
@@ -300,12 +304,13 @@ class Piece:
 
     brief: Brief
     spent: dict[str, float] = field(default_factory=lambda: {"agent": 0.0, "images": 0.0})
-    # A picture's tag, file, and the endpoint and prompt that made it
+    # A picture's tag, file, and the endpoint and prompt that made it, with the look it was made in as its file is marked
     tag: str = ""
     data: bytes = b""
     content_type: str = ""
     endpoint: str = ""
     prompt: str = ""
+    marks: dict[str, str] = field(default_factory=dict)
     # A note's title and markdown, or a take's card
     note: dict[str, str] | None = None
     card: dict[str, Any] | None = None
@@ -341,6 +346,10 @@ class Run:
     worker: Model
     # The most it may cost in dollars, so that what it charges stays within the credits it holds
     cap: float
+    # The project's library, the looks fixed in it, and what a picture in the film's look is sent (`look_sent`), with links
+    library: list[dict[str, Any]] = field(default_factory=list)
+    fixed: dict[str, looks.Look] = field(default_factory=dict)
+    look_pictures: list[tuple[dict[str, Any], dict[str, Any], str]] = field(default_factory=list)
     # What it has cost Moody so far in dollars, by the margin item it is charged under
     spent: dict[str, float] = field(default_factory=lambda: {"agent": 0.0, "images": 0.0})
 
@@ -439,6 +448,22 @@ def reference(row: dict[str, Any]) -> dict[str, Any] | None:
     return next(
         (item for item in row["media"] if item["kind"] == "image" and (item.get("made_with") or item.get("away"))), None
     )
+
+
+def look_sent(look: looks.Look, library: list[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """The entry and the file of each picture a look sends (`looks.pictures`), the entry with the line that goes with it.
+
+    A picture the look was made like may be an upload, which `reference`
+    keeps from being sent; the look library's own frames show no real person.
+    """
+    entries = {row["tag"]: row for row in library}
+    found = []
+    for picture in looks.pictures(look, library):
+        row = entries[picture.tag]
+        item = next(item for item in row["media"] if item["path"] == picture.path)
+        if item.get(looks.FRAME_MARK) or item.get("made_with") or item.get("away"):
+            found.append(({**row, "look_line": picture.line}, item))
+    return found
 
 
 def one_line(value: Any, limit: int) -> str:
@@ -672,9 +697,9 @@ def seen(data: bytes, content_type: str) -> dict[str, Any]:
     return {"type": "image", "media_type": content_type, "data": base64.b64encode(data).decode()}
 
 
-# What `show_take` takes of a take that a worker is not offered: where it is kept, and having no sound, which only the
-# person asks for (`soundtrack.py`)
-WITHHELD = frozenset({"save_to", "audio", soundtrack.REASON})
+# What `show_take` takes of a take that a worker is not offered: where it is kept, its scene, which is the film's look
+# where one is fixed (`make_take`), and having no sound, which only the person asks for (`soundtrack.py`)
+WITHHELD = frozenset({"save_to", "scene", "audio", soundtrack.REASON})
 
 
 def take_schema() -> str:
@@ -688,7 +713,7 @@ def take_schema() -> str:
 
 
 def make_take(run: Run, piece: Piece, answer: str) -> None:
-    """A worker's take as the card `show_take` writes, held to the same checks.
+    """A worker's take as the card `show_take` writes, held to the same checks, in the film's look where one is fixed.
 
     Raises:
         ValueError: It is not one take of this project's references, or `takes.py` refuses it.
@@ -707,7 +732,8 @@ def make_take(run: Run, piece: Piece, answer: str) -> None:
     if LINK.search(takes.assemble(proposed[0], {})):
         raise ValueError("the take holds a link")
     title = one_line(found.get("title"), TITLE_CHARACTERS) or piece.brief.title
-    piece.card, _, _ = take_card(run.sessions, run.generator, run.project, title, proposed, {})
+    take = replace(proposed[0], scene=looks.FILM if looks.FILM in run.fixed else looks.OUTSIDE)
+    piece.card, _, _ = take_card(run.sessions, run.generator, run.project, title, [takes.in_look(take, run.fixed, run.library)], {})
 
 
 def work_piece(run: Run, piece: Piece, chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> None:
@@ -739,7 +765,14 @@ def work_piece(run: Run, piece: Piece, chosen: list[tuple[dict[str, Any], dict[s
                 shape if isinstance(shape, str) and shape in SIZES else "16:9",
                 found.get("lettering") is True,
             )
-            piece.data, piece.content_type, piece.endpoint = run.picture(wanted, chosen, piece.spent)
+            # Lettering is a title or a layout, which no scene's light falls on
+            look = None if wanted.lettering else run.fixed.get(looks.FILM)
+            if look is not None:
+                piece.marks = {looks.MADE_IN: look.scene, looks.KEY_MARK: look.key()}
+                chosen = [*chosen, *run.look_pictures]
+            piece.data, piece.content_type, piece.endpoint = run.picture(
+                replace(wanted, prompt=looks.said_in(wanted.prompt, look)), chosen, piece.spent
+            )
             piece.prompt = wanted.prompt
         elif brief.kind == "take":
             make_take(run, piece, answer)
@@ -763,7 +796,7 @@ def keep(sessions: Sessions, project: dict[str, Any], piece: Piece) -> dict[str,
         {"status": "proposed", "made_by": EVENT, "model": piece.endpoint},
     )
     extension = piece.content_type.rsplit("/", 1)[-1]
-    sessions.store_media(project, row, piece.data, piece.content_type, f"{piece.tag[1:]}.{extension}", {"away": True})
+    sessions.store_media(project, row, piece.data, piece.content_type, f"{piece.tag[1:]}.{extension}", {"away": True, **piece.marks})
     return {"asset_id": row["id"], "tag": row["tag"], "name": row["name"]}
 
 
@@ -787,6 +820,7 @@ def work(run: Run) -> tuple[str, Delivery | None]:
     brand = sessions.catalog.data["brand"]
     level = run.row["level"]
     assets = sessions.project_assets(project)
+    run.library, run.fixed = assets, looks.fixed(assets)
     about = digest(sessions, project, assets)
     usable = {row["tag"]: (row, item) for row in assets if (item := reference(row)) is not None}
     if not run.afford(LEAD_USD, keeping=WORKER_USD + REVIEW_USD):
@@ -822,7 +856,12 @@ def work(run: Run) -> tuple[str, Delivery | None]:
     if not pieces:
         return "passed", None
     run.record(run.cost + reserved)
-    links = sessions.sign_library([usable[tag][1]["path"] for piece in pieces for tag in piece.brief.references])
+    film = run.fixed.get(looks.FILM)
+    shown = look_sent(film, assets) if film is not None else []
+    links = sessions.sign_library(
+        [usable[tag][1]["path"] for piece in pieces for tag in piece.brief.references] + [item["path"] for _, item in shown]
+    )
+    run.look_pictures = [(row, item, links[item["path"]]) for row, item in shown]
     chosen = [[(*usable[tag], links[usable[tag][1]["path"]]) for tag in piece.brief.references] for piece in pieces]
     with ThreadPoolExecutor(max_workers=len(pieces)) as crew:
         list(crew.map(lambda piece, given: work_piece(run, piece, given), pieces, chosen))
@@ -842,8 +881,8 @@ def work(run: Run) -> tuple[str, Delivery | None]:
             words = memory.quoted(f"{piece.note['title']}: {piece.note['text']}")
             parts.append({"type": "text", "text": f"Piece {number}, a note: {words}"})
         else:
-            shown = piece.card["takes"][0]
-            words = memory.quoted(f"{piece.card['title']}. {shown['headline']}. {shown['prompt'][:BODY_CHARACTERS]}")
+            take = piece.card["takes"][0]
+            words = memory.quoted(f"{piece.card['title']}. {take['headline']}. {take['prompt'][:BODY_CHARACTERS]}")
             parts.append({"type": "text", "text": f"Piece {number}, a video take they can generate: {words}"})
     writer = WRITER.format(
         brand=brand, characters=TEXT_CHARACTERS, options=OPTIONS_MOST, label=LABEL_CHARACTERS, note=NOTE_CHARACTERS,

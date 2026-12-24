@@ -218,6 +218,25 @@ def test_a_split_keeps_the_first_parts_id_hold_dissolve_and_sounds(
     assert "split it there" in refused(work, "split", "2", "0.25")
 
 
+@pytest.mark.parametrize("push", [1.4, 0.7])
+def test_the_parts_of_a_split_push_meet_at_one_size_and_keep_the_sizes_at_its_ends(
+    fake_sources: None, push: float
+):
+    work = made(("a.mp4", 0.0, 4.0))
+    note(work, "set", "1", "--push", str(push), "--zoom", "1.5")
+
+    def sizes(clip: dict[str, Any]) -> list[float]:
+        return [clip["zoom"] * edit.grown(clip["push"], at) for at in (0, 1)]
+
+    first, last = sizes(work["clips"][0])
+    assert last / first == pytest.approx(push)
+    note(work, "split", "1", "1.5")
+    before, after = (sizes(clip) for clip in work["clips"])
+    assert (before[0], after[1]) == pytest.approx((first, last))
+    assert before[1] == pytest.approx(after[0])
+    assert min(first, last) < before[1] < max(first, last)
+
+
 def test_a_reversed_clip_splits_into_the_parts_it_plays_in_order(fake_sources: None):
     work = made(("a.mp4", 2.0, 6.0))
     work["clips"][0]["reverse"] = True
@@ -349,6 +368,30 @@ def test_a_dissolve_makes_a_piece_of_its_own_from_both_clips_ends():
     assert edit.plan(work, 1, 1) == [((1, 0, 48),)], (
         "a stretch rendered alone keeps its clip whole"
     )
+
+
+def test_a_piece_made_before_there_were_pushes_keeps_its_name_and_a_push_changes_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    work = made(("black", 0, 1))
+    piece = edit.plan(work, 0, 0)[0]
+    monkeypatch.setattr(edit, "MADE_BY", tuple(key for key in edit.MADE_BY if key != "push"))
+    earlier = edit.Cutter(work, tmp_path, "full").key(piece)
+    monkeypatch.undo()
+    assert edit.Cutter(work, tmp_path, "full").key(piece) == earlier
+    note(work, "set", "1", "--push", "1.2")
+    assert edit.Cutter(work, tmp_path, "full").key(piece) != earlier
+
+
+def test_an_edit_and_a_take_put_aside_before_there_were_pushes_read_as_standing_still(
+    fake_sources: None,
+):
+    work = made(("a.mp4", 0, 1))
+    note(work, "replace", "1", "b.mp4")
+    clip = work["clips"][0]
+    del clip["push"], clip["takes"][0]["push"]
+    note(edit.upgraded(work), "take", "1", "0")
+    assert (clip["source"], clip["push"], clip["takes"][1]["push"]) == ("a.mp4", 1, 1)
 
 
 def test_a_clips_picture_is_framed_from_its_own_size_and_its_sound_keeps_pitch_below_half_speed():
@@ -1267,6 +1310,30 @@ def test_a_flipped_clips_frame_is_the_mirror_of_the_unflipped_one(project: Path)
     off = sum(abs(p - q) for p, q in zip(mirrored, flipped)) / len(plain)
     unchanged = sum(abs(p - q) for p, q in zip(plain, flipped)) / len(plain)
     assert off < 2 < unchanged
+
+
+@renders
+@pytest.mark.parametrize(("push", "ends"), [(1.5, (1, 1.5)), (0.5, (2, 1))])
+def test_a_pushed_clip_moves_at_every_step_from_the_size_it_starts_at_to_the_size_it_ends_on(
+    project: Path, push: float, ends: tuple[float, float]
+):
+    lavfi(
+        project / "box.mp4",
+        "color=c=black:s=320x180:r=24:d=1,drawbox=x=140:y=70:w=40:h=40:c=white:t=fill",
+    )
+    cli("teaser", "add", "box.mp4")
+    cli("teaser", "set", "1", "--push", str(push))
+
+    def side(*at: str) -> float:
+        """How many times its 40 pixels the white square is wide in one frame of the clip."""
+        shown = gray(project / last_json(cli("teaser", "still", "1", *at)[0])["still"])
+        return (sum(shown) / 255) ** 0.5 / 40
+
+    sizes = [side("--at", str(frame / 24)) for frame in range(0, 24, 4)]
+    sizes.append(side("--last"))
+    assert (sizes[0], sizes[-1]) == pytest.approx(ends, abs=0.02)
+    steps = [after - before for before, after in zip(sizes, sizes[1:])]
+    assert all(step > 0 for step in steps) or all(step < 0 for step in steps)
 
 
 def flash_and_beep(path: Path) -> None:

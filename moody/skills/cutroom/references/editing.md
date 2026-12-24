@@ -145,7 +145,8 @@ the clip now sits and how long the edit is), and glimpse.
 | "Cut away to her in the middle of it" | `split 3 1.8`, then `add FILE --at 4` |
 | "Slow it down." "Speed it up." | `set 3 --speed 0.5`, `set 3 --speed 2` |
 | "Play it backward" | `set 3 --reverse` |
-| "Push in." "Closer on the face." | `set 3 --zoom 1.3 --x 0.6 --y 0.35` |
+| "Closer on the face." | `set 3 --zoom 1.3 --x 0.6 --y 0.35` |
+| "Push in slowly." "It's too still." "Pull out." | `set 3 --push 1.15 --x 0.6 --y 0.35`; out is `--push 0.87` |
 | "Fill the frame," for a clip of another shape | `set 3 --fill` |
 | "Warmer." "It looks cold." | `set 3 --warmth 0.3`; cooler is `--warmth -0.3` |
 | "Brighter." "It's too dark." | `set 3 --brightness 0.06`; darker is below 0 |

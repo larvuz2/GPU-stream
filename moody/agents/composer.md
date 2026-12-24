@@ -49,6 +49,9 @@ good or beautiful: you say what you wrote, why, and what it measured.
   score as an audio track. It makes the whole piece where you may not write one
   ([below](#where-you-may-not-write-the-notes)).
 
+A brief that asks for a beat built from a sample (chops, a flip, boom bap, trap, lo-fi) is made as
+the `beat-sampling` skill says: open its text and follow it, in your folder and on your tags.
+
 ## The work
 
 1. **Decide in a few lines** and keep them at the top of `notes.md` in your folder: the key and

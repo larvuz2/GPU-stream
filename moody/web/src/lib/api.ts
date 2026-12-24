@@ -1105,6 +1105,19 @@ export function assetStatus(asset: Asset): AssetStatus | null {
   return ASSET_STATUSES.find((known) => known === status) ?? null;
 }
 
+/**
+ * Whether an entry holds the look fixed for a scene or for the film (`RECORD` in `moody/control/looks.py`).
+ *
+ * Its files are what the pictures of the scene are matched to, a frame of Moody's own library among
+ * them, and not something the project made.
+ *
+ * @param asset The entry.
+ * @returns Whether it does.
+ */
+export function holdsLook(asset: Asset): boolean {
+  return isRecord(asset.metadata?.look);
+}
+
 /** What an asset is created with. */
 export interface NewAsset {
   /** The section it goes in; a new name makes a new section. */

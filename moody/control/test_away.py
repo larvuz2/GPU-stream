@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 import away
+import looks
 from admin import Reports
 from generation import Price
 from scripted_provider import ScriptedProvider, failing
@@ -297,6 +298,40 @@ def test_a_take_is_shown_on_its_card_after_the_message_and_never_sent(studio):
     assert card["id"] > event["id"] and card["data"]["ui_id"] == event["data"]["take"]
     assert card["data"]["kind"] == "take" and card["data"]["waits"] and there.fal.calls == []
     assert there.store.tables["projects"][there.project["id"]]["attention"] == "input"
+
+
+def test_a_visits_pictures_and_take_are_made_in_the_films_fixed_look_and_its_lettering_is_not(studio):
+    there, light = setting(studio, {"away_budget": "20"}), "lt-low-key-person"
+    sessions, project, say_light = there.world.sessions, there.store.tables["projects"][there.project["id"]], looks.frame(light).say
+    look = looks.Look("film", light=light)
+    entry = sessions.new_asset(project, looks.SECTION, "Film look", look.tag, "", {looks.RECORD: look.record(), "status": "approved"})
+    sessions.store_media(project, entry, looks.picture(light), "image/webp", "frame.webp", {looks.FRAME_MARK: light})
+    take = {
+        "take_id": "harbor-1", "title": "Harbor", "duration_seconds": 5, "scene": "harbor",
+        "beats": [{"start": 0, "end": 5, "action": "The harbor wakes.", "camera": "Wide, locked off."}],
+    }
+    there.provider.script_agent(LEAD, lead(piece("picture", "Lamp room"), piece("picture", "Title card"), piece("take", "Harbor take")))
+    there.provider.script_agent(PICTURE, said({"prompt": "The lamp room."}), said({"prompt": "The title.", "lettering": True}))
+    there.provider.script_agent(TAKE, said({"title": "Harbor at dawn", "takes": [take]}))
+    there.provider.script_agent(WRITER, written([1, 2, 3]))
+    assert visit(there)["status"] == "delivered"
+    sent = {"lettering" if "The title." in body["prompt"] else "frame": body for _, body in there.fal.calls}
+    assert say_light in sent["frame"]["prompt"] and looks.BOTH in sent["frame"]["prompt"] and len(sent["frame"]["image_urls"]) == 1
+    assert say_light not in sent["lettering"]["prompt"] and "image_urls" not in sent["lettering"]
+    marks = [row["media"][0].get(looks.KEY_MARK) for row in there.store.tables["assets"].values() if row["tag"] != look.tag]
+    assert sorted(marks, key=str) == sorted([look.key(), None], key=str)
+    (card,) = logged(there, "ui")
+    (shown,) = card["data"]["takes"]
+    assert (shown["scene"], shown["look_key"]) == ("film", look.key()) and say_light in shown["prompt"]
+    assert [one["tag"] for one in shown["references"]] == [look.tag]
+
+
+def test_a_visit_sends_no_picture_a_look_was_made_like_where_a_person_uploaded_it():
+    look = looks.Look("film", like="@us", like_reading=looks.frame("lt-low-key-person").reading)
+    entry = {"tag": look.tag, "metadata": {}, "media": [{"kind": "image", "path": "us.png", looks.LIKE_MARK: "@us"}]}
+    assert away.look_sent(look, [entry]) == []
+    entry["media"][0]["made_with"] = "m"
+    assert [item["path"] for _, item in away.look_sent(look, [entry])] == ["us.png"]
 
 
 def test_only_a_picture_generated_in_the_project_is_a_reference():

@@ -13,8 +13,8 @@
  * something as heavy, its pictures shown as looks until then; a message just sent, whose turn has
  * not started, moves nothing; a web page handed over as a file stands for itself only where none was
  * published; an entry of the library written again with the files it had is no
- * newer work; and a thing shown again is listed once, as it stands now. The package has no test
- * runner, so the file runs as a bundle:
+ * newer work, and the look fixed for a film is none at all; and a thing shown again is listed once,
+ * as it stands now. The package has no test runner, so the file runs as a bundle:
  *
  * ```sh
  * node_modules/.bin/rolldown src/studio/work.test.ts --file /tmp/work-test.mjs --platform node
@@ -115,14 +115,19 @@ const preview = (kind: string, name: string, more: Record<string, unknown> = {})
 });
 
 /** An entry of the library with its files, the newest first. */
-const entry = (name: string, files: readonly (readonly [string, string])[], more: Record<string, unknown> = {}): Record<string, unknown> => ({
+const entry = (
+  name: string,
+  files: readonly (readonly [string, string])[],
+  more: Record<string, unknown> = {},
+  metadata: Record<string, unknown> = {},
+): Record<string, unknown> => ({
   asset: {
     id: name,
     section: 'Shots',
     name,
     tag: null,
     description: '',
-    metadata: {},
+    metadata,
     created_at: '2026-12-24T09:00:00Z',
     updated_at: '2026-12-24T09:00:00Z',
     thumbnail_url: null,
@@ -222,6 +227,18 @@ check('an entry of the library written again is no newer work, and a file added 
   );
   const [first] = workNow(added, false, true).pieces;
   same(first?.kind === 'file' && first.media.name, 'harbor-2.png', 'the file added');
+});
+
+check('the look fixed for a film is never the work, and a picture made in it is', () => {
+  const written: Written[] = [
+    ['t1', 'artifact', page('room', 'The room')],
+    ['t1', 'turn_end', ENDED],
+    ['t2', 'library', entry('Film look', [['image', 'low-key.webp']], {}, { status: 'approved', look: { scene: 'film' } })],
+    ['t2', 'turn_end', ENDED],
+  ];
+  same(names(log(...written)), ['The room'], 'pieces with a look fixed');
+  const made = log(...written, ['t3', 'library', entry('The keeper', [['image', 'keeper.png']])], ['t3', 'turn_end', ENDED]);
+  same(names(made)[0], 'The keeper', 'the piece once a picture is made');
 });
 
 check('a document counts where the person asked for it, and the page of an entry never does', () => {

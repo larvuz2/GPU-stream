@@ -18,7 +18,7 @@
 import { isRecord } from '../../lib/narrow';
 import { COMPONENTS } from './registry';
 import { flag, holds, idOf, instantOf, readTree, show, text, walk, type UiData, type UiNode, type UiState } from './tree';
-import { isEmpty, sameValue } from './values';
+import { isEmpty, isLookValue, sameValue } from './values';
 import { answerWords } from '../take/take';
 import { cardOf } from './unrealTemplates';
 
@@ -242,6 +242,7 @@ export function summarizeValue(value: unknown): AnswerLine[] {
  *
  * An instant card is a question answered by one press, so its sentence is the choice alone, as
  * the person would have said it; naming the card and its input would repeat the question above.
+ * A look's words name its own parts, so they are not named again by the input they were picked on.
  *
  * @param given The card, read as it is drawn (a template card as its pick).
  * @param value What was locked in.
@@ -260,6 +261,8 @@ export function describeAnswer(given: UiData, value: unknown): string {
   if (instantOf(ui) && only !== undefined) {
     return `${only.words}.`;
   }
-  const said = lines.map((line) => `${line.label} ${line.words}`).join(', ');
-  return said === '' ? `Locked in ${ui.title}.` : `Locked in ${ui.title}: ${said}.`;
+  const said = lines
+    .map((line) => (isRecord(value) && isLookValue(value[line.id]) ? line.words : `${line.label} ${line.words}`))
+    .join(', ');
+  return said === '' ? `Locked in ${ui.title}.` : `Locked in ${ui.title}${ui.title.endsWith('?') ? '' : ':'} ${said}.`;
 }

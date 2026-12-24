@@ -40,7 +40,7 @@ from api import create_app
 from definitions import read_skills, skills_directory
 import styles
 import styles_build
-from genui import ID, Check, Invalid, MediaRequest, card, catalog, media_requests, sendable_as_shown, style_answer
+from genui import ID, Check, Invalid, MediaRequest, arranged, card, catalog, look_answer, media_requests, sendable_as_shown, style_answer
 from service import Refused, Sessions
 from test_api import (
     ALICE,
@@ -270,6 +270,7 @@ SAMPLE: dict[str, Any] = {
             ],
         },
         {"type": "style_picker", "id": "look", "styles": ["cf-503", "mo-theater"], "own": False},
+        {"type": "look_picker", "id": "cinema", "styles": ["mf-cinematic"], "lights": ["lt-low-key"], "scene": "person"},
         {
             "type": "showcase",
             "id": "take",
@@ -396,6 +397,7 @@ def test_a_card_that_uses_every_component_passes_and_its_inputs_are_its_ids():
         "track": "upload",
         "comp": "layers",
         "look": "style_picker",
+        "cinema": "look_picker",
         "take": "showcase",
     }
     assert all(ID.fullmatch(given) for given in check.inputs)
@@ -712,9 +714,9 @@ def test_a_components_card_becomes_an_event_with_its_tree_and_its_inputs():
         "kind": "components",
         "submit": "Lock in this look",
         "waits": True,
-        "spec": SAMPLE,
+        "spec": arranged(SAMPLE),
     }
-    assert inputs["warmth"] == "slider" and len(inputs) == 19
+    assert inputs["warmth"] == "slider" and len(inputs) == 20
     assert "instant" not in data, "only an instant card says so"
     plain, none = shown(components={"type": "image", "src": "shot"})
     assert plain["submit"] is None and plain["waits"] is False and none == {}
@@ -1712,7 +1714,7 @@ def test_the_cards_skill_is_read_for_every_project_and_names_only_what_exists():
 def test_every_card_the_cards_skill_writes_out_passes_the_check():
     examples = skill_examples()
     assert len(examples) == 11 and sum("html" in example for example in examples) == 1
-    assert sum(example.get("instant", False) for example in examples) == 4
+    assert sum(example.get("instant", False) for example in examples) == 3
     shows = [checked(example) for example in examples]
     delivered = [(data, inputs) for data, inputs in shows if data["kind"] == "components" and not inputs]
     assert [data["title"] for data, _ in delivered] == ["Low Tide", "Episode three"], "two cards only show: a track and a delivery"
@@ -1741,7 +1743,7 @@ def test_every_card_any_skill_writes_out_passes_the_check():
                     f"{path.name}, {example['title']!r}: {refused.problems}"
                 ) from refused
     # Each kind of a discipline with an opening skill opens on a card of its own, which waits for its answer; a video's
-    # kinds open on the one look question, the `style_picker` the cards skill writes out, so they write no card here
+    # kinds open on the one look question, whose two pickers the cards skill writes out, so they write no card here
     asking = [
         discipline
         for discipline in PRODUCTS.disciplines.values()
@@ -1757,8 +1759,83 @@ def test_every_card_any_skill_writes_out_passes_the_check():
         for kind in discipline["formats"]:
             name = re.sub(r"[^a-z]+", "-", kind.lower()).strip("-")
             if discipline["id"] == "media":
-                assert "`style_picker`" in (references / f"{name}.md").read_text(), kind
+                picker = "`style_picker`" if kind == "Education" else "`look_picker`"
+                assert picker in (references / f"{name}.md").read_text(), kind
                 continue
             examples = written.get(references / f"{name}.md")
             assert examples, f"{kind} has no reference that writes out its opening card"
             assert examples[0].get("waits") is True, kind
+
+
+# The look picker
+
+
+def look(**given: Any) -> dict[str, Any]:
+    """A look picker of all three lists, with whatever is given in place."""
+    return {
+        "type": "look_picker", "id": "look", "styles": ["mf-cinematic", "mf-anime"],
+        "lights": ["lt-golden-hour", "lt-low-key-person"], "colors": ["cl-teal-orange"], **given,
+    }
+
+
+def test_a_look_picker_is_shown_with_its_recommendations_first_as_frames_of_its_scene_with_their_names():
+    written = look()
+    data, inputs = shown(components=written, submit="Use this look", waits=True)
+    spec = data["spec"]
+    assert inputs == {"look": "look_picker"} and written == look(), "the call as written is left as it was"
+    assert spec["styles"][0] == "mf-cinematic", "the recommendation stays first, since it is picked"
+    assert set(styles.leaders()) <= set(spec["styles"][1:]), "and the styles every open look leads with follow it"
+    assert spec["lights"] == ["lt-golden-hour-place", "lt-low-key-person"] and spec["colors"] == ["cl-teal-orange-place"]
+    assert set(spec["names"]) == {*spec["styles"], *spec["lights"], *spec["colors"]}
+    assert spec["names"]["lt-golden-hour-place"] == "Golden hour"
+    person, _ = shown(components=look(scene="person"), submit="Use this look")
+    assert person["spec"]["lights"][0] == "lt-golden-hour-person"
+
+
+def test_a_look_picker_starts_picked_so_its_button_sends_as_the_card_stands():
+    assert sendable_as_shown(CATALOG, shown(components=look(), submit="Use this look", waits=True)[0])
+    assert '"look" is a look_picker' in refusal(components=look(), instant=True), "three picks are not one press"
+
+
+def test_a_look_picker_needs_a_list_and_takes_one_alone():
+    only = {"type": "look_picker", "id": "look", "lights": ["lt-window"]}
+    assert set(shown(components=only, submit="Use this light")[0]["spec"]) == {"type", "id", "lights", "names"}
+    assert "needs at least one of styles, lights, or colors." in refusal(components={"type": "look_picker", "id": "look"}, submit="Go")
+
+
+def test_a_look_picker_refuses_ids_it_cannot_show_saying_where_each_belongs():
+    refused = refusal(components=look(lights=["lt-window", "cl-amber", "lt-nowhere"]), submit="Go")
+    assert 'names looks the look library does not have: "cl-amber", "lt-nowhere".' in refused
+    assert '"cl-amber" belongs under colors.' in refused and "lt-golden-hour" in refused
+    assert "takes art styles alone; these are drawn styles: cf-503." in refusal(components=look(styles=["cf-503"]), submit="Go")
+    assert "should have from 1 to 8 looks; it has 0." in refusal(components=look(colors=[]), submit="Go")
+    assert 'look ids should each be different; "cl-amber"' in refusal(components=look(colors=["cl-amber", "cl-amber"]), submit="Go")
+
+
+def test_a_look_pickers_answer_is_read_as_the_libraries_name_it_and_nothing_else_of_it():
+    data, _ = shown(components=look(), submit="Use this look")
+    picked = {
+        "style": {"id": "mf-anime", "name": "made up"},
+        "light": {"id": "lt-neon-place", "name": "x" * 9000},
+        "color": {"id": "lt-neon-place", "name": "A light is no color"},
+        "extra": {"id": "cf-73"},
+    }
+    answer = look_answer(data, {"look": picked})
+    assert answer == {
+        "style": {"id": "mf-anime", "name": styles.by_id("mf-anime")["name"]},
+        "light": {"id": "lt-neon-place", "name": "Neon"},
+    }, "any frame of the library counts, offered or not, under its own name"
+    assert style_answer(data, {"look": picked}) == answer["style"], "what follows a picked style follows it from this card too"
+    own = look_answer(data, {"look": {**picked, "own": {"line": " Grainy,\n like a home video " + "y" * 900}}})
+    assert "style" not in own and own["own"]["line"].startswith("Grainy, like a home video y") and len(own["own"]["line"]) == 200
+    assert style_answer(data, {"look": {"own": {"line": "Grainy"}}}) == {"own": True, "line": "Grainy"}
+    for other in ("mf-anime", None, {}, {"style": "mf-anime"}, {"light": {"id": "../../etc/passwd"}}, {"light": {"id": 7}}):
+        assert look_answer(data, {"look": other}) is None and style_answer(data, {"look": other}) is None, other
+
+
+def test_a_look_pickers_answer_holds_only_what_its_card_asked():
+    data, _ = shown(components={"type": "look_picker", "id": "look", "lights": ["lt-window"]}, submit="Use this light")
+    value = {"style": {"id": "mf-anime"}, "light": {"id": "lt-window-place"}, "color": {"id": "cl-amber-place"}, "own": {"line": "x"}}
+    assert look_answer(data, {"look": value}) == {"light": {"id": "lt-window-place", "name": "Window light"}}
+    assert style_answer(data, {"look": value}) is None
+    assert look_answer(shown(components=picker(), instant=True)[0], {"look": value}) is None

@@ -457,7 +457,7 @@
     },
     "style_picker": {
       "group": "input",
-      "doc": "How a video will look, as large cards, each playing its example: yours first, under For you, more behind their tabs, and, with own, a style of the person's own, a picture or a line. For a video whose look is still open. It shows one of two sets, by the ids you give, never both: the art styles (mf-hyperreal, mf-3d, and the rest), for a video of filmed or animated scenes, whose tabs are Realistic, Animated, Painted, and Handmade; or the library's drawn styles from video_styles, for an explainer or another video drawn in code, whose tabs are the explainers and the whole library.",
+      "doc": "How a video drawn in code will look, as large cards, each playing its example: yours first, under For you, more behind their tabs, and, with own, a style of the person's own, a picture or a line. For an explainer or another video drawn in code whose look is still open; a filmed or animated one takes a look_picker. It shows one of two sets, by the ids you give, never both: the library's drawn styles from video_styles, whose tabs are the explainers and the whole library; or the art styles (mf-hyperreal, mf-3d, and the rest), whose tabs are Realistic, Animated, Painted, and Handmade.",
       "input": "{id, name}: the library's style picked; or {own: true, line}: a style of their own, in their words, with any picture they add attached to the same message",
       "instant": true,
       "props": {
@@ -466,6 +466,23 @@
         "scene": { "kind": "enum", "values": ["place", "person"], "default": "place", "doc": "For the art styles: whether For you shows each look on a place or on a person, whichever is nearer what they asked for." },
         "own": { "kind": "boolean", "default": true, "doc": "Whether they may bring a style of their own." },
         "required": { "kind": "boolean", "default": true }
+      }
+    },
+    "look_picker": {
+      "group": "input",
+      "doc": "The look of something cinematic as large pictures under the tabs Style, Lighting, and Color, one pick on each. Yours are picked already, so the person only presses the button or changes what they like. For a video made from scratch that should look filmed or cinematic, and whenever the person talks about light, color, or cinematography: show only the lists the talk is about, as a tab is left out with its list. The first id of each list is your recommendation. The rest of each library is behind Show more. Give the card a submit label, such as Use this look.",
+      "input": "{style: {id, name}, light: {id, name}, color: {id, name}, own: {line}}, each only where there is one: light.id and color.id are look frame ids; own is a style in their words, in place of style, with any picture they add attached to the same message",
+      "at_least_one": ["styles", "lights", "colors"],
+      "starts_picked": true,
+      "props": {
+        "id": {"kind": "id", "required": true},
+        "scene": {"kind": "enum", "values": ["place", "person"], "default": "place", "doc": "Whether the pictures offered show a place or a person, whichever is nearer what they asked for."},
+        "for": {"kind": "scene", "doc": "The one scene this look is for, by its short name, like ending; left out, the pick is the whole film's."},
+        "styles": {"kind": "styles", "set": "art", "max_items": 8, "doc": "Art style ids, best first; never drawn styles."},
+        "lights": {"kind": "looks", "aspect": "light", "max_items": 8, "doc": "Kinds of light, best first, by id (lt-golden-hour) or as one frame (lt-golden-hour-person)."},
+        "colors": {"kind": "looks", "aspect": "color", "max_items": 8, "doc": "Color palettes, best first, by id (cl-teal-orange) or as one frame (cl-teal-orange-place)."},
+        "own": {"kind": "boolean", "default": true, "doc": "Whether they may bring a style of their own; only beside styles."},
+        "required": {"kind": "boolean", "default": true}
       }
     },
     "showcase": {

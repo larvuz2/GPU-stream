@@ -30,8 +30,14 @@ export interface Piece extends Shaped {
   clip: string | null;
   /** How long the clip lasts, or `null` where that is not known, or there is none. */
   seconds: number | null;
+  /** A small copy of its picture, for a card that needs no more: both widths in pixels, and the picture's width over its height. */
+  small?: { src: string; width: number; whole: number; aspect: number };
   /** The two colors its frame is painted with before its picture, or for good where that is missing. */
   tint?: readonly [string, string];
+  /** Colors shown as a strip under its words, each as wide as its share. */
+  swatches?: readonly { hex: string; share: number }[];
+  /** Words after its name for assistive technology alone, where two cards share a name. */
+  hint?: string;
   /** What it opens as in the viewer, for a file of the person's own project, and where among its set. */
   opens?: { items: readonly ViewerItem[]; index: number };
 }
@@ -54,6 +60,8 @@ export interface ShowcaseTab {
   label: string;
   /** Its cards, in order. */
   pieces: readonly Piece[];
+  /** Cards after them, laid out in rows of their own, so none of them stands among the first. */
+  rest?: readonly Piece[];
   /** What stands above its cards, such as a search. */
   lead?: ReactNode;
 }

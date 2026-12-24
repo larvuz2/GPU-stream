@@ -9,6 +9,7 @@ import json
 
 import pytest
 
+import genui
 from generation import VIDEO_MODELS
 from media_edit import OPERATIONS
 import soundtrack
@@ -355,7 +356,9 @@ def test_a_plan_whose_look_is_open_leads_with_the_card_of_the_styles_its_video_t
     assert (animation["then"], animation["skill"]) == ("Skill", "animated-short") and "mf-hyperreal" not in animation["first"]["fit"]
 
     explainer = look_first(resolve("explainer"))
-    assert explainer["first"]["show_ui"]["components"]["styles"] == [] and "with kind drawn" in explainer["first"]["fit"]
+    asked = explainer["first"]["show_ui"]["components"]
+    assert (asked["type"], asked["styles"]) == (genui.STYLE_PICKER, []) and not {"lights", "colors"} & asked.keys()
+    assert "with kind drawn" in explainer["first"]["fit"]
     assert (explainer["next"], explainer["then"], explainer["skill"]) == ("show_ui", "Skill", "motion")
 
     for intent, scene in (("film", "person"), ("commercial", "place")):
@@ -389,9 +392,21 @@ def test_the_catalog_says_a_clips_look_comes_first():
     assert WORKFLOWS["clip"].startswith("The look comes first") and resolve("catalog")["workflows"]["clip"] == WORKFLOWS["clip"]
 
 
-def test_a_productions_style_is_picked_on_the_style_card_and_then_made_one_picture_of_its_story():
+def test_a_plan_names_the_way_that_fits_it_and_answers_what_was_asked_beside_it():
+    plan = resolve("film", seconds=20, direct=True)
+    assert plan["approach"]["id"] and plan["approach"]["skill"] and "asked" not in plan
+    asked = resolve("clip", approach="https://youtu.be/6a_1vLkNc7g")
+    assert asked["route"] == "clip" and asked["asked"]["approach"]["id"] == "vibe-sampling"
+
+
+def test_the_catalog_answers_a_link_it_does_not_know_plainly_with_the_closest_ways():
+    answer = resolve("catalog", approach="https://youtu.be/AAAAAAAAAAA")
+    assert "not_ours" in answer and answer["closest"] and "workflows" not in answer
+
+
+def test_a_productions_look_is_picked_on_the_look_card_and_then_made_one_picture_of_its_story():
     check = resolve("film")["check"]
-    assert check.index("the brief") < check.index("on the style card") < check.index("one picture of their story in the style picked")
+    assert check.index("the brief") < check.index("on the look card") < check.index("one picture of their story in the look picked")
 
 
 def test_a_camera_rehearsal_belongs_to_production_after_the_storyboard_and_only_on_request():

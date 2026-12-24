@@ -343,6 +343,20 @@
     content: '';
   }
 
+  .sc-swatches {
+    display: flex;
+    height: 0.3rem;
+    margin-top: 0.3rem;
+    overflow: hidden;
+    border-radius: 999px;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
+  }
+
+  .sc-swatches > span {
+    flex-basis: 0;
+    min-width: 2px;
+  }
+
   .sc-name,
   .sc-line {
     overflow: hidden;

@@ -754,17 +754,25 @@ def cutroom_image() -> modal.Image:
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
         .add_local_file(HERE / "hyperframes" / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
         .add_local_dir(cutroom / "scripts", f"{CUTROOM_ROOT}/scripts", copy=True, ignore=["**/__pycache__"])
-        .add_local_file(cutroom_guide_plan(), f"{CUTROOM_ROOT}/lib/guide_plan.py", copy=True)
+        .add_local_file(control_module("guide_plan.py"), f"{CUTROOM_ROOT}/lib/guide_plan.py", copy=True)
+        .add_local_file(control_module("palettes.py"), f"{CUTROOM_ROOT}/lib/palettes.py", copy=True)
         .dockerfile_commands(f"RUN sh {SHARE}/cutroom/install.sh guide")
     )
 
 
-def cutroom_guide_plan() -> Path:
-    """The guide schema, from the checkout or the deployed control plane."""
-    for path in (HERE.parent.parent / "moody" / "control" / "guide_plan.py", HERE.parent / "guide_plan.py"):
+def control_module(name: str) -> Path:
+    """A module of the control plane that the Cut Room's scripts share, from the checkout or the deployed control plane.
+
+    `guide_plan.py` is the schema of a gray-shape guide, and `palettes.py` is
+    how a picture's colors and light are measured.
+
+    Raises:
+        FileNotFoundError: Neither place has it.
+    """
+    for path in (HERE.parent.parent / "moody" / "control" / name, HERE.parent / name):
         if path.is_file():
             return path
-    raise FileNotFoundError("could not find the control plane's guide plan module")
+    raise FileNotFoundError(f"could not find the control plane's {name}")
 
 
 def cutroom_fonts() -> str:

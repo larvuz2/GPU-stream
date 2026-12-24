@@ -55,7 +55,18 @@ A TRACK
 - `feel`: "human" (the default), "tight" (exact), "loose", or {"timing": ms, "velocity": n, "swing": 50 to 80,
   "late": ms}. `transpose` in semitones.
 - in place of an instrument, `audio`: a sound file, laid `at` a place, which is a string ("9.1", or "17.2s" for a
-  time). What is taken of the file is in seconds: `from`, `length`, `fade_in`, `fade_out`; `loop`: true repeats it.
+  time). In seconds, `from` is where in the file it is taken from, and `length`, `fade_in`, and `fade_out` are as they
+  are heard; `loop`: true repeats it.
+- in place of an instrument, `pads`: the `pads.json` of `cutroom chop slice` or `chop hits`. Its notes are
+  [place, pad, length, velocity], a pad by its number or its name, several at once as "1 5"; patterns work as
+  for notes. A velocity of 100 (the default here) plays a pad as recorded. A pad sounds until its note or its
+  own recording ends, and, unless `choke` is false (hits have it false), the next hit on the track cuts it off, as
+  on a sampler. Pads are played exactly on their places unless a `feel` says otherwise. `semitones` plays them
+  higher and faster together: chops of an 86 BPM record pitched +3 play at 102, so set the score's tempo to it.
+- `semitones` (pads and `audio`), `lowpass` and `highpass` in Hz (four-pole; 20000 and 20 are open), and
+  `drive` in dB of saturation that keeps the peaks (0 to 36): each a number held all through, or a change
+  over the piece written as `volume` is. A bass out of the record itself is `"lowpass": 140, "drive": 14`;
+  an intro from the next room `"lowpass": [["1", 700], ["5", 700, "step"], ["5", 20000]], "highpass": 250`.
 - `group`: tracks of one group are one file in `stems/`, named for it, so a big arrangement is still a short list; each
   is also kept by itself, in `stems/parts/`, and has a track of its own in SoundCraft.
 
@@ -182,12 +193,15 @@ def as_midi(score: Score) -> list[midi.Part]:
     """The tracks that play notes as the parts of a MIDI file, drums on the channel MIDI keeps for them."""
     parts, line = [], score.timeline
     free = [channel for channel in range(16) if channel != midi.DRUM_CHANNEL]
-    for number, track in enumerate(track for track in score.tracks if track.instrument):
-        drums = bool(track.instrument.hits) and isinstance(track.instrument, Recorded)
-        made = midi.Part(track.name, number + 1, midi.DRUM_CHANNEL if drums else free[number % len(free)], program(track.instrument))
-        for note in track.notes:
+    for number, track in enumerate(track for track in score.tracks if track.instrument or track.pads):
+        # Pads are on the drum channel from key 36 on, pad 1 first, as a sampler's are
+        drums = bool(track.pads) or bool(track.instrument.hits) and isinstance(track.instrument, Recorded)
+        channel = midi.DRUM_CHANNEL if drums else free[number % len(free)]
+        made = midi.Part(track.name, number + 1, channel, 0 if track.pads else program(track.instrument))
+        for note in track.hits if track.pads else track.notes:
             start = line.quarters(note.start)
-            made.notes.append((start, note.key, line.quarters(note.start + note.length) - start, note.velocity))
+            key = 35 + note.key if track.pads else note.key
+            made.notes.append((start, key, line.quarters(note.start + note.length) - start, note.velocity))
         made.pedals = [(line.quarters(down), line.quarters(up)) for down, up in track.pedals]
         parts.append(made)
     return parts
@@ -211,6 +225,10 @@ def as_played(score: Score, mix: mixing.Mix, written_in: Path, folder: Path, ste
         if track.instrument:
             made["instrument"] = track.instrument.name
             made["notes"] = [[round(note.start, 4), spelled(note.key), round(note.length, 4), note.velocity] for note in track.notes]
+        if track.pads:
+            made["pads"] = moved(str(track.pads.path))
+            made["from"] = origin(track)
+            made["notes"] = [[round(hit.start, 4), hit.key, round(hit.length, 4), hit.velocity] for hit in track.hits]
         tracks.append(made)
     played = {
         "seconds": score.seconds,
@@ -226,7 +244,7 @@ def as_played(score: Score, mix: mixing.Mix, written_in: Path, folder: Path, ste
     if "midi" in source:
         source["midi"] = moved(source["midi"])
     if "tracks" in source:
-        source["tracks"] = [{**track, "audio": moved(track["audio"])} if "audio" in track else track for track in source["tracks"]]
+        source["tracks"] = [{**track, **{kind: moved(track[kind]) for kind in ("audio", "pads") if kind in track}} for track in source["tracks"]]
     return {**source, "played": played}
 
 
@@ -239,6 +257,22 @@ def written(value: Any, depth: int = 0) -> str:
     if isinstance(value, list) and any(isinstance(kept, (dict, list)) for kept in value):
         return "[\n" + ",\n".join(pad + written(kept, depth + 1) for kept in value) + f"\n{' ' * depth}]"
     return json.dumps(value, ensure_ascii=False)
+
+
+def origin(track: Track) -> str:
+    """Where a pads track's sound came from, in words."""
+    assert track.pads
+    recordings = ", ".join(f"`{source}`" for source in track.pads.source) or f"`{track.pads.path}`"
+    return f"{track.pads.taken} of {recordings}"
+
+
+def cut_from(path: Path) -> str | None:
+    """Where a loop or a voice track `cutroom chop` wrote came from, in words; nothing for any other file."""
+    try:
+        note = load_json(path.with_name(path.name + ".json"))
+        return f"{note['taken']} of `{note['source']}`"
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
 
 
 def found_sound(path: Path) -> dict[str, Any] | None:
@@ -256,9 +290,20 @@ def credits(score: Score) -> str:
     """Whose recordings a score is played on: what has to be said with the music first, then all of it."""
     sources: dict[str, tuple[Any, list[str]]] = {}
     made_here, found, files, needed = [], [], [], []
+    chopped = []
     for track in score.tracks:
-        if track.clip:
+        if track.pads:
+            chopped.append(f"- {track.name}: {origin(track)}")
+            for source in track.pads.source:
+                if (entry := found_sound(Path(source))) and entry.get("credit_needed", True):
+                    line = " ".join(credit_line(entry).split())
+                    if line not in needed:
+                        needed.append(line)
+        elif track.clip:
             entry = found_sound(track.clip.path)
+            if entry is None and (taken := cut_from(track.clip.path)):
+                chopped.append(f"- {track.name}: {taken}")
+                continue
             if entry is None:
                 files.append(f"- {track.name}: `{track.clip.path}`")
                 continue
@@ -287,6 +332,8 @@ def credits(score: Score) -> str:
         out += ["## Made in code", "", f"- Plays: {', '.join(made_here)}", "- Synthesized for this score; there is nobody to credit.", ""]
     if found:
         out += ["## Sounds from public libraries", "", *found, ""]
+    if chopped:
+        out += ["## Cut from the project's recordings", "", "Check whose these recordings are before the music is published.", "", *chopped, ""]
     if files:
         out += ["## The project's own files", "", "Nothing here says whose these are; check it before the music is published.", "", *files]
     return "\n".join(out).rstrip() + "\n"
@@ -298,6 +345,8 @@ def silences(score: Score, only: str | None, loudness: dict[str, float | None]) 
     for track in score.tracks:
         if (only is None or track.name == only) and loudness[track.name] is None:
             why = "its notes or its place may lie past the end"
+            if track.pads:
+                why = "its pads are silent, or its notes lie past the end"
             if track.clip:
                 why = f"{track.clip.path} has nothing to hear from {track.clip.start:g} s on, or its `at` is past the end"
             if track.volume and max(point.level for point in track.volume) < -40:
@@ -335,7 +384,10 @@ def report(score: Score, mix: mixing.Mix, path: Path, loudness: dict[str, float 
     whole = dsp.loudness(mix.master)
     for track in score.tracks:
         if track.name in mix.parts:
-            plays = f"{track.instrument.name}, {len(track.notes)} notes" if track.instrument else f"{track.clip.path} from {clock(track.clip.at)}"
+            if track.pads:
+                plays = f"{len(track.hits)} hits, {origin(track).replace('`', '')}"
+            else:
+                plays = f"{track.instrument.name}, {len(track.notes)} notes" if track.instrument else f"{track.clip.path} from {clock(track.clip.at)}"
             plays += f" (in {track.group})" if track.group else ""
             out.append(f"  {track.name:16s} {loudness[track.name]:6.1f} LUFS  {plays}")
     for name in mix.returns:
@@ -435,9 +487,11 @@ def main(argv: list[str] | None = None) -> None:
     if not 0 <= start < min(end, score.seconds):
         stop([f"--from {start:g} --to {end:g} is no passage of a score of {score.seconds:.1f} s"])
     if a.check:
-        if unread := [problem for track in score.tracks if track.clip and (problem := opened(track.clip)[1])]:
+        clips = [track.clip for track in score.tracks if track.clip]
+        clips += [Clip(pad.path, 0.0, 0.0, None, 0.0, 0.0, False) for track in score.tracks if track.pads for pad in track.pads.pads]
+        if unread := [problem for clip in clips if (problem := opened(clip)[1])]:
             stop(unread)
-        count = sum(len(track.notes) for track in score.tracks)
+        count = sum(len(track.notes) + len(track.hits) for track in score.tracks)
         print(f"{a.score} is ready to play: {score.title}, {clock(score.seconds)}, {len(score.tracks)} tracks, {count} notes")
         for note in [*score.remarks, *clashes(score, score.tracks, 0, score.seconds)]:
             print(f"NOTE: {note}")

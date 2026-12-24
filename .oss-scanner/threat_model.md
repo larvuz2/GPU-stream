@@ -238,6 +238,18 @@
   every shown film's poster and clip lie at their own path inside the folder once every link is followed, within
   their size bounds, and are a RIFF WebP and an MP4 by their headers. The clips are third-party media played by
   the site's video element; a file that passes can still be hostile to a decoder it reaches.
+- Moody's look of a scene (`moody/control/looks.py`, `palettes.py`, its table `look_frames.json`; the agent's
+  `scene_look`, and the `scene` of `generate_image`, `generate_video`, and `show_take`; a `look_picker` card's answer
+  on `POST /v1/projects/{id}/messages`): a light, a palette, and words fixed once and added to every generation of a
+  scene. The table and its pictures are carried on the image, all of them Moody's own, and a frame's id from an
+  answer, a call, or a record is looked up there and never made into a path. The look is kept in the project's own
+  library entry, whose record is checked as it is read (the scene against the entry's tag, ids against the table, words
+  and the eight lines of words it held before to 400 characters each, colors as six hex digits, numbers finite), and the
+  pictures it sends are files of that project's library, so an edited record names nothing of another project. The words
+  are matched in a prompt as plain text, never as a pattern. A picture or a video just generated is measured by
+  ffmpeg as `look` reads a file (`looking.py`): as `nobody`, with an empty environment, `-protocol_whitelist file`,
+  `-max_pixels` at `thumbs.MAX_PIXELS`, in a folder of its own; what comes back is numbers, which advise and refuse
+  nothing.
 - Moody's posts on X in a reply (`moody/web/src/studio/rich/xpost.ts`, `XPost.tsx`): where the agent's answer links
   to a post on X, the studio page frames X's own embed of it, a third-party frame in the signed-in studio. The
   address the model wrote is only read: it counts only as an `http(s)` address on `x.com` or `twitter.com` (bare,
@@ -893,7 +905,8 @@
   possibly written by someone else, and what comes of them can only be shown: a short message, notes, `proposed`
   library pictures, and a take card waiting for the person's approval. No model of a visit has a tool; a visit never
   makes video, sound, or anything on a machine, posts, mails, approves, overwrites, deletes, answers a waiting
-  question, or presses an option. A picture's references are pictures generated in the project, never an upload.
+  question, or presses an option. A picture's references are pictures generated in the project and frames of
+  Moody's own look library, never an upload.
   A message with a link or a heading, or a tag no entry has, is shown to nobody. What holds the spending: the
   person's setting and `Config.away_work`; their daily limit ($1 unless they choose) over any 24 hours, counting
   what a visit under way holds; a fifth of what they can spend until they choose a limit; one visit of theirs at a
@@ -911,6 +924,10 @@
   neither run a model unpriced nor put text of its own in a page. `GET /v1/admin/models` and
   `PUT /v1/admin/models/{role}`, behind the admin password, read and choose the default and builder models among the
   Claude models on offer. The `agent_models` table is the service role's alone.
+- Moody's approaches (`moody/control/approaches.py`): `GET /v1/admin/approaches`, behind the admin password and never
+  stored, answers the bundled list of ways video and music are made, with their sources, and the models on offer.
+  It reads no user's data. A link a person pastes is matched against the list and never fetched, and the admin page
+  makes a link only of an `https` address.
 
 ## Components that matter most / least
 - Most: authentication and role checks (a viewer or slot token must never reach input, files, the clipboard or

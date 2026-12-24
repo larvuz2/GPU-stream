@@ -21,11 +21,11 @@ attached is the start: no card.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise one line and the `style_picker` card
-(the `cards` skill has its fields), before anything else is made; that is the one question. It
-offers art styles: hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three
-to five more that suit the track, with `"scene": "person"`. Length, frame, platform, and audience
-are decided from the ask and said, never asked.
+you are making and start, with the words shown. Otherwise one line and the look card, a
+`look_picker` (the `cards` skill has its fields), before anything else is made; that is the one
+question. It offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first,
+then three to five more, with lights and colors, that suit the track, with `"scene": "person"`.
+Length, frame, platform, and audience are decided from the ask and said, never asked.
 
 After the style, with no track yet, its one card is the track, below.
 

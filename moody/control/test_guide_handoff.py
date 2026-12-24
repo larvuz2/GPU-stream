@@ -55,6 +55,21 @@ def test_look_approval_and_positional_bindings_follow_the_approved_plan():
         package(plan, "@motion", {"other": "@station"})
 
 
+def test_a_written_camera_takes_the_pictures_made_after_the_plan_was_settled():
+    plan = short_plan(96, 48, aspect_ratio="16:9")
+    plan["references"] = []
+    for shot in plan["shots"]:
+        shot["objects"][0]["id"] = "night_courier"
+    pictures = {"night courier": "@courier", "night courier body": "@courier-body", "station": "@station"}
+    handoff = package(plan, "@motion", pictures, motion="written")
+    arguments = handoff["draft"]["arguments"]
+    assert arguments["references"] == list(pictures.values()) and not handoff["blocked"]
+    assert "the night courier (@courier, @courier-body)" in arguments["prompt"]
+    assert "@station sets station." in arguments["prompt"] and plan["references"] == []
+    with pytest.raises(ValueError):
+        package(plan, "@motion", {"x" * 81: "@station"}, motion="written")
+
+
 @pytest.mark.parametrize(("frames", "intervals"), [
     ((720, 576), [(0, 720), (720, 1296)]),
     ((1090,), [(0, 1042), (1042, 1090)]),

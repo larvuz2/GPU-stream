@@ -422,8 +422,8 @@ cutroom edit NAME replace N FILE [--in S] [--out S] [--note TEXT] [--keep-dialog
     [--effects FILE] [--music FILE]
 cutroom edit NAME take N K
 cutroom edit NAME set WHICH [--speed X] [--reverse|--forward] [--flip h|v|hv|none] [--fit|--fill]
-    [--zoom Z] [--x X] [--y Y] [--brightness B] [--contrast C] [--saturation S] [--warmth W]
-    [--volume V] [--hold-head S] [--hold-tail S] [--dissolve S]
+    [--zoom Z] [--push P] [--x X] [--y Y] [--brightness B] [--contrast C] [--saturation S]
+    [--warmth W] [--volume V] [--hold-head S] [--hold-tail S] [--dissolve S]
     [--text TEXT] [--text-at top|center|bottom] [--note TEXT]
 cutroom edit NAME sound FILE --as music|voice|sfx [--clip N] [--offset S] [--from S] [--volume V]
     [--fade-in S] [--fade-out S]
@@ -480,8 +480,9 @@ any kind FFmpeg reads (PNG, JPEG, WebP, BMP, TIFF, TGA), or the word `black`.
 | `--reverse`, `--forward` | plays the clip backward, sound as well. Refused for a clip whose frames would take over 1.5 GB to hold: split it |
 | `--flip` | `h` mirrors left and right, `v` top and bottom, `hv` both, `none` takes it off |
 | `--fit`, `--fill` | `fit` (as added) shows the whole picture, with black bars where its shape differs from the edit's; `fill` covers the frame and crops |
-| `--zoom` | 1 to 4, a push-in held for the whole clip |
-| `--x`, `--y` | 0 to 1: the point of the picture kept in view when it is cropped; 0.5 is the center |
+| `--zoom` | 1 to 4, closer for the whole clip, without moving |
+| `--push` | 0.5 to 2: how many times larger the picture ends than it starts, a slow move in over the clip; below 1 it moves out, and 1 takes it off |
+| `--x`, `--y` | 0 to 1: the point of the picture kept in view when it is cropped, and that a push moves toward; 0.5 is the center |
 | `--brightness` | -0.5 to 0.5; 0 as shot |
 | `--contrast` | 0.5 to 2; 1 as shot |
 | `--saturation` | 0 to 3; 1 as shot, 0 black and white |

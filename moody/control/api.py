@@ -49,9 +49,10 @@ The API is open to any origin. It answers only to a bearer credential, which a
 browser never attaches by itself, so another site's page gains nothing by
 calling it, and the site's own origin need not be known in advance.
 
-The operator's admin page reads seven routes of its own, `GET /v1/admin/overview`,
-`users`, `turns`, `sessions`, `pricing`, `models`, and `users/{user_id}/grants`,
-and writes three, `PUT /v1/admin/pricing/{item}`, an item's margin, `PUT
+The operator's admin page reads eight routes of its own, `GET /v1/admin/overview`,
+`users`, `turns`, `sessions`, `pricing`, `models`, `users/{user_id}/grants`, and
+`approaches` (every way Moody makes video and music, and the models on offer;
+nothing of a user), and writes three, `PUT /v1/admin/pricing/{item}`, an item's margin, `PUT
 /v1/admin/models/{role}`, the default or builder model, and `POST
 /v1/admin/users/{user_id}/credits`, credits granted to an account by hand.
 The offers have routes of their own beside them: `GET /v1/admin/offers`, the
@@ -96,6 +97,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.background import BackgroundTask
 
 from admin import DEFAULT_PERIOD, TURN_ROWS, Gate, Reports
+import approaches
 import billing
 import genui
 import offers
@@ -1702,6 +1704,10 @@ def create_app(
         @app.get("/v1/admin/models")
         def admin_models(admin: Operator) -> dict[str, Any]:
             return admin.agent_models(service().models)
+
+        @app.get("/v1/admin/approaches")
+        def admin_approaches(admin: Operator) -> dict[str, Any]:
+            return approaches.admin_view()
 
         @app.put("/v1/admin/models/{role}")
         def admin_set_model(admin: Operator, role: str, body: ModelChoice) -> dict[str, Any]:

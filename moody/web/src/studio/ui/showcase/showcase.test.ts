@@ -36,7 +36,7 @@ import {
 } from '../../../styles/catalog';
 import { artTabs, exampleTabs, offersArt, styleTabs } from './libraryTabs';
 import { answerOf } from './pieces';
-import { across, fold, GAP, heightOf, PAGE_ROWS, rowsOf, shapeOf, type Layout, type Row, type Shape, type Shaped } from './rows';
+import { across, cardWidth, fold, GAP, heightOf, PAGE_ROWS, rowsOf, shapeOf, type Layout, type Row, type Shape, type Shaped } from './rows';
 import { castOf, MOST_PLAYING } from './stage';
 
 /** The checks that ran, by name. */
@@ -191,6 +191,17 @@ check('five vertical cards make a tall first card beside the other four', () => 
   expect(row !== undefined && row.tall && row.across === 4 && row.pieces.length === 5 && rest.length === 0, 'one row of five');
   const card = (609 - 3 * GAP) / 4 / (9 / 16);
   expect(Math.abs(heightOf(row, 609) - (2 * card + GAP)) < 0.01, 'as tall as two cards and the gap between them');
+});
+
+check('the cards of a row fill its width, the first of a tall row counting for two', () => {
+  for (const width of [480, 900]) {
+    const uprights = Array.from({ length: 5 }, (): Shaped => ({ shape: 'vertical' }));
+    for (const row of rowsOf(uprights, { width, framing: 'mixed', borrow: true, few: true })) {
+      const beside = Array.from({ length: row.across - (row.tall ? 2 : 1) }, () => cardWidth(row, 1, width));
+      const filled = beside.reduce((sum, card) => sum + GAP + card, cardWidth(row, 0, width));
+      expect(Math.abs(filled - width) < 0.01, `a row of ${String(row.across)} at ${String(width)} is filled`);
+    }
+  }
 });
 
 check('a narrow card holds fewer, a wide one more', () => {

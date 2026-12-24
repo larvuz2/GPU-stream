@@ -132,8 +132,8 @@
  * `own-voice` opens on a narrated explainer whose agent asks who narrates it, "Use your own voice"
  * first, which leads to a card of three paragraphs to read aloud, each slot recording on the
  * microphone or taking a file (`demoOwnVoice.ts`).
- * `style-picker` on a new short video whose agent offers a few art styles on a `style_picker` card,
- * with the rest of them and a style of the person's own a press away.
+ * `style-picker` on a new short video whose agent offers a few art styles, lights, and colors on a
+ * `look_picker` card, with the rest of them and a style of the person's own a press away.
  * `timeline` opens on a movie of thirty shots stitched from four chunks, upright, with its
  * timeline on the Screen and the place on it carried by every message (`demoTimeline.ts`);
  * `timeline-16x9` and `timeline-21x9` are the same movie wide, and `timeline-time` the upright one

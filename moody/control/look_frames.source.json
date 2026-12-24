@@ -1,0 +1,1630 @@
+{
+ "version": 1,
+ "about": "The kinds of light and of color the look card offers, and the frames made to show each. looks_build.py reads this, makes and measures the frames, and writes look_frames.json beside it and web/src/looks/frames.json.",
+ "light": [
+  {
+   "id": "lt-window",
+   "name": "Window light",
+   "line": "Soft daylight from one side",
+   "say": "Window light: soft daylight from one large window, 5600K, a 3:1 key-to-fill ratio, shadows open and gentle, the far side of a face a stop and a half darker.",
+   "words": [
+    "window",
+    "natural light",
+    "daylight",
+    "soft light",
+    "side light",
+    "north light",
+    "calm",
+    "gentle"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A Korean woman in her sixties with cropped gray hair and a fine-lined face, in a loose indigo linen shirt, sorting dried persimmons at a low wooden table in a plain farmhouse room, one tall window at camera left. Medium close-up, 85mm, eye level. Muted palette of indigo, pale plaster, and persimmon orange.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 85,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "calm",
+       "quiet",
+       "intimate"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "An empty letterpress print workshop in Lisbon, long wooden benches, drawers of metal type, ink rollers, one large grubby window along the left wall pouring daylight across the benches. Wide shot, 28mm, eye level. Palette of weathered green paint, oak, and white paper.",
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "calm",
+       "working",
+       "quiet"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-golden-hour",
+   "name": "Golden hour",
+   "line": "Low sun, long warm shadows",
+   "say": "Golden hour: the sun ten degrees above the horizon, 3200K, raking from behind and to the side, long soft shadows, warm rims on hair and edges, the air and the whole frame warm, the shadow side soft and only a little cooler.",
+   "words": [
+    "sunset",
+    "sunrise",
+    "golden",
+    "magic hour",
+    "warm evening",
+    "low sun",
+    "nostalgic",
+    "summer",
+    "romantic"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A tall Ethiopian man in his twenties in a faded olive work jacket, walking a bicycle along a dirt road between dry grass fields, the low sun behind him and to the right. Medium shot, 50mm, eye level.",
+     "tags": {
+      "shot": "medium",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "warm",
+       "hopeful",
+       "nostalgic"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A terraced vineyard above a small stone village in northern Italy, long shadows of the vine rows running across the slopes, a very low orange sun turning the leaves, stone walls, roofs, and valley haze amber and gold. Wide shot, 35mm, high angle.",
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "high angle",
+      "setting": "exterior",
+      "moods": [
+       "warm",
+       "peaceful",
+       "nostalgic"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-low-key",
+   "name": "Low key",
+   "line": "One light, deep black around it",
+   "say": "Low key: one hard source from the side, no fill, an 8:1 ratio, faces half lit, the background falling to true black, the brightest skin well under white.",
+   "words": [
+    "dark and moody",
+    "noir",
+    "moody",
+    "dramatic",
+    "shadowy",
+    "mysterious",
+    "thriller",
+    "tense",
+    "single source",
+    "chiaroscuro"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A heavyset white man in his fifties with a gray stubble and deep-set eyes, in a dark wool turtleneck, sitting at a bare table, turning a ring in his fingers. One hard lamp out of frame at camera right. Close-up, 75mm, slightly low angle. Black background, a muted rust note in the table.",
+     "tags": {
+      "shot": "close-up",
+      "lens": 75,
+      "angle": "low angle",
+      "setting": "interior",
+      "moods": [
+       "tense",
+       "brooding",
+       "noir"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A narrow hallway of an old apartment building at night, peeling green-gray paint, a stair rail, one half-open door at the far end throwing a single hard wedge of light across the floor. Wide shot, 24mm, low angle. Everything else falls to black, the hallway empty.",
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "low angle",
+      "setting": "interior",
+      "moods": [
+       "tense",
+       "ominous",
+       "noir"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-practicals",
+   "name": "Lamps in the room",
+   "line": "Lit by the lamps you see",
+   "say": "Practical light: only the lamps in the picture, tungsten at 2700K, small warm pools with a quick falloff, a 6:1 ratio, the corners of the room left dark.",
+   "words": [
+    "lamps",
+    "practical lights",
+    "tungsten",
+    "cozy",
+    "evening indoors",
+    "warm room",
+    "night interior",
+    "intimate"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A South Asian woman in her thirties in a mustard cardigan sits upright on a sofa reading a letter beside a small shaded table lamp, a second lamp glowing in the far corner of a lived-in Mumbai flat. Upright vertical portrait, the floor at the bottom of the picture and the ceiling at the top. Medium shot, 40mm, eye level.",
+     "tags": {
+      "shot": "medium",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cozy",
+       "intimate",
+       "quiet"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A small secondhand bookshop after closing, teal painted shelves to the ceiling, three green-shaded brass lamps and one bare bulb over the counter as the only light. Wide shot, 24mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cozy",
+       "quiet",
+       "old"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-overcast",
+   "name": "Overcast",
+   "line": "Gray sky, soft on every side",
+   "say": "Overcast daylight: the whole sky as one soft source, 6500K, a 1.5:1 ratio, no cast shadows, contrast low and colors quiet.",
+   "words": [
+    "cloudy",
+    "gray sky",
+    "flat soft light",
+    "gloomy",
+    "melancholy",
+    "rainy day",
+    "documentary",
+    "scandinavian"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A young Scottish woman of about twenty-five with red hair and freckles in a yellow knit sweater and dark raincoat, standing on a shingle beach, wind in her hair, under a solid white-gray sky. Medium close-up, 65mm, eye level.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 65,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "melancholy",
+       "quiet",
+       "honest"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A harbor town in the Faroe Islands, black tarred wooden houses with turf roofs and a few red boats, under a low solid overcast, wet slate quay, the pale sky clean and evenly exposed right into all four corners, no vignetting. Wide shot, 35mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "melancholy",
+       "still",
+       "cold"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-neon",
+   "name": "Neon",
+   "line": "Colored signs, wet reflections",
+   "say": "Neon night: magenta and cyan tubes as the only sources, close and low, their colors meeting on skin, black between them, wet surfaces carrying the reflections.",
+   "words": [
+    "neon",
+    "cyberpunk",
+    "night city",
+    "signs",
+    "nightlife",
+    "rain at night",
+    "synthwave",
+    "club"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A lean Japanese man in his forties, his hair wet from the rain, in a damp plain black raincoat, waiting under an awning on a rainy side street at night, a magenta tube close on one side of his face and a cyan tube close on the other, both colors strong on his wet skin, the street behind him only soft blurs of light. Close-up, 50mm, eye level.",
+     "tags": {
+      "shot": "close-up",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "urban",
+       "lonely",
+       "electric"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A wet narrow market alley at night with shuttered stalls, straight magenta and cyan tube lights fixed along the awning edges and door frames, no lettering, their reflections long in the puddles, steam from a vent, nobody there. Wide shot, 28mm, low angle.",
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "low angle",
+      "setting": "exterior",
+      "moods": [
+       "urban",
+       "electric",
+       "rainy"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-high-key",
+   "name": "High key",
+   "line": "Bright and even, almost no shadow",
+   "say": "High key: broad, soft, frontal light, 5000K, a 1.5:1 ratio, exposed a stop over, the whole frame pale and airy, shadows lifted almost to nothing, dark things washed to light gray, whites clean and just under clipping.",
+   "words": [
+    "bright",
+    "clean",
+    "airy",
+    "commercial",
+    "comedy",
+    "fresh",
+    "white room",
+    "shadowless",
+    "optimistic"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A young Black woman with a short natural afro and a gap-toothed smile, in a pale butter-yellow shirt, laughing as she holds a white cup, in an all-white kitchen flooded with broad frontal light, a bright white wall filling most of the frame. Medium close-up, 70mm, eye level.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 70,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cheerful",
+       "clean",
+       "optimistic"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A bright white bakery interior in Copenhagen with pale birch shelves, round loaves, and a long white counter, a baker in a plain white apron and a customer in a plain pale linen coat, broad soft light from all the front, hardly a shadow. Wide shot, 32mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 32,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "clean",
+       "cheerful",
+       "fresh"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-hard-sun",
+   "name": "Hard sun",
+   "line": "Midday sun, sharp shadows",
+   "say": "Hard sun: midday sun from high above, 5600K, small sharp-edged shadows, a 6:1 ratio, bright ground bouncing a little light back up, the sky a stop under white.",
+   "words": [
+    "harsh sun",
+    "noon",
+    "midday",
+    "desert",
+    "heat",
+    "hard shadows",
+    "western",
+    "summer glare"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A wiry old Mexican man with a white mustache and deeply creased brown skin, a sweat-stained straw hat casting a sharp shadow over his eyes, a faded red shirt, against a whitewashed wall at noon. Close-up, 60mm, slightly low angle.",
+     "tags": {
+      "shot": "close-up",
+      "lens": 60,
+      "angle": "low angle",
+      "setting": "exterior",
+      "moods": [
+       "hot",
+       "stern",
+       "raw"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A roadside filling station from the 1970s on a flat salt plain, turquoise paint, one parked sedan with no badge, the sun straight overhead, short black shadows. Wide shot, 40mm, eye level. No signs or lettering.",
+     "tags": {
+      "shot": "wide",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "hot",
+       "desolate",
+       "vintage"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-blue-hour",
+   "name": "Blue hour",
+   "line": "After sunset, the first lamps on",
+   "say": "Blue hour: a sunless dusk sky at 10000K as the fill, soft and shadowless, lamps at 2700K just brighter than the sky, exposed a stop under.",
+   "words": [
+    "dusk",
+    "twilight",
+    "evening blue",
+    "after sunset",
+    "wistful",
+    "early night"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A pregnant Turkish woman in her thirties in a rust knit shawl leaning on a balcony rail above an Istanbul strait at dusk, one warm lamp behind her in the doorway, deep blue sky. Medium shot, 50mm, eye level.",
+     "tags": {
+      "shot": "medium",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "wistful",
+       "calm",
+       "romantic"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A snowy mountain village in the Alps just after sunset, deep blue snow and sky, small warm windows and two street lamps just lit. Wide shot, 45mm, high angle.",
+     "tags": {
+      "shot": "wide",
+      "lens": 45,
+      "angle": "high angle",
+      "setting": "exterior",
+      "moods": [
+       "peaceful",
+       "cold",
+       "wistful"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-moonlight",
+   "name": "Moonlight",
+   "line": "Cold, thin light at night",
+   "say": "Moonlight: one high, distant source, 4300K, pale and slightly blue, a 10:1 ratio, exposed a stop and a half under, faces still readable, shadows black with a trace of detail.",
+   "words": [
+    "moon",
+    "night",
+    "cold night",
+    "nocturnal",
+    "eerie",
+    "lonely night",
+    "day for night"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A young Maori man with a shaved head and a heavy cream wool sweater, sitting on a driftwood log on an empty beach at night, far from any building. The only light is the full moon, high up and out of the frame: cool pale light on one side of his face with soft-edged shadows. No lamps, no windows, no fire, no other light source anywhere. Medium close-up, 50mm, eye level.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "lonely",
+       "quiet",
+       "eerie"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A field of standing stones on an open moor under a high moon, thin blue-silver light, long hard shadows, black treeline, thin mist in the hollows, nobody there. Wide shot, 28mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "eerie",
+       "ancient",
+       "still"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-firelight",
+   "name": "Firelight",
+   "line": "Moving orange light, close and low",
+   "say": "Firelight: one low, moving flame, 1900K, light from below and close, soft orange on near faces, falling off to black within two meters.",
+   "words": [
+    "fire",
+    "campfire",
+    "candle",
+    "hearth",
+    "torch",
+    "flame light",
+    "medieval",
+    "storytelling"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "An elderly Sámi woman in a dark blue wool dress with a red band, her weathered face lit from below by a small campfire at night, telling something with one hand raised. Close-up, 65mm, eye level.",
+     "tags": {
+      "shot": "close-up",
+      "lens": 65,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "intimate",
+       "ancient",
+       "warm"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "The inside of a medieval stone kitchen with a great open hearth, iron pots and hanging herbs, the fire the only light and throwing warm orange light across the stone floor and vaults, the far corners lost in shadow, nobody there. Wide shot, 24mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "warm",
+       "old",
+       "historical"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-silhouette",
+   "name": "Silhouette",
+   "line": "Dark shapes on a bright ground",
+   "say": "Silhouette: all the light behind the subject, the background exposed, the figure three stops under with no detail, its outline clean against the bright ground.",
+   "words": [
+    "silhouette",
+    "backlit figure",
+    "against the sky",
+    "shadow figure",
+    "epic",
+    "outline",
+    "mystery"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "The black silhouette of a slim woman with a long braid and a long coat standing in a wide doorway of a barn, the bright pale green fields and white sky beyond, no detail inside the figure. Full shot, 40mm, eye level.",
+     "tags": {
+      "shot": "full",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "mysterious",
+       "epic",
+       "solitary"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A fisherman standing in a narrow boat on a wide river at dawn, a complete black silhouette against a bright peach and lavender sky and its reflection, stilts and reeds in black. Extreme wide shot, 100mm, eye level.",
+     "tags": {
+      "shot": "extreme wide",
+      "lens": 100,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "epic",
+       "peaceful",
+       "solitary"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-rim",
+   "name": "Rim light",
+   "line": "A bright edge drawn from behind",
+   "say": "Rim light: the one strong source is hard, high, and behind the subject, drawing a bright line along hair, shoulders, and jaw against a dark background; the face and the whole front stay two stops under, in soft shadow.",
+   "words": [
+    "rim light",
+    "backlight",
+    "edge light",
+    "halo",
+    "kicker",
+    "separation",
+    "portrait glow"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A stocky Filipino boxer in his twenties with a split eyebrow and sweat on his skin, in a gray hooded top, in a dim old gym, one hard lamp high behind him drawing a bright line round his head and shoulders. Close-up, 85mm, eye level.",
+     "tags": {
+      "shot": "close-up",
+      "lens": 85,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "determined",
+       "tense",
+       "athletic"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A herd of goats and their keeper on a dark ridge in Morocco, a hard low sun behind them drawing a bright edge on every animal and figure, the slope in front in deep shade. Wide shot, 135mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 135,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "epic",
+       "warm",
+       "pastoral"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-spotlight",
+   "name": "Spotlight",
+   "line": "One pool of light in the dark",
+   "say": "Spotlight: one hard, narrow beam from above, a crisp-edged pool on the subject, everything outside it black.",
+   "words": [
+    "spotlight",
+    "stage",
+    "pool of light",
+    "theatrical",
+    "interrogation",
+    "solo",
+    "performance"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A middle-aged Cuban trumpet player in a worn white suit, eyes shut, standing alone on a small stage in one narrow hard beam from above, black all around. Medium shot, 70mm, slightly low angle.",
+     "tags": {
+      "shot": "medium",
+      "lens": 70,
+      "angle": "low angle",
+      "setting": "interior",
+      "moods": [
+       "theatrical",
+       "passionate",
+       "solitary"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A single old upright piano with its stool in the middle of a vast dark empty theater stage, one crisp circle of hard light on the boards, nothing else visible but dust in the beam. Wide shot, 35mm, high angle.",
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "high angle",
+      "setting": "interior",
+      "moods": [
+       "theatrical",
+       "solitary",
+       "solemn"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-chiaroscuro",
+   "name": "Chiaroscuro",
+   "line": "A painter's light and shadow",
+   "say": "Chiaroscuro: one soft source high at the side, 3000K, forms modeled from light into deep umber shadow, the background a shade above black.",
+   "words": [
+    "chiaroscuro",
+    "painterly",
+    "rembrandt",
+    "old master",
+    "dramatic portrait",
+    "baroque",
+    "candlelit painting"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A young Armenian woman with dark heavy brows in a deep green wool wrap, holding a pomegranate, lit like a painted portrait from high at camera left, the light falling softly to a warm umber dark, a small triangle of light on her shadowed cheek. Medium close-up, 80mm, eye level.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 80,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "solemn",
+       "timeless",
+       "painterly"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A luthier's empty workshop at the end of the day with nobody in it: a workbench with unfinished violins, curls of wood, and plain unlabeled varnish bottles, one soft high window at the side, forms modeled into deep umber shadow, the room's walls reaching every edge of the picture. Medium wide shot, 50mm, slightly high angle.",
+     "tags": {
+      "shot": "medium wide",
+      "lens": 50,
+      "angle": "high angle",
+      "setting": "interior",
+      "moods": [
+       "timeless",
+       "painterly",
+       "quiet"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-haze",
+   "name": "Haze and shafts",
+   "line": "Beams you can see in the air",
+   "say": "Volumetric light: hard shafts through thick haze from behind the subject, the air itself glowing, far things washed pale, near things dark against them.",
+   "words": [
+    "haze",
+    "god rays",
+    "light shafts",
+    "beams",
+    "fog",
+    "smoke",
+    "volumetric",
+    "cathedral light",
+    "dust"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A broad-shouldered Nigerian blacksmith woman in her forties in a leather apron, hammer in hand, in a smoky forge, hard beams of light from a high window behind her cutting through the thick haze. Medium shot, 50mm, low angle.",
+     "tags": {
+      "shot": "medium",
+      "lens": 50,
+      "angle": "low angle",
+      "setting": "interior",
+      "moods": [
+       "heroic",
+       "dusty",
+       "epic"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A tall old pine forest in thick morning mist, hard shafts of sun from behind the trunks fanning through the air, the near trunks dark, far ones pale. Wide shot, 40mm, low angle.",
+     "tags": {
+      "shot": "wide",
+      "lens": 40,
+      "angle": "low angle",
+      "setting": "exterior",
+      "moods": [
+       "mystical",
+       "peaceful",
+       "epic"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-top",
+   "name": "Top light",
+   "line": "From straight above, eyes in shadow",
+   "say": "Top light: one soft source directly overhead, eye sockets and chins in shadow, tabletops bright, walls falling off to dark, a 6:1 ratio.",
+   "words": [
+    "top light",
+    "overhead light",
+    "from above",
+    "hidden eyes",
+    "gambling table",
+    "menacing",
+    "interrogation"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A bald, thin Greek man in his sixties in shirtsleeves and suspenders, leaning over a card table under one hanging shaded lamp directly overhead, his eye sockets in shadow, the room dark behind. Medium close-up, 60mm, eye level.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 60,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "menacing",
+       "tense",
+       "noir"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "An empty billiard hall with green felt tables, each under its own hanging lamp straight above, the tabletops bright and the walls falling to dark. Wide shot, 28mm, high angle.",
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "high angle",
+      "setting": "interior",
+      "moods": [
+       "quiet",
+       "tense",
+       "vintage"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-screen",
+   "name": "Screen glow",
+   "line": "A face lit by a screen",
+   "say": "Screen glow: one small, cool source close in front and below eye level, 8000K, soft on the face, gone within a meter, the room behind in darkness.",
+   "words": [
+    "screen light",
+    "phone light",
+    "laptop glow",
+    "monitor",
+    "late night",
+    "insomnia",
+    "hacker",
+    "texting"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A chubby Latino man in his early twenties with tousled hair and a gray t-shirt, lit only by the cool glow of a phone held low in front of him in a dark bedroom. Close-up, 50mm, eye level. The screen faces him and is not visible.",
+     "tags": {
+      "shot": "close-up",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "lonely",
+       "modern",
+       "restless"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A dark night office with a single unattended computer monitor glowing on a desk, its cool light reaching only the keyboard, a mug, and the nearest chair, the rows of desks behind lost in darkness. Medium wide shot, 32mm, eye level. The screen shows a plain soft blank glow.",
+     "tags": {
+      "shot": "medium wide",
+      "lens": 32,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "lonely",
+       "modern",
+       "quiet"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-fluorescent",
+   "name": "Fluorescent",
+   "line": "Flat tubes, a green cast",
+   "say": "Fluorescent: rows of overhead tubes, 4200K with a slight green cast, even and flat, a 2:1 ratio, weak soft shadows, no warmth on skin.",
+   "words": [
+    "fluorescent",
+    "office light",
+    "hospital",
+    "tube light",
+    "institutional",
+    "laundromat",
+    "subway",
+    "bureaucratic",
+    "sterile"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A tired Polish night-shift nurse in her fifties in pale blue scrubs, hair pinned loosely, standing in a hospital corridor under rows of ceiling tubes. Medium shot, 40mm, eye level. No signs or lettering.",
+     "tags": {
+      "shot": "medium",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "tired",
+       "sterile",
+       "real"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "An empty staff canteen late at night, long rows of pale tables and orange plastic chairs, a bare steel serving counter at the far end, bare ceiling tubes in rows, linoleum floor, blank walls. Wide shot, 24mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "lonely",
+       "sterile",
+       "urban"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lt-mixed",
+   "name": "Warm inside, blue outside",
+   "line": "Two colors of light meeting",
+   "say": "Mixed light: tungsten at 2800K inside against blue dusk at 9000K through the glass, each keeping its own color, a 4:1 ratio, the two meeting across the face.",
+   "words": [
+    "mixed light",
+    "warm and cool",
+    "tungsten and daylight",
+    "window at dusk",
+    "blue hour indoors",
+    "contrast of temperature"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A Peruvian man in his thirties with a short beard, in a brown corduroy shirt, standing by a rain-streaked window at dusk, warm lamp light on one side of his face and blue evening light on the other. Close-up, 60mm, eye level.",
+     "tags": {
+      "shot": "close-up",
+      "lens": 60,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "pensive",
+       "intimate",
+       "wistful"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A small ramen counter seen from inside, warm tungsten bulbs over the wooden counter and steaming pots, the big front window showing a deep blue dusk street outside. Wide shot, 28mm, eye level. No lettering.",
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cozy",
+       "urban",
+       "wistful"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "color": [
+  {
+   "id": "cl-natural",
+   "name": "True to life",
+   "line": "Colors as the eye sees them",
+   "say": "Natural color: neutral whites, true skin, greens and blues at their own strength, a gentle film curve with soft highlights.",
+   "words": [
+    "natural color",
+    "realistic",
+    "true colors",
+    "neutral",
+    "documentary",
+    "everyday",
+    "honest"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A Brazilian woman gardener in her forties with sun-browned skin, a green canvas apron and a red bandana, holding a crate of tomatoes in a greenhouse under soft even daylight. Medium shot, 50mm, eye level.",
+     "tags": {
+      "shot": "medium",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cheerful",
+       "honest",
+       "everyday"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A street market in a Portuguese square on a clear morning, fruit stalls with striped awnings, blue sky, stone paving, people small and out of focus. Wide shot, 35mm, eye level. No signs or lettering.",
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "everyday",
+       "lively",
+       "honest"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-teal-orange",
+   "name": "Teal and orange",
+   "line": "Warm skin on cool shadows",
+   "say": "Teal and orange: shadows pushed to teal, skin and lamps held in warm orange, few other hues, blacks slightly lifted.",
+   "words": [
+    "teal and orange",
+    "blockbuster",
+    "cinematic color",
+    "action",
+    "complementary",
+    "thriller color"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A rugged South African woman firefighter in her thirties, soot on her cheek, in a heavy coat, warm orange light from a fire off camera on her face against a deep teal smoky evening. Close-up, 75mm, eye level.",
+     "tags": {
+      "shot": "close-up",
+      "lens": 75,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "intense",
+       "action",
+       "heroic"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A timber quay at twilight, deep teal sky, shadows, and water, the tall bare cranes, stacked logs, coiled rope, and wet planks in the foreground lit strong warm orange by sodium floodlights, a single small figure walking. Wide shot, 40mm, high angle.",
+     "tags": {
+      "shot": "wide",
+      "lens": 40,
+      "angle": "high angle",
+      "setting": "exterior",
+      "moods": [
+       "tense",
+       "industrial",
+       "epic"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-amber",
+   "name": "Warm amber",
+   "line": "Honey, brass, and brown",
+   "say": "Warm amber: the whole frame between honey, brass, and deep brown, whites cream, the only cool note a trace in the shadows.",
+   "words": [
+    "amber",
+    "warm tones",
+    "honey",
+    "brown",
+    "golden brown",
+    "autumn",
+    "vintage warm",
+    "cozy color"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "An old Lebanese coffee maker with a white beard and a brown waistcoat, pouring from a brass pot in a shaded stone shop, soft diffused daylight from the doorway. Medium shot, 60mm, eye level.",
+     "tags": {
+      "shot": "medium",
+      "lens": 60,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "warm",
+       "old",
+       "hospitable"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A cooper's workshop full of oak barrels, brass tools, and wood shavings, late afternoon light through dusty windows, everything honey and deep brown. Wide shot, 28mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "warm",
+       "craft",
+       "old"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-steel",
+   "name": "Cold steel",
+   "line": "Blue-gray, little warmth",
+   "say": "Cold steel: blue-gray throughout, whites cool, skin pale and drained, no warm hue above a whisper.",
+   "words": [
+    "cold",
+    "blue gray",
+    "steel",
+    "winter",
+    "clinical",
+    "bleak",
+    "nordic noir",
+    "desaturated blue"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A gaunt Finnish man of about forty with pale blue eyes, stubble, and a dark slate overcoat, standing on a frosted railway platform in flat winter daylight. Medium close-up, 85mm, eye level.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 85,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "bleak",
+       "cold",
+       "serious"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A concrete modern building lobby with a long glass wall onto a winter lake, steel chairs, cold hard side light, no warm tone anywhere. Wide shot, 24mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "cold",
+       "clinical",
+       "modern"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-faded",
+   "name": "Faded film",
+   "line": "An old print, soft and yellowed",
+   "say": "Faded film: dyes shifted with age, blacks lifted to brown, whites yellowed, reds gone to rose, blues to gray-green.",
+   "words": [
+    "faded",
+    "vintage",
+    "old photo",
+    "retro",
+    "1970s",
+    "nostalgia",
+    "washed out",
+    "memory",
+    "film stock"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A woman in her twenties with two braids and a striped knit top, squinting and half smiling in a backyard in the 1970s, hazy sun. Medium close-up, 55mm, eye level.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 55,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "nostalgic",
+       "tender",
+       "vintage"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A 1970s seaside promenade with a row of striped beach huts and canvas deck chairs facing a flat sea, a few people in raincoats strolling, an overcast bright day. Wide shot, 40mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "nostalgic",
+       "wistful",
+       "vintage"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-mono",
+   "name": "Black and white",
+   "line": "Only light and shape",
+   "say": "Black and white: no color at all, a full range from true black to clean white, fine grain, skin a step brighter than middle gray.",
+   "words": [
+    "black and white",
+    "monochrome",
+    "noir",
+    "silver",
+    "classic",
+    "timeless",
+    "grayscale"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A black and white photograph of an elderly Black woman with silver locs and large glasses, hands folded on a cane, seated by a window with hard side light. Close-up, 80mm, eye level.",
+     "tags": {
+      "shot": "close-up",
+      "lens": 80,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "dignified",
+       "timeless",
+       "noir"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A black and white photograph of a long steel railway bridge over a foggy river city, a lone walker, soft flat winter light. Wide shot, 35mm, low angle.",
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "low angle",
+      "setting": "exterior",
+      "moods": [
+       "timeless",
+       "solitary",
+       "quiet"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-bleach",
+   "name": "Bleach bypass",
+   "line": "Silver, hard, and drained",
+   "say": "Bleach bypass: color drained by two thirds, contrast hard, highlights silver, blacks dense, skin pale.",
+   "words": [
+    "bleach bypass",
+    "silver",
+    "gritty",
+    "war film",
+    "harsh desaturated",
+    "drained",
+    "raw"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A young Latvian man with cropped hair, mud on his face, in a plain coarse wool coat with its collar turned up, staring past the camera in hard gray side light on a ruined farm. Close-up, 50mm, eye level.",
+     "tags": {
+      "shot": "close-up",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "gritty",
+       "harsh",
+       "tense"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A scrapyard of rusted old trucks and iron under a bright hard cloudy sky, dense blacks and silver highlights, mud and puddles. Wide shot, 28mm, low angle.",
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "low angle",
+      "setting": "exterior",
+      "moods": [
+       "gritty",
+       "desolate",
+       "harsh"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-pastel",
+   "name": "Pastel",
+   "line": "Soft pinks, mints, and creams",
+   "say": "Pastel: the place and its things pale, as if mixed with white: pink, mint, butter, and sky, side by side; low contrast, blacks lifted to light gray, nothing dark or saturated; the people in their own clothes.",
+   "words": [
+    "pastel",
+    "soft colors",
+    "candy",
+    "dreamy",
+    "whimsical",
+    "cute",
+    "sweet",
+    "light and playful",
+    "spring"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A slender young Thai man with bleached hair in a pale pink jacket over a mint shirt, holding a paper cup of shaved ice in front of a butter yellow wall, soft hazy daylight. Medium shot, 50mm, eye level.",
+     "tags": {
+      "shot": "medium",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "dreamy",
+       "playful",
+       "sweet"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "An old outdoor swimming pool with mint green changing cabins, pale pink umbrellas, and a pale blue sky, soft low-contrast morning haze, symmetrical. Wide shot, 35mm, high angle.",
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "high angle",
+      "setting": "exterior",
+      "moods": [
+       "dreamy",
+       "playful",
+       "summer"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-electric",
+   "name": "Electric night",
+   "line": "Magenta and cyan on black",
+   "say": "Electric night: a black ground with magenta and cyan at full strength, skin taking both, no neutral light anywhere.",
+   "words": [
+    "magenta and cyan",
+    "neon colors",
+    "club",
+    "rave",
+    "vaporwave",
+    "electric",
+    "party night",
+    "saturated night"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A tall person with a shaved head, glitter on their cheekbones and a black mesh top, mid-dance in a dark club, magenta light from one side and cyan from the other. Medium close-up, 35mm, low angle.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 35,
+      "angle": "low angle",
+      "setting": "interior",
+      "moods": [
+       "euphoric",
+       "electric",
+       "youth"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A small roller skating rink at night, straight magenta and cyan light strips along the walls, black floor mirroring them, two skaters blurred in motion. Wide shot, 24mm, eye level. No lettering.",
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "euphoric",
+       "electric",
+       "playful"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-earth",
+   "name": "Earth tones",
+   "line": "Clay, olive, and sand",
+   "say": "Earth tones: clay, olive, sand, and bark, all of middling strength, no pure blue or red, whites like linen.",
+   "words": [
+    "earth tones",
+    "natural browns",
+    "olive",
+    "clay",
+    "desert",
+    "rustic",
+    "organic",
+    "muted warm"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A Bolivian woman weaver in her fifties with her hair tied back, in an olive and clay wool vest, at an upright loom outside an adobe wall, open shade. Medium shot, 45mm, eye level.",
+     "tags": {
+      "shot": "medium",
+      "lens": 45,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "grounded",
+       "patient",
+       "rustic"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A potter's empty courtyard in Morocco: rows of unglazed clay jars against an ochre adobe wall, a woven olive-green cloth over a doorway, smooth swept earth, soft late morning light, nobody there. Wide shot, 40mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 40,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "grounded",
+       "still",
+       "rustic"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-red-accent",
+   "name": "One red thing",
+   "line": "Everything quiet but one color",
+   "say": "One accent: a gray-beige frame with a single full-strength red on one thing only, every other color under a quarter strength.",
+   "words": [
+    "one red accent",
+    "single color",
+    "red coat",
+    "selective color",
+    "muted with a pop",
+    "spot of red"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A petite Chinese woman in her twenties in a plain gray sweater holding a full-strength red umbrella, on a gray-beige stone street in the rain, everything else colorless, no other red anywhere. Medium shot, 65mm, eye level.",
+     "tags": {
+      "shot": "medium",
+      "lens": 65,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "striking",
+       "lonely",
+       "elegant"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A snowless gray-beige station square with concrete benches and bare trees, one single bright red bicycle leaning against a post, soft flat light. Wide shot, 35mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 35,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "striking",
+       "quiet",
+       "solitary"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-green",
+   "name": "Uneasy green",
+   "line": "Sallow, institutional",
+   "say": "Uneasy green: a green cast in the midtones and lights, skin sallow, shadows near black, reds dulled to brown.",
+   "words": [
+    "green cast",
+    "sickly",
+    "unsettling",
+    "institutional green",
+    "eerie green",
+    "horror color",
+    "uneasy"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A thin middle-aged clerk with thinning hair and a short-sleeved shirt and tie, sweating, sitting at a metal desk in a 1980s records office lit by greenish tubes. Medium close-up, 40mm, slightly high angle.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 40,
+      "angle": "high angle",
+      "setting": "interior",
+      "moods": [
+       "uneasy",
+       "paranoid",
+       "tense"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "An abandoned tiled public bathhouse, an empty pool, rusted ladder, peeling ceiling, a green cast in all the light, shadows near black. Wide shot, 24mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 24,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "uneasy",
+       "eerie",
+       "decayed"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-vivid",
+   "name": "Vivid",
+   "line": "Loud, full, and playful",
+   "say": "Vivid: full-strength primaries and complements side by side, clean whites, crisp blacks, colors flat and bold as painted walls.",
+   "words": [
+    "vivid",
+    "bold colors",
+    "bright colors",
+    "colorful",
+    "pop",
+    "saturated",
+    "joyful",
+    "musical"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A plump joyful Jamaican woman in her sixties in a yellow headwrap and emerald and coral dress, in front of a flat cobalt blue painted wall in full sun. Medium shot, 35mm, eye level.",
+     "tags": {
+      "shot": "medium",
+      "lens": 35,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "joyful",
+       "bold",
+       "musical"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A hillside street of houses painted flat canary yellow, cobalt, coral, and grass green, stairs and laundry lines, hard clean noon sun, deep blue sky. Wide shot, 50mm, eye level.",
+     "tags": {
+      "shot": "wide",
+      "lens": 50,
+      "angle": "eye level",
+      "setting": "exterior",
+      "moods": [
+       "joyful",
+       "bold",
+       "lively"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cl-emerald",
+   "name": "Emerald and gold",
+   "line": "Deep green with warm metal",
+   "say": "Emerald and gold: deep greens and black-greens under warm gold highlights, skin olive and warm, nothing blue.",
+   "words": [
+    "emerald and gold",
+    "deep green",
+    "luxury",
+    "opulent",
+    "jewel tones",
+    "jazz age",
+    "rich",
+    "art deco"
+   ],
+   "frames": [
+    {
+     "scene": "person",
+     "prompt": "A dignified Sikh man in his forties with a full black beard and a deep emerald turban and coat with gold buttons, in a dim wood-paneled hall, warm gold light on one side. Medium close-up, 85mm, eye level.",
+     "tags": {
+      "shot": "medium close-up",
+      "lens": 85,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "opulent",
+       "dignified",
+       "elegant"
+      ]
+     }
+    },
+    {
+     "scene": "place",
+     "prompt": "A 1920s grand hotel bar with dark green velvet chairs, green tiled columns, brass rails, and gold lamps, empty, no blue anywhere. Wide shot, 28mm, eye level. No lettering.",
+     "tags": {
+      "shot": "wide",
+      "lens": 28,
+      "angle": "eye level",
+      "setting": "interior",
+      "moods": [
+       "opulent",
+       "elegant",
+       "vintage"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

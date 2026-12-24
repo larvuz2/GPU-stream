@@ -7,7 +7,9 @@
 /**
  * The admin page once the password opened it: the period picker, the overview's tiles, the series
  * by day, how the period divides, the pricing, and the users, turns, and engine sessions tables as
- * tabs.
+ * tabs. A switch in the header turns it to the Video and cinema view (`ApproachesSection.tsx`), which
+ * has no period and reads its own route when first opened; the view is kept in the address
+ * (`approaches.ts`).
  *
  * The period scopes everything below it, so changing it reads all five routes again; showing one
  * user's turns reads the turns again for that user alone (`?user=`), which is what clicking a user
@@ -47,6 +49,8 @@ import {
   type TurnsPage,
   type UserRow,
 } from './api';
+import { searchFor, VIEW_NAMES, VIEWS, viewOf, type View } from './approaches';
+import { ApproachesSection } from './ApproachesSection';
 import { DailyCharts } from './DailyChart';
 import { GrantDialog } from './GrantDialog';
 import { OffersSection } from './OffersSection';
@@ -111,6 +115,9 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
   const [pricing, setPricing] = useState<Pricing | null>(null);
   const [filter, setFilter] = useState<Person | null>(null);
   const [tab, setTab] = useState<Tab>('users');
+  const [view, setView] = useState<View>(() => viewOf(window.location.search));
+  // Whether the Video and cinema view was ever opened: it stays mounted after, so it reads once
+  const [seenVideo, setSeenVideo] = useState(view === 'video');
   const [query, setQuery] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [refreshed, setRefreshed] = useState(0);
@@ -142,6 +149,33 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
     },
     [onRefused],
   );
+
+  useEffect(() => {
+    /** Shows the view of the address Back or Forward went to. */
+    const follow = (): void => {
+      const next = viewOf(window.location.search);
+      setView(next);
+      setSeenVideo((was) => was || next === 'video');
+    };
+    window.addEventListener('popstate', follow);
+    return () => {
+      window.removeEventListener('popstate', follow);
+    };
+  }, []);
+
+  /**
+   * Turns the page to a view and keeps it in the address.
+   *
+   * @param next The view.
+   */
+  const show = (next: View): void => {
+    if (next !== view) {
+      const { pathname, search, hash } = window.location;
+      window.history.pushState(null, '', `${pathname}${searchFor(search, next)}${hash}`);
+      setView(next);
+      setSeenVideo((was) => was || next === 'video');
+    }
+  };
 
   useEffect(() => {
     let current = true;
@@ -372,7 +406,27 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
             <h1 className="truncate text-base font-semibold">{brand} admin</h1>
             {demo && <span className="pill">Demo data</span>}
           </div>
-          <div className="segmented max-md:order-last max-md:w-full" role="group" aria-label="Period">
+          <div className="segmented admin-views max-md:order-last max-md:w-full" role="group" aria-label="View">
+            {VIEWS.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="segment max-md:flex-1 max-md:justify-center"
+                aria-pressed={name === view}
+                onClick={() => {
+                  show(name);
+                }}
+              >
+                {VIEW_NAMES[name]}
+              </button>
+            ))}
+          </div>
+          <div
+            className="segmented max-md:order-last max-md:w-full"
+            role="group"
+            aria-label="Period"
+            hidden={view !== 'figures'}
+          >
             {PERIODS.map((days) => (
               <button
                 key={days}
@@ -393,6 +447,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
             <button
               type="button"
               className="btn btn-ghost btn-sm"
+              hidden={view !== 'figures'}
               onClick={() => {
                 read(period);
               }}
@@ -409,7 +464,17 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
         </div>
       </header>
 
-      <main className="admin-shell admin-main" aria-busy={loading} data-loading={loading}>
+      {seenVideo && (
+        <main className="admin-shell admin-main" hidden={view !== 'video'}>
+          <ApproachesSection client={client} onPasswordRefused={failed} />
+        </main>
+      )}
+      <main
+        className="admin-shell admin-main"
+        aria-busy={loading}
+        data-loading={loading}
+        hidden={view !== 'figures'}
+      >
         <p className="admin-period-line">
           {first === undefined || last === undefined
             ? ''

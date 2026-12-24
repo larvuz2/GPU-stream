@@ -12,7 +12,7 @@
  * slider, an option's value for a select, a list for checkboxes, an order for a reorderable
  * list, a view for a 3D model, each layer's visibility and opacity for a composite, the library
  * entry a file the person gave became, the card picked on a showcase, the video style picked or
- * the person's own. This module
+ * the person's own, the style, light, and color of a look. This module
  * is the one place that knows those shapes. The functions are taken by component in
  * `registry.ts`, beside the renderers, so a component's start, its words, and its drawing are
  * registered together.
@@ -80,6 +80,27 @@ export interface OwnStyle {
   /** How they put it in words. */
   line: string;
 }
+
+/**
+ * A `look_picker`'s answer: what is picked of each part the card asks. A style in the person's own
+ * words (`own`) stands in place of `style`, with any picture attached to the same message.
+ */
+export interface LookValue {
+  style?: PickedStyle;
+  light?: PickedStyle;
+  color?: PickedStyle;
+  own?: { line: string };
+}
+
+/** The parts of a look, in the order of its tabs: the value's key, the card's list, and the name the person reads. */
+export const LOOK_PARTS = [
+  { part: 'style', list: 'styles', label: 'Style' },
+  { part: 'light', list: 'lights', label: 'Lighting' },
+  { part: 'color', list: 'colors', label: 'Color' },
+] as const;
+
+/** One part of a look. */
+export type LookPart = (typeof LOOK_PARTS)[number]['part'];
 
 /** One layer of a composite, as the card defines it. */
 export interface LayerSpec {
@@ -204,6 +225,61 @@ export function isPickedItem(value: unknown): value is PickedItem {
  */
 export function isOwnStyle(value: unknown): value is OwnStyle {
   return isRecord(value) && value.own === true && isString(value.line);
+}
+
+/**
+ * Whether a value is a look picker's answer.
+ *
+ * @param value The value to check.
+ * @returns `true` for a record whose parts, where there are any, are each a pick or a line.
+ */
+export function isLookValue(value: unknown): value is LookValue {
+  return (
+    isRecord(value) &&
+    LOOK_PARTS.every(({ part }) => value[part] === undefined || isPickedStyle(value[part])) &&
+    (value.own === undefined || (isRecord(value.own) && isString(value.own.line)))
+  );
+}
+
+/**
+ * What a look picker starts at: the first of each list it offers, which is the recommendation,
+ * under the name the control plane wrote beside it (`names`), so neither library is needed for it.
+ *
+ * @param node The `look_picker`.
+ * @returns The picks.
+ */
+function startLook(node: UiNode): LookValue {
+  const names = isRecord(node.props.names) ? node.props.names : {};
+  const start: LookValue = {};
+  for (const { part, list } of LOOK_PARTS) {
+    const ids = node.props[list];
+    const first: unknown = Array.isArray(ids) ? ids[0] : undefined;
+    if (isString(first)) {
+      const name = names[first];
+      start[part] = { id: first, name: isString(name) ? name : first };
+    }
+  }
+  return start;
+}
+
+/**
+ * A look picker's answer in words, each part named.
+ *
+ * @param value The answer.
+ * @returns "Style: Cinematic · Lighting: Golden hour · Color: Teal and orange".
+ */
+export function lookWords(value: unknown): string {
+  if (!isLookValue(value)) {
+    return show(value);
+  }
+  return LOOK_PARTS.flatMap(({ part, label }) => {
+    if (part === 'style' && value.own !== undefined) {
+      const line = value.own.line.trim();
+      return [line === '' ? 'Style: my own' : `Style: my own, “${line}”`];
+    }
+    const picked = value[part];
+    return picked === undefined ? [] : [`${label}: ${picked.name}`];
+  }).join(' · ');
 }
 
 /**
@@ -367,6 +443,7 @@ export const STARTS = {
   }),
   upload: (): null => null,
   style_picker: (): null => null,
+  look_picker: startLook,
   showcase: (): null => null,
   layers: (node: UiNode): LayersValue => {
     const layers = layerSpecs(node);
@@ -427,6 +504,7 @@ export const WORDS = {
   upload: (node: UiNode, value: unknown): string =>
     isUploadedFile(value) ? (isRecordingOf(node, value) ? 'recorded' : value.name) : show(value),
   style_picker: (_node: UiNode, value: unknown): string => styleWords(value),
+  look_picker: (_node: UiNode, value: unknown): string => lookWords(value),
   showcase: (_node: UiNode, value: unknown): string => (isPickedItem(value) ? value.name : show(value)),
   model: (_node: UiNode, value: unknown): string =>
     isModelView(value)

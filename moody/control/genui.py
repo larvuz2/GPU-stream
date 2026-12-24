@@ -32,13 +32,13 @@ renderers cannot drift apart:
   with a value of their own, `markers` lie inside the `length` beside them and
   `stems` are each a part of their own (`in_time`), a property whose `with` names
   other properties' values is given only alongside them, and of the
-  properties a component lists in `exactly_one` it is given one), so a new component is an entry in
+  properties a component lists in `exactly_one` it is given one, and of those in `at_least_one` some), so a new component is an entry in
   the catalog and nothing here.
 - `limits` bounds a card: its nodes and depth, the size of its tree and of an
   `html` document, the files it carries. A limit is catalog data, changed
   there.
 
-One component reaches past the card: a `style_picker` names video styles of
+Two components reach past the card. A `style_picker` names video styles of
 Moody's catalog by their ids, which the check looks up where the
 agent's `video_styles` does (`styles.by_id`), never in a copy of its own, so
 an id the agent was not given is refused by name. The catalog has two sets,
@@ -49,6 +49,15 @@ is prepared, so what is stored, shown, and read back is one list. What the
 picker answers is read back by `style_answer`, which the control plane
 follows to record the project's style and to tell the agent which style was
 picked.
+
+A `look_picker` names art styles the same way, and frames of the look library
+(`looks.py`), by a frame's id or its kind's. It opens with the first of each
+list picked, so its button sends an answer before anything is touched
+(`starts_picked` in the catalog), and `arranged` writes into it the frame each
+kind stands for and the name of every id, which the page starts its answer from
+without loading either library. `look_answer` reads that answer back, and
+`style_answer` gives its style, so whatever follows a picked style follows it
+from either card.
 
 A problem is a sentence the model can act on: where it is in the tree, which
 component and property, what was expected, and the nearest name where one was
@@ -110,6 +119,7 @@ from functools import cache
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterator
 
+import looks
 import styles
 
 HERE = Path(__file__).resolve().parent
@@ -195,6 +205,14 @@ BRIDGE_CALLS = ("moody.setState", "moody.submit")
 VALUE_CHARS = 200
 # The component that offers video styles of Moody's style library, whose answer can set a project's style
 STYLE_PICKER = "style_picker"
+# The component that offers a cinematic look: an art style, a light, and a palette
+LOOK_PICKER = "look_picker"
+# A look picker's lists of the look library's ids, each with the aspect its frames show
+LOOK_LISTS = (("lights", looks.LIGHT), ("colors", looks.COLOR))
+# What a look picker's answer holds, any of them
+LOOK_PARTS = frozenset({"style", "own", *(aspect for _, aspect in LOOK_LISTS)})
+# The longest line a person describes a style of their own in, as the page's field takes it
+OWN_LINE = 200
 SCALARS = (str, int, float, bool)
 
 
@@ -476,6 +494,9 @@ class Check:
             self.problem(
                 f"{here} takes exactly one of {' and '.join(either)}; it has {'both' if given else 'neither'}."
             )
+        some = entry.get("at_least_one", [])
+        if some and not any(prop in value for prop in some):
+            self.problem(f"{here} needs at least one of {alternatives(some)}.")
         self.consistent(properties, value, here)
 
     def define(self, value: dict[str, Any], here: str, component: str) -> None:
@@ -604,6 +625,16 @@ class Check:
                 f'{where} needs {wanted}, but the media "{value}" is {article(self.media[value])}.'
             )
 
+    def kind_scene(self, spec: dict[str, Any], value: Any, where: str) -> None:
+        """Check a scene's short name, written as its look's tag holds it (`looks.scene_name`)."""
+        try:
+            name = looks.scene_name(value if isinstance(value, str) else "?")
+        except looks.NotFixed as why:
+            self.problem(f"{where}: {why}")
+            return
+        if name != value:
+            self.problem(f"{where} is written {json.dumps(name)}, not {json.dumps(value)}.")
+
     def kind_color(self, spec: dict[str, Any], value: Any, where: str) -> None:
         if not isinstance(value, str) or not COLOR.fullmatch(value):
             self.wrong(where, self.bindable(spec, "a color as #rrggbb"), value)
@@ -692,7 +723,12 @@ class Check:
         unknown = [one for one, style in found.items() if style is None or style["id"] != one]
         if not unknown:
             self.distinct(value, where, "style ids")
-            self.one_set(found, where)
+            if spec.get("set") != "art":
+                self.one_set(found, where)
+                return
+            drawn = [one for one, style in found.items() if not styles.is_art(style)]
+            if drawn:
+                self.problem(f"{where} takes art styles alone; these are drawn styles: {', '.join(drawn)}.")
             return
         named = {style["name"].lower(): style["id"] for style in styles.styles()}
         hints = []
@@ -717,6 +753,37 @@ class Check:
                 f"{', '.join(art)}. Drawn styles, each a kind of film made by its own skill: {', '.join(drawn)}. Give the "
                 "art styles for a filmed or animated video, or the drawn styles for one drawn in code."
             )
+
+    def kind_looks(self, spec: dict[str, Any], value: Any, where: str) -> None:
+        """Check a list of looks of one aspect: ids of the look library's frames, or of their kinds, each once.
+
+        Every id the library lacks for that aspect is named in one problem, and
+        one of the other aspect says which list it belongs in.
+        """
+        aspect = spec["aspect"]
+        most = spec.get("max_items", self.catalog.limits["list_items"])
+        example = "lt-golden-hour" if aspect == looks.LIGHT else "cl-teal-orange"
+        if not isinstance(value, list) or not all(isinstance(one, str) for one in value):
+            self.wrong(where, f'a list of look ids, such as ["{example}"]', value)
+            return
+        if not 1 <= len(value) <= most:
+            self.problem(f"{where} should have from 1 to {most} looks; it has {len(value)}.")
+            return
+        unknown = [one for one in value if not looks.offered([one], aspect, looks.SCENES[0])]
+        if not unknown:
+            self.distinct(value, where, "look ids")
+            return
+        hints = [
+            f' "{one}" belongs under {prop}.'
+            for one in unknown
+            for prop, other in LOOK_LISTS
+            if looks.offered([one], other, looks.SCENES[0])
+        ]
+        kinds = dict.fromkeys(frame.kind for frame in looks.frames() if frame.aspect == aspect)
+        self.problem(
+            f"{where} names {'a look' if len(unknown) == 1 else 'looks'} the look library does not have: "
+            f"{', '.join(json.dumps(one) for one in unknown)}.{''.join(hints)} The ids here are: {', '.join(kinds)}."
+        )
 
     def shape(self, name: str, value: Any, where: str) -> None:
         """Check one item of a list against its shape; a bare value stands for the shape's `short` property."""
@@ -1145,24 +1212,92 @@ def nodes_of(spec: Any) -> Iterator[dict[str, Any]]:
 
 
 def arranged(spec: dict[str, Any]) -> dict[str, Any]:
-    """A checked card's tree with each style picker's offer in the order it is shown (`styles.offered`).
+    """A checked card's tree with each picker's offer in the order and form it is shown.
 
-    The tree it was given, which is the call as the agent wrote it, is left as it was.
+    A style picker's styles are put in their order (`styles.offered`). A look
+    picker's are too, behind its recommendation, which stays first since it is
+    picked as the card opens; a kind of light or color becomes its frame of the
+    card's scene; and `names` is added, the name of every id offered. The tree
+    it was given, which is the call as the agent wrote it, is left as it was.
     """
     if spec.get("type") == STYLE_PICKER:
         return {**spec, "styles": styles.offered(spec["styles"])}
+    if spec.get("type") == LOOK_PICKER:
+        return _arranged_look(spec)
     children = spec.get("children")
     return {**spec, "children": [arranged(child) for child in children]} if isinstance(children, list) else spec
 
 
+def _arranged_look(node: dict[str, Any]) -> dict[str, Any]:
+    """A checked look picker as `arranged` describes it."""
+    shown, names = dict(node), {}
+    if "styles" in node:
+        first = node["styles"][0]
+        shown["styles"] = [first, *(one for one in styles.offered(node["styles"]) if one != first)][: styles.MOST]
+        names.update({one: styles.by_id(one)["name"] for one in shown["styles"]})
+    for prop, aspect in LOOK_LISTS:
+        if prop in node:
+            shown[prop] = looks.offered(node[prop], aspect, node.get("scene", "place"))
+            names.update({one: looks.frame(one).name for one in shown[prop]})
+    return {**shown, "names": names}
+
+
+def may_hold_look(value: Any) -> bool:
+    """Whether a locked card's values have the shape a look picker's answer has, which is asked before its card is read."""
+    return isinstance(value, dict) and any(isinstance(one, dict) and one.keys() & LOOK_PARTS for one in value.values())
+
+
+def look_answer(data: dict[str, Any], value: Any) -> dict[str, Any] | None:
+    """What a locked card's look picker (`LOOK_PICKER`) answered, checked, or nothing for a card without one.
+
+    The answer is `{style, light, color, own}`, each only where there is one,
+    and `for`, the card's own, where it is the look of one scene and not of the film.
+    `style`, `light`, and `color` are `{id, name}` with an id the libraries have,
+    any of them rather than only the ones offered, and the library's own name;
+    `own` is `{line}`, a style in the person's words, which takes the place of
+    `style`. Only what the card asked is read, anything else is left out, and an
+    answer with nothing left is nothing.
+    """
+    if data.get("kind") != KINDS[0] or not may_hold_look(value):
+        return None
+    for node in nodes_of(data.get("spec")):
+        given = value.get(node.get("id")) if node.get("type") == LOOK_PICKER else None
+        if not isinstance(given, dict):
+            continue
+        answer: dict[str, Any] = {}
+        if "styles" in node:
+            own = given.get("own")
+            if node.get("own", True) is True and isinstance(own, dict) and isinstance(own.get("line"), str):
+                answer["own"] = {"line": " ".join(own["line"].split())[:OWN_LINE]}
+            elif (style := styles.by_id(_picked(given, "style"))) is not None and style["id"] == _picked(given, "style"):
+                answer["style"] = {"id": style["id"], "name": style["name"]}
+        for prop, aspect in LOOK_LISTS:
+            frame = looks.frame(_picked(given, aspect))
+            if prop in node and frame is not None and frame.aspect == aspect:
+                answer[aspect] = {"id": frame.id, "name": frame.name}
+        if answer:
+            scene = node.get("for", looks.FILM)
+            return {**answer, "for": scene} if scene != looks.FILM else answer
+    return None
+
+
+def _picked(answer: dict[str, Any], part: str) -> str:
+    """The id a look picker's answer holds for one part, or an empty string, which no library has."""
+    one = answer.get(part)
+    given = one.get("id") if isinstance(one, dict) else None
+    return given if isinstance(given, str) else ""
+
+
 def style_answer(data: dict[str, Any], value: Any) -> dict[str, Any] | None:
-    """What a locked card's style picker (`STYLE_PICKER`) answered, or nothing for a card without one.
+    """What a locked card's style picker or look picker answered of a style, or nothing for a card without one.
 
     The answer is `{id, name}` for a style of the library, which may be any
     of it (the person can browse past the styles the card offered), or
-    `{own: true, line}` for a style of their own. The id is as the page sent
-    it, so whatever acts on it looks it up first (`styles.by_id`); an answer
-    of any other shape is nothing here and reaches the agent as values alone.
+    `{own: true, line}` for a style of their own. A style picker's id is as the
+    page sent it, so whatever acts on it looks it up first (`styles.by_id`); an
+    answer of any other shape is nothing here and reaches the agent as values
+    alone. A look picker for one scene answers none: its style is that scene's
+    and never becomes the project's.
     """
     if data.get("kind") != KINDS[0] or not isinstance(value, dict):
         return None
@@ -1170,7 +1305,12 @@ def style_answer(data: dict[str, Any], value: Any) -> dict[str, Any] | None:
         answer = value.get(node.get("id")) if node.get("type") == STYLE_PICKER else None
         if isinstance(answer, dict) and (isinstance(answer.get("id"), str) or answer.get("own") is True):
             return answer
-    return None
+    look = look_answer(data, value) or {}
+    if "for" in look:
+        return None
+    if "own" in look:
+        return {"own": True, **look["own"]}
+    return look.get("style")
 
 
 def sendable_as_shown(catalog: UiCatalog, data: dict[str, Any]) -> bool:
@@ -1185,7 +1325,8 @@ def sendable_as_shown(catalog: UiCatalog, data: dict[str, Any]) -> bool:
     it, so every required input in the tree has to start with a value that is
     not empty. Conditions (`when`) are not followed: an input a condition
     hides counts as if shown, which can only withhold a card that would have
-    been sendable, never pass one that would not.
+    been sendable, never pass one that would not. An input the catalog marks
+    `starts_picked` opens with a choice made, so it is never empty.
     """
     if data.get("kind") != KINDS[0] or not data.get("submit") or data.get("instant"):
         return False
@@ -1198,7 +1339,9 @@ def sendable_as_shown(catalog: UiCatalog, data: dict[str, Any]) -> bool:
             return True
         props = components[node["type"]]["props"]
         required = node.get("required", props.get("required", {}).get("default", False))
-        if components[node["type"]].get("input") and required is True and node.get("value") in (None, "", []):
+        entry = components[node["type"]]
+        asks = entry.get("input") and required is True and not entry.get("starts_picked")
+        if asks and node.get("value") in (None, "", []):
             return False
         return all(ready(value) for key, value in node.items() if key != "type" and props.get(key, {}).get("kind") == "nodes")
 
@@ -1336,10 +1479,11 @@ DESCRIPTION = (
     "catalog cannot express). With `submit`, the card has a lock-in button of that label, and pressing it sends the "
     "card's values back to you as the person's next message; `waits: true` also ends your turn until they do. For "
     "one choice among a few, `instant: true` in place of `submit` makes the choice itself lock the card: one click "
-    "and it is sent. To let the person choose how a video looks, show a `style_picker` of video_styles ids, all of one "
-    "set: art styles for a generated video, drawn styles for one drawn in code. Each style plays its example, the rest "
-    "of its set is behind its tabs, and they may bring a style of their own. For any other options best judged by eye "
-    "(pictures or clips you made, a kind of light, a camera move), show a "
+    "and it is sent. To let the person choose how a generated video looks, show a `look_picker`: a style, a light, and a "
+    "palette as pictures, with yours already picked; with only the tab in question, it also answers talk of light, color, "
+    "or cinematography. For a video drawn in code, show a `style_picker` of drawn styles (video_styles ids): each plays "
+    "its example, and the rest of the set is behind its tabs. On either they may bring a style of their own. For any other "
+    "options best judged by eye (pictures or clips you made, a kind of light, a camera move), show a "
     "`showcase`. Music you made is a `track`: its mix, its parts, and the files to take away. A card that is not "
     "valid is not shown, and the result says what to fix. Starting values are your "
     "recommendation: a card whose lock-in would send as it stands locks in with them after a minute unless the person "

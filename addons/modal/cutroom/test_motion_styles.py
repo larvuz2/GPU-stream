@@ -343,7 +343,27 @@ def test_a_color_role_a_candidate_lacks_is_drawn_as_the_nearest_shared_role(work
     )
 
 
-def test_a_scene_of_shared_kinds_draws_under_every_built_in_style(workspace):
+@pytest.fixture
+def world(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A world of one country, Portugal, where the map style looks for its own, which only the image carries whole."""
+    naturalearth = pytest.importorskip("motionkit.naturalearth")
+    from test_motion_map import feature, polygons, square, town, write
+
+    base = tmp_path_factory.mktemp("earth")
+    raw = base / "raw"
+    raw.mkdir()
+    names = {"NAME": "Portugal", "ADMIN": "Portugal", "ADM0_A3": "PRT", "ISO_A3": "PRT", "ISO_A2": "PT"}
+    portugal = [feature(polygons(square(-9.5, 37.0, -6.2, 42.1)), **names, LABEL_X=-8.0, LABEL_Y=39.6, POP_EST=10000000)]
+    for stem in naturalearth.POLYGON_LAYERS.values():
+        write(raw, stem, portugal)
+    for stem in naturalearth.LINE_LAYERS.values():
+        write(raw, stem, [feature({"type": "LineString", "coordinates": [[-6.9, 41.0], [-8.7, 41.1]]}, name="Douro", scalerank=5)])
+    write(raw, "ne_10m_populated_places_simple", [town("Porto", "PRT", "Porto", -8.62, 41.15, 1337000, 5)])
+    naturalearth.build(raw, base / "naturalearth")
+    monkeypatch.setenv("MOTIONKIT_DATA", str(base))
+
+
+def test_a_scene_of_shared_kinds_draws_under_every_built_in_style(workspace, world):
     data, made_up = project.shared_demo()
     # The map's world needs a region where a scene names no places
     data["world"] = {"region": "Portugal"}

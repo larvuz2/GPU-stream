@@ -9,14 +9,19 @@ would have changed is the one thing the card does not offer. So a take is
 held back while the look is open (`Agent.tool_show_take`), and a plan for a
 new video leads with the question (`media_route.look_first`). Both hand the agent
 the same card, written ready to send (`card`), so the way past the gate is
-one call and no lookup.
+one call and no lookup. It is the look picker: the art style, the light, and
+the colors as pictures, each with a pick already made, so the person can press
+its button at once. A drawn explainer is not lit, so its card stays the style
+picker alone.
 
 What settles a look is read from what the project holds, never taken from the
 agent's word (`Agent.look_unsettled`):
 
 - the project's video style, picked on a card or on the landing page;
-- a style card shown in the conversation (`settled_in`), answered or not: the
-  person was asked, and what they write after it is their answer;
+- a style card or a look card that asks a style, shown in the conversation
+  (`settled_in`), answered or not: the person was asked, and what they write
+  after it is their answer;
+- a look fixed for a scene or the film (`looks.fixed`);
 - a take they approved, whose look the next one goes on with;
 - the style picture of a film (`media_route.STYLE_TAG`), or a reference the
   look comes from (`gives_look`): a picture or clip the person brought, one
@@ -43,6 +48,7 @@ from typing import Any
 
 import approval
 import genui
+import looks
 import styles
 import takes
 
@@ -67,44 +73,53 @@ FORMAT_WORDS = frozenset(
 )
 
 
-def card(scene: str = "place", animated: bool = False) -> dict[str, Any]:
-    """The arguments of `show_ui` for the card that asks how a generated video looks, ready to send.
+def card(scene: str = "place", animated: bool = False, brief: str = "", drawn: bool = False) -> dict[str, Any]:
+    """The arguments of `show_ui` for the card that asks how a video looks, ready to send.
 
-    Its offer is a spread of the art styles (`styles.suggested`), which the
-    agent fits to the subject (`fitting`); `scene` is the example each style
-    plays, a place or a person, and `animated` offers an animation's looks.
+    Its offers are a spread of the art styles (`styles.suggested`) and, of the
+    look library, the lights and colors the person's words name (`brief`) ahead
+    of a varied few (`looks.suggested`), the first of each picked as it opens;
+    the agent fits them to the subject (`fitting`). `scene` is the example each
+    picture shows, a place or a person, and `animated` offers an animation's
+    styles. A `drawn` video takes the style picker, whose styles its planner
+    fills (`media_route.look_first`).
     """
-    return {
-        "title": "How should it look?",
-        "components": {"type": genui.STYLE_PICKER, "id": "look", "scene": scene, "styles": styles.suggested(animated)},
-        "instant": True,
-        "waits": True,
+    offered = styles.suggested(animated)
+    if drawn:
+        components: dict[str, Any] = {"type": genui.STYLE_PICKER, "id": "look", "scene": scene, "styles": offered}
+        return {"title": "How should it look?", "components": components, "instant": True, "waits": True}
+    components = {
+        "type": genui.LOOK_PICKER, "id": "look", "scene": scene, "styles": offered,
+        "lights": looks.suggested(looks.LIGHT, brief, scene), "colors": looks.suggested(looks.COLOR, brief, scene),
     }
+    return {"title": "How should it look?", "components": components, "submit": "Use this look", "waits": True}
 
 
 def fitting(animated: bool = False) -> str:
     """How the agent fits the card to what was asked for, with every art style it may swap in, so it needs no lookup."""
     first = styles.leaders()[1:] if animated else styles.leaders()
     return (
-        f"Write the title in their language, keep {' and '.join(first)} first, and swap the others for ones that suit the "
-        f"subject, up to {styles.MOST} in all; scene is person for a video about a person or an animal. The art styles: "
+        f"Write the title in their language, keep {' and '.join(first)} first among the styles, and swap the others for "
+        f"ones that suit the subject, up to {styles.MOST} in all; scene is person for a video about a person or an "
+        "animal. The first of lights and of colors is your recommendation: put the one that suits the subject there "
+        "(scene_look find searches the frames by mood or color). The art styles: "
         f"{styles.looks_line(animated)}."
     )
 
 
-def question(scene: str = "place") -> str:
-    """The style card of a filmed or animated video as a sentence that says the call, and how to fit it."""
-    return f"show_ui with {json.dumps(card(scene))}. {fitting()}"
+def question(scene: str = "place", brief: str = "") -> str:
+    """The look card of a filmed or animated video as a sentence that says the call, and how to fit it."""
+    return f"show_ui with {json.dumps(card(scene, brief=brief))}. {fitting()}"
 
 
-def refusal(scene: str, problem: str = "") -> str:
+def refusal(scene: str, problem: str = "", brief: str = "") -> str:
     """What the agent is told of a take it may not show yet: the card to show now, and the person's words that stand in for it.
 
     `problem` is what is wrong with words it gave (`unheard`), if it gave any.
     """
     return (
         "This was not shown: the look of this video is still open, and the person chooses it before they see a take. "
-        f"{problem}{' ' if problem else ''}Show the style card now, after a line of your own: {question(scene)} Their pick "
+        f"{problem}{' ' if problem else ''}Show the look card now, after a line of your own: {question(scene, brief)} Their pick "
         "comes back as their next message and is the look: show the take then, written in it. Only where their own words "
         "already settled the look (\"as an anime\", \"just make it\", \"tú elige\"), call show_take again with look set to "
         "those words, copied from their message; a subject, a mood, a time of day, or a length is not a look."
@@ -114,7 +129,7 @@ def refusal(scene: str, problem: str = "") -> str:
 def settled_in(events: Iterable[Mapping[str, Any]]) -> bool:
     """Whether a project's cards and messages, oldest first, show its look chosen or asked.
 
-    A card with a style picker asked it, a take card carrying the person's
+    A card with a style picker, or a look picker with styles, asked it, a take card carrying the person's
     words (`WORDS_KEY`) was let through by them, and an answer that generates
     a take approved its look.
     """
@@ -122,7 +137,7 @@ def settled_in(events: Iterable[Mapping[str, Any]]) -> bool:
     for event in events:
         data = event["data"]
         if event["kind"] == "ui":
-            if data.get(WORDS_KEY) or any(node.get("type") == genui.STYLE_PICKER for node in genui.nodes_of(data.get("spec"))):
+            if data.get(WORDS_KEY) or any(map(_asks_style, genui.nodes_of(data.get("spec")))):
                 return True
             if data.get("kind") == takes.CARD_KIND:
                 shown.add(data.get("ui_id"))
@@ -133,6 +148,11 @@ def settled_in(events: Iterable[Mapping[str, Any]]) -> bool:
             if isinstance(value, dict) and value.get("action") == "generate":
                 return True
     return False
+
+
+def _asks_style(node: Mapping[str, Any]) -> bool:
+    """Whether a card's component asks the video's style: a card about its light or colors alone does not."""
+    return node.get("type") == genui.STYLE_PICKER or (node.get("type") == genui.LOOK_PICKER and "styles" in node)
 
 
 def gives_look(role: str, row: Mapping[str, Any], brought: Collection[str], before: bool) -> bool:

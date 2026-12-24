@@ -21,8 +21,8 @@
     cutroom edit NAME dialogue-input SHOT FILE [--at TIME]
     cutroom edit NAME dialogue-replace SHOT VIDEO AUDIO --expect TOKEN
     cutroom edit NAME set WHICH [--speed X] [--reverse|--forward] [--flip h|v|hv|none]
-        [--fit|--fill] [--zoom Z] [--x X] [--y Y] [--brightness B] [--contrast C]
-        [--saturation S] [--warmth W] [--volume V] [--hold-head S] [--hold-tail S]
+        [--fit|--fill] [--zoom Z] [--push P] [--x X] [--y Y] [--brightness B]
+        [--contrast C] [--saturation S] [--warmth W] [--volume V] [--hold-head S] [--hold-tail S]
         [--dissolve S] [--text TEXT] [--text-at top|center|bottom] [--note TEXT]
     cutroom edit NAME sound FILE --as music|voice|sfx [--clip N] [--offset S] [--from S]
         [--volume V] [--fade-in S] [--fade-out S]
@@ -167,6 +167,7 @@ CLIP = {
     "flip": "",
     "frame": "fit",
     "zoom": 1.0,
+    "push": 1.0,
     "x": 0.5,
     "y": 0.5,
     "brightness": 0.0,
@@ -192,6 +193,7 @@ TREATMENTS = (
     "reverse",
     "frame",
     "zoom",
+    "push",
     "x",
     "y",
     *COLOR,
@@ -200,7 +202,7 @@ TREATMENTS = (
     "dissolve",
     "text",
 )
-PICTURE_KEYS = ("flip", "speed", "reverse", "frame", "zoom", "x", "y", *COLOR, "hold")
+PICTURE_KEYS = ("flip", "speed", "reverse", "frame", "zoom", "push", "x", "y", *COLOR, "hold")
 MADE_BY = (
     "source",
     "in",
@@ -229,6 +231,7 @@ FLIPS = {"": [], "h": ["hflip"], "v": ["vflip"], "hv": ["hflip", "vflip"]}
 LIMITS = {
     "speed": (0.25, 4),
     "zoom": (1, 4),
+    "push": (0.5, 2),
     "x": (0, 1),
     "y": (0, 1),
     "brightness": (-0.5, 0.5),
@@ -810,10 +813,14 @@ def now() -> str:
 
 
 def upgraded(edit: Edit) -> Edit:
-    """An edit read from its file with every field this version keeps, so one written before stems and takes reads as one with none."""
+    """An edit read from its file with every field this version keeps, its clips' and its put-aside takes', so one written before stems, takes, or a push reads as one with none."""
     for clip in edit["clips"]:
         for key, value in CLIP.items():
             clip.setdefault(key, copy.deepcopy(value))
+        for record in clip["takes"]:
+            if "source" in record:
+                for key in PICTURE_KEYS:
+                    record.setdefault(key, copy.deepcopy(CLIP[key]))
     edit.setdefault("lanes", {})
     return edit
 
@@ -1025,6 +1032,11 @@ def add_shots(edit: Edit, a: argparse.Namespace, at: int) -> Told:
     (`s01`, numbered on from the edit's highest) and the chunk's (`--chunk`,
     else `c01` on), so a shot is found by either, and stems separated
     from the chunk are given to all its shots at once (`stems --chunk`).
+
+    Two dark shots of one place change the picture less than the threshold
+    asks. So where a planned start has no cut near, a change half as strong
+    within `SNAP` seconds of it is the cut: kept where it was planned, the
+    clip would end or begin on frames of the shot beside it.
     """
     if len(a.files) != 1 or a.cut_in is not None or a.cut_out is not None:
         raise Refusal(
@@ -1059,6 +1071,11 @@ def add_shots(edit: Edit, a: argparse.Namespace, at: int) -> Told:
     total = round(info.length * rate)
     found = scene_cuts(path, a.scene)
     report = shot_bounds(found.cuts, planned, total, rate)
+    if missed := [bound["planned"] for bound in report["boundaries"] if not bound["confirmed"]]:
+        faint = scene_cuts(path, a.scene / 2).cuts
+        nearest = {min(faint, key=lambda cut: abs(cut - at)) for at in missed} if faint else set()
+        near = {cut for cut in nearest if any(abs(cut - at) <= SNAP for at in missed)}
+        report = shot_bounds(sorted({*found.cuts, *near}), planned, total, rate)
     starts = [0, *(bound["frame"] for bound in report["boundaries"])]
     first_shot = next_label(edit, "shot", "s")
     ids = []
@@ -1278,11 +1295,12 @@ def split(edit: Edit, a: argparse.Namespace) -> str:
 
     The second part takes a new id, the tail hold, and the sounds laid on
     the clip that start in it, so a line stays over the picture it was laid
-    on when the parts are moved apart.
+    on when the parts are moved apart. A push goes on across the cut: the
+    second part starts at the size the first ends on.
     """
     index = pick(edit, a.n)
     clip, rate = edit["clips"][index], rate_of(edit)
-    head, count, _ = frames(clip, rate)
+    head, count, tail = frames(clip, rate)
     at = round(a.at * rate) - head
     if not 0 < at < count:
         raise Refusal(
@@ -1293,6 +1311,14 @@ def split(edit: Edit, a: argparse.Namespace) -> str:
     second = copy.deepcopy(clip)
     second.update(id=fresh_id(edit), dissolve=0.0, hold=[0.0, clip["hold"][1]])
     clip["hold"] = [clip["hold"][0], 0.0]
+    if clip["push"] != 1:
+        reached = grown(clip["push"], (head + at) / (head + count + tail - 1))
+        if clip["push"] > 1:
+            second.update(zoom=clip["zoom"] * reached, push=clip["push"] / reached)
+            clip["push"] = reached
+        else:
+            second["push"] = 1 / reached
+            clip.update(zoom=clip["zoom"] * reached, push=clip["push"] * reached)
     if clip["reverse"]:
         clip["in"] = second["out"] = clip["out"] - cut
     else:
@@ -2000,6 +2026,55 @@ def framing(
     ]
 
 
+def eased(count: int) -> str:
+    """The expression of a move's progress at input frame `in`, counted from 1: 0 to 1 over `count` frames, eased in and out, never at rest mid-way."""
+    p = f"((in-1)/{max(1, count - 1)})"
+    return f"(0.75*(0.5-0.5*cos(PI*{p}))+0.25*{p})"
+
+
+def enlarged(z: str, left: str, top: str, interpolation: str) -> str:
+    """The `perspective` filter that shows a part of the picture over the whole frame: `1/z` of its sides, its corner at `left`, `top`.
+
+    Each is an expression of the frame number, the corner in fractions of
+    the picture's sides, so the part moves between pixels as smoothly as on
+    them, where a crop would step from one to the next.
+    """
+    x0, x1 = f"W*({left})", f"W*({left}+1/{z})"
+    y0, y1 = f"H*({top})", f"H*({top}+1/{z})"
+    return (
+        f"perspective=x0={x0}:y0={y0}:x1={x1}:y1={y0}:x2={x0}:y2={y1}:x3={x1}:y3={y1}"
+        f":interpolation={interpolation}:eval=frame"
+    )
+
+
+def pushed(clip: dict[str, Any], count: int) -> list[str]:
+    """The filter that moves a clip's picture closer or farther over its `count` frames, none where it stands still.
+
+    A push is how many times larger the picture ends than it starts, around
+    the point the zoom is placed by (`framing`): above 1 it grows from the
+    clip's framing, and below 1 it shrinks to it, so neither ever shows past
+    the picture's edge. It is a move of the picture and not of a camera, with
+    nothing behind sliding against what is in front. The frames held at a
+    clip's ends move with the rest, so a still picture can be pushed too.
+    """
+    if clip["push"] == 1:
+        return []
+    start, end = push_ends(clip["push"])
+    z = f"({start:g}+{end - start:g}*{eased(count)})"
+    return [enlarged(z, *(f"{clip[side]:g}*(1-1/{z})" for side in ("x", "y")), "cubic")]
+
+
+def push_ends(push: float) -> tuple[float, float]:
+    """How many times larger than its framing a pushed clip is shown at its first frame and at its last."""
+    return (1.0, push) if push > 1 else (1 / push, 1.0)
+
+
+def grown(push: float, at: float) -> float:
+    """How many times larger than its framing a pushed clip is shown at `at` of its frames, 0 to 1, as `eased` moves it."""
+    start, end = push_ends(push)
+    return start + (end - start) * (0.75 * (0.5 - 0.5 * math.cos(math.pi * at)) + 0.25 * at)
+
+
 def graded(clip: dict[str, Any]) -> list[str]:
     """The filters that give a clip its brightness, contrast, saturation, and warmth, none where all are as shot.
 
@@ -2075,13 +2150,17 @@ class Cutter:
         self.rate = rate_of(edit)
 
     def key(self, piece: tuple[Part, ...]) -> str:
-        """A piece's file stem: the tier and a hash of everything that makes the piece."""
+        """A piece's file stem: the tier and a hash of everything that makes the piece.
+
+        A push is hashed only where a clip has one, so a piece made before
+        there were any keeps its name.
+        """
         clips = self.edit["clips"]
         fade_in, fade_out = fades(self.edit)
         made = []
         for index, start, end in piece:
             clip = clips[index]
-            fields = {k: clip[k] for k in MADE_BY}
+            fields = {k: clip[k] for k in MADE_BY if k != "push" or clip[k] != 1}
             stamp = [stamped(clip["source"])]
             for lane_, stem in sorted(clip["stems"].items()):
                 stamp.append([lane_, stem, stamped(stem["source"])])
@@ -2174,7 +2253,7 @@ class Cutter:
             steps.append(
                 f"tpad=start_mode=clone:start={head}:stop_mode=clone:stop={tail}"
             )
-        steps.append("setpts=PTS-STARTPTS")
+        steps += ["setpts=PTS-STARTPTS", *pushed(clip, whole)]
         if clip["text"]:
             margin = height // 10
             place = {
