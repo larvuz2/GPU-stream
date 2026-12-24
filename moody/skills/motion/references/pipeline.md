@@ -320,10 +320,11 @@ scene, glimpse, render, and deliver the new version the same way.
 ## Music and sound
 
 The scene's `sounds` is `"synth"` by default: soft slaps, marker squeaks, typing, and whooshes
-made on the machine and laid under the voice on each piece's arrival. `"none"` turns them off.
+made on the machine and laid under the voice on each piece's arrival. `"none"` turns them off, for
+a scene whose own effects take their place or a person who asked for none.
 A piece's `sound` is a built-in name (`slap`, `marker`, `type`, `scribble`, `whoosh`, `slide`,
-`pop`) or a file of the scene's own sound folder, never a path. Music is a file in the scene
-folder, `"music": "music.mp3"`, or `{"file": "music.mp3", "gain": 0.16}` to set its level: generate it
+`pop`) or a file of the scene's own sound folder, never a path. Every video has music too: a file in the scene
+folder, `"music": "music.mp3"`, or `{"file": "music.mp3", "gain": 0.16}` to set its level. Generate it
 with `generate_audio(kind="music", instrumental=true, ...)` once the length is known, bring it
 in with `engine_import`, and copy it into `motion/NAME/`.
 

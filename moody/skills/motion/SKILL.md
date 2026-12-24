@@ -138,12 +138,13 @@ says: one question at most, and only the style, besides the narrator question of
    you choose for the script and the audience. While they have no voice of their own, the one
    narrator question (first option "Use your own voice") goes with the script, as the `studio`
    skill's `references/own-voice.md` says.
-4. **The plan**: the beat table (what is said, what is shown, where the camera is), yours to
-   settle and check before anything is drawn in full.
+4. **The plan**: the beat table (what is said, shown, and heard, where the camera is), yours to
+   settle and check before anything is drawn in full. The music, at the voice's length, and the
+   effects are made now with `generate_audio`, as the `studio` skill's `references/sound.md` says.
 5. **Stills**, then a **glimpse**, as your own checks: look at each, fix what is wrong.
 6. **The full render**, made without asking.
-7. **The finished video**: checked, shown with a `version`, and its contact sheet beside it;
-   then the person asks for changes.
+7. **The finished video**: checked, its voice and music heard by `cutroom listen`, shown with a
+   `version`, and its contact sheet beside it; then the person asks for changes.
 
 [references/pipeline.md](references/pipeline.md) has every step as commands. Read it before your
 first command.
@@ -175,8 +176,7 @@ is watching a version and has nothing for you yet.
 - **You do not see motion or hear sound.** You read stills and contact sheets; the person
   watches and listens. Tell them what to watch for (a word that lands late, a label that is hard
   to read) with every version.
-- **Nothing speaks or composes in the engine.** Voices and music come from `generate_audio` or
-  the person.
+- **Nothing speaks or composes in the engine.** Voices and music come from `generate_audio`.
 - **Nothing is posted unless the person asks.** `social_post` posts to a social connected in the
   project, each post approved by them; otherwise you hand over the file and the words to post.
 

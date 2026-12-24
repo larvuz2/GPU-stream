@@ -84,8 +84,9 @@ the brief, the timing, and the role descriptions. Media goes only to the generat
   and when the viewer gains new information. The performance can add weight,
   breath, parallax, and natural follow-through within the approved staging.
 - **Visual style** describes light, color, material, weather, and camera behavior.
-- **Audio** names cues and timing, including deliberate silence or a delayed
-  arrival. Specify dialogue, effects-only, or absence of audio as requested.
+- **Audio** names each beat's lines, effects, and ambience with their timing,
+  including a deliberate pause or a delayed arrival. The rehearsal has no sound;
+  the take has none only where the person asked for silence.
 - **Exclusions and consistency checks** specify the likely failures, such as
   early reveals, an extra cut, duplicate subjects, guide geometry, or watermarks.
 

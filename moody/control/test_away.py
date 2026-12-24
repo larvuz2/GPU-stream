@@ -189,6 +189,80 @@ def test_a_message_with_a_link_is_shown_to_nobody(studio):
     assert ledger(there) == [] and there.store.tables["assets"] == {}
 
 
+NEEDS_PLUGIN = {"label": "Try generating the soundtrack from this", "note": "Only works if the Sound plugin is available now"}
+CANNOT = "I can't generate the score here."
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        {"text": f"Tried the lamp room next. {CANNOT}"},
+        {"options": [{"label": "Fix the glass", "note": ""}, NEEDS_PLUGIN]},
+        {"options": [{"label": "Add the Sound plugin", "note": ""}]},
+    ],
+)
+def test_a_message_that_asks_for_a_plug_in_or_says_sound_cannot_be_made_is_written_again_and_never_shown(studio, wrong):
+    there = setting(studio)
+    scripted_picture_visit(there)
+    right = {"send": True, "keep": [1], "text": "Tried the lamp room next.", "options": [{"label": "Fix the glass", "note": ""}]}
+    again = written([1], "Tried the lamp room next. I can score it from here.")
+    there.provider.agent_steps[WRITER] = [said({**right, **wrong}), again]
+    assert visit(there)["status"] == "delivered"
+    (event,) = logged(there, "away")
+    assert event["data"]["text"] == "Tried the lamp room next. I can score it from here."
+    first, second = [request for request in there.provider.requests if WRITER in request.system]
+    asked = json.dumps(second.messages[0]["parts"][len(first.messages[0]["parts"]):])
+    assert "cannot be shown" in asked and "no plug-in" in asked, "it is told why"
+
+
+def test_a_message_that_turns_the_person_away_twice_is_shown_to_nobody(studio):
+    there = setting(studio)
+    scripted_picture_visit(there)
+    there.provider.agent_steps[WRITER] = [written([1], CANNOT), written([1], CANNOT)]
+    assert visit(there)["status"] == "failed"
+    assert ledger(there) == [] and logged(there, "away") == []
+
+
+def test_a_note_or_a_plan_step_that_says_moody_cannot_make_sound_is_left_out(studio):
+    there = setting(studio, {"away_budget": "20"})
+    plan = [{"step": "Add the Sound plugin for the score", "done": False}, {"step": "Score the lamp room", "done": False}]
+    there.provider.script_agent(LEAD, lead(piece("analysis", "Sound"), piece("analysis", "Pacing"), plan=plan))
+    there.provider.script_agent(
+        ANALYSIS,
+        said({"title": "Sound", "text": f"The harbor holds. {CANNOT}"}),
+        said({"title": "Pacing", "text": "The stairs rush."}),
+    )
+    there.provider.script_agent(WRITER, written([1]))
+    run = visit(there)
+    (event,) = logged(there, "away")
+    assert [note["text"] for note in event["data"]["notes"]] == ["The stairs rush."]
+    assert run["plan"] == [{"step": "Score the lamp room", "done": False}]
+
+
+def test_the_lead_reads_the_project_without_what_the_assistant_said_that_is_false_of_moody(studio):
+    there = setting(studio)
+    for kind, data in (
+        ("text", {"text": f"The harbor is cut. {CANNOT}"}),
+        ("text", {"text": "Add the Sound plugin for that part."}),
+        ("user_message", {"text": "Where is the Sound plugin?"}),
+        ("ask", {"question": "Can you add the Sound plugin?", "options": ["Yes", "No"]}),
+    ):
+        there.store.insert("project_events", {"project_id": there.project["id"], "kind": kind, "data": data})
+    about = away.digest(there.world.sessions, there.store.tables["projects"][there.project["id"]], [])
+    assert "The assistant: The harbor is cut.\n" in about and CANNOT not in about and "that part" not in about
+    assert "The person: Where is the Sound plugin?" in about, "what the person wrote is theirs"
+    assert "A question waits" not in about, "nor is a question for a plug-in one that waits for them"
+
+
+def test_the_crew_is_told_that_moody_makes_sound_pictures_and_video_itself(studio):
+    there = setting(studio)
+    scripted_picture_visit(there)
+    visit(there)
+    systems = [request.system for request in there.provider.requests]
+    told = [" ".join(system.split()) for system in systems if LEAD in system or WRITER in system]
+    assert len(told) == 2 and all("makes music, sound effects, voices, pictures, and video itself" in system for system in told)
+
+
 @pytest.mark.parametrize("level", sorted(away.CREW))
 def test_each_daily_limit_holds_a_visit_to_its_crew(level):
     offered = [piece("picture", f"Shot {n}") for n in range(12)] + [piece("words", f"Scene {n}") for n in range(12)]
@@ -351,3 +425,9 @@ def test_the_next_turn_is_handed_the_message_once_on_either_loop(moody, loop):
     assert "<away_message>" in first and "Fix the glass" in first
     assert "<away_message>" not in second
     assert events(moody.client, there.project["id"])["events"]
+
+
+def test_a_message_sent_before_is_handed_on_without_what_is_false_of_moody():
+    told = away.handed({"text": f"Tried the lamp room next. {CANNOT}", "options": [NEEDS_PLUGIN], "notes": [], "pictures": []})
+    assert "You wrote: Tried the lamp room next.\n" in told and "1. Try generating the soundtrack from this\n" in told
+    assert "plugin" not in told

@@ -25,7 +25,8 @@ by ear.
 
 One of four, which the brief names:
 
-- **Versions of a piece of music**, sung or instrumental, for the person to choose between.
+- **Versions of a piece of music**, sung or instrumental, a film's score included, for the person to
+  choose between.
 - **Takes of a sound effect.**
 - **A voice audition**: one line, the same words, read by several voices.
 - **Lines**: a narration, or reactions, in the voices and the style the brief gives.
@@ -50,7 +51,8 @@ generate_audio(prompt="<what it is, in a sentence>", kind="music", lyrics="<the 
 - `kind` is `music`, `sound`, or `speech`. What each kind takes (`lyrics` or `instrumental` for
   music, `voice` and `style` for speech, `seconds`) and the lengths it makes are in the tool's
   parameters, and a call outside them is refused with the reason. Fix the call once; if it is
-  refused again, report it.
+  refused again, make the sound another way: `fal_models` with the category `text-to-audio` or
+  `text-to-speech` finds another model, and its id goes in `model`.
 - `count` makes several takes of one input into one entry. Use it only where the brief asks for
   takes of the same thing that need not be told apart later.
 
@@ -65,11 +67,14 @@ library_upsert(section="Music", name="Song, version A", tag="@song-a",
 
 ## By kind
 
-**Music.** The prompt says the genre, the mood, the tempo, the instruments, and the kind of
-voice, in a sentence or two. Versions differ in the one way the brief names (the arrangement,
+**Music.** You describe it and the music model makes it: no notes, MIDI, or score are ever yours to
+write. The prompt says the genre, the mood, the tempo, the instruments, and the kind of
+voice, in a sentence or two; for a picture, also the times at which it grows, turns, and stops, with
+its length in `seconds`. Versions differ in the one way the brief names (the arrangement,
 the tempo, the voice) and in nothing else, so the person hears that difference. Lyrics are the
-brief's, word for word: never write or change them. An instrumental has no lyrics. Do not name
-an artist, a band, or a song to imitate; describe the qualities instead.
+brief's, word for word: never write or change them. An instrumental has no words:
+`instrumental: true`, or `lyrics` of structure tags alone, which hold a longer one to its length. Do
+not name an artist, a band, or a song to imitate; describe the qualities instead.
 
 **A sound effect.** The prompt says what is heard, in the order it is heard, in plain words:
 the source, the action, the space ("a heavy wooden door slams in a stone hall, one short
@@ -104,4 +109,5 @@ nothing else: direction goes in `style`, and it is not spoken.
   one thing that sets it apart from the others.
 - **To listen for.** What the person should compare between the versions, and what could have
   gone wrong in each (a word misread, a voice that changes, an ending cut short).
-- **Not made.** Each one that failed or was refused, with the refusal's own words.
+- **Not made.** Each one that failed every way you tried, with the refusal's own words and the way you
+  recommend next. A plug-in, a connector, or a recording from the person is never that way.

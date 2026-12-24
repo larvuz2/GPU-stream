@@ -128,11 +128,12 @@ at 3 to 6 seconds; a full turn in under 4 feels rushed.
 
 **A full clip** is the same command with `--final`, as a job. It carries the sound of the file's sound
 strips (`sound` in the JSON; the mp4 held an `aac` stream beside the `h264`); a flipbook, a turntable,
-and an orbit are silent. Its frames stay in `renders/<name>-final/` as `frame_0001.png` and on, for a
-hand-off. **A stopped full clip takes up where it left off**: started again, the same command renders
-only the frames that are missing. Run twice, a 3-frame clip rendered 3 frames, then none; with one frame
-deleted, that one. A frame is under its name only once it is whole, so a render stopped while it wrote
-one renders that one again. Save the file, or change the command, and it starts over.
+and an orbit are silent, so their sound is laid in the Cut Room where they are delivered. Its frames
+stay in `renders/<name>-final/` as `frame_0001.png` and on, for a hand-off. **A stopped full clip
+takes up where it left off**: started again, the same command renders only the frames that are
+missing. Run twice, a 3-frame clip rendered 3 frames, then none; with one frame deleted, that one. A
+frame is under its name only once it is whole, so a render stopped while it wrote one renders that one
+again. Save the file, or change the command, and it starts over.
 
 A moving camera needs fewer samples than a still: `--samples 32` with the denoiser held up in a full
 clip. Judge one frame as a still first (`render FILE --camera Walk --frame 48`).

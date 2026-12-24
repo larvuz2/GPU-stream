@@ -29,13 +29,13 @@ stand behind.
 ## How it is made
 
 - **Drawn or generated.** The painted, illustrated storybook look is the format, made of
-  generated pictures: a still a clause, each made to move as a short silent clip from its still
-  as the first frame (the `cinematic` skill's shots.md, "A clip", has the call), cut to the
-  voice in the Cut Room. It is drawn in code by the `motion` skill instead where the person chose
-  a drawn style, wants no generated pictures, needs a word, a figure, or a chart drawn exactly,
-  or needs the camera to travel across one picture as the voice speaks: a fable with people or
-  animals is `theater` or `shadow`, a thinker's sentence `words`, a surprising number `chart`.
-  The script, the idea check, and the clock hold either way.
+  generated pictures: a still a clause, each made to move as a short clip from its still
+  as the first frame (the `cinematic` skill's shots.md, "A clip", has the call), taken without sound
+  (`silent_because` is the voice's tag), since it is cut to the voice and its score in the Cut Room. It is drawn in code by the `motion`
+  skill instead where the person chose a drawn style, wants no generated pictures, needs a word, a
+  figure, or a chart drawn exactly, or needs the camera to travel across one picture as the voice
+  speaks: a fable with people or animals is `theater` or `shadow`, a thinker's sentence `words`, a
+  surprising number `chart`. The script, the idea check, and the clock hold either way.
 - **The product** is what the person's words or files say: its name, what it does, its photo and
   logo where they attach them. The facts the ad may state about it beyond what it does (users,
   ratings, awards, who made it) are only those the person gave; with none, the ad says what the

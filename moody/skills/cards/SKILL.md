@@ -355,16 +355,16 @@ skill's `references/own-voice.md`, the one place they are written.
 ### A delivery, to look at and play
 
 When the work is delivered (a video, a set of pictures, a document), a card shows it beside
-what was made along the way: the voices, the faces, the places. A finished render is shown
-straight from the engine (a `media` item with its engine and path, as above) and kept with
-`library_keep`, never shown as a `preview`, which reads as work in progress. It holds nothing to
-choose: no input, no `submit`, no `waits`, and never a "What next?" row, which a card with a
-button would turn into a lock-in the person did not ask for. After the card, close the turn in
-this order: one short paragraph of what you did, then the changes offered in one line. Only long
-work (a film over three minutes, a game, a series) closes on its next steps as `ask_user`
-options with no `recommended`, so nothing more is made until the person picks one. A revision, a
-fix, or an answer is not a delivery: it ends on its result, with no card and no question. Nor is
-a file the person asked for (an export, an archive, a document): kept with `library_keep` and
+what was made along the way: the voices, the faces, the places. A finished render, its sound in it
+(the `studio` skill's `references/sound.md`), is shown straight from the engine (a `media` item with
+its engine and path, as above) and kept with `library_keep`, never shown as a `preview`, which reads
+as work in progress. It holds nothing to choose: no input, no `submit`, no `waits`, and never a "What
+next?" row, which a card with a button would turn into a lock-in the person did not ask for. After the
+card, close the turn in this order: one short paragraph of what you did, then the changes offered in
+one line. Only long work (a film over three minutes, a game, a series) closes on its next steps as
+`ask_user` options with no `recommended`, so nothing more is made until the person picks one. A
+revision, a fix, or an answer is not a delivery: it ends on its result, with no card and no question.
+Nor is a file the person asked for (an export, an archive, a document): kept with `library_keep` and
 `asked` true, never also with `preview`, it shows in the chat once, with its download, and the turn
 ends on one line saying what is in it.
 

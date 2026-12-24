@@ -53,9 +53,9 @@ remains pinned. Inspect the live schema before using a new model. A route reserv
   For dialogue in a Cut Room timeline follow the cinematic skill's one-line repair recipe.
 
 ```text
-media_route(intent="clip", media={"start_frame":"@closed","end_frame":"@open"}, seconds=5, audio=false)
+media_route(intent="clip", media={"start_frame":"@closed","end_frame":"@open"}, seconds=5, audio=true)
 media_edit(operation="transition", media={"start_frame":"@closed","end_frame":"@open"},
-  prompt="The lid lifts in one continuous motion.", input={"duration_seconds":5,"generate_audio":false},
+  prompt="The lid lifts in one continuous motion, its hinge creaking softly in a quiet room.", input={"duration_seconds":5,"generate_audio":true},
   preflight=true)
 ```
 

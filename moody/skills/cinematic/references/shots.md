@@ -26,7 +26,7 @@ minifilm/<slug>/refs/cast.png        the cast sheet; refs/<id>.png, one a person
 minifilm/<slug>/shots/s01.png ...    one still a shot
 minifilm/<slug>/clips/s01.mp4 ...    one clip a shot; none for the last picture where it is a still
 minifilm/<slug>/vo/s03.wav ...       one take a line, named by the shot it plays over
-minifilm/<slug>/music/score.wav      the score, if there is one
+minifilm/<slug>/music/score.wav      the score
 minifilm/<slug>/out/video.mp4        the film; out/cover.jpg its cover; out/preview.mp4 a quick pass after a change
 ```
 
@@ -69,8 +69,9 @@ and keep it current: every later step reads it.
 - **`line`** plays over that shot: `who` is a person's id, `text` the exact words of the take.
 - **`card`** is a small italic time card before the shot, on every jump in time, never on the
   first shot (`check` refuses one there); **`title: true`** on the last shot sets the title
-  small and spaced; **`amb`** is the room sound, `rain`, `room`, or `none`.
-- **`music`** is left out for a film with room sound only; `align: "end"` ends the film on the
+  small and spaced; **`amb`** is the room sound, `rain` or `room`; `none` is for a shot the score
+  alone should carry.
+- **`music`** is left out only for a film its lines and rooms tell better; `align: "end"` ends the film on the
   piece's ending, `"start"` starts it with the film.
 - **`mark`**, optional: a short line set small at the bottom of every frame, the person's own
   studio or app name only.
@@ -83,12 +84,13 @@ and keep it current: every later step reads it.
 | What | Tool | Model | Settings |
 |---|---|---|---|
 | A still | `generate_image` | `best`, the default (Nano Banana Pro, its edit endpoint with references) | `aspect_ratio: "9:16"`, `resolution: "2K"`, the shot's people and `@style` as `references` (14 at most), `count: 1` |
-| A clip | `generate_video` | `"bytedance/seedance-2.5/image-to-video"` (its still as the first frame) | the still's tag as the one reference, `duration_seconds` 4 to 30, `resolution: "720p"`, `audio: false`, no `aspect_ratio` |
+| A clip | `generate_video` | `"bytedance/seedance-2.5/image-to-video"` (its still as the first frame) | the still's tag as the one reference, `duration_seconds` 4 to 30, `resolution: "720p"`, `audio: false` with `silent_because` the tag of the voice or score it is cut to, no `aspect_ratio` |
 | A line | `generate_audio` | `kind: "speech"` | the chosen `voice`, its `style` (casting.md) |
 | The score | `generate_audio` | `kind: "music"` | `lyrics` a sheet of structure tags and no `instrumental` (below), `seconds` a little over the film's length, up to 300 |
+| An effect | `generate_audio` | `kind: "sound"` | the source, the action, and the room, `seconds` as long as it is heard |
 
-**Step 3 is one message**: every still's `generate_image`, every line's `generate_audio`, and the
-score's `generate_audio`, side by side, with `fal_model(endpoint="bytedance/seedance-2.5/image-to-video")`
+**Step 3 is one message**: every still's `generate_image` and the `generate_audio` of every line,
+the score, and each effect, side by side, with `fal_model(endpoint="bytedance/seedance-2.5/image-to-video")`
 read in the same message so the clips' inputs are the ones you send. **Step 4 is one message**:
 every clip's `generate_video`. Never one after another.
 
@@ -153,7 +155,7 @@ camera does not fight the edit's.
 generate_video(prompt="He slides the plate across the counter and lifts his eyes to the girl. Slow, small movement,
   ... No writing appears.",
   references=["@slice-s03"], model="bytedance/seedance-2.5/image-to-video",
-  duration_seconds=4, resolution="720p", audio=false,
+  duration_seconds=4, resolution="720p", audio=false, silent_because="@slice-score",
   save_to={"section": "Mini film", "name": "The Extra Slice, s03 clip", "tag": "@slice-s03-clip"})
 ```
 
@@ -161,8 +163,9 @@ generate_video(prompt="He slides the plate across the counter and lifts his eyes
   opens on the exact still. A second picture is refused.
 - **`duration_seconds`** is the shot's `secs` rounded up, never under 4; the edit cuts each clip
   to its shot.
-- **`audio: false`**: the clip's own sound would bring invented voices and music; the edit lays
-  the lines, the score, and the room.
+- **`audio: false`**: the clip's own sound would bring invented voices and music, so the edit lays
+  the lines, the score, the effects, and the room under it. The film is heard all the same:
+  `silent_because` is the tag of the voice or score the clip is cut to, made before the clips.
 - **No `aspect_ratio`**: the endpoint takes the shape of its still. **720p**, once: no lower
   draft first.
 
@@ -187,6 +190,17 @@ as a WAV, brought in as `music/score.wav`. With `"align": "end"` its ending line
 film's last frame; a piece shorter than the film comes in partway, faded in. One under two
 thirds of the film is made again with another `[instrumental]` in the sheet, beside the clips.
 Room sound is made by the edit from each shot's `amb`; nothing is generated for it.
+
+### The effects
+
+What the story turns on is heard: the bell over the door, the plate set down. Two or three are enough
+for a mini film. Each is laid on the finished film, at its second there, and that render is the one
+delivered:
+
+```text
+workspace(command="cutroom edit slice add minifilm/slice/out/video.mp4 && cutroom edit slice sound library/slice-bell/01-bell.mp3 --as sfx --offset 3.2 && cutroom edit slice render",
+  description="Lay the door's bell on the film")
+```
 
 ## Bringing files in
 

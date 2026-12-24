@@ -58,6 +58,9 @@ report what the project's agent can supply or what needs playback.
 - Use measured delivery values, decoded boundaries, and time ranges for black, holds, and low
   audio against the actual brief. Review a flagged hold or quiet stretch in context before
   calling it a defect.
+- Check the cut's sound against the voice, music, effects, and ambience its plan names. A cut with no
+  audio stream, a silent one, or captions in place of a planned voice blocks, unless the brief quotes
+  the person asking for silence or the piece is a background loop.
 - Compare the supplied transcript with the approved line. For example, if the transcript has
   a different price at 00:43.6, cite the two values and request a listening check at that time.
   Audio levels and word timings leave speaker identity, delivery, and lip sync unverified.

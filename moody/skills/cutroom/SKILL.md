@@ -79,16 +79,16 @@ Answer what it can do from here, without starting an engine; the sections below 
   the person says it is right, except a video of about a minute or less made whole from the ask,
   or a `cinematic` movie, which is rendered in full and delivered.
 - **Renders a cinematic camera rehearsal**, when the person asks for one, from a frame-timed
-  plan with `cutroom guide`. The result is a silent 24 fps MP4 and a shot sheet with the opening, middle, and
-  last frame of each shot. Use [the guide commands](#cinematic-rehearsals) for
-  revision and shot-only previews.
+  plan with `cutroom guide`. The result is a rehearsal, never a deliverable: a 24 fps MP4 with no
+  sound yet, and a shot sheet with the opening, middle, and last frame of each shot. Use [the guide
+  commands](#cinematic-rehearsals) for revision and shot-only previews.
 - **Draws motion-graphics videos** with no footage, in a style made for the video, every piece
   landing on the word of the voice that names it (`cutroom motion`): the `motion` skill has the recipe.
 - **Where:** a machine on `cpu`. Your workspace
   has the same commands ([Your workspace or the Cut Room](#your-workspace-or-the-cut-room)).
-- **Not here:** YouTube addresses are refused from the engine, nothing speaks in it (generate each line with
-  `generate_audio`), and the vertical cutter has no music or headline (a vertical explainer has them); the
-  rest is in "What is not possible yet".
+- **Not here:** YouTube addresses are refused from the engine, nothing speaks or composes in it
+  (`generate_audio` makes the lines, the music, and the effects), and the vertical cutter has no music
+  or headline (a vertical explainer has them); the rest is in "What is not possible yet".
 
 ## When this applies
 
@@ -110,8 +110,9 @@ A grade, picture laid over picture, a mix on tracks, and a timeline the person c
 are FilmCraft's (`filmcraft`). Picture laid over picture for a piece the person only watches (a
 label, a card, a wipe, a region of a clip replaced and put back frame for frame) needs no
 FilmCraft: it is drawn in code on your workspace, by the `studio` skill's
-`references/footage.md`. Music written to the cut's own moments (`cutroom score`), sounds found in
-public libraries (`cutroom sounds`), and music and sound made from nothing are the `soundcraft`
+`references/footage.md`. The cut's voice, music, effects, and ambience are planned with it and
+made with `generate_audio`, as the `studio` skill's `references/sound.md` says; sounds found in public
+libraries (`cutroom sounds`) and a score written note by note (`cutroom score`) are the `soundcraft`
 skill's. A motion-graphics video drawn in code (an animated explainer, a map story, a story
 told with paper puppets) is made here with `cutroom motion`, by the `motion` skill: open it
 before the first `cutroom motion` command. A video composed from HTML and animation is
@@ -121,7 +122,8 @@ HyperFrames' (`hyperframes`), where the person has switched it on.
 
 1. **Map before you cut.** Never cut footage you have not read: sheets, scene cuts, level,
    transcript.
-2. **Propose** what you would keep and why, in the person's words, with the times.
+2. **Propose** what you would keep and why, in the person's words, with the times and what will be
+   heard: the voice, the music, the effects, the ambience.
 3. **Ask** only what is theirs: which moment, which hook, which voice, whether it posts.
    `ask_user(question, options, recommended)`, one decision a question.
 4. **Voice first, then the cut.** The narration sets the length; the footage is fitted to it.
@@ -133,12 +135,14 @@ HyperFrames' (`hyperframes`), where the person has switched it on.
    and a sheet of check frames yourself. An edit is looked at with `edit NAME sheet` (every
    clip's first and last frame, from its glimpse, each labeled with its clip's number and second) and `edit NAME still N` (one frame at full
    size), and checked only where it holds footage that talks.
-7. **Deliver** it on a card with nothing to choose, kept with `library_keep`, say what to listen
-   for, and record the cut and the rule behind every change the person asks for.
+7. **Deliver** it once `cutroom inspect FILE --audio required` passes, on a card with nothing to
+   choose, kept with `library_keep`, say what to listen for, and record the cut and the rule behind
+   every change the person asks for.
 
-Checkpoints, always asked first: any generated voice, music, or picture, every cut made in full (the person has seen its glimpse and
-heard its minutes), replacing a version the person approved, and anything that leaves the
-studio. Nothing is posted unless the person asks for a post (`social_post`).
+Checkpoints, always asked first: a generated picture, a voice or music the proposal did not name,
+every cut made in full (the person has seen its glimpse and heard its minutes), replacing a version
+the person approved, and anything that leaves the studio. Nothing is posted unless the person asks for
+a post (`social_post`).
 
 A video of about a minute or less made whole from the ask, or a `cinematic` movie of up to
 three minutes (the `studio` skill's "A video"), skips these, all but the last two: its one voice and one score are chosen, not asked, its glimpse is
@@ -274,7 +278,7 @@ plan and its available renders. Rendering requires the current revision. Pass
 `--quality full` for a larger guide. Both presets preserve shot timing and
 aspect ratio. Optional `--pass wire`, `--pass depth`, `--pass ids`, and
 `--pass clean` views help diagnose framing. Use the default guide pass for
-the full rehearsal and provider handoff. The silent MP4 and sheet paths are
+the full rehearsal and provider handoff. The rehearsal's MP4 and sheet paths are
 project-relative and become
 available after rendering. Rendering the sequence reuses cached unchanged shots.
 Show the full current revision to the person before the handoff.

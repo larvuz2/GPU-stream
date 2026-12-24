@@ -31,8 +31,8 @@ Answer what it can do from here, without starting an engine; the sections below 
 - **Commands:** `init`, `lint`, `check` (the gate), `snapshot --at`, a live preview on the Screen, and `render`
   (draft while working, full quality to judge).
 - **Where:** a machine on `cpu`.
-- **Not here:** no speech, music, or transcripts made in the engine, no rendering on someone else's machines or
-  in Docker, and one live preview at a time.
+- **Not here:** speech, music, and effects are `generate_audio`'s and transcripts the Cut Room's; no
+  rendering on someone else's machines or in Docker, and one live preview at a time.
 
 ## When this applies
 
@@ -50,18 +50,20 @@ say so in a line, name the setting, and do what was asked with this engine.
 ## The loop
 
 1. **Read upstream's skill for the job** on the machine (below), before the first line of HTML.
-2. **Propose** the piece in the person's words: its beats, its look, its length. Ask only what
+2. **Propose** the piece in the person's words: its beats, its look, its length, and its voice,
+   music, effects, and ambience, as the `studio` skill's `references/sound.md` plans them. Ask only what
    is theirs, with `ask_user(question, options, recommended)`.
 3. **Write, lint, check, look.** Write the composition, `lint` it, run `check`, and look at
    `snapshot` frames yourself with `preview` and `look: true`.
 4. **Put the live preview on the Screen** and tell the person to press play.
-5. **Render** when they have seen it, read the file's facts back, and deliver it on a card
+5. **Render** when they have seen it, read the file's facts back (with no audio stream, or a
+   silent one, it is not finished), and deliver it on a card
    with nothing to choose, straight from the engine, kept with `library_keep`.
 
-Checkpoints, always asked first: any generated voice, music, or picture, replacing a version
-the person approved, and anything that leaves the studio. A narrator is asked as the `studio`
-skill's `references/own-voice.md` says, "Use your own voice" first; once the account has a voice
-of its own, it narrates without asking.
+Checkpoints, always asked first: a generated picture, a voice or music the proposal did not name,
+replacing a version the person approved, and anything that leaves the studio. A narrator is asked as
+the `studio` skill's `references/own-voice.md` says, "Use your own voice" first; once the account has
+a voice of its own, it narrates without asking.
 
 ## The engine
 
@@ -226,8 +228,7 @@ and `captions.md` for the piece you are making. What holds whatever they say:
 
 The engine runs on the `cpu` tier for every minute it is open. Start it when there is something
 to write, and stop it (`engine_stop`) when the render is approved or you are waiting on the
-person for more than a few minutes; the project folder keeps the project. Generated voices,
-music, and pictures are `generate_audio`'s and `generate_image`'s.
+person for more than a few minutes; the project folder keeps the project.
 
 Measured on the `cpu` tier:
 

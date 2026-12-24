@@ -232,9 +232,10 @@ creative tool takes a file by a public web address, or the platform already hold
 video, use that, and read its requirements (sizes, lengths, formats, text limits) from `describe`
 first. `ads` sends arguments, not files: a creative that has to be uploaded as a file from the
 project is something the person uploads in Ads Manager or Google Ads themselves. Then make it to
-the platform's specification, keep it in the library, show it with `preview`, and tell them its
-name. Ad copy you write follows the platform's lengths and policies; read them from the tool's
-description where it gives them, and keep claims to what the person said is true.
+the platform's specification, a video with its sound (the `studio` skill's `references/sound.md`),
+keep it in the library, show it with `preview`, and tell them its name. Ad copy you write follows the
+platform's lengths and policies; read them from the tool's description where it gives them, and keep
+claims to what the person said is true.
 
 ## What you do not do
 

@@ -1,6 +1,6 @@
 ---
 name: soundcraft
-description: Make music and sound that the person hears in this same turn: compose a score or a song played by recorded instruments in separate parts, generate a finished recording, find openly licensed sounds in public libraries, design effects, edit a podcast, mix and master, and hand it over to play, change, and take away as files. Use for every Music project, and in any project whenever someone asks for music, a soundtrack, a score, a track, effects, ambience, or audio for a film, a page, a game, or a post, says they hear nothing, or wants audio edited, mixed, or exported. SoundCraft, the studio's digital audio workstation, is where they open the tracks.
+description: Make music and sound that the person hears in this same turn: generate a finished recording from a description, compose a score or a song played by recorded instruments in separate parts, find openly licensed sounds in public libraries, design effects, edit a podcast, mix and master, and hand it over to play, change, and take away as files. Use for every Music project, and in any project whenever someone asks for music, a soundtrack, a score, a track, effects, ambience, or audio for a film, a page, a game, or a post, says they hear nothing, or wants audio edited, mixed, or exported. SoundCraft, the studio's digital audio workstation, is where they open the tracks.
 disciplines: all
 ---
 
@@ -18,7 +18,8 @@ what they want, you make it, they hear it and say what to change.
 **A request for music ends with music they can play.** Not with a plan, a question, an empty
 session, or a list of what would be needed. Everything you need is here and on: there is no
 plug-in to add, no connector to ask for, and no recording the person has to bring. If one route
-is closed, take the next one in [Which way to make it](#which-way-to-make-it).
+is closed, take the next one in [Which way to make it](#which-way-to-make-it): the first,
+`generate_audio`, needs only your description of the piece.
 
 **You cannot hear**, so you never call a sound good. You write from craft, you measure every
 render with `cutroom listen`, you say what you did and what it measured, and the person judges by
@@ -32,14 +33,14 @@ Read the reference a step needs before you start it:
 | [references/writing.md](references/writing.md) | choosing tempo, key, and structure; drums, bass, chords, melodies; SoundCraft's own synths |
 | [references/mixing.md](references/mixing.md) | balancing, EQ, compression, reverb, loudness, delivery formats, stems, podcasts |
 | [references/soundcraft-commands.md](references/soundcraft-commands.md) | any `engine_call` to SoundCraft |
-| the `studio` skill's `references/page-sound.md` | putting sound in a page, an artifact, or a game |
+| the `studio` skill's `references/sound.md` and `references/page-sound.md` | putting sound under a picture; in a page, an artifact, or a game |
 
 ## What it can do
 
 Answer what it can do from here, without starting an engine; the sections below hold the commands.
 
-- **Makes music and sound**: scores and songs written note by note and played by recorded
-  instruments, finished recordings with or without singing, effects, ambience, and voices.
+- **Makes music and sound**: finished recordings with or without singing, scores and songs written
+  note by note and played by recorded instruments, effects, ambience, and voices.
 - **Finds openly licensed sounds** in public libraries and brings them in with their credits.
 - **Edits, mixes, and masters**: podcasts, voice-overs, vocals, a film's cues, in parts.
 - **Hands it over** as a player with its parts, and as files: WAV, MP3, each part, the notes as
@@ -75,8 +76,8 @@ unsaved changes, ask. Nothing else in making music waits for a question.
 
 | What they want | Make it with | What they get |
 |---|---|---|
-| A score, an instrumental, music that meets a picture's moments, anything with parts to change later | `cutroom score` ([scoring.md](references/scoring.md)) | exact timing, separate parts, notes, a session; the same every time |
-| A finished recording in a known style, a sung song, a quick bed | `generate_audio`, `kind: "music"` | one recording made whole: no separate notes, and a new take differs everywhere |
+| Music: a film's score, an instrumental, a sung song, a bed | `generate_audio`, `kind: "music"` (MiniMax Music 3; for sections on given seconds, the `studio` skill's `references/sound.md`) | one finished recording, its length, instruments, and turns as you describe them; a new take differs everywhere |
+| Parts or notes to change later, or hits exact to the beat | `cutroom score` ([scoring.md](references/scoring.md)) | exact timing, separate parts, notes, a session; the same every time |
 | An effect or a moment (a whoosh, a door, a drop) | `generate_audio`, `kind: "sound"` | one file per effect |
 | A real place or thing: rain, a forest, a room, space, a crowd | `cutroom sounds "gentle rain on a window"` | an openly licensed recording, with its credit |
 | A spoken line | `generate_audio`, `kind: "speech"` | one file per line |
@@ -84,9 +85,12 @@ unsaved changes, ask. Nothing else in making music waits for a question.
 
 - **They combine.** A score's own audio tracks take a generated texture, a found rain, or a voice,
   placed at a time, so everything ends in one mix with one set of parts.
-- **Asked for tracks, layers, "like a studio session", or music in time with something, compose
-  it** (`cutroom score`). Asked for "a song like…", generate it. When both would do, compose:
-  what is composed can be changed one part at a time.
+- **When both would do, generate it.** Compose (`cutroom score`) when they asked for tracks, layers,
+  or "like a studio session", or will change it one part at a time.
+- **Some models may not write music as notes, MIDI, or code.** Where you may not, describe the same
+  plan to `generate_audio` ([scoring.md](references/scoring.md), "Described instead of written") and
+  deliver that. Parts wanted from a recording are split by a stem model (`fal_models`, category
+  `audio-to-audio`) with `fal_run`.
 - **SoundCraft plays no recorded instrument by itself**: its three built-in ones are a drum synth,
   a subtractive synth, and a one-sample sampler. A piano, strings, or a voice arrives there as
   audio, which `cutroom score` makes and lays into the session for you. Empty tracks with effects
@@ -129,7 +133,7 @@ sounds/                      found sounds, with credits.md
 - A note on one part changes that part's lines in `score.json`; the seed keeps every other part
   as it was. Render to a new name (`tide-v2`) when they may want to go back.
 - **A next use of the same music** (a 15-second cut, a loop for a game, a version with no piano, a
-  bed under a voice) comes from the same score or its parts, not from a new generation.
+  bed under a voice) comes from the same recording, score, or parts, not from a new generation.
 - **More than one piece, or variations to compare**: a `composer` subagent each, at the same time,
   each with its own folder. Give it the brief in full: length, moments with their times, mood,
   instruments, what the picture does, and what the person liked and disliked.

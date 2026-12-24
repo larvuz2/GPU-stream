@@ -31,8 +31,8 @@ set_library_sections(sections=["Characters", "Environments", "Props", "Logos", "
 | Shots | Every kept take |
 | Archive | Candidates that were not chosen and looks that were replaced, so the person can find them again |
 
-Add a section when the work needs one: Wardrobe when costumes change, Music for tracks the
-person supplies, References for what research found. A section that still has entries stays in
+Add a section when the work needs one: Wardrobe when costumes change, Music for the score
+and its cues, References for what research found. A section that still has entries stays in
 the list even if you leave it out. The turn's state lists the sections and every entry.
 
 ## Tags
@@ -281,8 +281,8 @@ wrong: plan pack shots so the real label can be laid over in FilmCraft.
 false}`. The approved one is `@look`, and its `style_line` is the sentence every prompt ends
 with.
 
-**Music** (section Music): the tracks the person supplies or licenses, with `{"bpm": ...,
-"license": "...", "cues": ["S01 in", "S03 out"]}`.
+**Music** (section Music): the score and cues made with `generate_audio`, and any track of theirs,
+with `{"bpm": ..., "license": "...", "cues": ["S01 in", "S03 out"]}`.
 
 ## Keeping it in order
 

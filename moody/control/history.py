@@ -10,12 +10,12 @@ the two loops' transcripts never meet: each entry is a `providers.Message`,
 plain JSON, with `uuid` its id and `type` its role. A subagent's conversation
 is kept under the session's, at `agents/<agent id>`.
 
-The transcript is append-only. A message once kept is never changed or taken
+The transcript is append-only. An entry once kept is never changed or taken
 out, because a provider checks that the reasoning a request replays belongs
 to the conversation it is replayed in, and reads a repeated beginning of the
-conversation from its cache: both hold only while every request is the
-transcript as it stands with something added at its end. So what would be an
-edit is an entry added instead:
+conversation from its cache: both hold only while every request is what the
+one before it was with something added at its end. So what would be an edit
+is an entry added instead:
 
 - A reply whose calls have no results kept after it (the worker died between
   the reply and its results) is answered when the conversation is next read
@@ -32,6 +32,26 @@ edit is an entry added instead:
   like any other, and the loop's own is only the fallback for a conversation
   the provider still says is too long.
 
+What an entry is read back as is another matter: a summary, and the words of
+the agent's own replies, are read without the sentences that are false of
+Moody (`proving.without_mistakes`: that a plug-in is missing, that music
+cannot be made, a rule against making it). An agent that finds them in its
+own words holds to them against every note a turn gives it, and a summary
+would carry them through the whole of a project; a conversation kept with
+them is healed as it is read, with nothing in the database rewritten. The
+same entry is read back as the same message every time, so the conversation
+is still a beginning every later request repeats; only a reply healed for the
+first time, in the turn after the one that wrote it, is read from no cache.
+Nothing else of a reply is touched, its calls, reasoning, and a provider's own
+blocks, and no text is left empty (`HEALED`), since OpenAI takes a reasoning
+item back only with the item it came before.
+
+One family's replies are read back word for word (`bound`): Claude's, whose
+reasoning is signed for exactly the conversation it was written after, the
+words beside it included, on Anthropic's API and through OpenRouter alike. A
+turn's own requests carry its replies as they were written, so healing one
+afterwards would have the reasoning that followed it dropped or refused.
+
 Which loop a project's session belongs to is decided by where its rows are:
 a session is resumed where its transcript has rows under this loop's key, and
 otherwise a new one begins, told what was said before (`agent.recap`). So a
@@ -46,6 +66,7 @@ import json
 import uuid
 from typing import Any
 
+from proving import HEALED, without_mistakes
 from providers import Message, Part, TextPart, ToolCallPart, ToolResultPart
 from transcript import Transcript
 
@@ -123,7 +144,7 @@ class History:
         kept = {
             "type": COMPACTION,
             "uuid": f"compaction_{uuid.uuid4().hex}",
-            "summary": summary,
+            "summary": without_mistakes(summary),
             "model": model,
         }
         await self.store.append(self.key, [kept])
@@ -135,16 +156,32 @@ def entry(message: Message) -> dict[str, Any]:
     return {**message, "uuid": message["id"], "type": message["role"]}
 
 
+def bound(kept: dict[str, Any]) -> bool:
+    """Whether a reply's own model checks its reasoning against the words around it: a Claude model, by whichever provider."""
+    return "claude" in str(kept.get("model") or "")
+
+
+def healed(part: Part) -> Part:
+    """A part of a reply without what its words say that is false of Moody, and never empty; any other part as it is."""
+    if part["type"] != "text":
+        return part
+    said = without_mistakes(part["text"])
+    return part if said == part["text"] else text_part(said or HEALED)
+
+
 def message(kept: dict[str, Any]) -> Message:
-    """A message from its entry in the transcript."""
-    found: Message = {"id": kept["uuid"], "role": kept["type"], "parts": kept["parts"]}
+    """A message from its entry in the transcript, a reply's words healed (the module's docblock)."""
+    parts = kept["parts"]
+    if kept["type"] == "assistant" and not bound(kept):
+        parts = [healed(part) for part in parts]
+    found: Message = {"id": kept["uuid"], "role": kept["type"], "parts": parts}
     if kept.get("model"):
         found["model"] = kept["model"]
     return found
 
 
 def summarized(kept: dict[str, Any]) -> Message:
-    """The message a compaction is read back as: the summary, said to be one, under the compaction's own id.
+    """The message a compaction is read back as: the summary, healed and said to be one, under the compaction's own id.
 
     The id is the entry's, so every request after the compaction begins with
     the same message, which a provider's cache can read.
@@ -152,7 +189,7 @@ def summarized(kept: dict[str, Any]) -> Message:
     return {
         "id": kept["uuid"],
         "role": "user",
-        "parts": [{"type": "text", "text": SUMMARIZED + kept.get("summary", "")}],
+        "parts": [{"type": "text", "text": SUMMARIZED + without_mistakes(kept.get("summary", ""))}],
     }
 
 

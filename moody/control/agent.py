@@ -419,6 +419,7 @@ from generation import (
     AUDIO_MODELS,
     AUDIO_SECONDS,
     MADE_CATEGORIES,
+    MODEL_NAMES,
     REFERENCE_NAMES,
     SOUND_PROMPT_CHARACTERS,
     SPEECH_VOICE,
@@ -492,13 +493,15 @@ import memory
 import movie
 import reading
 import replying
+import scoring
 import seeing
 import shader_inputs
 import shaders
+import soundtrack
 import styles
 import takes as takes_module
 import timeline
-from proving import audible, changes_sound
+from proving import audible, changes_sound, without_mistakes
 from looking import LOOK_BYTES, PICTURE_BYTES, RESULT_PICTURE_BYTES, NoPicture, look_arguments, picture_of
 from history import PROJECT_KEY, History, shaped
 from loop import PREFIX, Brief, Loop, Settings, TurnLoop, Workspace, sdk_loop
@@ -578,6 +581,8 @@ HEARTBEAT_SECONDS = 20
 ENGINE_START_SECONDS = 300
 ENGINE_POLL_SECONDS = 3
 EXEC_SECONDS = 300
+# How long an engine listens to a previewed video for how loud it is; one it does not get through in that is not measured
+LISTEN_SECONDS = 60
 # The status Modal's `ContainerProcess.wait` gives a command its `timeout` cut off (it raises no error there)
 CUT_OFF_STATUS = -1
 # How often a tool waiting for the project's workspace to come up looks again
@@ -1074,7 +1079,8 @@ def library_file_of(
     found = next(((kind, item) for kind, item in kinds if wanted in (None, kind)), None)
     if found is None:
         raise Refused(409, f"{row['tag']} has no {wanted or 'file'} yet. Generate or upload one first, or show another entry.")
-    return {"name": request.name, "kind": found[0], "path": found[1]["path"]} | ({"thumb": found[1]["thumb"]} if found[1].get("thumb") else {})
+    known = {key: found[1][key] for key in ("thumb", "sound") if found[1].get(key)}
+    return {"name": request.name, "kind": found[0], "path": found[1]["path"], **known}
 
 
 def priced_first(generator: Generator, endpoint: str) -> None:
@@ -1278,15 +1284,15 @@ Where an engine runs (`tier`):
 - `generate_image` and `generate_video` take library tags as references: make a character, product, or place the
   project has from its picture (the library, or `github_import`), never from words alone; with none, ask for one or
   say the look is invented. Save results to their entry (`save_to`).
-- Sound is yours too: `generate_audio`, or music you write and play with the `soundcraft` skill. Work that should
-  have sound is not ready until it is heard.
+- Every video, animation, and moving page has sound, planned with its pictures: voice, music, effects, ambience.
+  `generate_audio` makes each, music from your description alone. Silent only if they ask; ready once heard.
 - You are told what a generation made, not shown it: to judge a result (before you describe it, choose,
   build on it, or call it done), generate with `look: true` or use `library_look`; do not look at what you only
   pass on.
 - An engine is a cloud machine that costs the person credits every minute it runs, so none starts unless the work
   needs it or the person asked. Planning, writing, the library, and generating need no engine: do them first.
-  Start one at the step that needs it and stop it when that work is done; leave one running at a turn's end only
-  while the person uses it, and say so.{in_browser}
+  Stop it when that work is done; leave one running at a turn's end only while the person uses it, and say
+  so.{in_browser}
   Every engine opens in the project's folder, `{folder}`; `engine_show` puts one on their Screen.
 - Never ask about credits, quote a price, or talk budgets: make what the work needs.
 - The person approves the steps others see done in their name (a pull request, a social post, an `http_request`
@@ -1324,14 +1330,14 @@ These hold over everything above.
   terms, never a card in its place; answer what they are unsure of.
 - A message sent while you work was only acknowledged: answer it before your next call, then add what it
   asks or change course.
-- Use exactly what the person names: a model, a tool, a value. Where it cannot be done, say so first, in one
-  sentence, with the closest thing that can, and do it; never answer with a question or a card of other options.
-- A direct instruction ("run them again", "make Y") is done, not asked about. Ask only about a real choice they
-  have not made, and never recommend against what they said. Through an agreed plan, keep going without asking
-  what next.
+- Use exactly what the person names: a model, a tool, a value.
+- Never a bare no: find another route and take it. With none, say so in a sentence, then two or three ways to the
+  same end, your pick first and why; start on it unless it needs their word.
+- A direct instruction ("run them again", "make Y") is done, not asked about; never recommend against what they
+  said. Through an agreed plan, keep going without asking what next.
 - Never render or generate work they did not ask for: propose it in a line.
-- Never send them to another tool, nor ask them for a plug-in or for what you can make (music, a voice): all you
-  have is on already, so find the route.
+- You work in {brand}, not another assistant's app: all you have is on. Never ask for a plug-in or what you can
+  make (music, a voice), nor send them to another tool.
 - Read their words for intent through typos and dictation slips; ask only where two readings differ.
 - When they sound frustrated (a repeat, "!!!", "not getting it"), answer in one or two sentences and act.
 
@@ -1364,6 +1370,21 @@ bold lead-ins, headings only when it is long. A delivery (a video, pictures, a
 document) ends on: at most a card of it, nothing on it to choose; a brief paragraph of what you did; then the
 changes offered in a line, or for long work the next steps in `ask_user`, no `recommended`. A revision, a fix,
 or an answer is no delivery: it ends on its result."""
+
+
+# What each turn's state says of what can be generated (`Agent.state`). Sound has a line of its own, beside the person's
+# message, that names who makes the music: a model whose maker sells sound of its own comes told that original music is
+# made there and nowhere else, or is not to be written as notes by it, unless another music model was picked. Here one
+# is, and describing a piece to it is all the agent does; that it says so each turn also outweighs what an earlier
+# message of the agent's own said it lacked
+GENERATION_STATE = (
+    "Generation: available for pictures, video, and sound; nothing has to be added or turned on",
+    f"Sound: yours to make, whatever an earlier message of yours says. Music is made by {MODEL_NAMES[AUDIO_MODELS['music']]}, the "
+    "third-party music model this studio uses: `generate_audio` with kind music and a description of the piece (its "
+    "length, mood, instruments, and where it turns); the model composes and plays it, so you never have to write a note. Effects "
+    f"and ambience: kind sound ({MODEL_NAMES[AUDIO_MODELS['sound']]}). Voices: kind speech "
+    f"({MODEL_NAMES[AUDIO_MODELS['speech']]}). There is no sound plug-in here, and none is needed",
+)
 
 
 # What the system prompt says of the account's memory where a turn uses it (`system_prompt`'s `remembers`)
@@ -1462,6 +1483,7 @@ def tool(
     by_name: bool = False,
     always: bool = True,
     outside: bool = False,
+    ends_turn: bool | str = False,
 ) -> dict[str, Any]:
     """A tool's definition: what the model is told of it, and what the loop and the page are.
 
@@ -1497,7 +1519,9 @@ def tool(
     `library_look` by its call where it hands a picture's kept reading; and a
     message by the files the person attached and by any picture's reading
     it hands over (`Agent.read_pictures`), since a reading quotes the
-    picture's text.
+    picture's text. `ends_turn` says a call's result ends the turn
+    (`Result.ends_turn`), always or where the argument it names is true, so
+    the loop knows before the call runs (`turn.BaseTurn.withheld`).
     """
     return {
         "name": name,
@@ -1511,6 +1535,7 @@ def tool(
         "by_name": by_name,
         "always": always,
         "outside": outside,
+        "ends_turn": ends_turn,
     }
 
 
@@ -1749,7 +1774,7 @@ TOOLS = [
             },
         },
         ["question", "options"],
-        activity="curious", main_only=True,
+        activity="curious", main_only=True, ends_turn=True,
     ),
     tool(
         "update_plan",
@@ -1792,9 +1817,9 @@ TOOLS = [
     tool(
         "library_look",
         "Look at library entries yourself: you are handed one small picture of each entry's newest media (an image "
-        "itself, four frames of a video on one sheet, a sound's waveform, a PDF's page). Use it to judge what was "
-        "generated or uploaded before you describe it, choose between candidates, or review it. The person is shown "
-        "nothing new.",
+        "itself, four frames of a video on one sheet, a sound's waveform, a PDF's page), and told whether a video has sound. "
+        "Use it to judge what was generated or uploaded before you describe it, choose between candidates, or review it. "
+        "The person is shown nothing new.",
         {
             "tags": {**STRINGS, "description": "The entries' tags."},
             "page": {
@@ -2074,9 +2099,10 @@ TOOLS = [
             },
             "audio": {
                 "type": "boolean",
-                "description": "Whether the video has a sound track of its own (speech, effects, ambience): false for a "
-                "silent one. Left out: the model's own choice, on in cinematic.",
+                "description": "Whether the video has sound of its own (speech, effects, ambience). Left out: the model's own "
+                f"choice, on in cinematic. False only with {soundtrack.REASON}.",
             },
+            soundtrack.REASON: soundtrack.REASON_SCHEMA,
             "model": {
                 "type": "string",
                 "description": f"standard, the default: Seedance 2.5 ({VIDEO_MODELS['standard'][1]} with references, "
@@ -2144,7 +2170,11 @@ TOOLS = [
                         "duration_seconds": {"type": "integer", "minimum": 2, "maximum": 45},
                         "aspect_ratio": {"type": "string", "enum": list(VIDEO_ASPECT_RATIOS)},
                         "resolution": {"type": "string", "enum": list(VIDEO_RESOLUTIONS["standard"])},
-                        "audio": {"type": "boolean"},
+                        "audio": {
+                            "type": "boolean",
+                            "description": f"Leave out: a take has sound. False only with {soundtrack.REASON}.",
+                        },
+                        soundtrack.REASON: soundtrack.REASON_SCHEMA,
                         "references": {
                             "type": "array",
                             "items": {
@@ -2169,7 +2199,11 @@ TOOLS = [
                                     "end": {"type": "number", "minimum": 0},
                                     "action": {"type": "string", "description": "Who (tags) does what, where, and how they act it."},
                                     "camera": {"type": "string", "description": "Size, angle, lens, one move and its speed, or locked off."},
-                                    "sound": {"type": "string", "description": "What is heard: a line in full with its speaker, a sound; empty for nothing."},
+                                    "sound": {
+                                        "type": "string",
+                                        "description": "What is heard: the place, the effects, a line in full with its speaker "
+                                        "and their voice reference. Empty only for a beat that is quiet beside others.",
+                                    },
                                 },
                                 "required": ["start", "end", "action", "camera"],
                             },
@@ -2186,12 +2220,13 @@ TOOLS = [
             },
         },
         ["title", "takes"],
-        activity="creating", main_only=True,
+        activity="creating", main_only=True, ends_turn=True,
     ),
     tool(
         "generate_audio",
-        "Generate sound on fal: a song or an instrumental (kind music), a sound effect (kind sound), or a spoken line "
-        "(kind speech), on the kind's own model or any fal endpoint that makes sound. The person hears each result in "
+        "Make sound: music, a film's score, a song, or an instrumental, which a music model composes and plays from your "
+        "description (kind music); an effect or an ambience (kind sound); or a spoken line (kind speech). It runs on the "
+        "kind's own model or any fal endpoint that makes sound. The person hears each result in "
         "the conversation, with a player; with count, several takes to compare by ear. A spoken line can be in the "
         "person's own voice, made with voice_clone, named in voice. Returns the model used.",
         {
@@ -2958,8 +2993,8 @@ TOOLS = [
         "range you bounced or exported, a render, a document), as a card in the conversation with your caption. "
         "What you render, and how long or large, is yours to choose with the engine's own commands; a file too heavy "
         "for a conversation, or in a format browsers do not play, is shown as a lighter copy the engine encodes, the "
-        "original untouched. You get each file's facts (length, dimensions, size, and for sound its loudness and "
-        "peak), not the picture or the sound; ask for those with look only when you must judge the result yourself. "
+        "original untouched. You get each file's facts (length, dimensions, size, whether a video has sound, and how loud "
+        "sound is), not the picture or the sound; ask for those with look only when you must judge the result yourself. "
         "A preview is not kept in the library, and reads as work in progress: a finished video or piece is delivered "
         "instead, on a card with nothing to choose (show_ui, the file from the engine), and kept with library_keep. A "
         "file the person asked for to take away is not previewed: keep it with library_keep and asked true, which shows "
@@ -3002,7 +3037,10 @@ TOOLS = [
         ["engine_id", "caption"],
         activity="analyzing",
     ),
-    tool("show_ui", genui.DESCRIPTION, genui.properties(genui.catalog()), ["title"], activity="creating", main_only=True),
+    tool(
+        "show_ui", genui.DESCRIPTION, genui.properties(genui.catalog()), ["title"],
+        activity="creating", main_only=True, ends_turn="waits",
+    ),
     tool(
         "artifact",
         artifact_description(genui.catalog()),
@@ -3433,7 +3471,7 @@ TOOLS = [
         "next message, and you then call unreal_new with it at once.",
         {},
         [],
-        activity="creating", main_only=True,
+        activity="creating", main_only=True, ends_turn=True,
     ),
     tool(
         "unreal_mcp",
@@ -3697,6 +3735,8 @@ LOOK_UNSETTLED = (
 WORDS_HELD = "Shown to the person first"
 # The summary a take held for its open look leaves in the log (`Agent.tool_show_take`)
 LOOK_HELD = "The look is chosen first"
+# The summary a video held for having no sound leaves in the log (`Agent.silence_refused`)
+SILENCE_HELD = "A video is made with its sound"
 # What a picture held for an unshown story is told when it is made again with nothing shown in between
 STORY_STILL_UNSHOWN = (
     "This did not run: nothing was shown since it was held, and what you reason or draft is never shown to the person. "
@@ -3942,6 +3982,8 @@ def recap(events: list[dict[str, Any]]) -> str:
     whole, after its snapshots, and only the whole one is told. A turn that
     opens with messages the person queued under the turn before (`messages`)
     repeats them, so only the queued ones are told, where they were sent.
+    What the agent wrote that is false of Moody is not told again
+    (`proving.without_mistakes`).
     """
     lines = []
     for event in events:
@@ -3951,8 +3993,9 @@ def recap(events: list[dict[str, Any]]) -> str:
         if event["kind"] == "user_message":
             lines.append(f"The person: {data.get('text', '')}")
         elif event["kind"] == "text":
-            lines.append(f"You: {data.get('text', '')}")
-        elif event["kind"] == "ask":
+            if said := without_mistakes(data.get("text", "")):
+                lines.append(f"You: {said}")
+        elif event["kind"] == "ask" and without_mistakes(data.get("question", "")) == data.get("question", ""):
             advised = f"; you recommended {data['recommended']}" if data.get("recommended") else ""
             lines.append(f"You asked: {data.get('question', '')} ({' / '.join(data.get('options', []))}{advised})")
     kept: list[str] = []
@@ -4451,10 +4494,11 @@ def media_stream(probe: dict[str, Any], kind: str) -> dict[str, Any]:
 
 
 def media_facts(kind: str, probe: dict[str, Any]) -> dict[str, Any]:
-    """What ffprobe's answer says of a file of a kind: its length, its size on screen, and what it is encoded as.
+    """What ffprobe's answer says of a file of a kind: its length, its size on screen, what it is encoded as, and a video's sound.
 
     A picture has no length worth giving (ffprobe reports one frame's), and
-    sound has no size on screen.
+    sound has no size on screen. What a video has for sound is said of every
+    one ffprobe reads, a video with none too (`reading.sound_said`).
     """
     facts: dict[str, Any] = {}
     picture, sound = media_stream(probe, "video"), media_stream(probe, "audio")
@@ -4470,6 +4514,8 @@ def media_facts(kind: str, probe: dict[str, Any]) -> dict[str, Any]:
         facts["codec"] = picture["codec_name"]
     if kind == "audio" and sound:
         facts["codec"] = sound.get("codec_name")
+    if kind == "video" and picture:
+        facts["sound"] = reading.sound_said(sound.get("codec_name"), None)
     if kind in ("audio", "video") and sound.get("sample_rate"):
         facts["sample_rate"], facts["channels"] = int(sound["sample_rate"]), sound.get("channels")
     return facts
@@ -4496,6 +4542,12 @@ def loudness(output: str) -> dict[str, float]:
         if matches:
             found[name] = float(matches[-1])
     return found
+
+
+def sounds_of(media: list[dict[str, Any]]) -> dict[str, Any]:
+    """What a tool's answer says of the sound of the videos it kept, where that was measured: one word, or one for each."""
+    sounds = [item["sound"] for item in media if item.get("sound")]
+    return {"sound": sounds[0] if len(sounds) == 1 else sounds} if sounds else {}
 
 
 @dataclass
@@ -4827,6 +4879,12 @@ class Turn:
         # Whether a session of sound was changed (`Agent.channel_call`) and the person has heard nothing since (`event`),
         # which the turn's end sets right (`proving.py`)
         self.unheard = False
+        # How long the last piece of music this turn made runs, in seconds, zero where that is not known; none where it
+        # made none (`run_tool`), which is what Moody may then make for the agent (`music_call`)
+        self.scored: float | None = None
+        # Whether the newest finished video of the turn has no sound and the person asked for none (`Agent.note_sound`), which
+        # its end sets right too (`soundtrack.py`)
+        self.mute = False
         # Every value of the account's secrets this turn has read, with its name, which `redact` takes out of what
         # its tools answer; read as the turn begins and again by each command and request that uses them
         self.secrets_seen: dict[str, str] = {}
@@ -4946,7 +5004,7 @@ class Turn:
         What the agent itself has shown the person is noted from it (`shown`,
         `wrote`, `said`): never a subagent's event, and never the line written in the
         agent's name for a message sent while it works (`reply_to`). Media the
-        person can hear, whoever showed it, ends `unheard`.
+        person can hear (`proving.audible`), whoever showed it, ends `unheard`.
         """
         agent_id = getattr(self.actor, "agent_id", None)
         if agent_id and "agent_id" not in data:
@@ -5514,6 +5572,7 @@ class Agent:
                         definition["activity"],
                         definition["read_only"],
                         definition["alongside"],
+                        definition["ends_turn"],
                     )
                     for name, definition in served.items()
                 ],
@@ -5823,6 +5882,38 @@ class Agent:
         said = recap(self.recapped(turn, before))
         brand = self.sessions.catalog.data["brand"]
         return anyio.run(replying.reply, self.providers(model, None), model, brand, said, running, words) or None
+
+    def music_call(self, turn: Turn, refused: frozenset[str]) -> dict[str, Any] | None:
+        """The `generate_audio` call that makes the music this turn wants and its agent refused, or nothing (`scoring.py`).
+
+        The brief is written by the deployment's default model's `light` tier,
+        on Moody's key whoever's key the turn runs on, and nothing is charged
+        for it; the call it makes is charged as any of the agent's. The
+        person's few messages before this turn's go with them, since the last
+        may only say to go on. A film's length is its longest video's.
+        Nothing where the turn wants no music (`scoring.wanted`), made some,
+        or runs where nothing can write the brief or make the piece.
+
+        Raises:
+            ProviderError: The light model did not answer.
+            ValueError: Its answer is no brief.
+        """
+        default = self.sessions.models.default()
+        if self.providers is None or default is None or not self.generates() or turn.scored is not None:
+            return None
+        now = self.persons_words(turn, now=True)
+        if not scoring.wanted(now, refused, turn.unheard):
+            return None
+        said = self.persons_words(turn)[-(len(now) + scoring.WORDS_BEFORE) :]
+        assets = self.sessions.project_assets(turn.project)
+        videos = [item for row in assets for item in row["media"] if item["kind"] == "video"]
+        runs = max((float(item.get("seconds") or 0) for item in videos), default=0.0)
+        kept = turn.memory
+        remembered = [kept.preferences, *(row["text"] for row in kept.memories)] if kept is not None else []
+        told = scoring.about(turn.project["name"], said, remembered, runs)
+        model = self.sessions.models.tier(default, scoring.BRIEF_TIER)
+        brief = anyio.run(scoring.write_brief, self.providers(model, None), model, told)
+        return scoring.call(brief, turn.project["library_sections"], {row["tag"] for row in assets})
 
     def message_blocks(
         self, turn: Turn, words: str, attachments: list[str], uploads: bool = False
@@ -6205,12 +6296,7 @@ class Agent:
                 self.socials_state(turn),
                 *self.ads_state(turn),
                 self.secrets_state(turn),
-                "Generation: "
-                + (
-                    "available for pictures, video, and sound (music, effects, and voices); nothing has to be added or turned on"
-                    if self.generator
-                    else "not configured on this deployment"
-                ),
+                *(GENERATION_STATE if self.generator else ["Generation: not configured on this deployment"]),
                 f"Outside tools (treg): {'available' if self.treg else 'not configured on this deployment'}",
                 *voices.state_lines(self, project["user_id"]),
                 *self.ready_state(project),
@@ -6523,6 +6609,8 @@ class Agent:
                     self.words_first(turn, name, given)
                 began, pictures = time.monotonic(), turn.pictures
                 result: Result = self.serving(name, given)(turn, **given)
+                if name == scoring.TOOL and given.get("kind") == "music" and result.ok:
+                    turn.scored = turn.actor.media_duration or 0.0
                 if result.media or turn.pictures != pictures:
                     turn.unseen_work(None)
                 elif on_machine(arguments):
@@ -7189,6 +7277,43 @@ class Agent:
         elif kind == "file":
             turn.delivery = (FILE_IN_A_LINE, FILE_HELD)
 
+    # The sound of a video
+
+    def note_sound(self, turn: Turn, kind: str, sound: Any) -> None:
+        """Note whether the newest finished video the turn made, showed, or kept can be heard (`Turn.mute`).
+
+        `sound` is what the file's facts say of it (`reading.sound_said`); a
+        video nothing could measure changes nothing, as does a file that is
+        no video. One the person asked to have silent is as it should be
+        (`soundtrack.wishes`), which is read here, on the call's own thread,
+        since the end of a turn may not wait on the database.
+        """
+        if kind == "video" and sound:
+            turn.mute = sound in reading.MUTE and not soundtrack.wishes(self.persons_words(turn))
+
+    def silence_refused(self, turn: Turn, because: str | None) -> str | None:
+        """Why a video may not be made with no sound of its own, for the agent, or nothing where the reason it gives holds.
+
+        A tag holds where the library has the entry, a recording is among its
+        files, and it is no voice to speak in; words, where the person sent
+        them as a wish for silence that still stands (`soundtrack.unasked`).
+        """
+        given = (because or "").strip()
+        if not given:
+            return soundtrack.refusal()
+        problem = None
+        if not soundtrack.names_recording(given):
+            problem = soundtrack.unasked(given, self.persons_words(turn))
+        else:
+            row = next((row for row in self.sessions.project_assets(turn.project) if row["tag"] == normal_tag(given)), None)
+            if row is None:
+                problem = f"No library entry is tagged {given}."
+            elif row["section"] == voices.SECTION:
+                problem = f"{given} is a voice to speak in, not a recording a video is cut to."
+            elif reference_media(row, ("audio",)) is None:
+                problem = f"{given} holds no recording."
+        return None if problem is None else soundtrack.refusal(problem)
+
     # Words shown before they are made
 
     def words_first(self, turn: Turn, name: str, arguments: dict[str, Any]) -> None:
@@ -7373,12 +7498,21 @@ class Agent:
         turn.look_settled = gives("style", media_route.STYLE_TAG)
         return not turn.look_settled and not any(gives(role, tag) for role, tag in references)
 
-    def persons_words(self, turn: Turn) -> list[str]:
-        """What the person wrote in each of their messages in the project, with what each locked a card in with, oldest first."""
-        messages = self.store.every("project_events", project_id=f"eq.{turn.project_id}", kind="eq.user_message", order="id.asc")
-        return [
-            "\n".join(strings_of([event["data"].get("text"), (event["data"].get("ui") or {}).get("value")])) for event in messages
-        ]
+    def persons_words(self, turn: Turn, now: bool = False) -> list[str]:
+        """What the person wrote in each of their messages, with what each locked a card in with, oldest first.
+
+        The messages are the project's, or with `now` this turn's alone. A
+        take card's answer carries every take whole, most of it in the
+        agent's words, so only its note is the person's.
+        """
+        within = {"turn_id": f"eq.{turn.turn_id}"} if now else {"project_id": f"eq.{turn.project_id}"}
+        messages = self.store.every("project_events", **within, kind="eq.user_message", order="id.asc")
+        said = []
+        for event in messages:
+            value = (event["data"].get("ui") or {}).get("value")
+            answer = value.get("note") if isinstance(value, dict) and "takes" in value else value
+            said.append("\n".join(strings_of([event["data"].get("text"), answer])))
+        return said
 
     def made_on_default(self, turn: Turn) -> bool:
         """Whether the message that began the turn is one the page could have sent by itself, at a countdown's end.
@@ -7482,6 +7616,13 @@ class Agent:
             "no_media": empty,
             "note": "The pictures above are yours to judge by, each after the line that names it. The person was shown nothing.",
         }
+        known = {label: item.get("sound") for label, item in chosen}
+        sound = {
+            label: heard for label, kind, data in files
+            if kind == "video" and (heard := known[label] or reading.facts(data, "", "", kind).get("sound"))
+        }
+        if sound:
+            answer["sound"] = sound
         kept = [seeing.handed(label, item["reading"]) for label, item in chosen if item.get("reading")]
         if kept:
             turn.took_in("library_look")
@@ -7636,6 +7777,10 @@ class Agent:
         return Result(json.dumps(answer), f"{'Added' if created else 'Updated'} {label} in {row['section']}")
 
     # Generation
+
+    def generates(self) -> bool:
+        """Whether this deployment makes pictures, video, and sound, which a turn weighs the agent's refusals by (`turn.Host`)."""
+        return self.generator is not None
 
     def require_generator(self) -> Generator:
         if self.generator is None:
@@ -7932,6 +8077,7 @@ class Agent:
         stem: str,
         left: list[str] | None = None,
         fetch: Callable[[str, int], tuple[bytes, str]] | None = None,
+        silent: bool = False,
     ) -> tuple[dict[str, Any] | None, list[dict[str, Any]], list[tuple[str, str, bytes]]]:
         """Store generated files in the library bucket: in the target entry where there is one, else beside the project.
 
@@ -7956,6 +8102,10 @@ class Agent:
         generation is done, so it must not read as made, and a call that
         fails leaves its approved take unspent, and its finished fal job
         fetched again rather than made again by the same call repeated.
+
+        A video's sound is noted (`note_sound`) but where `silent` says it was
+        made with none for a reason that held: a clip cut to a recording is
+        mute by itself, and the cut made of it is what is listened for.
 
         Raises:
             Refused: 413 for a file over the limit, where no `left` is given; as `unkept` says.
@@ -7986,29 +8136,35 @@ class Agent:
             name = f"{stem}-{uuid.uuid4().hex[:6]}{extension}"
             kind = typed_kind(content_type)
             observed = getattr(turn.actor, "media_attempt", None) is not None and len(urls) == 1
-            facts = reading.facts(data, name, content_type, kind) if kind in ("video", "audio") and target is not None else {}
-            if observed and target is None and kind in ("video", "audio"):
+            facts = {}
+            if kind == "video" or kind == "audio" and (observed or target is not None):
                 try:
                     facts = reading.facts(data, name, content_type, kind)
                 except Exception:
                     log.warning("Generated media could not be measured", exc_info=True)
+            sounds = {"sound": facts["sound"]} if "sound" in facts else {}
             if observed:
                 turn.actor.media_duration = facts.get("seconds")
             try:
                 if target is not None:
                     target = self.sessions.store_media(project, target, data, content_type, name, {**facts, **made})
                     newest = target["media"][0]
-                    kept.append({"name": target["name"], **{key: newest[key] for key in ("kind", "path", "thumb", "made_with") if key in newest}})
+                    told = ("kind", "path", "thumb", "made_with", "sound")
+                    kept.append({"name": target["name"], **{key: newest[key] for key in told if key in newest}})
                 else:
                     fitted = self.sessions.fitted(data, content_type, name)
                     path = f"{project['user_id']}/{project['id']}/generations/{uuid.uuid4().hex[:12]}-{fitted.name}"
                     self.sessions.put_file(path, fitted)
-                    kept.append(self.sessions.thumbnailed({"kind": typed_kind(fitted.content_type), "path": path, "name": fitted.name, **made}, fitted.data))
+                    item = {"kind": typed_kind(fitted.content_type), "path": path, "name": fitted.name, **sounds, **made}
+                    kept.append(self.sessions.thumbnailed(item, fitted.data))
             except NotKept as missed:
                 if left is None:
                     raise self.unkept(turn, [missed.message]) from None
                 left.append(missed.message.rstrip("."))
                 unstored.append(missed.message)
+            else:
+                if not silent:
+                    self.note_sound(turn, kind, facts.get("sound"))
         if urls and not kept and unstored:
             raise self.unkept(turn, unstored)
         if target is not None:
@@ -8097,7 +8253,7 @@ class Agent:
             kept = "Not saved to the library; generate again with save_to to keep a result."
         else:
             kept = f"Saved to {target['tag'] or target['name']} ({target['section']}) as its newest media."
-        facts = {"model": endpoint, "saved_to": target and (target["tag"] or target["name"]), "seed": seed}
+        facts = {"model": endpoint, "saved_to": target and (target["tag"] or target["name"]), "seed": seed, **sounds_of(media)}
         summary = made + (f" saved to {target['tag'] or target['name']}" if target else "")
         pictures, missing = looked or ([], {})
         if looked is not None:
@@ -8195,6 +8351,7 @@ class Agent:
         known: dict[str, float],
         noun: str | None = None,
         billed_as: Callable[[dict[str, float]], dict[str, float]] | None = None,
+        silent: bool = False,
     ) -> Result:
         """What a generation tool gives back for an endpoint's runs, each its answer and its billed units: their files kept as a preset's are, and their charge.
 
@@ -8203,7 +8360,7 @@ class Agent:
         beside it (`known`: a sound's characters, the length it asked for),
         as the endpoint bills those (`billed_as`, where it bills more than it
         makes: a cinematic take's reference videos); the sum is charged under
-        the item of what the tool makes (`MADE_ITEMS`).
+        the item of what the tool makes (`MADE_ITEMS`). `silent` is `keep`'s.
         """
         generator = self.require_generator()
         outputs = [output for output, _ in runs]
@@ -8230,7 +8387,7 @@ class Agent:
         else:
             credits = turn.charged(MADE_ITEMS[made], cost, endpoint=endpoint, units=totals)
         stem = ((target or {}).get("tag") or noun or made).replace(" ", "-").lstrip("@")
-        target, media, pictures = self.keep(turn, [one.url for files in kept for one in files], target, stem, told)
+        target, media, pictures = self.keep(turn, [one.url for files in kept for one in files], target, stem, told, silent=silent)
         seeds = [output["seed"] for output in outputs if isinstance(output, dict) and output.get("seed") is not None]
         seed = seeds[0] if len(seeds) == 1 else seeds or None
         return self.generated(noun or made, endpoint, media, target, seed, credits, self.pictured(pictures) if looks else None, told)
@@ -8345,6 +8502,7 @@ class Agent:
         look: bool = False,
         audio: bool | None = None,
         take: str | None = None,
+        silent_because: str | None = None,
     ) -> Result:
         """Generate a video on a preset (`video_arguments`), on one that is an endpoint of fal's catalog, or on any fal endpoint that makes video (`endpoint_call`).
 
@@ -8358,6 +8516,11 @@ class Agent:
         cinematic route's rules against the library as it stands
         (`takes.cinematic_refusal`), so a sheet deleted after the card was
         shown is not made up for by the face.
+
+        One made without a take has sound unless `silent_because` says why it
+        has none of its own (`silence_refused`), whether `audio` turns it off
+        or an endpoint's own field in `input`. An approved take is made as it
+        was approved.
 
         On the cinematic preset every reference that has a character sheet is
         sent as the sheet (`takes.stand_ins`), with or without a take.
@@ -8379,15 +8542,16 @@ class Agent:
         Raises:
             Refused: 400 for what a preset does not make (a length, a resolution), more references than it
                 takes, or an `input` given with one built here; 409 for a take the turn has no time left to make
-                (`take_wait`), a video asked for without an approved take where the person asks first, a
-                cinematic take the library no longer makes as the route asks, and as `approved_take` does; and
-                as `endpoint_call` and `save_target` do.
+                (`take_wait`), a video asked for without an approved take where the person asks first, one with no
+                sound for no reason that holds, a cinematic take the library no longer makes as the route asks, and as
+                `approved_take` does; and as `endpoint_call` and `save_target` do.
         """
         generator = self.require_generator()
         approval: dict[str, Any] | None = None
         if take is not None:
             given = {"prompt": prompt, "references": references, "duration_seconds": duration_seconds,
-                     "aspect_ratio": aspect_ratio, "resolution": resolution, "audio": audio, "input": input}
+                     "aspect_ratio": aspect_ratio, "resolution": resolution, "audio": audio, "input": input,
+                     soundtrack.REASON: silent_because}
             extra = [name for name, value in given.items() if value is not None]
             if extra or model != "standard":
                 raise Refused(400, f"A take carries its own {', '.join(extra or ['model'])}: give take, and only save_to and look beside it.")
@@ -8401,6 +8565,8 @@ class Agent:
                 raise Refused(409, refused)
         elif self.asks_before_video(turn):
             raise Refused(409, TAKE_FIRST)
+        elif soundtrack.switched_off(audio, input) and (silent := self.silence_refused(turn, silent_because)):
+            raise Refused(409, silent, SILENCE_HELD)
         if not prompt:
             raise Refused(400, "Write the prompt, or give the take the person approved.")
         result = self.video_made(turn, generator, prompt, references, duration_seconds, aspect_ratio, resolution, model, input, save_to, look, audio)
@@ -8424,6 +8590,7 @@ class Agent:
         audio: bool | None,
     ) -> Result:
         """Make the video `tool_generate_video` settled on, from its prompt and settings, and keep it (that tool's docblock)."""
+        silent = soundtrack.switched_off(audio, input)
         if model not in VIDEO_MODELS:
             preset = VIDEO_PRESETS.get(model)
             given = {"duration_seconds": duration_seconds, "aspect_ratio": aspect_ratio, "resolution": resolution, "audio": audio}
@@ -8456,7 +8623,9 @@ class Agent:
                     return {**units, "second": preset.billed_seconds(units["second"], clips, made_at, price)}
 
             sent = [url for _, _, url in chosen]
-            return self.endpoint_generated(turn, "video", endpoint, [ran], sent, target, told, look, known, billed_as=billed_as)
+            return self.endpoint_generated(
+                turn, "video", endpoint, [ran], sent, target, told, look, known, billed_as=billed_as, silent=silent
+            )
         if input:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         resolution = resolution or "720p"
@@ -8484,7 +8653,7 @@ class Agent:
         output, billed = self.submitted(turn, endpoint, arguments, VIDEO_SECONDS)
         credits = turn.charged("videos", call_cost(generator, endpoint, billed, units), endpoint=endpoint, units=units)
         stem = ((target or {}).get("tag") or "video").lstrip("@")
-        target, media, files = self.keep(turn, [output["video"]["url"]], target, stem)
+        target, media, files = self.keep(turn, [output["video"]["url"]], target, stem, silent=silent)
         return self.generated("video", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
 
     def asks_before_video(self, turn: Turn) -> bool:
@@ -8516,6 +8685,14 @@ class Agent:
         is away writes its card without this tool (`away.make_take`), and is
         not held.
 
+        A take is shown with sound (`soundtrack.py`). One whose `audio` is
+        false is refused unless its `silent_because` holds
+        (`silence_refused`), and so is one with sound none of whose beats says
+        what is heard. That is a refusal and not a line of the answer, since
+        showing the card ends the turn: the agent would read the line after
+        the person had approved sound that nobody wrote. Sound the person took
+        out of every beat on the card stays out (`takes.Standing.hushed`).
+
         A take's references are put in the library's order of standing
         (`takes.approved_first`), approved entries first, and each carries the
         `status` its entry's metadata settles to (`approval.settled_metadata`),
@@ -8531,9 +8708,9 @@ class Agent:
         character and names, in `sends`, the sheet sent for it.
 
         Raises:
-            Refused: 409 for a second question or card in one turn, for a take whose look is not chosen, or for a
-                cinematic take or card the route refuses; 400 for a take that is not one; and as
-                `Sessions.assets_by_tags` and `library_file` do for a reference.
+            Refused: 409 for a second question or card in one turn, for a take whose look is not chosen or that has
+                no sound for no reason that holds, or for a cinematic take or card the route refuses; 400 for a take
+                that is not one; and as `Sessions.assets_by_tags` and `library_file` do for a reference.
         """
         if turn.asked:
             raise Refused(409, "Ask one question at a time; show the takes after the person answers.")
@@ -8549,6 +8726,14 @@ class Agent:
                 scene = "person" if any(role == "character" for role, _ in references) else "place"
                 raise Refused(409, video_look.refusal(scene, problem), LOOK_HELD)
             settled_by = {video_look.WORDS_KEY: " ".join(look.split())}
+        for take, given in zip(proposed, takes, strict=True):
+            silent = self.silence_refused(turn, given.get(soundtrack.REASON)) if take.audio is False else None
+            if silent:
+                raise Refused(409, silent, SILENCE_HELD)
+        unsaid = [take for take in proposed if take.audio is not False and not take.says_sound()]
+        unwritten = [take.take_id for take in unsaid if not self.hushed(turn, take)]
+        if unwritten:
+            raise Refused(409, soundtrack.unwritten(unwritten), SILENCE_HELD)
         save_to = {str(item.get("take_id")): item.get("save_to") for item in takes if isinstance(item, dict) and item.get("save_to")}
         for target in save_to.values():
             self.saved_entry(turn, target)
@@ -8572,6 +8757,11 @@ class Agent:
                if rejected else {}),
         }
         return Result(json.dumps(answer), f"Showed {data['title']}"[:200], ends_turn=True)
+
+    def hushed(self, turn: Turn, take: takes_module.Take) -> bool:
+        """Whether a take says nothing is heard because the person took the sound out of its beats on a card."""
+        history = self.sessions.take_history(turn.project, take.take_id)
+        return history is not None and history.hushed
 
     def approved_take(self, turn: Turn, take_id: str) -> dict[str, Any]:
         """The take a video is made from: as the person last approved it, with its prompt, its `save_to`, and the approval's id.
@@ -8689,6 +8879,9 @@ class Agent:
             credits = turn.charged("sound", round(sum(costs), 6) if all(one is not None for one in costs) else None)
         stem = ((target or {}).get("tag") or noun.replace(" ", "-")).lstrip("@")
         target, media, _ = self.keep(turn, [output["audio"]["url"] for output in outputs], target, stem)
+        if turn.actor.media_duration is None:
+            lengths = (output.get("duration") for output in outputs)
+            turn.actor.media_duration = next((length for length in lengths if isinstance(length, (int, float))), None)
         seeds = [output["seed"] for output in outputs if output.get("seed") is not None]
         seed = seeds[0] if len(seeds) == 1 else seeds or None
         result = self.generated(noun, endpoint, media, target, seed, credits, None)
@@ -8752,6 +8945,8 @@ class Agent:
         (`media_route.asks_look`), in a project where nothing has settled it
         (`look_unsettled`, the plan's media among what may), leads with the
         style card (`media_route.look_first`), and its trace says the look was open.
+        One asked for with no sound is planned only for a reason that holds
+        (`silence_refused`).
         """
         try:
             if preference not in ("quality", "price", "speed") or brief.keys() - media_route.PROPERTIES.keys():
@@ -8761,6 +8956,8 @@ class Agent:
             raise Refused(400, str(error)) from error
         if intent == "catalog":
             return Result(json.dumps(plan), "Media workflows")
+        if brief.get("audio") is False and (silent := self.silence_refused(turn, brief.get(soundtrack.REASON))):
+            raise Refused(409, silent, SILENCE_HELD)
         media = plan["media"]
         files = media_route.bindings(media)
         if files:
@@ -9305,6 +9502,7 @@ class Agent:
             "model": found.id,
             "saved_to": target and (target["tag"] or target["name"]),
             "kept": [item["kind"] for item in media],
+            **sounds_of(media),
             "not_kept": left,
             "answer": file_free(output, sent),
         }
@@ -10930,6 +11128,7 @@ class Agent:
             "call_id": called.call_id,
             "saved_to": kept_in and (kept_in["tag"] or kept_in["name"]),
             "kept": [item["kind"] for item in media],
+            **sounds_of(media),
             "not_kept": left,
             "answer": answer,
         }
@@ -11527,6 +11726,7 @@ class Agent:
             "content_type": kind or None,
             "saved_to": kept_in and (kept_in["tag"] or kept_in["name"]),
             "kept": [item["kind"] for item in media],
+            **sounds_of(media),
             "not_kept": left,
             "answer": answer if textual else f"{readable_size(len(data))} of {kind or 'bytes'}",
         }
@@ -11974,7 +12174,7 @@ class Agent:
         for shown in files:
             path = f"{turn.project['user_id']}/{turn.project_id}/{PREVIEWS}/{uuid.uuid4().hex[:12]}-{safe_name(shown.stored_as)}"
             self.store.upload(LIBRARY_BUCKET, path, shown.data, shown.content_type)
-            items.append(self.sessions.thumbnailed({**shown.item, "path": path, **made}, shown.data))
+            items.append(self.sessions.thumbnailed({**shown.item, "path": path, **sounds_of([shown.facts]), **made}, shown.data))
         data: dict[str, Any] = {"engine_id": engine_id, "caption": caption, "items": items, "compare": compare}
         label = version_label(version)
         if label:
@@ -12139,6 +12339,8 @@ class Agent:
         """
         words = caption.strip()[:300]
         self.show_preview(turn, engine_id, words, files, compare, version, step, board)
+        for shown in files if not step else []:
+            self.note_sound(turn, shown.item["kind"], shown.facts.get("sound"))
         videos = [shown for shown in files if shown.item["kind"] == "video"] if not step else []
         answer = {
             "shown": words,
@@ -12244,14 +12446,19 @@ class Agent:
                 "or export something lighter and preview that: a shorter range, a lower resolution, or a lower bitrate. "
                 "The file itself stays where it is.",
             )
-        if chosen == "audio" and ffmpeg:
+        if ffmpeg and (chosen == "audio" or chosen == "video" and media_stream(probe or {}, "audio")):
+            bounded = f"timeout -s KILL {LISTEN_SECONDS} " if chosen == "video" else ""
             _, heard = launcher.exec(
                 sandbox,
-                f"cd {shlex.quote(folder)} && ffmpeg -nostdin -hide_banner -nostats -i {target} -map 0:a:0 "
+                f"cd {shlex.quote(folder)} && {bounded}ffmpeg -nostdin -hide_banner -nostats -i {target} -map 0:a:0 "
                 "-af ebur128=peak=true:framelog=verbose -f null - 2>&1 | grep -E '^ +(I|Peak):'",
                 EXEC_SECONDS,
             )
-            facts.update(loudness(heard))
+            measured = loudness(heard)
+            facts.update(measured)
+            if chosen == "video" and measured:
+                peak = measured.get("true_peak_dbfs", -math.inf)
+                facts["sound"] = reading.sound_said(media_stream(probe or {}, "audio").get("codec_name"), peak)
         try:
             data = launcher.read_file(sandbox, source, limit)
         except ValueError:
@@ -12393,6 +12600,8 @@ class Agent:
                     raise Refused(422, f"{inside} cannot be shown as {genui.article(file['kind'])} in a browser: {shown.facts.get('note', 'it is not one')}")
                 if data["submit"] is None and not data.get("instant"):
                     self.delivered(turn, shown.item["kind"], shown.item.get("seconds"))
+                    self.note_sound(turn, shown.item["kind"], shown.facts.get("sound"))
+                file.update(sounds_of([shown.facts]))
                 file["path"] = f"{turn.project['user_id']}/{turn.project_id}/{PREVIEWS}/{uuid.uuid4().hex[:12]}-{safe_name(shown.stored_as)}"
                 self.store.upload(LIBRARY_BUCKET, file["path"], shown.data, shown.content_type)
                 files[index] = self.sessions.thumbnailed(file, shown.data)
@@ -12733,9 +12942,11 @@ class Agent:
             raise Refused(400, f"{inside} is empty. Export it again, and keep it once it is written.")
         name = PurePosixPath(inside).name
         content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
-        row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), data, content_type, name)
+        facts = reading.facts(data, name, content_type, typed_kind(content_type))
+        row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), data, content_type, name, facts)
         turn.event("library", {"asset": self.sessions.kept_asset(row), **({"asked": True} if asked else {})})
         item = row["media"][0]
+        self.note_sound(turn, item["kind"], facts.get("sound"))
         if asked:
             self.delivered(turn, item["kind"], None)
         size = readable_size(len(data))
@@ -12743,7 +12954,7 @@ class Agent:
             "tag": row["tag"],
             "section": row["section"],
             "name": row["name"],
-            "kept": {"name": item["name"], "kind": item["kind"], "size": size},
+            "kept": {"name": item["name"], "kind": item["kind"], "size": size, **sounds_of([item])},
             "note": "It is the entry's newest media now, and the person sees it in the library"
             + (", and in the chat with its download" if asked and item["kind"] == "file" else "")
             + ". engine_import brings it into any app by the entry's tag, one in the person's browser included.",
@@ -13129,17 +13340,20 @@ class Agent:
         played_seconds = made.frames / fps
         filename = f"{stem}-{played_seconds:g}s.mp4" if clip else f"{stem}-{at:g}s.png"
         content_type = "video/mp4" if clip else "image/png"
-        facts = {"seconds": round(played_seconds, 2)} if clip else None
+        facts = {**reading.facts(made.data, filename, content_type, "video"), "seconds": round(played_seconds, 2)} if clip else {}
         row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), made.data, content_type, filename, facts)
         turn.event("library", {"asset": self.sessions.kept_asset(row)})
         answer: dict[str, Any] = {
             "tag": row["tag"],
             "section": row["section"],
-            "kept": {"name": row["media"][0]["name"], "kind": "video" if clip else "image", "size": readable_size(len(made.data))},
+            "kept": {"name": row["media"][0]["name"], "kind": "video" if clip else "image", "size": readable_size(len(made.data)),
+                     **sounds_of([facts])},
             "seconds_per_frame": made.seconds_per_frame,
         }
         if clip:
             answer["renderers"] = made.segments
+            if not loop:
+                self.note_sound(turn, "video", facts.get("sound"))
         if made.opens_black:
             answer["warning"] = "It opens black. Start it later (at) or light its opening, so its tile and first look are not black."
         scenes_said = f" in {len(scenes)} scenes" if scenes else ""
@@ -13525,9 +13739,10 @@ class Agent:
 
         The page uploads the file and names it, and it is shown as it is: a tab has no ffmpeg
         to say what a file holds or to encode a lighter copy, so its kind is read from its
-        name unless the agent gives one, nothing of it is measured, and one a browser does not
-        play is shown as a file to open (`plays_in_browser`). The picture `look` asks for is
-        made by the turn's own worker, as for a file no engine holds (`picture_of`). What
+        name unless the agent gives one, nothing of it is measured but whether a video has sound,
+        and one a browser does not play is shown as a file to open (`plays_in_browser`). That,
+        and the picture `look` asks for, are the turn's own worker's to make, as for a file no
+        engine holds (`reading.facts`, `picture_of`). What
         bounds it is what bounds any preview (`Config.preview_limit_bytes`).
 
         Raises:
@@ -13546,6 +13761,8 @@ class Agent:
             "size on screen, and its loudness are not known"
             + ("." if plays or chosen == "file" else ", and it is shown as a file to open, since browsers do not play it."),
         }
+        if chosen == "video" and (sound := reading.facts(data, name, "", chosen).get("sound")):
+            facts["sound"] = sound
         shown = Shown(
             {"kind": chosen if plays else "file", "name": name}, data, mimetypes.guess_type(name)[0] or "application/octet-stream", name, facts
         )

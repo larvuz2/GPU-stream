@@ -70,8 +70,9 @@ every assumption in your report.
 - Alternatives differ in idea (who it is about, what is at stake, how it ends), never only in
   wording. Put the one you would choose first and say why in a line.
 - Write for what the medium can deliver. For the screen: only what a camera sees and a
-  microphone hears, short spoken lines, sound written into the action, and about a page a
-  minute. For other media, the form the brief names.
+  microphone hears, short spoken lines, the place and every sound that matters written into the
+  action, where music enters, turns, and stops, and about a page a minute. For other media, the form
+  the brief names.
 - Use each character's and place's name, tag, and description exactly as the brief or the
   library gives them (`library_list`). Never rename one or describe one differently.
 - Keep to the length. A draft over length is not finished.
@@ -81,10 +82,10 @@ every assumption in your report.
 ## A breakdown
 
 When the job is to break a script down: one row per scene with its heading, length, characters,
-wardrobe changes, place, props, sounds, and notes. Then list everything the script needs that
-the library does not have yet (`library_list`), each with a proposed tag (`@` and a short
-lowercase name) and a one-sentence description of how it looks, taken from the script's own
-words.
+wardrobe changes, place, props, sound (who speaks, music, effects, ambience), and notes. Then list
+everything the script needs that the library does not have yet (`library_list`), each with a proposed
+tag (`@` and a short lowercase name) and a one-sentence description of how it looks, taken from the
+script's own words.
 
 ## Where the text goes
 
