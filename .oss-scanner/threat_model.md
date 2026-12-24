@@ -321,8 +321,8 @@
   (a page, a repository, an answer) acts with the account's secrets as the account would: that is the account's
   power, not a crossing. Shared games, the play site, published pages, and the admin site read none of them.
 - Moody's account memory (`moody/control/memory.py`, `Sessions.account_memory` and the methods beside it,
-  `Agent.tool_memory_save`, `Agent.tool_skill_save`, `Turn.took_in`; `GET /v1/memory`, `PUT /v1/memory/settings`, `POST`, `PATCH`, and `DELETE
-  /v1/memory/items[/{id}]`, `GET`, `PUT`, and `DELETE /v1/memory/skills/{name}`, `GET /v1/memory/export`, the project's
+  `Sessions.person_said`, `Agent.tool_memory_save`, `Agent.tool_skill_save`, `Turn.took_in`; `GET /v1/memory`, `PUT /v1/memory/settings`, `POST`, `PATCH`, and `DELETE
+  /v1/memory/items[/{id}]`, `POST /v1/memory/items/{id}/comment` (`moody/control/correcting.py`), `GET`, `PUT`, and `DELETE /v1/memory/skills/{name}`, `GET /v1/memory/export`, the project's
   `memory` switch; the agent's `memory_save`, `memory_forget`, `memory_list`, and `skill_save`; the tables
   `account_memories` and `account_skills`, the projects' columns `memory`, `outside_content`, `memory_block`, and
   `memory_block_at` and the trigger that keeps `outside_content`, and the functions `moody_save_memory`,
@@ -336,7 +336,7 @@
   lock a new note whose text the account already keeps adds no row (compared by `moody_memory_key`, whatever its
   kind), the route answering that note with `existing: true` so that the page offers no undo that would delete
   a note kept before. `POST /v1/memory/items` and
-  `PUT /v1/memory/skills/{name}` take `origin: "agent"` where the person accepts a proposal, which changes only the
+  `PUT /v1/memory/skills/{name}` take `origin: "agent"` where the person keeps a suggestion, which changes only the
   label a note or skill carries; the route is still the account's own. Memory never
   reaches a subagent (no block, no tool, no skill of the person's, and on Anthropic's loop a subagent's read of a
   skill's folder is refused), a shared game, the play site, a published page, a guest reply, or the admin site. The
@@ -359,9 +359,13 @@
     that history is summarized: the line asks the model not to use it and cannot take it out.
   - Text written by someone other than the person or Moody never writes memory on its own. Once any turn of a
     project takes such text in, the project is marked for good (`projects.outside_content`, set once, never cleared,
-    kept by a trigger, read as each turn begins), and every later `memory_save` in it, in that turn or any after, is
-    a proposal: nothing is saved, a `memory` event of action `proposed` shows the person the note (and what it
-    would change), and only their acceptance, through the ordinary routes, keeps it. The mark is the project's
+    kept by a trigger, read as each turn begins), and every later `memory_save` in it, new or a change of a note, in
+    that turn or any after, is kept only where its text is one or more whole sentences or clauses of a message the
+    person typed in that project, word for word (`memory.their_words`); any other is refused, with nothing kept.
+    The check is code over the project's log, not the model's word. A message that locked in a card, the turn a
+    linked repository opens, and a note found among the answers the agent offered for a tap (`ask` and `away`
+    options, which the page sends as messages and may pick by itself) do not count, since outside content may have
+    written those (`Sessions.person_said`). The mark is the project's
     because a planted instruction can wait a turn or be stored in the project's library and read back by a later
     turn. The text is what a web search or fetch returns, a file a message attaches, a picture's reading handed to
     the model (the readings of the pictures a message carries or the person uploaded, `Agent.read_pictures`, and
@@ -375,16 +379,21 @@
     times (`Sessions.mark_outside`), and where it cannot be written the content is withheld (`turn.Unmarked`): the
     tool answers an error, the hook refuses the call, and a message's files or readings, or a search a provider ran
     on its own side, stop the turn with an error. No write outlives the turn. `skill_save` always proposes, the
-    skill whole, and keeps nothing. A
-    proposal is checked as the save would be (bounds, secrets, caps, a deployed skill's name, a note the account
-    has), so nothing is proposed that could not be kept.
+    skill whole, and keeps nothing until the person does. A
+    proposal is checked as the save would be (bounds, secrets, caps, a deployed skill's name), so nothing is
+    proposed that could not be kept.
+  - A comment on a note rewrites or forgets that note alone: the model asked is handed the note and the comment and
+    nothing else, has no tool, and what it writes passes the bounds and the refusal of secrets. It is charged to the
+    account, refused at a balance of nothing except on the account's own key, and runs only on the person's request.
   - A text shaped like a credential (providers' keys and tokens, AWS secrets, fal keys, webhook addresses, an
     address carrying a password, a password written out), a Luhn-valid card number, an IBAN that passes mod 97, a US
-    SSN, or a value of the account's secrets, is refused before anything is proposed (`memory.looks_secret`,
+    SSN, or a value of the account's secrets, is refused before anything is kept or proposed (`memory.looks_secret`,
     `Turn.redact`); a credential in a shape the patterns do not know is not.
   - Each write the agent makes is a `memory` event in the project's log, with what it replaced, so the person sees
     and can undo it.
-  What is left to the person: a proposal they accept of a note a page planted is a note they kept; text that reaches
+  What is left to the person: text of someone else's that they paste into a message themselves counts as typed (a
+  long paste arrives as an attachment and does not), and an agent steered by a page can pick which of their
+  sentences to keep, though not write one; a skill they keep that a page planted is a skill they kept; text that reaches
   the model through a path not flagged writes a note unasked in a project never marked: the project's brand kit,
   read from a site, is in every turn's state without counting as outside content; text the model reads in a
   picture's pixels (`library_look` without a reading, `engine_screenshot`, `video_frame`, a picture an attachment
@@ -999,8 +1008,9 @@ project carries (a `numpy.py`) is never imported in place of a library.
   every client depends on for seconds or more, repeatably; a cross-origin page that injects input or reads the stream or a token;
   Moody's play site serving a file outside a shared build's folder; one Moody account reading or using another's
   secrets, or any route answering a secret's value; one Moody account reading or changing another's memory or skills,
-  memory or a person's skill reaching a subagent, a guest reply, or anything shared, or a note kept without the
-  person's acceptance in a project that took in outside content in any turn (or a skill kept without it at all),
+  memory or a person's skill reaching a subagent, a guest reply, or anything shared, or a note kept that is not
+  the person's own typed words in a project that took in outside content in any turn (or a skill kept without their
+  acceptance at all),
   or text kept in memory opening or closing a tag in what the model reads; a turn, guest reply, or link that is not the account's own
   spending its ChatGPT plan, any route, event, or log line answering a plan's token, or a pasted sign-in address
   connecting a plan to an account that did not begin that sign-in; a signed-out visitor obtaining a model reply past the captcha or

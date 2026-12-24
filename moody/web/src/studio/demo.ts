@@ -4191,6 +4191,7 @@ export function createDemoControlPlane(
       soon(() => {
         memory.forget(id);
       }),
+    commentMemory: (id, comment) => soon(() => memory.comment(id, comment), 700),
     forgetAllMemories: () =>
       soon(() => {
         memory.forgetAll();

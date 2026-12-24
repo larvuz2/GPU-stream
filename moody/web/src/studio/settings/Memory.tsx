@@ -24,8 +24,8 @@
  * again. A control plane from before memory (404) or one whose database does not hold it yet
  * (`migrated` false) gets a sentence saying memory is not available, and nothing else. Where the
  * account has nothing yet, each part says in plain words what goes there: what Moody remembers by
- * itself, that every save shows in the chat where it can be undone, that once a project has read
- * something from outside Moody asks before keeping a note from it, and that secrets are never kept.
+ * itself, that every save shows in the chat where it can be undone or corrected, that once a project
+ * has read something from outside only the person's own words are kept, and that secrets never are.
  * Beside the notes, and in the question before forgetting them all, one sentence says what the tab
  * cannot reach: a project that already read a note keeps it in its conversation until that
  * conversation is summarized.
@@ -335,8 +335,8 @@ function MasterSwitch({ on, onChange }: MasterSwitchProps) {
           <p id={helpId} className="mt-1 text-sm leading-relaxed text-muted">
             {on
               ? 'Moody reads what is here in every project that uses memory, and saves new notes as it learns about you. ' +
-                'Once a project has read something from outside (a page, a file, a service), Moody asks before ' +
-                'keeping a note from it.'
+                'Once a project has read something from outside (a page, a file, a service), it keeps only what ' +
+                'you wrote yourself.'
               : 'Paused: Moody neither reads nor saves memory in any project. Nothing here is deleted.'}
           </p>
         </div>
@@ -496,8 +496,8 @@ function MemoriesList({ memories, limits, plane, onUpdate }: MemoriesListProps) 
             correction, a decision that holds across projects.
           </p>
           <p>
-            Every note it saves shows in the chat, where you can undo it. Once a project has read something from outside
-            (a page, a file, a service), Moody asks before keeping a note from it, and secrets are never kept.
+            Every note it saves shows in the chat, where you can undo or correct it. Once a project has read something from
+            outside (a page, a file, a service), it keeps only what you wrote yourself, and secrets are never kept.
           </p>
         </div>
       ) : (
@@ -1041,7 +1041,7 @@ function SkillsList({ skills, limits, plane, onUpdate }: SkillsListProps) {
         <div className="memory-empty">
           <p>
             A skill is a way of working you want Moody to follow every time: how you cut a trailer, how you name files,
-            the checks before something ships. Write one here, or Moody proposes one and asks before saving it.
+            the checks before something ships. Write one here, or keep one Moody suggests in the chat.
           </p>
         </div>
       ) : (
@@ -1132,7 +1132,7 @@ function SkillRow({ skill, onOpen, onEnable }: SkillRowProps) {
         <p className="mono text-sm text-fg">{skill.name}</p>
         <p className="mt-0.5 text-sm leading-relaxed text-muted">{skill.description}</p>
         <p className="memory-row-meta">
-          {skill.origin === 'agent' ? 'Proposed by Moody' : 'Written by you'} ·{' '}
+          {skill.origin === 'agent' ? 'Suggested by Moody' : 'Written by you'} ·{' '}
           <time dateTime={skill.updated_at}>{shortDate(skill.updated_at)}</time>
         </p>
         {error === null ? null : <RowNote error={error} />}

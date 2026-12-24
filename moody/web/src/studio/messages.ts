@@ -18,7 +18,7 @@
  */
 import { ApiError, NOT_FOUND, PAYMENT_REQUIRED } from '../lib/api';
 import { IDLE_SHUTDOWN_MINUTES } from '../lib/catalog';
-import type { MemoryProposal } from '../lib/memory';
+import type { MemoryEventData } from '../lib/memory';
 
 /** The status of a request the account lacks the credits for. */
 export const OUT_OF_CREDITS = PAYMENT_REQUIRED;
@@ -50,24 +50,25 @@ export function describeError(error: unknown): string {
 }
 
 /**
- * Says why accepting a proposal failed, in plain words.
+ * Says why a change to the memory from the conversation failed, in plain words.
  *
  * @param failure What the request rejected with.
- * @param proposal The proposal.
+ * @param memory What the change was made from.
  * @returns The words.
  */
-export function describeProposalFailure(failure: unknown, proposal: MemoryProposal): string {
+export function describeMemoryFailure(failure: unknown, memory: MemoryEventData): string {
+  const skill = memory.action === 'skill_proposed' || memory.action === 'skill_saved';
   if (failure instanceof ApiError) {
     if (failure.status === 503) {
       return 'Memory is not set up on this server yet, so nothing can be kept.';
     }
-    if (failure.status === 404 && proposal.action === 'proposed' && proposal.id !== undefined) {
-      return 'That note is no longer in your memory, so there is nothing to change.';
+    if (failure.status === 404 && !skill) {
+      return 'That note is no longer in your memory.';
     }
     if (failure.status === 409) {
-      return proposal.action === 'proposed'
-        ? 'Your memory is full. Forget a note in Settings, Memory, to make room.'
-        : 'This skill cannot be saved: you have as many skills as you can keep, or one of Moody’s own skills has this name.';
+      return skill
+        ? 'This skill cannot be saved: you have as many skills as you can keep, or one of Moody’s own skills has this name.'
+        : 'Your memory is full. Forget a note in Settings, Memory, to make room.';
     }
   }
   return describeError(failure);

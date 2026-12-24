@@ -67,7 +67,8 @@ const DONE_SUFFIX = ' done';
 
 /**
  * The tools whose result is an entry the person sees: a preview's card or picture, a question, a
- * card, a published page's card, and the line for a change to the plan, the library, or an engine.
+ * card, a published page's card, and the line for a change to the plan, the library, an engine, or
+ * the account's memory.
  */
 const SHOWN_TOOLS: ReadonlySet<string> = new Set([
   'preview',
@@ -80,6 +81,9 @@ const SHOWN_TOOLS: ReadonlySet<string> = new Set([
   'library_keep',
   'engine_start',
   'engine_stop',
+  'memory_save',
+  'memory_forget',
+  'skill_save',
 ]);
 
 /**

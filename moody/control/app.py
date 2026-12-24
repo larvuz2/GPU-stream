@@ -148,6 +148,7 @@ MODULES = (
     "chatgpt_plan.py",
     "models.py",
     "naming.py",
+    "correcting.py",
     "away.py",
     "rhythm.py",
     "replying.py",

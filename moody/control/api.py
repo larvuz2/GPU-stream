@@ -81,7 +81,7 @@ screenshot of the result.
 
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Callable, Literal
 
 import anyio
 import httpx
@@ -103,9 +103,12 @@ import relay
 from catalog import ID_CHARACTERS, QUERY_CHARACTERS
 from catalog import LISTED as CATALOG_LISTED
 from catalog import MOST as CATALOG_MOST
+from correcting import comment_on
 from definitions import AgentSpec, Skill, account_skills, agents_directory, agents_for, deployed_skills, operators, read_agents, skills_for
 from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
+from models import Model
+from providers import Provider
 from service import MEDIA_LIMIT_BYTES, MISSING, Catalog, Config, Refused, Sessions, User, is_id, moody_capabilities
 from turn import PRIORITIES
 
@@ -441,6 +444,12 @@ class MemoryNote(BaseModel):
     text: Any = None
     origin: Any = None
     project_id: Any = None
+
+
+class MemoryComment(BaseModel):
+    """What `POST /v1/memory/items/{id}/comment` takes: what the person says of the note, in their words."""
+
+    comment: Any = None
 
 
 class AccountSkill(BaseModel):
@@ -783,6 +792,7 @@ def create_app(
     agents: list[AgentSpec] | None = None,
     derived: list[AgentSpec] | None = None,
     guests: Guests | None = None,
+    providers: Callable[[Model, str | None], Provider] | None = None,
 ) -> FastAPI:
     """The ASGI app: the `/v1` routes, and the MCP endpoint mounted beside them.
 
@@ -792,7 +802,9 @@ def create_app(
     and subagents a project's environment lists are read from the image's
     definitions (`definitions.py`) unless given, and the guest replies are
     checked by Turnstile and written through the deployment's providers
-    (`agent.deployed_providers`) unless `guests` is given.
+    (`agent.deployed_providers`) unless `guests` is given. The same
+    providers correct a note of the memory (`correcting.py`) unless
+    `providers` is given.
     """
     if skills is None:
         skills = deployed_skills()
@@ -800,10 +812,11 @@ def create_app(
         agents = read_agents(agents_directory())
     if derived is None:
         derived = operators(agents_directory(), catalog, skills)
-    if guests is None and sessions is not None:
+    if sessions is not None and (providers is None or guests is None):
         from agent import deployed_providers
 
-        guests = Guests(sessions, Turnstile(config.turnstile_secret), deployed_providers(sessions))
+        providers = providers or deployed_providers(sessions)
+        guests = guests or Guests(sessions, Turnstile(config.turnstile_secret), providers)
     agent = mcp_server(sessions, catalog)
     agent_app = agent.streamable_http_app(
         json_response=True,
@@ -1074,6 +1087,13 @@ def create_app(
     @app.patch("/v1/memory/items/{memory_id}")
     def change_memory(memory_id: str, body: MemoryNote, who: Who) -> dict[str, Any]:
         return service().change_memory(who, memory_id, body.kind, body.text)[0]
+
+    @app.post("/v1/memory/items/{memory_id}/comment")
+    def comment_on_memory(memory_id: str, body: MemoryComment, who: Who) -> dict[str, Any]:
+        """Correct a note by what the person says of it, or forget it, as they mean (`correcting.comment_on`)."""
+        if providers is None:
+            raise Refused(503, "The agent is not switched on yet.")
+        return comment_on(service(), providers, who, memory_id, body.comment)
 
     @app.delete("/v1/memory/items/{memory_id}", status_code=204)
     def forget_memory(memory_id: str, who: Who) -> Response:

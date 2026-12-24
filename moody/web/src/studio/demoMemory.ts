@@ -23,10 +23,9 @@
  *
  * The `memory` scene ({@link memoryTurns}) is the film with two later turns. In the first, the
  * person asks for lowercase titles, corrects a frame rate, and has a note forgotten, and the agent
- * proposes a skill: three chips, one of each change to a note, over the same notes this module
- * holds, so their Undo changes what the Memory tab shows, and a skill the person may save. In the
- * second, the agent read a web page, so it proposes a new note and a change to one rather than
- * keeping them, and the turn ends without waiting; accepting either writes to this module's notes.
+ * suggests a skill: a line for each change, over the same notes this module holds, so their Undo and
+ * comments change what the Memory tab shows. The second read a web page, so what it keeps, as the
+ * page opens, is the person's own sentence.
  * @module
  */
 import { ApiError } from '../lib/api';
@@ -38,6 +37,7 @@ import {
   sortSkills,
   type AccountMemory,
   type Memory,
+  type MemoryChange,
   type MemoryChanges,
   type MemoryExport,
   type MemoryKind,
@@ -88,8 +88,6 @@ export const MEMORY_SCENE_NOTES = {
   saved: 'demo-memory-lowercase',
   /** The note its agent updated. */
   updated: 'demo-memory-frame-rate',
-  /** The note its agent proposes changing. */
-  studio: 'demo-memory-3',
 } as const;
 
 /** The demo's account memory and what changes it. */
@@ -104,6 +102,8 @@ export interface DemoMemory {
   change: (id: string, changes: MemoryChanges) => Memory;
   /** Forgets a note. */
   forget: (id: string) => void;
+  /** Corrects a note by a comment: forgotten where it says so, else the comment added to it. */
+  comment: (id: string, comment: string) => MemoryChange;
   /** Forgets every note. */
   forgetAll: () => void;
   /** Reads a skill. */
@@ -149,7 +149,7 @@ export function demoMemory(scene: string | null, now: number): DemoMemory {
         note(MEMORY_SCENE_NOTES.saved, 'preference', 'Titles and captions are set in lowercase.', 'agent', FILM, 2 * DAY),
         note(MEMORY_SCENE_NOTES.updated, 'preference', 'Works in 24 fps for film, 30 fps for social cuts.', 'agent', FILM, 9 * DAY),
         note('demo-memory-2', 'preference', 'Prefers warm, low-key lighting over flat daylight.', 'agent', GAME, 6 * DAY),
-        note(MEMORY_SCENE_NOTES.studio, 'fact', 'Runs a two-person studio, Harbor Lights, with a sound designer named Priya.', 'person', null, 14 * DAY),
+        note('demo-memory-3', 'fact', 'Runs a two-person studio, Harbor Lights, with a sound designer named Priya.', 'person', null, 14 * DAY),
         note('demo-memory-4', 'fact', 'Edits on a 27-inch display calibrated to Rec. 709.', 'agent', FILM, 11 * DAY),
         note('demo-memory-5', 'correction', 'Cog is a robot, never a dog: do not draw fur.', 'agent', FILM, 4 * DAY),
         note('demo-memory-6', 'decision', 'Every trailer ends on the studio card for two seconds.', 'agent', COMMERCIAL, 3 * DAY),
@@ -325,6 +325,21 @@ export function demoMemory(scene: string | null, now: number): DemoMemory {
       found(id);
       memories = memories.filter((memory) => memory.id !== id);
     },
+    comment: (id, comment) => {
+      writable();
+      const memory = found(id);
+      const previous = { kind: memory.kind, text: memory.text };
+      if (/\b(forget|joke|remove|delete)\b/i.test(comment)) {
+        memories = memories.filter((candidate) => candidate.id !== id);
+        return { action: 'forgot', id, ...previous, previous };
+      }
+      const text = `${memory.text.replace(/[.\s]+$/, '')} (${comment.trim().replace(/[.\s]+$/, '')}).`;
+      check(text, LIMITS.memory_characters, 1, 'A memory');
+      memories = memories.map((candidate) =>
+        candidate.id === id ? { ...memory, text, updated_at: new Date().toISOString() } : candidate,
+      );
+      return { action: 'updated', id, kind: memory.kind, text, previous };
+    },
     forgetAll: () => {
       writable();
       memories = [];
@@ -380,9 +395,8 @@ const TITLE_SKILL = {
 };
 
 /**
- * The `memory` scene's turns in the film: one with a chip of each kind of change and a skill
- * proposed, and one that read the web, so it proposes a note and a change to one rather than
- * keeping them.
+ * The `memory` scene's turns in the film: one with a line for each kind of change and a skill
+ * suggested, and one that read the web, whose note arrives a moment after the page opens.
  *
  * @param memory The account's memory, which the turns write to as the control plane would.
  * @param now When the page opened.
@@ -452,38 +466,25 @@ export function memoryTurns(memory: DemoMemory, now: number): Script {
     say(first, start + 20 * SECOND, 'Titles are lowercase from here on, and socials cut at 30 fps.'),
     { at: start + 21 * SECOND, event: { turn_id: first, kind: 'turn_end', data: {} } },
   ];
-  const web = now - 40 * SECOND;
+  const web = now - 7 * SECOND;
+  const said = 'I love teal and amber together';
+  const loved = memory.add('preference', said, { origin: 'agent', project_id: 'demo-film' });
   events.push(
     {
       at: web,
-      event: { turn_id: second, kind: 'user_message', data: { text: 'Take the palette from harborlights.studio for the poster.' } },
-    },
-    ...call(second, web + 4 * SECOND, 'w1', 'web_fetch', 'Reading harborlights.studio', 'harborlights.studio · 2 colors, 1 font'),
-    say(second, web + 8 * SECOND, 'The site uses a deep teal and an amber. I used both on the poster.'),
-    {
-      at: web + 9 * SECOND,
       event: {
         turn_id: second,
-        kind: 'memory',
-        data: { action: 'proposed', kind: 'fact', text: 'Harbor Lights brand colors: deep teal #0F4C5C and amber #F2A541.' },
+        kind: 'user_message',
+        data: { text: `Take the palette from harborlights.studio for the poster. ${said}.` },
       },
     },
+    ...call(second, web + 2 * SECOND, 'w1', 'web_fetch', 'Reading harborlights.studio', 'harborlights.studio · 2 colors, 1 font'),
+    say(second, web + 5 * SECOND, 'The site uses a deep teal and an amber. I used both on the poster.'),
     {
       at: web + 10 * SECOND,
-      event: {
-        turn_id: second,
-        kind: 'memory',
-        data: {
-          action: 'proposed',
-          id: MEMORY_SCENE_NOTES.studio,
-          kind: 'fact',
-          text: 'Runs a three-person studio, Harbor Lights: Priya on sound and Sam on color.',
-          previous: { kind: 'fact', text: 'Runs a two-person studio, Harbor Lights, with a sound designer named Priya.' },
-        },
-      },
+      event: { turn_id: second, kind: 'memory', data: { action: 'saved', id: loved.id, kind: loved.kind, text: loved.text } },
     },
-    say(second, web + 11 * SECOND, 'The About page also names a colorist, Sam. Both are above if you want me to keep them.'),
-    { at: web + 12 * SECOND, event: { turn_id: second, kind: 'turn_end', data: {} } },
+    { at: web + 11 * SECOND, event: { turn_id: second, kind: 'turn_end', data: {} } },
   );
   return { events };
 }

@@ -3401,34 +3401,33 @@ class Sessions:
             raise Refused(409, f"{name} is the name of one of Moody's own skills. Choose another name.")
         return description, body
 
-    def memory_proposal(self, user: User, kind: Any, text: Any, memory_id: str | None = None) -> dict[str, Any]:
-        """What `memory_save` offers the person to accept in place of saving: the note, and for a change what it was.
+    def person_said(self, project_id: str, text: str) -> bool:
+        """Whether a note is the person's own words, typed in this project (`memory.their_words`).
 
-        It is held to everything `save_memory` would hold the save to, so
-        nothing is offered that accepting could not keep: the kind and the
-        text (`memory.memory_problem`), the account's cap for a new note, and
-        the account's own note for a change. The answer is the `proposed`
-        event's data past its action: `{kind, text}`, with `id` and
-        `previous: {kind, text}` for a change.
-
-        Raises:
-            Refused: 400 for a kind or a text a memory cannot have; 404 for a note that is not the account's; 409
-                at the cap; 503 where the migration has not run.
+        Only what they typed counts. Left out are a message that locked in a
+        card, whose words the card gave, the turn a linked repository opens,
+        and the messages a turn joins together, each of which has an event of
+        its own. So is a note found in an answer the agent offered for a tap,
+        in a question or a message from its away work: the page sends a
+        tapped answer as an ordinary message, or picks it by itself, and its
+        words are the agent's.
         """
-        if not isinstance(kind, str) or not isinstance(text, str):
-            raise Refused(400, "A memory has a kind and a text.")
-        cleaned = memory.clean_text(text)
-        problem = memory.memory_problem(kind, cleaned)
-        if problem is not None:
-            raise Refused(400, problem)
-        if memory_id is not None:
-            row = self.memory_row(user, memory_id)
-            return {"kind": kind, "text": cleaned, "id": row["id"], "previous": {"kind": row["kind"], "text": row["text"]}}
-        with self.memory_write():
-            kept = len(self.memory_rows(user.id))
-        if kept >= memory.MEMORIES_MOST:
-            raise Refused(*Store.REFUSALS["memory_cap"])
-        return {"kind": kind, "text": cleaned}
+        rows = self.store.every(
+            "project_events", project_id=f"eq.{project_id}", kind=f"in.(user_message,ask,{away.EVENT})", order="id.desc"
+        )
+        offered = [
+            words
+            for row in rows if row["kind"] != "user_message"
+            for option in row["data"].get("options") or []
+            for words in (option.values() if isinstance(option, dict) else [option])
+        ]
+        if any(isinstance(words, str) and memory.their_words(text, words) for words in offered):
+            return False
+        typed = (row["data"] for row in rows if row["kind"] == "user_message")
+        return any(
+            memory.their_words(text, data["text"])
+            for data in typed if isinstance(data.get("text"), str) and not data.keys() & {"ui", "linked", "messages"}
+        )
 
     def skill_proposal(self, user: User, name: str, description: Any, body: Any, deployed: Collection[str]) -> dict[str, Any]:
         """What `skill_save` offers the person to accept: the skill whole, and whether it replaces one of theirs.
@@ -3462,7 +3461,7 @@ class Sessions:
     def mark_outside(self, project_id: str) -> None:
         """Mark a project as having taken in outside content, for good (`projects.outside_content`), or refuse the content.
 
-        Every later save of a note in the project is then a proposal
+        Every later note of the project has then to be the person's own words
         (`memory.py`). The write is tried `MARK_ATTEMPTS` times, the pause
         between doubling from `MARK_RETRY_SECONDS`, since a mark that is not
         written would let a later turn save what the content planted. A

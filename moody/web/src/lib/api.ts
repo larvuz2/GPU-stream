@@ -78,10 +78,12 @@ import {
   isMemorySettings,
   isSkill,
   toAccountMemory,
+  toMemoryChange,
   toMemoryEvent,
   unwrapped,
   type AccountMemory,
   type Memory,
+  type MemoryChange,
   type MemoryChanges,
   type MemoryEventData,
   type MemoryExport,
@@ -2714,6 +2716,12 @@ export interface ControlPlane {
   changeMemory(id: string, changes: MemoryChanges): Promise<Memory>;
   /** Forgets a note. */
   forgetMemory(id: string): Promise<void>;
+  /**
+   * Corrects a note by what the person says of it, in their words, and returns the change that made:
+   * the note rewritten or forgotten, with it as it was; rejects with 402 out of credits, 404 for a
+   * note gone, and 502 where the comment could not be applied.
+   */
+  commentMemory(id: string, comment: string): Promise<MemoryChange>;
   /** Forgets every note; the preferences and skills stay. */
   forgetAllMemories(): Promise<void>;
   /** Reads a skill, body and all; rejects with 404 for none of that name. */
@@ -5229,6 +5237,13 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       expect(unwrapped(await request('PATCH', memoryItemPath(id), changes), 'memory'), isMemory),
     forgetMemory: async (id) => {
       await request('DELETE', memoryItemPath(id));
+    },
+    commentMemory: async (id, comment) => {
+      const change = toMemoryChange(await request('POST', `${memoryItemPath(id)}/comment`, { comment }));
+      if (change === null) {
+        throw new ApiError(502, 'The control plane sent a response this page does not understand.');
+      }
+      return change;
     },
     forgetAllMemories: async () => {
       await request('DELETE', '/v1/memory/items');
