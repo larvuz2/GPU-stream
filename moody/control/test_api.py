@@ -2476,6 +2476,9 @@ def test_the_frame_a_custom_card_runs_in_is_served_to_anyone_with_the_policy_tha
     assert policy["frame-ancestors"] == SITE, "only the site's pages may frame it"
     assert "http" not in frame.text.replace('lang="en"', ""), "the document itself fetches nothing"
     assert "event.source!==parent" in frame.text and "sandbox" in frame.text, "it takes a document from the page that frames it alone"
+    assert "frame.setAttribute('sandbox','allow-scripts')" in frame.text, "the card's frame may run scripts and nothing more"
+    assert -1 < frame.text.find("frame.allow='midi'") < frame.text.find("appendChild(frame)"), \
+        "Web MIDI is passed to the card's frame before it loads"
 
     open_to_all = TestClient(create_app(None, config(site_url=""), CATALOG)).get("/v1/card-frame")
     assert open_to_all.status_code == 200, "a service that is not configured still serves it"

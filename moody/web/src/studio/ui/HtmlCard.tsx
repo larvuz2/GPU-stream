@@ -45,7 +45,16 @@ import { summarizeValue } from './answer';
 import { limit } from './catalog';
 import { LockBar } from './LockBar';
 import { cardWindow, handShell, useFrameFont } from './frame';
-import { cardDocument, FRAME_GUTTER, mediaAddresses, policy, posterAddresses, shellDocument, themeDeclarations } from './sandbox';
+import {
+  PAGE_ALLOW,
+  cardDocument,
+  FRAME_GUTTER,
+  mediaAddresses,
+  policy,
+  posterAddresses,
+  shellDocument,
+  themeDeclarations,
+} from './sandbox';
 import type { UiCardProps } from './UiCard';
 import { clamp, sameValue } from './values';
 
@@ -194,6 +203,7 @@ export function HtmlCard({ ui, locked, live, onSubmit }: UiCardProps) {
             title={ui.title}
             className="ui-html-frame"
             sandbox="allow-scripts"
+            allow={PAGE_ALLOW}
             src={built.shell === null ? (cardFrameUrl ?? undefined) : undefined}
             srcDoc={built.shell ?? undefined}
             style={box}

@@ -377,6 +377,8 @@ Everything is inline, and files come through `media`.
   a still frame and offer a Play button instead of animating.
 - **Use real controls with labels**, so the card works by keyboard.
 - **Sound starts on a click**: create the `AudioContext` in the handler of a button.
+- **A MIDI keyboard can play it** (Web MIDI): follow the `studio` skill, "Playing a page from a
+  MIDI keyboard".
 - **Never navigate**: setting `location`, a link to follow, or a form to submit stops the card.
 
 A whole card, small enough to read:

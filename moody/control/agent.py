@@ -1704,7 +1704,8 @@ def artifact_description(catalog: genui.UiCatalog) -> str:
         "files through media. No other address loads. No requests (fetch, sockets), no frames, no form posts, no "
         "pop-ups (alert, confirm, and prompt do nothing), and no navigation away: a link to a place in the page "
         '(href="#pricing") scrolls there, and any other link goes nowhere, so a site of several pages is one page with '
-        "sections or views its own script switches. It starts as a browser starts a page: a white background and default type, unless the page styles itself. "
+        "sections or views its own script switches. Web MIDI works, so a page can be played from the person's keyboard "
+        "or controller; see the studio skill for how. It starts as a browser starts a page: a white background and default type, unless the page styles itself. "
         "Moody's theme is not injected. A project's Three.js game is never an artifact: the game on the person's "
         "Screen is the game, and every change to it (its world, look, things, models, rules, sound, and character) is "
         "made in place with the game_ tools, never published here as a page or a copy."

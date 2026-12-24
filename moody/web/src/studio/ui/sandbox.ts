@@ -52,6 +52,12 @@
  * first or last frame may be black, and a frame of either is never left showing black. The policy
  * lets the pictures load as pictures, and nothing else.
  *
+ * One thing of the person's a frame is given, a page's and a card's alike: Web MIDI
+ * ({@link PAGE_ALLOW}), so a page the agent makes can be played from their keyboard. It reaches the
+ * person's instruments, so the browser asks them, once for the site whose tab it is, and the frame
+ * still has no network, so what is played goes nowhere. Permission is delegated one frame at a
+ * time, so both layers must name it: the page on the shell, and the shell on the card's frame.
+ *
  * The frame is made to look like the conversation: the site's design tokens are read from the
  * page as it is styled now and given to the document as `--moody-*` variables
  * ({@link THEME}), over a small sheet that sets the page's type and gives buttons, fields, and
@@ -84,6 +90,9 @@ export const THEME: Readonly<Record<string, string>> = {
   '--moody-font': '--font-sans',
   '--moody-mono': '--font-mono',
 };
+
+/** The `allow` of each frame between the page and a card's or a published page's document. */
+export const PAGE_ALLOW = 'midi';
 
 /**
  * The clear band around a card's document, in pixels: room for a focus ring on a control that
@@ -457,7 +466,7 @@ export function shellDocument(card: string, csp: string, title: string): string 
     '<meta name="color-scheme" content="dark">',
     `<style>${SHELL_STYLE}</style>`,
     '</head><body>',
-    `<iframe sandbox="allow-scripts" title="${attribute(title)}" srcdoc="${attribute(card)}"></iframe>`,
+    `<iframe sandbox="allow-scripts" allow="${PAGE_ALLOW}" title="${attribute(title)}" srcdoc="${attribute(card)}"></iframe>`,
     '</body></html>',
   ].join('');
 }

@@ -251,6 +251,14 @@
   into their shape. A click on the drawn post lands on a link of the studio's own laid over the frame, which opens
   the post's address in a new tab without an opener. The site's CSP already allows any HTTPS frame (`netlify.toml`,
   for the engines' screens), so this adds no origin to it.
+- Web MIDI in what the agent makes (`PAGE_ALLOW` in `moody/web/src/studio/ui/sandbox.ts`, `CARD_FRAME` in
+  `moody/control/genui.py`, `GameScreen.tsx`, `src/play/main.ts`): an artifact, an `html` card, a page written in a
+  reply, and a game, its shared page included, are delegated `midi` and no other device but a game's gamepads. The
+  browser asks the person before the first use and keeps the answer for the site, so once it is given, any of these
+  can read notes from the person's instruments and send to them. The frames stay as they were, scripts in an opaque
+  origin (and pointer lock for a game) under their policies, which let out no `fetch` or socket to any host: a card
+  or a game sends what is played nowhere, and an artifact could put it only in the address of a script, style sheet,
+  or font it loads from the hosts `ui.json`'s `artifact` lists. X's embed and a machine's stream are not given it.
 - Moody's microphone (`moody/web/src/studio/ui/record.ts`, a card's `upload` input with `record`): the site's
   Permissions-Policy (`netlify.toml`) gives the microphone to the site's own origin (`microphone=(self)`) and to no
   other: the engine stream's frame of another origin keeps nothing for its `allow="microphone"`, and the camera,

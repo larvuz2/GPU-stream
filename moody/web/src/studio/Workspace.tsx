@@ -52,6 +52,11 @@
  * viewer, inert, so a stream on the Screen goes on; on a narrow screen, and expanded, the viewer
  * fills the window and the conversation under it is inert too.
  *
+ * A tab opened from the viewer's "open in a new tab" names the page in its address
+ * (`artifactTab.ts`): the viewer opens on it, expanded, once the log read holds it, and a name the
+ * log never holds leaves the project open as usual. The parameter stays while that page is open, so
+ * a reload stays on it, and goes when the viewer closes or shows another page.
+ *
  * A project whose kind is a game played in the tab (`useGameEngine.ts`) has the game on its Screen
  * from the start: it stands first among the project's engines, and the screen shows it whenever
  * nothing else was chosen, by the person or the agent. What the agent asks of it arrives as it does
@@ -90,6 +95,7 @@ import { AskNote } from './ads/AskNote';
 import { useAsking } from './ads/useAsking';
 import { useDepartment } from './ads/useDepartment';
 import { ArtifactViewer } from './ArtifactViewer';
+import { pageAddress, pageInAddress, withoutPage } from './artifactTab';
 import { useCreditsWay } from './billing/credits';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
@@ -267,6 +273,10 @@ export function Workspace(props: WorkspaceProps) {
     },
     onArtifact: (artifact) => {
       if (!narrow) {
+        // A page named in the address that the log did not hold leaves no viewer to stay expanded.
+        if (viewed === undefined) {
+          setExpanded(false);
+        }
         setViewing((open) =>
           open?.name === artifact.name && !open.leaving ? open : { name: artifact.name, takeFocus: false, leaving: false },
         );
@@ -360,8 +370,17 @@ export function Workspace(props: WorkspaceProps) {
   const items = useMemo(() => buildTranscript(data.events), [data.events]);
   const artifacts = useMemo(() => newestArtifacts(data.events), [data.events]);
   // The page open beside the conversation, by name, whether the person opened it, and whether it is sliding closed.
-  const [viewing, setViewing] = useState<{ name: string; takeFocus: boolean; leaving: boolean } | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [viewing, setViewing] = useState<{ name: string; takeFocus: boolean; leaving: boolean } | null>(() => {
+    const name = pageInAddress(window.location.href, project.id);
+    return name === null ? null : { name, takeFocus: true, leaving: false };
+  });
+  const [expanded, setExpanded] = useState(() => pageInAddress(window.location.href, project.id) !== null);
+  useEffect(() => {
+    const next = withoutPage(window.location.href, viewing?.name ?? null);
+    if (next !== window.location.href) {
+      window.history.replaceState(null, '', next);
+    }
+  }, [viewing]);
   const viewed = viewing === null ? undefined : artifacts.get(viewing.name);
   // What the viewer stands over: the right column, and the whole window on a narrow screen or expanded.
   const covered = viewed !== undefined;
@@ -708,6 +727,9 @@ export function Workspace(props: WorkspaceProps) {
               onOpenAsset={openAsset}
               onShowEngine={showEngine}
               onOpenArtifact={(name) => {
+                if (viewed === undefined) {
+                  setExpanded(false);
+                }
                 setViewing({ name, takeFocus: true, leaving: false });
               }}
               onChoose={data.send}
@@ -979,6 +1001,11 @@ export function Workspace(props: WorkspaceProps) {
             <ArtifactViewer
               version={viewed}
               expanded={expanded}
+              tabAddress={
+                pageInAddress(window.location.href, project.id) === viewing.name
+                  ? null
+                  : pageAddress(window.location.href, project.id, viewing.name)
+              }
               onExpand={setExpanded}
               takeFocus={viewing.takeFocus}
               leaving={viewing.leaving}

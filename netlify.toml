@@ -96,8 +96,10 @@
     # Gamepads are left at their default, which lets the studio and the play page hand them to the
     # game frame (its `allow`) on the control plane's origin; naming them here would hold them to the
     # site. Fullscreen stays the pages' own, on the element around the frame, and the frame is not
-    # given it. The microphone is the site's own and no frame's (`self`, which no `allow` on a frame of
-    # another origin widens): a card's Record button asks for it on a press, and the browser prompts then.
+    # given it. MIDI is left at its default too: it lets the studio and the play page delegate it to
+    # the sandboxed frames that run the agent's pages and games. The microphone is the site's own and
+    # no frame's (`self`, which no `allow` on a frame of another origin widens): a card's Record button
+    # asks for it on a press, and the browser prompts then.
     Permissions-Policy = "camera=(), microphone=(self), geolocation=(), payment=(), usb=()"
 
 # Vite names every file under assets/ after a hash of its content, so one can be cached for good.

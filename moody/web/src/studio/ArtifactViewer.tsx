@@ -12,8 +12,10 @@
  * right, while the conversation stays where it is; on a narrow screen, and expanded, it fills the
  * window. The workspace keeps the right column mounted under it, inert, so a stream there goes on.
  * Its header is the app's, the same for every page: the title, that the page is private, and
- * Download, Expand, and Close. Escape closes it too, and focus goes back where it was before it
- * opened.
+ * Download, Open in a new tab, Expand, and Close. Escape closes it too, and focus goes back where
+ * it was before it opened. The new tab is the studio's own, on this project with this page named in
+ * its address (`artifactTab.ts`), so it is a link, which a middle click follows; the tab the
+ * address opened shows no such link, since it would open the same thing.
  *
  * The page is read afresh each time a version opens: its address and its files' are signed again
  * at that moment (`useFreshAddress`), since what the log returned expires, and the page's HTML is
@@ -24,7 +26,7 @@
  * @module
  */
 import { useEffect, useRef, useState } from 'react';
-import { AppWindow, Download, Lock, Maximize2, Minimize2, X } from 'lucide-react';
+import { AppWindow, Download, ExternalLink, Lock, Maximize2, Minimize2, X } from 'lucide-react';
 import type { ArtifactData, Media } from '../lib/api';
 import { artifactFrameUrl } from '../lib/env';
 import { FileLink } from './FileLink';
@@ -32,7 +34,7 @@ import { useFreshAddress } from './freshAddress';
 import type { ArtifactVersion } from './transcript';
 import { ARTIFACT_HOSTS } from './ui/catalog';
 import { useShellHandoff } from './ui/frame';
-import { mediaAddresses, pageDocument, policy, posterAddresses, shellDocument } from './ui/sandbox';
+import { mediaAddresses, PAGE_ALLOW, pageDocument, policy, posterAddresses, shellDocument } from './ui/sandbox';
 
 /** Props of {@link ArtifactCard}. */
 interface ArtifactCardProps {
@@ -84,6 +86,8 @@ interface ArtifactViewerProps {
   version: ArtifactVersion;
   /** Whether it fills the window. */
   expanded: boolean;
+  /** The studio's address that opens this page in a tab of its own, or `null` where this tab is that one. */
+  tabAddress: string | null;
   /** Fills the window with it, or gives the window back. */
   onExpand: (expanded: boolean) => void;
   /** Whether the viewer takes the focus as it opens: the person opened it, rather than the agent. */
@@ -107,7 +111,7 @@ function reducedMotion(): boolean {
  * @param props The component's props.
  * @returns The viewer.
  */
-export function ArtifactViewer({ version, expanded, onExpand, takeFocus, leaving, onLeave, onClose }: ArtifactViewerProps) {
+export function ArtifactViewer({ version, expanded, tabAddress, onExpand, takeFocus, leaving, onLeave, onClose }: ArtifactViewerProps) {
   const { artifact } = version;
   const root = useRef<HTMLElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -220,6 +224,18 @@ export function ArtifactViewer({ version, expanded, onExpand, takeFocus, leaving
         <FileLink download={download} className="icon-btn" aria-label="Download" title="Download">
           <Download aria-hidden="true" />
         </FileLink>
+        {tabAddress === null ? null : (
+          <a
+            href={tabAddress}
+            target="_blank"
+            rel="noopener"
+            className="icon-btn"
+            aria-label="Open in a new tab"
+            title="Open in a new tab"
+          >
+            <ExternalLink aria-hidden="true" />
+          </a>
+        )}
         <button
           type="button"
           className="icon-btn"
@@ -248,6 +264,7 @@ export function ArtifactViewer({ version, expanded, onExpand, takeFocus, leaving
             title={artifact.title}
             className="artifact-frame"
             sandbox="allow-scripts"
+            allow={PAGE_ALLOW}
             src={shown.shell === null ? (artifactFrameUrl ?? undefined) : undefined}
             srcDoc={shown.shell ?? undefined}
           />

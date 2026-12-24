@@ -79,7 +79,10 @@ that arrives with headers answers to those and not to the page around it.
 The policy lets inline script and style run and nothing load from anywhere but
 pictures and sound, which the card's own document then narrows to its files;
 the frame takes one document, from the page that frames it and no other
-window, and puts it in a frame it can never navigate. An artifact, the page
+window, and puts it in a frame it can never navigate. That inner frame is
+given `allow="midi"`, since a feature such as Web MIDI passes from a page to
+its frames one level at a time: a card or an artifact reaches the person's
+instruments, and its frame still has no network. An artifact, the page
 the `artifact` tool publishes, runs in the same document under a policy of its
 own (`artifact_frame_policy`): the card's, with the hosts the catalog's
 `artifact` lists let in for scripts, style sheets, and fonts.
@@ -136,6 +139,7 @@ CARD_FRAME = (
     "(()=>{let opened=false;addEventListener('message',(event)=>{const message=event.data;"
     "if(opened||event.source!==parent||!message||message.moodyFrame!=='open'||typeof message.document!=='string')return;"
     "opened=true;const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');"
+    "frame.allow='midi';"
     "frame.title=typeof message.title==='string'?message.title:'';frame.srcdoc=message.document;"
     "document.body.appendChild(frame);});parent.postMessage({moodyFrame:'ready'},'*');})();"
     "</script></body></html>"
