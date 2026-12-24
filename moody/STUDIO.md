@@ -731,7 +731,8 @@ GET    /v1/health                          {ok, agent, github, epic, generation,
                                            [MoodyGroup]`, what Moody's own connector does here, `[]` where it
                                            is not listed
 GET    /v1/card-frame                      the document an `html` card's frame is opened on, with the policy that
-                                           confines the card; no credential, the same for everyone
+                                           confines the card; no credential, the same for everyone. The frame it
+                                           makes for the card is given `allow="midi"`, so a card may use Web MIDI
 GET    /v1/artifact-frame                  the same document, for an artifact's page, with the card's policy
                                            widened to the hosts `ui.json`'s `artifact` lists for scripts, style
                                            sheets, and fonts; no credential, the same for everyone
@@ -1843,7 +1844,10 @@ every step re-reads the whole session; the next turn resumes from the summary.
   library files as a card's `media` does, which it addresses as
   `moody-media://<name>`; a page that addresses a file `media` does not give
   is refused. Its scripts, style sheets, and fonts load from the hosts
-  `ui.json`'s `artifact` lists and no other (`/v1/artifact-frame`).
+  `ui.json`'s `artifact` lists and no other (`/v1/artifact-frame`). It may use
+  the browser's Web MIDI, so a person plays it from their own keyboard or
+  controller. The viewer's "Open in a new tab" opens it at the studio's address
+  with `project` and `page` parameters.
 - **The agent recommends where a decision is the person's.** A question
   (`ask_user`) may name one of its options as `recommended`, the one the agent
   would choose for the project's taste and brief, and the page marks it with a
@@ -3096,7 +3100,8 @@ names such an app; no kind's name is written in the page's code.
   (`sandbox="allow-scripts allow-pointer-lock"`) opened on `/v1/game-frame`.
   The document posts `{moodyGame: "shell"}` to its parent once loaded, and
   runs the `script` of the first `{moodyGame: "boot", script}` its parent
-  posts as an inline script; later boots are ignored. Its policy lets in
+  posts as an inline script; later boots are ignored. A script runs in this
+  document, so Web MIDI needs only the site's `allow` on the frame. Its policy lets in
   inline scripts and styles, and `data:` and `blob:` for pictures, media,
   and fetches (a model's textures are blob URLs the program makes), and
   nothing else, with `frame-ancestors` the site's origins as the card

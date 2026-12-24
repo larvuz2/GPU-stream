@@ -8,7 +8,7 @@
  * The Screen of a Three.js game: the game itself in its frame, with its builds over it.
  *
  * The frame is the control plane's game document (`lib/env.ts`), sandboxed to scripts and pointer
- * lock alone and delegated gamepads; fullscreen is the Screen's own, on the element that holds the
+ * lock alone and delegated gamepads and Web MIDI; fullscreen is the Screen's own, on the element that holds the
  * frame, so the game is not given it. This component draws it and hands it to the
  * game (`gameEngine.ts`), whose host boots the program in it and gives it the project's game. The
  * game's own first frame is what shows while it loads: nothing is drawn over the dark frame before
@@ -90,7 +90,7 @@ export function GameScreen({ game, shown, seen, box, children }: GameScreenProps
           src={gameFrameUrl}
           title={`${engine.app.name} game`}
           sandbox="allow-scripts allow-pointer-lock"
-          allow="gamepad"
+          allow="gamepad; midi"
         />
       ) : null}
       {snapshot.phase === 'failed' ? (

@@ -233,7 +233,7 @@ function play(
         frame.src = frameUrl;
         frame.title = played.name;
         frame.sandbox.add('allow-scripts', 'allow-pointer-lock');
-        frame.allow = 'gamepad';
+        frame.allow = 'gamepad; midi';
         parts.root.prepend(frame);
         host.attach(frame);
       }

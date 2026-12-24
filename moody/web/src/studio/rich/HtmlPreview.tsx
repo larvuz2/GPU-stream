@@ -22,7 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { cardFrameUrl } from '../../lib/env';
 import { isNumber, isRecord } from '../../lib/narrow';
 import { cardWindow, handShell, useFrameFont } from '../ui/frame';
-import { cardDocument, policy, shellDocument, themeDeclarations } from '../ui/sandbox';
+import { PAGE_ALLOW, cardDocument, policy, shellDocument, themeDeclarations } from '../ui/sandbox';
 import { clamp } from '../ui/values';
 
 /** How tall a preview starts, and the bounds the document's own height is kept within, in CSS pixels. */
@@ -106,6 +106,7 @@ export function HtmlPreview({ html, title, large = false }: HtmlPreviewProps) {
       title={title}
       className="rich-html-frame"
       sandbox="allow-scripts"
+      allow={PAGE_ALLOW}
       src={built.shell === null ? (cardFrameUrl ?? undefined) : undefined}
       srcDoc={built.shell ?? undefined}
       style={{ height }}
