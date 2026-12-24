@@ -5,7 +5,17 @@
  */
 
 /**
- * The Screen: the live stream of the engine the person chose, in a frame of the page.
+ * The Screen: what the project is working on, always in view. It is the live stream of an engine
+ * while one is on it, and the work itself the rest of the time.
+ *
+ * The work is what the log says the project was left at, or what a running turn is making
+ * (`work.ts`): a page the agent published running small (`WorkScreen.tsx`), a picture, a video, a
+ * sound, a 3D model, or a document, the versions of a video over their tracks
+ * (`VersionsScreen.tsx`), a movie over its timeline (`MovieScreen.tsx`), or the project's game. A
+ * line under it names it, says whether the agent is on it or when it was left, and leads to the
+ * earlier pieces (`WorkBar.tsx`). A click on it opens the full view its kind has when it is opened
+ * from the conversation (`workOpen.ts`). None of it costs an engine: the page draws it from the log.
+ * A project with nothing made yet shows what the agent is doing instead (`WorkWaiting.tsx`).
  *
  * The stage is one element for the life of the project, which the layout moves between the top
  * of the right column and the top of the center (`studio.css`), so the stream's iframe is never
@@ -37,25 +47,17 @@
  * listing's links never reload a frame that is up. Which picture is shown is the workspace's,
  * since the agent switches it too (a `screen` event).
  *
- * The Screen's header is its fold, and says at its right whether anything is on it: with nothing to
- * show (no engine, no versions, and no app of this tab's or another's) a screen-off mark and the
- * word Off; with something, the screen mark in the green of a running engine, folded or not. Its
- * name for assistive technology says the same ("Screen, off"), so the state is never color alone.
- * Off, the Screen is folded, and unfolding it shows the empty screen with the way to start an
- * engine, for that look only, never kept. On, it is unfolded unless the person folded it
- * (`folds.ts`), and putting an engine on screen unfolds it. Folded, the header is the title, the
- * arrow, and the mark; the engine's name and the controls show while it is unfolded. On a narrow
- * screen it heads the right column's view the same way; with no focus mode there, the stream takes
- * the person's input wherever it is shown.
+ * The Screen's header is its fold, and says at its right whether anything is on it, by the color of
+ * the screen mark there and, for assistive technology, in the fold's name. It is unfolded unless the
+ * person folded it (`folds.ts`), and putting an engine on screen unfolds it. Folded, the header is
+ * the title, the arrow, and the mark; the engine's name and the controls show while it is unfolded.
+ * On a narrow screen it heads the right column's view the same way; with no focus mode there, the
+ * stream takes the person's input wherever it is shown.
  *
- * Where the project keeps the versions of a video with their edits, the Screen shows them while
- * no engine is on it (`VersionsScreen.tsx`): the newest version playing over its tracks, drawn by
- * the page from the log, which costs no engine at all. An engine put on screen takes their place,
- * and a switch in the header brings the versions back over it. Where the conversation has shown
- * the render of a movie with its timeline, the movie takes the versions' place, under the name
- * Movie (`MovieScreen.tsx`), and the versions stay in the Latest panel. While they are shown over a
- * running engine the stream is not loaded, so the engine encodes no picture nobody watches; going
- * back to it connects again. The engine itself runs on, which the stage says.
+ * An engine put on screen takes the work's place, and a switch in the header brings the work back
+ * over it. While the work is shown over a running engine the stream is not loaded, so the engine
+ * encodes no picture nobody watches; going back to it connects again. The engine itself runs on,
+ * which the stage says.
  *
  * A running engine's machine stops once nobody uses it for a while and restarts at the longest it
  * runs at a stretch, its work kept either way; one quiet line under the header says so shortly
@@ -70,7 +72,7 @@
  *
  * A project whose kind is a game played in the tab (`gameEngine.ts`) has the game in the stage
  * from the start (`GameScreen.tsx`): it stands among the project's engines, and the workspace puts
- * it on screen while nothing else was chosen. Its frame is drawn for as long as the project is
+ * it on screen while it is the project's work. Its frame is drawn for as long as the project is
  * open, hidden rather than removed while something else has the screen or the panel is folded, and
  * the game is told whether it is seen so it pauses while it is not. In the column a click on it
  * enters focus mode and hands the game the keyboard at once, as one click on a stream enters focus
@@ -89,7 +91,7 @@
  * (`studio.css`), so the paused game keeps a size to draw the agent's screenshots at.
  * @module
  */
-import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import {
   Box,
   ChevronDown,
@@ -100,7 +102,6 @@ import {
   Maximize2,
   Minimize2,
   Monitor,
-  MonitorOff,
   MonitorPlay,
   RefreshCw,
   type LucideIcon,
@@ -133,6 +134,12 @@ import type { MovieShown, Version } from './transcript';
 import type { LocalEngine } from './useBrowserEngine';
 import type { GameView } from './useGameEngine';
 import { VersionsScreen } from './VersionsScreen';
+import type { FileKind } from './kinds';
+import type { FileWork, Work } from './work';
+import { WorkBar } from './WorkBar';
+import { opensOnScreen, openWork } from './workOpen';
+import { WorkScreen } from './WorkScreen';
+import { WorkWaiting } from './WorkWaiting';
 
 /** How long a frame may take to load before the stage calls it stalled. */
 const STALL_MS = 20_000;
@@ -145,6 +152,40 @@ const PICTURE_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'
  * and for the picture of it on screen (`null` for an engine that streams its desktop alone).
  */
 export type StreamStandIn = ComponentType<{ app: CatalogApp | undefined; stream: string | null }>;
+
+/** What the project is working on, as the Screen shows it, and where it leads. */
+export interface StageWork {
+  /** The piece the Screen is on: the newest, or the one the person went back to; `null` before there is any. */
+  piece: Work | null;
+  /** Every piece it can go back to, the newest first. */
+  pieces: readonly Work[];
+  /** The newest look at the work the running turn has shown, or `null`. */
+  look: FileWork | null;
+  /** The piece in the engine's place, or `null` while an engine, the game among them, has the screen. */
+  shown: Exclude<Work, { kind: 'game' }> | null;
+  /** Whether the log is still being read, so what is not in it may yet be. */
+  reading: boolean;
+  /** What the agent is doing now, in a few words, or `null` while no turn runs. */
+  activity: string | null;
+  /** The versions of a video over their tracks, the newest whose edit is known first. */
+  versions: readonly Version[];
+  /** The newest render of a movie with its timeline, or `null`. */
+  movie: MovieShown | null;
+  /** Where the person is on that movie, for the message box. */
+  pointer: PointerStore;
+  /** Puts another piece on the Screen. */
+  onPick: (piece: Work) => void;
+  /** Puts the work on screen over the engine, or gives the screen back to it. */
+  onOver: (over: boolean) => void;
+  /** Opens a page in its viewer, by its name. */
+  onOpenPage: (name: string) => void;
+  /** Finds where in the conversation a piece was shown, by its entry's key, or `null` for nowhere. */
+  placeOf: (piece: Work) => string | null;
+  /** Leads to an entry of the conversation. */
+  onShow: (entry: { itemKey: string }) => void;
+  /** Puts the project's starter game on the Screen to play, or `null` for a project that has none. */
+  onPlay: (() => void) | null;
+}
 
 /** Props of {@link Stage}. */
 interface StageProps {
@@ -176,18 +217,8 @@ interface StageProps {
   standIn?: StreamStandIn;
   /** Whether something stands over the stage (a published page's viewer), which leaves it running but out of reach. */
   covered?: boolean;
-  /** The versions of the piece that can take the screen, the newest first: none where no edit of one is known. */
-  versions: readonly Version[];
-  /** Whether the versions are on screen, in the stream's place. */
-  versionsShown: boolean;
-  /** Puts the versions on screen over the engine, or gives the screen back to it. */
-  onVersions: (shown: boolean) => void;
-  /** Leads to where a version or the movie was shown in the conversation. */
-  onShowVersion: (shown: { itemKey: string }) => void;
-  /** The newest render of a movie with its timeline, which the Screen shows in the versions' place; `null` for none. */
-  movie: MovieShown | null;
-  /** Where the person is on that movie, for the message box. */
-  pointer: PointerStore;
+  /** What the project is working on. */
+  work: StageWork;
   /** The project's engines that run in this tab, open or not. */
   locals: readonly LocalEngine[];
   /** Reads when a running engine's machine stops for want of use or restarts at its limit. */
@@ -222,6 +253,36 @@ function pictureIcon(name: string): LucideIcon {
   return name === DESKTOP_STREAM ? Monitor : name === GAME_STREAM ? Gamepad2 : Box;
 }
 
+/** What each kind of file is called in the header, beside an engine. */
+const FILE_NAMES: Readonly<Record<FileKind, string>> = {
+  image: 'Picture',
+  video: 'Video',
+  audio: 'Sound',
+  model: 'Model',
+  document: 'Document',
+  archive: 'File',
+  file: 'File',
+};
+
+/**
+ * What a piece of work is called in the header, by its kind.
+ *
+ * @param piece The piece.
+ * @returns One word.
+ */
+function workName(piece: Exclude<Work, { kind: 'game' }>): string {
+  switch (piece.kind) {
+    case 'page':
+      return 'Page';
+    case 'movie':
+      return 'Movie';
+    case 'versions':
+      return 'Versions';
+    case 'file':
+      return FILE_NAMES[piece.file];
+  }
+}
+
 /**
  * Renders the stage.
  *
@@ -243,12 +304,7 @@ export function Stage({
   onStartEngine,
   narrow,
   standIn,
-  versions,
-  versionsShown,
-  onVersions,
-  onShowVersion,
-  movie,
-  pointer,
+  work,
   locals,
   readClock,
   keepEngine,
@@ -262,13 +318,12 @@ export function Stage({
   openTiers,
 }: StageProps) {
   const [opening, setOpening] = useState(false);
-  // What the log draws on the Screen in an engine's place: the movie where there is one, else the versions.
-  const drawn = movie !== null || versions.length > 0;
-  const drawnName = movie !== null ? 'Movie' : 'Versions';
+  const shownWork = work.shown;
+  const workShown = shownWork !== null;
+  // The work a switch in the header brings back over an engine; the game is an engine itself.
+  const drawnName = work.piece === null || work.piece.kind === 'game' ? null : workName(work.piece);
   const [tabError, setTabError] = useState<string | null>(null);
   const [blockedLink, setBlockedLink] = useState<string | null>(null);
-  // A look at the empty screen while nothing is on it, which no reload keeps.
-  const [peek, setPeek] = useState(false);
   // The Desktop of the board engine shown so far, loaded from its first showing on.
   const [desktopOf, setDesktopOf] = useState<string | null>(null);
   // The hand-over whose failure the person dismissed, by when it started, and a refusal to close.
@@ -286,7 +341,7 @@ export function Stage({
   const appName = app?.name ?? engine?.app ?? 'Engine';
   const pictureName = shownName ?? appName;
   const handing = handoverUnderway(handover.current) && (engine === null || unreal) ? handover.current : null;
-  const gameView = boardEngine && running && shownName === GAME_STREAM && !versionsShown && handing === null;
+  const gameView = boardEngine && running && shownName === GAME_STREAM && !workShown && handing === null;
   const desktopShown = boardEngine && running && shownName === DESKTOP_STREAM;
   if (desktopShown && desktopOf !== engine.id) {
     setDesktopOf(engine.id);
@@ -299,27 +354,22 @@ export function Stage({
     (failedHandover === null || !unreal || (gameView && failedHandover.to === 'stream')
       ? null
       : handoverFailure(failedHandover));
-  // The picture box is out of sight, still loaded, under the Game view or a hand-over.
-  const boxCovered = versionsShown || gameView || handing !== null;
+  const elsewhere = locals.filter((one) => one.snapshot.phase === 'elsewhere');
+  // With no work and no engine there is nothing to show yet.
+  const waiting = engine === null && !workShown && handing === null && elsewhere.length === 0;
+  // The picture box is out of sight, still loaded, under the work, the Game view, or a hand-over.
+  const boxCovered = workShown || waiting || gameView || handing !== null;
   const choices = engines.filter(isActive);
   // The engines in this tab whose frames are drawn, and the one of them on screen.
   const framed = locals.filter((one) => one.snapshot.phase === 'loading' || one.snapshot.phase === 'ready');
   const local = engine === null ? null : (framed.find((one) => one.engine.id === engine.id) ?? null);
-  const elsewhere = locals.filter((one) => one.snapshot.phase === 'elsewhere');
-  const gameShown = game !== null && engine !== null && engine.id === game.engine.id && !versionsShown;
+  const gameShown = game !== null && engine !== null && engine.id === game.engine.id && !workShown;
   const gameBox = useRef<HTMLDivElement>(null);
-  const showable =
-    engine !== null || versionsShown || framed.length > 0 || elsewhere.length > 0 || game !== null || handing !== null;
-  const unfolded = focus || (showable ? open : peek);
-  // In the column, a folded Screen is its header alone: the title, the arrow, and whether it is on.
+  const unfolded = focus || open;
+  // In the column, a folded Screen is its header alone: the title, the arrow, and whether anything is on it.
   const headerOnly = !focus && !unfolded;
-  const state = focus ? null : showable ? (
-    <Monitor className="size-3.5 flex-none text-led" aria-hidden="true" />
-  ) : (
-    <span className="flex flex-none items-center gap-1.5 text-faint" aria-hidden="true">
-      <MonitorOff className="size-3.5" />
-      <span className="rounded-full bg-white/[0.06] px-1.5 py-px text-[0.6875rem] leading-4">Off</span>
-    </span>
+  const state = focus ? null : (
+    <Monitor className={cx('size-3.5 flex-none', waiting ? 'text-faint' : 'text-led')} aria-hidden="true" />
   );
   // By the names alone: the engine list is read again with fresh links, which must not count as
   // new pictures.
@@ -363,6 +413,43 @@ export function Stage({
     }
   }
 
+  /** Enters focus mode. */
+  const enterFocus = (): void => {
+    onFocus(true);
+  };
+
+  /** Opens the work on the Screen in its full view. */
+  const openShown = (): void => {
+    if (shownWork !== null) {
+      openWork(shownWork, { onOpenPage: work.onOpenPage, onFocus: enterFocus });
+    }
+  };
+
+  /** Leads to where the work on the Screen was shown in the conversation. */
+  const showPlace = (): void => {
+    const place = work.piece === null ? null : work.placeOf(work.piece);
+    if (place !== null) {
+      work.onShow({ itemKey: place });
+    }
+  };
+
+  /**
+   * Draws the line under the work.
+   *
+   * @param piece The piece on the Screen.
+   * @returns The line.
+   */
+  const bar = (piece: Work): ReactNode => (
+    <WorkBar
+      shown={piece}
+      pieces={work.pieces}
+      onPick={work.onPick}
+      activity={work.activity}
+      look={work.look}
+      onShow={work.placeOf(piece) === null ? null : showPlace}
+    />
+  );
+
   return (
     <section className="studio-stage" aria-label="Screen" inert={covered} data-game={game !== null}>
       <div className={cx('flex min-h-[2.75rem] items-center gap-2 py-1 pr-2', focus ? 'pl-4 sm:pl-6' : 'pl-4')}>
@@ -370,15 +457,9 @@ export function Stage({
           type="button"
           className={cx('panel-toggle min-w-0', headerOnly ? 'flex-1' : 'flex-none')}
           aria-expanded={unfolded}
-          aria-label={showable ? 'Screen, on' : 'Screen, off'}
+          aria-label={waiting ? 'Screen, nothing on it yet' : 'Screen'}
           disabled={focus}
-          onClick={() => {
-            if (showable) {
-              onToggle();
-            } else {
-              setPeek(!peek);
-            }
-          }}
+          onClick={onToggle}
         >
           <span>Screen</span>
           {focus ? null : (
@@ -389,17 +470,17 @@ export function Stage({
         {headerOnly ? null : (
           <>
             {engine === null || !isActive(engine) ? (
-              versionsShown ? (
+              workShown ? (
                 <span className="min-w-0 truncate text-xs text-muted">{drawnName}</span>
               ) : null
-            ) : drawn ? (
+            ) : drawnName !== null ? (
               <div className="segmented min-w-0 flex-none" role="group" aria-label="On screen">
                 <button
                   type="button"
                   className="segment"
-                  aria-pressed={versionsShown}
+                  aria-pressed={workShown}
                   onClick={() => {
-                    onVersions(true);
+                    work.onOver(true);
                   }}
                 >
                   <Layers aria-hidden="true" />
@@ -408,9 +489,9 @@ export function Stage({
                 <button
                   type="button"
                   className="segment"
-                  aria-pressed={!versionsShown}
+                  aria-pressed={!workShown}
                   onClick={() => {
-                    onVersions(false);
+                    work.onOver(false);
                   }}
                 >
                   <span className={cx('dot', engineDot(engine))} aria-hidden="true" />
@@ -418,7 +499,7 @@ export function Stage({
                 </button>
               </div>
             ) : null}
-            {engine === null || versionsShown ? null : choices.length > 1 ? (
+            {engine === null || workShown ? null : choices.length > 1 ? (
               <select
                 className="field field-sm h-7 w-auto min-w-0 truncate py-0 pr-7 pl-2 text-xs"
                 aria-label="Engine on screen"
@@ -433,19 +514,19 @@ export function Stage({
                   </option>
                 ))}
               </select>
-            ) : drawn || (pictureNames.length > 0 && !focus) ? null : (
+            ) : drawnName !== null || (pictureNames.length > 0 && !focus) ? null : (
               <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-muted">
                 <span className={cx('dot', engineDot(engine))} aria-hidden="true" />
                 <span className="truncate">{appName}</span>
               </span>
             )}
-            {pictureNames.length > 0 && shownName !== null && !versionsShown && handing === null ? (
+            {pictureNames.length > 0 && shownName !== null && !workShown && handing === null ? (
               <PictureToggle names={pictureNames} shown={shownName} onStream={onStream} />
             ) : null}
             <div className="ml-auto flex flex-none items-center gap-0.5">
               {gameShown ? <ShareGame engine={game.engine} sharing={game.snapshot.sharing} narrow={narrow} /> : null}
-              {unreal && !versionsShown ? <ShareUnreal calls={webLink} narrow={narrow || !focus} /> : null}
-              {unreal && running && engine.picture === 'stream' && !versionsShown && handing === null ? (
+              {unreal && !workShown ? <ShareUnreal calls={webLink} narrow={narrow || !focus} /> : null}
+              {unreal && running && engine.picture === 'stream' && !workShown && handing === null ? (
                 <CloseEditor
                   handover={handover}
                   rates={rates}
@@ -474,7 +555,7 @@ export function Stage({
                   <Fullscreen aria-hidden="true" />
                 </button>
               ) : null}
-              {running && !versionsShown && !gameShown && !gameView && handing === null ? (
+              {running && !workShown && !gameShown && !gameView && handing === null ? (
                 <button
                   type="button"
                   className="icon-btn"
@@ -488,7 +569,7 @@ export function Stage({
                   {opening ? <span className="spinner size-3.5" aria-hidden="true" /> : <ExternalLink aria-hidden="true" />}
                 </button>
               ) : null}
-              {narrow || (engine === null && !versionsShown) ? null : focus ? (
+              {narrow || (waiting && !focus) ? null : focus ? (
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm h-8 px-3 text-[0.8125rem]"
@@ -503,11 +584,9 @@ export function Stage({
                 <button
                   type="button"
                   className="icon-btn"
-                  aria-label="Focus on the screen"
-                  title="Focus on the screen"
-                  onClick={() => {
-                    onFocus(true);
-                  }}
+                  aria-label={shownWork === null ? 'Focus on the screen' : `Open ${shownWork.name}`}
+                  title={shownWork === null ? 'Focus on the screen' : 'Open it full size'}
+                  onClick={shownWork === null ? enterFocus : openShown}
                 >
                   <Maximize2 aria-hidden="true" />
                 </button>
@@ -543,39 +622,44 @@ export function Stage({
           className={cx('relative flex min-h-0 flex-1 flex-col pb-3', focus ? 'px-4 sm:px-6' : 'px-3')}
           hidden={!unfolded}
         >
-          {versionsShown ? (
+          {shownWork === null ? null : (
             <>
-              {movie === null ? (
-                <VersionsScreen versions={versions} onShow={onShowVersion} />
-              ) : (
-                <MovieScreen
-                  movie={movie}
-                  pointer={pointer}
-                  onShow={() => {
-                    onShowVersion(movie);
-                  }}
+              {shownWork.kind === 'movie' && work.movie !== null ? (
+                <MovieScreen movie={work.movie} pointer={work.pointer} onShow={showPlace} />
+              ) : shownWork.kind === 'versions' ? (
+                <VersionsScreen versions={work.versions} onShow={work.onShow} />
+              ) : shownWork.kind === 'page' || shownWork.kind === 'file' ? (
+                <WorkScreen
+                  work={shownWork}
+                  wide={focus}
+                  live={unfolded && !covered && !away}
+                  onOpen={(focus || narrow) && opensOnScreen(shownWork) ? null : openShown}
                 />
-              )}
-              <p className="mt-2 text-[0.6875rem] text-faint">
-                {engine !== null && isActive(engine) ? (
-                  <>
-                    {movie === null ? 'Drawn from the project’s saved versions. ' : ''}
-                    {appName} is {running ? 'still running' : 'starting'}.{' '}
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() => {
-                        onVersions(false);
-                      }}
-                    >
-                      Show {appName}
-                    </button>
-                  </>
-                ) : movie === null ? (
-                  'Drawn from the project’s saved versions. No engine is running for this.'
-                ) : null}
-              </p>
+              ) : null}
+              {bar(shownWork)}
+              {engine !== null && isActive(engine) ? (
+                <p className="mt-1 px-1 text-[0.6875rem] text-faint">
+                  {appName} is {running ? 'still running' : 'starting'}.{' '}
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => {
+                      work.onOver(false);
+                    }}
+                  >
+                    Show {appName}
+                  </button>
+                </p>
+              ) : null}
             </>
+          )}
+          {waiting ? (
+            <WorkWaiting
+              loading={work.reading}
+              activity={work.activity}
+              onPlay={work.onPlay}
+              onStartEngine={onStartEngine}
+            />
           ) : null}
           {handing === null ? null : <HandoverScreen handover={handing} engines={engines} />}
           {gameView ? (
@@ -612,7 +696,7 @@ export function Stage({
                 </GameScreen>
               )}
               {framed.map((one) => (
-                <BrowserFrame key={one.engine.id} local={one} shown={!versionsShown && one === local}>
+                <BrowserFrame key={one.engine.id} local={one} shown={!workShown && one === local}>
                   {focus || narrow ? null : (
                     <FocusLayer
                       label={one.engine.app.name}
@@ -623,16 +707,16 @@ export function Stage({
                   )}
                 </BrowserFrame>
               ))}
-              {versionsShown || local !== null || gameShown ? null : engine === null ? (
-                <Empty
-                  engines={engines}
-                  elsewhere={elsewhere}
-                  onStartEngine={onStartEngine}
-                  onTakeOver={(one) => {
-                    one.engine.takeOver();
-                    onSelect(one.engine.id);
-                  }}
-                />
+              {workShown || local !== null || gameShown ? null : engine === null ? (
+                elsewhere[0] === undefined ? null : (
+                  <Elsewhere
+                    local={elsewhere[0]}
+                    onTakeOver={(one) => {
+                      one.engine.takeOver();
+                      onSelect(one.engine.id);
+                    }}
+                  />
+                )
               ) : !running ? (
                 <Waiting engine={engine} appName={appName} />
               ) : boardEngine ? (
@@ -696,9 +780,10 @@ export function Stage({
               )}
             </div>
           )}
-          {versionsShown || gameView || handing !== null ? null : gameShown ? (
-            game.snapshot.phase === 'failed' ? null : (
-              <p className="mt-2 text-[0.6875rem] text-faint">
+          {gameShown && work.piece?.kind === 'game' ? bar(work.piece) : null}
+          {boxCovered ? null : gameShown ? (
+            game.snapshot.phase === 'failed' || (work.piece?.kind === 'game' && !focus && !narrow) ? null : (
+              <p className={cx('text-[0.6875rem] text-faint', work.piece?.kind === 'game' ? 'mt-1 px-1' : 'mt-2')}>
                 {narrow
                   ? 'Plays in this tab, at no credits. Touch it to play.'
                   : focus
@@ -841,58 +926,35 @@ function LocalNote({ local }: LocalNoteProps) {
   );
 }
 
-/** Props of {@link Empty}. */
-interface EmptyProps {
-  /** The project's engines. */
-  engines: Session[];
-  /** The engines that run in this browser and are open in another of its tabs. */
-  elsewhere: readonly LocalEngine[];
-  /** Goes to the Environment panel. */
-  onStartEngine: () => void;
-  /** Takes an engine over from the tab that has it. */
+/** Props of {@link Elsewhere}. */
+interface ElsewhereProps {
+  /** An engine that runs in this browser and is open in another of its tabs. */
+  local: LocalEngine;
+  /** Takes it over from the tab that has it. */
   onTakeOver: (local: LocalEngine) => void;
 }
 
 /**
- * Renders the screen with no engine on it.
+ * Renders the screen of an engine another tab of this browser has.
  *
  * @param props The component's props.
  * @returns The placeholder.
  */
-function Empty({ engines, elsewhere, onStartEngine, onTakeOver }: EmptyProps) {
-  const [away] = elsewhere;
-  if (away !== undefined) {
-    return (
-      <div className="absolute inset-0 grid place-items-center p-4 text-center">
-        <div>
-          <MonitorPlay className="mx-auto size-6 text-faint" aria-hidden="true" />
-          <p className="mt-2 text-sm font-medium">{away.engine.app.name} is open in another tab</p>
-          <p className="mt-1 text-xs text-muted">It runs in one tab of this browser at a time.</p>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm mt-3 h-8 px-3 text-xs"
-            onClick={() => {
-              onTakeOver(away);
-            }}
-          >
-            Use it here
-          </button>
-        </div>
-      </div>
-    );
-  }
+function Elsewhere({ local, onTakeOver }: ElsewhereProps) {
   return (
     <div className="absolute inset-0 grid place-items-center p-4 text-center">
       <div>
         <MonitorPlay className="mx-auto size-6 text-faint" aria-hidden="true" />
-        <p className="mt-2 text-sm font-medium">No engine on screen</p>
-        <p className="mt-1 text-xs text-muted">
-          {engines.length === 0
-            ? 'The agent opens one when the work needs it, or you can.'
-            : 'Start one to watch it here.'}
-        </p>
-        <button type="button" className="btn btn-ghost btn-sm mt-3 h-8 px-3 text-xs" onClick={onStartEngine}>
-          Start an engine
+        <p className="mt-2 text-sm font-medium">{local.engine.app.name} is open in another tab</p>
+        <p className="mt-1 text-xs text-muted">It runs in one tab of this browser at a time.</p>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm mt-3 h-8 px-3 text-xs"
+          onClick={() => {
+            onTakeOver(local);
+          }}
+        >
+          Use it here
         </button>
       </div>
     </div>

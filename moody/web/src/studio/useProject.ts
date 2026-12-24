@@ -334,6 +334,8 @@ export interface ProjectData {
   readFresh: () => Promise<void>;
   /** How far the log has come. */
   eventsStatus: Availability;
+  /** Whether the log is held from its start, so what it does not hold never was. */
+  eventsWhole: boolean;
   /** First event received live after the opening log and any catch-up pages. */
   firstLiveId: number | null;
   /** The connection, while it is lost and the person has not closed its notice; else `null`. */
@@ -489,6 +491,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   const projectId = project.id;
   const [held] = useState(() => (client === null ? undefined : keptBy(client).get(projectId)));
   const [events, setEvents] = useState<StudioEvent[]>(held?.events ?? []);
+  const [eventsWhole, setEventsWhole] = useState(held?.before === null);
   const [firstLiveId, setFirstLiveId] = useState<number | null>(null);
   const [eventsStatus, setEventsStatus] = useState<Availability>(
     client === null ? 'offline' : held === undefined ? 'loading' : 'ready',
@@ -689,6 +692,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           }
         }
       }
+      setEventsWhole(true);
     };
 
     const schedule = (delay: number): void => {
@@ -1344,6 +1348,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     readNow,
     readFresh,
     eventsStatus,
+    eventsWhole,
     firstLiveId,
     connection: dismissed ? null : lost,
     trying,

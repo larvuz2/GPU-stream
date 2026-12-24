@@ -98,7 +98,8 @@
  * before making it, `take-sequence` the cold open's three shots on one card, and `take-answered`
  * the first shot's card answered and made (`demoTake.ts`), and `viewer` the film with a last turn that shows every kind of file the
  * media viewer opens, a board on a card as a session in production showed one, a gallery card, a
- * video, and a PDF (`demoViewer.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
+ * video, and a PDF (`demoViewer.ts`), and `work` a project for each thing the Screen shows of where
+ * one was left (`demoWork.ts`). Every account but `legacy`'s reports its week's allowance, as the control plane
  * does, and `usage` is the film on Plus at the share of it its `usage` parameter picks, or with no
  * plan (`demoUsage.ts`). `decide` is the film
  * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
@@ -322,6 +323,7 @@ import { exportedAssets, exportTurn } from './demoExport';
 import { demoTakePreview, isTakeScene, takeLibrary, takeOpening, takeReply } from './demoTake';
 import { SHAPES_SCENE, shapesTurn } from './demoShapes';
 import { VIEWER_SCENE, viewerAssets, viewerTurn } from './demoViewer';
+import { WORK_SCENE, workLibraries, workLogs, workProjects } from './demoWork';
 import { demoUsage, USAGE_NAME, USAGE_SCENE, usageLoading, weekPercent } from './demoUsage';
 import {
   STYLE_START_PROJECT,
@@ -2822,6 +2824,7 @@ export function createDemoControlPlane(
         ...(ownVoice ? [ownVoiceProject(opened)] : []),
         ...(shelf ? [shelfProject(opened)] : []),
         ...(filed ? [libraryProject(opened)] : []),
+        ...(scene === WORK_SCENE ? workProjects(opened) : []),
         ...demoProjects(opened),
       ];
   const exported = exportedAssets(scene, opened - 2 * MINUTE);
@@ -2839,6 +2842,7 @@ export function createDemoControlPlane(
       ]),
     ],
     ...(filed ? [[LIBRARY_PROJECT, libraryAssets(opened)] as const] : []),
+    ...(scene === WORK_SCENE ? workLibraries(opened) : []),
   ]);
   const filmSimulation: Simulation = {
     id: 'demo-engine-1',
@@ -2909,6 +2913,7 @@ export function createDemoControlPlane(
     ['demo-film', filmEvents(opened, libraries.get('demo-film') ?? [], snapshot(filmSimulation, opened - 11 * MINUTE))],
     ['demo-game', gameEvents(gameStart, gameCloned, snapshot(gameSimulation, gameStart + 70 * SECOND))],
     ['demo-score', scoreEvents(scoreStart, snapshot(scoreSimulation, scoreStart + 24 * SECOND))],
+    ...(scene === WORK_SCENE ? workLogs(opened) : []),
   ]);
   if (scene !== null && GAME_OPENED_SCENES.has(scene)) {
     logs.get('demo-game')?.push(...gameOpened(opened - 4 * MINUTE, epicLinked));

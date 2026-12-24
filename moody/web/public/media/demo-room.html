@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>After Bedtime</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { height: 100%; margin: 0; background: #0b0a1c; overflow: hidden; }
+      canvas, svg { position: fixed; inset: 0; width: 100%; height: 100%; }
+      h1 { position: fixed; left: 2.5rem; bottom: 1.8rem; margin: 0; color: #f3e9ff; font: 600 2rem/1.1 ui-rounded, system-ui, sans-serif; letter-spacing: -0.02em; }
+      p { position: fixed; right: 2.5rem; bottom: 2rem; margin: 0; color: #b9aede; font: 1rem/1.3 ui-rounded, system-ui, sans-serif; }
+      #lamp { cursor: pointer; }
+      #lamp:focus-visible { outline: 3px solid #ffd99a; }
+      #glow, #cone { transition: opacity 0.6s ease; }
+      .off #glow, .off #cone { opacity: 0; }
+      .off #shade { fill: #6d5a7c; }
+      #tail { transform-origin: 1012px 566px; animation: tail 4s ease-in-out infinite alternate; }
+      #breath { transform-origin: 1240px 760px; animation: breath 5s ease-in-out infinite alternate; }
+      .bulb { animation: bulb 3s ease-in-out infinite alternate; }
+      .bulb:nth-child(3n) { animation-delay: -1s; }
+      .bulb:nth-child(3n + 1) { animation-delay: -2.1s; }
+      @keyframes tail { to { transform: rotate(16deg); } }
+      @keyframes breath { to { transform: scaleY(1.025); } }
+      @keyframes bulb { to { opacity: 0.35; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="sky"></canvas>
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A child's bedroom at night, with a nebula in the window">
+      <defs>
+        <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#232350" /><stop offset="1" stop-color="#191838" /></linearGradient>
+        <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#3a2a4a" /><stop offset="1" stop-color="#231a34" /></linearGradient>
+        <radialGradient id="warm"><stop stop-color="#ffcf8a" stop-opacity="0.62" /><stop offset="0.45" stop-color="#ff9f6b" stop-opacity="0.2" /><stop offset="1" stop-color="#ff9f6b" stop-opacity="0" /></radialGradient>
+        <linearGradient id="moon" x2="0" y2="1"><stop stop-color="#a99cff" stop-opacity="0.34" /><stop offset="1" stop-color="#a99cff" stop-opacity="0" /></linearGradient>
+        <pattern id="quilt" width="90" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(8)">
+          <rect width="90" height="90" fill="#6a5bb8" /><rect width="45" height="45" fill="#8d7bdc" /><rect x="45" y="45" width="45" height="45" fill="#e58aa8" />
+          <circle cx="67" cy="22" r="9" fill="#ffd58c" /><circle cx="22" cy="67" r="7" fill="#c9c0ff" />
+        </pattern>
+      </defs>
+
+      <!-- The wall, open where the window is -->
+      <path fill="url(#wall)" fill-rule="evenodd" d="M-400-200H2000V700H-400ZM560 560V300a240 200 0 0 1 480 0V560Z" />
+      <g fill="#8f86d8" opacity="0.16">
+        <circle cx="120" cy="120" r="5" /><circle cx="300" cy="230" r="4" /><circle cx="180" cy="380" r="5" /><circle cx="430" cy="90" r="4" /><circle cx="1180" cy="110" r="5" />
+        <circle cx="1330" cy="250" r="4" /><circle cx="1480" cy="130" r="5" /><circle cx="1540" cy="390" r="4" /><circle cx="1140" cy="380" r="4" /><circle cx="460" cy="470" r="4" />
+      </g>
+      <rect x="-400" y="700" width="2400" height="500" fill="url(#floor)" />
+      <path stroke="#1a1228" stroke-width="4" d="M-400 760H2000M-400 832H2000" />
+      <rect x="-400" y="684" width="2400" height="18" fill="#34305f" />
+
+      <!-- Window -->
+      <g fill="none" stroke="#4a4488" stroke-width="18"><path d="M560 560V300a240 200 0 0 1 480 0V560Z" /><path stroke-width="9" d="M800 104V560M562 330H1038" /></g>
+      <rect x="530" y="556" width="540" height="24" rx="8" fill="#5a53a0" />
+      <path d="M560 700 440 900h720L1040 700Z" fill="url(#moon)" />
+      <path d="M548 88c-60 90-30 330-86 500 40 14 78 12 112-4 4-180-4-330 40-440Z" fill="#53407f" /><path d="M1052 88c60 90 30 330 86 500-40 14-78 12-112-4-4-180 4-330-40-440Z" fill="#53407f" />
+      <path d="M500 84H1100" stroke="#8a7fd0" stroke-width="10" stroke-linecap="round" />
+
+      <!-- Cat on the sill -->
+      <g fill="#120f26"><path id="tail" fill="none" stroke="#120f26" stroke-width="15" stroke-linecap="round" d="M1004 562c30 26 12 62 30 88" /><path d="M900 558c0-70 34-104 60-104 40 0 60 50 58 104Z" /><circle cx="934" cy="444" r="34" /><path d="m904 428 2-38 24 18ZM940 408l24-18 2 38Z" /></g>
+
+      <!-- String lights -->
+      <path d="M-20 40Q200 150 420 60T860 50T1300 60T1640 40" fill="none" stroke="#3b3770" stroke-width="4" />
+      <g fill="#ffd99a"><circle class="bulb" cx="70" cy="82" r="8" /><circle class="bulb" cx="190" cy="104" r="8" /><circle class="bulb" cx="310" cy="94" r="8" /><circle class="bulb" cx="1160" cy="68" r="8" /><circle class="bulb" cx="1290" cy="64" r="8" /><circle class="bulb" cx="1410" cy="60" r="8" /><circle class="bulb" cx="1530" cy="52" r="8" /></g>
+
+      <!-- Shelf with books, a globe, and a rocket -->
+      <rect x="96" y="330" width="300" height="16" rx="5" fill="#5a4a86" />
+      <g><rect x="116" y="256" width="24" height="74" rx="3" fill="#e58aa8" /><rect x="142" y="244" width="20" height="86" rx="3" fill="#6fc2c9" /><rect x="164" y="262" width="28" height="68" rx="3" fill="#ffd58c" /><rect x="196" y="250" width="20" height="80" rx="3" fill="#8d7bdc" transform="rotate(9 206 330)" /></g>
+      <circle cx="276" cy="292" r="28" fill="#4f8fc0" /><path d="M256 280q18-14 30 2t-8 20ZM284 306q14-10 18 2Z" fill="#7bc79a" /><path d="M262 330h28l-14-12Z" fill="#c9a26a" />
+      <path d="M344 330v-44q14-40 28 0v44Z" fill="#eee7ff" /><path d="M344 306l-12 24h12ZM372 306l12 24h-12Z" fill="#e5657f" /><circle cx="358" cy="292" r="6" fill="#6fc2c9" />
+
+      <!-- Desk with the lamp -->
+      <path d="M90 560h330v18H90Z" fill="#7a5a86" /><path d="M110 578h16v170h-16ZM384 578h16v170h-16Z" fill="#5d4570" />
+      <g fill="#f3e9ff"><path d="M196 556 330 540l6 16Z" /></g><path d="m300 520 40 34" stroke="#ffd58c" stroke-width="6" stroke-linecap="round" />
+      <circle id="glow" cx="160" cy="470" r="430" fill="url(#warm)" />
+      <g id="lamp" tabindex="0" role="button" aria-label="The lamp"><path id="cone" d="M130 478 84 560h152l-46-82Z" fill="#ffe2ad" opacity="0.4" /><path d="M154 470h12v82h-12ZM132 552h56v8h-56Z" fill="#cdbdf2" /><path id="shade" d="M134 416h52l24 62H110Z" fill="#ffcf8a" /></g>
+
+      <!-- Rug -->
+      <ellipse cx="760" cy="820" rx="330" ry="54" fill="#4b3a7a" /><ellipse cx="760" cy="818" rx="250" ry="38" fill="none" stroke="#8d7bdc" stroke-width="8" stroke-dasharray="26 18" />
+      <!-- Telescope -->
+      <g stroke="#a898e6" stroke-width="9" stroke-linecap="round"><path d="M500 610 452 800M500 610 548 800M500 610v176" /></g><path d="m438 640 150-84 16 30-150 84Z" fill="#e8dcff" /><path d="m588 556 26-14 18 34-26 14Z" fill="#8d7bdc" />
+      <!-- Blocks -->
+      <rect x="640" y="752" width="46" height="46" rx="5" fill="#6fc2c9" /><rect x="690" y="760" width="38" height="38" rx="5" fill="#ffd58c" /><rect x="660" y="712" width="40" height="40" rx="5" fill="#e58aa8" transform="rotate(7 680 732)" />
+
+      <!-- Bed, with the child asleep and a bear -->
+      <path d="M1500 460q70 0 70 70v290h-40V600h-30Z" fill="#7a5a86" /><rect x="980" y="700" width="580" height="86" rx="16" fill="#69507f" /><path d="M1000 786h24v46h-24ZM1510 786h24v46h-24Z" fill="#4c3a60" />
+      <rect x="1330" y="596" width="190" height="104" rx="42" fill="#efe6ff" />
+      <g><path d="M1346 640c-10-62 74-92 116-44 26 32 12 84-24 96Z" fill="#4a2c3c" /><circle cx="1394" cy="650" r="42" fill="#f1b99a" /><path d="M1356 632c20-34 62-34 80-6-26-8-50-4-80 6Z" fill="#4a2c3c" /><path d="M1372 652q8 7 16 0M1402 656q8 7 16 0" fill="none" stroke="#6b3a3a" stroke-width="4" stroke-linecap="round" /><circle cx="1368" cy="668" r="7" fill="#e58a86" opacity="0.6" /></g>
+      <path id="breath" d="M984 760c-6-60 30-92 100-98 90-8 150-30 250-6 30 8 42 30 40 104Z" fill="url(#quilt)" /><path d="M1296 654c40-8 74 4 78 46l-60 10Z" fill="#efe6ff" />
+      <g fill="#b98662"><circle cx="1288" cy="628" r="30" /><circle cx="1266" cy="604" r="12" /><circle cx="1312" cy="604" r="12" /></g><ellipse cx="1286" cy="636" rx="13" ry="10" fill="#e4bd98" /><g fill="#2c1c22"><circle cx="1277" cy="622" r="3.5" /><circle cx="1298" cy="622" r="3.5" /><circle cx="1286" cy="632" r="4" /></g>
+
+      <!-- Mobile of planets, which the script turns -->
+      <path d="M1250 58V150" stroke="#8a7fd0" stroke-width="3" /><g id="mobile"></g>
+    </svg>
+    <h1>After Bedtime</h1>
+    <p>Touch the lamp, or the sky</p>
+
+    <script>
+      const canvas = document.getElementById('sky');
+      const gl = canvas.getContext('webgl', { antialias: false });
+      const shader = (type, source) => {
+        const made = gl.createShader(type);
+        gl.shaderSource(made, source);
+        gl.compileShader(made);
+        return made;
+      };
+      const program = gl.createProgram();
+      gl.attachShader(program, shader(gl.VERTEX_SHADER, 'attribute vec2 at; void main() { gl_Position = vec4(at, 0.0, 1.0); }'));
+      gl.attachShader(program, shader(gl.FRAGMENT_SHADER, `
+        precision highp float;
+        uniform vec2 size; uniform vec2 look; uniform vec3 star; uniform float time;
+        float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }
+        float cloud(vec2 p) { float sum = 0.0, part = 0.5; for (int i = 0; i < 5; i++) { sum += part * noise(p); p = p * 2.03 + 17.0; part *= 0.5; } return sum; }
+        void main() {
+          vec2 p = (gl_FragCoord.xy - 0.5 * size) / size.y + look * 0.03;
+          float t = time * 0.05;
+          vec2 q = vec2(cloud(p * 3.0 + t), cloud(p * 3.0 - t + 9.0));
+          float mist = cloud(p * 3.5 + q * 1.7 + vec2(t, -t * 0.6));
+          vec3 color = mix(vec3(0.02, 0.02, 0.08), vec3(0.30, 0.12, 0.52), smoothstep(0.3, 0.75, mist));
+          color = mix(color, vec3(0.22, 0.60, 0.80), 0.6 * smoothstep(0.52, 0.8, q.y));
+          color = mix(color, vec3(0.95, 0.40, 0.62), smoothstep(0.46, 0.72, mist * (0.55 + q.x)));
+          vec2 cell = floor(p * 90.0);
+          float seed = hash(cell);
+          float spark = step(0.972, seed) * smoothstep(0.45, 0.0, length(fract(p * 90.0) - 0.5));
+          color += spark * (0.6 + 0.4 * sin(time * 2.0 + seed * 400.0));
+          float age = time - star.z;
+          if (age < 1.2) { vec2 d = p - star.xy - vec2(0.5, -0.22) * age; float along = clamp(dot(d, normalize(vec2(-0.5, 0.22))), 0.0, 0.16);
+            color += (1.0 - age / 1.2) * smoothstep(0.006, 0.0, length(d - along * normalize(vec2(-0.5, 0.22)))) * (1.0 - along * 5.0); }
+          gl_FragColor = vec4(color, 1.0);
+        }`));
+      gl.linkProgram(program);
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.bindAttribLocation(program, 0, 'at');
+      gl.vertexAttribPointer(gl.getAttribLocation(program, 'at'), 2, gl.FLOAT, false, 0, 0);
+      const place = Object.fromEntries(['size', 'look', 'star', 'time'].map((name) => [name, gl.getUniformLocation(program, name)]));
+
+      const look = { x: 0, y: 0, toX: 0, toY: 0 };
+      let star = [0, 0, -9];
+      let time = 0;
+      function fit() {
+        const ratio = Math.min(window.devicePixelRatio, 2);
+        canvas.width = Math.round(window.innerWidth * ratio);
+        canvas.height = Math.round(window.innerHeight * ratio);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      window.addEventListener('resize', fit);
+      fit();
+
+      const planets = [['#e58aa8', 20, 0], ['#6fc2c9', 14, 1.6], ['#ffd58c', 24, 3.1], ['#8d7bdc', 16, 4.6]];
+      const mobile = document.getElementById('mobile');
+      mobile.innerHTML = planets.map(([color, radius]) => `<g><path stroke="#8a7fd0" stroke-width="2.5" /><circle r="${radius}" fill="${color}" /></g>`).join('');
+
+      window.addEventListener('pointermove', (event) => {
+        look.toX = (event.clientX / window.innerWidth) * 2 - 1;
+        look.toY = 1 - (event.clientY / window.innerHeight) * 2;
+      });
+      canvas.parentElement.addEventListener('pointerdown', (event) => {
+        if (event.target.closest('#lamp') === null) {
+          star = [(event.clientX - window.innerWidth / 2) / window.innerHeight, 0.5 - event.clientY / window.innerHeight, time];
+        }
+      });
+      const lamp = document.getElementById('lamp');
+      const press = () => document.body.classList.toggle('off');
+      lamp.addEventListener('click', press);
+      lamp.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') press(); });
+
+      let last = 0;
+      function draw(now) {
+        time += Math.min(0.1, (now - last) / 1000);
+        last = now;
+        look.x += (look.toX - look.x) * 0.05;
+        look.y += (look.toY - look.y) * 0.05;
+        gl.uniform2f(place.size, canvas.width, canvas.height);
+        gl.uniform2f(place.look, look.x, look.y);
+        gl.uniform3f(place.star, ...star);
+        gl.uniform1f(place.time, time);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        planets.forEach(([, , phase], index) => {
+          const angle = phase + time * 0.35;
+          const x = 1250 + Math.cos(angle) * 96;
+          const y = 226 + Math.sin(angle) * 16 + index * 6;
+          const group = mobile.children[index];
+          group.firstChild.setAttribute('d', `M1250 150 ${x} ${y}`);
+          group.lastChild.setAttribute('cx', x);
+          group.lastChild.setAttribute('cy', y);
+        });
+        window.requestAnimationFrame(draw);
+      }
+      window.requestAnimationFrame(draw);
+    </script>
+  </body>
+</html>
