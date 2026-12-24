@@ -49,6 +49,19 @@ pictures and clips; with an `id` it asks for one of them and is answered with
 style keeps the example that was pressed while the page stays open. `/app/cards/` has
 one of each, and both sets of styles.
 
+A piece of music comes as a **track** (`web/src/studio/ui/track/`), one component of
+`ui.json`: the mix under its waveform, which is the seek bar and carries the agent's
+markers; its stems, a row each with mute, solo, and volume; and a download of every file
+the card carries, by a plain name (Mix, WAV; Notes, MIDI) or all of them in a zip the page
+writes. The mix streams from a media element, as every sound does. The stems are fetched
+and decoded when the person opens them, then play from one audio clock, so they cannot
+drift apart, and take over from the mix where it is; one track of the page holds decoded
+stems at a time. A track stops for any other sound that starts in the page. `control/genui.py`
+refuses a marker outside the piece's `length` and a stem that is the mix itself. A MIDI
+file is kept as a file to take away and never as a sound (`media_kind` in
+`control/service.py`), since no browser plays one. `/app/cards/?only=low-tide` has a piece
+made from code.
+
 Clicking the screen rearranges the panes: the stream becomes the largest area,
 above the conversation, which stays visible below it. The library's sections are
 the project's own, never a fixed list: a film has characters, environments, and
@@ -1978,6 +1991,16 @@ every step re-reads the whole session; the next turn resumes from the summary.
   person's limits stay the turn's: messages read in it take its steps and its
   spending, and a turn at one of its limits reads no more, so what is left
   starts the next turn.
+- **The agent does the sound work, and the person hears it.** Everything the
+  agent can do is on already, so there is nothing for the person to add. An
+  agent that tells them to add a plug-in, or that one is missing, is told in
+  the same turn that there is none and which routes make the sound, with its
+  next results or in place of the turn's end. A turn that changed a SoundCraft
+  session and let the person hear nothing (no preview, card, or generated
+  sound) is told so once in place of its end, and goes on to play the piece or
+  says in its first sentence that it is silent (`proving.py`,
+  `BaseTurn.owed`). Either note reaches the agent once a turn, on both loops,
+  and the person sees neither.
 
 Additions to the API:
 

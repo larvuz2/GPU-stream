@@ -61,6 +61,7 @@ tools, model tier, and disciplines it has.
 | `librarian` | The library's sections, metadata, and consistency | Bookkeeping over every entry, which a light model does |
 | `animation` | Animation tests, and the takes of one scene's shots | Slow generations, one job per test set or scene, several at once |
 | `sound` | Versions of a song, takes of a sound effect, one line in several voices, the lines of a narration | Several generations whose result is a choice the person makes by ear, made while the pictures are designed |
+| `composer` | One piece of music, from a brief to a mix, its parts, its notes, and its session, with a shell and its own measurements | A long run of writing, rendering, and measuring whose result is files, one per piece or per variation, so several are made at the same time or beside the pictures |
 | `maker` | One piece made from files, start to finish, on the agent's workspace: footage changed by a model and put back in its place frame for frame, clips cut, joined, labeled, or composited by code, a batch processed, a result measured against its source | A long run of commands, generations, and looks whose result is a file and its measurements, one per piece, so the pieces of one deliverable are made at the same time; it is the only subagent that holds a shell and the media models together |
 | `builder` | Code for one piece of a bigger work, written, run, and tested: a script or an area of a Three.js game, a page or a tool on the workspace, a program that makes or checks data | A long run of writing and testing whose result is files and checks, one per independent piece, so the parts of a game or a tool are built at the same time |
 | `review` | Work checked against its brief and a standard, findings by severity | A reader that did not make the work finds what its maker missed |
@@ -120,7 +121,7 @@ skill uses is a step it leaves to the agent.
 - **Pick the model tier by who decides.** The agent runs on the stronger model, plans the work,
   and checks what comes back, so a subagent that builds from a settled brief is `balanced`: the
   makers, the builders, the engines' operators, the designers of one entry. `inherit` is for the
-  jobs that are themselves judgment: an idea (`story`, `art-direction`) or a verdict (`review`, and `ads`,
+  jobs that are themselves judgment: an idea (`story`, `art-direction`, `composer`) or a verdict (`review`, and `ads`,
   which says what works in an account that spends the person's money).
   `light` is for bookkeeping.
 

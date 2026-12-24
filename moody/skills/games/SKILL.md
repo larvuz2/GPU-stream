@@ -195,6 +195,11 @@ what is simply there in the world with `game_world` first; a script is for what 
 (coins to collect and a score, a goal, a moving platform). The call answers with the problems the
 page found in that script: fix the line and write it again.
 
+**A game asked for with music, ambience, or effects has them when it is shown.** Make them with the
+`soundcraft` skill, keep each in the library, and hand them to the script in `files`
+([game-scripts.md](references/game-scripts.md), "Music from a file"). A game that is a page of its
+own rather than this one plays them as the `studio` skill's `references/page-sound.md` says.
+
 ### Sharing
 
 The person shares the game with the Share button at the top of the Screen, which makes a link

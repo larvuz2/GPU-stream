@@ -29,7 +29,8 @@ renderers cannot drift apart:
   written against the properties, never against a component's name (a
   starting value lies between `min` and `max`, a chosen option is one of
   `options`, a row has a cell per column, the items of `tabs` each answer
-  with a value of their own, a property whose `with` names
+  with a value of their own, `markers` lie inside the `length` beside them and
+  `stems` are each a part of their own (`in_time`), a property whose `with` names
   other properties' values is given only alongside them, and of the
   properties a component lists in `exactly_one` it is given one), so a new component is an entry in
   the catalog and nothing here.
@@ -532,7 +533,7 @@ class Check:
         )
 
     def kind_string(self, spec: dict[str, Any], value: Any, where: str) -> None:
-        limit = self.catalog.limits["text_chars"]
+        limit = spec.get("max_chars", self.catalog.limits["text_chars"])
         if not isinstance(value, str):
             self.wrong(where, self.bindable(spec, "a string"), value)
         elif len(value) > limit:
@@ -888,6 +889,7 @@ class Check:
                 f"{here}.tabs",
                 "item values",
             )
+        self.in_time(properties, value, here)
         tabs = (
             [
                 child
@@ -903,6 +905,40 @@ class Check:
                 f"{here}.children",
                 "tab values",
             )
+
+    def in_time(self, properties: dict[str, dict[str, Any]], value: dict[str, Any], here: str) -> None:
+        """Check what a piece of music says of its time: `markers` inside its `length`, and `stems` that are its parts.
+
+        The length is the agent's word, since a card is checked before any of
+        its files is read, so a marker can be placed only where one is given.
+        A stem is a part of the mix, so one that names the mix's own file, or
+        the file of another, would sound twice over what it was made from.
+        """
+        if isinstance(value.get("markers"), list) and value["markers"] and "markers" in properties:
+            length = value.get("length")
+            times = [
+                (index, marker["at"])
+                for index, marker in enumerate(value["markers"])
+                if isinstance(marker, dict) and isinstance(marker.get("at"), (int, float)) and not isinstance(marker["at"], bool)
+            ]
+            if length is None:
+                self.problem(f'{here}: markers need "length", how long the mix is in seconds, to be placed on its waveform.')
+            elif isinstance(length, (int, float)) and not isinstance(length, bool):
+                for index, at in times:
+                    if at >= length:
+                        self.problem(
+                            f"{here}.markers[{index}].at should be inside the piece, before its length of {length} seconds; it is {at}."
+                        )
+            self.distinct([at for _, at in times], f"{here}.markers", "marker times")
+        if isinstance(value.get("stems"), list) and "stems" in properties:
+            stems = [stem for stem in value["stems"] if isinstance(stem, dict)]
+            sources = [stem["src"] for stem in stems if isinstance(stem.get("src"), str)]
+            self.distinct([stem["name"] for stem in stems if isinstance(stem.get("name"), str)], f"{here}.stems", "stem names")
+            self.distinct(sources, f"{here}.stems", "stem files")
+            if value.get("src") in sources:
+                self.problem(
+                    f'{here}.stems names the mix itself, "{value["src"]}", as a part. Give each part\'s own file, or leave stems out.'
+                )
 
     def alongside(
         self,
@@ -1304,7 +1340,8 @@ DESCRIPTION = (
     "set: art styles for a generated video, drawn styles for one drawn in code. Each style plays its example, the rest "
     "of its set is behind its tabs, and they may bring a style of their own. For any other options best judged by eye "
     "(pictures or clips you made, a kind of light, a camera move), show a "
-    "`showcase`. A card that is not valid is not shown, and the result says what to fix. Starting values are your "
+    "`showcase`. Music you made is a `track`: its mix, its parts, and the files to take away. A card that is not "
+    "valid is not shown, and the result says what to fix. Starting values are your "
     "recommendation: a card whose lock-in would send as it stands locks in with them after a minute unless the person "
     "touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
     "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."

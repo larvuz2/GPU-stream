@@ -226,6 +226,7 @@ from claude_agent_sdk import (
     create_sdk_mcp_server,
 )
 
+from proving import asks_for_plugin
 from definitions import Skill, skill_document
 from looking import RESULT_PICTURE_BYTES
 from models import CLAUDE_SDK, Model
@@ -1337,7 +1338,7 @@ class TurnLoop(BaseTurn):
         return {}
 
     async def stopping(self, given: Any, _: str | None, __: Any) -> dict[str, Any]:
-        """As the loop is about to end one of its turns: weigh the cap, then say once which engines are still open, so it stops them or says why not.
+        """As the loop is about to end one of its turns: weigh the cap, then say once what the agent owes (`BaseTurn.owed`) and which engines are still open, so it does the one and stops the others or says why not.
 
         The cap is weighed at the end of each of the program's turns, before
         the program starts one of its own for a message handed to it, which
@@ -1347,13 +1348,14 @@ class TurnLoop(BaseTurn):
         """
         if self.turn.stopped.is_set() or await self.reached_cap():
             return {}
-        if self.nudged or given.get("stop_hook_active"):
-            return {}
-        self.nudged = True
-        engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
-        if not engines:
-            return {}
-        return {"decision": "block", "reason": engines_note(engines)}
+        # The program may ask before its last message was read here, and then gives its words itself
+        self.asked_plugin = self.asked_plugin or asks_for_plugin(given.get("last_assistant_message") or "")
+        notes = self.owed(ending=True)
+        if not self.nudged and not given.get("stop_hook_active"):
+            self.nudged = True
+            engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
+            notes += [engines_note(engines)] if engines else []
+        return {"decision": "block", "reason": "\n\n".join(notes)} if notes else {}
 
     async def permit(
         self, name: str, arguments: dict[str, Any], context: ToolPermissionContext

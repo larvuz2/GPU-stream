@@ -78,8 +78,8 @@ Decide each part's job and register before its sound; parts that share a registe
 SoundCraft has three instruments (soundcraft-commands.md). What they do well: synthesized drums,
 synth basses, pads, plucks, leads, sine and electric-piano-like keys, and any single sample
 played across the keyboard. What they cannot be: a real piano, strings, guitar, or voice. For
-those, ask the person for audio, generate it, or say plainly that the part will sound
-synthetic. A realistic one-shot (a kick, a snare, a vocal chop, a foley hit) goes in a
+those, write the part in a score and let `cutroom score` play it on recorded instruments
+(scoring.md), or generate it, and bring it in as audio. A realistic one-shot (a kick, a snare, a vocal chop, a foley hit) goes in a
 `sampler` track with `play_mode: 1`.
 
 ### Patches for `subtractive_synth`

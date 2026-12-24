@@ -10963,7 +10963,7 @@ def test_the_agent_leads_on_the_stronger_model_and_every_subagent_that_builds_ru
     skills = read_skills(skills_directory())
     agents, derived = read_agents(agents_directory()), operators(agents_directory(), CATALOG, skills)
     tiers = {agent.name: agent.model for agent in agents}
-    assert {name for name, tier in tiers.items() if tier == "inherit"} == {"story", "art-direction", "review", "ads"}, "an idea or a verdict"
+    assert {name for name, tier in tiers.items() if tier == "inherit"} == {"story", "art-direction", "composer", "review", "ads"}, "an idea or a verdict"
     assert all(agent.model == "balanced" for agent in derived), "an engine's agent builds from a brief"
     # A builder writes a game's scripts and world, and leaves the person, the publishing, and the generating to others
     builder = next(agent for agent in agents if agent.name == "builder")

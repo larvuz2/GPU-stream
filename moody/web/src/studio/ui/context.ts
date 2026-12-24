@@ -15,6 +15,7 @@
  */
 import { createContext, useContext } from 'react';
 import type { Attaching } from '../useAttachments';
+import type { Playing } from './oneSound';
 import type { UiMedia, UiState } from './tree';
 
 /** A file the person gave, as the project's library holds it: its entry, and where the page reads it. */
@@ -81,7 +82,9 @@ export interface Card {
    */
   hold: (key: string, why: string | null) => void;
   /** The card's sounds, so that starting one pauses the others. */
-  sounds: Set<HTMLAudioElement>;
+  sounds: Set<Playing>;
+  /** The card's own title, which a component whose title is the same does not say again. */
+  title: string;
   /** One input's value in words, for a text that shows it. */
   words: (id: string) => string;
   /** What each input is called where it has no label of its own (`inputNames` in `answer.ts`), by its id. */

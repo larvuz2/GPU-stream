@@ -152,6 +152,7 @@ MODULES = (
     "away.py",
     "rhythm.py",
     "replying.py",
+    "proving.py",
     "guest.py",
     "transcript.py",
     "definitions.py",

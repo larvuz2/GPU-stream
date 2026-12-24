@@ -43,6 +43,7 @@ import { Download } from 'lucide-react';
 import { downloadAddress, fileAddress, isFullAddress, type ControlPlane, type Media } from '../lib/api';
 import { MintContext, PictureContext } from './freshAddress';
 import { openMintedTab } from './present';
+import { saveFile } from './saveFile';
 
 /** Props of {@link FileLinks}. */
 interface FileLinksProps {
@@ -150,7 +151,7 @@ export function FileLink({ download, href, name, ...anchor }: FileLinkProps) {
     event.preventDefault();
     mint(held).then(
       (fresh) => {
-        save(download, fresh);
+        saveFile(download, fresh);
       },
       () => {
         // The held address may be dead, and following it would leave the session for an error page.
@@ -197,19 +198,4 @@ export function SaveLink({ media }: SaveLinkProps) {
       <Download aria-hidden="true" />
     </FileLink>
   );
-}
-
-/**
- * Saves a file from an address, as a click on a link with a `download` attribute does.
- *
- * @param media The file, for its name.
- * @param url An address to it, signed now.
- */
-function save(media: Media, url: string): void {
-  const link = document.createElement('a');
-  link.href = downloadAddress({ ...media, url });
-  link.download = media.name ?? '';
-  document.body.append(link);
-  link.click();
-  link.remove();
 }

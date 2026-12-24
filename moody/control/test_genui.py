@@ -76,6 +76,9 @@ MEDIA = {
     "theo": "image",
     "cut": "video",
     "theme": "audio",
+    "piano": "audio",
+    "bass": "audio",
+    "notes": "file",
     "robot": "model",
 }
 # A card that uses every component of the catalog, as a look board for one shot might
@@ -281,6 +284,16 @@ SAMPLE: dict[str, Any] = {
             ],
         },
         {"type": "showcase", "library": "camera"},
+        {
+            "type": "track",
+            "title": "The harbor",
+            "src": "theme",
+            "facts": ["72 BPM", "A minor"],
+            "length": 48,
+            "markers": [{"name": "Drop", "at": 24}],
+            "stems": [{"name": "Piano", "src": "piano"}, {"name": "Bass", "src": "bass"}],
+            "files": ["notes"],
+        },
     ],
 }
 
@@ -341,7 +354,7 @@ def test_every_property_of_the_catalog_is_of_a_kind_the_check_knows():
             if spec["kind"] == "enum":
                 assert CATALOG.values(spec), spec
             if spec["kind"] == "media":
-                assert set(spec["kinds"]) <= set(CATALOG.data["media_kinds"]), spec
+                assert set(spec["kinds"]) <= {*CATALOG.data["media_kinds"], "file"}, spec
     for name, entry in CATALOG.components.items():
         assert entry["group"] in ("layout", "content", "input") and entry["doc"], name
         assert set(entry.get("inside", [])) <= set(CATALOG.components), name
@@ -1644,7 +1657,7 @@ def checked(example: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     """A written card as `show_ui` would make it, with each file it names taken as the kind it asks for."""
     asked = media_requests(CATALOG, example.get("media", []))
     files = {
-        one.name: one.kind or (CATALOG.kind_of(one.path) if one.path else "image")
+        one.name: one.kind or (CATALOG.kind_of(one.path or one.file or "") if one.path or one.file else "image")
         for one in asked
     }
     return card(
@@ -1698,11 +1711,11 @@ def test_the_cards_skill_is_read_for_every_project_and_names_only_what_exists():
 
 def test_every_card_the_cards_skill_writes_out_passes_the_check():
     examples = skill_examples()
-    assert len(examples) == 10 and sum("html" in example for example in examples) == 1
+    assert len(examples) == 11 and sum("html" in example for example in examples) == 1
     assert sum(example.get("instant", False) for example in examples) == 4
     shows = [checked(example) for example in examples]
     delivered = [(data, inputs) for data, inputs in shows if data["kind"] == "components" and not inputs]
-    assert len(delivered) == 1, "one card only shows: the delivery"
+    assert [data["title"] for data, _ in delivered] == ["Low Tide", "Episode three"], "two cards only show: a track and a delivery"
     for data, inputs in shows:
         if (data, inputs) in delivered:
             # The delivery asks nothing: no button, no choice, and no wait

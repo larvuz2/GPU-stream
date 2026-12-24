@@ -952,6 +952,22 @@ be a picture before it is used. `style from` reads only the pictures it is given
 above Pillow's decompression-bomb bound, and writes only the style's JSON. A render's workers start in the scripts
 folder with the project named by `CUTROOM_HOME`, so the project folder is never on their import path and a module a
 project carries (a `numpy.py`) is never imported in place of a library.
+- In scope but lower, in the same image: the Cut Room's three commands for sound. The instruments `cutroom score` plays
+  are a layer of their own (`with_score_instruments`, `addons/modal/cutroom/score-assets.sh`): 1,327 recordings and
+  license files, each of a source pinned to a commit and checked against its SHA-256 (`cutroom/instruments.lock`)
+  before the converter opens any of them, and the build fails on any other bytes. The command itself opens no route or
+  socket and fetches nothing: it reads a score, which is JSON and never code, and the MIDI and sound files that score
+  names, with the session user's own rights, and writes into the folder it is given. FFmpeg opens a named sound only
+  as a plain media container (`READING` in `scripts/sounds.py`), so a playlist naming other files is refused.
+  `cutroom sounds` is the one that reaches the network: it asks four public libraries, with no key, only at the hosts
+  its `LIBRARIES` table lists, over https, at a public address, and holds each step of a redirect to the same; a
+  download stops at 200 MB and 10 minutes, is checked to be a sound before it is kept, and is named from its cleaned
+  title and a hash of its id, never from a name the library sends. Titles and authors are strangers' text, printed on
+  one line without markup or control characters. `cutroom listen --page` runs a page's own code in Chrome: a file in a
+  sandboxed frame with no origin and the policy a published page has, its library files served from a loopback port
+  that answers for those names alone and closes with the command; an address, as any browser opens it. Where Chrome's
+  own sandbox cannot start (as root, or on a machine that lets no user make namespaces), it runs without one, and what
+  holds such a page is the session's container.
 - In scope but lower, too: the `selkies-desktop` shell (`crates/selkies-desktop`), its own process the server
   starts under `--desktop`, whose control socket sits in the session's `$XDG_RUNTIME_DIR` and whose file manager
   decodes images and scans directories under the session user's home; it is kept out of the stream's process for

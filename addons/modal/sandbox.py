@@ -224,6 +224,9 @@ CUTROOM_NATURAL_EARTH = {
     "ne_10m_geography_regions_points": "25821b530966e62756faebf53699f12bf73550f8228aa4bbdf3e4132dd7cf806",
     "ne_10m_populated_places_simple": "fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f",
 }
+# The modules of scorekit that turn downloaded recordings into the instruments `cutroom score` plays, all the image's
+# step for them runs (`with_score_instruments`); the recordings' own pins are in `cutroom/instruments.lock`
+SCORE_CONVERTER = ("__init__.py", "convert.py", "dsp.py", "recordings.py", "soundfont.py")
 # The HyperFrames session's parts that are pinned (`hyperframes_image`, `hyperframes/install.sh`): Node.js's
 # Linux build with the hash nodejs.org's SHASUMS256.txt lists for it, and Chrome for Testing, which the live
 # preview opens in, with the SHA-256 of its chrome-linux64.zip
@@ -729,6 +732,8 @@ def cutroom_image() -> modal.Image:
     - **The motion styles' assets** (`with_motion_assets`): the fonts, line
       icons, and map data `cutroom motion` draws with, pinned and checked as
       the tools are.
+    - **The score's instruments** (`with_score_instruments`): the recordings
+      `cutroom score` plays, pinned and checked likewise.
     - **The skills taken from upstream** (`with_skills`), since the agent's
       own workspace runs this image: their files at `SKILLS_ROOT`, and the
       programs and Node packages their recipes call; and, above the
@@ -738,12 +743,12 @@ def cutroom_image() -> modal.Image:
     The session's screen is a terminal on the log of those commands
     (`cutroom/autostart`), until the versions page is put over it. The layers
     are ordered by how often they change: the tools (`cutroom_tools`), v2,
-    the motion assets, the skills, then the small files and the scripts, so a
-    changed script rebuilds a layer of kilobytes.
+    the motion assets, the score's instruments, the skills, then the small
+    files and the scripts, so a changed script rebuilds a layer of kilobytes.
     """
     cutroom = HERE / "cutroom"
     return (
-        with_skills(with_motion_assets(with_v2(cutroom_tools())))
+        with_skills(with_score_instruments(with_motion_assets(with_v2(cutroom_tools()))))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(cutroom / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
@@ -859,6 +864,43 @@ def with_motion_assets(image: modal.Image) -> modal.Image:
         .dockerfile_commands(
             f"RUN {install} map {CUTROOM_NATURAL_EARTH_VERSION} {CUTROOM_NATURAL_EARTH_LICENSE_SHA256} {converter} {layers}",
             f"RUN {install} verify {CUTROOM_LUCIDE_ICONS} {converter}",
+        )
+    )
+
+
+def with_score_instruments(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's tools, v2, and motion assets, with the recorded instruments `cutroom score` plays.
+
+    SoundCraft has a drum synth, a subtractive synth, and a sampler of one
+    sample, so a piano or a string section in a session has to come from
+    somewhere: these are recordings of real ones, each given on terms that
+    allow finished music to be sold and the recordings to be passed on (CC0,
+    CC BY, or MIT; the catalog with each source's author and license is
+    `scorekit/recordings.py`).
+
+    `cutroom/instruments.lock` names every file with its source's commit and
+    its SHA-256, and is a file of its own because there are 1,327 of them.
+    `cutroom/score-assets.sh` downloads and checks them, and scorekit's
+    converter makes them the instruments in `CUTROOM_ROOT/instruments`, about
+    560 MB, in one step that removes the 1.8 GB it downloaded. The check
+    after it opens every file of every instrument.
+
+    The step has beside it only the modules of scorekit it runs, ahead of the
+    scripts they belong to: a change to one of them, or to the lock, makes
+    the instruments anew, and a change to how a score is read, played, or
+    mixed does not.
+    """
+    cutroom = HERE / "cutroom"
+    shared = f"{SHARE}/cutroom"
+    install = f"RUN sh {shared}/score-assets.sh"
+    for module in SCORE_CONVERTER:
+        image = image.add_local_file(cutroom / "scripts" / "scorekit" / module, f"{shared}/score/scorekit/{module}", copy=True)
+    return (
+        image.add_local_file(cutroom / "instruments.lock", f"{shared}/instruments.lock", copy=True)
+        .add_local_file(cutroom / "score-assets.sh", f"{shared}/score-assets.sh", copy=True)
+        .dockerfile_commands(
+            f"{install} instruments {shared}/instruments.lock {shared}/score",
+            f"{install} verify {shared}/score",
         )
     )
 

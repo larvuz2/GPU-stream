@@ -1,0 +1,400 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * A piece of music as a card (`Track.tsx`), on the site's tokens as every card is (`ui.css`).
+ *
+ * Electric Lime is the play button and what has played, which is where the person is. Soft Lavender
+ * is the markers, which are the agent's words on the piece. The track draws no frame of its own: the
+ * card is its frame, and what opens under it is set off by a line.
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  .track {
+    --track-played: 0%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+    min-width: 0;
+  }
+
+  .track-top {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+  }
+
+  .track-play {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: none;
+    border-radius: 0.5rem;
+    background: var(--color-lime);
+    color: var(--color-ink-950);
+    transition: background-color 0.15s ease;
+  }
+
+  .track-play > svg {
+    fill: currentColor;
+  }
+
+  .track-play:not(:disabled):hover {
+    background: var(--color-lime-hover);
+  }
+
+  .track-play:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .track-play:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+  }
+
+  .track-name {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .track-title {
+    color: var(--color-fg);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  /* A line breaks between two facts, never inside one. */
+  .track-facts {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.9rem;
+    color: var(--color-soft);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .track-facts > li {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .track-time {
+    align-self: center;
+    flex: none;
+  }
+
+  /* The mix's waveform, and a row under it for each row of markers */
+  .track-wave {
+    --track-row-height: 1.6rem;
+    position: relative;
+    padding-bottom: calc(var(--track-rows, 0) * var(--track-row-height));
+  }
+
+  .track-wave-frame {
+    position: relative;
+    height: 4.5rem;
+  }
+
+  .track-wave-frame > svg,
+  .track-part-wave > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* What is still to play stands out from the card, since it is the seek bar's track. */
+  .track-bars {
+    fill: color-mix(in srgb, var(--color-faint) 75%, transparent);
+  }
+
+  .track-bars-played {
+    fill: var(--color-lime);
+    clip-path: inset(0 calc(100% - var(--track-played)) 0 0);
+  }
+
+  .track-wave .ui-seek {
+    cursor: pointer;
+  }
+
+  .track-head-line {
+    position: absolute;
+    inset-block: 0;
+    left: var(--track-played);
+    width: 1px;
+    background: var(--color-fg);
+    pointer-events: none;
+  }
+
+  .track-mark-line {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: calc(4.5rem + var(--track-row, 0) * var(--track-row-height) + 0.4rem);
+    background: var(--color-lavender);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  .track-mark {
+    position: absolute;
+    top: calc(4.5rem + var(--track-row, 0) * var(--track-row-height) + 0.25rem);
+    height: calc(var(--track-row-height) - 0.25rem);
+    padding-inline: 6px;
+    overflow: hidden;
+    border: 1px solid var(--ai-line);
+    border-radius: 0.2rem;
+    background: var(--color-ink-900);
+    color: var(--color-lavender);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+  }
+
+  .track-mark:hover {
+    background: var(--color-ink-700);
+  }
+
+  .track-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .track-opens > svg:last-child {
+    transition: transform 0.15s ease;
+  }
+
+  .track-opens[aria-expanded='true'] > svg:last-child {
+    transform: rotate(180deg);
+  }
+
+  .track-count {
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  /* What opens under the track: its files, and its parts */
+  .track-files,
+  .track-parts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .track-file-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: 0.4rem;
+  }
+
+  .track-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.5rem;
+    background: rgb(255 255 255 / 0.03);
+    color: var(--color-fg);
+    font-size: 0.8125rem;
+    text-align: left;
+    transition: border-color 0.15s ease;
+  }
+
+  .track-file > svg {
+    color: var(--color-muted);
+  }
+
+  .track-file:hover {
+    border-color: #777;
+  }
+
+  .track-files > p:empty {
+    display: none;
+  }
+
+  .track-parts-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    min-height: 1.75rem;
+  }
+
+  .track-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex: none;
+    height: 1.75rem;
+    padding-inline: 0.4rem;
+    border-radius: 0.35rem;
+    color: var(--color-soft);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .track-reset:hover {
+    color: var(--color-fg);
+    background: rgb(255 255 255 / 0.07);
+  }
+
+  .track-part-list {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .track-part {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr) auto auto 6rem;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+  }
+
+  .track-part-name {
+    color: var(--color-fg);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .track-part-wave {
+    height: 2rem;
+    transition: opacity 0.15s ease;
+  }
+
+  .track-part[data-silent='true'] .track-part-name {
+    color: var(--color-muted);
+  }
+
+  .track-part[data-silent='true'] .track-part-wave {
+    opacity: 0.35;
+  }
+
+  .track-switch {
+    height: 1.75rem;
+    padding-inline: 0.55rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.35rem;
+    color: var(--color-soft);
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .track-switch:not(:disabled, [aria-pressed='true']):hover {
+    border-color: #777;
+    color: var(--color-fg);
+  }
+
+  .track-switch[aria-pressed='true'] {
+    border-color: var(--color-lime);
+    background: var(--selection-bg);
+    color: var(--color-fg);
+  }
+
+  .track-switch:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /*
+   * On a phone the time goes under the title, the two buttons share a line, and a part takes two:
+   * its name and switches, then its waveform and volume.
+   */
+  @container ui-card (max-width: 30rem) {
+    .track-top {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.15rem 0.9rem;
+    }
+
+    .track-play {
+      grid-row: 1 / 3;
+    }
+
+    .track-name {
+      align-self: end;
+    }
+
+    .track-time {
+      grid-column: 2;
+      align-self: start;
+    }
+
+    .track-foot > .btn {
+      flex: 1 1 auto;
+      gap: 0.4rem;
+      padding-inline: 0.6rem;
+    }
+
+    .track-part {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      padding-block: 0.35rem;
+    }
+
+    .track-part-wave {
+      grid-row: 2;
+      grid-column: 1;
+    }
+
+    .track-volume {
+      grid-column: 2 / 4;
+      width: 100%;
+    }
+  }
+
+  /* Under a finger, what is pressed is a fingertip tall. */
+  @media (pointer: coarse) {
+    .track-wave {
+      --track-row-height: 2.25rem;
+    }
+
+    .track-switch,
+    .track-reset {
+      height: 2.25rem;
+    }
+
+    .track-volume {
+      height: 2.25rem;
+    }
+
+    .track-file {
+      min-height: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .track-opens > svg:last-child,
+    .track-part-wave {
+      transition: none;
+    }
+  }
+}
