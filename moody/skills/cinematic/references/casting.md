@@ -97,7 +97,8 @@ One picture holds every angle: front, three-quarter, profile, and back, full bod
 in each. No other angle is made as a picture of its own.
 
 ```text
-generate_image(prompt="A character turnaround of Mara, 34, from @mara, the same face: front, three-quarter, profile,
+generate_image(model="best",
+  prompt="A character turnaround of Mara, 34, from @mara, the same face: front, three-quarter, profile,
   and back, side by side, full body, standing straight, arms relaxed; close-cropped black hair, a small scar through
   the left eyebrow, a red knee-length raincoat, the same clothes in every view. Plain mid-gray ground, even soft
   light. Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and
@@ -122,7 +123,8 @@ copy that light. Its description says which wall is frame left and which frame r
 reads. Another angle or time of day is an entry of its own with `variant_of` naming the place.
 
 ```text
-generate_image(prompt="Empty small apartment kitchen at night, third floor. One amber pendant lamp over a worn
+generate_image(model="best",
+  prompt="Empty small apartment kitchen at night, third floor. One amber pendant lamp over a worn
   wooden counter is the key light, from above; cold blue light from a rain-streaked window on the right; a back
   door on the left wall. Wide establishing view from the doorway at eye level, 24mm, deep focus. Style from @style:
   its medium, palette, light, and texture only; ignore its subject, its people, and its framing. [The look line,
@@ -150,7 +152,8 @@ nine feelings this story asks of them in a grid, the same clothes and light in e
 picture for each emotion is never made.
 
 ```text
-generate_image(prompt="One expression sheet of Nell, 10, from @nell-sheet, the same face in every cell: a grid of 3
+generate_image(model="best",
+  prompt="One expression sheet of Nell, 10, from @nell-sheet, the same face in every cell: a grid of 3
   across and 2 down, six head-and-shoulders views on one plain mid-gray ground, even soft light, the same blunt dark
   bob, red clip, and saffron sweater in each. Top row: a mischievous half smile; wide-eyed surprise; trying not to
   laugh. Bottom row: hurt, eyes down; stubborn, lips pressed; quiet joy. Small, readable, natural acting. Style from
