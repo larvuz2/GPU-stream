@@ -45,7 +45,7 @@
  * - An `approval` is answered by its `approval_result`.
  * - A `memory` event is an item of its own where it happened: a change the agent made to the
  *   account's memory (a note saved, updated, or forgotten, a skill saved), which the person can
- *   undo or correct, or a skill the agent suggests keeping, which the person keeps whenever they
+ *   undo or correct, the notes learned from their sessions, or a skill the agent suggests keeping, which the person keeps whenever they
  *   like; the turn does not wait on it.
  * - An `error` is a line of its own. One that names the `limit` of the person's the turn stopped
  *   at keeps it, since that line is no failure and offers the setting; so does one that stopped

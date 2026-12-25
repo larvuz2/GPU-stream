@@ -23,13 +23,19 @@
  * too, and wait there as the message's attachments with what was typed. Nothing is made until one
  * of these, so pressing "New project" and leaving leaves no empty project behind.
  *
- * The cards are part of this page and go with it: once the conversation begins, the project's own
+ * Under the kinds, where the account has any (`me.ideas`), are up to three ideas of what to make
+ * next, each with the sessions it grows out of. Pressing one puts its message in the message box,
+ * focused, for the person to change or send; nothing is sent by itself. Words the person had typed
+ * stay, with the idea's after them; another idea's, left as they were, are replaced.
+ *
+ * The cards and ideas are part of this page and go with it: once the conversation begins, the project's own
  * conversation takes its place. Everything is a button in the page's order, so the keyboard reaches
  * every card from the message box with Shift+Tab, and the grid closes to two columns on a phone.
  * @module
  */
 import { useId, useState, type DragEvent } from 'react';
 import { ShortcutIcon } from '../components/DisciplineIcon';
+import type { Idea } from '../lib/api';
 import { catalog, shortcutDiscipline, type Shortcut } from '../lib/catalog';
 import { ComingDialog } from './ComingDialog';
 import { Composer } from './Composer';
@@ -51,7 +57,17 @@ interface NewChatProps {
   onKind: (shortcut: Shortcut, text: string) => Promise<void>;
   /** Makes the project with files to attach and what was typed. Rejects with an `ApiError`. */
   onAttach: (files: File[], text: string) => Promise<void>;
+  /** What the person might love to make next; the first three show. */
+  ideas: readonly Idea[];
+  /** The person's sessions, which name the ones an idea grows out of. */
+  sessions: readonly { id: string; name: string }[];
 }
+
+/** The most ideas shown. */
+const IDEAS_SHOWN = 3;
+
+/** Names in a sentence: "A", "A and B", "A, B, and C". */
+const NAMES = new Intl.ListFormat('en-US');
 
 /**
  * Renders the new conversation.
@@ -59,9 +75,12 @@ interface NewChatProps {
  * @param props The component's props.
  * @returns The center pane.
  */
-export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, onAttach }: NewChatProps) {
+export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, onAttach, ideas, sessions }: NewChatProps) {
   const titleId = useId();
+  const ideasId = useId();
   const [text, setText] = useState(initialText);
+  // How many times an idea was pressed, which the message box takes the focus on.
+  const [filled, setFilled] = useState(0);
   const [starting, setStarting] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [coming, setComing] = useState<Shortcut | null>(null);
@@ -83,6 +102,16 @@ export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, o
       setError(failure);
       setStarting(null);
     }
+  }
+
+  /**
+   * Puts an idea's message in the message box.
+   *
+   * @param ask The message.
+   */
+  function take(ask: string): void {
+    setText((typed) => (typed.trim() === '' || ideas.some((idea) => idea.ask === typed) ? ask : `${typed.trimEnd()}\n\n${ask}`));
+    setFilled((count) => count + 1);
   }
 
   // Files are taken by making the project, whose own message box then holds them.
@@ -170,6 +199,35 @@ export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, o
               </li>
             ))}
           </ul>
+          {ideas.length === 0 ? null : (
+            <section className="new-ideas" aria-labelledby={ideasId}>
+              <h2 id={ideasId} className="section-label">
+                Ideas for you
+              </h2>
+              <ul>
+                {ideas.slice(0, IDEAS_SHOWN).map((idea, index) => {
+                  const from = idea.from.flatMap((id) => {
+                    const name = sessions.find((session) => session.id === id)?.name ?? '';
+                    return name === '' ? [] : [name];
+                  });
+                  return (
+                    <li key={index}>
+                      <button
+                        type="button"
+                        className="new-idea"
+                        onClick={() => {
+                          take(idea.ask);
+                        }}
+                      >
+                        <span className="new-idea-label">{idea.label}</span>
+                        {from.length === 0 ? null : <span className="new-idea-from">From {NAMES.format(from)}</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
           {error === null ? null : (
             <div className="mt-5">
               <ErrorNotice error={error} />
@@ -189,6 +247,7 @@ export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, o
         subagents={0}
         onSubagents={() => undefined}
         autoFocus
+        filled={filled}
         placeholder="Describe what you want to make"
       />
       <ComingDialog

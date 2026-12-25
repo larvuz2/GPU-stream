@@ -734,7 +734,8 @@ interface ProjectRowProps {
  *
  * The menu pins, renames, and deletes the project, and, from a control plane that keeps the
  * account's memory (a project that reports `memory`), turns its use in the project on or off: off,
- * the agent there neither reads nor saves memory. A project from a control plane without memory
+ * the agent there neither reads nor saves memory, no other session opens the project, and what was
+ * learned in it is forgotten. A project from a control plane without memory
  * says nothing of it, and the menu offers nothing.
  *
  * @param props The component's props.
@@ -833,6 +834,7 @@ function ProjectRow({ project, active, hidden, now, onSelect, onDelete, onRename
               label={`Actions for ${project.name}`}
               trigger={<Ellipsis className="size-4" aria-hidden="true" />}
               triggerClassName="icon-btn icon-btn-sm row-menu"
+              menuClassName={project.memory === undefined ? undefined : 'w-60'}
               items={[
                 {
                   label: project.pinned ? 'Unpin' : 'Pin',
@@ -855,6 +857,7 @@ function ProjectRow({ project, active, hidden, now, onSelect, onDelete, onRename
                   : [
                       {
                         label: 'Use my memory in this project',
+                        hint: 'Off keeps this project to itself, and forgets what was learned here.',
                         icon: <Brain aria-hidden="true" />,
                         checked: project.memory,
                         onSelect: () => {

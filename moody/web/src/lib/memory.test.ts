@@ -12,7 +12,8 @@
  * shape passes, bare or wrapped, and so does the demo's answer after a trip through JSON, while one
  * without its limits does not; a note of a kind this page does not know is refused on its own,
  * leaving the rest; a `memory` event of each action reads, one of an unknown kind or action is
- * skipped, and so is one of a shape the design does not give; a proposal of a note, of a change to
+ * skipped, and so is one of a shape the design does not give; learned notes group by topic apart
+ * from the rest, and their event reads, each note undone by forgetting it; a proposal of a note, of a change to
  * one, and of a skill reads, and one missing what accepting it needs is skipped; accepting each
  * sends the ordinary request the Memory tab would, and reads back as the change it made, which
  * undoes as the agent's own, one the account already held (`existing`) settles with no undo,
@@ -41,6 +42,8 @@ import {
   characters,
   groupMemories,
   isMemory,
+  learnedChange,
+  learnedTopics,
   isProposal,
   isSkill,
   lineWords,
@@ -48,6 +51,7 @@ import {
   sortSkills,
   toAccountMemory,
   toKept,
+  toMemoryChange,
   toMemoryEvent,
   undoOf,
   type Memory,
@@ -459,6 +463,52 @@ await check('notes group in the order of their kinds, newest first, without empt
   expect(skills.map((skill) => skill.name).join() === 'a,b', 'skills by name');
 });
 
+await check('a learned note reads with its topic and sessions, and an answer without them reads too', () => {
+  const learned = { ...NOTE, origin: 'learned', project: null, topic: 'light', sessions: [{ id: 'p-1', name: 'Harbor' }] };
+  expect(isMemory(wire(learned)), 'a learned note passes');
+  expect(isMemory(wire(NOTE)), 'a note without topic or sessions passes');
+  expect(!isMemory(wire({ ...learned, sessions: [{ id: 'p-1' }] })), 'a session without its name is refused');
+});
+
+await check('learned notes group by topic in any case, the fullest first and those without one last, apart from the rest', () => {
+  const note = (id: string, topic: string, updated: string, origin: Memory['origin'] = 'learned'): Memory => ({
+    id,
+    kind: 'fact',
+    text: id,
+    origin,
+    topic,
+    project: null,
+    created_at: updated,
+    updated_at: updated,
+  });
+  const notes = [
+    note('loose', '', '2026-12-09T00:00:00Z'),
+    note('sound', 'sound', '2026-12-08T00:00:00Z'),
+    note('light-old', 'Light', '2026-12-01T00:00:00Z'),
+    note('light-new', 'light', '2026-12-02T00:00:00Z'),
+    note('typed', '', '2026-12-03T00:00:00Z', 'person'),
+  ];
+  const topics = learnedTopics(notes);
+  expect(topics.map((group) => group.topic).join() === 'light,sound,', 'the fullest first, no topic last');
+  expect(topics[0]?.memories.map((memory) => memory.id).join() === 'light-new,light-old', 'newest first');
+  const kept = groupMemories(notes).flatMap((group) => group.memories.map((memory) => memory.id));
+  expect(kept.join() === 'typed', 'the kinds hold no learned note');
+});
+
+await check('a learning event reads, its notes undone by forgetting, and one with no note it can read is skipped', () => {
+  const data = toMemoryEvent(
+    wire({ action: 'learned', notes: [{ id: 'm-1', text: 'Likes dusk.', new: true }, { topic: 'x' }] }),
+  );
+  expect(data?.action === 'learned' && data.notes.length === 1, 'the readable note alone');
+  const [first] = data.notes;
+  expect(first !== undefined, 'the note is there');
+  expect(first.topic === '', 'a missing topic is empty');
+  expect(undoOf(learnedChange(first))?.type === 'forget', 'undo forgets it');
+  expect(lineWords(data, false) === 'Memory updated', 'the line reads as any change');
+  expect(toMemoryChange(wire(data)) === null, 'it is no single change');
+  expect(toMemoryEvent(wire({ action: 'learned', notes: [] })) === null, 'no notes, no line');
+});
+
 await check('characters count as the database counts them, an emoji as one', () => {
   expect(characters('lowercase 🎬') === 11, 'an emoji is one character');
 });
@@ -499,11 +549,11 @@ await check('every event of the demo’s memory scene reads as the log reads it,
   const data = events.flatMap((event) => (event.kind === 'memory' ? [event.data] : []));
   const actions = new Set<string>(data.map((item) => item.action));
   expect(
-    ['saved', 'updated', 'forgot', 'skill_proposed'].every((action) => actions.has(action)),
+    ['saved', 'updated', 'forgot', 'skill_proposed', 'learned'].every((action) => actions.has(action)),
     'one event of each kind',
   );
   const items = buildTranscript(events);
-  expect(items.filter((item) => item.type === 'memory').length === 5, 'each is an item of the conversation');
+  expect(items.filter((item) => item.type === 'memory').length === 6, 'each is an item of the conversation');
   expect(!items.some((item) => item.type === 'approval'), 'nothing asks through an approval');
   const writes: MemoryWrites = {
     addMemory: (kind, text, source) => Promise.resolve(memory.add(kind, text, source)),

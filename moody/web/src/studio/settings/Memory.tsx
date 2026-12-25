@@ -10,7 +10,10 @@
  *
  * It reads the whole of the account's memory each time it opens (`GET /v1/memory`), and shows, top
  * to bottom: the switch that pauses memory everywhere; the preferences, one text the person writes,
- * with a counter and Save; the notes, grouped by kind, each with its text, who wrote it ("Moody
+ * with a counter and Save; what Moody learned from the person's sessions, the notes under the topic
+ * of each, which read as sentences and show the sessions they came from with the same Edit and minus
+ * on hover or focus (always, where there is no hover), and which become the person's, and move down,
+ * once rewritten; the other notes, grouped by kind, each with its text, who wrote it ("Moody
  * noticed" or "You added"), the project it came from, and its date, edited in place (Enter saves,
  * Escape cancels and gives the focus back to Edit) or forgotten at once, with a form that adds one
  * (a text the account already holds, which the control plane answers as `existing`, is said to be
@@ -44,6 +47,7 @@ import {
   characters,
   groupMemories,
   KIND_NAMES,
+  learnedTopics,
   MEMORY_KINDS,
   SKILL_NAME,
   SKILL_NAME_RULE,
@@ -210,6 +214,39 @@ interface MemoryContentProps {
  */
 function MemoryContent({ memory, plane, onUpdate }: MemoryContentProps) {
   const { limits } = memory;
+  // A learned note the person just rewrote, whose row among their own takes the focus its old one held.
+  const [moved, setMoved] = useState<string | null>(null);
+  const addField = useRef<HTMLTextAreaElement>(null);
+  const learned = useRef<HTMLDivElement>(null);
+
+  /**
+   * Changes a note and shows it as the control plane answers it.
+   *
+   * @param note The note.
+   * @param kind Its new kind.
+   * @param text Its new text.
+   */
+  async function change(note: Memory, kind: MemoryKind, text: string): Promise<void> {
+    const changed = await plane.changeMemory(note.id, { kind, text });
+    setMoved(note.origin === 'learned' && changed.origin !== 'learned' ? changed.id : null);
+    onUpdate((previous) => ({ ...previous, memories: withMemory(previous.memories, changed) }));
+  }
+
+  /**
+   * Forgets a note and takes it out of the list, with the focus kept in the part it was in.
+   *
+   * @param note The note.
+   */
+  async function forget(note: Memory): Promise<void> {
+    await plane.forgetMemory(note.id);
+    onUpdate((previous) => ({ ...previous, memories: previous.memories.filter((other) => other.id !== note.id) }));
+    if (note.origin === 'learned') {
+      learned.current?.focus({ preventScroll: true });
+    } else {
+      addField.current?.focus();
+    }
+  }
+
   return (
     <>
       <Block>
@@ -231,8 +268,22 @@ function MemoryContent({ memory, plane, onUpdate }: MemoryContentProps) {
           }}
         />
       </Block>
-      <Block label={`Memories · ${memory.memories.length} of ${limits.memories}`}>
-        <MemoriesList memories={memory.memories} limits={limits} plane={plane} onUpdate={onUpdate} />
+      <Block label="What Moody knows about you">
+        <div ref={learned} tabIndex={-1} className="outline-none">
+          <LearnedList memories={memory.memories} limit={limits.memory_characters} onChange={change} onForget={forget} />
+        </div>
+      </Block>
+      <Block label={`Memories · ${memory.memories.filter((note) => note.origin !== 'learned').length} of ${limits.memories}`}>
+        <MemoriesList
+          memories={memory.memories}
+          limits={limits}
+          plane={plane}
+          onUpdate={onUpdate}
+          addField={addField}
+          moved={moved}
+          onChange={change}
+          onForget={forget}
+        />
       </Block>
       <Block label={`Skills · ${memory.skills.length} of ${limits.skills}`}>
         <SkillsList skills={memory.skills} limits={limits} plane={plane} onUpdate={onUpdate} />
@@ -337,7 +388,8 @@ function MasterSwitch({ on, onChange }: MasterSwitchProps) {
               ? 'Moody reads what is here in every project that uses memory, and saves new notes as it learns about you. ' +
                 'Once a project has read something from outside (a page, a file, a service), it keeps only what ' +
                 'you wrote yourself.'
-              : 'Paused: Moody neither reads nor saves memory in any project. Nothing here is deleted.'}
+              : 'Paused: Moody neither learns about you nor opens your other projects, and reads and saves no memory. ' +
+                'Nothing here is deleted.'}
           </p>
         </div>
         <button
@@ -464,8 +516,66 @@ function PreferencesForm({ preferences, limit, onSave }: PreferencesFormProps) {
   );
 }
 
+/** What a list of notes asks for one of them. */
+interface NoteActions {
+  /** Changes its kind and text. */
+  onChange: (note: Memory, kind: MemoryKind, text: string) => Promise<void>;
+  /** Forgets it. */
+  onForget: (note: Memory) => Promise<void>;
+}
+
+/** Props of {@link LearnedList}. */
+interface LearnedListProps extends NoteActions {
+  /** Every note; the learned ones are shown. */
+  memories: Memory[];
+  /** The most characters a note takes. */
+  limit: number;
+}
+
+/**
+ * Renders what Moody learned from the person's sessions, under the topic of each note.
+ *
+ * @param props The component's props.
+ * @returns The list, or what will show there.
+ */
+function LearnedList({ memories, limit, onChange, onForget }: LearnedListProps) {
+  const topics = learnedTopics(memories);
+  if (topics.length === 0) {
+    return (
+      <div className="memory-empty">
+        <p>Moody learns how you like to work as you make things. What it learns shows up here.</p>
+      </div>
+    );
+  }
+  return (
+    <>
+      <p className="mb-4 text-sm leading-relaxed text-muted">Learned from your projects. Change or remove anything.</p>
+      {topics.map(({ topic, memories: held }) => (
+        <section key={topic} className="memory-group" aria-label={topic === '' ? 'Other things' : topic}>
+          {topic === '' ? null : <h5 className="memory-group-heading memory-topic">{topic}</h5>}
+          <ul>
+            {held.map((memory) => (
+              <MemoryRow
+                key={memory.id}
+                memory={memory}
+                limit={limit}
+                onChange={(kind, text) => onChange(memory, kind, text)}
+                onForget={() => onForget(memory)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
 /** Props of {@link MemoriesList}. */
-interface MemoriesListProps {
+interface MemoriesListProps extends NoteActions {
+  /** Takes the field that adds a note, which the tab focuses after one of these is forgotten. */
+  addField: RefObject<HTMLTextAreaElement | null>;
+  /** The note that has just come here from the learned ones, or `null`. */
+  moved: string | null;
   /** The notes. */
   memories: Memory[];
   /** The bounds they keep to. */
@@ -477,14 +587,14 @@ interface MemoriesListProps {
 }
 
 /**
- * Renders the notes by kind, the form that adds one, and the way to forget them all.
+ * Renders the notes that were not learned by kind, the form that adds one, and the way to forget
+ * every note, learned ones included.
  *
  * @param props The component's props.
  * @returns The list.
  */
-function MemoriesList({ memories, limits, plane, onUpdate }: MemoriesListProps) {
+function MemoriesList({ memories, limits, plane, onUpdate, addField, moved, onChange, onForget }: MemoriesListProps) {
   const groups = groupMemories(memories);
-  const addField = useRef<HTMLTextAreaElement>(null);
   const [asking, setAsking] = useState(false);
 
   return (
@@ -510,18 +620,9 @@ function MemoriesList({ memories, limits, plane, onUpdate }: MemoriesListProps) 
                   key={memory.id}
                   memory={memory}
                   limit={limits.memory_characters}
-                  onChange={async (kind, text) => {
-                    const changed = await plane.changeMemory(memory.id, { kind, text });
-                    onUpdate((previous) => ({ ...previous, memories: withMemory(previous.memories, changed) }));
-                  }}
-                  onForget={async () => {
-                    await plane.forgetMemory(memory.id);
-                    onUpdate((previous) => ({
-                      ...previous,
-                      memories: previous.memories.filter((other) => other.id !== memory.id),
-                    }));
-                    addField.current?.focus();
-                  }}
+                  takeFocus={memory.id === moved}
+                  onChange={(kind, text) => onChange(memory, kind, text)}
+                  onForget={() => onForget(memory)}
                 />
               ))}
             </ul>
@@ -576,6 +677,7 @@ function MemoriesList({ memories, limits, plane, onUpdate }: MemoriesListProps) 
 const ORIGIN_WORDS: Readonly<Record<Memory['origin'], string>> = {
   agent: 'Moody noticed',
   person: 'You added',
+  learned: 'Moody learned',
 };
 
 /** Props of {@link MemoryRow}. */
@@ -588,16 +690,21 @@ interface MemoryRowProps {
   onChange: (kind: MemoryKind, text: string) => Promise<void>;
   /** Forgets it. */
   onForget: () => Promise<void>;
+  /** Whether its Edit takes the focus as the row appears. */
+  takeFocus?: boolean;
 }
 
 /**
  * Renders one note: its text, where it came from, Edit, and the minus that forgets it; while it is
- * edited, its kind and text with Cancel and Save.
+ * edited, its kind and text with Cancel and Save. A learned note names the sessions it came from
+ * instead of its author and date, and shows them and its controls only while it is pointed at or
+ * holds the focus, where the device can point.
  *
  * @param props The component's props.
  * @returns The list item.
  */
-function MemoryRow({ memory, limit, onChange, onForget }: MemoryRowProps) {
+function MemoryRow({ memory, limit, onChange, onForget, takeFocus = false }: MemoryRowProps) {
+  const learned = memory.origin === 'learned';
   const [editing, setEditing] = useState(false);
   const [kind, setKind] = useState<MemoryKind>(memory.kind);
   const [text, setText] = useState(memory.text);
@@ -608,6 +715,12 @@ function MemoryRow({ memory, limit, onChange, onForget }: MemoryRowProps) {
   const refocusEdit = useRef(false);
   const countId = useId();
   const used = characters(text.trim());
+
+  useEffect(() => {
+    if (takeFocus) {
+      editButton.current?.focus();
+    }
+  }, [takeFocus]);
 
   useEffect(() => {
     if (editing) {
@@ -746,21 +859,29 @@ function MemoryRow({ memory, limit, onChange, onForget }: MemoryRowProps) {
     );
   }
 
+  const sessions = memory.sessions ?? [];
+
   return (
-    <li className="memory-row">
+    <li className={cx('memory-row', learned && 'memory-row-learned')}>
       <div className="min-w-0 flex-1">
         <p className="memory-row-text">{memory.text}</p>
-        <p className="memory-row-meta">
-          {ORIGIN_WORDS[memory.origin]}
-          {memory.project === null ? null : (
-            <>
-              {' · '}
-              <span className="text-muted">{memory.project.name}</span>
-            </>
-          )}
-          {' · '}
-          <time dateTime={memory.updated_at}>{shortDate(memory.updated_at)}</time>
-        </p>
+        {learned ? (
+          <p className="memory-row-meta">
+            {sessions.length === 0 ? '\u00a0' : `From ${sessions.map((session) => session.name).join(', ')}`}
+          </p>
+        ) : (
+          <p className="memory-row-meta">
+            {ORIGIN_WORDS[memory.origin]}
+            {memory.project === null ? null : (
+              <>
+                {' · '}
+                <span className="text-muted">{memory.project.name}</span>
+              </>
+            )}
+            {' · '}
+            <time dateTime={memory.updated_at}>{shortDate(memory.updated_at)}</time>
+          </p>
+        )}
         {error === null ? null : <RowNote error={error} />}
       </div>
       <span className="memory-row-actions">

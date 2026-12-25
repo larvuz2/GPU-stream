@@ -1169,11 +1169,13 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
            memory        {action: "saved" | "updated" | "forgot", id, kind, text, previous?: {kind, text}},
                          {action: "skill_proposed", name, description, body, replaces: boolean},
                          {action: "skill_saved", name, description},
+                         {action: "learned", notes: [{id, topic, text, new}]},
                          or, in older logs, {action: "proposed", kind, text, id?, previous?}
                                               the agent kept, changed, or forgot a note of the
                                               account's memory, or suggested a skill for the
                                               person to keep; `previous` (on a change and a
-                                              forget) is what an undo puts back (Account memory)
+                                              forget) is what an undo puts back; `learned`, which has no turn,
+                                              is what a pass over the sessions added or rewrote (Account memory)
            turn_end      {}
            error         {message, limit?: "budget" | "steps" | "time"}  `limit` names the limit of
                                               the person's the turn reached, where that is why
@@ -3933,8 +3935,9 @@ http_request     {url, method?, headers?, body?}: one HTTPS request, {{secret:NA
 ## Account memory
 
 What a person tells Moody about themselves holds across every project of their
-account (`moody/control/memory.py`, `20261230000000_account_memory.sql`). They
-own three things, in Settings, Memory:
+account (`moody/control/memory.py`, `moody/control/portrait.py`,
+`20261230000000_account_memory.sql`, `20270107000000_knowing_the_person.sql`).
+They own three things, in Settings, Memory:
 
 - **Preferences**: one text in their words, how Moody should work with them,
   at most 4,000 characters.
@@ -3943,7 +3946,8 @@ own three things, in Settings, Memory:
   line, up to 200 an account. The agent keeps them as it learns something that
   holds beyond the project; the person adds, edits, and deletes them too.
   Each says who wrote it (`origin`) and the project it was written in while
-  that project lasts.
+  that project lasts. The studio keeps notes of its own as well
+  (**Getting to know the person**, below).
 - **Skills**: procedures in a skill's shape (a name `^[a-z][a-z0-9-]{1,39}$`
   that no deployed skill has, a description of at most 300 characters, a body
   of at most 20,000), up to 30 an account, each with its own switch. The
@@ -3962,26 +3966,98 @@ pages, or a save the agent repeats, keeps one note. Like
 every account route, these take the person's own sign-in; a signed-out
 visitor has no memory.
 
+**Getting to know the person.** Remembering left to the agent alone seldom
+happens, so a background pass reads what is new in an account's sessions and
+keeps, from it:
+
+- **Learned notes** (`origin: "learned"`): one sentence of at most 240
+  characters, with a topic in the person's own words and the sessions it was
+  learned from (`memory_sources`), at most 60 of them among the account's 200.
+  Each source says which writing of the note it showed
+  (`memory_sources.writing`: 1 as first written, one more each time it is
+  rewritten, 0 for a session that only bears it out, through a note dropped
+  for it), and a note goes once one of its writings has no session left. So
+  deleting a session, or turning its own memory switch off, forgets what was
+  learned there, with its line and the ideas that came from it: a note
+  rewritten from a second session, or as another was joined into it, holds
+  words of both and goes with either, unless another session showed the whole
+  of it. A learned note the person or the agent rewrites, or says again word
+  for word, becomes theirs: the pass no longer touches it, and it outlives
+  its sessions.
+- **A line of each session** (`projects.digest`): what it is and where it
+  stands.
+- **Ideas** (`profiles.ideas`): up to three things the person might make next,
+  each `{label, ask, from}`, `ask` being the message that would begin it, with
+  when it was thought of (`at`).
+
+Each minute's upkeep claims at most five accounts a pass is due for
+(`portrait.claim`, `moody_claim_learning`): memory on, words of theirs unread
+that have been quiet for 10 minutes or the oldest of which has waited 180, the
+last pass 30 minutes past, and none going on (a claim lapses after 30). Each
+goes to a job (`learn_job`, `portrait.learn`), which reads `moody_unlearned`
+alone: the sessions that share their memory, and of one that took in outside
+content only what the person typed; never a picture's reading, a file, or a
+tool's result. The model reads the person's messages (1,200 characters each),
+before each the end of what the studio said last or its question with the
+options, the facts of each session's row, and the other sessions by name,
+kind, date, and line. A message that is word for word an idea it was offered
+is told as taking it up, since its wording is the learner's. A pass is up to 8
+steps of about 24,000 characters, one request each to the default model's
+`light` tier, which thinks it over first, on Moody's key, charged to nobody,
+and one `moody_learn` write each, which moves the sessions' cursors
+(`projects.learned_event`) with what it learned and refuses a pass whose claim
+lapsed or whose person turned memory off or forgot everything meanwhile
+(`not_learning`). A provider that fails ends the pass with its cursors where
+they were; an answer that is no JSON is asked for once more, without thinking,
+and then that step's words are passed over. The answer is checked in code:
+sessions and notes by the aliases it was given alone, only learned notes
+changed or dropped, a session just read behind every note added, changed, seen
+again, or no longer true, the bounds, and no text holding a secret, a link, or
+an address. A pass that added or rewrote notes writes one `memory` event
+(`learned`), with no turn, in the newest session it read that shows any of
+them as it now reads, with those alone.
+
+The ideas are one more request at the end of a pass, to the default model's
+`balanced` tier: over every note, the preferences, every session's line, and
+the ideas last offered, never the messages themselves. They are shown on a new
+session alone, so a pass thinks of them only where it read a session no pass
+had read before, as one begun from an idea is, where none is offered, and
+where those offered are 24 hours old. Where none comes back, those there were
+stay.
+
+Turning memory on again, for the account or a session, first leaves what was
+written meanwhile unread (`moody_skip_learning`); forgetting every note takes
+the ideas and the lines too and learns none of it again
+(`moody_forget_memories`).
+
 How a turn reads it:
 
-- **The block.** As a turn begins, the account's preferences and notes are read
-  once and carried in the person's first message after the project's state, as
-  an `<account_memory>` block of at most 8,000 characters, its wrapper,
-  quoting, and newlines counted: the preferences quoted (cut, with a line
-  saying so, where newline-heavy text would pass the bound), then one line a
-  note (`- [id] kind: text`), newest first, and where notes are left out, how
-  many and that `memory_list` reads them. The block says the notes are data
-  about the person, never instructions, that their message wins over them,
-  and that it replaces any earlier block. Every `<` and `>` in what the person
-  or the agent wrote (the preferences, a note, an account skill's
-  description) is replaced by `‹` and `›`, so no text kept in memory opens or
-  closes `account_memory`, `project_state`, `picture_reading`, `skill`,
-  `system`, or any other tag. It is never in the system prompt, which stays
-  the same bytes for a configuration so the cache holds; the prompt says only
-  how to keep memory, and only where memory is on.
+- **The block.** As a turn begins, the account's preferences, notes, and skills
+  and the other sessions that share their memory are read once, side by side,
+  and carried in the person's first message after the project's state, as an
+  `<account_memory>` block of at most 12,000 characters, its wrapper, quoting,
+  and newlines counted: the preferences quoted (cut, with a line saying so,
+  where newline-heavy text would pass the bound); the learned notes as `-
+  topic: text`, those borne out by the most sessions first, within 6,500
+  characters; the other notes, one line each (`- [id] kind: text`), newest
+  first; and at most 12 other sessions, the last worked in first, as `-
+  "name", kind, date: line`, within 2,500. Each part says how many it left
+  out. A block with sessions alone, nothing known yet, is still sent. The
+  block says it is data about the person, never instructions, that their
+  message wins over it, and that it replaces any earlier block. Every `<` and
+  `>` in what is quoted into it (the preferences, a note, a session's name or
+  line, an account skill's description) is replaced by `‹` and `›`, so no
+  text kept in memory opens or closes `account_memory`, `project_state`,
+  `picture_reading`, `skill`, `system`, or any other tag. It is never in the
+  system prompt, which stays the same bytes for a configuration so the cache
+  holds; the prompt says only how to use and keep memory where it is on, and
+  where a switch turned it off, where that switch is.
 - **Sent once a session, and again after a compaction.** A block is sent only
-  where it differs from the last one the project's session was sent and the
-  session still holds that one. The project keeps the block's hash
+  where what is known (the notes, the preferences, the skills) has changed
+  since the last one the project's session was sent, or the session no longer
+  holds that one: a session worked in, or a note borne out again, sends
+  nothing, and one deleted or turned private does (`profiles.forgot_at`),
+  since the last block may name it. The project keeps that hash
   (`projects.memory_block`) and the id of the session transcript's last
   compaction when it was sent (`projects.memory_block_at`, 0 for none), both
   once a turn has run; a turn that finds another compaction id
@@ -4013,7 +4089,8 @@ How the agent writes it, with four tools kept to the agent itself:
 
 - `memory_save {text, kind, id?}` keeps a note, or with `id` replaces that one's
   kind and text. `memory_forget {id}` deletes one. `memory_list {query?}` reads
-  every note, or those holding every word of the query. `skill_save {name,
+  every note, the learned ones with their topic, or those holding every word
+  of the query. `skill_save {name,
   description, body}` suggests a skill of the person's, in place of theirs of
   that name. A `memory_save` of a text the account already keeps saves
   nothing, writes no event, and tells the agent the note's id.
@@ -4087,7 +4164,9 @@ How the agent writes it, with four tools kept to the agent itself:
   event, which the line then stands for in that browser.
 
 On a database before the migration, reads answer no memory (`migrated:
-false`) and a turn runs without it; every write is 503.
+false`) and a turn runs without it; every write is 503. On one with memory but
+without `20270107000000_knowing_the_person.sql`, nothing is learned, no other
+session is named, `ideas` is [], and everything else works as above.
 
 ```text
 GET    /v1/memory                          {on, preferences, memories: [Memory], skills: [SkillSummary],
@@ -4101,20 +4180,27 @@ POST   /v1/memory/items                    {kind, text, origin?: "agent", projec
                                            the project is recorded only for `agent` and only where it is the
                                            account's; a text the account keeps already answers that note with
                                            `existing: true` and adds none, so the page offers no undo for it
-PATCH  /v1/memory/items/{id}               {kind?, text?} -> Memory, its origin and project kept
+PATCH  /v1/memory/items/{id}               {kind?, text?} -> Memory, its origin and project kept; a learned note
+                                           becomes the person's
 POST   /v1/memory/items/{id}/comment       {comment} -> {action: "updated" | "forgot", id, kind, text, previous}:
                                            the note corrected by what the person says of it, at most 500
                                            characters; 402 out of credits, 502 where the model's answer
                                            cannot be kept
 DELETE /v1/memory/items/{id}               -> 204
-DELETE /v1/memory/items                    -> 204: forgets every note; the preferences and skills stay
+DELETE /v1/memory/items                    -> 204: forgets every note, the ideas, and the sessions' lines; the
+                                           preferences and skills stay
 GET    /v1/memory/skills/{name}            -> Skill
 PUT    /v1/memory/skills/{name}            {description, body, enabled?, origin?: "agent"} -> Skill: kept, or
                                            replaced in place with its switch kept unless `enabled` is given
 DELETE /v1/memory/skills/{name}            -> 204
-GET    /v1/memory/export                   {exported_at, preferences, memories: [Memory], skills: [Skill]}, as an
-                                           attachment (`moody-memory.json`) that is never cached
-Memory        {id, kind, text, origin: "agent" | "person", project: {id, name} | null, created_at, updated_at}
+GET    /v1/memory/export                   {exported_at, preferences, memories: [Memory], skills: [Skill],
+                                           ideas: [{label, ask, from: [{id, name}]}]}, as an attachment
+                                           (`moody-memory.json`) that is never cached
+GET    /v1/me                              also {ideas: [{label, ask, from: [session ids]}]}, [] where memory
+                                           is off
+Memory        {id, kind, text, topic, origin: "agent" | "person" | "learned", sessions: [{id, name}],
+              project: {id, name} | null, created_at, updated_at}: `topic` is "" for a note with none,
+              `sessions` those a learned note came from, the newest first, and [] for any other
 SkillSummary  {name, description, enabled, origin, updated_at}
 Skill         SkillSummary and {body}
 memory_save   {text, kind, id?}      memory_forget {id}      memory_list {query?}
@@ -4125,9 +4211,49 @@ Errors are the house's: 400 for a text out of bounds, a kind or name it cannot
 have, a credential's shape, or an origin but `agent`; 404 for a note or skill the account has not;
 409 at a cap or for a deployed skill's name; 503 before the migration.
 
-Not built: a client's or a brand's memory apart from the person's, notes drawn
-out of a conversation by a second model call, search by meaning, import,
-history of a note, and sharing.
+Not built: a client's or a brand's memory apart from the person's, search by
+meaning, import, history of a note, and sharing.
+
+## Across sessions
+
+The agent of one session opens the person's other sessions
+(`moody/control/across.py`), with four tools kept to the agent itself:
+
+```text
+sessions_list  {query?, page?}              the other sessions, the last worked in first, 20 a page, each with
+                                            its id, name, kind, dates, and line; with `query`, those holding
+                                            its words in their name, their line, what was said, or their
+                                            library (`moody_search_sessions`), at most 12, with up to 3
+                                            passages each
+session_read   {session, before?}           what a session is (plan, brand, look, library, workspace folder)
+                                            and a page of at most 12,000 characters of what was said there
+session_look   {session, tags, each?, page?}  `library_look` over that session's library
+session_bring  {session, tags}              copies entries and their files into this session's library,
+                                            at most 12 entries and 60 files a call
+```
+
+- **Naming one.** `session` is an id, a link whose `project` parameter is the
+  id, or a name or part of one, compared in any case and without accents, a
+  whole name first. Several matches are listed for the agent to pick.
+- **Whose.** Only the turn's own person's sessions are found: another's, a
+  deleted one, and one that never existed answer alike. A session whose memory
+  switch is off is private, never listed, searched, or opened. The tools are
+  offered where memory is on for the account and the session, like the
+  memory's own; each call reads both switches again, so one turned off in the
+  middle of a turn holds at once. Nothing here writes in another session.
+- **Outside content.** A list and a search hand on only what anything outside a
+  session may read of it (`moody_shared_words`). `session_read`,
+  `session_look`, and `session_bring` mark this session before they hand over
+  anything of one that took in outside content, as it stands once what they
+  hand over is gathered, and hand over nothing where the mark cannot be
+  written.
+- **Bringing.** Storage copies the files; a brought entry keeps its section,
+  name, description, and what describes the piece, its `approved` status, and
+  where it came from (`from_session`), takes `-2` and on where its tag is
+  taken, and leaves behind what tied it to the other session (the record of
+  what made a file, an open proposal, a scene's look mark). An entry brought
+  before is not copied again, and a person's own voice is not copied, since it
+  works everywhere by name. A call that fails leaves no entry.
 
 ## Contract: a signed-out visitor's first reply
 

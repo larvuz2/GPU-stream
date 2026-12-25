@@ -66,6 +66,7 @@ export const privacyPolicy: LegalDocument = {
       paragraphs: [
         `To make what you ask for, ${brand} sends your prompts, conversations, and the files the work needs to the AI model providers that produce the results, such as Anthropic for the agent and the image, video, voice, and sound generation services the studio uses. Each provider receives only what its task needs and processes it under its own terms for business customers.`,
         `We do not use your projects to train AI models of our own, and we do not sell your content.`,
+        `${brand} also learns how you like to work from what you write in your projects, and can open one of your projects from another, so that it can help you better. What it learns is for you and your agent; no other user can see it. You can read, change, delete, or download it, or turn it off, in Settings, Memory, and you can keep any one project out of it from that project's menu.`,
       ],
     },
     {

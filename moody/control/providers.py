@@ -33,7 +33,7 @@ person.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from email.utils import parsedate_to_datetime
 from time import time
 from typing import Any, AsyncIterator, Literal, NotRequired, Protocol, TypedDict
@@ -153,7 +153,9 @@ class Request:
     asks the provider to compact the conversation on its own side, where the
     model can (`can` holds `compaction`), once a request's input reaches that
     many tokens; its answer then carries the summary as a `ProviderPart`.
-    Zero asks for none.
+    Zero asks for none. `once` says that no request follows this one, so its
+    conversation is not kept in the provider's cache, which is billed above
+    plain input and which nothing would read.
     """
 
     model: Model
@@ -165,6 +167,7 @@ class Request:
     thinking: bool = True
     max_tokens: int | None = None
     compact: int = 0
+    once: bool = False
 
 
 @dataclass(frozen=True)
@@ -317,13 +320,14 @@ async def answered(provider: Provider, request: Request) -> tuple[str, Usage]:
     """The words a model answers one request with and what the request used, the provider let go of after.
 
     `answer`, for a question whose model use is charged: the reading of a
-    picture a person posts (`seeing.py`).
+    picture a person posts (`seeing.py`). Nothing follows it, so it is asked
+    as the one request it is (`Request.once`).
 
     Raises:
         ProviderError: The provider did not answer.
     """
     try:
-        async for step in provider.stream(request):
+        async for step in provider.stream(replace(request, once=True)):
             if isinstance(step, Ended):
                 words = "".join(part["text"] for part in step.message["parts"] if part["type"] == "text")
                 return words, step.usage
