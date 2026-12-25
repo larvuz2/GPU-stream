@@ -1,0 +1,517 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The studio's own stylesheets, then the ad's: the frame, the layers, and what a phone needs of the
+ * studio's parts (larger type, a compact card, hover and press driven by the drawn cursor).
+ */
+@import '../../../../web/src/styles.css';
+@import '../../../../web/src/studio/studio.css';
+@source '../../../../web/src/studio';
+@source './';
+
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+html,
+body,
+#root {
+  width: 432px;
+  height: 768px;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  background: #080808;
+}
+
+#root {
+  position: relative;
+}
+
+.ad-layer {
+  position: absolute;
+  inset: 0;
+  width: 432px;
+  height: 768px;
+}
+
+.ad-panel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #3a3a3a;
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  background: #0b0b0b;
+  box-shadow:
+    0 -10px 34px rgb(0 0 0 / 0.55),
+    0 -1px 0 rgb(255 255 255 / 0.06);
+}
+
+/* The panel's sides run past the frame while it shakes. */
+.ad-panel::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: -1px;
+  left: -1px;
+  height: 20px;
+  background: #0b0b0b;
+}
+
+.ad-note {
+  flex: none;
+  padding-top: 7px;
+  text-align: center;
+  color: var(--color-faint);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.ad-conversation {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, #000 14px);
+}
+
+.ad-list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding: 0 16px 14px;
+}
+
+.ad-entering {
+  display: grid;
+  flex: none;
+}
+
+.ad-entry {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 10px;
+}
+
+/* A card slides up into its place rather than being unrolled. */
+.ad-entering[data-rise] > .ad-entry {
+  overflow: visible;
+}
+
+/* The studio spaces entries by their place in one list; here each stands in a list of its own. */
+.ad-entry > li {
+  margin-top: 0 !important;
+}
+
+.ad-panel .message-user {
+  max-width: 88%;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+
+.ad-panel .prose-studio {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.ad-face {
+  width: 22px;
+  height: 24px;
+}
+
+.ad-moment {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px;
+}
+
+.ad-alone {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+}
+
+.ad-alone .agent-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+
+.ad-alone .ad-face {
+  width: 44px;
+  height: 48px;
+}
+
+.ad-panel .ad-alone .prose-studio {
+  font-size: 34px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.ad-moment .message-user {
+  width: fit-content;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.ad-composer {
+  display: grid;
+  flex: none;
+}
+
+.ad-composer-clip {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 14px;
+}
+
+.ad-composer .composer {
+  margin-bottom: 14px;
+}
+
+.ad-composer .composer[data-focused] {
+  border-color: var(--color-lime);
+  box-shadow: 4px 4px 0 var(--color-line-strong);
+}
+
+.ad-field {
+  padding: 0.75rem 1rem 0.3rem;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.ad-field[data-empty] {
+  color: var(--color-faint);
+}
+
+.ad-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--color-lime);
+}
+
+.send-btn[data-ad-pressed] {
+  transform: scale(0.9);
+}
+
+/* The card, compact enough to show whole at 44 % of the frame, with type a phone can read. */
+.ad-panel .ui-card {
+  max-width: none;
+  padding: 13px 13px 14px;
+  background: #121118;
+}
+
+.ad-panel .ai-label {
+  font-size: 11px;
+}
+
+.ad-panel .ui-card-title {
+  font-size: 19px;
+}
+
+.ad-panel .ai-label + .ui-card-title {
+  margin-top: 1px;
+}
+
+.ad-panel .ui-body {
+  margin-top: 10px;
+}
+
+.ad-panel .ui-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.ad-panel .ui-pick-text {
+  padding: 6px 8px 7px;
+  text-align: center;
+}
+
+.ad-panel .ui-pick-label {
+  font-size: 16px;
+}
+
+/* The viewer's button is for a pointer that lingers on a picture, which the ad's never does. */
+.ad-panel .ui-pick-cell > button {
+  display: none;
+}
+
+.ad-panel .ui-pick[data-ad-hover] {
+  border-color: #cfcfcf;
+  background: var(--color-ink-800);
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.5);
+}
+
+.ad-panel .ui-pick:has(input:checked) {
+  border-color: var(--color-lime);
+  box-shadow: 0 0 0 2px var(--color-lime);
+}
+
+.ad-panel .ui-pick[data-ad-pressed] {
+  transform: scale(0.95);
+}
+
+.ad-panel .ui-pick-mark {
+  width: 24px;
+  height: 24px;
+}
+
+.ad-panel .ui-lockbar {
+  gap: 0;
+  margin-top: 11px;
+  padding-top: 11px;
+}
+
+/* The button spans the card: a phone's thumb, and a viewer's eye. */
+.ad-panel .ui-lockbar .btn {
+  width: 100%;
+  height: 42px;
+  font-size: 16.5px;
+}
+
+.ad-panel .ui-lockbar .ui-hint,
+.ad-panel .ui-lockbar .ui-default,
+.ad-panel .ui-summary {
+  display: none;
+}
+
+.ad-panel .ui-locked-line {
+  width: 100%;
+  justify-content: center;
+  height: 42px;
+  color: var(--color-lime);
+  font-size: 16px;
+}
+
+.ad-panel .btn-primary[data-ad-hover] {
+  background: var(--color-lime-hover);
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--color-line-strong);
+}
+
+.ad-panel .btn-primary[data-ad-pressed] {
+  background: var(--color-lime-pressed);
+  transform: scale(0.98);
+  box-shadow: none;
+}
+
+.ad-panel .ui-label {
+  font-size: 16px;
+}
+
+.ad-panel .ui-readout {
+  color: var(--color-lime);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.ad-panel .ui-range {
+  height: 30px;
+}
+
+.ad-panel .ui-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+}
+
+.ad-panel .ui-range::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border-radius: 4px;
+}
+
+.ad-panel .ui-range[data-ad-pressed]::-webkit-slider-thumb {
+  background: var(--color-lime);
+  box-shadow: 0 0 0 5px rgb(214 250 114 / 0.25);
+}
+
+.ad-panel .ui-stack {
+  gap: 4px;
+}
+
+.ad-panel .ui-row {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.ad-panel .ui-row > * {
+  flex: 0 0 auto;
+  font-size: 15px;
+}
+
+.ad-hook {
+  position: absolute;
+  top: 112px;
+  right: 20px;
+  left: 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.ad-hook p {
+  padding: 9px 15px;
+  border-radius: 12px;
+  background: #fff;
+  color: #0a0a0a;
+  font-size: 19.5px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.45);
+}
+
+.ad-captions {
+  position: absolute;
+  right: 40px;
+  left: 40px;
+  height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ad-captions p {
+  flex: none;
+  width: 352px;
+  text-align: center;
+  color: #fff;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  -webkit-text-stroke: 5px rgb(0 0 0 / 0.82);
+  paint-order: stroke fill;
+  text-shadow:
+    0 3px 3px rgb(0 0 0 / 0.7),
+    0 0 22px rgb(0 0 0 / 0.75);
+}
+
+.ad-captions p[data-shout] {
+  font-size: 46px;
+  text-transform: uppercase;
+}
+
+.ad-captions span[data-said] {
+  color: var(--color-lime);
+}
+
+.ad-cursor {
+  position: absolute;
+  overflow: visible;
+  transform-origin: 4px 3px;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.55));
+}
+
+.ad-ripple {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--color-lime);
+  border-radius: 50%;
+}
+
+.ad-ground {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 70% at 50% 108%, #2a1206 0%, #0d0907 45%, #080808 70%);
+}
+
+.ad-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 42%, rgb(8 8 8 / 0.82) 55%, rgb(8 8 8 / 0.94) 100%);
+}
+
+.ad-end {
+  position: absolute;
+  top: 140px;
+  right: 40px;
+  left: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ad-logo {
+  width: 290px;
+}
+
+.ad-above {
+  margin-top: 56px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.ad-address {
+  margin-top: 16px;
+  padding: 11px 22px 14px;
+  border-radius: 999px;
+  background: var(--color-lime);
+  color: #0a0a0a;
+  font-size: 46px;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  box-shadow: 0 0 44px rgb(214 250 114 / 0.35);
+}
+
+.ad-below {
+  margin-top: 30px;
+  color: #cfcdc6;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.ad-end-film {
+  top: 369px;
+}
+
+.ad-end-film .ad-logo {
+  width: 216px;
+}
+
+.ad-end-film .ad-above {
+  margin-top: 10px;
+  font-size: 27px;
+}
+
+.ad-end-film .ad-address {
+  margin-top: 8px;
+  padding: 5px 22px 8px;
+  font-size: 36px;
+}
+
+.ad-end-film .ad-below {
+  margin-top: 14px;
+  color: #f2f0e8;
+  font-size: 20px;
+  font-weight: 600;
+}
