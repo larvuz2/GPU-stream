@@ -24,7 +24,7 @@ A scene or short film of 4 to 30 seconds (longer in parts) where the person care
 goes and when things happen, or wants the manner of videos they show you. Say which way you take:
 
 - **This one** when the camera and the timing are the point, or one long take with sound and lines.
-- **`cinematic`** when the film lives on acting: a cast locked on cards, voices, storyboards, takes
+- **`cinematic`** when the film lives on acting: a locked cast, voices, storyboards, takes
   of up to 45 seconds, up to three minutes. Its camera rehearsal is optional and sends the gray
   video to Happy Wan as motion to trace, which is right when the take should follow the draft's
   composition closely.
@@ -104,7 +104,7 @@ will play), the shots, and the lenses yourself, and say them in plain words.
 
 The draft renders in seconds in the workspace. A take takes about a minute for 8 seconds and a
 minute and a half for 18 to 30. `cutroom study` reads ten minutes of video in about a minute.
-Pictures take about half a minute each.
+Pictures take about ten seconds on `quick` and forty on `best`, however many go at once.
 
 ## What is not possible yet
 

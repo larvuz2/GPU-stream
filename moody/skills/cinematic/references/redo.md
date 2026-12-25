@@ -59,5 +59,5 @@ ear. The words of the line never change without their yes.
   person, shot after shot.
 - **Night needs a light in it.** A still near black has no picture to stand for its clip, and
   reads as an error in the feed: light the faces with a lamp, a window, or a screen's glow.
-- **Never fix a face by describing it differently.** The picture from the cast sheet is the
-  face; if it is wrong, the sheet is made again, before any still is made.
+- **Never fix a face by describing it differently.** The locked face is the face; if
+  a sheet drifts from it, the sheet is made again from it, before any still is made.

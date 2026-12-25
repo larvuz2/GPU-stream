@@ -4,125 +4,39 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Preproduction: the style, the characters, and the places, in pictures
+# The opening: the look, the story, and the cast, locked in under five minutes
 
-Every cinematic production (a film, a commercial, a series or a music video, a directed
-sequence; not a quick single clip) is made in two halves. **Preproduction** settles everything
-the film will look like and be: the art style, the characters, the places, the structure, and
-the storyboard. **Production** animates it: the takes, then the edit, the sound, and the
-delivery. Nothing moves before preproduction is done, and the person sees their film in
-pictures from the first reply.
+Every production (a film, a commercial, a series, a music video, a directed sequence; not a quick
+single clip) opens in three replies. This page holds all of them: their calls and their cards are
+written out here to copy. Until the cast is locked, open nothing else: no `cards`, `storytelling`,
+`studio`, or `video` skill, and no other page of this one.
 
-`media_route` returns the `development` route for a film, a commercial, a series, or a music
-video until the person has chosen the art style and locked the faces, then the places, in pictures
-made in it; pictures are made during that route. Then call it again with `developed=true` and
-the tags by role:
+| Reply | Its time | What the person sees | What they do |
+|---|---|---|---|
+| 1. The look | under 45 seconds | The brief card, then the look card | Lock the look |
+| 2. The film on one card | under 90 seconds | The story, its key picture, and a face for each lead | Lock it all, or say what to change |
+| 3. The references | about 2 minutes, then the storyboard in 1 | Sheets, places, voices, and score as they land, the storyboard, then the take card | Approve the take |
 
-```text
-media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
-  media={"style": "@style", "cast": ["@edda-look-b", "@dog-look-a", "@tomas-look-c"],
-         "location": ["@lamp-room-night", "@rocks-storm", "@jetty-dawn"]})
-```
+What is still open is drawn on `quick`, about ten seconds a picture however many go at once; what
+the person locked is made for good on `best`.
 
-## The order
+**The opening never makes or does any of this unasked:** a second candidate for a face; a
+character's attitudes, emotions, or angles as separate pictures; props, places, voices, music, or
+storyboards before the lock; a plan card; a subagent; library entries or sections ahead of the
+pictures; a look at a picture, or a repair of one, before the person sees it; a message that says
+what the next one will make.
 
-**Preproduction**
+## Reply 1: the brief and the look
 
-1. **The brief and the style** (your first reply): a card to read with the story in
-   two or three lines, the characters as a list of keywords, and the structure as numbered
-   parts; then the look card, a `look_picker` of art styles, lights, and colors.
-2. **The style locked**: one picture of the story's telling moment in the look picked, saved as
-   `@style`, its look line written into `cast.md`.
-3. **The characters, in that style**: candidate faces on pick cards; the person locks one each,
-   and each locked face's character sheet is made at once (casting.md, "The sheet").
-4. **The places, in that style**: once the faces are locked, three options a key place on one pick
-   card; the person picks one each. Every take is sent its place, so no film is made without them.
-5. **The structure and the storyboard**: the parts and scenes confirmed, then each part's
-   storyboard made and reviewed (storyboard.md).
+One message with two calls and no picture. `media_route` answers `development` with the look card
+ready in `first`, and every art style, with how to fit the card, beside it.
 
-**Production**
-
-6. **A camera rehearsal in gray shapes**, optional: only when the person asks to rehearse the
-   camera and the timing, after the storyboard is approved (motion-guide.md).
-7. **The takes**, then the edit, the sound, and the delivery (movie.md, shots.md).
-
-A plan card for a film lists: style, characters, places, storyboard, takes, edit.
-
-## The double reference
-
-From step 2 on, every picture of the film (a portrait, a sheet, a prop, a plate, a still, a
-storyboard) is made with two references to its style: `@style` attached in `references`, and the
-look line said word for word in the prompt, after this sentence:
-
-```text
-Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its framing.
-```
-
-The picture shows the model the style; the sentence names it. With both, the characters and the
-places are born in the film's style instead of drifting toward a photograph. A take (a video)
-carries the style through its characters' sheets and its place pictures, and says the look line
-in its prompt; `@style` is not added to a take's references, where it would push out a sheet or a
-place. Nor is a storyboard panel: the beats say what each panel shows.
-
-## The light and the colors
-
-The art style says what the film is drawn or photographed as; its light and colors are a second
-thing, fixed as the scene's look and held by the tools, not by your memory.
-
-- **The person picks them** on the look card, beside the style: that is the film's look, fixed by
-  itself. Where they describe it in words, name a color, or post a picture of the light they want,
-  fix it: `scene_look(action="fix", words=..., palette=[...], like="@ref")`. Where the direct route
-  leaves it to you, find frames for the story (`scene_look(action="find", words="winter dusk")`) and
-  fix one light and one color.
-- **It travels by itself.** Every `generate_image`, `generate_video`, and take of the film gets the
-  look's pictures and its light and color sentences. The frames the person picked go every time,
-  and once a picture of the scene is approved it goes before them. Do not restate the light or the colors in
-  your own words, and do not ask for a light that contradicts them.
-- **A scene lit differently** (the night on the rocks in a film of warm rooms) is fixed under its
-  own short name, `scene_look(action="fix", scene="rocks", light="lt-moonlight-place")`, takes what
-  it is not given from the film's look, and is named as `scene` on its pictures and takes. Where the
-  person wants to pick it themselves, the look card says `"for": "rocks"` in its `look_picker`, and
-  what they lock is that scene's look alone; without `for` a pick is the whole film's. Once a
-  scene has a look of its own, every picture and take names its scene, `"film"` for the rest, or `"none"`.
-- **A later word changes only what it names**: "make it blue hour" is
-  `scene_look(action="fix", light="lt-blue-hour-place")`, and the colors and style stay. A part is
-  cleared by giving it empty.
-- **On the `cinematic` preset** a take is sent no picture of the look, only its sentences: its
-  character sheets and places carry it, so make the places in the look first.
-- **Outside the look**: character sheets, props on a plain ground, logos, and title art are
-  `scene="none"`.
-- **The result is measured** against the look. Where the line under a picture says it came out
-  brighter, warmer, or in other colors, look at it, and make it again if the eye agrees; never
-  report the numbers.
-
-A question about light or color alone is a `look_picker` with that tab alone (`lights` or `colors`).
-
-## 1. The brief and the style
-
-Your first reply is short and fits on a phone screen, in the person's language. The brief is a
-card to read, the first call of the reply:
-
-- **The story** in two or three lines: who, where, what goes wrong, how it ends.
-- **The characters** as a list: each a name and a handful of keywords (age, role, a few traits
-  of look and manner).
-- **The structure**: the length and the frame in a line, then its parts as three to five numbered
-  lines, each what happens in it, the closing line last.
-- **The art style, on the look card**: hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`)
-  first, then three to five more that suit this story (the `video` skill's "Which looks the card
-  offers"). Each plays an example at once, so nothing is made before the pick. Hyper-realistic is one
-  option among them, never the default.
-
-The brief describes the film and nothing else: no tool, model, limit, or reason of the making is
-named in it, or anywhere in preproduction. A limit is met by a choice of the story and written as
-that choice: a child who does not speak is a character who says it with looks and gestures.
-
-Where the story names a real person, the consent question (SKILL.md, "The opening") follows the
-brief card and ends the reply; the look card comes after the answer.
-
-Show the brief first, on a card with nothing to lock in, in a call of its own: `show_ui` with
-no `submit`, the film's title as its title, every line a `text` component, each numbered part a
-line of its own. A card is a call, so the person always sees it; words you only draft before
-your calls may never reach them, and a picture of a story the person has not read is held back.
+**The brief card** is a card to read, with no `submit`, in the person's language, short enough for a
+phone: the story in two or three lines (who, where, what goes wrong, how it ends), each character
+as a name and a handful of keywords, and the length and the frame over three to five numbered
+parts, each a `text` of its own, the closing line last. It describes the film and nothing else: no
+tool, model, or limit is named here or on any card of the opening. A limit is met by a choice of the
+story: a child who does not speak says it with looks and gestures.
 
 ```json
 {
@@ -142,9 +56,9 @@ your calls may never reach them, and a picture of a story the person has not rea
 }
 ```
 
-When the card has answered, show the look card in the same reply, a call of its own that ends it.
-Its lights and colors are frames that suit the story (`scene_look(action="find", ...)`), three to
-six of each, of the `person` kind where someone is in the film and the `place` kind where not:
+**The look card** follows it in the same message: hyper-realistic (`mf-hyperreal`) and 3D animated
+(`mf-3d`) first, then three to five more art styles that suit this story, three to six lights, and
+three to six palettes, your recommendation first in each. No style is the default.
 
 ```json
 {
@@ -158,241 +72,155 @@ six of each, of the `person` kind where someone is in the film and the `place` k
 }
 ```
 
-The brief is a card to read and the look the one card to pick: a look is a continuity decision
-of the whole project, so it is picked on a card, and the rest of the brief is changed in words.
+**What the person brought** decides what is read rather than made:
 
-What the person brought decides what you read rather than make:
+- **A style in words, the project's video style, or "you choose"**: no look card. The brief card,
+  reply 2's pictures, and its card go in one message, in that order.
+- **A picture for the style**: no look card either. Its reading (medium, palette, light, line) is
+  the look line, and the picture is `@style`: `library_upsert(section="Archive", name="Style",
+  tag="@style", media_from="@their-picture", status="approved", description="the look line")`. Then
+  reply 2 in the same turn, its key picture saved as `@key` and made from `@style` as the faces are.
+- **A script or a story**: the story and the characters are read from it, never invented over it.
+  Their lines stay theirs. A gap you fill (an age, a costume) is said as your suggestion.
+- **A real person**: ask whether that person agreed to be shown, once, on a card after the brief
+  card that ends the reply (SKILL.md, "The opening"); the look card comes after the answer. With a
+  yes, their photograph joins `@style` in the `references` of their face.
 
-- **A picture for the style**: no look card. Their picture is the style. Say its reading in
-  keywords (its medium, palette, light, and line), keep it as `@style` in Archive (casting.md,
-  "The person's own pictures"), and go straight on to step 3 in the same turn.
-- **A style named in words, or the project's video style**: no look card, and step 2 in the same
-  turn as the brief.
-- **A script or a story**: the story and the characters are read from it, never invented over
-  it. Their lines stay theirs. A gap you fill (an age, a costume) is said as your suggestion.
+## Reply 2: the film on one card
 
-## 2. The style locked
+One message: the key picture, one face for each lead, and the card. The faces wait for the key
+picture and the card for all of them by themselves, so nothing is sent in parts.
 
-When the person picks on the look card, make one style frame: the telling moment of this story in the
-style picked, its look line in the prompt, at the film's frame. The light and colors locked on the card are
-added by themselves, so the look line says the medium, line, and texture; where the person locked no light
-or colors, it says this story's own too. Look at it, keep it as `@style`, and go on to step 3 in the same turn:
+**The look line** is one sentence of the medium, the line, and the texture in the look picked, said
+word for word in every picture and take of the film. It names no light and no color: those locked on
+the card are added by themselves. Where the person left them to you, the message's first call fixes
+this story's own, `scene_look(action="fix", words="oven amber against deep night blue")`.
 
-```text
-generate_image(prompt="The lamp room of a lighthouse at night. A wiry woman of 61 with short gray hair, in a navy
-  sweater, lifts a soaked brown dog with one white ear into the amber light of the great lamp. Watercolor
-  painting in motion: translucent washes, soft bleeding edges, white paper grain showing through; slate blue
-  and sea gray against warm amber. No words, letters, numbers, or logos.", aspect_ratio="9:16", look=true,
-  save_to={"section": "Archive", "name": "Style", "tag": "@style", "description": "Watercolor painting in motion: ..."})
-```
+**The key picture** is the telling moment of this story with its leads in it, at the film's frame.
+It is the film's style from here on, so it is kept as `@style`, the look line its description.
 
-### Their own story in several styles
-
-Where the person wants to see their own story in several styles before they choose, or cannot choose
-on the look card, make three or four options: each the same telling moment of this story in the same
-composition, so only the style differs. The first is hyper-realistic live action and the second 3D
-animation; the one or two after them are the ones that suit this story best. Every option's
-`generate_image` goes in one message, at the film's frame, saved to Archive as `@style-a`, `-b`,
-`-c`, `-d` with `look: true`. The prompts share every word but the style's:
+**A face** is one portrait for each lead, someone with a line or in more than one part, kept as that
+character's own entry. It says the same words of them as the key picture does, which makes them the
+same person. A child, an animal, or a robot is a lead like any other (an animal's prompt leaves the
+sentence about garments out); someone who passes through stays a line in the story. How they act
+("understated", "always in a hurry") is in the face's one expression, and later in the takes.
 
 ```text
-set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Storyboards", "Takes", "Music", "Frames", "Archive"])
-generate_image(prompt="The lamp room of a lighthouse at night. A wiry woman of 61 with short gray hair, in a navy
-  sweater, kneels and lifts a soaked brown dog with one white ear into the amber light of the great lamp; rain
-  streaks the glass behind her, the sea dark below. Medium shot from low by the door, the woman frame left, the
-  dog in her arms at the center, the lamp glowing above them. Hand-drawn 2D animation: ink outlines of varying
-  weight, flat watercolor washes on textured paper, slate blue and sea gray against warm amber lamplight, soft
-  edges. No words, letters, numbers, or logos.",
-  aspect_ratio="9:16", look=true,
-  save_to={"section": "Archive", "name": "Style option C, hand-drawn watercolor", "tag": "@style-c",
-  "description": "Hand-drawn 2D animation: ink outlines of varying weight, flat watercolor washes on textured paper, slate blue and sea gray against warm amber lamplight, soft edges"})
-generate_image(prompt="The lamp room of a lighthouse at night. ... the lamp glowing above them. Live action: 35mm
-  lens, low and close, cold blue sea light against warm amber lamplight, soft film grain. No words, letters,
-  numbers, or logos.", aspect_ratio="9:16", look=true,
-  save_to={"section": "Archive", "name": "Style option A, live action", "tag": "@style-a", "description": "..."})
+generate_image(model="quick", aspect_ratio="9:16",
+  prompt="The lamp room of a lighthouse at night. A wiry, weathered woman of 61 with short gray hair, in a navy
+  sweater with patched elbows, lifts a young brown dog, soaked and all ribs, one ear white, into the light of the
+  great lamp. Medium shot from low by the door. Watercolor painting in motion: translucent washes, soft bleeding
+  edges, white paper grain showing through. No words, letters, numbers, or logos.",
+  save_to={"section": "Archive", "name": "Style", "tag": "@style", "description": "Watercolor painting in motion: translucent washes, soft bleeding edges, white paper grain showing through."})
+generate_image(model="quick", aspect_ratio="3:4", references=["@style"], scene="none",
+  prompt="A head-and-shoulders portrait of Edda, a wiry, weathered woman of 61 with short gray hair, in a navy
+  sweater with patched elbows; she looks just past the viewer, dry and watchful. Plain paper-gray ground, even soft
+  light. Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its
+  framing. Watercolor painting in motion: translucent washes, soft bleeding edges, white paper grain showing through.
+  Every garment is plain and unmarked: no maker's patch, label, tag, or badge. No words, letters, numbers, or logos.",
+  save_to={"section": "Cast", "name": "Edda", "tag": "@edda", "description": "Edda, 61, wiry and weathered, short gray hair, a navy sweater with patched elbows"})
 ```
 
-Look at the options when they land: the same moment and framing in each, the styles plainly
-different, no writing. Make again together any that fail. Then the card. Its first line, a
-`text` component, says which you recommend and why, and that the people in the options are only a
-sketch: their faces come next, in the style picked. The `pick` starts on the option you recommend.
+The dog's and Tomas's calls go beside them, like Edda's in their own words, kept as `@dog` and `@tomas`.
+
+**The card** is the message's last call: the story in its numbered lines, the key picture, and every
+face with a name and a line on who they are. `approves` names what its button locks.
 
 ```json
 {
-  "title": "The look of the film",
+  "title": "The Keeper's Dog",
   "components": {"type": "stack", "children": [
-    {"type": "text", "text": "One moment of it, Edda lifting the dog into the lamplight, in four styles. The people in them are only a sketch; their faces come next, in the style you pick. I recommend C: the watercolor keeps it quiet and warm, and the storm reads as weather on paper."},
-    {"type": "pick", "id": "style", "columns": 2, "value": "@style-c", "options": [
-      {"value": "@style-a", "label": "A", "image": "a", "note": "Live action: 35mm, amber lamp, cold sea, film grain"},
-      {"value": "@style-b", "label": "B", "image": "b", "note": "3D animation: soft rounded forms, warm bounce light"},
-      {"value": "@style-c", "label": "C", "image": "c", "note": "Hand-drawn 2D: ink lines, watercolor, slate and amber"},
-      {"value": "@style-d", "label": "D", "image": "d", "note": "Stop-motion: felt and clay, small practical lamps"}]}]},
-  "submit": "This is the look",
+    {"type": "image", "src": "key", "caption": "Edda lifts the dog into the lamplight."},
+    {"type": "stack", "label": "The story: 90 seconds, vertical", "children": [
+      {"type": "text", "text": "1. The storm, and Edda alone with the lamp."},
+      {"type": "text", "text": "2. The dog on the rocks; she carries it up."},
+      {"type": "text", "text": "3. The boat comes for it, and she finds a reason to wait."},
+      {"type": "text", "text": "4. The boat leaves without it. \"You'll want feeding, then.\""}]},
+    {"type": "gallery", "columns": 3, "items": [
+      {"src": "edda", "caption": "Edda, 61. Keeps the light, and says little."},
+      {"src": "dog", "caption": "The dog. Wary, then hers."},
+      {"src": "tomas", "caption": "Tomas, 45. The boatman, loud and kind."}]},
+    {"type": "field", "id": "change", "label": "Anything to change?", "lines": 2}]},
+  "submit": "Lock it in",
   "waits": true,
-  "media": [{"name": "a", "tag": "@style-a"}, {"name": "b", "tag": "@style-b"}, {"name": "c", "tag": "@style-c"}, {"name": "d", "tag": "@style-d"}]
+  "approves": ["@style", "@edda", "@dog", "@tomas"],
+  "media": [{"name": "key", "tag": "@style"}, {"name": "edda", "tag": "@edda"}, {"name": "dog", "tag": "@dog"}, {"name": "tomas", "tag": "@tomas"}]
 }
 ```
 
-When the person picks one of the options, keep it as `@style`, approved, with the look line as its
-description. The pick itself marks the picked option approved and the others rejected in the
-library, so the person's library shows the one style the film is made in and keeps the others
-among its proposals; a style chosen in words is marked the same way with `status`. `media_from`
-gives `@style` the picked option's picture with no engine and nothing made again, and records
-where it came from; a picture the person posted as the style is kept the same way, from its own
-tag:
+**Something to change** is one message again: only what they named, on `quick`, then this card.
+
+- **Another face**: one call, saved to the same tag. The key picture stays: from here on only its
+  style is used.
+- **"Give me options"**: three on `quick` for that character alone, in Archive as `@edda-a`, `-b`,
+  `-c`, that differ in the person (build, age, hair), never in mood. On the card a pick takes the
+  place of that face, `{"type": "pick", "id": "edda", "label": "Edda", "columns": 3, "options":
+  [{"value": "@edda-a", "label": "A", "image": "a", "note": "Older, harder"}, ...]}`, and `approves`
+  leaves `@edda` out. The one picked is kept with `library_upsert(section="Cast", name="Edda",
+  tag="@edda", media_from="@edda-b", status="approved")`.
+- **The style** ("warmer", "less outline"): `@style` again with the look line changed, and every
+  face made from it.
+- **The story**: its lines, and the key picture only where its moment changed.
+
+## Reply 3: the references, on `best`
+
+The lock starts it, and no approval stops it until the take card. One message (casting.md has each
+recipe) with: a character sheet for each lead; one picture of each place the piece uses; any prop a
+hand holds close; the voice clips; the score; `cast.md`; the film written out to read, every line of
+dialogue in full (story.md); and the plan again:
 
 ```text
-library_upsert(section="Archive", name="Style", tag="@style", media_from="@style-c", status="approved",
-  description="Hand-drawn 2D animation: ink outlines of varying weight, flat watercolor washes on textured paper, slate blue and sea gray against warm amber lamplight, soft edges")
-library_upsert(section="Archive", name="Style option A, live action", tag="@style-a", status="rejected")
+media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
+  media={"style": "@style", "cast": ["@edda", "@dog", "@tomas"]})
 ```
 
-### The look line
+Its route names the recipe that follows (SKILL.md). Then the storyboard (storyboard.md), then the
+take on its card. Each is shown as it lands. A small slip is said in a line with an offer, never
+repaired unasked; a sheet with a view missing is the one thing made again. Places have options only
+when the person asks. A gray camera rehearsal is made only when they ask (motion-guide.md).
 
-Write `cast.md` (casting.md, "The cast list") with the premise, the frame, and the **look line**:
-one sentence of the medium, the palette, the light, the lens, and the texture: the picked
-style's own line with this story's palette, or the picked option's own style words. It is said
-word for word in every picture and take after. A note on the style ("warmer", "less outline") is
-a new `@style` picture made and shown, never a word changed only in the line.
+## The double reference
 
-## 3. The characters, in that style
-
-In the message after the pick, all at once (casting.md has each recipe):
-
-- **The characters**: three candidate portraits a character, made from the character's
-  keywords, each with the double reference, on the pick cards of casting.md. The person locks a
-  face for each, or asks for changes.
-- The voice clips and the score, which wait on nothing.
-
-One character's call, the double reference in full:
+Every picture made after the key picture (a face, a sheet, a prop, a place, a still) says its style
+twice: `@style` in `references`, and in the prompt this sentence with the look line after it.
 
 ```text
-generate_image(prompt="A head-and-shoulders portrait of Edda, 61, a lighthouse keeper: wiry, a weathered face,
-  short gray hair, a navy sweater with patched elbows; she looks just past the viewer, dry and watchful. Plain
-  paper-gray ground, even soft light. Style from @style: its medium, palette, light, and texture only; ignore its
-  subject, its people, and its framing. Hand-drawn 2D animation: ink outlines of varying weight, flat watercolor
-  washes on textured paper, slate blue and sea gray against warm amber lamplight, soft edges. Every garment is
-  plain and unmarked: no maker's patch, label, tag, or badge. No words, letters, numbers, or logos.",
-  references=["@style"], aspect_ratio="3:4", look=true,
-  save_to={"section": "Archive", "name": "Edda, look A", "tag": "@edda-look-a"})
+Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its framing.
 ```
 
-A face that misses the style is made again before anything else.
+The picture shows the model the style and the sentence names it, so nothing drifts toward a
+photograph. A take carries the style in its sheets and its places and says the look line in its
+prompt; `@style` is never one of a take's references, where it would push out a sheet or a place.
 
-## 4. The places, in that style
+## The light and the colors
 
-In the message after the faces are locked, all at once: each locked face's character sheet
-(casting.md, "The sheet"), and three options for each key place, each a different idea of it (its layout, its light and time of day,
-its mood), the place empty, with the double reference, in the frame of casting.md's "A location
-plate", saved to Locations as `@lamp-room-night-a`, `-b`, `-c` with `look: true`. A film with more
-than three key places has options for the three that hold the most screen time; each other place
-is one plate, made after the pick in the picked places' look.
+The art style is how the film is drawn or photographed. Its light and its colors are fixed beside
+it as the scene's look, which the tools hold and send with every picture and take: do not restate
+them in your own words, or ask for a light that contradicts them.
 
-Look at the options when they land and make again together any that miss the style or show a
-person. Then one card for all the places. Its first line, a `text` component, says which option you
-recommend for each place and why; each place's `pick` is labeled with its name and starts on that
-option:
+- **Fixed** by the pick on the look card. Said in words or shown in a picture instead:
+  `scene_look(action="fix", words=..., palette=[...], like="@ref")`. Left to you: `words` of your own,
+  as reply 2 fixes them.
+- **A scene lit differently** has a look under its own name, `scene_look(action="fix",
+  scene="rocks", light="lt-moonlight-place")`, and takes the rest from the film's. For the person to
+  pick it, a `look_picker` says `"for": "rocks"`; without `for`, a pick is the whole film's. From then
+  on every picture and take names its `scene`, `"film"` for the rest.
+- **A later word changes only what it names**: "make it blue hour" is `scene_look(action="fix",
+  light="lt-blue-hour-place")`, and the palette stays. A part is cleared by giving it empty.
+- **`scene="none"`** is for faces, sheets, props on a plain ground, logos, and title art.
+- **On the `cinematic` preset** a take is sent only the look's sentences, so its places are made in
+  the look first.
+- Where the line under a picture says it came out brighter, warmer, or in other colors, look at it,
+  and go by your eye; never report the numbers.
 
-```json
-{
-  "title": "The places",
-  "components": {"type": "stack", "children": [
-    {"type": "text", "text": "Three ideas of each place, in the watercolor. I recommend B for the lamp room: the lamp is the only warmth in a blue dark. A for the rocks: the lighthouse high above makes the climb look long. C for the jetty: the gray dawn leaves the boat small against the sea."},
-    {"type": "pick", "id": "lamp_room", "label": "The lamp room, at night", "columns": 3, "value": "@lamp-room-night-b", "options": [
-      {"value": "@lamp-room-night-a", "label": "A", "image": "lamp-a", "note": "Small and round, the lamp close overhead"},
-      {"value": "@lamp-room-night-b", "label": "B", "image": "lamp-b", "note": "Blue dark, the lamp the only warm light"},
-      {"value": "@lamp-room-night-c", "label": "C", "image": "lamp-c", "note": "Wide, the storm filling every window"}]},
-    {"type": "pick", "id": "rocks", "label": "The rocks, in the storm", "columns": 3, "value": "@rocks-storm-a", "options": [
-      {"value": "@rocks-storm-a", "label": "A", "image": "rocks-a", "note": "Low on the rocks, the lighthouse far above"},
-      {"value": "@rocks-storm-b", "label": "B", "image": "rocks-b", "note": "Close, waves breaking over black stone"},
-      {"value": "@rocks-storm-c", "label": "C", "image": "rocks-c", "note": "From above, the beam sweeping the spray"}]},
-    {"type": "pick", "id": "jetty", "label": "The jetty, at dawn", "columns": 3, "value": "@jetty-dawn-c", "options": [
-      {"value": "@jetty-dawn-a", "label": "A", "image": "jetty-a", "note": "Pink first light, a calm sea"},
-      {"value": "@jetty-dawn-b", "label": "B", "image": "jetty-b", "note": "Mist, the jetty fading into it"},
-      {"value": "@jetty-dawn-c", "label": "C", "image": "jetty-c", "note": "Gray and wide, the sea all around"}]}]},
-  "submit": "These are the places",
-  "waits": true,
-  "media": [{"name": "lamp-a", "tag": "@lamp-room-night-a"}, {"name": "lamp-b", "tag": "@lamp-room-night-b"}, {"name": "lamp-c", "tag": "@lamp-room-night-c"},
-            {"name": "rocks-a", "tag": "@rocks-storm-a"}, {"name": "rocks-b", "tag": "@rocks-storm-b"}, {"name": "rocks-c", "tag": "@rocks-storm-c"},
-            {"name": "jetty-a", "tag": "@jetty-dawn-a"}, {"name": "jetty-b", "tag": "@jetty-dawn-b"}, {"name": "jetty-c", "tag": "@jetty-dawn-c"}]
-}
-```
+## The same film by another road
 
-When the person picks, keep each picked option under its place's own tag, approved, as `@style` is
-kept, its description and frame sides with it; the pick has marked the other options rejected
-(a place chosen in words is marked with `status`). Another plate of the same place (another
-angle, another time of day) is an entry of its own with `variant_of` naming the place, so the
-library shows one place with all its pictures:
-
-```text
-library_upsert(section="Locations", name="Lamp room, night", tag="@lamp-room-night", media_from="@lamp-room-night-b", status="approved", description="...")
-library_upsert(section="Locations", name="Lamp room, night, option A", tag="@lamp-room-night-a", status="rejected")
-```
-
-A person who wants something else for a place gets three new options for it, as for a face. Once
-every face and key place is locked, call `media_route` with `developed=true` (above).
-
-## 5. The structure and the storyboard
-
-Show the film written out (story.md): its parts and scenes, each with its beats and seconds, and
-every line of dialogue in full, for the person to confirm with the locked faces and places. Then
-each part's storyboard sheet, made in the locked look with the character sheets, the place, and
-`@style` as references (storyboard.md), all shown in one message with a plain line inviting changes. The
-takes start once the person says the boards are right, or says go before they are made, which skips them.
-
-## The direct route
-
-With `direct=true` the order is the same and nothing waits: choose the style yourself, make its
-one style frame, keep it as `@style`, and say the style and the characters in the message that
-starts the work. The cast (one face a character and then its sheet), the places, the voices,
-and the score are made in it before any take, then the storyboards, then the takes.
-
-## A later episode
-
-A later episode of a show keeps its `@style`, `cast.md`, cast, voices, and look line: its brief is
-the episode's own story in a few lines, with no look card, and a new character or place is the
-only new picture, made with the double reference.
-
-## The example, as the person sees it
-
-Written here in English; you write it in the person's language. First the brief card:
-
-> **The Keeper's Dog**
->
-> **The story.** On her last winter at the lighthouse, Edda finds a half-drowned dog after a
-> storm. The supply boat could take it to the mainland; she keeps finding reasons to say no. In
-> the last scene the boat leaves without it.
->
-> **The characters.**
-> Edda: 61, the keeper; wiry, weathered, short gray hair, a patched navy sweater; few words, dry.
-> The dog: young, brown, one white ear, all ribs; wary, then devoted.
-> Tomas: about 45, the boatman; broad, yellow oilskins; loud and kind.
->
-> **The film: 90 seconds, vertical 9:16.**
->
-> 1. The storm, and Edda alone with the lamp.
-> 2. The dog on the rocks; she carries it up.
-> 3. The boat comes for it, and she finds a reason to wait.
-> 4. The boat leaves without it. "You'll want feeding, then."
-
-Then the look card:
-
-> **How should The Keeper's Dog look?**
->
-> A tab of art styles (hyper-realistic, 3D animated, watercolor, oil painting, knitted wool, anime, each
-> playing its example), a tab of lights, and a tab of colors, each shown as pictures.
-
-Then, with the watercolor picked, Edda lifting the dog into the lamplight in it, a cast card for each character, and, once the faces are locked, the places card:
-
-> **The places**
->
-> Three ideas of each place, in the watercolor. I recommend B for the lamp room: the lamp is the
-> only warmth in a blue dark. A for the rocks: the lighthouse high above makes the climb look
-> long. C for the jetty: the gray dawn leaves the boat small against the sea.
->
-> The lamp room, the rocks, and the jetty, each with its three pictures, A to C; the recommended
-> one marked.
->
-> **These are the places**
-
-Then the film written out, and its storyboards.
+- **The direct route** (`direct=true`: "just make it"): the same order with no card that waits. Choose
+  the style yourself, make reply 2's pictures, say the story, the style, and the cast in the message
+  that starts the work, and go on through reply 3 to the takes.
+- **A later episode**: it keeps the show's `@style`, `cast.md`, cast, voices, and look line, and has no
+  look card. Its film card holds the episode's story and a face only for someone new.
+- **Their own story in several styles**, only when they ask: three or four pictures of the telling
+  moment on `quick` in one message, hyper-realistic first and 3D second, their prompts alike to the
+  word but for the look line, kept in Archive as `@style-a` to `@style-d`, on a card with a `pick` of
+  them. The one picked is `@style` (`media_from="@style-c"`, `status="approved"`) and the key picture.

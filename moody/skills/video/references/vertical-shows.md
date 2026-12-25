@@ -14,12 +14,11 @@ episode in long takes is the `cinematic` skill's.
 ## The opening card
 
 A show asked for as a cinematic story, one episode, or a short drama of up to three minutes is
-the `cinematic` skill's movie in long takes: its preproduction comes first, a short brief on a
-card to read, then the look card below, or the style read from the picture the person posted. The
-cast and the places are made in the picked look, then the episode is shown as its chunks and
-lines, cut to one take where the person asks; the cast is locked on cards, the voices cast, each
-take made from one storyboard sheet of nine panels cut into panels, and each next episode begins
-from the last frame of the one before.
+the `cinematic` skill's movie in long takes, which opens as every production does: the brief card
+and the look card below in one message, or the style read from the picture the person posted; then the
+episode's story, its key picture, and a face for each lead on one card they lock. The character
+sheets, the places, the voices, and the storyboard follow without a stop, each take is written from
+its storyboard sheet, and each next episode begins from the last frame of the one before.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
@@ -52,21 +51,21 @@ is. Where does it come from?"):
 | The answer | Your next turn |
 |---|---|
 | `script` | Ask for the text in one line. Read all of it, and answer with the premise you hear, the leads, how many episodes there are, and how each one ends. Their episodes are their story (the `storytelling` skill): their events and endings stay; hooks and cliffhangers are sharpened only in how they are told, and anything more is offered as a suggestion. |
-| `idea` | Ask for it in one line. Write it back as the show's premise with two sharper variations, and ask which is the show. |
+| `idea` | Ask for it in one line. Write it back, sharper, as the show's brief; they change it there. |
 | `scratch` | Pitch three shows at once: for each, the premise in a line and the last image of episode one. Ask which to make, with "Three more" as the way out. |
 
 ## What to learn, in order
 
 1. **The premise**, from its first question: who it is about, what they want, and the reversal the
    season turns on.
-2. **Episode one's hook and cliffhanger.** Propose three pairs: what the first three seconds
-   show, and the face, threat, or question the episode ends on. The hook opens the episode's
-   question and the episode answers it; the cliffhanger opens the next one's. Give each pair
-   its one-sentence retell (the `storytelling` skill). This is the show's promise, so it is
-   settled before the cast.
+2. **Episode one's hook and cliffhanger**, on the brief card, the pair you would choose: what the
+   first three seconds show, and the face, threat, or question the episode ends on. The hook opens the episode's
+   question and the episode answers it; the cliffhanger opens the next one's. This is the show's
+   promise, so it is on the card the person locks with the cast.
 3. **The leads**, two or three people: the one we follow, the one who stands in their way, and
-   the one they want or fear. One sentence of look each, as for a film.
-4. **The art style**, unless the opening settled it, shown as three style frames at 9:16.
+   the one they want or fear. One sentence of look each, and one face each beside episode one's key
+   picture, as for a film.
+4. **The art style**, on the look card, unless the opening settled it.
 5. **The size of the season**, on one card that opens on what you would choose. Start small: a
    pilot of three episodes proves the show before a season is made.
 
@@ -104,7 +103,7 @@ evidence for the first seconds is in [first-seconds.md](first-seconds.md).
 | Stage | Who | First engine |
 |---|---|---|
 | Season outline, then episode scripts | You for the outline; `story`, one per episode, once the outline is approved | None |
-| The leads and the places | `character-design` and `production-design`, at the same time | None |
+| The leads' faces, locked with the story on the film card; then their sheets and the places | You, in one message each; `character-design` and `production-design` for more than about six entries at once | None |
 | Tests: each lead in a close shot, speaking one line | `animation` | None |
 | Episode one: shot list, shots | You, then `animation` | None |
 | Episode one: the cut, then its captions | You with the `cutroom` skill, or the Cut Room agent | The Cut Room, when episode one's takes are selected |
@@ -116,8 +115,8 @@ commands, under "What it does not do". The copy plays at 30 frames a second.
 
 ## The person's decisions
 
-The premise, episode one's hook and cliffhanger, the leads' looks, the style, the season
-outline, the pilot's cut, and each batch of episodes before it is generated.
+The look; the premise, episode one's hook and cliffhanger, and the leads' faces, on one card; the
+season outline, the pilot's cut, and each batch of episodes before it is generated.
 
 ## Time
 

@@ -52,11 +52,12 @@ def test_a_film_being_developed_draws_a_picture_that_names_no_model_on_quick_and
     assert named == BEST[0] and agent_module.DRAWN_QUICK not in silent, "a model named in the call is kept"
     assert large == BEST[0], "a resolution is asked of the model that has them"
 
-    approved(studio, film, "@bottle")
-    ((face, _),) = drawn(studio, film, use("generate_image", prompt="Mara", references=["@bottle"]))
-    assert face == QUICK[1], "what the person brought is no cast"
     approved(studio, film, "@style")
-    ((sheet, told),) = drawn(studio, film, use("generate_image", prompt="Mara's sheet", references=["@style"]))
+    approved(studio, film, "@look-film", {looks.RECORD: {"scene": "film"}})
+    ((face, _),) = drawn(studio, film, use("generate_image", prompt="Mara", references=["@style"], scene="none"))
+    assert face == QUICK[1], "a style and a light fixed on their own are no cast"
+    approved(studio, film, "@mara")
+    ((sheet, told),) = drawn(studio, film, use("generate_image", prompt="Mara's sheet", references=["@style"], scene="none"))
     assert sheet == BEST[1] and agent_module.DRAWN_QUICK not in told, "the picture and the cast are locked"
 
 
@@ -74,16 +75,6 @@ def test_a_plan_past_its_development_draws_on_best_again(studio):
     assert [endpoint for endpoint, _ in drawn(studio, film, use("generate_image", prompt="Mara"))] == [BEST[0]]
 
 
-def test_a_film_on_the_cinematic_road_with_no_plan_is_developed_until_a_picture_is_approved(studio):
-    film = new_project(studio.client, style="mf-photoreal")["id"]
-    studio.model.script(reply(say(STORY)))
-    message(studio.client, film, "A short drama about a lighthouse keeper")
-    approved(studio, film, "@look-film", {looks.RECORD: {"scene": "film"}})
-    assert drawn(studio, film, use("generate_image", prompt="Mara", scene="none"))[0][0] == QUICK[0], "the look card's lock approves no picture"
-    approved(studio, film, "@mara")
-    assert drawn(studio, film, use("generate_image", prompt="Mara", scene="none"))[0][0] == BEST[0]
-
-
 def test_a_picture_outside_a_production_is_drawn_on_best_as_before(studio):
     film = new_project(studio.client)["id"]
     ((endpoint, told),) = drawn(studio, film, use("generate_image", prompt="A poster"))
@@ -92,18 +83,19 @@ def test_a_picture_outside_a_production_is_drawn_on_best_as_before(studio):
 
 def test_a_quick_picture_of_a_story_film_is_part_of_showing_the_story_and_is_never_held(studio):
     film = new_project(studio.client, style="mf-photoreal")["id"]
+    plan = use("media_route", intent="film", seconds=90)
     quick = [use("generate_image", prompt="Mara at the lamp", **named) for named in ({}, {"model": "quick"})]
     by_id = use("generate_image", prompt="Mara at the lamp", model=QUICK[0])
     best = use("generate_image", prompt="Mara at the lamp, for good", model="best")
     video = use("generate_video", prompt="Mara climbs the stairs")
-    studio.model.script(reply(*quick, by_id, best, video), reply(say("The first pictures.")))
+    studio.model.script(reply(plan), reply(*quick, by_id, best, video), reply(say("The first pictures.")))
     message(studio.client, film, "A short drama about a lighthouse keeper")
     told = tool_results(studio.model.requests[-1])
     assert [bool(told[call["id"]].get("is_error")) for call in (*quick, best, video)] == [False, False, True, True]
     assert agent_module.STORY_UNSHOWN not in told[by_id["id"]]["content"], "named by its endpoint, it is the same model"
     assert all(agent_module.STORY_UNSHOWN in told[call["id"]]["content"] for call in (best, video))
     assert [endpoint for endpoint, _ in studio.fal.calls] == [QUICK[0]] * 2
-    assert sorted(end["summary"] == agent_module.WORDS_HELD for end in ended(studio.client, film)) == [False] * 3 + [True] * 2
+    assert sorted(end["summary"] == agent_module.WORDS_HELD for end in ended(studio.client, film)) == [False] * 4 + [True] * 2
 
 
 def test_a_workspace_command_with_no_words_of_its_own_runs_and_is_titled_by_the_file_it_works_on(studio):

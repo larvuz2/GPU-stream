@@ -258,7 +258,7 @@ sheets/<name>/        contact sheets and check frames
 Use the workspace's `cutroom guide` for
 [the cinematic camera rehearsal](../cinematic/references/motion-guide.md), a silent run of gray
 shapes made only when the person asks to rehearse camera and timing, in production, after the
-film's storyboard is approved; it is never part of preproduction. The plan is strict JSON interpreted by
+film's storyboard; it is never part of the opening. The plan is strict JSON interpreted by
 the fixed C++ renderer. Each content revision keeps its own exact plan, shot times, sheet, and
 video.
 

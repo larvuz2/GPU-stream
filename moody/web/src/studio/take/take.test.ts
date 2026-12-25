@@ -25,7 +25,10 @@ import type { Asset, TakeBeat, TakeFields } from "../../lib/api";
 import {
   addReference,
   answerWords,
+  askFastWords,
   entryTagged,
+  fastFirst,
+  fastWords,
   historyOf,
   madeLine,
   MOST_BEATS,
@@ -38,6 +41,7 @@ import {
   shotsText,
   timelineProblem,
   undone,
+  waitLine,
 } from "./take";
 
 /** The checks that ran, by name. */
@@ -292,6 +296,49 @@ check("a typed tag finds its entry, a rejected one included", () => {
   same(entryTagged(library, " @di ")?.tag, "@di");
   same(entryTagged(library, "@nobody"), null);
   same(entryTagged(library, "@"), null);
+});
+
+check("a card says the longest wait of its takes, and that it may be more where one's is unknown", () => {
+  same(waitLine([26]), "About 26 minutes to make.");
+  same(waitLine([1]), "About 1 minute to make.");
+  same(waitLine([26, 8]), "About 26 minutes to make.");
+  same(waitLine([undefined, 8]), "About 8 minutes or more to make.");
+  same(waitLine([undefined]), null);
+  same(waitLine([]), null);
+});
+
+check("a take's fast first version is offered once, as a switch only where every take it is of can be switched", () => {
+  const long = { ...TAKE, model: "cinematic", duration_seconds: 20 };
+  const other = { ...long, take_id: "walk", title: "The walk" };
+  const fast = { model: "long", takes: 1, expected_minutes: 2, switch: true };
+  same(fastFirst([{ take: TAKE, fast: undefined }]), null);
+  same(fastFirst([{ take: long, fast }, { take: TAKE, fast: undefined }]), { ...fast, of: [long] });
+  same(
+    fastFirst([{ take: long, fast }, { take: other, fast: { ...fast, takes: 2, expected_minutes: 3, switch: false } }]),
+    { model: "long", takes: 3, expected_minutes: 3, switch: false, of: [long, other] },
+  );
+  same(fastFirst([{ take: { ...long, model: "long" }, fast }]), null);
+});
+
+check("the offer names the takes it is of where the card has others, and the takes it is made in where they are more", () => {
+  const long = { ...TAKE, model: "cinematic", duration_seconds: 45 };
+  const offer = { model: "long", takes: 1, expected_minutes: 2, switch: true, of: [long] };
+  same(
+    fastWords(offer, "Muse Video 2 (long)", 1),
+    "Want to see it move first? A fast version on Muse Video 2 (long) takes about 2 minutes, and the full one can follow.",
+  );
+  same(
+    fastWords({ ...offer, takes: 2 }, "Muse Video 2 (long)", 3),
+    "Want to see The knock move first? A fast version on Muse Video 2 (long), in 2 takes made at the same time, takes about 2 minutes, and the full one can follow.",
+  );
+  same(
+    askFastWords({ ...offer, takes: 2 }, "Muse Video 2 (long)", 1),
+    "A fast version first, on Muse Video 2 (long), in 2 takes made at the same time. Leave out what it cannot take.",
+  );
+  same(
+    askFastWords(offer, "Muse Video 2 (long)", 2),
+    "A fast version of The knock first, on Muse Video 2 (long). Leave out what it cannot take.",
+  );
 });
 
 console.log(

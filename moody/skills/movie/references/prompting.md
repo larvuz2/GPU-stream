@@ -114,9 +114,8 @@ to make in the edit, generate at normal speed and retime there.
 
 ## Stills: worked prompts
 
-**Character candidate** (no references, `aspect_ratio: "3:4"`, one call per candidate, each saved
-under a tag of its own; vary the face, the hair, or the bearing between them, inside the
-description):
+**A character's face** (`references: ["@look"]` for its style only, `model: "quick"`,
+`aspect_ratio: "3:4"`, one call a character, saved into `@mara`):
 
 ```text
 Portrait photograph of Mara, a 34-year-old woman with close-cropped black hair, an oval face,
@@ -125,11 +124,11 @@ Neutral expression, looking at the camera. Soft even studio light, plain mid-gra
 85mm, natural skin texture.
 ```
 
-**Turnaround sheet** (`references: ["@mara-look-b"]`, the candidate the person picked;
+**Turnaround sheet** (`references: ["@mara", "@look"]`, the locked face and the style;
 `aspect_ratio: "16:9"`; saved into `@mara`, whose reference it becomes):
 
 ```text
-Character turnaround sheet of @mara-look-b, the same woman as the reference, full body, four views
+Character turnaround sheet of @mara, the same woman as the reference, full body, four views
 side by side on a plain mid-gray background: front, three-quarter left, profile left, back.
 Same red knee-length raincoat, gray knit, black jeans, ankle boots in every view. Even soft
 light, no shadows on the background, no text, no props.
@@ -139,7 +138,7 @@ light, no shadows on the background, no text, no props.
 the same woman as the reference, three-quarter view, neutral expression, soft key light from the
 left, plain gray background. Keep every facial feature identical."
 
-**Expression or wardrobe variant** (`references: ["@mara"]`, saved as an entry of its own such as
+**Wardrobe variant** (`references: ["@mara"]`, saved as an entry of its own such as
 `@mara-wet`): change one thing and say what stays: "... the same woman, same hair and face, now
 soaked from rain, raincoat dark with water, hair plastered to her forehead."
 

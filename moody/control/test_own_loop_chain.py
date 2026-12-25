@@ -17,7 +17,9 @@ from typing import Any, Callable
 
 import turn as turn_module
 from models import CLAUDE_SDK, MOODY
-from test_api import ALICE, auth, message, picture_entry, reply, say, use
+from test_api import ALICE, auth, events, message, picture_entry, reply, say, use
+from test_cinematic_opening import PAGE, page, whole_calls
+from test_genui import written_cards
 from test_own_loop import Loop, moody, played, results_by_call
 
 __all__ = ["moody"]
@@ -104,6 +106,31 @@ def test_a_picture_the_faces_made_from_it_and_the_card_that_shows_them_go_in_one
         (shown,) = [event["data"] for event in log if event["kind"] == "ui"]
         assert [file["name"] for file in shown["media"]] == ["style", "nell", "elias", "ruth"]
     assert len(moody.provider.requests) == 1 == len(moody.model.requests), "one step of the model"
+
+
+def test_the_message_the_opening_page_teaches_runs_as_it_is_written_and_its_button_approves_what_it_shows(moody):
+    moody.store.profiles[ALICE.id]["credits"] = 10_000
+    key, edda = (arguments for tool, arguments in whole_calls(page()) if tool == "generate_image")
+    card = written_cards(PAGE)[-1]
+    others = [{**edda, "save_to": {**edda["save_to"], "name": tag, "tag": tag}}
+              for tag in card["approves"] if tag not in (key["save_to"]["tag"], edda["save_to"]["tag"])]
+    waits: dict[str, float] = {}
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        slow = SlowFal(moody)
+        message_calls = [use("generate_image", **one) for one in (key, edda, *others)]
+        model.script(reply(say("The film."), *message_calls, use("show_ui", **card)))
+        message(moody.client, film["id"], "A film about a lighthouse keeper and a dog")
+        waits[loop] = slow.spent()
+        (shown,) = [event["data"] for event in events(moody.client, film["id"])["events"] if event["kind"] == "ui"]
+        model.script(reply(say("Making the sheets.")))
+        locked = {"text": "", "ui": {"ui_id": shown["ui_id"], "value": {"change": ""}}}
+        assert moody.client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json=locked).status_code == 202
+
+    for loop, log in played(moody, scenario).items():
+        assert all(end["ok"] for end in of(log, "tool_end").values()) and 2 * PICTURE <= waits[loop] < 3 * PICTURE
+        entries = [row for row in moody.store.tables["assets"].values() if row["project_id"] == moody.films[loop]["id"]]
+        assert {row["tag"]: row["metadata"].get("status") for row in entries} == dict.fromkeys(card["approves"], "approved")
 
 
 def test_a_call_built_on_one_that_failed_is_refused_at_once_naming_it_and_the_card_after_it_names_every_one(moody):

@@ -2296,7 +2296,7 @@ def config(**changes: Any) -> Config:
 # defaults in the test below.
 CONFIG_SHOWN = {
     "supabase_url", "site_url", "agent_model", "agent_loop", "github_app_client_id", "github_app_slug", "epic_client_id",
-    "discord_client_id", "turnstile_site_key", "api_url", "play_url", "agent_effort", "agent_fallback_model",
+    "discord_client_id", "turnstile_site_key", "api_url", "play_url", "agent_effort", "opening_effort", "agent_fallback_model",
     "agent_model_balanced", "agent_model_light", "anthropic_base_url", "loop_root", "loop_cli", "mail_from",
 }
 
@@ -8750,8 +8750,8 @@ def test_the_loops_process_is_started_with_the_key_and_the_turns_own_directories
     monkeypatch.setenv("MODAL_TOKEN_SECRET", "as-never")
     monkeypatch.setenv("FAL_KEY", "fal-never")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.test:3128")
-    settings = Settings(key="sk-ant-test", model="claude-fable-5-2", effort="high", thinking=True, fallback_model="", budget_usd=1.0,
-                        turn_limit=10, context_tokens=150_000, base_url="http://127.0.0.1:9", passed=frozenset({"HTTPS_PROXY", "NOT_SET_ANYWHERE"}), cli="")
+    settings = Settings(key="sk-ant-test", model="claude-fable-5-2", effort="high", opening_effort="medium", thinking=True,
+                        fallback_model="", budget_usd=1.0, turn_limit=10, context_tokens=150_000, base_url="http://127.0.0.1:9", passed=frozenset({"HTTPS_PROXY", "NOT_SET_ANYWHERE"}), cli="")
     with Workspace(str(tmp_path / "loop"), "project-1") as workspace:
         variables = child_environment(settings, workspace)
         assert variables["ANTHROPIC_API_KEY"] == "sk-ant-test" and variables["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:9"

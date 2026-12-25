@@ -26,7 +26,7 @@ question. It offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated
 then three to five more, with lights and colors, that suit the product, with `"scene": "place"`.
 An ad drawn in code offers drawn styles from `video_styles` on a `style_picker` instead. An ad
 with a story of its own shows its brief first, on a card to read, in place of the line (the
-`cinematic` skill's preproduction). Length, frame, platform, and audience are decided from the
+`cinematic` skill's opening). Length, frame, platform, and audience are decided from the
 ask and said, never asked.
 
 A campaign with a brand library, many placements, or the product rebuilt in its every view is
@@ -84,7 +84,10 @@ longer work, the `movie` skill's, and learns the rest in the order below.
    the product as the turn, the proof, the brand and the call to action). Ask which to make.
    An idea or a script the person brought is theirs: make it as they have it, and offer the
    steps only as suggestions.
-6. **The look**, unless the opening settled it, shown as three style frames with the product in them.
+6. **The look**, on the look card, unless the opening settled it; then the ad on one card, as the
+   `cinematic` skill's [opening](../../cinematic/references/development.md) has it: its script in
+   numbered lines, one key picture with the product in it, made from the product's own photo, and a
+   face for each person in it.
 
 ## Where it differs from a film
 
@@ -103,7 +106,7 @@ longer work, the `movie` skill's, and learns the rest in the order below.
 | Stage | Who | First engine |
 |---|---|---|
 | Concept and script to the second | You; `research` for the market, the competitors, and each placement's current specification | None |
-| The product's views, the places, the people | `production-design` from the uploaded photo; `character-design`; at the same time | None |
+| The product's views from the uploaded photo, the places, the people's sheets | You, in one message; `production-design` and `character-design` for more than about six entries at once | None |
 | Voice-over and music, as versions to compare | `sound` | None |
 | Tests: the product in motion, in the light of the ad | `animation` | None |
 | Shot list, then shots | You, `review` before the lock, then `animation` | None |
