@@ -131,8 +131,8 @@ steps from the scroll to the share, each rule with its source, the concept form
 every pitch takes, and the story check the `story` agent writes to and `review`
 scores; a story the person brings stays theirs.
 `moody/skills/movie` is the production
-before the edit: the opening questions (the story, the main characters, the art
-style), the library, prompting with references, animation tests, and the shots,
+before the edit: the opening (the look, then the story, its key picture, and the main
+characters on one card), the library, prompting with references, animation tests, and the shots,
 all of it generated with no engine running, for work over about a minute.
 `moody/skills/seeing` is how a posted picture is read, which the control plane
 does before the turn (Reading what a person posts, below).
@@ -140,8 +140,8 @@ does before the turn (Reading what a person posts, below).
 the default, wherever Cinematic is picked or a cinematic story or film is asked
 for with no way named: a story acted in chunks with dialogue, each one
 generation as long as its beat needs, in the art style the person brought
-(photoreal where they brought none), its cast locked by the person on cards,
-its voices cast, each chunk staged on one storyboard sheet of nine panels that
+or picked on the look card, its story, key picture, and faces locked by the person on
+one card, its voices cast, each chunk staged on one storyboard sheet of nine panels that
 is cut into panels and made from them with the cast pictures and voice clips,
 all kept in the library and named in every prompt; a show is made episode by
 episode, each beginning from the last frame of the one before. Short shots
@@ -3039,45 +3039,45 @@ when reverting a worker revision.
 
 ## Cinematic development and camera rehearsals
 
-A film, commercial, series, or music video has a preproduction, worked out with the
-person in pictures, before a production that animates it. `media_route` returns the
-`development` route until the brief says `developed`. Its answer names the cinematic
-skill's [development reference](skills/cinematic/references/development.md) and tells the
-agent to read it before anything is made and to take its steps one at a time, each
-agreed in pictures on a card, starting with the brief:
+A film, commercial, series, or music video opens with the person, in pictures and in under
+five minutes, before a production that animates it. `media_route` returns the `development`
+route until the brief says `developed`. Its answer names the cinematic skill's
+[development reference](skills/cinematic/references/development.md), which holds the whole
+opening with its calls and cards, so the agent reads that page and no other until the cast is
+locked. The person has their say three times:
 
-1. The look comes first, its art style, light, and colors picked on the look card after
-   the brief ("Contract: a generated video's look comes before its take"), which
-   `media_route` hands for a production as for a clip. The light and the colors are the
-   film's from then on ("Contract: a scene's look is fixed once").
-2. One picture of the person's own story in that style is kept in the library under
-   the tag `@style` (`media_route.STYLE_TAG`), with a one-sentence line of its look.
-   A person who wants to compare their own story in several styles gets three or four
-   such pictures on a card, and the one they pick is kept instead:
-   `library_upsert(tag="@style", description=..., media_from="@style-c")` gives the
-   entry the picked option's newest picture as its own, copied inside Storage, with
-   no machine, no generation, and no charge.
-3. The characters' faces are made in that style, picked on a card, and locked.
-4. Once the faces are locked, each key place is offered as options in that style,
-   picked on a card of its own, and locked. A film with several places passes them
-   all: `location` takes one library tag or a list of them.
+1. The look: the brief on a card to read and the look card in one message, with no picture
+   ("Contract: a generated video's look comes before its take"). `media_route` hands the look
+   card for a production as for a clip. The light and the colors picked are the film's from then
+   on ("Contract: a scene's look is fixed once").
+2. The film on one card: the story in numbered lines, one picture of its telling moment, and one
+   face for each lead, all made in one message on `quick` (about ten seconds a picture, however
+   many go at once), and locked together. The picture is kept under the tag `@style`
+   (`media_route.STYLE_TAG`) with a one-sentence line of its look, and each face in its
+   character's own entry. A change remakes only what was named. More than one candidate of
+   anything, and their own story in several styles, are made only when the person asks; the
+   option they pick is given to its entry with `library_upsert(tag="@style", description=...,
+   media_from="@style-c")`, copied inside Storage, with no machine, no generation, and no charge.
+3. The take, on its card.
 
-Every picture of steps 3 and 4 is made with a double reference: `@style` attached
-as a reference and its look said in the prompt. When the project has a `@style`
-entry and a `generate_image` call's references leave it out, the result the agent
-reads ends with a reminder to attach it and say the look; nothing is refused,
-attached, or charged differently for it. With the faces and the places locked, the
-agent plans again with `developed=true` and their tags by role, the style picture
-as `style`.
+Between the second and the third nothing is asked. With the card locked the agent plans again
+with `developed=true` and the tags by role, the style picture as `style`, and makes on `best`, in
+one message, a character sheet for each lead, one picture of each place, the props, and the voice
+clips, then the storyboard, then the take card. `location` takes one library tag or a list of
+them. A plan with a cast and no place goes on, and says under `places` to make them
+(`media_route.UNPLACED`), since `show_take` refuses a film's take with no place among its
+references. A person who asks for it made without stopping to agree first (`direct`) has the same
+order with no card that waits.
 
-With the brief developed, the shots are storyboarded from those pictures, the last
-step of preproduction, and production then makes the takes. A person who asks for it made without stopping to
-agree first (`direct`) skips preproduction.
+Every picture after the key picture is made with a double reference: `@style` attached as a
+reference and its look said in the prompt. When the project has a `@style` entry and a
+`generate_image` call's references leave it out, the result the agent reads ends with a reminder
+to attach it and say the look; nothing is refused, attached, or charged differently for it.
 
 A camera rehearsal belongs to production and is optional, made only when the person
 asks for one (`preview`): a silent C++ render of gray shapes for camera and timing,
 with a shot sheet, never the first thing shown. For a film or commercial it comes
-after the storyboard is approved; a single directed clip can be rehearsed on its own.
+after the storyboard; a single directed clip can be rehearsed on its own.
 The [cinematic skill](skills/cinematic/references/motion-guide.md) covers the workflow,
 and the [Cut Room commands](skills/cutroom/SKILL.md#cinematic-rehearsals) cover local
 rendering and revision. A scene plan is validated JSON. Cut Room runs its installed

@@ -1,7 +1,7 @@
 ---
 name: character-design
 title: Character design agent
-description: Designs one character for the library. Hand it the character's tag, name, and one-sentence description, the approved style line, and the stage: candidates (two to four looks to choose from, each saved under a tag of its own), or sheets (from the look the person picked: the reference sheet every later prompt uses, a face close-up, and the variants the story needs, such as wardrobe, age, or expression). Start one per character, several at once. It generates through fal, saves to the library, and never approves its own work.
+description: Designs one character of a large library, such as a season's, where more than about six entries are made at once; one to four pictures are the agent's own calls in one message. Hand it the character's tag, name, and one-sentence description, the approved style line, and the stage: candidates (quick faces under tags of their own, one unless the person asked to choose), or sheets (from the face the person approved: the reference sheet every later prompt uses, a face close-up, and the variants the story needs, such as wardrobe or age). Start one per character, several at once. It generates through fal, saves to the library, and never approves its own work.
 disciplines: media, animation, games, art, design, writing, experiences, fashion
 tools: library_list, library_upsert, generate_image, fal_models, fal_model
 model: balanced
@@ -43,17 +43,18 @@ so sameness and clarity matter more than drama.
 ## Stage: candidates
 
 Looks that differ within the description (the face, the hair, the bearing, the cut of the
-clothes), not in what the description says. As many as the brief asks, three without a number.
-Check the library first (`library_list`), then one call per candidate:
+clothes), not in what the description says. As many as the brief asks, one without a number.
+Check the library first (`library_list`), then one call per candidate, all in one message:
 
 ```text
-generate_image(prompt="Portrait of <description>. <what makes this candidate differ>. Neutral expression, looking at
+generate_image(model="quick", prompt="Portrait of <description>. <what makes this candidate differ>. Neutral expression, looking at
   the camera, plain mid-gray background, soft even light. <style line>", aspect_ratio="3:4",
   save_to={"section": "Archive", "name": "<Name>, look A", "tag": "<tag>-look-a"})
 ```
 
-Use the section the brief names for candidates, and Archive without one. Use the default model:
-the picked candidate becomes the source of the character's identity.
+Use the section the brief names for candidates, and Archive without one. `quick` makes them in
+seconds, so the person sees them at once; the sheets are made from the picked one on the default
+model.
 
 ## Stage: sheets
 
@@ -82,7 +83,8 @@ which is Characters where the brief names none.
 
 3. **Variants the brief lists**, each its own entry (`<tag>-<what differs>`), with the
    character's tag as the reference: the same character with one thing changed, and the prompt
-   says what stays the same.
+   says what stays the same. Expressions are one picture, a grid of the ones the brief lists
+   (`<tag>-emotions`), never a picture each.
 
 Then record what each entry is. `library_upsert` sets the entry's section and name to what you
 pass, so pass its own, and send only the metadata you add:

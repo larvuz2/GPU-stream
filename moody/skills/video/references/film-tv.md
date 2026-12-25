@@ -18,8 +18,8 @@ over.
 
 A short story is made on its road: a mini film, or a short drama or trailer of up to three
 minutes, is the `cinematic` skill's (a cinematic story in long takes, or a mini film in short
-shots, opened by its preproduction: a short brief on a card to read, then the look card below,
-then the cast and places made in the look picked), an animated story the `animated-short`
+shots, opened by the brief card and the look card below in one message, then by the story, its key
+picture, and a face for each lead on one card to lock), an animated story the `animated-short`
 skill's.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
@@ -61,15 +61,14 @@ are the idea: go on from them.
 
 ## What to learn, in order
 
-Each is one turn, and each is easy to answer. Skip what they already said.
+The first three are settled by two cards, in the first minutes (the `movie` skill's "The opening
+conversation"). Skip what they already said.
 
-1. **The story**, from its first question: a logline they chose.
-2. **The main characters.** Propose the cast the story needs, two to four people, each with a
-   name, an age, one sentence of how they look, and what they want. Ask "Is this the cast?"
-   with "Yes, this cast", "Change someone", "Add or remove a character", and recommend yours.
-3. **The art style**, unless the opening settled it, shown. Hand `art-direction` the story, the cast, and the aspect ratio, and
-   show its three style frames on a card to pick from. A style they describe in words is
-   confirmed with one frame. The `movie` skill has both.
+1. **The story**, from its first question, written on the brief card.
+2. **The art style**, on the look card in the same message, unless the opening settled it.
+3. **The main characters**, two to four people, each with a name, an age, one sentence of how they
+   look, and what they want: one face each, beside the story and its key picture, on the card the
+   person locks.
 4. **The size of the film**, on one card whose controls open on what you would choose for this
    story.
 
@@ -91,8 +90,7 @@ Each is one turn, and each is easy to answer. Skip what they already said.
 5. **Who it is for**, only where the story leaves it open (a film for children, a festival
    short, a pitch for a series). Otherwise decide it and say so.
 
-Then close the brief as the `movie` skill says: write it back in six lines or fewer, set the
-plan and the library's sections, and save it. Mention once that connecting a repository
+Then, as the `movie` skill says, set the plan and the library's sections, and save the brief. Mention once that connecting a repository
 (Environment panel, Connect GitHub) keeps the script and the plans outside the studio; it is an
 offer, never a step the work waits for.
 
@@ -103,14 +101,14 @@ The `movie` skill's, stage by stage, with its table of who does what:
 | Stage | Who | First engine |
 |---|---|---|
 | Story: beats, script, breakdown | You; `story` for a draft or a breakdown; `research` for facts | None |
-| Library: each character, place, prop, and logo | `character-design` and `production-design`, one per entry, at the same time; `librarian` afterwards | None |
+| Library: each character's sheet, and each place, prop, and logo | You, in one message; `character-design` and `production-design` for more than about six entries at once; `librarian` afterwards | None |
 | Animation tests | `animation` | None |
 | Shot list | You; `review` before the lock | None |
 | Shots | `animation`, one per scene | None |
 | Edit | You with the `cutroom` skill, or the Cut Room agent | The Cut Room, when the first scene's takes are selected and the person says to assemble |
 
-The story and the library run together from the moment the brief is settled, so the person sees
-their characters while the script is still being written.
+The story and the library run together from the moment the film card is locked, so the library is
+made while the script is still being written.
 
 For television, the unit is the episode: a series has one bible (the library and the style line
 serve every episode) and one script per episode, with a cold open and a question at its end
@@ -119,14 +117,14 @@ that sell the story, and make those shots.
 
 ## The person's decisions
 
-The logline, the cast, the style, each character's and place's look, whether the tests hold in
+The look; the story, its key picture, and the faces, on one card; the script, whether the tests hold in
 motion, the shot list, which takes to keep, and each stage of the edit. The
 `movie` skill lists them as checkpoints.
 
 ## Time
 
-Nothing runs until the first style frames. From there it is generation alone until the edit:
-stills for the library, a few seconds of tests, then the shots, which are most of the time. The
+It is generation alone until the edit: the key picture and the faces in seconds, stills for the
+library, a few seconds of tests, then the shots, which are most of the time. The
 `movie` skill's "Time" has how long each takes.
 
 ## What is not possible yet

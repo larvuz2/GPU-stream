@@ -50,7 +50,7 @@ the edit of several takes the `cutroom` skill's, and how any project runs the `s
 - **Decide and say it in plain words, with the reason** in the same sentence: "I made it 30
   seconds and vertical, since it is for a feed." Never talk in film words; decide the lens and
   the move, and say what the person will see.
-- **Show what you make.** A look is chosen from pictures; the sheet and the draft are shown as
+- **Show what you make.** The hero keyframe, the sheet, and the draft are shown as
   they come, and the work goes on (the `studio` skill's "Keeping the project moving").
 - **A card only where continuity rests on the answer**: a change to the reference sheet after
   takes exist goes to `ask_user` with your `recommended`; everything else is a sentence.
@@ -73,8 +73,8 @@ make it through to the final without waiting.
 - **The look** is the one question, asked before any picture is made: the look card, a `look_picker`
   with art styles, 3D animated (`mf-3d`) first and then three to five of the animated, painted, and
   handmade ones that suit the story (the `video` skill's "Which looks the card offers"), and the
-  lights and colors that suit it. In the look chosen, make one hero keyframe, its look line word for
-  word in the prompt, and go on.
+  lights and colors that suit it. In the look chosen, make one hero keyframe on `quick`, its look line
+  word for word in the prompt, show it, and go on.
 - **The reference sheet and the draft** are your own checks: look at them (`look: true`), fix
   what is wrong, and go on to the final. Nothing moves before the sheet holds.
 - **After delivery** the person asks for changes: a new look, one take again, another length.
@@ -102,7 +102,7 @@ length.
 | Step | You do | The person sees | Stored |
 |---|---|---|---|
 | 1. The idea | The story in a line and its beats with seconds | The line and the beats, as the work starts | Plan items |
-| 2. The look | Two or three hero keyframes, or one in the chosen style | The pick, the one question | `@hero` in Look |
+| 2. The look | The look card; then one hero keyframe in the look picked | The card, the one question; the keyframe | `@hero` in Look |
 | 3. The sheet | Cutouts, turnarounds, a clean plate, as the piece needs; you look at it | The sheet | Look entries |
 | 4. The draft | Each take at 480p, from the approved stills; you look at the motion | The draft | Drafts |
 | 5. The final | The same takes at 720p (1080p when asked) | The finished piece; changes after | Finals |
@@ -114,9 +114,10 @@ next decision belongs to.
 ## Step 2: the look
 
 The hero keyframe is the one picture the whole piece looks like: the main subject, the place,
-the light, and the colors named as hex values, in the piece's shape. Make two or three
-directions with `generate_image` in one call (`count`), each a different reading of the
-family's look, and show them; say which you recommend and why. The chosen one is `@hero`.
+the light, and the colors named as hex values, in the piece's shape. Make one with `generate_image`
+on `quick`, in the look the person picked, and show it: it is `@hero`, and it is made again from their
+word. Two or three directions side by side are made only when they ask to compare. A piece whose first
+frame is the keyframe has it made once more on `best`, from `@hero`, before the take.
 [references/sheet.md](references/sheet.md) has the prompt and the call, and the family
 reference has the look in words.
 
@@ -185,7 +186,7 @@ Measured on the calls this skill makes:
 
 | Call | Usual wait |
 |---|---|
-| A hero keyframe at 2K | about 30 seconds |
+| A hero keyframe | about 10 seconds on `quick`; about 40 at 2K on `best` |
 | A cutout on a transparent background | about 15 seconds |
 | A 6-second take from its first frame | about 2.5 minutes at 480p, 3.5 at 720p |
 | A take from references (`cinematic`) | about 4 minutes for a short one at 480p, 7 to 8 for 18 seconds, longer at 720p |

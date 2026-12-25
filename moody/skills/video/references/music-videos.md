@@ -145,7 +145,8 @@ three voices.
    ```
 
    Then pitch that idea in three lines of your own and ask whether it is the video.
-2. **The look**, unless the opening settled it, shown as three style frames (`art-direction`), as for a film.
+2. **The look**, on the look card, unless the opening settled it; then the idea in numbered lines, one
+   key picture, and the performer's or each character's face on one card, as for a film.
 3. **The part to film first.** Do not plan the whole song before anything exists. Ask which 20
    to 30 seconds matter most (the chorus, usually), make that part end to end, and let it set
    the look and the pace of the rest. For a track they brought, ask where that part
@@ -163,8 +164,8 @@ three voices.
 |---|---|---|
 | The song: versions to compare | `sound` | None |
 | The idea, the lyrics, the shot plan | You | None |
-| The look | `art-direction` | None |
-| The performer, the characters, the places | `character-design` and `production-design`, at the same time | None |
+| The look, the key picture, and the faces | You, on `quick`, in one message | None |
+| The performer's and the characters' sheets, the places | You, in one message; `character-design` and `production-design` for more than about six entries at once | None |
 | Tests and shots | `animation`, a part of the song each | None |
 | The cut to the track | You with the `cutroom` skill, or the Cut Room agent: the track laid as the edit's music, the shots' own sound muted, cuts on the music | The Cut Room, when the first part's takes are selected |
 

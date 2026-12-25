@@ -55,9 +55,9 @@ tools, model tier, and disciplines it has.
 |---|---|---|
 | `research` | Facts and references from the web, with sources | Many searches and pages read, of which the agent needs only the findings |
 | `story` | The storyteller: concepts in the storytelling skill's form, a storytelling pass on the person's own story, loglines, outlines, scripts, voiceovers, rewrites, script breakdowns | A long draft from settled inputs, written while the look and the library are made |
-| `art-direction` | Two or three visual directions as style lines and style frames | An exploration whose result is a choice for the person |
-| `character-design` | One character: candidates, then the reference sheet, the face, and variants | One per character, so a cast is designed at the same time |
-| `production-design` | One environment, prop, product, vehicle, or logo: candidates, then its reference set | One per entry, beside the characters |
+| `art-direction` | Two or three visual directions as style lines and style frames, when the person asks to compare them | An exploration whose result is a choice for the person |
+| `character-design` | One character of a large library: quick candidates, then the reference sheet, the face, and variants | One per character, so a season's cast is designed at the same time; one to four pictures are the agent's own calls in one message |
+| `production-design` | One environment, prop, product, vehicle, or logo of a large library: quick candidates, then its reference set | One per entry, beside the characters, for more than about six entries at once |
 | `librarian` | The library's sections, metadata, and consistency | Bookkeeping over every entry, which a light model does |
 | `animation` | Animation tests, and the takes of one scene's shots | Slow generations, one job per test set or scene, several at once |
 | `sound` | Versions of a song, takes of a sound effect, one line in several voices, the lines of a narration | Several generations whose result is a choice the person makes by ear, made while the pictures are designed |

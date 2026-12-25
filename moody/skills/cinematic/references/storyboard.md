@@ -19,7 +19,7 @@ still it would copy.
 
 A sketch shows the order of shots and hides everything the take will get wrong: whether the two
 faces sit in one room, whether the light agrees, whether the close-up reads, whether the style
-holds. A grid made with the cast sheets, the plate, and `@style` attached, in the film's own
+holds. A grid made with the character sheets, the plate, and `@style` attached, in the film's own
 style, fails the way the take would fail, in one picture made in a minute. Fix it here, not in a
 take.
 
@@ -64,10 +64,9 @@ generate_image(model="storyboard", prompt="<the grid prompt>",
   (the skill's double reference).
 - References are pictures only; the tool names each for the model, and you write tags.
 - `look: true`: check the panel count, the order, the faces against the sheets, and that no
-  text but the numbers appeared, before you show it. Compare each panel's shot size with the
-  shot asked: a close-up can come back a medium shot. Where that matters to the scene, redo or
-  re-ask that panel alone; where the panel differs only slightly, the take follows the prompt's
-  words over the panel.
+  text but the numbers appeared. Compare each panel's shot size with the
+  shot asked: a close-up can come back a medium shot. The beat keeps the size asked, since the take
+  follows the prompt's words over the panel.
 
 ## The grid prompt
 
@@ -107,10 +106,11 @@ right, medium close-up, 50mm, eye level. He wipes the rain from his face, eyes o
 
 ## Showing it
 
-The grid is your check first: look at it and make again what fails. Then every take's grid is
-shown in one message with a plain line inviting changes. On the development route the takes
-start once the person says the boards are right (after a camera rehearsal only where they ask
-for one, motion-guide.md); on the direct route they start at once. A grid is made again into the same
+Every take's grid is made in one message and shown as it lands, with a plain line inviting changes,
+and the take card follows it in the same reply: no approval waits between them (a camera rehearsal
+comes first only where the person asks for one, motion-guide.md). A small slip is met in the
+beats, which the take follows over the panel, and said in a line. Only a grid that cannot be read as
+the take, with a wrong count or the wrong people, is made again unasked. A grid is made again into the same
 entry with the change written into the one panel or rule it touches; the newest grid is the one
 used. A change to how a character looks is a change to their cast entry first (casting.md),
 then the grid.
@@ -133,7 +133,7 @@ panel shows that the words did not yet say:
 "Shot 3: over Mara's right shoulder, soft in the frame-left foreground, on @jonas frame right,
 medium close-up, 50mm, eye level, locked off. He wipes the rain from his face, eyes on her hand."
 A beat that says this is what makes the panel's shot; the panel itself stays in the library as
-the plan the person approved. `show_take` refuses a panel named as a reference and says to write
+the plan the take was written from. `show_take` refuses a panel named as a reference and says to write
 it into the beats.
 
 ## What a grid cannot promise

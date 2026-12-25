@@ -147,9 +147,10 @@ Everything below is how to tell a story the studio makes up, and how to tell the
 Every concept you pitch, three at once that differ in idea (never only in wording), your pick
 first with why. Where the person brought a story, it is one of the three or the only one, as
 they prefer. A video of about a minute or less, or a `cinematic` movie of up to three minutes,
-is not pitched: write your pick in this form, check it, and make it, as the `studio` skill's "A video" says (a `cinematic`
-movie's pick is told first as its short brief, the `cinematic` skill's preproduction); three are pitched in longer work
-or when the person asks for ideas.
+is not pitched: write your pick in this form, check it, and make it, as the `studio` skill's "A
+video" says (a `cinematic` movie's pick is told first as its short brief, in the `cinematic` skill's
+opening, which needs nothing from here); three are pitched in longer work or when the person asks
+for ideas.
 
 ```text
 <Name>
