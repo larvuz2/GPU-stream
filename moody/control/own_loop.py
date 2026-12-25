@@ -219,6 +219,8 @@ class OwnSettings:
     model: Model
     fallback: Model | None
     effort: str
+    # What the agent's own requests ask for instead while a production's ideas are being found (`agent.opening_effort`)
+    opening_effort: str
     thinking: bool
     budget_usd: float
     turn_limit: int
@@ -562,14 +564,19 @@ class OwnTurn(BaseTurn):
         )
 
     def request(self, actor: Actor, model: Model) -> Request:
-        """The request that asks an actor's model for its next reply: the conversation as it stands."""
+        """The request that asks an actor's model for its next reply: the conversation as it stands.
+
+        The agent's own is asked for at the effort its project calls for as it
+        is made (`agent.Agent.developing`); a subagent's keeps the configured one.
+        """
+        opening = actor.agent_id is None and self.turn.developing
         return Request(
             model=model,
             system=actor.system,
             messages=seen_by(actor.messages, model),
             tools=actor.tools,
             server_tools=frozenset(tool for tool in actor.server_tools if SERVER_CAN[tool] in model.can),
-            effort=self.settings.effort,
+            effort=self.settings.opening_effort if opening else self.settings.effort,
             thinking=self.settings.thinking and "thinking" in model.can,
             compact=self.settings.context_tokens if "compaction" in model.can else 0,
         )
