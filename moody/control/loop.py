@@ -313,6 +313,8 @@ class Settings:
     key: str = field(repr=False)
     model: str
     effort: str
+    # What the agent's turn runs at instead where it starts with a production's ideas being found (`agent.opening_effort`)
+    opening_effort: str
     thinking: bool
     fallback_model: str
     budget_usd: float
@@ -680,7 +682,12 @@ class TurnLoop(BaseTurn):
     # What the loop is given
 
     def options(self) -> ClaudeAgentOptions:
-        """The loop's configuration for this turn."""
+        """The loop's configuration for this turn.
+
+        The program takes one effort for a session as it starts, so the turn
+        keeps the one its project called for then (`agent.Agent.developing`).
+        A subagent would inherit it, so each is told the configured one.
+        """
         brief, settings, workspace = self.brief, self.settings, self.brief.workspace
         workspace.offer(brief.skills)
         variables = child_environment(settings, workspace)
@@ -716,6 +723,7 @@ class TurnLoop(BaseTurn):
                     + ([BUILT_INS["read"].name] if subagent.skills else []),
                     skills=list(subagent.skills) or None,
                     model=subagent.model,
+                    effort=settings.effort,
                 )
                 for subagent in brief.subagents
             }
@@ -729,7 +737,7 @@ class TurnLoop(BaseTurn):
             env=variables,
             model=settings.model,
             fallback_model=settings.fallback_model or None,
-            effort=settings.effort,
+            effort=settings.opening_effort if self.turn.developing else settings.effort,
             thinking={"type": "adaptive", "display": "summarized"}
             if settings.thinking
             else {"type": "disabled"},

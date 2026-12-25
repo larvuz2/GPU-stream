@@ -1586,10 +1586,10 @@ every step re-reads the whole session; the next turn resumes from the summary.
   about 24 minutes), at least the 20 minutes any video is and at most
   45 (`CatalogPreset.wait_seconds`, `agent.VIDEO_WAIT_CEILING`), and never
   past the time the turn has left (Time, above), whether the call names the
-  preset or one of its endpoints (`generation.video_preset`). The agent reads
-  how long each take is expected to take in `show_take`'s answer and in the
-  line that tells it a take was approved (`takes.expected_time`), so it can
-  say so before the take begins. A take's text is bounded as a whole, by the
+  preset or one of its endpoints (`generation.video_preset`). The person reads
+  how long each take is expected to take on its card (`takes.expected_minutes`),
+  and the agent in `show_take`'s answer and in the
+  line that tells it a take was approved (`takes.expected_time`). A take's text is bounded as a whole, by the
   25,000 characters Happy Wan's schema takes as a prompt
   (`takes.PROMPT_CHARACTERS`), and a card's takes by 150,000. A take on standard, fast,
   draft, or cinematic is vertical, 9:16 (`generation.VIDEO_FRAME`), unless
@@ -2300,6 +2300,14 @@ calls differs.
   tried once (`MOODY_AGENT_FALLBACK_MODEL`, where it is the same provider's),
   then the person is told. A refusal, a step limit, and a spending limit end
   the turn with the same words as on the SDK's loop.
+- **The effort.** The agent's requests ask for `MOODY_AGENT_EFFORT` (`high`), and
+  for `MOODY_OPENING_EFFORT` (`medium`, never above the other) while a production's
+  ideas are being found: from a plan on the `development` route ("Cinematic
+  development and camera rehearsals") until one that is `developed` or `direct`, a
+  take on its card, or a step on a machine or of code (`Agent.developing`). Subagents
+  keep the agent's own effort throughout, and nothing outside a production is thought
+  about less. The Moody loop changes it between two requests of a turn; the SDK's sets
+  it as a turn starts, so there it follows the state the turn began in.
 - **The conversation** of the Moody loop is `moody/control/history.py`: rows
   of `agent_transcripts` under the project key `moody`, appended and never
   edited, since a provider checks that replayed reasoning belongs to the
@@ -3641,6 +3649,27 @@ for every model, and for subagents.
   `timed` (Seedance and Happy Wan, the cinematic skill's shot list) and
   `paragraph` (any other endpoint). `credits` is the price `generate_video`
   charges for it (`Sessions.take_credits`, the same quote the charge uses).
+- **The wait.** A take also carries `expected_minutes`, how long it is expected to take, from
+  the paces measured in `generation.py` (`CatalogPreset.pace`: Happy Wan and Muse
+  Video 2), rounded up; it is absent for a model nobody measured, and the card then
+  says nothing. Folded, the card says the longest of the takes it is about to make,
+  since they are made at the same time; unfolded, each take says its own beside its
+  model and resolution, and it follows both and the length as the person changes them.
+  A resolution over 720p that makes a take longer than ten minutes, and that nothing in
+  the person's messages asks for (`takes.asks_sharper`) and no card of theirs raised it
+  to, is shown at 720p, and `show_take`'s answer says so (`lowered`, `lowered_note`):
+  the person can raise it on the card.
+- **A fast first version.** An acted take that is expected to take more than ten minutes
+  carries `fast`, `{"model": "long", "takes": 2, "expected_minutes": 2, "switch": false}`:
+  the same take on `long` (Muse Video 2), in `takes` takes made at the
+  same time, of at most 30 seconds each, in `expected_minutes`. The card offers it in one
+  line with one button. With `switch`, the button switches the take's model on the card,
+  as the Model control does, and Generate makes it; the line that tells the agent of the
+  approval says it is a first version, so the full one is offered after it. Without
+  `switch`, where it needs more than one take or the take has what Muse Video 2 cannot
+  take, the button sends the request as a `revise` note and the agent writes the takes. A
+  take on `long` with a video among its references, no sound, or an `auto` frame is refused
+  with why (`takes.long_refusal`), by `show_take` and as the preview's `problem`.
 - **The cinematic route.** A take on `model="cinematic"` is held to that
   route's rules (`takes.cinematic_refusal`) by `show_take`, by the preview's
   `problem`, and again by `generate_video` as it is made. A character is
@@ -3658,12 +3687,14 @@ for every model, and for subagents.
   are refused as one take (`takes.card_refusal`).
 - **Editing.** The page (`web/src/studio/take/TakeCard.tsx`) opens the card
   folded on one sentence of what it makes ("A 45-second video in 9 shots,
-  made with Happy Wan (cinematic)."), with Generate and View details. The
+  made with Happy Wan (cinematic).") and how long that takes ("About 26 minutes
+  to make."), with Generate and View details. The
   details show the settings, each reference as a small picture with its tag,
   and the beats as one text (each shot's time, what happens, and its
   `Camera:` and `Sound:` lines), read back into the same beats; a reference's
   role is sent back as the card received it. As the person edits, the page asks
-  `POST /v1/projects/{pid}/takes/preview {ui_id, take} -> {prompt, family, headline, model_label, credits}`,
+  `POST /v1/projects/{pid}/takes/preview {ui_id, take} -> {prompt, family, headline, model_label, credits,
+  expected_minutes?, fast?}` (`Sessions.take_said`, which the card is written from too),
   or `{problem}` for a take that does not read as one.
   The route answers the project's owner (404 otherwise, and for a card that
   is no take card of the project), writes nothing, spends nothing, and is 503
@@ -3689,6 +3720,10 @@ for every model, and for subagents.
   asking. A subagent cannot show a card: it reports the take, which the agent
   shows, or makes one already approved. Person-directed redos
   (`shot_redo`, `shot_dialogue`) are not held to it.
+- **Once it is made.** The result of every generated or edited video ends on what the
+  agent does with it (`agent.TAKE_MADE`): say it is ready, name at most one flaw worth
+  fixing, in one line with an offer, and repair only what the person asks for. The work
+  they approved goes on: the other takes, the edit that joins them, and their sound.
 - **The setting.** `video_without_asking` (catalog `settings`, a toggle, off
   by default): on, videos are made as soon as the agent has written them, as
   before.
