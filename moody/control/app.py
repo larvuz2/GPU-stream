@@ -124,6 +124,8 @@ MODULES = (
     "account_secrets.py",
     "approval.py",
     "memory.py",
+    "portrait.py",
+    "across.py",
     "signup_source.py",
     "socials.py",
     "uploadpost.py",
@@ -238,6 +240,8 @@ SHADER_LANES = 8
 SHADER_SEGMENT_SECONDS = 480
 # How long one run of work for a person who is away may take, under `away.DEAD_SECONDS`
 AWAY_JOB_SECONDS = 900
+# How long one learning pass over an account's sessions may take, under the time its claim lapses (`portrait.STALE_MINUTES`)
+LEARN_JOB_SECONDS = 1500
 # The custom domain the play site answers at besides Modal's own address (`play.moody.tools`), read from the shell
 # that deploys: Modal attaches a domain to a web function when the app is deployed, so the Secret, which reaches only
 # the running containers, cannot name it. Empty, the play site has Modal's address alone
@@ -459,6 +463,9 @@ class ModalJobs:
     def away(self, run_id: str) -> None:
         away_job.spawn(run_id)
 
+    def learn(self, user_id: str, claim: str) -> None:
+        learn_job.spawn(user_id, claim)
+
     # How many renderers `shader_segments` draws a clip's segments on at once (`Agent.shader_fan_out`)
     shader_lanes = SHADER_LANES
 
@@ -526,6 +533,16 @@ def away_job(run_id: str) -> None:
 
     service = sessions()
     run_away(service, deployed_providers(service), service.fal(), run_id)
+
+
+@app.function(image=image, secrets=[secret], timeout=LEARN_JOB_SECONDS)
+def learn_job(user_id: str, claim: str) -> None:
+    """Learn what an account's sessions say of the person since the last pass (`portrait.learn`)."""
+    from agent import deployed_providers
+    from portrait import learn
+
+    service = sessions()
+    learn(service, deployed_providers(service), user_id, claim)
 
 
 @app.cls(

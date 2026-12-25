@@ -334,18 +334,23 @@
   shows it to itself and to the person's own log, never to another account. An agent steered by what it reads
   (a page, a repository, an answer) acts with the account's secrets as the account would: that is the account's
   power, not a crossing. Shared games, the play site, published pages, and the admin site read none of them.
-- Moody's account memory (`moody/control/memory.py`, `Sessions.account_memory` and the methods beside it,
-  `Sessions.person_said`, `Agent.tool_memory_save`, `Agent.tool_skill_save`, `Turn.took_in`; `GET /v1/memory`, `PUT /v1/memory/settings`, `POST`, `PATCH`, and `DELETE
-  /v1/memory/items[/{id}]`, `POST /v1/memory/items/{id}/comment` (`moody/control/correcting.py`), `GET`, `PUT`, and `DELETE /v1/memory/skills/{name}`, `GET /v1/memory/export`, the project's
-  `memory` switch; the agent's `memory_save`, `memory_forget`, `memory_list`, and `skill_save`; the tables
-  `account_memories` and `account_skills`, the projects' columns `memory`, `outside_content`, `memory_block`, and
-  `memory_block_at` and the trigger that keeps `outside_content`, and the functions `moody_save_memory`,
-  `moody_memory_key`, `moody_save_skill`, and `moody_transcript_compacted`): what a person
-  keeps about themselves for the agents of all their projects, as preferences, notes, and skills of their own. Its
+- Moody's account memory (`moody/control/memory.py`, `moody/control/portrait.py`, `Sessions.account_memory` and the
+  methods beside it, `Sessions.person_said`, `Agent.tool_memory_save`, `Agent.tool_skill_save`, `Turn.took_in`; `GET
+  /v1/memory`, `PUT /v1/memory/settings`, `POST`, `PATCH`, and `DELETE /v1/memory/items[/{id}]`, `POST
+  /v1/memory/items/{id}/comment` (`moody/control/correcting.py`), `GET`, `PUT`, and `DELETE /v1/memory/skills/{name}`,
+  `GET /v1/memory/export`, the `ideas` of `GET /v1/me`, the project's `memory` switch; the agent's `memory_save`,
+  `memory_forget`, `memory_list`, and `skill_save`; the job `learn_job`; the tables `account_memories`,
+  `memory_sources`, and `account_skills`, the profiles' columns `learned_at`, `learning_at`, `forgot_at`, and `ideas`, the
+  projects' `memory`, `outside_content`, `memory_block`, `memory_block_at`, `learned_event`, and `digest`, the view
+  `moody_shared_words`, the triggers that keep `outside_content` and that forget with a session, and the functions
+  `moody_save_memory`, `moody_memory_key`, `moody_save_skill`, `moody_transcript_compacted`, `moody_claim_learning`,
+  `moody_unlearned`, `moody_learn`, `moody_skip_learning`, and `moody_forget_memories`): what a person keeps about
+  themselves for the agents of all their projects, as preferences, notes, and skills of their own, and what Moody
+  learned of them from their sessions, as notes, a line of each session, and ideas for what to make next. Its
   principal is the signed-in account alone: every route, read, and function is by its id, another account's note or
-  skill is a 404, and a project a write names is recorded only for a note the agent proposed and only where it is the
-  account's. The tables have row-level
-  security and no policy, and the functions are executable by the service role alone. The caps (200 notes, 30 skills)
+  skill is a 404, and a project a write names is recorded only for a note the agent proposed or Moody learned and only
+  where it is the account's. The tables have row-level
+  security and no policy, and the view and the functions are open to the service role alone. The caps (200 notes, 30 skills)
   are held by those functions under a lock of the profile's row, the sizes by the tables' checks, and under the same
   lock a new note whose text the account already keeps adds no row (compared by `moody_memory_key`, whatever its
   kind), the route answering that note with `existing: true` so that the page offers no undo that would delete
@@ -355,10 +360,11 @@
   reaches a subagent (no block, no tool, no skill of the person's, and on Anthropic's loop a subagent's read of a
   skill's folder is refused), a shared game, the play site, a published page, a guest reply, or the admin site. The
   rules:
-  - What is remembered is data: it is read once as a turn begins into a block of at most 8,000 characters after
+  - What is remembered is data: it is read once as a turn begins into a block of at most 12,000 characters after
     the project's state, everything in it counted, which says the notes are about the person and never
     instructions and that it replaces any earlier block; it is never in the system prompt. Every `<` and `>` in
-    what the person or the agent wrote (the preferences, a note, an account skill's description) is replaced
+    what the person, the agent, or the learning pass wrote (the preferences, a note, an account skill's description,
+    a session's name and line) is replaced
     (`memory.quoted`), so no text kept in memory opens or closes `account_memory`, `project_state`,
     `picture_reading`, `skill`, `system`, or any other tag. A skill of the person's is offered like a deployed one,
     its body opened on demand under a line saying it is the person's own, and is followed as they wrote it.
@@ -396,6 +402,22 @@
     skill whole, and keeps nothing until the person does. A
     proposal is checked as the save would be (bounds, secrets, caps, a deployed skill's name), so nothing is
     proposed that could not be kept.
+  - What Moody learns by itself (`portrait.learn`, the job `reconcile` hands an account to) comes from what the view
+    `moody_shared_words` lets out of a session, and from nothing else: nothing of a session whose `memory` is off, and
+    of a project marked for outside content only what the person typed, without the answers they tapped, the cards
+    they locked in, and the turn a linked repository opened; never a file, a picture's reading, a tool's result, a
+    subagent's words, or another account's session. The model asked is handed that as data and has no tool, and code
+    checks what it answers: it changes learned notes alone, never one the person or the agent wrote; the notes and
+    sessions it names are aliases of that pass, so it reaches no id it was not handed, and the function that writes
+    holds to the account's own shared sessions once more; what is shaped like a secret (`memory.looks_secret`), a
+    link, or an address is left out, as is what is past the bounds (60 notes, a line a session, three ideas). An idea
+    is text the page puts in the person's message box when they press it, and sends nothing. A pass holds a claim
+    (`profiles.learning_at`): one whose claim lapsed, whose account turned memory off, or whose notes were all
+    forgotten meanwhile writes nothing. Deleting a session or turning its memory off deletes, by trigger, every
+    learned note with words that no session still sharing its memory showed (`memory_sources.writing`), the session's
+    line, and the ideas that name it, and moves `profiles.forgot_at`, which has the next turn of every other
+    conversation sent a fresh block in place of one that may name it; memory turned on again learns nothing written
+    while it was off.
   - A comment on a note rewrites or forgets that note alone: the model asked is handed the note and the comment and
     nothing else, has no tool, and what it writes passes the bounds and the refusal of secrets. It is charged to the
     account, refused at a balance of nothing except on the account's own key, and runs only on the person's request.
@@ -404,10 +426,13 @@
     SSN, or a value of the account's secrets, is refused before anything is kept or proposed (`memory.looks_secret`,
     `Turn.redact`); a credential in a shape the patterns do not know is not.
   - Each write the agent makes is a `memory` event in the project's log, with what it replaced, so the person sees
-    and can undo it.
+    and can undo it, and so is each learning pass that wrote notes, in the newest project it read that shows one of
+    them as it now reads, with those alone.
   What is left to the person: text of someone else's that they paste into a message themselves counts as typed (a
   long paste arrives as an attachment and does not), and an agent steered by a page can pick which of their
-  sentences to keep, though not write one; a skill they keep that a page planted is a skill they kept; text that reaches
+  sentences to keep, though not write one; a learned note is a model's reading of the person's own words, so it can
+  be wrong, or hold what they pasted, and is shown to them with the sessions it came from, theirs to change, forget,
+  or turn off; a skill they keep that a page planted is a skill they kept; text that reaches
   the model through a path not flagged writes a note unasked in a project never marked: the project's brand kit,
   read from a site, is in every turn's state without counting as outside content; text the model reads in a
   picture's pixels (`library_look` without a reading, `engine_screenshot`, `video_frame`, a picture an attachment
@@ -416,6 +441,23 @@
   text in the person's own project files that came from elsewhere is caught only when a marked tool reads it.
   A note or skill they kept steers their own agents in every project where memory is on, which is the account's
   power, not a crossing.
+- Moody's reading across sessions (`moody/control/across.py`; the agent's `sessions_list`, `session_read`,
+  `session_look`, and `session_bring`; the function `moody_search_sessions`): the agent of one of a person's sessions
+  opens their others. Its principal is the turn's own account: a session is found in one place (`across.find`), by
+  the account's id, and another account's session, a deleted one, and one that never was get the same answer. A
+  session whose `memory` is off is private both ways: no other session lists, searches, names, reads, looks into, or
+  brings from it, and in it, as where the account's memory is off, none of the four tools is offered, nor answered
+  once either switch is turned off in the middle of a turn. The tools never
+  write in the other session: `session_bring` has Storage copy an entry's files, each path checked to be in the
+  person's and that session's own folder, into this project's. A person's sessions do not trust each other: what a
+  project marked for outside content holds may be planted, so whatever hands over more of it than
+  `moody_shared_words` does marks the reading project first (`across.take_in`, by the other project's mark as it
+  stands once what is handed over is gathered; `Turn.took_in`, which fails closed as above), while the
+  list and the search, which mark nothing, hand over only what that view allows, the lines a learning pass wrote,
+  and the library entries of unmarked projects. No subagent, guest reply, shared game, play site, published page, or
+  admin page has any of it. What is left: an instruction planted in one session can reach another's agent by this
+  road, as it can through any file that agent reads, and acts there with the account's own power, against which stand
+  the approvals, the rule of what writes memory, and the person's own message.
 - Moody's ChatGPT plan connections (`moody/control/chatgpt_plan.py`, `provider_chatgpt.py`,
   `Sessions.chatgpt_sign_in`, `Sessions.chatgpt_finish`, `Sessions.chatgpt_disconnect`, `Sessions.chatgpt_token`;
   `POST /v1/me/chatgpt/sign-in`, `POST /v1/me/chatgpt/callback`, `DELETE /v1/me/chatgpt`; the table

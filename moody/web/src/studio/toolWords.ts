@@ -24,6 +24,10 @@ const TOOL_WORDS: Readonly<Record<string, string>> = {
   memory_save: 'Remember something about you',
   memory_forget: 'Forget a memory',
   memory_list: 'Read your memory',
+  sessions_list: 'Look through your projects',
+  session_read: 'Open another project',
+  session_look: 'Look at another project’s pictures',
+  session_bring: 'Bring from another project',
   skill_save: 'Save a skill',
 };
 

@@ -280,6 +280,15 @@ export function Studio({
   const blank = selected === null && client !== null && projects.status === 'ready' && !awaited;
   const chat = newChat ?? (blank ? { key: 0, text: '' } : null);
   const open = chat === null && handover === null ? selected : null;
+  // The ideas of a new conversation are read again as one opens, and as Settings closes over it,
+  // since memory may have been turned off or something learned since the account was last read.
+  const { refreshMe } = account;
+  const chatKey = settings === null ? chat?.key : undefined;
+  useEffect(() => {
+    if (chatKey !== undefined) {
+      refreshMe();
+    }
+  }, [chatKey, refreshMe]);
   useKeepLastKnown(
     client,
     keeping?.owner ?? null,
@@ -627,6 +636,8 @@ export function Studio({
                 onSend={(text) => startUnnamed({ text, send: true, files: [] })}
                 onKind={startShortcut}
                 onAttach={(files, text) => startUnnamed({ text, send: false, files })}
+                ideas={account.me?.ideas ?? []}
+                sessions={projects.list}
               />
             ) : open === null ? (
               <EmptyCenter

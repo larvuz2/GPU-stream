@@ -468,6 +468,45 @@
     opacity: 0.8;
   }
 
+  /* The ideas under the kinds: quiet rows of the idea, and where it comes from under it. */
+  .new-ideas {
+    margin-top: 1.75rem;
+  }
+
+  .new-ideas h2 {
+    margin-bottom: 0.25rem;
+    padding-inline: 0.85rem;
+  }
+
+  .new-idea {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.7rem;
+    color: var(--color-soft);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    text-align: left;
+    overflow-wrap: anywhere;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .new-idea:hover,
+  .new-idea:focus-visible {
+    background: rgb(255 255 255 / 0.045);
+    color: var(--color-fg);
+  }
+
+  .new-idea-from {
+    color: var(--color-faint);
+    font-size: 0.75rem;
+  }
+
   /*
    * A card of what is coming: a picture with rounded corners under a black layer that deepens
    * toward the foot, where the name and its line are read. It is not a control and does not react.
@@ -570,6 +609,23 @@
     height: 1rem;
     flex: none;
     color: var(--color-muted);
+  }
+
+  /* An item with a sentence under its label, its icon and check level with the label. */
+  .menu-item:has(.menu-item-hint) {
+    align-items: flex-start;
+  }
+
+  .menu-item:has(.menu-item-hint) svg {
+    margin-top: 0.125rem;
+  }
+
+  .menu-item-hint {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
   }
 
   .menu-item-danger {
@@ -1227,6 +1283,39 @@
     gap: 0.4rem;
   }
 
+  /*
+   * What was learned reads as sentences, with no rules between them. Where each came from, and its
+   * controls, keep their room and show on pointing and focus, so nothing moves; without hover they
+   * are always there.
+   */
+  .memory-row-learned {
+    padding-block: 0.3rem;
+  }
+
+  .memory-row-learned :is(.memory-row-meta, .memory-row-actions) {
+    transition: opacity 0.15s ease;
+  }
+
+  @media (hover: hover) {
+    .memory-row-learned:not(:hover, :focus-within) :is(.memory-row-meta, .memory-row-actions) {
+      opacity: 0;
+    }
+  }
+
+  .memory-row-meta {
+    overflow-wrap: anywhere;
+  }
+
+  /* A topic is written as the person would in a sentence; as a heading it starts with a capital. */
+  .memory-topic {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .memory-topic::first-letter {
+    text-transform: uppercase;
+  }
+
   .memory-add {
     margin-top: 1rem;
   }
@@ -1348,6 +1437,22 @@
   }
 
   .memory-pop:focus {
+    outline: none;
+  }
+
+  /* Notes learned together, one under another, in a box that scrolls past what fits above the line. */
+  .memory-pop-notes {
+    max-height: min(17rem, 45vh);
+    overflow-y: auto;
+  }
+
+  .memory-pop-notes > li + li {
+    margin-top: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .memory-pop-notes > li:focus {
     outline: none;
   }
 

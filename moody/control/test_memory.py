@@ -103,14 +103,15 @@ def blocks_in(request: dict[str, Any]) -> int:
 
 
 def without_memory(studio: SimpleNamespace) -> None:
-    """Make the database one from before the memory's migration: no tables, no functions, no columns."""
+    """Make the database one from before the memory's migrations: no tables, no functions, no columns."""
     store = studio.store
-    store.absent |= {"account_memories", "account_skills"}
-    columns = ("memory", "outside_content", "memory_block", "memory_block_at")
-    store.lacking = {**store.lacking, "profiles": ("memory_on", "preferences"), "projects": columns}
+    store.absent |= {"account_memories", "account_skills", "memory_sources"}
+    columns = ("memory", "outside_content", "memory_block", "memory_block_at", "learned_event", "digest")
+    learning = ("learned_at", "learning_at", "ideas")
+    store.lacking = {**store.lacking, "profiles": ("memory_on", "preferences", *learning), "projects": columns}
     for profile in store.profiles.values():
-        profile.pop("memory_on", None)
-        profile.pop("preferences", None)
+        for column in ("memory_on", "preferences", *learning):
+            profile.pop(column, None)
     for project in store.tables["projects"].values():
         for column in columns:
             project.pop(column, None)
@@ -136,7 +137,7 @@ def test_a_note_the_person_adds_is_kept_on_one_line_changed_and_forgotten_by_its
     assert added.status_code == 200, added.text
     kept = added.json()
     assert kept == {"id": kept["id"], "kind": "fact", "text": "Signs off as Mara.", "origin": "person", "project": None,
-                    "created_at": kept["created_at"], "updated_at": kept["updated_at"]}
+                    "topic": "", "sessions": [], "created_at": kept["created_at"], "updated_at": kept["updated_at"]}
     changed = client.patch(f"/v1/memory/items/{kept['id']}", headers=auth("alice-token"), json={"text": "Signs off as M."})
     assert changed.status_code == 200 and changed.json()["text"] == "Signs off as M." and changed.json()["kind"] == "fact"
     assert client.patch(f"/v1/memory/items/{kept['id']}", headers=auth("alice-token"), json={"kind": "decision"}).json()["kind"] == "decision"
@@ -311,7 +312,7 @@ def test_the_export_holds_the_preferences_every_note_with_its_project_and_every_
     assert exported.status_code == 200 and "attachment" in exported.headers["content-disposition"]
     assert exported.headers["cache-control"] == "no-store"
     body = exported.json()
-    assert set(body) == {"exported_at", "preferences", "memories", "skills"} and body["preferences"] == "Short answers."
+    assert set(body) == {"exported_at", "preferences", "memories", "skills", "ideas"} and body["preferences"] == "Short answers."
     assert [(one["text"], one["origin"], one["project"]) for one in body["memories"]] == [
         (NOTE, "person", None), ("Delivers in 4K.", "agent", {"id": film["id"], "name": "Mara"})]
     assert body["skills"][0]["body"] == "1. Gather the takes.\n2. Cut to the beat."
@@ -356,6 +357,7 @@ def test_a_database_before_the_migration_reads_as_no_memory_refuses_writes_and_r
         e["kind"] for e in events(client, film["id"])["events"]]
     assert remembered(model.requests[-1]) is None
     assert not {f"{PREFIX}{name}" for name in MEMORY_TOOLS} & set(model.clients[-1].tools), "no memory tool where there is no memory"
+    assert "Memory is off here" not in model.options[-1].system_prompt["prompt"], "nothing is switched off: it is not there yet"
 
 
 # The block a turn reads
@@ -416,8 +418,8 @@ def test_the_block_is_held_to_its_bound_whatever_the_preferences_and_still_shows
         assert len(block) <= memory.MEMORY_STATE_CHARACTERS, (preferences[:8], len(block))
         assert block.count("\n- [") >= 1, "a note at its longest still fits past the preferences"
         assert block.endswith("more notes not shown here; memory_list reads every one.)\n</account_memory>")
-    cut = memory.state_block(memory.TurnMemory(preferences=("a\n" * 2000)[:4000]))
-    assert memory.PREFERENCES_CUT in cut and len(cut) <= memory.MEMORY_STATE_CHARACTERS
+    cut = memory.state_block(memory.TurnMemory(preferences=("a\n" * 2000)[:4000]), 4000)
+    assert memory.PREFERENCES_CUT in cut and len(cut) <= 4000
     whole = memory.state_block(memory.TurnMemory(preferences="x" * 4000))
     assert memory.PREFERENCES_CUT not in whole and "> " + "x" * 4000 in whole, "plain preferences at their bound are whole"
     assert len(memory.state_block(memory.TurnMemory(preferences="x" * 4000, memories=rows))) <= memory.MEMORY_STATE_CHARACTERS
@@ -482,7 +484,7 @@ def test_a_turn_reads_the_account_memory_after_the_project_state_and_the_system_
     message(client, film["id"], "Hi")
     assert remembered(model.requests[-1]) is None, "an account that keeps nothing has no block"
     plain = model.options[-1].system_prompt["prompt"]
-    assert "# What you remember of the person" in plain and "<account_memory>" in plain, "the prompt says how to keep memory"
+    assert "# What you know of the person" in plain and "<account_memory>" in plain, "the prompt says how to keep memory"
 
     client.put("/v1/memory/settings", headers=auth("alice-token"), json={"preferences": "Short answers."})
     add(studio)
@@ -516,7 +518,9 @@ def test_with_either_switch_off_a_turn_has_no_block_no_memory_tools_and_no_accou
     assert remembered(model.requests[-1]) is None
     assert not {f"{PREFIX}{name}" for name in MEMORY_TOOLS} & set(model.clients[-1].tools)
     assert model.options[-1].skills == ["filmcraft", "studio-basics"]
-    assert "# What you remember of the person" not in model.options[-1].system_prompt["prompt"]
+    prompt = model.options[-1].system_prompt["prompt"]
+    assert "# What you know of the person" not in prompt
+    assert "Memory is off here" in prompt and "Use my memory in this project" in prompt, "it says where the switch is"
     environment = client.get(f"/v1/projects/{film['id']}/environment", headers=auth("alice-token")).json()
     assert [skill["name"] for skill in environment["skills"]] == ["filmcraft", "studio-basics"]
 
@@ -1052,7 +1056,7 @@ def test_the_memory_block_and_tools_reach_the_agent_on_the_moody_loop(moody):
     provider.script(reply(save), reply(say("Noted.")))
     message(client, film["id"], "Our brand is Lumen Studio")
     first = provider.requests[0]
-    assert "# What you remember of the person" in first.system and NOTE not in first.system
+    assert "# What you know of the person" in first.system and NOTE not in first.system
     blocks = [part.get("text", "") for kept in first.messages if kept["role"] == "user" for part in kept["parts"]]
     assert any(text.startswith("<account_memory>") and NOTE in text for text in blocks)
     assert {"memory_save", "memory_list", "memory_forget", "skill_save"} <= {tool.name for tool in first.tools}

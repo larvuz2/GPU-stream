@@ -35,7 +35,8 @@ OpenRouter caches a repeated prefix of a conversation on its own for most
 models. Anthropic and Gemini models take explicit breakpoints
 (`cache_control`), so for them the system prompt carries one, and an
 Anthropic model also gets automatic caching of the growing conversation
-(`cache_control` at the top). A request's `session_id` is the conversation's
+(`cache_control` at the top), but for a request nothing follows
+(`Request.once`). A request's `session_id` is the conversation's
 first message, which keeps every request of the conversation on the same
 upstream provider, and so on its cache, from the first request on.
 
@@ -578,7 +579,7 @@ class OpenRouterProvider:
         reasoning = self.reasoning(request)
         if reasoning is not None:
             body["reasoning"] = reasoning
-        if is_family(model.id, AUTOMATIC_CACHING):
+        if is_family(model.id, AUTOMATIC_CACHING) and not request.once:
             body["cache_control"] = CACHE_MARK
         if request.messages:
             body["session_id"] = request.messages[0]["id"][:256]

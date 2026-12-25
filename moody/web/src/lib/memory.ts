@@ -9,7 +9,9 @@
  * guards that check them, and the rules the Memory tab and the chat's chips read it by.
  *
  * An account holds three things: its preferences, one text the person writes; its memories, short
- * notes of one fact each, which the agent saves as it works or the person adds; and its skills,
+ * notes of one fact each, which the agent saves as it works, the person adds, or the control plane
+ * learns from the person's sessions (a learned note has a `topic` and the sessions it came from,
+ * and {@link learnedTopics} is how the tab shows those); and its skills,
  * procedures of a name, a description, and a body, which the agent offers beside the deployed ones.
  * `GET /v1/memory` reads all of it at once ({@link AccountMemory}) with the bounds the control plane
  * holds it to (`limits`), which the tab counts against rather than constants of its own, and with
@@ -26,6 +28,10 @@
  * it may have replaced; the line leads to the Memory tab, where it can be edited or deleted. A
  * comment is answered with the change it made, in an event's own shape, so it reads and undoes as
  * one.
+ *
+ * What the control plane learned by itself is one `memory` event too ({@link MemoryLearned}), in
+ * the session the newest message it read was written in, naming each note added or rewritten. It
+ * carries no note as it stood, so each is undone by forgetting it ({@link learnedChange}).
  *
  * What the agent suggests rather than saves is a `memory` event too ({@link MemoryProposal}): a
  * skill, and, in logs from before notes were always kept in silence, a note. Nothing waits on it;
@@ -48,8 +54,11 @@ export const MEMORY_KINDS = ['preference', 'fact', 'correction', 'decision', 're
 /** One kind of memory. */
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 
-/** Who wrote a memory or a skill: the agent, as it worked, or the person, in Settings. */
-const MEMORY_ORIGINS = ['agent', 'person'] as const;
+/**
+ * Who wrote a memory or a skill: the agent, as it worked, the person, in Settings, or, for a
+ * memory alone, the pass that learns from the person's sessions.
+ */
+const MEMORY_ORIGINS = ['agent', 'person', 'learned'] as const;
 
 /** One origin of a memory or a skill. */
 export type MemoryOrigin = (typeof MEMORY_ORIGINS)[number];
@@ -74,6 +83,10 @@ export interface Memory {
   origin: MemoryOrigin;
   /** The project it was saved in, or `null` for one the person added, or whose project is gone. */
   project: MemoryProject | null;
+  /** The few words a learned note is filed under; empty or absent for any other. */
+  topic?: string;
+  /** The sessions a learned note came from, newest first; empty or absent for any other. */
+  sessions?: MemoryProject[];
   /** When it was saved, as an ISO 8601 timestamp. */
   created_at: string;
   /** When it last changed, as an ISO 8601 timestamp. */
@@ -267,11 +280,31 @@ export interface SkillProposal {
   replaces: boolean;
 }
 
+/** One note a learning pass added or rewrote, as its `memory` event names it. */
+export interface LearnedNote {
+  /** The note's identifier. */
+  id: string;
+  /** The few words it is filed under, or empty. */
+  topic: string;
+  /** The note as the pass left it. */
+  text: string;
+  /** Whether the pass added it, rather than rewrote it. */
+  new: boolean;
+}
+
+/** What the control plane learned from the person's sessions, in one event. */
+export interface MemoryLearned {
+  /** Notes were learned. */
+  action: 'learned';
+  /** The notes, each once. */
+  notes: LearnedNote[];
+}
+
 /** Something the agent proposes keeping in the account's memory. */
 export type MemoryProposal = NoteProposal | SkillProposal;
 
-/** What a `memory` event in the project's log says: a change made, or one proposed. */
-export type MemoryEventData = MemoryChange | MemoryProposal;
+/** What a `memory` event in the project's log says: a change made, one proposed, or notes learned. */
+export type MemoryEventData = MemoryChange | MemoryProposal | MemoryLearned;
 
 /**
  * Tells a proposal from a change made.
@@ -339,6 +372,8 @@ export const isMemory: Guard<Memory> = (value): value is Memory =>
   isString(value.text) &&
   isMemoryOrigin(value.origin) &&
   nullable(isMemoryProject)(value.project) &&
+  (value.topic === undefined || isString(value.topic)) &&
+  (value.sessions === undefined || arrayOf(isMemoryProject)(value.sessions)) &&
   isString(value.created_at) &&
   isString(value.updated_at) &&
   (value.existing === undefined || isBoolean(value.existing));
@@ -456,6 +491,10 @@ export function toMemoryEvent(data: unknown): MemoryEventData | null {
   if (data.action === 'proposed') {
     return toNoteProposal(data);
   }
+  if (data.action === 'learned') {
+    const notes = Array.isArray(data.notes) ? data.notes.flatMap(toLearnedNote) : [];
+    return notes.length === 0 ? null : { action: 'learned', notes };
+  }
   if (!oneOf(NOTE_ACTIONS)(data.action) || !isString(data.id) || !isMemoryKind(data.kind) || !isString(data.text)) {
     return null;
   }
@@ -467,6 +506,30 @@ export function toMemoryEvent(data: unknown): MemoryEventData | null {
     text: data.text,
     ...(previous === undefined ? {} : { previous }),
   };
+}
+
+/**
+ * Reads one note of a learning pass's event.
+ *
+ * @param note The note.
+ * @returns The note alone in a list, or nothing for one without an identifier or a text.
+ */
+function toLearnedNote(note: unknown): LearnedNote[] {
+  return isRecord(note) && isString(note.id) && isString(note.text)
+    ? [{ id: note.id, topic: isString(note.topic) ? note.topic : '', text: note.text, new: note.new === true }]
+    : [];
+}
+
+/**
+ * Says a learned note as the change its line acts on: a note saved, which Undo forgets and a
+ * comment corrects. The event names no kind, and nothing reads this one's: the line heads the note
+ * with its topic, and a comment answers with the note's own.
+ *
+ * @param note The note.
+ * @returns The change.
+ */
+export function learnedChange(note: LearnedNote): MemoryChange {
+  return { action: 'saved', id: note.id, kind: 'fact', text: note.text };
 }
 
 /**
@@ -516,18 +579,56 @@ export interface MemoryGroup {
 }
 
 /**
- * Groups notes by kind, in {@link MEMORY_KINDS}' order, each group most recently changed first.
+ * Groups the notes that were not learned by kind, in {@link MEMORY_KINDS}' order, each group most
+ * recently changed first.
  *
  * @param memories The notes.
  * @returns The groups that hold any.
  */
 export function groupMemories(memories: readonly Memory[]): MemoryGroup[] {
   return MEMORY_KINDS.flatMap((kind) => {
-    const held = memories
-      .filter((memory) => memory.kind === kind)
-      .sort((a, b) => (a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : a.id < b.id ? -1 : 1));
+    const held = memories.filter((memory) => memory.origin !== 'learned' && memory.kind === kind).sort(newestFirst);
     return held.length === 0 ? [] : [{ kind, heading: GROUP_HEADINGS[kind], memories: held }];
   });
+}
+
+/**
+ * Orders notes most recently changed first, and by identifier where two changed together.
+ *
+ * @param a One note.
+ * @param b Another.
+ * @returns Which comes first, as `Array.sort` reads it.
+ */
+function newestFirst(a: Memory, b: Memory): number {
+  return a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : a.id < b.id ? -1 : 1;
+}
+
+/** The learned notes of one topic, as the tab shows them. */
+export interface LearnedTopic {
+  /** The topic, or empty for notes that have none. */
+  topic: string;
+  /** Its notes, most recently changed first. */
+  memories: Memory[];
+}
+
+/**
+ * Groups the learned notes by topic, however a note capitalizes it: the topics with the most notes
+ * first, those as full by their newest note, and the notes without a topic after all of them.
+ *
+ * @param memories The notes, learned and not.
+ * @returns The topics that hold any.
+ */
+export function learnedTopics(memories: readonly Memory[]): LearnedTopic[] {
+  const topics = new Map<string, LearnedTopic>();
+  for (const memory of memories.filter((candidate) => candidate.origin === 'learned').sort(newestFirst)) {
+    const topic = memory.topic ?? '';
+    const held = topics.get(topic.toLowerCase()) ?? { topic, memories: [] };
+    topics.set(topic.toLowerCase(), { ...held, memories: [...held.memories, memory] });
+  }
+  // The map holds the topics by their newest note already, and the sort keeps that order among equals.
+  return Array.from(topics.values()).sort(
+    (a, b) => Number(a.topic === '') - Number(b.topic === '') || b.memories.length - a.memories.length,
+  );
 }
 
 /**
@@ -705,7 +806,7 @@ export function toKept(kept: string | null): MemoryChange | null {
  */
 export function toMemoryChange(body: unknown): MemoryChange | null {
   const data = toMemoryEvent(body);
-  return data === null || isProposal(data) ? null : data;
+  return data === null || data.action === 'learned' || isProposal(data) ? null : data;
 }
 
 /** What the conversation's small line says of each event, before its detail is opened. */
@@ -715,6 +816,7 @@ const LINE_WORDS: Readonly<Record<MemoryEventData['action'], string>> = {
   forgot: 'Memory updated',
   already: 'Memory updated',
   skill_saved: 'Skill saved',
+  learned: 'Memory updated',
   proposed: 'Memory suggested',
   skill_proposed: 'Skill suggested',
 };

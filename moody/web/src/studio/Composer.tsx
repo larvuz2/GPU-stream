@@ -100,6 +100,11 @@ interface ComposerProps {
   onSubagents: () => void;
   /** Whether the message box takes the focus as it appears, as it does in a new conversation. */
   autoFocus?: boolean;
+  /**
+   * Changes when the words were put in the field from outside it, which takes the focus then, with
+   * the caret at their end.
+   */
+  filled?: number;
   /** What the empty message box says, where not what it says in a conversation under way. */
   placeholder?: string;
   /** Where the person is on the movie on the Screen, which a message carries; `null` where the page keeps none. */
@@ -125,6 +130,7 @@ export function Composer({
   subagents,
   onSubagents,
   autoFocus = false,
+  filled = 0,
   placeholder,
   pointer = null,
 }: ComposerProps) {
@@ -155,6 +161,15 @@ export function Composer({
       field.current?.focus();
     }
   }, [autoFocus]);
+
+  useEffect(() => {
+    const element = field.current;
+    if (filled !== 0 && element !== null) {
+      element.focus();
+      element.setSelectionRange(element.value.length, element.value.length);
+      element.scrollTop = element.scrollHeight;
+    }
+  }, [filled]);
 
   useLayoutEffect(() => {
     const element = field.current;
