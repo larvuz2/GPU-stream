@@ -22,6 +22,8 @@ import { cx } from '../lib/cx';
 export interface MenuAction {
   /** The item's label. */
   label: string;
+  /** A sentence under the label that says what it does, which also describes it to a screen reader. */
+  hint?: string;
   /** Its icon. */
   icon: ReactNode;
   /** What choosing it does. */
@@ -145,18 +147,31 @@ export function Menu({ label, trigger, triggerClassName, items, placement = 'bel
           }}
         >
           {Array.isArray(items)
-            ? items.map((item) => (
+            ? items.map((item, index) => (
                 <button
                   key={item.label}
                   type="button"
                   role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
                   aria-checked={item.checked}
+                  aria-labelledby={item.hint === undefined ? undefined : `${menuId}-label-${index}`}
+                  aria-describedby={item.hint === undefined ? undefined : `${menuId}-hint-${index}`}
                   disabled={item.disabled}
                   className={cx('menu-item', item.danger === true && 'menu-item-danger')}
                   onClick={item.onSelect}
                 >
                   {item.icon}
-                  {item.label}
+                  {item.hint === undefined ? (
+                    item.label
+                  ) : (
+                    <span className="min-w-0 flex-1">
+                      <span id={`${menuId}-label-${index}`} className="block">
+                        {item.label}
+                      </span>
+                      <span id={`${menuId}-hint-${index}`} className="menu-item-hint">
+                        {item.hint}
+                      </span>
+                    </span>
+                  )}
                   {item.checked === true ? <Check className="ml-auto size-4 text-lime" aria-hidden="true" /> : null}
                 </button>
               ))

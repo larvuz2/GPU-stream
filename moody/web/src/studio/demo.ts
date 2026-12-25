@@ -3151,6 +3151,7 @@ export function createDemoControlPlane(
           ),
           unreal_license: unrealLicense(),
           usage: demoUsage(money.plan(), money.credits(), percentUsed, opened),
+          ideas: memory.ideas(),
         }),
   });
   /** What the agent can run on here. */

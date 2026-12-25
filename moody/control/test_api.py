@@ -70,6 +70,7 @@ import tempfile
 import sys
 import threading
 import time
+import unicodedata
 import uuid
 import zipfile
 from datetime import datetime, timedelta, timezone
@@ -225,15 +226,19 @@ CONNECTIONS = ("github_connections", "epic_connections", "chatgpt_connections", 
 # The memory migration's functions, each with the table whose absence means the migration has not run
 MEMORY_FUNCTIONS = {
     "moody_save_memory": "account_memories", "moody_save_skill": "account_skills", "moody_transcript_compacted": "account_memories",
+    **{name: "memory_sources" for name in (
+        "moody_claim_learning", "moody_unlearned", "moody_learn", "moody_skip_learning", "moody_forget_memories",
+        "moody_search_sessions",
+    )},
 }
 DEFAULTS: dict[str, dict[str, Any]] = {
     "projects": {
         "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_repos": [], "github_branch": None,
         "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {}, "game_share": None,
         "attention": None, "web_build": None, "unreal_handover": None, "memory": True,
-        "outside_content": False, "memory_block": None, "memory_block_at": None,
+        "outside_content": False, "memory_block": None, "memory_block_at": None, "learned_event": 0, "digest": "",
     },
-    "account_memories": {"project_id": None},
+    "account_memories": {"project_id": None, "topic": ""},
     "account_skills": {"enabled": True},
     "signup_sources": {
         "referrer": None, "utm_source": None, "utm_medium": None, "utm_campaign": None, "ref": None, "landing": None, "arrived_at": None,
@@ -386,7 +391,7 @@ class FakeStore:
                     "credit_ledger", "margins", "agent_models", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts",
                     "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
-                    "account_memories", "account_skills", "signup_sources", "mail_sends", "away_runs", *OFFER_TABLES,
+                    "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", *OFFER_TABLES,
                 )
             },
         }
@@ -477,6 +482,7 @@ class FakeStore:
              "plan_renews_at": None, "plan_ends": False, "stripe_customer": None, "stripe_subscription": None,
              "signup_decided": False, "plan_free": self.plan_free, "chatgpt_plan": False, "created_at": self.stamp(),
              **({} if "account_memories" in self.absent else {"memory_on": True, "preferences": ""}),
+             **({} if "memory_sources" in self.absent else {"learned_at": None, "learning_at": None, "forgot_at": None, "ideas": []}),
              **({} if self.unmigrated else {**OFFER_PROFILE_COLUMNS, **WEEK_PROFILE_COLUMNS}),
              **({} if "away_runs" in self.absent else
                 {"last_seen_at": None, "timezone": None, "away_next_at": None, "away_rests": False})},
@@ -1147,6 +1153,7 @@ class FakeStore:
                 kept = next((row for row in sorted(notes.values(), key=lambda row: row["created_at"])
                              if row["user_id"] == p_user and memory_module.same_text(row["text"]) == same), None)
                 if kept is not None:
+                    kept["origin"] = p_origin if kept["origin"] == "learned" else kept["origin"]
                     return {"memory": copy.deepcopy(kept), "previous": None, "existing": True}
                 if sum(row["user_id"] == p_user for row in notes.values()) >= MEMORIES_MOST:
                     raise Refused(*Store.REFUSALS["memory_cap"])
@@ -1159,8 +1166,173 @@ class FakeStore:
             if row is None or row["user_id"] != p_user:
                 raise Refused(*Store.REFUSALS["no_memory"])
             previous = {"kind": row["kind"], "text": row["text"]}
-            row.update(kind=p_kind, text=p_text, updated_at=self.stamp())
+            row.update(kind=p_kind, text=p_text, updated_at=self.stamp(), origin=p_origin if row["origin"] == "learned" else row["origin"])
             return {"memory": copy.deepcopy(row), "previous": previous, "existing": False}
+
+    def shared_words(self, user_id: str) -> list[dict[str, Any]]:
+        """The migration's view `moody_shared_words`: what was said in the account's sessions that share their memory."""
+        events = sorted(self.tables["project_events"].values(), key=lambda e: e["id"])
+        said = []
+        for event in events:
+            data, project = event["data"], self.tables["projects"].get(event["project_id"], {})
+            if project.get("user_id") != user_id or not project["memory"] or event["kind"] not in ("user_message", "text", "ask"):
+                continue
+            if data.get("agent_id") or data.get("partial") or data.keys() & {"messages", "linked"}:
+                continue
+            if project["outside_content"]:
+                offered = {
+                    memory_module.same_text(option["label"] if isinstance(option, dict) else option)
+                    for asked in events if asked["project_id"] == project["id"] and asked["kind"] in ("ask", "away")
+                    for option in asked["data"].get("options") or []
+                }
+                if event["kind"] != "user_message" or "ui" in data or memory_module.same_text(data["text"]) in offered:
+                    continue
+            said.append({"project_id": project["id"], "event_id": event["id"], "kind": event["kind"], "said_at": event["created_at"],
+                         "data": copy.deepcopy(data), "unread": event["id"] > project["learned_event"]})
+        return said
+
+    def moody_claim_learning(self, p_limit: int, p_quiet_minutes: int, p_longest_minutes: int, p_gap_minutes: int,
+                             p_stale_minutes: int) -> list[dict[str, Any]]:
+        """The migration's claim of the accounts a learning pass is due for, under one lock as its advisory lock holds it."""
+        with self.asking:
+            past = lambda value, minutes: value is None or datetime.fromisoformat(value) < moment() - timedelta(minutes=minutes)
+            due: list[tuple[str, dict[str, Any]]] = []
+            for person in self.profiles.values():
+                said = [w["said_at"] for w in self.shared_words(person["id"]) if w["unread"] and w["kind"] == "user_message"]
+                if (
+                    said and person["memory_on"] and past(person["learned_at"], p_gap_minutes) and past(person["learning_at"], p_stale_minutes)
+                    and (past(max(said), p_quiet_minutes) or past(min(said), p_longest_minutes))
+                ):
+                    due.append((min(said), person))
+            claimed = []
+            for _, person in sorted(due, key=lambda one: one[0])[:p_limit]:
+                person["learning_at"] = self.stamp()
+                claimed.append({"user_id": person["id"], "claim": person["learning_at"]})
+            return claimed
+
+    def moody_unlearned(self, p_user: str, p_limit: int) -> list[dict[str, Any]]:
+        """The migration's reading of what the learner has yet to, session by session, the oldest unread message first."""
+        words = [w for w in self.shared_words(p_user) if w["unread"]]
+        begun: dict[str, int] = {}
+        for word in words:
+            if word["kind"] == "user_message":
+                begun.setdefault(word["project_id"], word["event_id"])
+        read = sorted((w for w in words if w["project_id"] in begun), key=lambda w: (begun[w["project_id"]], w["event_id"]))
+        return [{key: value for key, value in word.items() if key != "unread"} for word in read[:p_limit]]
+
+    def moody_learn(self, p_user: str, p_claim: str, p_notes: list[dict[str, Any]], p_digests: dict[str, str], p_ideas: list[dict[str, Any]] | None,
+                    p_read: dict[str, int], p_done: bool, p_most: int) -> list[dict[str, Any]]:
+        """The migration's keeping of what one step of a pass learned, held to the account's own notes and sessions."""
+        with self.asking:
+            person = self.profiles.get(p_user)
+            if person is None or not person["memory_on"] or person["learning_at"] != p_claim:
+                raise Refused(*Store.REFUSALS["not_learning"])
+            notes, projects = self.tables["account_memories"], self.tables["projects"]
+            shared = {p["id"] for p in projects.values() if p["user_id"] == p_user and p["memory"]}
+            same = lambda words: next((n for n in sorted(notes.values(), key=lambda n: n["created_at"])
+                                       if n["user_id"] == p_user and memory_module.same_text(n["text"]) == memory_module.same_text(words)), None)
+            learned = lambda note_id: next((n for n in notes.values()
+                                            if n["id"] == note_id and n["user_id"] == p_user and n["origin"] == "learned"), None)
+            sources = lambda note_id: [s for s in self.tables["memory_sources"].values() if s["memory_id"] == note_id]
+            written: list[dict[str, Any]] = []
+            for note in sorted(p_notes, key=lambda note: note["op"] != "change"):
+                met = [one for one in dict.fromkeys(note.get("sessions") or []) if one in shared]
+                target, shown = None, None
+                if not met and note.get("into") is None:
+                    continue
+                if note["op"] == "add":
+                    kept = same(note["text"])
+                    if kept is not None and kept["origin"] != "learned":
+                        continue
+                    if kept is None:
+                        mine = [n for n in notes.values() if n["user_id"] == p_user]
+                        if sum(n["origin"] == "learned" for n in mine) >= p_most or len(mine) >= MEMORIES_MOST:
+                            continue
+                        kept = self.insert("account_memories", {"user_id": p_user, "origin": "learned",
+                                                                **{key: note[key] for key in ("kind", "topic", "text")}})
+                        written.append({"id": kept["id"], "topic": kept["topic"], "text": kept["text"], "new": True, "sessions": met})
+                        shown = {1}
+                    target = kept["id"]
+                elif note["op"] == "change":
+                    row, kept = learned(note["id"]), same(note["text"])
+                    if row is None or (kept is not None and kept is not row):
+                        continue
+                    row.update(**{key: note[key] for key in ("kind", "topic", "text")}, updated_at=self.stamp())
+                    written.append({"id": row["id"], "topic": row["topic"], "text": row["text"], "new": False, "sessions": met})
+                    target, shown = row["id"], {max(s["writing"] for s in sources(row["id"])) + 1}
+                elif note["op"] == "seen":
+                    if (row := learned(note["id"])) is not None:
+                        row["updated_at"] = self.stamp()
+                        target = row["id"]
+                elif note["op"] == "drop" and learned(note["id"]) is not None:
+                    into = note["into"] if learned(note.get("into")) is not None and note["into"] != note["id"] else None
+                    if into is None and not met:
+                        continue
+                    last = max(s["writing"] for s in sources(into)) if into in [one["id"] for one in written] else None
+                    for source in sources(note["id"]) if into else ():
+                        writing = last + source["writing"] if last is not None and source["writing"] else 0
+                        moved = {**source, "memory_id": into, "writing": writing}
+                        self.tables["memory_sources"].setdefault((into, source["project_id"], writing), moved)
+                    self.delete("account_memories", id=f"eq.{note['id']}")
+                for writing in shown or {s["writing"] for s in sources(target) if s["writing"]}:
+                    for project_id in met:
+                        self.tables["memory_sources"][(target, project_id, writing)] = {
+                            "memory_id": target, "project_id": project_id, "writing": writing, "seen_at": self.stamp(),
+                        }
+            for project_id, digest in p_digests.items():
+                if project_id in shared:
+                    projects[project_id]["digest"] = digest
+            for project_id, event_id in p_read.items():
+                if projects.get(project_id, {}).get("user_id") == p_user:
+                    projects[project_id]["learned_event"] = max(projects[project_id]["learned_event"], event_id)
+            if p_ideas is not None:
+                person["ideas"] = [copy.deepcopy(idea) for idea in p_ideas if shared >= set(idea["from"])]
+            if p_done:
+                person.update(learned_at=self.stamp(), learning_at=None)
+            return written
+
+    def moody_skip_learning(self, p_user: str, p_project: str | None) -> None:
+        """The migration's leaving unread of what was written so far, which ends a pass going on."""
+        self.profiles[p_user]["learning_at"] = None
+        for project in self.tables["projects"].values():
+            if project["user_id"] == p_user and p_project in (None, project["id"]):
+                events = [e["id"] for e in self.tables["project_events"].values() if e["project_id"] == project["id"]]
+                project["learned_event"] = max([project["learned_event"], *events])
+
+    def moody_forget_memories(self, p_user: str) -> None:
+        """The migration's forgetting of every note, with the ideas and the sessions' lines."""
+        self.moody_skip_learning(p_user, None)
+        self.delete("account_memories", user_id=f"eq.{p_user}")
+        self.profiles[p_user]["ideas"] = []
+        for project in self.tables["projects"].values():
+            if project["user_id"] == p_user:
+                project["digest"] = ""
+
+    def moody_search_sessions(self, p_user: str, p_except: str | None, p_words: list[str], p_limit: int,
+                              p_each: int) -> list[dict[str, Any]]:
+        """The migration's search of the account's other sessions: what was said in them, and what their libraries hold."""
+        plain = lambda words: re.sub("[\u0300-\u036f]", "", unicodedata.normalize("NFKD", (words or "").lower()))
+        projects = {
+            p["id"]: p for p in self.tables["projects"].values() if p["user_id"] == p_user and p["memory"] and p["id"] != p_except
+        }
+        said = [
+            {**{key: word[key] for key in ("project_id", "event_id", "kind", "said_at")}, "passage": word["data"].get("text")}
+            for word in self.shared_words(p_user) if word["kind"] != "ask" and word["project_id"] in projects
+        ]
+        for asset in self.tables["assets"].values():
+            project = projects.get(asset["project_id"])
+            if project is not None and not project["outside_content"]:
+                words = " ".join(asset[key] for key in ("tag", "name", "section", "description") if asset[key])
+                said.append({"project_id": project["id"], "event_id": None, "kind": "library", "said_at": asset["updated_at"], "passage": words})
+        found = []
+        for one in said:
+            places = [at for word in p_words if (at := plain(one["passage"]).find(word)) >= 0]
+            if places:
+                start = max(0, min(places) - 100)
+                found.append({**one, "passage": one["passage"][start : start + 300], "hits": len(places)})
+        ranked = sorted(sorted(found, key=lambda one: one["said_at"], reverse=True), key=lambda one: -one["hits"])
+        place = lambda at: sum(one["project_id"] == ranked[at]["project_id"] for one in ranked[:at])
+        return [one for at, one in enumerate(ranked) if place(at) < p_each][:p_limit]
 
     def moody_save_skill(self, p_user: str, p_name: str, p_description: str, p_body: str, p_enabled: bool | None,
                          p_origin: str) -> dict[str, Any]:
@@ -1408,7 +1580,20 @@ class FakeStore:
                 "canceling statement due to statement timeout", request=httpx.Request("GET", f"/rest/v1/{table}"),
                 response=httpx.Response(500, json={"code": "57014"}),
             )
-        return copy.deepcopy(found)
+        found = copy.deepcopy(found)
+        if table == "account_memories" and "memory_sources(" in query.get("select", ""):
+            if "memory_sources" in self.absent:
+                raise httpx.HTTPStatusError(
+                    "no relationship with memory_sources", request=httpx.Request("GET", f"/rest/v1/{table}"),
+                    response=httpx.Response(400, json={"code": "PGRST200"}),
+                )
+            # The rows of a table that names this one, as the Data API embeds them where `select` asks
+            for row in found:
+                row["memory_sources"] = [
+                    {"project_id": source["project_id"], "seen_at": source["seen_at"]}
+                    for source in self.tables["memory_sources"].values() if source["memory_id"] == row["id"]
+                ]
+        return found
 
     def every(self, table: str, **query: str) -> list[dict[str, Any]]:
         """All the rows a filter selects, a page of 1000 at a time, as `Store.every` reads them."""
@@ -1527,7 +1712,11 @@ class FakeStore:
         for row in changed:
             # The memory migration's trigger: a project that took in outside content keeps the mark
             kept = {"outside_content": True} if table == "projects" and row.get("outside_content") else {}
+            turned_private = table == "projects" and row.get("memory") and changes.get("memory") is False
             row.update({**copy.deepcopy(changes), **kept})
+            if turned_private and "memory_sources" not in self.absent:
+                self.forget_session(row)
+                row["digest"] = ""
             if table == "assets":
                 self.check_unique(row)
         return copy.deepcopy(changed)
@@ -1544,9 +1733,28 @@ class FakeStore:
                 for note in self.tables["account_memories"].values():
                     if note["project_id"] == row["id"]:
                         note["project_id"] = None
+                if row["memory"]:
+                    self.forget_session(row)
                 for session in self.sessions.values():
                     if session.get("project_id") == row["id"]:
                         session["project_id"] = None
+
+            if table == "account_memories":
+                self.tables["memory_sources"] = {k: s for k, s in self.tables["memory_sources"].items() if s["memory_id"] != row["id"]}
+
+    def forget_session(self, project: dict[str, Any]) -> None:
+        """The migration's triggers on a session deleted or turned private: what was learned there goes, and its ideas."""
+        shown = lambda sources: {(s["memory_id"], s["writing"]) for s in sources if s["writing"]}
+        theirs = [s for s in self.tables["memory_sources"].values() if s["project_id"] == project["id"]]
+        self.tables["memory_sources"] = left = {
+            key: source for key, source in self.tables["memory_sources"].items() if source["project_id"] != project["id"]
+        }
+        for note_id in {note_id for note_id, _ in shown(theirs) - shown(left.values())}:
+            self.delete("account_memories", id=f"eq.{note_id}", origin="eq.learned")
+        owner = self.profiles.get(project["user_id"], {})
+        if "forgot_at" in owner:
+            owner["forgot_at"] = self.stamp()
+            owner["ideas"] = [idea for idea in owner["ideas"] if project["id"] not in idea["from"]]
 
     def upsert(self, table: str, row: dict[str, Any], on_conflict: str) -> dict[str, Any]:
         self.reachable(table, row)
@@ -1760,12 +1968,17 @@ class InlineJobs:
         self.namer: Callable[[str, str], None] | None = None
         # The visits handed to their job, which a test runs itself
         self.visits: list[str] = []
+        # The learning passes handed to their job, each an account and its claim, which a test runs itself
+        self.lessons: list[tuple[str, str]] = []
 
     def start(self, session_id: str) -> None:
         self.sessions.run_start(session_id)
 
     def away(self, run_id: str) -> None:
         self.visits.append(run_id)
+
+    def learn(self, user_id: str, claim: str) -> None:
+        self.lessons.append((user_id, claim))
 
     def stop(self, session_id: str, reason: str) -> None:
         self.sessions.run_stop(session_id, reason)
@@ -2444,7 +2657,7 @@ def said(request: dict[str, Any], back: int = 1) -> tuple[str, str]:
     """A message of the person in a request, counted from the newest: their words, and the project state after them."""
     spoken = [m for m in request["messages"] if m["role"] == "user" and isinstance(m["content"], list)
               and m["content"][0]["type"] == "text"]
-    words, state = spoken[-back]["content"]
+    words, state = spoken[-back]["content"][:2]  # the account's memory block may follow (`test_memory.py`)
     assert state["text"].startswith("<project_state>\n") and state["text"].endswith("\n</project_state>")
     return words["text"], state["text"][len("<project_state>\n"):-len("\n</project_state>")]
 
@@ -2532,7 +2745,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
                   "settings": {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True, "engines_open": True, "ads_open": False,
                   "own_key": None, "unreal_license": {"version": UNREAL_LICENSE_VERSION, "url": UNREAL_LICENSE_URL, "accepted": True},
                   "usage": {"plan": None, "week": None, "extra": {"credits": CATALOG.signup_credits}}, "perks": [],
-                  "chatgpt": {"offered": False, "connected": False, "email": None}, "source": {"asked": False}}
+                  "chatgpt": {"offered": False, "connected": False, "email": None}, "source": {"asked": False}, "ideas": []}
 
 
 def post_source(client: TestClient, token: str, **body: Any) -> Any:
@@ -8664,11 +8877,12 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "media_route", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
-        "connectors", "credits", "memory_list"}
+        "connectors", "credits", "memory_list", "sessions_list", "session_read", "session_look"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "media_feedback", "cinematic_guide", "show_take", "voice_clone", "voice_delete", "game_character", "game_prop",
         "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "unreal_templates",
-        "memory_save", "memory_forget", "memory_list", "skill_save"]
+        "memory_save", "memory_forget", "memory_list", "skill_save",
+        "sessions_list", "session_read", "session_look", "session_bring"]
     assert [name for name, definition in SPECS.items() if definition["by_name"]] == ["ads"], "a subagent has it only where its definition writes its name"
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))

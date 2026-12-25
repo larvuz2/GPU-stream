@@ -17,18 +17,20 @@
  * credential is a short conservative list of the shapes keys and tokens take ({@link SECRET_SHAPES}).
  *
  * The account starts with notes of every kind, from several of the demo's projects and from the
- * person, three skills, and preferences; with nothing in the `empty` scene; and in the
+ * person, notes learned from those projects under four topics, three ideas of what to make next,
+ * three skills, and preferences; with nothing in the `empty` scene; and in the
  * `memory-unmigrated` scene on a control plane whose database does not hold memory yet, which reads
  * as empty with `migrated` false and refuses every write with 503.
  *
- * The `memory` scene ({@link memoryTurns}) is the film with two later turns. In the first, the
+ * The `memory` scene ({@link memoryTurns}) is the film with two later turns and, after them, the
+ * line for what was learned. In the first, the
  * person asks for lowercase titles, corrects a frame rate, and has a note forgotten, and the agent
  * suggests a skill: a line for each change, over the same notes this module holds, so their Undo and
  * comments change what the Memory tab shows. The second read a web page, so what it keeps, as the
  * page opens, is the person's own sentence.
  * @module
  */
-import { ApiError } from '../lib/api';
+import { ApiError, type Idea } from '../lib/api';
 import {
   characters,
   isMemoryKind,
@@ -82,6 +84,39 @@ const SCORE: MemoryProject = { id: 'demo-score', name: 'Lighthouse theme' };
 const COMMERCIAL: MemoryProject = { id: 'demo-commercial', name: 'Northwind runner launch' };
 const PROJECTS: readonly MemoryProject[] = [FILM, GAME, SCORE, COMMERCIAL];
 
+/**
+ * The notes learned from the demo's projects: the identifier, the topic, the note, the projects it
+ * came from, and how long ago it last changed.
+ */
+const LEARNED: readonly (readonly [string, string, string, readonly MemoryProject[], number])[] = [
+  ['demo-learned-light', 'light and color', 'Warm, low light with deep shadow suits them; flat daylight gets sent back.', [FILM, GAME], 2 * HOUR],
+  ['demo-learned-dusk', 'light and color', 'They reach for teal against amber when a picture has to feel like evening.', [FILM], DAY],
+  ['demo-learned-sky', 'light and color', 'Posters work for them with one strong shape and a lot of empty sky.', [GAME, COMMERCIAL], 4 * DAY],
+  ['demo-learned-grow', 'music', 'They like a score that opens on one instrument and grows slowly.', [SCORE, FILM], 3 * HOUR],
+  ['demo-learned-drums', 'music', 'They turn down big drum hits under a quiet moment.', [SCORE], 5 * DAY],
+  ['demo-learned-brief', 'how you brief', 'A short brief, with the small choices made for them and then shown, is how they like to start.', [COMMERCIAL, FILM, GAME], 2 * DAY],
+  ['demo-learned-machines', 'what you return to', 'Small, hand-built machines with a bit of wear keep coming back in their work.', [GAME, FILM], 6 * DAY],
+];
+
+/** The ideas the demo offers on a new project. */
+const IDEAS: readonly Idea[] = [
+  {
+    label: 'The lighthouse waking, cut to your theme',
+    ask: 'Let’s make a short scene where the lighthouse comes on, cut to the lighthouse theme: one instrument first, then let it grow.',
+    from: [SCORE.id, FILM.id],
+  },
+  {
+    label: 'A level on the harbor at dusk',
+    ask: 'Design a new level on the harbor at dusk, lit low and warm, with one of the small machines waiting at the end of the pier.',
+    from: [GAME.id, FILM.id],
+  },
+  {
+    label: 'Three posters for the runner, mostly sky',
+    ask: 'Make three posters for the runner launch: one strong shape each and a lot of empty sky.',
+    from: [COMMERCIAL.id],
+  },
+];
+
 /** The identifiers of the notes the `memory` scene's chat names. */
 export const MEMORY_SCENE_NOTES = {
   /** The note its agent saved. */
@@ -114,6 +149,8 @@ export interface DemoMemory {
   deleteSkill: (name: string) => void;
   /** Reads everything for a download. */
   exported: () => MemoryExport;
+  /** The ideas of what to make next; none while memory is off or holds nothing. */
+  ideas: () => Idea[];
 }
 
 /**
@@ -155,6 +192,13 @@ export function demoMemory(scene: string | null, now: number): DemoMemory {
         note('demo-memory-6', 'decision', 'Every trailer ends on the studio card for two seconds.', 'agent', COMMERCIAL, 3 * DAY),
         note('demo-memory-7', 'decision', 'Scores stay under 90 BPM unless asked.', 'agent', SCORE, 8 * HOUR),
         note('demo-memory-8', 'reference', 'Studio handle on X and Instagram: @harborlights.', 'person', null, 20 * DAY),
+        ...LEARNED.map(
+          ([id, topic, text, sessions, ago]): Memory => ({
+            ...note(id, 'fact', text, 'learned', null, ago),
+            topic,
+            sessions: [...sessions],
+          }),
+        ),
       ];
   let skills: Skill[] = empty
     ? []
@@ -316,7 +360,14 @@ export function demoMemory(scene: string | null, now: number): DemoMemory {
       }
       const text = changes.text?.trim() ?? memory.text;
       check(text, LIMITS.memory_characters, 1, 'A memory');
-      const changed: Memory = { ...memory, kind: changes.kind ?? memory.kind, text, updated_at: new Date().toISOString() };
+      const changed: Memory = {
+        ...memory,
+        kind: changes.kind ?? memory.kind,
+        text,
+        // A learned note the person rewrites is theirs.
+        ...(memory.origin === 'learned' ? { origin: 'person', sessions: [] } : {}),
+        updated_at: new Date().toISOString(),
+      };
       memories = memories.map((candidate) => (candidate.id === id ? changed : candidate));
       return changed;
     },
@@ -335,9 +386,13 @@ export function demoMemory(scene: string | null, now: number): DemoMemory {
       }
       const text = `${memory.text.replace(/[.\s]+$/, '')} (${comment.trim().replace(/[.\s]+$/, '')}).`;
       check(text, LIMITS.memory_characters, 1, 'A memory');
-      memories = memories.map((candidate) =>
-        candidate.id === id ? { ...memory, text, updated_at: new Date().toISOString() } : candidate,
-      );
+      const rewritten: Memory = {
+        ...memory,
+        text,
+        ...(memory.origin === 'learned' ? { origin: 'agent', sessions: [] } : {}),
+        updated_at: new Date().toISOString(),
+      };
+      memories = memories.map((candidate) => (candidate.id === id ? rewritten : candidate));
       return { action: 'updated', id, kind: memory.kind, text, previous };
     },
     forgetAll: () => {
@@ -376,6 +431,7 @@ export function demoMemory(scene: string | null, now: number): DemoMemory {
       skills = skills.filter((candidate) => candidate.name !== name);
     },
     exported: () => ({ exported_at: new Date().toISOString(), preferences, memories, skills }),
+    ideas: () => (on && !empty ? [...IDEAS] : []),
   };
 }
 
@@ -485,6 +541,17 @@ export function memoryTurns(memory: DemoMemory, now: number): Script {
       event: { turn_id: second, kind: 'memory', data: { action: 'saved', id: loved.id, kind: loved.kind, text: loved.text } },
     },
     { at: web + 11 * SECOND, event: { turn_id: second, kind: 'turn_end', data: {} } },
+    {
+      at: web + 12 * SECOND,
+      event: {
+        turn_id: null,
+        kind: 'memory',
+        data: {
+          action: 'learned',
+          notes: LEARNED.filter((_, index) => [0, 3, 5].includes(index)).map(([id, topic, text]) => ({ id, topic, text, new: true })),
+        },
+      },
+    },
   );
   return { events };
 }

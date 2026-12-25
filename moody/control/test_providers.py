@@ -40,6 +40,7 @@ from providers import (
     Step,
     ToolDefinition,
     Usage,
+    answered,
     priced,
 )
 
@@ -1052,6 +1053,14 @@ def test_openrouter_marks_the_cache_only_for_the_families_that_need_it(model_id:
     system = body["messages"][0]["content"]
     assert (isinstance(system, list) and system[0]["cache_control"] == {"type": "ephemeral"}) == system_marked
     assert ("cache_control" in body) == conversation_marked
+
+
+@pytest.mark.parametrize("asked_of", [(Anthropic, model()), (OpenRouter, model("anthropic/claude-sonnet-5.5", "openrouter"))])
+def test_a_question_asked_by_itself_does_not_pay_for_a_cache_nothing_reads(asked_of: tuple[Any, Model]) -> None:
+    api = asked_of[0]()
+    anyio.run(answered, api.provider(), request(asked_of[1]))
+    assert "cache_control" not in api.bodies[0], "the conversation"
+    assert "cache_control" in json.dumps(api.bodies[0]), "the prompt every such question shares"
 
 
 def test_reasoning_is_turned_off_only_on_a_model_that_lists_none_and_is_kept_unshown_either_way() -> None:

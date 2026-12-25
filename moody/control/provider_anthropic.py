@@ -23,7 +23,9 @@ What a request carries, and why:
   of a turn the person wrote after reading the last answer for a while still
   reads the conversation rather than writing it all again before its first
   token; the two share the one lifetime, as the API requires a longer-lived
-  entry to come before a shorter one.
+  entry to come before a shorter one. A request nothing follows
+  (`Request.once`) marks its system prompt alone, which others share: an
+  hour's entry costs twice the input it holds.
 - Moody's tools, each streaming its input as it is written
   (`eager_input_streaming`) where the client talks to Anthropic itself; the
   API then no longer validates the input, which the loop does
@@ -612,8 +614,9 @@ class AnthropicProvider:
             "model": model.id,
             "max_tokens": request.max_tokens or min(model.max_output, DEFAULT_MAX_TOKENS),
             "messages": messages,
-            "cache_control": CACHE_MARK,
         }
+        if not request.once:
+            params["cache_control"] = CACHE_MARK
         if request.system:
             params["system"] = [{"type": "text", "text": request.system, "cache_control": CACHE_MARK}]
         tools: list[dict[str, Any]] = []

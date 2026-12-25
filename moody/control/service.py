@@ -225,6 +225,7 @@ import threading
 import time
 import unicodedata
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
@@ -246,6 +247,7 @@ import offers
 import made_with
 import mail
 import memory
+import portrait
 import reading
 import relay
 import signup_source
@@ -1327,9 +1329,13 @@ class Store:
         ),
         "skill_cap": (409, f"An account keeps up to {memory.SKILLS_MOST} skills. Delete one first."),
         "no_memory": (404, "No such memory."),
+        # A learning pass that is no longer the account's (`portrait.py`): memory was turned off or forgotten since
+        "not_learning": (409, "This learning pass is no longer the account's."),
     }
     # The database's functions that change nothing, so are sent again as a read is
-    READ_FUNCTIONS = frozenset({"moody_transcript_start", "moody_transcript_page", "moody_transcript_compacted"})
+    READ_FUNCTIONS = frozenset({
+        "moody_transcript_start", "moody_transcript_page", "moody_transcript_compacted", "moody_unlearned", "moody_search_sessions",
+    })
     # How many times a read is sent before its failure stands, and the pause before the second, doubled for each after
     READ_ATTEMPTS = 3
     RETRY_SECONDS = 0.5
@@ -1679,6 +1685,9 @@ class Jobs(Protocol):
 
     def away(self, run_id: str) -> None:
         """Have `away.run_away` do this claimed run."""
+
+    def learn(self, user_id: str, claim: str) -> None:
+        """Have `portrait.learn` do this account's learning pass, which `claim` names."""
 
 
 def spending_item(*names: str) -> str:
@@ -2195,7 +2204,8 @@ class Sessions:
         extra credits; `usage` is the plan's week and those extra credits as
         the page shows them (`usage`). `source.asked` is whether the person
         answered or skipped how they found Moody (`source_asked`), which the
-        page asks until they have.
+        page asks until they have. `ideas` are what the person might make next,
+        as the last learning pass left them (`ideas`).
         """
         profile = self.profile(user)
         key = self.opened_key(profile)
@@ -2217,6 +2227,7 @@ class Sessions:
             "chatgpt": self.chatgpt_status(profile),
             "unreal_license": self.unreal_license(profile["id"]),
             "source": {"asked": self.source_asked(profile["id"])},
+            "ideas": self.ideas(profile),
         }
 
     @staticmethod
@@ -3155,7 +3166,7 @@ class Sessions:
             code = error.response.json().get("code")
         except ValueError:
             return False
-        return code in ("PGRST202", "PGRST204", "PGRST205", "42703", "42P01", "42883")
+        return code in ("PGRST200", "PGRST202", "PGRST204", "PGRST205", "42703", "42P01", "42883")
 
     @contextmanager
     def memory_write(self) -> Iterator[None]:
@@ -3168,10 +3179,13 @@ class Sessions:
             raise
 
     def memory_view(self, row: dict[str, Any], names: dict[str, str] | None = None) -> dict[str, Any]:
-        """A memory as the page sees it, with the project it was written in by id and name while that project lasts.
+        """A memory as the page sees it, with its topic and the sessions it came from, by id and name.
 
-        `names` holds the account's projects' names by id, read once for a
-        list; without it the one project is read.
+        `project` is the session it was written in, while that lasts.
+        `sessions` are those a learned note was learned from
+        (`memory.learned_from`), and none for any other note. `names` holds the account's
+        projects' names by id, read once for a list; without it the one
+        project is read.
         """
         project_id = row.get("project_id")
         project = None
@@ -3181,8 +3195,11 @@ class Sessions:
                 names = {one["id"]: one["name"] for one in found}
             if project_id in names:
                 project = {"id": project_id, "name": names[project_id]}
+        sources = memory.learned_from(row) if row["origin"] == "learned" else []
+        learned_in = [{"id": one, "name": (names or {})[one]} for one in sources if one in (names or {})]
         return {
-            "id": row["id"], "kind": row["kind"], "text": row["text"], "origin": row["origin"], "project": project,
+            "id": row["id"], "kind": row["kind"], "text": row["text"], "origin": row["origin"],
+            "topic": row.get("topic") or "", "sessions": learned_in, "project": project,
             "created_at": row["created_at"], "updated_at": row["updated_at"],
         }
 
@@ -3195,15 +3212,28 @@ class Sessions:
         }
 
     def memory_rows(self, user_id: str) -> list[dict[str, Any]]:
-        """An account's memories, newest first."""
-        return self.store.rows("account_memories", user_id=f"eq.{user_id}", order="updated_at.desc")
+        """An account's memories, newest first, each with the sessions it was learned from (`memory_sources`).
+
+        A database from before learning has no such table, and answers the
+        memories alone.
+        """
+        query = {"user_id": f"eq.{user_id}", "order": "updated_at.desc"}
+        try:
+            return self.store.rows("account_memories", **query, select="*,memory_sources(project_id,seen_at)")
+        except httpx.HTTPStatusError as error:
+            if not self.unmigrated(error):
+                raise
+            return self.store.rows("account_memories", **query)
+
+    def session_names(self, user_id: str) -> dict[str, str]:
+        """The names of an account's projects by id."""
+        return {one["id"]: one["name"] for one in self.store.every("projects", user_id=f"eq.{user_id}", select="id,name")}
 
     def memory_list(self, user_id: str) -> list[dict[str, Any]]:
         """An account's memories as the page sees them (`memory_view`), newest first, its projects' names read once."""
         rows = self.memory_rows(user_id)
-        names = {}
-        if any(row.get("project_id") for row in rows):
-            names = {one["id"]: one["name"] for one in self.store.every("projects", user_id=f"eq.{user_id}", select="id,name")}
+        named = any(row.get("project_id") or row.get("memory_sources") for row in rows)
+        names = self.session_names(user_id) if named else {}
         return [self.memory_view(row, names) for row in rows]
 
     def skill_rows(self, user_id: str) -> list[dict[str, Any]]:
@@ -3232,8 +3262,23 @@ class Sessions:
             return {**kept, "memories": [], "skills": [], "limits": dict(memory.LIMITS), "migrated": False}
         return {**kept, "memories": memories, "skills": skills, "limits": dict(memory.LIMITS), "migrated": True}
 
+    def skip_learning(self, user_id: str, project_id: str | None = None) -> None:
+        """Leave unread what was written in a session so far, or in every one of the account's (`moody_skip_learning`).
+
+        Turning memory on again calls it first, so nothing written while it
+        was off is learned. A database from before learning has nothing to skip.
+        """
+        try:
+            self.store.rpc("moody_skip_learning", p_user=user_id, p_project=project_id)
+        except httpx.HTTPStatusError as error:
+            if not self.unmigrated(error):
+                raise
+
     def set_memory_settings(self, user: User, on: Any = None, preferences: Any = None) -> dict[str, Any]:
         """`PUT /v1/memory/settings`: turn the account's memory on or off, or replace its preferences; either left out stays.
+
+        Turning it on first leaves what was written while it was off unread
+        (`skip_learning`).
 
         Raises:
             Refused: 400 for a switch that is not a boolean, or preferences that are not text, too long, or hold a
@@ -3252,9 +3297,11 @@ class Sessions:
             if problem is not None:
                 raise Refused(400, problem)
             changes["preferences"] = text
-        self.me(user)
+        profile = self.profile(user)
         if changes:
             with self.memory_write():
+                if changes.get("memory_on") and profile.get("memory_on") is False:
+                    self.skip_learning(user.id)
                 self.store.update("profiles", changes, id=f"eq.{user.id}")
         return self.memory_profile(user)
 
@@ -3273,7 +3320,9 @@ class Sessions:
         compares it and whatever its kind, adds no row: the database answers
         the note it keeps, under the same lock that holds the cap, so a
         proposal accepted from two pages at once, or a save the agent
-        repeats, keeps one note.
+        repeats, keeps one note. One that was only learned takes `origin`
+        with it, so what is said outright no longer goes with the sessions
+        it was learned from.
 
         Raises:
             Refused: 400 for a kind or a text a memory cannot have, a secret among them (`memory.memory_problem`);
@@ -3310,10 +3359,16 @@ class Sessions:
     def change_memory(
         self, user: User, memory_id: str, kind: Any = None, text: Any = None,
     ) -> tuple[dict[str, Any], dict[str, Any] | None, bool]:
-        """`PATCH /v1/memory/items/{id}`: a memory's kind or text changed, either left out kept; as `save_memory` answers."""
+        """`PATCH /v1/memory/items/{id}`: a memory's kind or text changed, either left out kept; as `save_memory` answers.
+
+        A note keeps its origin, except a learned one, which becomes the
+        person's: the learner no longer changes it, and it outlives the
+        sessions it was learned from.
+        """
         row = self.memory_row(user, memory_id)
+        origin = "person" if row["origin"] == "learned" else row["origin"]
         return self.save_memory(
-            user, row["kind"] if kind is None else kind, row["text"] if text is None else text, row["origin"], memory_id=row["id"]
+            user, row["kind"] if kind is None else kind, row["text"] if text is None else text, origin, memory_id=row["id"]
         )
 
     def forget_memory(self, user: User, memory_id: str) -> dict[str, Any]:
@@ -3328,9 +3383,18 @@ class Sessions:
         return row
 
     def forget_memories(self, user: User) -> None:
-        """`DELETE /v1/memory/items`: delete every memory of the account; its preferences and skills stay."""
+        """`DELETE /v1/memory/items`: delete every memory of the account; its preferences and skills stay.
+
+        The ideas and the sessions' lines go with them, and what was already
+        written is not learned again (`moody_forget_memories`).
+        """
         with self.memory_write():
-            self.store.delete("account_memories", user_id=f"eq.{user.id}")
+            try:
+                self.store.rpc("moody_forget_memories", p_user=user.id)
+            except httpx.HTTPStatusError as error:
+                if not self.unmigrated(error):
+                    raise
+                self.store.delete("account_memories", user_id=f"eq.{user.id}")
 
     @staticmethod
     def skill_view(row: dict[str, Any]) -> dict[str, Any]:
@@ -3519,21 +3583,45 @@ class Sessions:
     def memory_export(self, user: User) -> dict[str, Any]:
         """`GET /v1/memory/export`: everything the account's memory keeps, as one document the person downloads.
 
+        Learned notes name the sessions they came from, as do the ideas. The
+        ideas are here whether memory is on or off, being kept either way.
+
         Raises:
             Refused: 503 where the migration has not run.
         """
-        kept = self.memory_profile(user)
+        profile = self.profile(user)
         with self.memory_write():
             memories = self.memory_list(user.id)
             skills = [self.skill_view(row) for row in self.skill_rows(user.id)]
-        return {"exported_at": now(), "preferences": kept["preferences"], "memories": memories, "skills": skills}
+        names = self.session_names(user.id) if profile.get("ideas") else {}
+        ideas = [
+            {**idea, "from": [{"id": one, "name": names[one]} for one in idea["from"] if one in names]}
+            for idea in profile.get("ideas") or []
+        ]
+        return {
+            "exported_at": now(), "preferences": profile.get("preferences") or "", "memories": memories,
+            "skills": skills, "ideas": ideas,
+        }
+
+    @staticmethod
+    def ideas(profile: dict[str, Any]) -> list[dict[str, Any]]:
+        """What the person might make next, as `me` answers it: `{label, ask, from}`, `from` the ids of sessions.
+
+        None where their memory is off, or the database has no memory yet.
+        """
+        if profile.get("memory_on") is not True:
+            return []
+        return [{key: idea[key] for key in ("label", "ask", "from")} for idea in profile.get("ideas") or []]
 
     def turn_memory(self, user_id: str, project: dict[str, Any]) -> memory.TurnMemory | None:
         """The account's memory as a turn of a project begins, or none: off for the account or the project, or unmigrated.
 
         It is read once, as the turn begins, and holds the account's
-        preferences, its memories newest first, and its enabled skills. A
-        database without the memory's tables is no memory.
+        preferences, its memories newest first, its enabled skills, and the
+        newest of its other sessions that share their memory. The reads run
+        side by side, since the turn waits on them. A database without the
+        memory's tables is no memory, and one from before learning names no
+        other sessions.
 
         Raises:
             Exception: Whatever a read met otherwise, which is not the memory being off: the turn says nothing of
@@ -3541,21 +3629,62 @@ class Sessions:
         """
         if project.get("memory") is False:
             return None
+        mine = f"eq.{user_id}"
         try:
-            profile = self.store.rows("profiles", id=f"eq.{user_id}")
-            if not profile or profile[0].get("memory_on") is False:
-                return None
-            if "memory_on" not in profile[0]:
-                return None
-            return memory.TurnMemory(
-                preferences=profile[0].get("preferences") or "",
-                memories=self.memory_rows(user_id),
-                skills=self.store.rows("account_skills", user_id=f"eq.{user_id}", enabled="eq.true", order="name.asc"),
-            )
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                profile = pool.submit(self.store.rows, "profiles", id=mine)
+                memories = pool.submit(self.memory_rows, user_id)
+                skills = pool.submit(self.store.rows, "account_skills", user_id=mine, enabled="eq.true", order="name.asc")
+                others = pool.submit(self.other_sessions, user_id, project["id"])
+                found = profile.result()
+                if not found or found[0].get("memory_on") is False or "memory_on" not in found[0]:
+                    return None
+                sessions, more = others.result()
+                return memory.TurnMemory(
+                    preferences=found[0].get("preferences") or "",
+                    memories=memories.result(),
+                    skills=skills.result(),
+                    sessions=sessions,
+                    more_sessions=more,
+                    forgot=found[0].get("forgot_at") or "",
+                )
         except httpx.HTTPStatusError as error:
             if self.unmigrated(error):
                 return None
             raise
+
+    def other_sessions(self, user_id: str, project_id: str) -> tuple[list[dict[str, Any]], int]:
+        """The newest of an account's sessions that share their memory, this one left out, and how many more there are.
+
+        A database from before learning names none.
+        """
+        shared = {"user_id": f"eq.{user_id}", "memory": "eq.true", "id": f"neq.{project_id}"}
+        most = memory.SESSIONS_SHOWN + 1
+        try:
+            rows = self.store.rows(
+                "projects", **shared, select="id,name,discipline,format,digest,updated_at", order="updated_at.desc",
+                limit=str(most),
+            )
+            count = self.store.count("projects", **shared) if len(rows) == most else len(rows)
+        except httpx.HTTPStatusError as error:
+            if not self.unmigrated(error):
+                raise
+            return [], 0
+        named = [{**row, "kind": portrait.kind_name(self.catalog, row)} for row in rows]
+        return named, count - len(rows)
+
+    def memory_switched_off(self, user_id: str, project: dict[str, Any]) -> bool:
+        """Whether a switch, the project's or the account's, is why a turn has no memory, rather than a missing migration.
+
+        A profile that cannot be read says nothing, and is not taken for a switch.
+        """
+        if project.get("memory") is False:
+            return True
+        try:
+            rows = self.store.rows("profiles", id=f"eq.{user_id}")
+        except (httpx.HTTPStatusError, httpx.TransportError):
+            return False
+        return bool(rows) and rows[0].get("memory_on") is False
 
     def offered(self, setting: dict[str, Any], value: Any, user_id: str | None = None) -> bool:
         """Whether a value is one a setting of the catalog may have here, for the account `user_id` names.
@@ -5789,7 +5918,10 @@ class Sessions:
         permissions or of its memory switch. `permissions` is the whole of
         them, `{tool: "always"}`: a tool left out is one the agent asks about
         again. `uses_memory` is whether its turns use the account's memory
-        (`projects.memory`), read as each turn begins.
+        (`projects.memory`), read as each turn begins, and whether other
+        sessions and the learner may read it. Turning it off forgets what was
+        learned there (the database's trigger); turning it on again first
+        leaves what was written meanwhile unread (`skip_learning`).
 
         Raises:
             Refused: 400 for a name that is blank, or permissions that are not a tool's name to `always`; 503 for
@@ -5820,6 +5952,8 @@ class Sessions:
         if not changes:
             return self.public_project(row)
         with self.memory_write() if "memory" in changes else nullcontext():
+            if changes.get("memory") and row.get("memory") is False:
+                self.skip_learning(user.id, row["id"])
             return self.public_project(self.store.update("projects", changes, id=f"eq.{row['id']}")[0])
 
     def delete_project(self, user: User, project_id: str) -> None:
@@ -10907,7 +11041,8 @@ class Sessions:
         admissions past the day they count in, are deleted (`moody_guest_purge`,
         `guest.py`). The voices of accounts deleted since are deleted at their
         service (`forget_orphans`). Work for people who are away is claimed
-        and handed to jobs (`away.claim`).
+        and handed to jobs (`away.claim`), and so are the learning passes over
+        what was said since the last (`portrait.claim`).
         """
         did = {"ended": 0, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 0}
         for session in self.store.rows("sessions", status="eq.running"):
@@ -10939,6 +11074,8 @@ class Sessions:
         did["orphans_forgotten"] = self.forget_orphans()
         if claimed := away.claim(self):
             did["away"] = claimed
+        if claimed := portrait.claim(self):
+            did["learning"] = claimed
         return did
 
     def forget_orphans(self) -> int:

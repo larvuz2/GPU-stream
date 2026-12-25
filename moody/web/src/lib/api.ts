@@ -398,6 +398,21 @@ export interface Me {
    * keeps no answer, which reads as asked, so nothing is asked that could not be kept.
    */
   source?: AccountSource;
+  /**
+   * What the person might love to make next, at most three; empty where memory is off, and absent
+   * from a control plane that offers none.
+   */
+  ideas?: Idea[];
+}
+
+/** One idea for a new session, drawn from the person's own. */
+export interface Idea {
+  /** The idea, in a few words. */
+  label: string;
+  /** The message that would begin it, which fills the message box. */
+  ask: string;
+  /** The identifiers of the sessions it grows out of. */
+  from: string[];
 }
 
 /** Where the account stands with the question of how the person found the product. */
@@ -3701,12 +3716,17 @@ const isAccountUsage: Guard<AccountUsage> = (value): value is AccountUsage =>
 const isAccountSource: Guard<AccountSource> = (value): value is AccountSource =>
   isRecord(value) && isBoolean(value.asked);
 
+/** Checks a value into an {@link Idea}. */
+const isIdea: Guard<Idea> = (value): value is Idea =>
+  isRecord(value) && isString(value.label) && isString(value.ask) && arrayOf(isString)(value.from);
+
 /** Checks a value into a {@link Me}. */
 export const isMe: Guard<Me> = (value): value is Me =>
   isRecord(value) &&
   optional(isUnrealLicense)(value.unreal_license) &&
   optional(isAccountUsage)(value.usage) &&
   optional(isAccountSource)(value.source) &&
+  optional(arrayOf(isIdea))(value.ideas) &&
   isString(value.id) &&
   isString(value.email) &&
   isNumber(value.credits) &&
