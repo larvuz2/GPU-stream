@@ -2240,7 +2240,8 @@ ui               {ui_id, title, kind: "components" | "html" | "unreal_templates"
                                             above). `decide_seconds` (60) is on a
                                             `components` card with a `submit` whose untouched lock-in
                                             the page accepts (every required input opens on a value;
-                                            `genui.sendable_as_shown`) and that is not `public`: the
+                                            `genui.sendable_as_shown`) and that is not `public` and
+                                            has no `approves`: the
                                             page counts down and, untouched, locks it in as it opened.
                                             Nothing on the control plane answers on its own: with no
                                             page open, a question waits

@@ -73,10 +73,11 @@ list waits for the locked script, because a shot generated for a scene that is l
 minutes of work for nothing. Characters, places, and props the breakdown adds later join the library the
 same way.
 
-Keep `update_plan(items)` current from the first turn, one item per stage: Brief, Story, Look,
-Library, Animation tests, Shot list, Shots, Assembly, Rough cut, Sound, Color, Titles and
-captions, Delivery. Mark `active` the stage the person's next decision belongs to, and `blocked`
-with the reason when you wait on something outside the conversation.
+Keep `update_plan(items)` current from the lock of the film card on, each item a `title` and a
+`status`, one per stage: Brief, Story, Look, Library, Animation tests, Shot list, Shots, Assembly,
+Rough cut, Sound, Color, Titles and captions, Delivery. Mark `active` the stage the person's next
+decision belongs to, and `blocked` with the reason when you wait on something outside the
+conversation.
 
 ## No engine before assembly
 

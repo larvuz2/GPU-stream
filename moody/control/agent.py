@@ -3918,8 +3918,8 @@ BUILDING = TITLED | {"engine_start", "artifact", "game_script", "shader_check", 
 # where they no longer want to be asked
 APPROVAL_ASK = "ask"
 # How long after a question or card that the page could answer as it stands (a recommended option, a card whose
-# untouched lock-in is valid) the page answers it that way on the person's behalf (`decide_seconds` on `ask` and
-# `ui`), unless they touch it first
+# untouched lock-in is valid and approves nothing) the page answers it that way on the person's behalf (`decide_seconds`
+# on `ask` and `ui`), unless they touch it first
 DECIDE_SECONDS = 60
 # How an option of a question would say that it is the recommended one, in lowercase, which the page says itself
 RECOMMENDED_MARK = "(recommended"
@@ -13576,9 +13576,10 @@ class Agent:
         accepts (`genui.sendable_as_shown`) carries `decide_seconds` (`DECIDE_SECONDS`): its
         starting values are the agent's recommendation, and the page locks it in with them once
         that long has passed untouched. A `public` card, one whose answer has something done in
-        the person's name that others see, carries none and waits for them. The entries a card
-        `approves` are found in the library as it is shown, so a tag no entry has is said while the
-        agent can still set it right (`approval.approved_whole`).
+        the person's name that others see, carries none and waits for them, and so does one that
+        `approves` entries: what is made for good from a cast follows its approval, which is only
+        theirs to give. Those entries are found in the library as it is shown, so a tag no entry
+        has is said while the agent can still set it right (`approval.approved_whole`).
 
         Raises:
             Refused: 400 with what to fix for a card the catalog does not allow, 404 for a tag no
@@ -13631,7 +13632,7 @@ class Agent:
         finally:
             for sandbox in engines:
                 self.sessions.launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
-        decides = not public and genui.sendable_as_shown(catalog, data)
+        decides = not public and not approved and genui.sendable_as_shown(catalog, data)
         turn.event("ui", {**data, "media": files, **({"decide_seconds": DECIDE_SECONDS} if decides else {})})
         ends = bool(waits)
         # An instant card is locked by the choice itself, any other by its button

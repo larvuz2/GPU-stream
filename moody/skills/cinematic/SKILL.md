@@ -226,7 +226,8 @@ CONSTRAINTS. The person is not asked to read it.
 **The plan and the prompt agree.** The plan's shot starts are the SHOTS' seconds and what
 `add --shots --expect` is given, which reports each cut found near its time as `confirmed`.
 
-Keep `update_plan(items)` current from the lock on: for short shots steps 2 to 5 above; for a movie 2 to 7.
+Keep `update_plan(items)` current from the lock on, each item a `title` and a `status` (`{"title": "References",
+"status": "active"}`): for short shots steps 2 to 5 above; for a movie 2 to 7.
 Each step begins by marking it `active` and the ones behind it done; the person follows the film
 on that list.
 

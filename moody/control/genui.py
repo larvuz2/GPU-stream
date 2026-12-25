@@ -1496,8 +1496,8 @@ DESCRIPTION = (
     "options best judged by eye (pictures or clips you made, a camera move), show a "
     "`showcase`. Music you made is a `track`: its mix, its parts, and the files to take away. `approves` "
     "lists the library tags its lock-in approves, unless the person wrote a change in a text field. Starting values are your "
-    "recommendation: a card whose lock-in would send as it stands locks in with them after a minute unless the person "
-    "touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
+    "recommendation: a card with no `approves` whose lock-in would send as it stands locks in with them after a minute "
+    "unless the person touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
     "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."
 )
 HTML_REFERENCE = (

@@ -129,6 +129,7 @@ def test_a_film_card_locked_in_approves_the_picture_and_every_face_on_it_unless_
         message(client, film, "A film about a lighthouse")
         (card,) = [e["data"] for e in events(client, film)["events"] if e["kind"] == "ui"]
         assert card["approves"] == ["@style", "@edda", "@dog"], "as the library has them"
+        assert "decide_seconds" not in card, "an approval is the person's to give, however long they take"
         sent = client.post(f"/v1/projects/{film}/messages", headers=auth("alice-token"),
                            json={"text": "", "ui": {"ui_id": card["ui_id"], "value": {"change": change}}})
         assert sent.status_code == 202, sent.text
