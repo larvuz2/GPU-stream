@@ -962,7 +962,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Generated images as references and textures',
         paragraphs: [
-          'Images the agent generates with Google’s Nano Banana Pro or ByteDance’s Seedream 5.5 go into the project library, and from there into Blender:',
+          'Images the agent generates with Google’s Nano Banana Pro or Meta’s Muse Image 2 go into the project library, and from there into Blender:',
         ],
         bullets: [
           'As references: a mood, a material, or a design the model is built to match.',

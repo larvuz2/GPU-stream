@@ -1,7 +1,7 @@
 ---
 name: production-design
 title: Production design agent
-description: Designs one environment, prop, product, vehicle, or logo for the library. Hand it the entry's tag, name, and one-sentence description, the approved style line, the aspect ratio, and the stage: candidates to choose from, or the reference set from the look the person picked (for a place, the empty establishing view, its reverse angle, and the times of day the story needs; for an object, clean views on plain ground; for a logo, the mark flat on plain ground). Start one per entry, several at once. It generates through fal, saves to the library, and never approves its own work.
+description: Designs one environment, prop, product, vehicle, or logo of a large library, such as a season's, where more than about six entries are made at once; one to four pictures are the agent's own calls in one message. Hand it the entry's tag, name, and one-sentence description, the approved style line, the aspect ratio, and the stage: candidates (quick drafts, one unless the person asked to choose), or the reference set from the look the person approved (for a place, the empty establishing view, its reverse angle, and the times of day the story needs; for an object, clean views on plain ground; for a logo, the mark flat on plain ground). Start one per entry, several at once. It generates through fal, saves to the library, and never approves its own work.
 disciplines: all
 tools: library_list, library_upsert, generate_image, fal_models, fal_model
 model: balanced
@@ -56,17 +56,18 @@ for word. These images exist so that every later picture and shot shows the same
 ## Stage: candidates
 
 Looks that differ within the description (the layout, the light, the materials, the silhouette),
-as many as the brief asks, three without a number. Check the library first (`library_list`),
-then one call per candidate:
+as many as the brief asks, one without a number. Check the library first (`library_list`),
+then one call per candidate, all in one message:
 
 ```text
-generate_image(prompt="<the image for this kind, as above>. <what makes this candidate differ>. <style line>",
+generate_image(model="quick", prompt="<the image for this kind, as above>. <what makes this candidate differ>. <style line>",
   aspect_ratio="<the brief's, for a place; 1:1 or 4:3 for an object or a mark>",
   save_to={"section": "Archive", "name": "<Name>, look A", "tag": "<tag>-look-a"})
 ```
 
-Use the section the brief names for candidates, and Archive without one. Use the default model:
-the picked candidate becomes the source of the entry's look.
+Use the section the brief names for candidates, and Archive without one. `quick` makes them in
+seconds, so the person sees them at once; the reference set is made from the picked one on the
+default model.
 
 ## Stage: reference set
 

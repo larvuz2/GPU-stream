@@ -21,7 +21,7 @@ import pytest
 import made_with
 import movie
 from agent import project_folder
-from generation import image_arguments
+from generation import SEEDREAM, image_arguments
 from scripted_fal import FILES, MESH
 from test_api import auth, ended, events, fal_catalog, new_project, picture_entry, previews, reply, say, studio, use
 from test_movie_tools import on_workspace, seed_answer
@@ -94,6 +94,15 @@ def test_the_quick_image_preset_is_recorded_and_read_by_its_name_whatever_an_old
         assert made_with.record("generate_image", endpoint, arguments, given, {})["preset"] == "quick", named
     stored = made_with.record("generate_image", endpoint, arguments, {"prompt": "a hill", "model": "quick"}, {}) | {"preset": "cheap"}
     assert made_with.shown(stored, {})["preset"] == "quick", "a record kept under the older name reads as the preset is named now"
+
+
+def test_a_picture_made_on_seedream_reads_as_seedreams_however_it_was_called():
+    for endpoint in SEEDREAM:
+        by_id = made_with.record("generate_image", endpoint, {"prompt": "a hill"}, {"prompt": "a hill", "model": endpoint}, {})
+        assert by_id["model"] == "Seedream 5.5" and "preset" not in by_id
+        quick = {**by_id, "preset": "quick", "settings": {"image_size": "portrait_16_9"}}
+        shown = made_with.shown(quick, {})
+        assert (shown["model"], shown["endpoint"]) == ("Seedream 5.5", endpoint), "a record kept while it was the quick preset"
 
 
 def test_a_record_is_held_to_its_bounds_and_says_it_was_cut():

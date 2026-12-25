@@ -7,11 +7,11 @@
 # Short shots: the plan, the calls, and the edit
 
 A short-shot film lives in one run folder in the project's folder, `minifilm/<slug>/`, and the
-Cut Room's `cutroom minifilm` command reads it: it checks the plan, cuts the cast sheet, checks
+Cut Room's `cutroom minifilm` command reads it: it checks the plan, cuts a cast sheet, checks
 the stills, and makes the edit. It generates nothing and calls no outside service; the `cutroom`
-skill's commands.md has its parameters, and `cutroom minifilm --help` prints them. The cast
-sheet and the voices are in casting.md; the style, `@style`, and its look line come from
-preproduction (development.md).
+skill's commands.md has its parameters, and `cutroom minifilm --help` prints them. The character
+sheets and the voices are in casting.md; the style, `@style`, its look line, and the faces come from
+the opening (development.md).
 
 ## Where the commands run
 
@@ -22,7 +22,7 @@ for one film. Every path is relative to the project's folder.
 
 ```text
 minifilm/<slug>/plan.json            the film: people, shots, lines, music
-minifilm/<slug>/refs/cast.png        the cast sheet; refs/<id>.png, one a person, cut from it
+minifilm/<slug>/refs/cast.png        a cast sheet, where two ages need one; refs/<id>.png, cut from it
 minifilm/<slug>/shots/s01.png ...    one still a shot
 minifilm/<slug>/clips/s01.mp4 ...    one clip a shot; none for the last picture where it is a still
 minifilm/<slug>/vo/s03.wav ...       one take a line, named by the shot it plays over
@@ -44,7 +44,6 @@ and keep it current: every later step reads it.
     {"id": "girl", "describe": "a girl of 15, slight, light brown skin, long dark braid, an oversized green school cardigan", "marks": "a dusting of freckles over her nose, a small mole under her right eye"},
     {"id": "cook", "describe": "a broad man of 55 with olive skin, a shaved head, heavy brows, a gray apron over a white T-shirt", "marks": "a pale burn scar across the back of his left wrist, a chipped front tooth"}
   ],
-  "cast_sheet": {"cols": 2, "rows": 1, "order": ["girl", "cook"]},
   "music": {"file": "music/score.wav", "align": "end", "gain_db": -14},
   "shots": [
     {"id": "s01", "image": "Wide, through a rain-streaked diner window at night: the girl alone at the counter over a textbook", "motion": "Rain runs down the glass; she turns a page", "cast": ["girl"], "secs": 3.0, "amb": "rain"},
@@ -73,6 +72,8 @@ and keep it current: every later step reads it.
   alone should carry.
 - **`music`** is left out only for a film its lines and rooms tell better; `align: "end"` ends the film on the
   piece's ending, `"start"` starts it with the film.
+- **`cast_sheet`**, optional, `{"cols": 2, "rows": 1, "order": ["girl", "woman"]}`: the grid of a cast
+  sheet, for a film whose two ages of one person needed one (casting.md).
 - **`mark`**, optional: a short line set small at the bottom of every frame, the person's own
   studio or app name only.
 - The whole film is 10 to 90 seconds: the length asked, to within about a second, or 35 to 65
@@ -96,7 +97,7 @@ every clip's `generate_video`. Never one after another.
 
 ### The look sentence
 
-The film's look line, in the style chosen in preproduction (development.md), written into
+The film's look line, in the style locked in the opening (development.md), written into
 `plan.json` as `style` and pasted word for word at the end of every still's prompt, after the
 style sentence that names `@style` (the skill's double reference). It names the medium first,
 then the light and the frame, and forbids writing and bands at the edges, which an image model
@@ -239,7 +240,7 @@ workspace(command="cutroom minifilm build minifilm/slice", description="Make the
    write that length into `secs` before the shot's clip is made, and shorten shots without a
    line so the running time stays the length asked. Where it says the film is mostly stills,
    make the clips it names; never answer it by setting `asked_for_stills` on your own.
-2. **`refs`**, once the sheet is in `refs/cast.png` (casting.md).
+2. **`refs`**, only where the film has a cast sheet, once it is in `refs/cast.png` (casting.md).
 3. **`stills`**, once every still is in `shots/`: it names each still with bands or borders at
    its edges and writes a contact sheet. Look at the sheet with `preview(..., look=true)`, make
    again together what redo.md says to, and show the sheet as you send the clips, with no
@@ -263,6 +264,6 @@ replaced under the same name.
 
 ## Time
 
-The cast sheet takes under a minute; the stills, the lines, and the score, sent together, about
-two minutes; the clips, sent together, several minutes; the `cutroom minifilm` steps seconds,
-and the build about twice the film's length.
+The character sheets and the places, sent together, take about a minute; the stills, the lines, and
+the score, sent together, about two; the clips, sent together, several minutes; the `cutroom
+minifilm` steps seconds, and the build about twice the film's length.

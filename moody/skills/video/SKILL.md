@@ -40,13 +40,14 @@ from existing files. Use `series` and the `movie` skill for independent producti
 placements using a shared library.
 
 New cinematic films and commercials start with the `cinematic` skill's
-[preproduction](../cinematic/references/development.md): a short brief, the look card, one
-picture of the story in the look picked kept as `@style`, the faces made in it and locked, then the places
-picked from options in it, then the structure and the storyboard; then the takes. `media_route`
-returns the `development` route until the style is chosen and the faces and places are locked
-(`developed=true`), or the person asked for the film made without stopping (`direct=true`). A
+[opening](../cinematic/references/development.md), which holds all it needs, this skill's cards
+included: the brief card and the look card in one message; then the story, its key picture, and one
+face for each lead on one card the person locks, under five minutes in; then the references, the
+storyboard, and the take on its card, with nothing to approve in between. `media_route` returns
+the `development` route until that card is locked (`developed=true`), or the person asked for the
+film made without stopping (`direct=true`). A
 camera rehearsal in gray shapes ([motion guide](../cinematic/references/motion-guide.md)) comes
-only when the person asks for one: `preview=true`, after the storyboard is approved for a film, and for a directed single shot
+only when the person asks for one: `preview=true`, after the storyboard for a film, and for a directed single shot
 `media_route(intent="clip", preview=true, ...)`. Existing assets keep their assigned roles and specialist workflows.
 
 | Result | How to proceed |
@@ -118,8 +119,8 @@ Where the message names no subject at all, that is the one question, asked in a 
 the card, and you choose the look from the answer.
 
 A cinematic production's first reply is its brief on a card to read, in place of the line, then the
-same look card, and it waits for the pick (the `cinematic` skill's preproduction), unless they brought
-the style or asked for it made without stopping.
+same look card in the same message, and it waits for the pick (the `cinematic` skill's opening),
+unless they brought the style or asked for it made without stopping.
 
 ### Which looks the card offers
 
@@ -162,7 +163,7 @@ about a person or an animal, `"scene": "person"`, which shows each look on a cha
 The light and the palette picked are fixed by themselves: their pictures and their words go with every
 picture and take of the video, so a prompt names no other light or color. A scene lit differently has
 a look of its own (`scene_look`; the `cinematic` skill's
-[preproduction](../cinematic/references/development.md), "The light and the colors").
+[opening](../cinematic/references/development.md), "The light and the colors").
 
 An art style is a look, not a road: the ask still chooses the road, and the style goes on it. Its
 **look line** comes with the pick (`video_styles` with its id has it too) and is said word for
@@ -223,7 +224,7 @@ A format this table does not list is read as Other.
 ## The story
 
 Every road tells a story, and the `storytelling` skill is how: read it before you write a hook,
-a script, or a voiceover, or plan a cut. Its story check runs before anything is generated and
+a script, or a voiceover, or plan a cut. A cinematic production's opening needs only its own page. Its story check runs before anything is generated and
 before a cut is shown. The `story` agent writes concepts, scripts, and storytelling passes to it,
 and `review` scores its check.
 

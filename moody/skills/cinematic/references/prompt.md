@@ -453,16 +453,19 @@ SHOTS
 
 ## Fixing a take
 
-Change one thing per retake, and say which, so the person learns with you what moves it.
+A take is shown the moment it lands, and one is made again when the person asks or when it is
+unusable (movie.md, "The takes"). Change one thing per retake, and say which, so the person learns
+with you what moves it.
 
 | What went wrong | Change |
 |---|---|
-| A face drifts from the sheet | Make the sheet again from the approved face, with the face larger in its front view; repeat its line in REFERENCES; a closer size in the shot |
+| A face drifts from the sheet | Make the sheet again from the locked face, with the face larger in its front view; repeat its line in REFERENCES; a closer size in the shot |
 | Characters swap sides | Say the sides in STAGING and CONSTRAINTS, and in each shot who is frame left and who frame right |
 | A shot skipped or out of order | Fewer shots in the take; the shot's panel written out more fully in its beat; its action shorter |
 | The wrong person speaks a line | The speaker's name and voice tag at the start of the line, and the other one silent in that shot |
 | Lip sync is off | A shorter line, a closer shot, the speaker facing the camera |
 | Music appears | It cannot be removed: a new take, with NO MUSIC first in SOUND |
+| An acted close-up misses its feeling | The feeling as what the body does, in that shot's beat; where it still misses, the emotion sheet (casting.md) read into the words |
 | The camera does another move | The move right after the size and lens, once, and "locked off" on the shots that have none |
 | Too much happens at once | One action per shot with its start and its end |
 | The light changes between shots | The light in words in STAGING, and the plate's line in REFERENCES |

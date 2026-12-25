@@ -657,10 +657,10 @@ export const hubPages: readonly ContentPage[] = [
     keyword: 'video generation models',
     title: 'Video Generation Models and Every AI Model | Moody AI',
     description:
-      'The AI models Moody uses: Seedance 2.5 for video, Nano Banana Pro and Seedream 5.5 for images, music, voice, and sound models, the agent’s LLMs, and costs.',
+      'The AI models Moody uses: Seedance 2.5 for video, Nano Banana Pro and Muse Image 2 for images, music, voice, and sound models, the agent’s LLMs, and costs.',
     eyebrow: 'AI models',
     h1: 'Video generation models and every AI model Moody uses',
-    lede: `Moody generates video with ByteDance’s Seedance 2.5, images with Google’s Nano Banana Pro and ByteDance’s Seedream 5.5, music with MiniMax Music 3, sound effects with ElevenLabs Sound Effects v3, and speech with Google’s Gemini 3.8 Flash TTS, all through fal, where the agent can also run any other model in fal’s catalog. The agent itself thinks with a language model you choose, ${DEFAULT_MODEL} unless you pick another.`,
+    lede: `Moody generates video with ByteDance’s Seedance 2.5, images with Google’s Nano Banana Pro and Meta’s Muse Image 2, music with MiniMax Music 3, sound effects with ElevenLabs Sound Effects v3, and speech with Google’s Gemini 3.8 Flash TTS, all through fal, where the agent can also run any other model in fal’s catalog. The agent itself thinks with a language model you choose, ${DEFAULT_MODEL} unless you pick another.`,
     start: {
       discipline: 'media',
       format: 'Social Media',
@@ -693,7 +693,7 @@ export const hubPages: readonly ContentPage[] = [
         ],
         bullets: [
           'Best: Google’s Nano Banana Pro, the default, from a prompt alone or guided by up to 14 reference images, at 2K.',
-          'Cheap: ByteDance’s Seedream 5.5, guided by up to 10 reference images, for drafts and many variations.',
+          'Quick: Meta’s Muse Image 2, guided by up to 10 reference images, for drafts and many variations.',
         ],
       },
       {
@@ -953,7 +953,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Generation and language models',
         paragraphs: [
-          'Generation runs on fal. Video: ByteDance Seedance 2.5 in standard, fast, and draft presets, 480p to 1080p, clips of 4 to 14 seconds or up to 30 on fast, guided by up to 30 references. Images: Google Nano Banana Pro, with up to 14 reference images, and ByteDance Seedream 5.5, with up to 10. Music: MiniMax Music 3, songs or instrumentals up to five minutes. Sound effects: ElevenLabs Sound Effects v3, half a second to 30 seconds. Speech: Google Gemini 3.8 Flash TTS, thirty voices with direction for the delivery. The agent can also run any other endpoint in fal’s catalog. The [models page](/models/) has the detail.',
+          'Generation runs on fal. Video: ByteDance Seedance 2.5 in standard, fast, and draft presets, 480p to 1080p, clips of 4 to 14 seconds or up to 30 on fast, guided by up to 30 references. Images: Google Nano Banana Pro, with up to 14 reference images, and Meta Muse Image 2, with up to 10. Music: MiniMax Music 3, songs or instrumentals up to five minutes. Sound effects: ElevenLabs Sound Effects v3, half a second to 30 seconds. Speech: Google Gemini 3.8 Flash TTS, thirty voices with direction for the delivery. The agent can also run any other endpoint in fal’s catalog. The [models page](/models/) has the detail.',
           `The agent runs on a language model the person chooses: ${DEFAULT_MODEL} by default, another Claude model from Anthropic (${OTHER_CLAUDE_MODELS}), or a model from another lab through OpenRouter, such as ${allOf.format(OTHER_MODELS.slice(0, 3).map(modelName))}.`,
         ],
       },

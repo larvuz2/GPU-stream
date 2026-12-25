@@ -348,6 +348,7 @@ def config() -> Any:
         **given(
             str,
             agent_effort="MOODY_AGENT_EFFORT",
+            opening_effort="MOODY_OPENING_EFFORT",
             agent_fallback_model="MOODY_AGENT_FALLBACK_MODEL",
             agent_model_balanced="MOODY_AGENT_MODEL_BALANCED",
             agent_model_light="MOODY_AGENT_MODEL_LIGHT",

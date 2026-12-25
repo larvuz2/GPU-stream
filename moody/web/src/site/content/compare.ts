@@ -93,7 +93,7 @@ export const comparePages: readonly ContentPage[] = [
       {
         heading: 'AI video, image, and audio models in each',
         paragraphs: [
-          'The two overlap more than their names suggest. Moody’s agent generates video with ByteDance’s Seedance 2.5 from up to 30 reference images, in clips of 4 to 14 seconds (up to 30 on its fast model) at up to 1080p; images with Google’s Nano Banana Pro or ByteDance’s Seedream 5.5; music with MiniMax Music 3; sound effects with ElevenLabs; and voices with Google’s Gemini 3.8 Flash TTS. It can also call other endpoints in fal’s model catalog. The [models page](/models/) lists them.',
+          'The two overlap more than their names suggest. Moody’s agent generates video with ByteDance’s Seedance 2.5 from up to 30 reference images, in clips of 4 to 14 seconds (up to 30 on its fast model) at up to 1080p; images with Google’s Nano Banana Pro or Meta’s Muse Image 2; music with MiniMax Music 3; sound effects with ElevenLabs; and voices with Google’s Gemini 3.8 Flash TTS. It can also call other endpoints in fal’s model catalog. The [models page](/models/) lists them.',
           'Runway’s [pricing page](https://runway.com/pricing) prices Gen-4.5, Aleph 2.0, Kling 4.0, Gen-4 Image, Nano Banana Pro, Lyria 3, and text to speech, among others. Both lists change, so if one model decides it for you, check each service’s current list.',
         ],
       },
@@ -213,7 +213,7 @@ export const comparePages: readonly ContentPage[] = [
           'Blender: the agent models, lights, animates, and renders by Python script in the window you watch, shows a quick glimpse before any full render, and exports STL, GLB, OBJ, FBX, or USD. More on [Blender online](/blender-online/).',
           'Unreal Engine: real-time worlds with Blender beside it.',
           'FilmCraft and the Cut Room for editing, PhotoCraft for stills, SoundCraft for music, and CADCraft, VectorCraft, and LightCraft for drawings, vectors, and photos.',
-          'Generation in the same conversation: images from Google’s Nano Banana Pro or ByteDance’s Seedream 5.5, video from ByteDance’s Seedance 2.5, music from MiniMax Music 3, sound effects from ElevenLabs, and voices from Google’s Gemini 3.8 Flash TTS.',
+          'Generation in the same conversation: images from Google’s Nano Banana Pro or Meta’s Muse Image 2, video from ByteDance’s Seedance 2.5, music from MiniMax Music 3, sound effects from ElevenLabs, and voices from Google’s Gemini 3.8 Flash TTS.',
         ],
       },
       {
@@ -415,7 +415,7 @@ export const comparePages: readonly ContentPage[] = [
       {
         question: 'Does Moody use LTX models?',
         answer:
-          'Not among its presets. Moody’s agent generates video with ByteDance’s Seedance 2.5 and images with Google’s Nano Banana Pro or ByteDance’s Seedream 5.5, and it can call other endpoints in fal’s model catalog, which changes often, so ask the agent what it can reach for a given shot.',
+          'Not among its presets. Moody’s agent generates video with ByteDance’s Seedance 2.5 and images with Google’s Nano Banana Pro or Meta’s Muse Image 2, and it can call other endpoints in fal’s model catalog, which changes often, so ask the agent what it can reach for a given shot.',
       },
       {
         question: 'Is Moody affiliated with LTX or Lightricks?',

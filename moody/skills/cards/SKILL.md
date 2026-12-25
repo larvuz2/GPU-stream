@@ -46,8 +46,9 @@ a time, in the conversation. And a card never offers again an option the person 
 
 ## The loop
 
-1. **Have the real material first.** Generate the candidates, render the frame, export the model.
-   A card over a placeholder asks about nothing.
+1. **Have the real material first.** Generate the pictures, render the frame, export the model.
+   A card over a placeholder asks about nothing. Pictures the card shows by their tags can be made in
+   the same message, before it: it waits for them.
 2. **Say in a line what locking in will do**: "Lock in the look and I grade the whole scene to
    match." The person should know the consequence before they touch a slider.
 3. **Show the card.** `waits: true` when you cannot go on without the answer: your turn ends, and
@@ -55,6 +56,8 @@ a time, in the conversation. And a card never offers again an option the person 
    the card stays answerable, and its values arrive in a later message of theirs. Where the card
    is one choice and nothing else, give `instant: true` in place of `submit`: the choice itself
    locks it, so the person answers in one press.
+   `approves` lists the tags the button locks (`["@style", "@mara"]`): each is marked approved in the
+   library, with no call of yours.
 4. **Act on exactly what came back**, record it (the plan, the library entry's metadata), and say
    what you did. Then show the real result (see [Show your work](#show-your-work)).
 

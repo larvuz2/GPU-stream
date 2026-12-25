@@ -8,9 +8,9 @@
 
 A rehearsal is a silent video of gray shapes on a grid: where the camera stands and moves, where
 each person and thing is, and when each cut and reveal falls. It is a production step, optional,
-and never part of preproduction. Make one only when the person asks to rehearse the camera and
-the timing, and for a film or a commercial only after the storyboard is approved (development.md),
-before the takes; a single directed clip can be rehearsed whenever the person asks for a preview. Introduce it in plain
+and never part of the opening. Make one only when the person asks to rehearse the camera and
+the timing, and for a film or a commercial only after the storyboard (development.md), before the
+takes; a single directed clip can be rehearsed whenever the person asks for a preview. Introduce it in plain
 words before it appears: "Here is a quick camera rehearsal in gray shapes. It shows only where
 the camera goes and when things happen, not how the film will look." Use
 [directing](directing.md) for the shot language and [WHITEOUT](whiteout.md) for example briefs,
@@ -19,7 +19,7 @@ stills, prompts, and repair notes.
 ## Plan and render
 
 1. Gather the agreed story, any dialogue or text, the duration and frame, `@style`, the locked
-   cast and place tags, the approved storyboard panels, and each attachment's role. Call `media_route` with `preview=true` (and
+   cast, the place tags, the storyboard panels, and each attachment's role. Call `media_route` with `preview=true` (and
    `developed=true` for a film or a commercial). Summarize style references as the observed
    quality to borrow, such as a low camera, muted daylight, or a slow reveal at a named time.
 2. Call `cinematic_guide(action="plan", name=..., brief=..., seconds=..., aspect_ratio=...)`
@@ -60,9 +60,9 @@ the note in plain words.
 
 ## The appearance comes from the locked look
 
-The cast sheets, faces, location plates, and storyboard panels the person approved are the
-appearance references. Make a new still only for a role the rehearsal adds that preproduction has
-not covered yet, such as an insert of a story-critical texture or mechanism, with the double
+The character sheets, the locked faces, the place pictures, and the storyboard panels are the
+appearance references. Make a new still only for a role the rehearsal adds that they do not
+cover yet, such as an insert of a story-critical texture or mechanism, with the double
 reference (`@style` attached, the look line in the prompt) and the subject's sheet attached for
 its close-ups. Give each still a descriptive tag, keep the ordered
 role-to-tag mapping with the prompt, and leave the gray shapes out of every appearance still.

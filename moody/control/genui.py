@@ -1367,19 +1367,22 @@ def card(
     height: Any,
     media: dict[str, str],
     instant: Any = False,
+    approves: list[str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """A card's `ui` event without its files, and its inputs by id, once it is known to render.
 
     `media` is the card's files by name, each with its kind. The event
     carries `spec` for a `components` card and `html` (with `height`, the
-    frame's first height in pixels) for an `html` one, and `instant` for a
-    card that locks on its one choice.
+    frame's first height in pixels) for an `html` one, `instant` for a
+    card that locks on its one choice, and `approves` for one whose lock-in
+    approves library entries: their tags, as the library has them, which the
+    server reads once the card is locked in and the page does not.
 
     Raises:
         Invalid: for a card that is not exactly one of the two kinds, one the catalog does not
             allow, one over a limit, one that waits for an answer it gives no way to send, a
-            components card with a lock-in button and no input to send, or an instant card that is
-            anything but one single choice.
+            components card with a lock-in button and no input to send, an instant card that is
+            anything but one single choice, or a list to approve on a card whose answer cannot say so.
     """
     limits = catalog.limits
     problems: list[str] = []
@@ -1414,6 +1417,11 @@ def card(
             "waits is true but there is no submit label, so the person could never lock the card in. Give submit (or "
             "instant, for a card of one choice), or leave waits out."
         )
+    if approves and (html is not None or (submit is None and instant is not True)):
+        problems.append(
+            "approves is for a components card the person locks in: give it a submit label and a text field for what to "
+            "change, or leave approves out."
+        )
     if (components is None) == (html is None):
         problems.append(
             "Give exactly one of components (a tree from the catalog) and html (a document of your own)."
@@ -1437,6 +1445,8 @@ def card(
             if refused is not None:
                 raise Invalid([refused])
             data["instant"] = True
+        if approves:
+            data["approves"] = approves
         return {**data, "spec": arranged(components)}, check.inputs
     if not isinstance(html, str) or not html.strip():
         raise Invalid(
@@ -1473,7 +1483,7 @@ def card(
 
 
 DESCRIPTION = (
-    "Answer with an interactive card in the conversation: something the person sees, plays with, and locks in, where "
+    "Answer with an interactive card: something the person sees, plays with, and locks in, where "
     "prose or a list of options would make them imagine it. Give `components`, a tree of the catalog's components "
     "(which covers most cards with no code), or `html`, a document of your own run in a sandboxed frame (for what the "
     "catalog cannot express). With `submit`, the card has a lock-in button of that label, and pressing it sends the "
@@ -1482,12 +1492,12 @@ DESCRIPTION = (
     "and it is sent. To let the person choose how a generated video looks, show a `look_picker`: a style, a light, and a "
     "palette as pictures, with yours already picked; with only the tab in question, it also answers talk of light, color, "
     "or cinematography. For a video drawn in code, show a `style_picker` of drawn styles (video_styles ids): each plays "
-    "its example, and the rest of the set is behind its tabs. On either they may bring a style of their own. For any other "
-    "options best judged by eye (pictures or clips you made, a kind of light, a camera move), show a "
-    "`showcase`. Music you made is a `track`: its mix, its parts, and the files to take away. A card that is not "
-    "valid is not shown, and the result says what to fix. Starting values are your "
-    "recommendation: a card whose lock-in would send as it stands locks in with them after a minute unless the person "
-    "touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
+    "its example, and the rest of the set is behind its tabs. On either they may bring their own style. For any other "
+    "options best judged by eye (pictures or clips you made, a camera move), show a "
+    "`showcase`. Music you made is a `track`: its mix, its parts, and the files to take away. `approves` "
+    "lists the library tags its lock-in approves, unless the person wrote a change in a text field. Starting values are your "
+    "recommendation: a card with no `approves` whose lock-in would send as it stands locks in with them after a minute "
+    "unless the person touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
     "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."
 )
 HTML_REFERENCE = (
@@ -1533,6 +1543,11 @@ def properties(catalog: UiCatalog) -> dict[str, Any]:
         "waits": {
             "type": "boolean",
             "description": "End your turn here until the person locks the card in. Needs submit or instant.",
+        },
+        "approves": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": 'Like ["@style", "@mara"].',
         },
         "media": {
             "type": "array",
