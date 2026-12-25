@@ -194,6 +194,35 @@ export function drawDrift(context: CanvasRenderingContext2D, amount: number, sin
   context.restore();
 }
 
+/**
+ * Draws dust spiraling into a point, each grain faster and brighter the nearer it is.
+ *
+ * @param center Where it falls to.
+ * @param since Seconds since the layer began, which it fades in over.
+ * @param left Seconds until it ends, which it fades out over.
+ */
+export function drawInfall(context: CanvasRenderingContext2D, amount: number, center: readonly [number, number], since: number, left: number, t: number): void {
+  const strength = clamp(since / 0.6) * clamp(left / 0.4);
+  context.save();
+  context.globalCompositeOperation = 'lighter';
+  for (let index = 0; index < amount; index += 1) {
+    const life = 1.2 + hash(index, 71) * 1.6;
+    const turn = t / life + hash(index, 73);
+    const age = turn - Math.floor(turn);
+    const seed = index * 131 + Math.floor(turn);
+    const reachOut = 120 + hash(seed, 79) * 260;
+    const at = (a: number): [number, number] => {
+      const r = reachOut * (1 - a ** 2) + 12;
+      const angle = hash(seed, 83) * Math.PI * 2 + 3.4 * a ** 3;
+      return [center[0] + Math.cos(angle) * r, center[1] + Math.sin(angle) * r * 0.55];
+    };
+    const [x, y] = at(age);
+    const [px, py] = at(Math.max(0, age - 0.018));
+    ember(context, x, y, x - px, y - py, 0.8 + hash(seed, 89) * 1.4, Math.sin(Math.PI * age) * strength);
+  }
+  context.restore();
+}
+
 /** Rubs the embers of a layer out around the text that stands over it, softly. */
 export function clearAround(context: CanvasRenderingContext2D, boxes: readonly DOMRect[]): void {
   context.save();

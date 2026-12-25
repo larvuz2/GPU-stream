@@ -381,7 +381,8 @@ body,
   font-size: 19.5px;
   font-weight: 750;
   letter-spacing: -0.02em;
-  white-space: nowrap;
+  text-align: center;
+  white-space: pre-line;
   box-shadow: 0 6px 22px rgb(0 0 0 / 0.45);
 }
 
@@ -514,4 +515,64 @@ body,
   color: #f2f0e8;
   font-size: 20px;
   font-weight: 600;
+}
+
+/* A fact over the film: its words centered on its point, white with a soft shadow, and hair lines. */
+.ad-label {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+  text-shadow:
+    0 1px 3px rgb(0 0 0 / 0.9),
+    0 0 14px rgb(0 0 0 / 0.75);
+}
+
+.ad-label > div {
+  position: absolute;
+  width: 330px;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.ad-label > div::before {
+  content: '';
+  position: absolute;
+  inset: -12px 30px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.5), transparent);
+}
+
+.ad-label[data-quiet] > div::before {
+  display: none;
+}
+
+.ad-label p {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.ad-label .ad-label-sub {
+  font-size: 13.5px;
+  font-weight: 450;
+  opacity: 0.85;
+}
+
+.ad-label svg {
+  filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.85));
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  fill: #fff;
+}
+
+.ad-label[data-quiet] p {
+  font-size: 10px;
+  font-weight: 450;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  opacity: 0.82;
 }

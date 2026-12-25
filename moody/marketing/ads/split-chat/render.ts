@@ -22,9 +22,9 @@
 import { spawn, execFile } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { parseArgs, promisify } from 'node:util';
+import { playwright } from './browser.ts';
 import { FRAME } from './config.ts';
 import { loadAd } from './load.ts';
 import { mix } from './mix.ts';
@@ -32,36 +32,6 @@ import { serve } from './server.ts';
 
 const run = promisify(execFile);
 const root = import.meta.dirname;
-
-/** What of Playwright the renderer uses. */
-interface Page {
-  goto(url: string): Promise<unknown>;
-  waitForSelector(selector: string, options: { timeout: number }): Promise<unknown>;
-  evaluate(script: string): Promise<unknown>;
-  on(event: 'pageerror', listener: (error: Error) => void): void;
-  screenshot(options: { type: 'png'; scale: 'device' }): Promise<Buffer>;
-}
-interface Browser {
-  newPage(options: { viewport: { width: number; height: number }; deviceScaleFactor: number }): Promise<Page>;
-  close(): Promise<void>;
-}
-interface Playwright {
-  chromium: { launch(options: { args: string[] }): Promise<Browser> };
-}
-
-/** Whether a module is Playwright. */
-function isPlaywright(value: unknown): value is Playwright {
-  return typeof value === 'object' && value !== null && 'chromium' in value;
-}
-
-/** Playwright as installed beside this Node. */
-function playwright(): Playwright {
-  const found: unknown = createRequire(path.resolve(process.execPath, '../../lib/node_modules/x'))('playwright');
-  if (!isPlaywright(found)) {
-    throw new Error('Playwright is not installed globally.');
-  }
-  return found;
-}
 
 const { values: flags } = parseArgs({
   options: {
@@ -128,6 +98,11 @@ async function main(): Promise<void> {
     await page.waitForSelector('body[data-ready]', { timeout: 30_000 }).catch(() => {
       throw failures[0] ?? new Error('The page did not become ready.');
     });
+    // A swallow bends a picture of the panel, which only the browser's own screenshot gives faithfully.
+    if ((await page.evaluate('window.pose()')) === true) {
+      const panel = await page.screenshot({ type: 'png', scale: 'device' });
+      await page.evaluate(`window.keep("data:image/png;base64,${panel.toString('base64')}")`);
+    }
     return async (t: number): Promise<Buffer> => {
       await page.evaluate(`window.seek(${String(t)})`);
       const failure = failures[0];

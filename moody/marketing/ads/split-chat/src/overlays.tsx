@@ -5,14 +5,15 @@
  */
 
 /**
- * What lies over the film and the panel: the hook line, the captions, the cursor, and the end card.
+ * What lies over the film and the panel: the hook line, the labels, the captions, the cursor, and
+ * the end card.
  * @module
  */
 import logo from '../../../../web/public/logos/moody-white.svg?url';
-import { FRAME, type AdConfig, type Word } from '../config.ts';
+import { FRAME, type AdConfig, type Label, type Word } from '../config.ts';
 import { groupsOf } from './captions.ts';
 import type { Hand } from './cursor.ts';
-import { clamp, noise, progress, spring } from './math.ts';
+import { clamp, noise, progress, reach, spring } from './math.ts';
 import { panelAt } from './state.ts';
 
 /** Props of the layers that need only the ad and the time. */
@@ -37,6 +38,56 @@ export function Hook({ ad, t }: TimedProps) {
   );
 }
 
+/** A point `p` of the way from one to another. */
+function between(a: readonly [number, number], b: readonly [number, number], p: number): [number, number] {
+  return [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
+}
+
+/** The lines of a label, drawn as far as `p`. */
+function lines(label: Label, p: number) {
+  const under = label.y + (label.sub === undefined ? 30 : 48);
+  const parts = [];
+  if (label.leader !== undefined) {
+    const [x, y] = between([label.x, under], label.leader, p);
+    parts.push(<line key="leader" x1={label.x} y1={under} x2={x} y2={y} />);
+    parts.push(<circle key="dot" cx={label.leader[0]} cy={label.leader[1]} r={3 * clamp((p - 0.85) / 0.15)} />);
+  }
+  if (label.span !== undefined) {
+    const [from, to] = label.span;
+    const middle = between(from, to, 0.5);
+    const a = between(middle, from, p);
+    const b = between(middle, to, p);
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+    const [dx, dy] = [(-(to[1] - from[1]) / length) * 7, ((to[0] - from[0]) / length) * 7];
+    parts.push(<line key="span" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />);
+    for (const [index, [x, y]] of [a, b].entries()) {
+      parts.push(<line key={index} x1={x - dx} y1={y - dy} x2={x + dx} y2={y + dy} />);
+    }
+  }
+  return parts;
+}
+
+/** Renders the labels of the time, each fading in as its lines draw on. */
+export function Labels({ ad, t }: TimedProps) {
+  return (ad.labels ?? [])
+    .filter((label) => t >= label.from && t < label.until)
+    .map((label) => {
+      const p = reach(progress(t, label.from, 0.5));
+      const shown = clamp((t - label.from) / 0.22) * clamp((label.until - t) / 0.22);
+      return (
+        <div key={label.text} className="ad-label" data-quiet={label.quiet === true ? true : undefined} style={{ opacity: shown }}>
+          <svg className="ad-layer" viewBox={`0 0 ${String(FRAME.width)} ${String(FRAME.height)}`} aria-hidden="true">
+            {lines(label, p)}
+          </svg>
+          <div style={{ left: label.x, top: label.y + (1 - p) * 7 }}>
+            <p>{label.text}</p>
+            {label.sub === undefined ? null : <p className="ad-label-sub">{label.sub}</p>}
+          </div>
+        </div>
+      );
+    });
+}
+
 /** Props of {@link Captions}. */
 interface CaptionsProps extends TimedProps {
   /** The spoken words. */
@@ -55,10 +106,12 @@ export function Captions({ ad, t, words }: CaptionsProps) {
   }
   const panel = panelAt(ad, t);
   const shout = ad.shouts.some(([from, to]) => group.from >= from && group.from < to);
-  // Once the fire starts the captions glide from the panel's edge to their place on the open film.
-  const free = ad.burn === null ? 0 : progress(t, ad.burn.at, ad.burn.duration);
+  // As the panel leaves, the captions glide from its edge to their place on the open film.
+  const free = ad.exit === null ? 0 : progress(t, ad.exit.at, ad.exit.duration);
   const low = FRAME.height * 0.66;
-  const center = (panel.top - 36) * (1 - free) + low * free;
+  // A swallow sweeps up through the middle of the frame, so the captions drop clear under it at once.
+  const swallowing = ad.exit?.kind === 'swallow' && t >= ad.exit.at && t < ad.exit.at + ad.exit.duration;
+  const center = swallowing ? FRAME.height * 0.765 : (panel.top - 36) * (1 - free) + low * free;
   const pop = 0.7 + 0.3 * spring(t - group.from + 0.02, 24, 0.55);
   const jolt = shout ? clamp(1 - (t - group.from) / 0.7) * 5 + 1.5 : 0;
   const x = (noise(t * 40, 2) - 0.5) * 2 * jolt;

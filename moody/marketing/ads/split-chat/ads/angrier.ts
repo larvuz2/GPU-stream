@@ -226,7 +226,7 @@ export default function angrier(timings: Timings): AdConfig {
         ],
         lockAt: B.press + 0.06,
       },
-      { kind: 'agent', at: B.sure, text: 'Are you sure?', angry: true, alone: { clearFrom: B.away } },
+      { kind: 'agent', at: B.sure, text: 'Are you sure?', face: 'angry', alone: { clearFrom: B.away } },
       { kind: 'user', at: B.inhale, text: 'do it' },
     ],
     cursor: [
@@ -247,7 +247,7 @@ export default function angrier(timings: Timings): AdConfig {
       // And steps off, so the address is read.
       { at: SAID.go + 0.75, to: { x: 372, y: 560 }, move: 0.4 },
     ],
-    burn: { at: SAID.whoa, duration: 1.1 },
+    exit: { kind: 'burn', at: SAID.whoa, duration: 1.1 },
     shakes: [
       { at: B.egg - 0.05, duration: 0.5, amount: 3 },
       { at: SAID.angrier, duration: 0.9, amount: 5 },

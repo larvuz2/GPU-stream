@@ -18,6 +18,31 @@ function of its time, so renders are repeatable. An ad is one file, `ads/<name>.
 Angrier's clips are `c01` to `c11`: the egg hatching and the sketch hero, the blush and puff, anime, clay, 3D,
 grumpy, furious, inhale, fire, the flight, the cliff.
 
+## Shader ads
+
+An ad whose film is drawn by shaders needs no media but its sound: its clips are rendered beforehand from
+`shaders/<ad>/` by `shade.ts`, and its look tiles are stills of the same shaders.
+
+```sh
+node shade.ts shaders/closer/c04.glsl --seconds 10 --out <media>/clips/c04.mp4 --scale 0.3 --workers 2
+node shade.ts shaders/closer/c02.glsl --still 1 --out <media>/keys/look_blueprint.jpg
+```
+
+A shader is written as Moody's `shaders` skill has it: `mainImage`, `iTime`, `iResolution`, `iFrame`, the skill's
+library by name, and `#include "file.glsl"` for a file beside it. It has no passes or channels, so a long clip can
+be rendered in parts with `--from` and `--seconds` and joined. A clip that plays through a beat of the ad carries
+that beat in its own timing constants, counted from the shot's `at`.
+
+## The exit and the labels
+
+`exit` is how the panel leaves: `burn`, from the top down in flames, or `swallow`, drawn whole into the point
+`into` of the film (`src/swallow.ts`). For a swallow, each render page first pictures the panel and then bends that
+picture; `--serve` shows a plain panel in its place.
+
+`labels` are facts set over the film, centered at `x` with their top at `y`, in CSS pixels of the 432x768 frame:
+`text`, a smaller `sub`, `from`, `until`, and a `leader` to a point or a dimension `span` between two, which draw
+on. `quiet` makes a small credit. Embers with `toward` are dust falling into a point.
+
 ## Making the next ad
 
 1. Copy `ads/angrier.ts` to `ads/<name>.ts`. Write its cards, shots, and `SCRIPT`, a caption line each.

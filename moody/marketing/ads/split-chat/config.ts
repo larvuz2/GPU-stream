@@ -125,8 +125,8 @@ export type ChatItem =
       kind: 'agent';
       at: number;
       text: string;
-      /** Whether the agent's eyes are angry. */
-      angry?: boolean;
+      /** The expression the agent's eyes hold; they blink where left out. */
+      face?: 'angry' | 'surprised';
       /**
        * Makes the entry a moment of its own: what came before scrolls away from `clearFrom`, and the
        * entry lands alone and large at the top of the panel, with what follows it below.
@@ -217,6 +217,36 @@ export interface Effect {
   duration: number;
   /** Its strength: pixels of shake, or a number of embers. */
   amount: number;
+  /** For embers, the point they are drawn into as dust, spiraling; they rise where it is left out. */
+  toward?: readonly [number, number];
+}
+
+/** How the panel leaves: burned away from its top, or drawn whole into a point of the film. */
+export type Exit =
+  | { kind: 'burn'; at: number; duration: number }
+  | { kind: 'swallow'; at: number; duration: number; into: readonly [number, number] };
+
+/**
+ * A short fact set over the film, centered at `x` with its top at `y`. Its lines are drawn on:
+ * a leader from under the words to a point, or a dimension line between two points.
+ */
+export interface Label {
+  /** When it comes in. */
+  from: number;
+  /** When it has gone. */
+  until: number;
+  /** The words. */
+  text: string;
+  /** A smaller second line. */
+  sub?: string;
+  x: number;
+  y: number;
+  /** Whether it is a quiet credit, small and dim. */
+  quiet?: boolean;
+  /** The point a leader line runs to. */
+  leader?: readonly [number, number];
+  /** The two ends of a dimension line. */
+  span?: readonly [from: readonly [number, number], to: readonly [number, number]];
 }
 
 /** An ad. */
@@ -243,10 +273,12 @@ export interface AdConfig {
   placeholder: string;
   /** The conversation, in the order it appears. */
   chat: readonly ChatItem[];
-  /** The cursor's way, in order. It shows from the first key until the panel burns. */
+  /** The cursor's way, in order. It shows from the first key until the panel leaves. */
   cursor: readonly CursorKey[];
-  /** When the panel burns away, and how long that takes. */
-  burn: { at: number; duration: number } | null;
+  /** When the panel leaves, how, and how long that takes. */
+  exit: Exit | null;
+  /** The facts set over the film. */
+  labels?: readonly Label[];
   /** The camera's shakes. */
   shakes: readonly Effect[];
   /** The ember layers. */
@@ -267,6 +299,8 @@ export interface AdConfig {
     film?: Omit<Shot, 'at' | 'stills'>;
     /** When the address is pressed, which it dips under. */
     pressAt?: number;
+    /** How many embers rise over the card; 70 when left out. */
+    embers?: number;
   };
 }
 

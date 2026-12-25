@@ -26,5 +26,5 @@
       "lucide-react": ["../../../web/node_modules/lucide-react"]
     }
   },
-  "include": ["../../../web/node_modules/vite/client.d.ts", "../../../web/src/**/*.d.ts", "ads", "src", "config.ts", "render.ts", "server.ts", "mix.ts", "load.ts", "script.ts", "vite.config.ts"]
+  "include": ["../../../web/node_modules/vite/client.d.ts", "../../../web/src/**/*.d.ts", "ads", "src", "config.ts", "render.ts", "browser.ts", "shade.ts", "server.ts", "mix.ts", "load.ts", "script.ts", "vite.config.ts"]
 }

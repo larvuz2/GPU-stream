@@ -6,7 +6,7 @@
 
 /**
  * What the ad shows at a time, derived from its config alone: the panel's height, the camera's
- * shake, a card's value, the composer's text, and when the panel is gone.
+ * shake, a card's value, the composer's text, and whether the panel is gone.
  * @module
  */
 import { FRAME, type AdConfig, type ChatItem } from '../config.ts';
@@ -23,7 +23,7 @@ export interface Panel {
   top: number;
   /** How much of the composer shows, 0 to 1. */
   composer: number;
-  /** Whether it has burned away. */
+  /** Whether the page's panel is off the frame: burned away, or handed to the canvas that swallows it. */
   gone: boolean;
 }
 
@@ -38,7 +38,7 @@ export function panelAt(ad: AdConfig, t: number): Panel {
     composer += ((state.composer ? 1 : 0) - composer) * easeOut(progress(t, state.at, 0.16));
   }
   const px = height * FRAME.height;
-  const gone = ad.burn !== null && t >= ad.burn.at + ad.burn.duration;
+  const gone = ad.exit !== null && t >= ad.exit.at + (ad.exit.kind === 'burn' ? ad.exit.duration : 0);
   return { height: px, top: FRAME.height - px, composer: clamp(composer), gone };
 }
 

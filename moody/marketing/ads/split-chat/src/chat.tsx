@@ -40,17 +40,17 @@ const CHUNK = { words: 2, seconds: 0.09 };
 interface FaceProps {
   /** Seconds since the entry appeared. */
   age: number;
-  /** Whether the eyes are angry. */
-  angry: boolean;
+  /** The expression held, or `undefined` for blinking. */
+  mood: 'angry' | 'surprised' | undefined;
 }
 
-/** Renders the agent's mark: the wordmark's eyes, blinking, or glaring under their brows. */
-function Face({ age, angry }: FaceProps) {
+/** Renders the agent's mark: the wordmark's eyes, blinking, or holding an expression under their brows. */
+function Face({ age, mood }: FaceProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     if (canvas.current !== null) {
-      // The angry expression is held at its fullest rather than played through to rest.
-      const points = angry ? facePoints(ANIMATION.angry, Math.min(2, 0.9 + age * 2)) : facePoints(ANIMATION.blinkAndWink, Math.max(0, age) % 6);
+      // An expression is held at its fullest rather than played through to rest.
+      const points = mood === undefined ? facePoints(ANIMATION.blinkAndWink, Math.max(0, age) % 6) : facePoints(ANIMATION[mood], Math.min(mood === 'angry' ? 2 : 1.5, 0.9 + age * 2));
       drawPoints(canvas.current, points, FACE_VIEW);
     }
   });
@@ -165,12 +165,12 @@ function Item({ ad, item, t, media }: ItemProps) {
           <Card item={item} t={t} media={media} />
         </li>
       ) : item.alone === undefined ? (
-        <AgentRow first mark={<Face age={age} angry={item.angry === true} />}>
+        <AgentRow first mark={<Face age={age} mood={item.face} />}>
           <Prose text={words.slice(0, CHUNK.words * (1 + Math.floor(age / CHUNK.seconds))).join(' ')} streaming={age < (words.length / CHUNK.words) * CHUNK.seconds} />
         </AgentRow>
       ) : (
         <li className="ad-alone" style={{ transform: `scale(${String(0.55 + 0.45 * spring(age, 20, 0.5))})` }}>
-          <Face age={age} angry={item.angry === true} />
+          <Face age={age} mood={item.face} />
           <Prose text={item.text} />
         </li>
       )}

@@ -23,16 +23,24 @@ import { FRAME, type AdConfig, type AdModule } from '../config.ts';
 import { ChatPanel } from './chat.tsx';
 import { handAt, markUnder, type Hand } from './cursor.ts';
 import { drawFilm } from './film.ts';
-import { clearAround, drawBurn, drawBurnEmbers, drawDrift } from './fire.ts';
+import { clearAround, drawBurn, drawBurnEmbers, drawDrift, drawInfall } from './fire.ts';
 import { progress } from './math.ts';
 import { Media } from './media.ts';
-import { Captions, Cursor, EndCard, Hook } from './overlays.tsx';
+import { Captions, Cursor, EndCard, Hook, Labels } from './overlays.tsx';
 import { panelAt, shakeAt } from './state.ts';
+import { drawSwallow, textureOf, type Texture } from './swallow.ts';
 
 declare global {
   interface Window {
     /** Draws the frame at a time; resolves once it is painted. */
     seek: (t: number) => Promise<void>;
+    /**
+     * Draws the panel alone, as it is when a swallow takes it, and resolves with whether there is one
+     * to take: the renderer then pictures the page and hands the picture to {@link Window.keep}.
+     */
+    pose: () => Promise<boolean>;
+    /** Keeps the panel's picture, given as a data address. */
+    keep: (picture: string) => Promise<void>;
   }
 }
 
@@ -52,11 +60,12 @@ function Stage({ ad, media, t, hand }: StageProps) {
       <canvas id="film" className="ad-layer" />
       <canvas id="embers" className="ad-layer" />
       {ended ? null : <ChatPanel ad={ad} t={t} panel={panelAt(ad, t)} shake={shakeAt(ad, t)} media={media} />}
-      <canvas id="burn" className="ad-layer" />
+      <canvas id="exit" className="ad-layer" />
       <div className={ad.end.film === undefined ? 'ad-ground' : 'ad-shade'} style={{ opacity: progress(t, ad.end.film === undefined ? ad.end.at - 0.12 : ad.end.at, 0.3) }} />
       <canvas id="sparks" className="ad-layer" />
       {ended ? <EndCard ad={ad} t={t} /> : null}
       <Hook ad={ad} t={t} />
+      <Labels ad={ad} t={t} />
       <Captions ad={ad} t={t} words={ad.captions} />
       {hand === null ? null : <Cursor hand={hand} />}
     </>
@@ -96,6 +105,28 @@ async function boot(): Promise<void> {
   await media.decode(ad.chat.flatMap((item) => (item.kind === 'card' && item.card.kind === 'pick' ? item.card.tiles.map((tile) => tile.image) : [])));
   await Promise.all(['400 16px', '600 16px', '800 34px'].map((font) => document.fonts.load(`${font} "Inter Variable"`)));
   const root = createRoot(host);
+  const painted = (): Promise<unknown> => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  let texture: Texture | null = null;
+
+  window.pose = async () => {
+    const leaving = ad.exit;
+    if (leaving?.kind !== 'swallow') {
+      return false;
+    }
+    const t = leaving.at - 1 / FRAME.fps;
+    flushSync(() => {
+      root.render(<ChatPanel key="pose" ad={ad} t={t} panel={panelAt(ad, t)} shake={{ x: 0, y: 0 }} media={media} />);
+    });
+    await Promise.all([...document.images].map((image) => image.decode()));
+    await painted();
+    return true;
+  };
+  window.keep = async (picture) => {
+    const image = new Image();
+    image.src = picture;
+    await image.decode();
+    texture = textureOf(image);
+  };
 
   window.seek = async (t) => {
     const draw = (hand: Hand | null): void => {
@@ -116,34 +147,43 @@ async function boot(): Promise<void> {
     for (const effect of ad.embers) {
       const since = t - effect.at;
       if (since >= 0 && since < effect.duration) {
-        drawDrift(embers, effect.amount, since, effect.duration - since, t);
+        if (effect.toward === undefined) {
+          drawDrift(embers, effect.amount, since, effect.duration - since, t);
+        } else {
+          drawInfall(embers, effect.amount, effect.toward, since, effect.duration - since, t);
+        }
       }
     }
-    const burn = layer('burn');
-    // The layer above the end card's ground and below its text, which the burn's sparks and the card's embers share.
+    const exit = layer('exit');
+    // The layer above the end card's ground and below its text, which the exit's sparks and the card's embers share.
     const sparks = layer('sparks');
     const panel = panelAt(ad, t);
-    if (ad.burn !== null && t >= ad.burn.at && t < ad.end.at) {
-      if (!panel.gone) {
-        drawBurn(burn, film.canvas, panel.top, progress(t, ad.burn.at, ad.burn.duration), t);
+    const leaving = ad.exit;
+    if (leaving !== null && t >= leaving.at && t < ad.end.at) {
+      if (leaving.kind === 'swallow') {
+        drawSwallow(exit, sparks, texture, panelAt(ad, leaving.at).top, leaving, t);
+      } else {
+        if (!panel.gone) {
+          drawBurn(exit, film.canvas, panel.top, progress(t, leaving.at, leaving.duration), t);
+        }
+        drawBurnEmbers(sparks, panel.top, leaving.at, leaving.duration, t);
       }
-      drawBurnEmbers(sparks, panel.top, ad.burn.at, ad.burn.duration, t);
     }
     if (t >= ad.end.at) {
-      drawDrift(sparks, 70, t - ad.end.at, 99, t);
+      drawDrift(sparks, ad.end.embers ?? 70, t - ad.end.at, 99, t);
     }
-    const burning = ad.burn !== null && t >= ad.burn.at - 0.05;
-    // The hand leaves as the panel burns, and returns where a key is set on the end card.
+    const left = leaving !== null && t >= leaving.at - 0.05;
+    // The hand goes with the panel, and returns where a key is set on the end card.
     const returns = ad.cursor.find((key) => key.at >= ad.end.at);
     const back = returns !== undefined && t >= returns.at - (returns.move ?? 0);
-    const hand = burning && !back ? null : handAt(ad, t);
+    const hand = left && !back ? null : handAt(ad, t);
     // The hover moves what it marks, so the hand is marked first and drawn over the result.
     markUnder(hand);
     draw(hand);
-    const text = [...document.querySelectorAll('.ad-captions span, .ad-hook p, .ad-end img, .ad-end p')].map((element) => element.getBoundingClientRect());
+    const text = [...document.querySelectorAll('.ad-captions span, .ad-hook p, .ad-label p, .ad-end img, .ad-end p')].map((element) => element.getBoundingClientRect());
     clearAround(embers, text);
     clearAround(sparks, text);
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await painted();
   };
 
   const still = parameters.get('t');
