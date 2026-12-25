@@ -4,7 +4,7 @@
       "id": "long-takes-film",
       "name": "Acted film in long takes",
       "group": "cinema",
-      "what": "A generated, acted film of up to three minutes with dialogue, made in takes of up to 45 seconds and cut into shots.",
+      "what": "A generated, acted film of up to three minutes with dialogue, made in takes of up to 43 seconds and cut into shots.",
       "good_for": "Short dramas, cinematic stories, and trailers where characters act and speak.",
       "asks": [
         "Make me a short film about a lighthouse keeper",
@@ -33,7 +33,7 @@
         "Show a short brief, then pick the art style from pictures and keep it as @style",
         "Make the faces in that style, lock them, and make their character sheets",
         "Choose the places from options, then the structure and a storyboard",
-        "Make the takes on the cinematic model",
+        "Make the takes as drafts on your video model, then in 1080p once you like them",
         "Cut the takes into shots, separate the sound, lay a score, and change shots by time on request"
       ],
       "skill": "cinematic",
@@ -54,9 +54,10 @@
         "cutroom inspect"
       ],
       "models": [
-        "cinematic",
+        "kling-draft",
+        "happy-wan",
         "storyboard",
-        "best"
+        "nano-banana-2"
       ],
       "source": {
         "creator": "Moody"
@@ -106,7 +107,7 @@
         "cutroom edit"
       ],
       "models": [
-        "cinematic"
+        "kling-draft"
       ],
       "source": {
         "creator": "Moody"
@@ -156,7 +157,7 @@
         "cutroom minifilm"
       ],
       "models": [
-        "best",
+        "nano-banana-2",
         "bytedance/seedance-2.5/image-to-video"
       ],
       "source": {
@@ -203,9 +204,7 @@
       ],
       "commands": [],
       "models": [
-        "standard",
-        "fast",
-        "draft"
+        "kling-draft"
       ],
       "source": {
         "creator": "Moody"
@@ -260,9 +259,8 @@
         "cutroom edit"
       ],
       "models": [
-        "best",
-        "standard",
-        "quick"
+        "kling-draft",
+        "nano-banana-2"
       ],
       "source": {
         "creator": "Moody"
@@ -309,8 +307,8 @@
         "cutroom edit"
       ],
       "models": [
-        "standard",
-        "best"
+        "kling-draft",
+        "nano-banana-2"
       ],
       "source": {
         "creator": "Moody"
@@ -407,8 +405,8 @@
         "cutroom guide"
       ],
       "models": [
-        "cinematic",
-        "best"
+        "happy-wan",
+        "nano-banana-2"
       ],
       "source": {
         "title": "Original WHITEOUT prompt library",
@@ -466,7 +464,7 @@
       ],
       "models": [
         "long",
-        "best"
+        "nano-banana-2"
       ],
       "source": {
         "title": "OPUS 5.6 + Three js = FILMES ULTRARREALISTAS… (passo a passo)",
@@ -522,9 +520,8 @@
       ],
       "commands": [],
       "models": [
-        "standard",
-        "cinematic",
-        "best"
+        "kling-draft",
+        "nano-banana-2"
       ],
       "source": {
         "creator": "Moody"
@@ -571,8 +568,7 @@
       ],
       "commands": [],
       "models": [
-        "standard",
-        "cinematic"
+        "kling-draft"
       ],
       "source": {
         "creator": "Moody"
@@ -616,8 +612,7 @@
       ],
       "commands": [],
       "models": [
-        "standard",
-        "cinematic"
+        "kling-draft"
       ],
       "source": {
         "creator": "Moody"
@@ -1393,8 +1388,7 @@
         "cutroom variants"
       ],
       "models": [
-        "standard",
-        "fast"
+        "kling-draft"
       ],
       "source": {
         "creator": "Moody"
@@ -1444,9 +1438,8 @@
         "cutroom edit"
       ],
       "models": [
-        "cinematic",
-        "standard",
-        "best"
+        "kling-draft",
+        "nano-banana-2"
       ],
       "source": {
         "creator": "Moody"

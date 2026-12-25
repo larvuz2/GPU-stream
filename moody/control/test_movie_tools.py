@@ -529,7 +529,8 @@ def test_seedance_makes_thirty_second_clips_at_4k_on_the_standard_model(studio):
     client, model, fal = studio.client, studio.model, studio.fal
     film = new_project(client)
     studio.store.profiles[ALICE.id]["credits"] = 100_000
-    model.script(reply(use("generate_video", prompt="A coast.", duration_seconds=30, resolution="4k")), reply(say("Done.")))
+    model.script(reply(use("generate_video", prompt="A coast.", duration_seconds=30, resolution="4k", model="standard")),
+                 reply(say("Done.")))
     client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "Long"})
     (end,) = ended(client, film["id"])
     assert end["ok"], end["summary"]

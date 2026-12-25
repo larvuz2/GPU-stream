@@ -145,8 +145,8 @@ library_keep(engine_id="workspace", path="minifilm/slice/refs/cook.png",
 
 ## A movie: a face the person locks, and a sheet a character
 
-The movie skill's library reference has the long form; here it is in short. Every portrait,
-prop, and voice clip goes out in one message; the cast card follows when the portraits land;
+The movie skill's library reference has the long form; here it is in short. Every portrait
+and prop goes out in one message; the cast card follows when the portraits land;
 the moment the faces are locked, every character sheet goes out in one message, then the place
 options (below), and the storyboards once the places are picked.
 
@@ -239,7 +239,7 @@ left the places to you, one plate saved as `@kitchen-night`. Each is the place e
 whatever the film's frame, so it shows the whole layout the camera moves through, with the double reference. State
 the time of day, the key light and where it comes from, and the practical lights: the takes copy
 that light. It is the place's style frame. A 21:9 plate
-needs the `best` model (the default) or `storyboard`; `quick` returns 16:9. Write into its
+needs Nano Banana 2 (the default), `best`, or `storyboard`; `quick` returns 16:9. Write into its
 metadata which wall is frame left and which frame right: STAGING reads it.
 
 ```text
@@ -270,10 +270,15 @@ generate_audio(kind="speech", prompt="Kitchen made too much.",
   save_to={"section": "Mini film", "name": "The Extra Slice, line s03", "tag": "@slice-s03-line"})
 ```
 
-**A movie** needs a voice clip each take speaks with: a clip of 6 to 12 seconds of the
-character in their range, on a line they might say that is not in the script, so the take does
-not repeat it. All voices of one call are at most 45 seconds together. Make one in the voice you
-chose, straight into its entry, with the portraits:
+**A movie**'s voices are written in words, since Kling 4.5 takes no recorded voice. For each
+speaker, one line of age, tone, accent, and pace ("a woman in her thirties, low and unhurried, a
+slight rasp, a soft Irish accent"), kept in `cast.md` and copied word for word into the DIALOGUE
+of every take they speak in.
+
+A voice clip is made only where the person's video model takes recorded sounds (Happy Wan; your
+state says): a clip of 6 to 12 seconds of the character in their range, on a line they might say
+that is not in the script, so the take does not repeat it. All voices of one call are at most 45
+seconds together. Make one in the voice you chose, straight into its entry, with the portraits:
 
 ```text
 generate_audio(kind="speech", prompt="I told you I'd wait. I didn't say I'd wait forever. So, are you coming in, or not?",
@@ -307,7 +312,8 @@ voice into the character's picture entry. Write its tag into the character's met
 
 **A recorded voice.** The person may record it, or have a performer record it: a card with a
 `pick` of "I'll record it" and "Make one with me", and an `upload` (`accept: "audio"`, `section:
-"Voices"`) shown on the first. A wav or mp3 of 2 to 45 seconds, 6 to 12 best. Ask whose voice it
+"Voices"`) shown on the first. A wav or mp3 of 2 to 45 seconds, 6 to 12 best; a take that
+carries it is made on Happy Wan. Ask whose voice it
 is: only the person's own, or one whose owner agreed. The upload answers with the entry the file
 became; its tag is the character's voice from then on.
 
@@ -322,17 +328,17 @@ With a repository linked, `github_save` it too.
 # The Key - cast list
 
 Premise: a woman waits all night for the brother who left; he comes back for the one thing she kept.
-Frame: vertical, 9:16, 720p. Movie: P1, edit `key`, 1:30.
+Frame: vertical, 9:16, 1080p. Movie: P1, edit `key`, 1:30.
 Look: live action, 35mm lens, fine film grain, natural skin, warm lamplight against cold window light.
 Style: @style, option A of four, picked.
 
 ## Cast
 | Tag | What it is | Take this, ignore that | Voice | Side |
 |---|---|---|---|---|
-| @mara | Mara, 34, red raincoat (sent as @mara-sheet) | Face, hair, build, and costume only. Ignore the gray background and the pose. | @mara-voice | frame left |
+| @mara | Mara, 34, red raincoat (sent as @mara-sheet) | Face, hair, build, and costume only. Ignore the gray background and the pose. | low, unhurried, a slight rasp | frame left |
 
 ## Voices
-| @mara-voice | Mara | Voice, pitch, and manner only. Ignore the words. |
+| Mara | A woman in her thirties, low and unhurried, a slight rasp, a soft Irish accent. |
 
 ## Props
 | @locket | Tarnished silver locket, 3 cm | Shape and material only. Ignore the background. |
@@ -343,8 +349,8 @@ Style: @style, option A of four, picked.
 ## Takes
 | Take | Seconds | Shot starts | What happens | Places | Take | Continues |
 |---|---|---|---|---|---|---|
-| P1 C01 | 45 | 0,5,12,20,28,36 | Mara waits; the knock; she does not open | @kitchen-night | @p1-c01 | |
-| P1 C02 | 45 | 0,4,10,17,24,31,38 | Jonas in the doorway; he asks for the locket | @kitchen-night, @stairwell | @p1-c02 | |
+| P1 C01 | 43 | 0,5,12,20,28,36 | Mara waits; the knock; she does not open | @kitchen-night | @p1-c01 | |
+| P1 C02 | 43 | 0,4,10,17,24,31,38 | Jonas in the doorway; he asks for the locket | @kitchen-night, @stairwell | @p1-c02 | |
 ```
 
 The "take this, ignore that" line of each tag is written once here and copied word for word into

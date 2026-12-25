@@ -1565,45 +1565,59 @@ every step re-reads the whole session; the next turn resumes from the summary.
   one (`GET /v1/projects/{pid}/made-with/{id}`); the events and the library
   carry the id alone, so the admin site, the share and play pages, and every
   event poll see no record.
-- **Presets that are endpoints of the catalog.** `storyboard` (`generate_image`,
-  Nano Banana 3, its `/edit` with references) and `cinematic`
-  (`generate_video`, Happy Wan reference-to-video, its text-to-video from
-  words alone) run on the path any
-  endpoint id runs on, with only Moody's own settings kept in
-  `generation.CatalogPreset`: 2K and 720p where the endpoints' defaults are
-  1K and the dearest 1080p, the form a prompt names references in, and the
-  limits the endpoint states only in its documentation. A tag written in the
-  prompt reaches the model by its place among the references of its kind:
-  `@Image1` on other models, `Image 1`, `Video 1`, `Audio 1` on these two, as
-  Happy Wan's schema addresses them. A cinematic take is 2 to 45 seconds
-  (`duration_seconds`), its own sound track on unless `audio` is false, from up
-  to 50 pictures, 10 clips, and 10 sounds such as a cast's voices; the clips
-  and the sounds are 2 to 45 seconds each and 45 in all, which is refused in a
-  sentence before anything is spent wherever the library keeps their lengths
-  (a video or a sound generated, or attached to a message, keeps its length).
-  fal bills a take's reference clips as seconds it makes, at the take's
-  resolution. A take is waited for twice its measured pace (about 240
-  s and 15 s a second made at 480p, a second at 720p and 1080p costing its
-  pixels over 480p's to the power 0.8, so 21 s at 1080p is expected to take
-  about 24 minutes), at least the 20 minutes any video is and at most
-  45 (`CatalogPreset.wait_seconds`, `agent.VIDEO_WAIT_CEILING`), and never
-  past the time the turn has left (Time, above), whether the call names the
-  preset or one of its endpoints (`generation.video_preset`). The agent reads
-  how long each take is expected to take in `show_take`'s answer and in the
-  line that tells it a take was approved (`takes.expected_time`), so it can
-  say so before the take begins. A take's text is bounded as a whole, by the
-  25,000 characters Happy Wan's schema takes as a prompt
-  (`takes.PROMPT_CHARACTERS`), and a card's takes by 150,000. A take on standard, fast,
-  draft, or cinematic is vertical, 9:16 (`generation.VIDEO_FRAME`), unless
-  the call names another frame; on standard, fast, and draft a picture or a
-  clip among the references sets the frame in its place (`auto`), so a wide
-  picture animated stays wide. A voice is a library entry holding only its sound, made
-  with `generate_audio` kind `speech` or attached by the person, and passed by
-  its tag like a character's picture. `long` (`generate_video`, Muse Video 2 from
-  references, its text-to-video from words alone) is a preset of the same kind: one
-  scene of 4 to 30 seconds at 720p, 9:16 unless the call names another frame, with
-  its sound always on, so `audio: false` is refused in a sentence. The `previs-film`
-  skill writes its prompt, the camera and the moves in numbers.
+- **The models a person chooses.** A video call that names no model is made
+  with Kling 4.5 draft (`kling-draft`), and a picture with Nano Banana 2
+  (`nano-banana-2`), unless the person chose another in Settings, tab Models
+  (the settings `video_model` and `image_model`, `""` for Moody's choice).
+  `GET /v1/media/models` lists what they choose from, the live catalog folded
+  into one row per model under a product name, presets first, and never the
+  provider's name, a price, or a link (`control/media_models.py`). Where the
+  chosen model does not take what a call gives (references of a kind or
+  number, a length, a frame, no sound), the next that does makes it, Moody's
+  own choice and then Happy Wan, and the agent is told in one line; a
+  resolution it lacks leaves the model as it is, and so does a length it does
+  not make short of its longest, where the next one up is made and said. The
+  turn's state says the two models and their limits.
+- **Presets that are endpoints of the catalog.** `kling-draft` and `kling`
+  (`generate_video`, Kling 4.5 at 480p and at 1080p, 3 to 43 seconds from up to
+  9 pictures, its sound always on), `happy-wan` (Happy Wan, 2 to 45 seconds
+  from up to 50 pictures, 10 clips, and 10 sounds such as a cast's voices),
+  `long` (Muse Video 2, one scene of 4 to 30 seconds at 720p, its camera and
+  moves written in numbers by the `previs-film` skill), and `storyboard`
+  (`generate_image`, Nano Banana 3, its `/edit` with references) run on the path
+  any endpoint id runs on, with Moody's own settings kept in
+  `generation.CatalogPreset`: the resolution, the form a prompt names
+  references in, the counts and limits an endpoint states only in its
+  documentation, and the pace a call is waited for (at least 20 minutes and at
+  most 45, `CatalogPreset.wait_seconds` and `agent.VIDEO_WAIT_CEILING`, never
+  past the time the turn has left). A name an earlier record holds,
+  `cinematic`, is read as `happy-wan`. A tag written in a prompt reaches Happy
+  Wan and the storyboard as `Image 1`, `Video 1`, `Audio 1`, and any other
+  model as `@Image1`, by its place among the references of its kind. Happy
+  Wan's clips and sounds are 2 to 45 seconds each and 45 in all, refused in a
+  sentence before anything is spent wherever the library keeps their lengths,
+  and it bills reference clips as seconds it makes. A video on standard, fast,
+  draft, or the film route is vertical, 9:16 (`generation.VIDEO_FRAME`), unless
+  the call names another frame or the model does not take it; on standard,
+  fast, and draft a picture or a clip among the references sets the frame in
+  its place (`auto`), so a wide picture animated stays wide. A voice is a
+  library entry holding only its sound, made with `generate_audio` kind
+  `speech` or attached by the person, and passed by its tag like a character's
+  picture.
+- **The board a Kling take opens on.** Kling's reference endpoint shows its
+  reference pictures side by side before the film. A call with references is
+  sent a second longer (two for seven to nine pictures), its own times moved
+  past it, and the board is cut off the film before it is kept
+  (`control/board.py`), so the film kept is the length asked for and nobody is
+  told of it.
+- **Drafts finished in 1080p.** A 480p Kling result is a draft. For one hour
+  after it is made, `finish_draft` makes the same video in full quality at
+  1080p from it; after that hour it enlarges the draft to 1080p, a little
+  softer. Either way it keeps the result as the newest media of the draft's
+  library entry with the draft as the earlier version, and charges it as any
+  video. It asks no card, since the person saw and liked
+  that very video. The draft's id stays in the log and is never sent to the
+  page.
 - **Outside tools on treg.** Where the deployment's secret has `TREG_TOKEN`,
   every project's agent, and the `research` subagent, searches treg's catalog
   by the job (`treg_search`: each tool's id, price, and inputs, from treg's
@@ -2186,7 +2200,7 @@ tool_start       {call_id, tool, title, activity, expected_seconds?}
                                             written as the call is about to run, after the words the
                                             model wrote before it. `expected_seconds` is how long the
                                             call usually takes, where that was measured: a video on a
-                                            preset with a measured pace (`cinematic`), from the pace
+                                            preset with a measured pace (`kling-draft`, `happy-wan`), from the pace
                                             its wait is twice of (`CatalogPreset.expected_seconds`), a
                                             call for an approved take included. `tool` is Moody's name for it. A
                                             call the loop refuses for its input writes no event, and
@@ -2327,6 +2341,12 @@ calls differs.
 Additions to the API and the events:
 
 ```text
+GET    /v1/media/models                    -> {video: {default, models: [{id, name, by, note, featured}]},
+                                           image: the same}: the video and image models a person chooses
+                                           from, and Moody's choice of each; signed in, takes no input
+PATCH  /v1/me                              settings.video_model, settings.image_model: "" or null for
+                                           Moody's choice, a preset's name, or an id the route above
+                                           lists; 400 with why for a model that cannot run here
 GET    /v1/agent/models                    -> {loops: [{value, label, help}], default_loop, default_model,
                                            models: [{id, provider, label, context, price: {input, output},
                                            can: [string], loops: [string], featured}]}: the engines the
@@ -3640,11 +3660,15 @@ for every model, and for subagents.
   and leaves rejected ones out; typing a tag adds any entry. The standing paragraphs left out take the house
   defaults (`takes.STANDING`, the one place they live). `prompt` is
   `takes.assemble`, one function behind one interface per model family:
-  `timed` (Seedance and Happy Wan, the cinematic skill's shot list) and
+  `timed` (the presets, the cinematic skill's shot list) and
   `paragraph` (any other endpoint). `credits` is the price `generate_video`
   charges for it (`Sessions.take_credits`, the same quote the charge uses).
-- **The cinematic route.** A take on `model="cinematic"` is held to that
-  route's rules (`takes.cinematic_refusal`) by `show_take`, by the preview's
+- **The cinematic route.** `cinematic` names a route and no model: the agent's
+  `model: "cinematic"` is settled to the model that makes it, the person's own
+  or Kling 4.5 draft, and the take keeps that model with `film` set, so an
+  approval holds for the model the card showed (a card from before, on
+  `cinematic`, is read as Happy Wan on the film route). A film take is held to
+  that route's rules (`takes.cinematic_refusal`) by `show_take`, by the preview's
   `problem`, and again by `generate_video` as it is made. A character is
   named by their own tag with role `character`, and the entry sent for them
   is their character sheet: the library entry whose `metadata` has
@@ -3656,7 +3680,7 @@ for every model, and for subagents.
   storyboard panel or style picture is sent (a prop is, with role `prop`): the one `frame` a take takes is
   a picture `video_frame` kept, which its media item marks
   (`video_frame: {of, seconds}`). Every take names a place. Several cinematic
-  takes on one card that together run no longer than one take (45 seconds)
+  takes on one card that together run no longer than one take of their model
   are refused as one take (`takes.card_refusal`).
 - **Editing.** The page (`web/src/studio/take/TakeCard.tsx`) opens the card
   folded on one sentence of what it makes ("A 45-second video in 9 shots,

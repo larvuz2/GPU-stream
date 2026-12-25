@@ -92,7 +92,7 @@ def test_incompatible_delivery_and_model_constraints_disqualify_the_default():
     assert resolve("film", direct=True, seconds=60, aspect_ratio="16:9")["route"] == "custom_cut"
     assert resolve("film", direct=True, seconds=180)["route"] == "acted"
     assert resolve("film", seconds=181, developed=True)["route"] == "production"
-    assert resolve("clip", seconds=31)["next"] == "fal_models"
+    assert resolve("clip", seconds=44)["next"] == "fal_models"
     assert resolve("music", seconds=301)["next"] == "fal_models"
     assert resolve("image", resolution="8K")["next"] == "fal_models"
     assert resolve("image", model="best")["model"] == "best"
@@ -328,7 +328,7 @@ DEVELOPED_ROUTES = [
     (dict(intent="film", seconds=240), "production"),
     (dict(intent="film", model="vendor/model"), "check_pin"),
     (dict(intent="film", model="My named model"), "find_pin"),
-    (dict(intent="film", model="cinematic"), "check_pin"),
+    (dict(intent="film", model="cinematic", seconds=20), "minifilm"),
     (dict(intent="commercial", on_camera=True, seconds=15), "acted"),
     (dict(intent="commercial", seconds=15, aspect_ratio="4:5"), "spot"),
     (dict(intent="commercial", seconds=8, aspect_ratio="16:9", media={"product": "@jar"}), "spot"),
@@ -346,7 +346,7 @@ def test_a_developed_or_direct_production_reaches_the_route_its_delivery_selects
 
 def test_a_plan_whose_look_is_open_leads_with_the_card_of_the_styles_its_video_takes():
     clip = look_first(resolve("clip", seconds=8))
-    assert (clip["next"], clip["then"], clip["model"]) == ("show_ui", "generate_video", "standard")
+    assert (clip["next"], clip["then"]) == ("show_ui", "generate_video") and "model" not in clip, "the person's own model makes it"
     assert clip["first"]["show_ui"] == video_look.card()
     assert look_first(resolve("clip", media={"cast": ["@mara"]}))["first"]["show_ui"]["components"]["scene"] == "person"
 

@@ -29,7 +29,7 @@ Approval of this sheet is an `ask_user` card: every take rests on it.
 
 ## Making it
 
-From references on `cinematic`, up to 45 seconds a take, the character's cutout and turnaround
+From references on `cinematic`, up to 43 seconds a take, the character's cutout and turnaround
 first among them. Write acting, not adjectives: what the character wants in the shot, what is
 in the way, and what its body does about it (leans, freezes, hides its face, bounces). Keep the
 camera to one move a shot, and the character on the same side of the frame across cuts.

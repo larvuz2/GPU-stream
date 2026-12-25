@@ -31,7 +31,8 @@ generate_image(prompt="<the hero prompt>", aspect_ratio="9:16", resolution="2K",
   save_to={"section": "Look", "name": "Hero keyframe", "tag": "@hero"}, look=true)
 ```
 
-The `best` model, the default, makes it (up to 14 references, 1K, 2K, or 4K). Three
+The person's image model makes it, Nano Banana 2 unless they chose another (leave `model` out; up
+to 14 references, 1K, 2K, or 4K). Three
 directions in one call; the person picks one, and the others are marked
 `metadata.status: "rejected"`. Where the person brought a picture of their own (a character, a
 product, a drawing), it is the first reference and the prompt says what to keep of it.

@@ -54,10 +54,11 @@ from fractions import Fraction
 from typing import Any
 
 import approaches
+import media_models
 from media_edit import LIST_ROLES, OPERATIONS, ROLE_KINDS, TAG
 from generation import (
-    AUDIO_MODELS, AUDIO_SECONDS, HAPPY_WAN, IMAGE_ASPECT_RATIOS, IMAGE_MODELS, IMAGE_REFERENCES, IMAGE_RESOLUTIONS,
-    VIDEO_ASPECT_RATIOS, VIDEO_LONGEST, VIDEO_MODELS,
+    AUDIO_MODELS, AUDIO_SECONDS, DEFAULT_VIDEO_MODEL, HAPPY_WAN, IMAGE_ASPECT_RATIOS, IMAGE_MODELS, IMAGE_REFERENCES, IMAGE_RESOLUTIONS,
+    VIDEO_ASPECT_RATIOS, VIDEO_LONGEST, VIDEO_MODELS, VIDEO_PRESETS,
     VIDEO_REFERENCES, VIDEO_RESOLUTIONS, VIDEO_SHORTEST, is_endpoint, preset_named,
 )
 from guide_plan import ASPECT_RATIOS, FPS, MAX_FRAMES, frame_count
@@ -193,18 +194,37 @@ def bindings(media: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def candidates(intent: str, media: dict[str, Any], seconds: float | None, resolution: str | None) -> dict[str, str]:
-    """Return eligible interchangeable defaults by endpoint, preserving the curated order for a cold start."""
+    """Return eligible interchangeable defaults by endpoint, preserving the curated order for a cold start.
+
+    Moody's own choice leads each list (`generation.DEFAULT_IMAGE_MODEL`, `DEFAULT_VIDEO_MODEL`).
+    """
     count = len(bindings(media))
     if intent == "image":
         if resolution and resolution.upper() not in IMAGE_RESOLUTIONS:
             return {}
         return {pair[bool(media)]: name for name, pair in IMAGE_MODELS.items()
-                if count <= IMAGE_REFERENCES[name] and (name == "best" or resolution is None)}
+                if count <= IMAGE_REFERENCES[name] and (name != "quick" or resolution is None)}
     if intent == "clip" and count <= VIDEO_REFERENCES:
-        return {VIDEO_MODELS[name][bool(media)]: name for name in ("standard", "fast")
-                if (seconds is None or VIDEO_SHORTEST <= seconds <= VIDEO_LONGEST[name] and int(seconds) == seconds)
-                and (resolution is None or resolution in VIDEO_RESOLUTIONS[name])}
+        first = {}
+        if (resolution is None or resolution in VIDEO_PRESETS[DEFAULT_VIDEO_MODEL].resolutions) and takes_media(
+            DEFAULT_VIDEO_MODEL, media, seconds
+        ):
+            first = {VIDEO_PRESETS[DEFAULT_VIDEO_MODEL].endpoint(bool(media)): DEFAULT_VIDEO_MODEL}
+        return first | {VIDEO_MODELS[name][bool(media)]: name for name in ("standard", "fast")
+                        if (seconds is None or VIDEO_SHORTEST <= seconds <= VIDEO_LONGEST[name] and int(seconds) == seconds)
+                        and (resolution is None or resolution in VIDEO_RESOLUTIONS[name])}
     return {}
+
+
+def takes_media(name: str, media: dict[str, Any], seconds: float | None) -> bool:
+    """Whether a preset takes this many references of each kind, for a whole number of seconds it makes."""
+    offer = media_models.preset_offer(name)
+    kinds = [ROLES[role] for role, _ in bindings(media)]
+    need = media_models.Need(
+        "video", seconds=None if seconds is None else int(seconds),
+        pictures=kinds.count("image"), clips=kinds.count("video"), sounds=kinds.count("audio"),
+    )
+    return offer is not None and (seconds is None or int(seconds) == seconds) and media_models.fits(offer, need) is None
 
 
 def resolve(
@@ -240,6 +260,9 @@ def resolve(
         raise ValueError("Choose an intent from media_route with intent=catalog.")
     media = {} if media is None else media
     model = preset_named(model) if isinstance(model, str) else model
+    if model == "cinematic" and intent in ("film", "commercial"):
+        # The film route names no model: a film is planned as one that pins none
+        model = None
     bound = bindings(media)
     if seconds is not None and (type(seconds) not in (int, float) or not 0 < seconds < float("inf")):
         raise ValueError("The final duration must be positive and finite.")
@@ -361,8 +384,9 @@ def resolve(
         return choose("cinematic_guide", "cinematic_guide", input=guide_settings, check=note,
                       handoff={key: constraints[key] for key in ("model", "audio") if key in constraints})
     if intent in ("film", "commercial"):
-        if model in ("cinematic", *VIDEO_MODELS):
-            return choose("check_pin", "fal_model", endpoint=VIDEO_MODELS[model][bool(media)] if model in VIDEO_MODELS else HAPPY_WAN,
+        if model in (*VIDEO_MODELS, *VIDEO_PRESETS):
+            pinned = VIDEO_MODELS[model][bool(media)] if model in VIDEO_MODELS else VIDEO_PRESETS[model].endpoint(bool(media))
+            return choose("check_pin", "fal_model", endpoint=pinned,
                           check="Plan cuts within the selected model's take limits. Verify all supplied roles and delivery constraints.")
         if model:
             return choose("check_pin" if is_endpoint(model) else "find_pin", "fal_model" if is_endpoint(model) else "fal_models",
@@ -374,7 +398,7 @@ def resolve(
             if aspect_ratio not in (None, "auto", "9:16", "16:9", "21:9") or resolution not in (None, "480p", "720p", "1080p"):
                 return choose("custom_cut", "Skill", skill="video", rejected=["Acted recipe frame or resolution mismatch."],
                               check="Verify the model and assembler support native delivery before casting.")
-            return choose("acted", "Skill", skill="cinematic", check="One take up to 45s, its shots as beats; longer, the fewest takes, "
+            return choose("acted", "Skill", skill="cinematic", check="One take up to 43s (45 on Happy Wan), its shots as beats; longer, the fewest takes, "
                           "cut where a scene changes. Confirm dialogue.")
         rejected = []
         if seconds is not None and not 10 <= seconds <= 90:
@@ -452,6 +476,9 @@ def resolve(
                 model == "draft" and resolution in (None, "480p") and "standard" in candidates(intent, media, seconds, resolution).values()
             ):
                 return choose("check_pin", "fal_models", check="Verify constraints on the selected model before spending.")
+        elif intent == "clip" and model in VIDEO_PRESETS:
+            if not takes_media(model, media, seconds) or resolution not in (None, *VIDEO_PRESETS[model].resolutions):
+                return choose("check_pin", "fal_models", check="Verify constraints on the selected model before spending.")
         elif not is_endpoint(model):
             return choose("find_pin", "fal_models", check="Verify aliases and version. Keep the pin or ask before substitution.")
         else:
@@ -474,7 +501,7 @@ def resolve(
     if not options:
         return choose("discover", "fal_models", check="Check length, format and reference limits. Keep the requested output.")
     return choose(intent, "generate_image" if intent == "image" else "generate_video",
-                  references=[tag for _, tag in bound], model=model or next(iter(options.values())))
+                  references=[tag for _, tag in bound], **({"model": model} if model else {}))
 
 
 def asks_look(plan: dict[str, Any]) -> bool:

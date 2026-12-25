@@ -230,7 +230,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Callable, Collection, Iterator, Protocol
+from typing import TYPE_CHECKING, Any, Callable, Collection, Iterator, Protocol, Sequence
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -246,6 +246,7 @@ import genui
 import offers
 import made_with
 import mail
+import media_models
 import memory
 import portrait
 import reading
@@ -3693,12 +3694,17 @@ class Sessions:
         the agent's loop (`AGENT_LOOP_SETTING`) is also one the deployment
         allows (`Config.agent_loops`). A model (kind `model`) is `""`, the
         deployment's default, or a model on offer to the account
-        (`offered_model`).
+        (`offered_model`). A video or image model (kind `media_model`) is held
+        to the form of one and no more (`media_models.well_formed`), since
+        this runs on every request and asks no network: whether it can run is
+        asked when it is saved (`change_me`) and when it is used.
         """
         if setting["kind"] == "toggle":
             return isinstance(value, bool)
         if setting["kind"] == "model":
             return value == "" or (isinstance(value, str) and self.offered_model(value, user_id) is not None)
+        if setting["kind"] == "media_model":
+            return media_models.well_formed(value, setting["makes"])
         if not any(value == option["value"] for option in setting.get("options", [])):
             return False
         return setting["id"] != AGENT_LOOP_SETTING or value in self.config.agent_loops
@@ -3756,6 +3762,8 @@ class Sessions:
             return "true or false"
         if setting["kind"] == "model":
             return "the id of a model GET /v1/agent/models lists"
+        if setting["kind"] == "media_model":
+            return "a model GET /v1/media/models lists"
         return ", ".join(str(option["value"]) for option in setting["options"] if self.offered(setting, option["value"]))
 
     def agent_models(self, user: User) -> dict[str, Any]:
@@ -3814,6 +3822,10 @@ class Sessions:
             ],
         }
 
+    def media_list(self, user: User) -> dict[str, Any]:
+        """The video and image models a person may choose from, and Moody's choice of each (`media_models.listing`)."""
+        return media_models.listing(self.fal())
+
     def limits(self, profile: dict[str, Any]) -> dict[str, Any]:
         """What one turn of this person's may spend on the model and how many steps it may take, and where that comes from.
 
@@ -3842,7 +3854,8 @@ class Sessions:
             Refused: 400 for a limit that is not a positive number, a number of steps that is not whole, or
                 one over the deployment's ceiling; for a name that is not text; for settings that are
                 not an object, an id the catalog does not have, or a value not offered here (`offered`):
-                one the catalog does not have, a loop the deployment switched off, or a model not on offer.
+                one the catalog does not have, a loop the deployment switched off, or a model not on offer;
+                for a video or image model that cannot run here (`media_models.check`).
         """
         config = self.config
         kept: dict[str, Any] = {}
@@ -3862,6 +3875,10 @@ class Sessions:
                     raise Refused(400, f"There is no setting {name}.")
                 if value is not None and not self.offered(setting, value, user.id):
                     raise Refused(400, f"{name} is {self.wanted(setting)}, or null for its default.")
+                if value is not None and setting["kind"] == "media_model":
+                    refusal = media_models.check(self.fal(), setting["makes"], value)
+                    if refusal:
+                        raise Refused(400, refusal)
         for name, value in changes.items():
             if name not in LIMITS:
                 continue
@@ -8241,6 +8258,8 @@ class Sessions:
         under (`Agent.keep`), or, kept before it had one, by its file's name
         without the prefix its upload gave it (`stored_name`). Every
         `game` event but each project's newest is served slim (`slim_games`);
+        a call's `draft`, the provider's private id of a video it can finish
+        (`Agent.tool_finish_draft`), is left out;
         a caller that holds the newest already (`game_read`) passes `slim`
         false, so a newer event landing meanwhile cannot slim it.
         """
@@ -8251,6 +8270,9 @@ class Sessions:
         shown = []
         for row in rows:
             event, data = self.public_event(row), row["data"]
+            if row["kind"] == "tool_end" and "draft" in data:
+                data = {key: value for key, value in data.items() if key != "draft"}
+                event["data"] = data
             held = SIGNED_FILES.get(row["kind"])
             if held in data:
                 items = [
@@ -8612,24 +8634,34 @@ class Sessions:
         """Every tagged entry's name by its tag, which a take's prompt names its references by (`takes.assemble`)."""
         return {row["tag"]: str(row.get("name") or row["tag"]) for row in self.project_assets(project) if row["tag"]}
 
-    def take_history(self, project: dict[str, Any], take_id: str) -> takes.Standing | None:
-        """Where a take stands in the project's log (`takes.standing_of`): its cards and the answers to them, oldest first."""
+    def take_histories(self, project: dict[str, Any], take_ids: Sequence[str]) -> dict[str, takes.Standing | None]:
+        """Where each of these takes stands in the project's log (`takes.standing_of`): its cards and the answers to them, oldest first.
+
+        The log and the library are read once for all of them, and not at all for none.
+        """
+        if not take_ids:
+            return {}
         events = self.store.rows("project_events", project_id=f"eq.{project['id']}", kind="in.(ui,user_message)", order="id.asc")
-        return takes.standing_of(events, take_id, self.take_names(project))
+        names = self.take_names(project)
+        return {take_id: takes.standing_of(events, take_id, names) for take_id in dict.fromkeys(take_ids)}
+
+    def take_history(self, project: dict[str, Any], take_id: str) -> takes.Standing | None:
+        """`take_histories` of one take."""
+        return self.take_histories(project, [take_id])[take_id]
 
     def take_credits(self, fal: Generator, take: takes.Take, rows: list[dict[str, Any]]) -> float | None:
         """What a take will be charged in credits, as the video tool reserves and charges it, or nothing where fal gives no price.
 
         `rows` are its references' entries: their newest files' kinds decide
-        the endpoint (`takes.endpoint_of`), and the length of their newest
-        clips the seconds the cinematic preset bills. The dollars
-        (`takes.quote`) are priced under the margin of videos (`price`), as
-        the generation's charge is.
+        the endpoint (`takes.endpoint_of`), the length of their newest clips
+        the seconds Happy Wan bills, and the number of their pictures the board
+        a Kling film is billed for. The dollars (`takes.quote`) are priced
+        under the margin of videos (`price`), as the generation's charge is.
         """
         newest = [next(iter(row.get("media") or []), {}) for row in rows]
         referenced = any(item.get("kind") in ("image", "video", "audio") for item in newest)
         clips = sum(float(item.get("seconds") or 0) for item in newest if item.get("kind") == "video")
-        _, _, usd = takes.quote(take, fal.price, clips, referenced)
+        _, _, usd = takes.quote(take, fal.price, clips, referenced, takes.reference_counts(rows)[0])
         return None if usd is None or usd <= 0 else self.price("videos", usd)
 
     def take_preview(self, user: User, project_id: str, ui_id: str, take: Any) -> dict[str, Any]:
@@ -8641,8 +8673,11 @@ class Sessions:
         nothing is spent. A take that does not read as one is answered with
         what is wrong (`problem`) rather than refused, so the card can say it
         while the person is still typing; so is a take the cinematic route
-        refuses as it stands (`takes.cinematic_refusal`), which the generation
-        would refuse too.
+        refuses as it stands (`takes.cinematic_refusal`), and one whose model
+        does not take its references (`media_models.fits`), each of which the
+        generation would refuse too. The take is read against the models its
+        stored card lists, never the request's, and is a film's where that
+        card showed it as one.
 
         Raises:
             Refused: 404 for a project that is not the user's or a card it never showed as takes; 503 where
@@ -8656,10 +8691,14 @@ class Sessions:
         fal = self.fal()
         if fal is None:
             raise Refused(503, "Video generation is not configured on this deployment.")
+        stored = [item for item in card.get("takes") or [] if isinstance(item, dict)]
+        shown_as = next((item for item in stored if isinstance(take, dict) and item.get("take_id") == take.get("take_id")), {})
+        offers = [entry for item in stored for entry in item.get("models") or []]
         try:
-            read = takes.read_take(take)
+            read = takes.read_take(take, offers=offers)
         except takes.Invalid as invalid:
-            return {"problem": invalid.message}
+            return {"problem": media_models.shown(invalid.message)}
+        read = replace(read, film=shown_as.get("film") is True or shown_as.get("model") == takes.CINEMATIC)
         library = self.project_assets(project)
         assets = {row["tag"]: row for row in library if row["tag"]}
         missing = [tag for tag in read.tags() if tag not in assets]
@@ -8668,13 +8707,22 @@ class Sessions:
         refused = takes.cinematic_refusal(read, library)
         if refused:
             return {"problem": refused}
+        sheets = takes.stand_ins(read.tags(), library) if read.film else {}
+        rows = [sheets.get(tag) or assets[tag] for tag in read.tags()]
+        pictures, clips, sounds = takes.reference_counts(rows)
+        offer = takes.offer_of(read.model, offers)
+        unfit = media_models.fits(offer, media_models.Need(
+            "video", pictures=pictures, clips=clips, sounds=sounds, silent=read.audio is False,
+        ))
+        if unfit:
+            return {"problem": f"{offer.label} {unfit}."}
         names = {tag: str(row.get("name") or tag) for tag, row in assets.items()}
         return {
             "prompt": takes.assemble(read, names),
             "family": takes.family_for(read.model).name,
             "headline": takes.headline(read),
             "model_label": takes.model_label(read.model),
-            "credits": self.take_credits(fal, read, [assets[tag] for tag in read.tags()]),
+            "credits": self.take_credits(fal, read, rows),
         }
 
     def answer_approval(self, user: User, project_id: str, approval_id: str, decision: str) -> bool:

@@ -234,12 +234,12 @@ same but she looks up" are yours to carry out and cut in.
 
 ## A movie from chunks
 
-A movie of up to three minutes (the `cinematic` skill's) is generated in chunks of up to 45
-seconds, each one video with several shots cut inside it. Each chunk is added as its shots, with
+A movie of up to three minutes (the `cinematic` skill's) is generated in chunks of up to 43
+seconds (45 on Happy Wan), each one video with several shots cut inside it. Each chunk is added as its shots, with
 the shot starts it was planned with, and given its separated sound:
 
 ```text
-cutroom edit movie add library/p1-c01/01-p1-c01.mp4 --shots --expect 0,4,9.5,15 --chunk c01
+cutroom edit movie add library/p1-c01/01-p1-c01-4f2a9c.mp4 --shots --expect 0,4,9.5,15 --chunk c01
 cutroom edit movie stems --chunk c01 --dialogue stems/p1-c01-dialogue.wav --effects stems/p1-c01-effects.wav
 ```
 

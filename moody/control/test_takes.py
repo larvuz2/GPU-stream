@@ -19,7 +19,7 @@ import pytest
 
 import takes
 from agent import MADE_ITEMS, TAKE_FIRST, TAKE_SETTING, credits_said, replace_tags
-from generation import VIDEO_MODELS, VIDEO_PRESETS
+from generation import KLING, VIDEO_MODELS, VIDEO_PRESETS
 from test_api import ALICE, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio, use
 from test_own_loop import moody, on, stand_in
 from models import CLAUDE_SDK, MOODY
@@ -78,7 +78,7 @@ def test_a_take_is_held_to_a_timeline_that_covers_its_length_with_no_gap_or_over
     stranger = copy.deepcopy(beats)
     stranger[1]["action"] = "@jonas waits outside."
     assert "names @jonas, which is not among the take's references" in refused(beats=stranger)
-    assert "runs a whole number of seconds, 4 to 30 on standard" in refused(duration_seconds=40)
+    assert "runs a whole number of seconds, 4 to 30 on Seedance 2.5" in refused(duration_seconds=40)
     assert "runs a whole number of seconds, 2 to 45 on cinematic" not in refused(duration_seconds=40, model="cinematic", beats=beats)
     assert takes.read_take(door()).standing_text("avoid") == takes.STANDING_DEFAULTS["avoid"], "a paragraph left out is the house's"
 
@@ -241,7 +241,7 @@ def test_asking_for_changes_tells_the_agent_what_to_revise_and_the_takes_as_the_
     assert ended(client, film["id"])[-1]["ok"] is False, "changes asked for are no approval"
 
 
-def test_the_person_who_turned_asking_off_gets_videos_without_a_take_and_a_video_endpoint_through_fal_run_is_held_like_the_rest(studio):
+def test_the_person_who_turned_asking_off_gets_videos_without_a_take_and_a_video_endpoint_through_fal_run_is_held_like_the_rest(studio, fal_catalog):
     client, model = studio.client, studio.model
     studio.agent.takes_first = True
     film = film_with_cast(studio)
@@ -252,7 +252,8 @@ def test_the_person_who_turned_asking_off_gets_videos_without_a_take_and_a_video
     assert client.patch("/v1/me", headers=auth("alice-token"), json={"settings": {TAKE_SETTING: True}}).status_code == 200
     model.script(reply(use("generate_video", prompt="Mara at the door", references=["@mara"], duration_seconds=5)), reply(say("Made.")))
     message(client, film["id"], "Animate Mara")
-    assert ended(client, film["id"])[-1]["ok"] is True and len(video_runs(studio)) == 1
+    assert ended(client, film["id"])[-1]["ok"] is True
+    assert [body["image_urls"] for endpoint, body in fal_catalog.runs if endpoint == KLING], "made on the default model"
 
 
 def test_the_card_previews_an_edited_take_with_the_prompt_and_price_it_would_be_sent_and_charged_at(studio):
@@ -318,8 +319,7 @@ def test_an_approved_take_is_waited_for_by_its_pace_and_the_agent_is_told_how_lo
         return running(handle, alive, limit_seconds)
 
     monkeypatch.setattr(agent.generator, "resume", run)
-    cinematic = VIDEO_PRESETS["cinematic"]
-    for made_by in ("cinematic", cinematic.referenced):
+    for made_by in ("happy-wan", VIDEO_PRESETS["happy-wan"].referenced):
         sharp = door(model=made_by, duration_seconds=21, resolution="1080p", references=[{"tag": "@kitchen", "role": "place"}],
                      beats=[{"start": 0, "end": 21, "action": "Rain runs down the window of @kitchen.",
                              "camera": "Wide shot, 24mm, locked off", "sound": "Rain on the glass."}])

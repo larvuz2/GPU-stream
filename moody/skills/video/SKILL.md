@@ -263,10 +263,13 @@ rejected one only where the person names it; on `model="cinematic"` each charact
 character sheet and every take names its place, and no storyboard panel or style picture is sent),
 its beats second by second (who does what, the camera, what is heard; hook, establishing, turn,
 the end or cliffhanger; what a storyboard panel shows, in words), and the paragraphs that hold for
-the whole clip. A piece of up to 45 seconds is one take; all the takes of one sequence go on one
+the whole clip. A piece of up to 43 seconds is one take; all the takes of one sequence go on one
 card. The turn ends there; when the person
 presses Generate, call `generate_video` with each approved `take` and nothing else, and when they
-ask for changes, show the takes again with the same `take_id`s.
+ask for changes, show the takes again with the same `take_id`s. Show the drafts, and
+say once, in one plain line, that a Kling 4.5 draft they like can be made in full quality for the
+next hour. Make each one they like in 1080p with `finish_draft` as soon as they say so, and any
+take still a draft before a final cut or an export.
 
 ## What is not possible yet
 

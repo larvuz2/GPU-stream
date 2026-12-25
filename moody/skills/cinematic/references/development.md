@@ -87,7 +87,7 @@ thing, fixed as the scene's look and held by the tools, not by your memory.
 - **A later word changes only what it names**: "make it blue hour" is
   `scene_look(action="fix", light="lt-blue-hour-place")`, and the colors and style stay. A part is
   cleared by giving it empty.
-- **On the `cinematic` preset** a take is sent no picture of the look, only its sentences: its
+- **A film take** (`model="cinematic"`) is sent no picture of the look, only its sentences: its
   character sheets and places carry it, so make the places in the look first.
 - **Outside the look**: character sheets, props on a plain ground, logos, and title art are
   `scene="none"`.
@@ -262,7 +262,7 @@ In the message after the pick, all at once (casting.md has each recipe):
 - **The characters**: three candidate portraits a character, made from the character's
   keywords, each with the double reference, on the pick cards of casting.md. The person locks a
   face for each, or asks for changes.
-- The voice clips and the score, which wait on nothing.
+- The score, which waits on nothing, and each speaker's voice set in words (casting.md).
 
 One character's call, the double reference in full:
 

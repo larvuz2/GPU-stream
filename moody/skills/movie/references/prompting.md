@@ -165,7 +165,7 @@ here, it will drift in video.
 
 ## Shots: worked prompts
 
-**Drama, establishing** (`["@mara", "@kitchen-night"]`, 6 s, 9:16, 720p):
+**Drama, establishing** (`["@mara", "@kitchen-night"]`, 6 s, 9:16):
 
 ```text
 Wide shot, eye level, 24mm. @mara, a 34-year-old woman with close-cropped black hair in a red
@@ -183,7 +183,7 @@ stops, catches his breath, and says flatly: "You kept it." Static camera. Cinema
 amber and blue, soft film grain. Rain loud through the open door.
 ```
 
-**Reaction close-up** (`["@mara", "@locket"]`, 5 s, 1080p):
+**Reaction close-up** (`["@mara", "@locket"]`, 5 s):
 
 ```text
 Close-up, slightly low angle, 85mm, shallow depth of field. @mara, a 34-year-old woman with
@@ -192,7 +192,7 @@ close-cropped black hair in a red raincoat, does not look up; her fingers close 
 camera. Cinematic, muted amber and blue, soft film grain. Rain on glass.
 ```
 
-**Vertical show hook** (`["@ava", "@ballroom"]`, 5 s, 9:16, 720p):
+**Vertical show hook** (`["@ava", "@ballroom"]`, 5 s, 9:16):
 
 ```text
 Close-up, eye level, 50mm, vertical frame, face in the upper middle. @ava, a young woman in a
@@ -202,7 +202,7 @@ then her face hardens. Static camera. Glossy, high-contrast, saturated drama loo
 goes silent; a single gasp.
 ```
 
-**Commercial hero** (`["@bottle", "@studio-sweep"]`, 5 s, 9:16, 1080p):
+**Commercial hero** (`["@bottle", "@studio-sweep"]`, 5 s, 9:16):
 
 ```text
 Close-up product shot, three-quarter front, 100mm macro. @bottle, a frosted glass bottle with

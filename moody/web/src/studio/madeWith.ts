@@ -212,17 +212,15 @@ function valueText(json: string): string {
 }
 
 /**
- * The rows under "More": the model's endpoint, each setting no chip shows (`audio` among them
- * where it is no switch), and the other inputs, each as its name and value.
+ * The rows under "More": each setting no chip shows (`audio` among them where it is no switch),
+ * and the other inputs, each as its name and value. The model's endpoint is not among them, since
+ * people know a model by its name.
  *
  * @param record The record.
  * @returns The rows, in that order.
  */
 export function moreRows(record: MadeWith): [string, string][] {
   const rows: [string, string][] = [];
-  if (record.endpoint !== undefined) {
-    rows.push(['endpoint', record.endpoint]);
-  }
   for (const [name, value] of Object.entries(record.settings)) {
     const chipped = CHIP_SETTINGS.some((chip) => chip === name) && !(name === 'audio' && typeof value !== 'boolean');
     if (!chipped) {

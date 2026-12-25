@@ -123,10 +123,10 @@ It goes in the post's words, and `"title": true` on the last shot sets it on scr
    (development.md).
 2. **The premise in a line**, offered: their idea, written back sharper, or one of your own. A
    vertical drama's premise names the hook (what the first three seconds show) and the last
-   image. An episode of a show is a movie of its own; one of up to 45 seconds is one take.
+   image. An episode of a show is a movie of its own; one of up to 43 seconds is one take.
 3. **The cast**, two to four people, each a name and a handful of keywords: age, role, a few
    traits of look and manner, what they want.
-4. **The takes.** A story of up to 45 seconds is one take, its shots as beats: one generation,
+4. **The takes.** A story of up to 43 seconds is one take, its shots as beats: one generation,
    never several stitched. A longer one is cut into the fewest takes that hold it, each break
    where a scene changes, each take with a beginning, a turn, and an end that pulls into the
    next one, and the seconds adding up to the length asked (at most 180). Write the list

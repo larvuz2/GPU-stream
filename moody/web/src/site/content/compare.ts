@@ -93,7 +93,7 @@ export const comparePages: readonly ContentPage[] = [
       {
         heading: 'AI video, image, and audio models in each',
         paragraphs: [
-          'The two overlap more than their names suggest. Moody’s agent generates video with ByteDance’s Seedance 2.5 from up to 30 reference images, in clips of 4 to 14 seconds (up to 30 on its fast model) at up to 1080p; images with Google’s Nano Banana Pro or ByteDance’s Seedream 5.5; music with MiniMax Music 3; sound effects with ElevenLabs; and voices with Google’s Gemini 3.8 Flash TTS. It can also call other endpoints in fal’s model catalog. The [models page](/models/) lists them.',
+          'The two overlap more than their names suggest. Moody’s agent generates video with Kling 4.5 from up to 9 reference pictures, in clips of 3 to 43 seconds drafted at 480p and made in 1080p; images with Google’s Nano Banana 2; music with MiniMax Music 3; sound effects with ElevenLabs; and voices with Google’s Gemini 3.8 Flash TTS. You can choose other video and image models in Settings, from a long, searchable list. The [models page](/models/) says more.',
           'Runway’s [pricing page](https://runway.com/pricing) prices Gen-4.5, Aleph 2.0, Kling 4.0, Gen-4 Image, Nano Banana Pro, Lyria 3, and text to speech, among others. Both lists change, so if one model decides it for you, check each service’s current list.',
         ],
       },
@@ -114,7 +114,7 @@ export const comparePages: readonly ContentPage[] = [
         bullets: [
           'The work needs a full app and not only a clip: a Blender scene at real size, an Unreal Engine level, a 3D model exported as GLB, FBX, or USD, or a ProRes master from a non-linear editor.',
           'One project crosses disciplines, such as a [short film](/ai-film-maker/) with its score, its poster, and a playable world, and you want one agent and one folder for all of it.',
-          'You want to be asked before money is spent: the agent says what a generation or a machine will cost before it runs it, asks once with the total for a batch, and keeps a running total against the budget you set.',
+          'You want to watch the money: a video waits on a card with its price, and everything else says what it cost.',
           'You want to work by hand as well: every app streams to your tab, and you can take the controls beside the agent.',
           'You want the files: with GitHub connected, the agent also commits the script, the library, and the shot list to the project’s own repository as it works.',
         ],
@@ -138,7 +138,7 @@ export const comparePages: readonly ContentPage[] = [
       },
       {
         title: 'Watch the apps work',
-        body: 'When the work needs an app, the agent names the machine and its price, and on your yes the app starts on a cloud GPU and streams to your tab, where you can steer or take over.',
+        body: 'When the work needs an app, the agent names the machine, the app starts on a cloud GPU and streams to your tab, where you can steer or take over.',
       },
       {
         title: 'Decide and export',
@@ -171,7 +171,7 @@ export const comparePages: readonly ContentPage[] = [
       },
     ],
     related: ['ltx-studio-alternative', 'vagon-alternative', 'ai-video-generator', 'ai-film-maker', 'creative-ai', 'pricing'],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'vagon-alternative',
@@ -213,13 +213,13 @@ export const comparePages: readonly ContentPage[] = [
           'Blender: the agent models, lights, animates, and renders by Python script in the window you watch, shows a quick glimpse before any full render, and exports STL, GLB, OBJ, FBX, or USD. More on [Blender online](/blender-online/).',
           'Unreal Engine: real-time worlds with Blender beside it.',
           'FilmCraft and the Cut Room for editing, PhotoCraft for stills, SoundCraft for music, and CADCraft, VectorCraft, and LightCraft for drawings, vectors, and photos.',
-          'Generation in the same conversation: images from Google’s Nano Banana Pro or ByteDance’s Seedream 5.5, video from ByteDance’s Seedance 2.5, music from MiniMax Music 3, sound effects from ElevenLabs, and voices from Google’s Gemini 3.8 Flash TTS.',
+          'Generation in the same conversation: images from Google’s Nano Banana 2, video from Kling 4.5 (or the models you choose), music from MiniMax Music 3, sound effects from ElevenLabs, and voices from Google’s Gemini 3.8 Flash TTS.',
         ],
       },
       {
         heading: 'Cloud GPU machines and your files',
         paragraphs: [
-          `Moody’s machines come in tiers: ${TIERS}. The agent picks the smallest that does the task, since editing, drafting, and audio need no GPU while renders and the Unreal Editor do. Before an app starts, it tells you the tier, its price in credits a minute, and its estimate for the job, and the app starts when you approve.`,
+          `Moody’s machines come in tiers: ${TIERS}. The agent picks the smallest that does the task, since editing, drafting, and audio need no GPU while renders and the Unreal Editor do. Where you pick a machine, you see its rate in credits an hour.`,
           `Every app of a project opens the same project folder, so they work on the same files, and the project keeps them when the machines stop. A machine idle for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not run all night. FilmCraft, CADCraft, VectorCraft, and LightCraft can also run inside your browser tab with no cloud machine at all.`,
           'Vagon’s [pricing page](https://vagon.io/cloud-computer/pricing) lists more machine sizes, from CPU-only computers to NVIDIA T4 and A10G GPUs, up to four GPUs, 48 CPU cores, and 192 GB of memory in one computer, at Windows rates that vary by region.',
         ],
@@ -265,7 +265,7 @@ export const comparePages: readonly ContentPage[] = [
       },
       {
         title: 'Let Blender open',
-        body: 'On your approval Blender starts on a cloud machine and streams to your tab; the agent builds the scene by script and shows you a quick glimpse before any full render.',
+        body: 'Blender starts on a cloud machine and streams to your tab; the agent builds the scene by script and shows you a quick glimpse before any full render.',
       },
       {
         title: 'Review and export',
@@ -303,7 +303,7 @@ export const comparePages: readonly ContentPage[] = [
       },
     ],
     related: ['moody-vs-runway', 'ltx-studio-alternative', 'cloud-workstation', 'blender-online', 'creative-ai', 'pricing'],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ltx-studio-alternative',
@@ -339,8 +339,8 @@ export const comparePages: readonly ContentPage[] = [
       {
         heading: 'How Moody makes an AI film',
         paragraphs: [
-          'Moody works as a production with you as the director. The agent first asks about the story, the main characters, and the art style, then the length, the audience, and the budget. It writes the logline, the beats, and the script with you, or takes in a script you bring, and proposes two or three visual directions as style frames before you settle on one.',
-          'Then it builds the film’s library: every main character, place, prop, and logo as a tagged entry with a reference image you approve. Before any full shot it tests the look in motion, a few seconds of each main character and place at the lowest resolution, and asks whether it holds. The shot list follows the locked script, with each shot’s references, length, resolution, and cost, and the shots are generated with ByteDance’s Seedance 2.5 from those references, with sound effects, ambience, and lip-synced lines generated along with the picture.',
+          'Moody works as a production with you as the director. The agent first asks about the story, the main characters, and the art style, then the length and the audience. It writes the logline, the beats, and the script with you, or takes in a script you bring, and proposes two or three visual directions as style frames before you settle on one.',
+          'Then it builds the film’s library: every main character, place, prop, and logo as a tagged entry with a reference image you approve. Before any full shot it tests the look in motion, a few seconds of each main character and place at the lowest resolution, and asks whether it holds. The shot list follows the locked script, with each shot’s references, length, and resolution, and the shots are generated with Kling 4.5 from those references, with sound effects, ambience, and lip-synced lines generated along with the picture.',
           'The edit happens in apps. The agent assembles the chosen takes in the Cut Room, shows you a short glimpse of each cut, changes it on your notes, and renders the full film on your yes. FilmCraft, a full non-linear editor, takes what needs a timeline: a grade, picture laid over picture, a mix on tracks, titles, and a ProRes master. Music comes from MiniMax Music 3 or a score made to the cut in SoundCraft, voices from Google’s Gemini 3.8 Flash TTS, and the poster from PhotoCraft. The [AI film maker](/ai-film-maker/) page follows the whole path.',
         ],
       },
@@ -348,7 +348,7 @@ export const comparePages: readonly ContentPage[] = [
         heading: 'Storyboards, scripts, and shot lists',
         paragraphs: [
           'If the storyboard itself is the deliverable, LTX Studio is built around it, with an animated storyboard and a pitch deck to export for a client. In Moody the board is a working step on the way to the film: the agent breaks the script down, can lay the frames out for you to put in order, and keeps the shot list that the shots are then generated from. For boards on their own, see the [AI storyboard generator](/ai-storyboard-generator/) page.',
-          'Each generated clip runs 4 to 14 seconds (up to 30 on the fast model) at 480p to 1080p, guided by up to 30 reference images, so a longer film is many shots cut together, which is why the library and the shot list come first.',
+          'Each generated clip runs 3 to 43 seconds on Kling 4.5, drafted at 480p and then made in 1080p, guided by up to 9 reference pictures, so a longer film is many shots cut together, which is why the library and the shot list come first.',
         ],
       },
       {
@@ -368,14 +368,14 @@ export const comparePages: readonly ContentPage[] = [
           'You want an agent to carry the whole film, from the first question to the final cut, and to ask you only the decisions that are yours.',
           'The film needs a finish in a full editor: a grade, a mix on tracks, titles and captions, or a ProRes master.',
           'The project reaches beyond video: a 3D set built in Blender, a world in Unreal Engine, a score, or a poster.',
-          'You want to know the cost first: the shot list prices every shot, the agent asks once with the total before a batch, and it warns you as the spend nears your budget.',
+          'You want to know the cost first: each video waits on a card with its price, and you can draft at 480p before making the 1080p.',
         ],
       },
       {
         heading: 'Pricing and free plans',
         paragraphs: [
           `As listed on [LTX Studio’s pricing page](https://ltx.io/studio/pricing) on ${READ_ON}, its Free plan costs nothing and includes 800 one-time credits, its paid Lite, Standard, and Pro plans add credits each month, and Enterprise has custom billing and credit volumes. The page lists a personal-use license and a commercial-use license among its plan features, so check which plan your work needs.`,
-          `Moody gives a new account ${STARTING_CREDITS} free credits with no card. Its plans are ${PLANS}. Credits pay for the agent, every generation, and the machines apps run on by the minute. Since the agent states a shot’s price before generating it, you can test at low resolution first and spend on full shots once the look holds. [Moody’s pricing](/pricing/) has the details.`,
+          `Moody gives a new account ${STARTING_CREDITS} free credits with no card. Its plans are ${PLANS}. Credits pay for the agent, every generation, and the machines apps run on by the minute. Since each video’s card shows its price before it is made, you can test at low resolution first and spend on full shots once the look holds. [Moody’s pricing](/pricing/) has the details.`,
         ],
       },
     ],
@@ -390,7 +390,7 @@ export const comparePages: readonly ContentPage[] = [
       },
       {
         title: 'Lock the shot list',
-        body: 'Review each shot’s references, length, resolution, and cost, see the look tested in motion, then generate the shots scene by scene and choose the takes.',
+        body: 'Review each shot’s references, length, and resolution, see the look tested in motion, then generate the shots scene by scene and choose the takes.',
       },
       {
         title: 'Cut and finish',
@@ -415,7 +415,7 @@ export const comparePages: readonly ContentPage[] = [
       {
         question: 'Does Moody use LTX models?',
         answer:
-          'Not among its presets. Moody’s agent generates video with ByteDance’s Seedance 2.5 and images with Google’s Nano Banana Pro or ByteDance’s Seedream 5.5, and it can call other endpoints in fal’s model catalog, which changes often, so ask the agent what it can reach for a given shot.',
+          'Not among its defaults, which are Kling 4.5 for video and Google’s Nano Banana 2 for images. Settings has a long, searchable list of video and image models, which changes often, so search it for the one you want.',
       },
       {
         question: 'Is Moody affiliated with LTX or Lightricks?',
@@ -431,6 +431,6 @@ export const comparePages: readonly ContentPage[] = [
       'creative-ai',
       'pricing',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
 ];

@@ -77,15 +77,27 @@ again. Reserve creative retakes for an observed defect within the brief.
 
 | The situation | The model |
 |---|---|
-| The person named nothing, and a preset does the job | The tool's preset |
+| The person named nothing | Their own video or image model: leave `model` out |
 | The person named a model | That model, found with `fal_models` |
 | A supported transformation of existing media | `media_edit` with the source and references by role |
 | Other jobs, including a 3D model | Find the endpoint by job with `fal_models` |
 | A picture drifted from the render or the drawing it was made from | An edit endpoint that changes less of its input ([below](#a-picture-of-something-being-designed)) |
 
-- **The presets are for speed** when the person named nothing: `generate_image`'s `best` and
-  `quick`, `generate_video`'s `standard`, `fast`, and `draft`, and `generate_audio`'s kinds. They
-  are quick to call and known to work.
+- **The person's own model is the default.** Leave `model` and `resolution` out: a picture is made
+  with their image model, Nano Banana 2 unless they chose another, and a clip with their video
+  model, Kling 4.5 draft unless they chose another. Your state names both with their limits. Where
+  the call needs what the video model lacks (a reference clip, a recorded voice, silence, more
+  pictures than it takes), another model makes it and the result says so.
+- **A preset is named only where a step needs that one** or the person asks for it:
+  `generate_image`'s `best`, `quick`, and `storyboard`; `generate_video`'s `kling` (Kling 4.5
+  straight in 1080p), `happy-wan` (reference clips and recorded sounds), `standard`, `fast`, and
+  `draft` (Seedance 2.5), and `long`. `generate_audio`'s kinds are its presets.
+- **A Kling 4.5 draft is finished as soon as the person likes it.** It is 480p, always with sound,
+  and takes pictures only, at most 9, for 3 to 43 seconds. `finish_draft(draft)` makes that same
+  video in 1080p at the draft's length, with no card (`draft="last"`: the project's newest draft).
+  For one hour after the draft it is full quality; later the draft is enlarged instead, a little
+  softer, and the result says so. Full quality after the hour means making the video again on
+  `kling`: a new performance, with its own card.
 - **A model the person names is the model.** People name one loosely ("GPT-2.5", "nano banana",
   "Kling 4", "the Topaz one"): search its words and take the endpoint whose name matches and whose
   category fits the job. With a picture to work from, that is an edit endpoint ("GPT-2.5" with a
@@ -131,12 +143,12 @@ again with `fal_models` before you trust a row.
 
 | Job | Search | Endpoints |
 |---|---|---|
-| An image from words | `text-to-image` | `fal-ai/nano-banana-pro` (the `best` preset), `bytedance/seedream/v5.5/text-to-image` (`quick`), `openai/gpt-image-2.6/flare/text-to-image`, `google/nano-banana-2.1` |
-| An image changed, or guided by references | `image-to-image` | `fal-ai/nano-banana-pro/edit` (`best` with references), `bytedance/seedream/v5.5/edit` (`quick`), `openai/gpt-image-2.6/flare/edit` and `openai/gpt-image-2.5/flare/edit` (fal: "changes only what's asked"), `blackforestlabs/flux-3/edit-image`, `google/nano-banana-2.1/edit` |
+| An image from words | `text-to-image` | `fal-ai/nano-banana-2` (Nano Banana 2, the default), `fal-ai/nano-banana-pro` (the `best` preset), `bytedance/seedream/v5.5/text-to-image` (`quick`), `openai/gpt-image-2.6/flare/text-to-image`, `google/nano-banana-2.1` |
+| An image changed, or guided by references | `image-to-image` | `fal-ai/nano-banana-2/edit` (the default with references), `fal-ai/nano-banana-pro/edit` (`best` with references), `bytedance/seedream/v5.5/edit` (`quick`), `openai/gpt-image-2.6/flare/edit` and `openai/gpt-image-2.5/flare/edit` (fal: "changes only what's asked"), `blackforestlabs/flux-3/edit-image`, `google/nano-banana-2.1/edit` |
 | Upscale | `upscale` in `image-to-image`, `video-to-video` | a picture: `topaz/upscale/image/precision`, `fal-ai/seedvr/upscale/image`; a clip: `topaz/upscale/video/precision`, `fal-ai/seedvr/upscale/video` |
 | Background removal | `background` in `image-to-image` | `fal-ai/bria/background/remove`, `fal-ai/birefnet/v2`, `pixelcut/background-removal` |
-| A clip from words | `text-to-video` | `bytedance/seedance-2.5/us/text-to-video` (`standard` and `draft` from words alone), `bytedance/seedance-2.5/flash/text-to-video` (`fast`), `kling/v4/text-to-video`, `minimax/h3-max/text-to-video`, `fal-ai/veo3.1` |
-| A clip from a picture or references | `image-to-video` | `bytedance/seedance-2.5/reference-to-video` (`standard` and `draft` with references), `kling/v4/image-to-video`, `minimax/h3-max/image-to-video`, `fal-ai/veo3.1/fast/image-to-video` |
+| A clip from words | `text-to-video` | `kling/v4.5-preview/text-to-video` (`kling-draft`, the default, and `kling`), `bytedance/seedance-2.5/us/text-to-video` (`standard` and `draft` from words alone), `bytedance/seedance-2.5/flash/text-to-video` (`fast`), `kling/v4/text-to-video`, `minimax/h3-max/text-to-video`, `fal-ai/veo3.1` |
+| A clip from a picture or references | `image-to-video` | `kling/v4.5-preview/reference-to-video` (`kling-draft` and `kling` with pictures), `kling/v4.5-preview/image-to-video` (from a first frame, with or without a last), `bytedance/seedance-2.5/reference-to-video` (`standard` and `draft` with references), `kling/v4/image-to-video`, `minimax/h3-max/image-to-video`, `fal-ai/veo3.1/fast/image-to-video` |
 | A clip changed | `video-to-video` | `fal-ai/kling-video/o3/pro/video-to-video/edit` and `kling/v4/video-to-video/edit` (by instruction, with references), `minimax/h3-max/recast` (the people replaced, the motion and the camera kept) |
 | A 3D model from words | `text-to-3d` | `meshy/v7.1/text-to-3d`, `tripo3d/h3.1/text-to-3d`, `hunyuan-3d/v3.6/text-to-3d` |
 | A 3D model from pictures | `image-to-3d` | one picture: `meshy/v7.1/image-to-3d`, `tripo3d/h3.1/image-to-3d`, `hunyuan-3d/v3.6/image-to-3d`; several views of one object: `meshy/v7.1/multi-image-to-3d`, `tripo3d/h3.1/multiview-to-3d` |
@@ -171,8 +183,10 @@ for at least 720 pixels on each side and 23 frames a second: for a smaller or sl
   nothing of them, and the result comes in when it is made.
 - **A call that takes minutes is announced first**, never run in silence: what it will make (a
   video's timed, labeled beats), what it references, and the usual wait. A picture takes seconds;
-  a video from about two minutes up, and a `cinematic` take from about four at 480p to a quarter
-  of an hour for 45 seconds at 720p, which the call's line shows as it runs. Several such calls,
+  a video from about two minutes up: a Kling 4.5 draft about two minutes and seven seconds more
+  for each second of video, finishing it about half a minute and eleven seconds a second, and a
+  Happy Wan take up to a quarter of an hour for 45 seconds at 720p. The call's line shows the wait
+  as it runs. Several such calls,
   or one beside other work, go to subagents in one step so they run together.
 - **Nothing runs that the person did not ask for**: a second model "to compare", a render to feed
   a model, an upscale nobody wanted. Propose it in a line, and go on with what they asked.
@@ -197,8 +211,8 @@ a model may draw its own version: another camera, another door, other proportion
 1. **The render is the first reference, on an edit endpoint.** Keep the render in the library
    (`library_keep` from the engine that made it; a drawing or a photo the person brought is an
    entry already) and pass its tag first in `references`, with any material or mood entries after
-   it. Use an `image-to-image` endpoint: the person's model where they named one, else the `best`
-   preset, which takes references on Nano Banana Pro's edit endpoint.
+   it. Use an `image-to-image` endpoint: the model the person named, else leave `model` out, since
+   their image model takes references too.
 2. **The prompt names what must not change, first, as the render shows it**: the camera (its
    position, height, lens, framing, and perspective), every opening (each door and window, where
    it is, its kind and size), the proportions (floors, the roof, the length of a wall to its
@@ -239,7 +253,7 @@ a model may draw its own version: another camera, another door, other proportion
 
 Every picture made from other pictures (a render, a drawing, a photo, a library entry) says how
 it was made, in one line under it, without being asked: what went in, by tag and what each is;
-the model, by its name and endpoint; and the prompt, or its first sentence where it is long. The
+the model, by its name; and the prompt, or its first sentence where it is long. The
 person should never have to ask for the inputs or for a comparison. Keep the whole recipe on the
 result's entry, so the next run starts from it and the person can read it:
 
@@ -249,7 +263,7 @@ library_upsert(section="Views", name="Courtyard, late afternoon", tag="@courtyar
 ```
 
 - Right: "From @render-courtyard (Blender, the Courtyard camera, with materials) on GPT Image 2.5
-  Edit (`openai/gpt-image-2.5/flare/edit`). Prompt: 'Keep @render-courtyard exactly: the same
+  Edit. Prompt: 'Keep @render-courtyard exactly: the same
   camera position, height, lens, framing, and perspective; …'"
 - Wrong: the picture alone, and the render it came from shown only once the person asks for "the
   raw inputs".

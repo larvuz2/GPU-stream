@@ -105,7 +105,7 @@ length.
 | 2. The look | Two or three hero keyframes, or one in the chosen style | The pick, the one question | `@hero` in Look |
 | 3. The sheet | Cutouts, turnarounds, a clean plate, as the piece needs; you look at it | The sheet | Look entries |
 | 4. The draft | Each take at 480p, from the approved stills; you look at the motion | The draft | Drafts |
-| 5. The final | The same takes at 720p (1080p when asked) | The finished piece; changes after | Finals |
+| 5. The final | The drafts they like made in 1080p with `finish_draft`, as soon as they say so (another model: the same takes again) | The finished piece; changes after | Finals |
 | 6. Finishing | Callouts, a voice, music, the cut of several takes | The delivery | The piece |
 
 Keep `update_plan(items)` current with these steps, and mark `active` the one the person's
@@ -134,23 +134,25 @@ each recipe.
 Every take is made one of two ways, never both in one call:
 
 - **From its first frame**: the approved still is the take's first frame exactly, and the
-  prompt says what moves. Best for one shot of up to 30 seconds whose opening picture must be
+  prompt says what moves. Best for one shot of up to 45 seconds whose opening picture must be
   the approved one: a cutaway, a product turn, a painted scene coming alive. An end frame can
   be given too.
-- **From references**: the stills guide a take of up to 45 seconds that can cut, travel, and
-  bring in several subjects, each held to its cutout and turnaround. Best for a story with a
-  recurring character, a one-take journey, and anything longer than 30 seconds.
+- **From references**: the stills guide a take of up to 43 seconds that can cut, travel, and
+  bring in several subjects (at most 9 pictures), each held to its cutout and turnaround. Best for a story with a
+  recurring character or a one-take journey.
 
 [references/prompts.md](references/prompts.md) has both calls, the prompt structure, and the
 settings.
 
 ## Step 5: draft, then final
 
-Draft every take at 480p first, so the motion is seen in a few minutes rather than after the
+Every take is first a 480p draft, so the motion is seen in a few minutes rather than after the
 full picture. Look at it (`look: true`), show it, and say in a line what it shows. Change one
-thing a retake. Once the motion is right, make the final at 720p with
-the same prompt and stills; 1080p only when they ask. The final is a new generation, so its
-motion can differ from the draft's: look at it before you show it.
+thing a retake. Say once, in one plain line, that a draft they like can be made in full quality for
+the next hour. As soon as they like it (running through without waiting: once the motion is right),
+`finish_draft` makes that same video in 1080p, all such takes in one message, and none stays a draft
+in a final render or an export: look at it before you show it. Where another video model made the take, the final is a new generation
+from the same prompt and stills, so its motion can differ from the draft's.
 
 ## Step 6: finishing
 
@@ -187,8 +189,9 @@ Measured on the calls this skill makes:
 |---|---|
 | A hero keyframe at 2K | about 30 seconds |
 | A cutout on a transparent background | about 15 seconds |
-| A 6-second take from its first frame | about 2.5 minutes at 480p, 3.5 at 720p |
-| A take from references (`cinematic`) | about 4 minutes for a short one at 480p, 7 to 8 for 18 seconds, longer at 720p |
+| A Kling 4.5 draft take | about 2 minutes and 7 seconds more for each second of video |
+| Finishing a draft in 1080p | about half a minute and 11 seconds for each second of video |
+| Finishing it after its hour (enlarged) | under a minute |
 
 Before each take, post its beats as a timed list in plain words and the usual wait, then
 generate; never wait in silence. Takes that do not depend on each other go to subagents in
@@ -196,11 +199,11 @@ one step, so they run together.
 
 ## What is not possible yet
 
-- **One take from a first frame runs at most 30 seconds; one from references, 45.** A longer
+- **One take from a first frame runs at most 45 seconds; one from references, 43.** A longer
   piece is several takes cut in the Cut Room.
-- **A draft is not finished into the final.** The final is a new generation from the same
-  prompt and stills, and no seed carries the motion over: when the final loses what the draft
-  had, offer another final or the draft as it is.
+- **Only a Kling 4.5 draft is finished as it is.** On any other model the final is a new
+  generation from the same prompt and stills, and no seed carries the motion over: when
+  the final loses what the draft had, offer another final or the draft as it is.
 - **No file with layers.** Each cutout is its own picture, one subject a call; there is no
   layered file and no vector (SVG) export from the models. Vector artwork is VectorCraft's.
 - **Text drawn by a model is unreliable.** Labels and titles are drawn in code afterwards.

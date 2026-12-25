@@ -14,12 +14,12 @@ file is the order of the work, the assembly, and the changes.
 
 One piece, `p1`, and a short name, its slug (`keeper`), which names the edit. Write into
 `cast.md` (casting.md, "The cast list") the premise, the frame, and the takes: a movie of up to
-45 seconds is one take; a longer one the fewest takes that hold it, each cut where a scene
+43 seconds is one take; a longer one the fewest takes that hold it, each cut where a scene
 changes, never shorter to make them easier. Each take has its shots numbered and timed to the
-second from its start, and its lines. Four takes of 45 seconds make three minutes.
+second from its start, and its lines. Five takes of 36 seconds make three minutes.
 
 ```text
-P1 C02, 45 s: 1 [0-4] hook, 2 [4-10] establishing, 3 [10-17], 4 [17-24], 5 [24-31], 6 [31-38] turn, 7 [38-45]
+P1 C02, 43 s: 1 [0-4] hook, 2 [4-10] establishing, 3 [10-17], 4 [17-24], 5 [24-31], 6 [31-38] turn, 7 [38-43]
 ```
 
 Those starts (`0,4,10,17,24,31,38`) are what `add --shots --expect` is given at assembly: the
@@ -33,12 +33,12 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 | Message | The calls | Saved as |
 |---|---|---|
 | 1. Style | The brief and the look card; once picked, one style frame of the story kept as `@style` (development.md) | `@style` |
-| 2. Faces, voices, score | Three portraits a person (casting.md, "The look"), each with the double reference; a voice clip a speaker; the score at the movie's length; `update_plan`; `cast.md` written | `@mara-look-a`, `@mara-voice`, `@p1-score` |
+| 2. Faces, score | Three portraits a person (casting.md, "The look"), each with the double reference; the score at the movie's length; `update_plan`; `cast.md` written, each speaker's voice in words | `@mara-look-a`, `@p1-score` |
 | 3. Sheets | The moment the faces are locked: each person's character sheet from their locked face, all at once (casting.md, "The sheet") | `@mara`, `@mara-sheet` |
 | 4. Places | Three options a key place (casting.md, "A location plate"), each with the double reference and the sheets of who is seen there; once picked, the picks kept (development.md) | `@kitchen-night-a`, `@kitchen-night` |
 | 5. Structure, storyboards | The takes shown to be confirmed; one storyboard sheet a take, nine panels, made with the sheets and the places (storyboard.md) | `@p1-c01-board` |
-| 6. Takes | Every take that does not continue the one before it, at once, its beats written from its panels, sent its characters (their sheets), its places, and its voices, never a panel | `@p1-c01`, `@p1-c02` |
-| 7. Bring in, separate | `engine_import` of the takes and the score; `audio_stems` a take, by its tag | `library/p1-c01/01-*.mp4`, `stems/p1-c01-dialogue.wav` |
+| 6. Takes | Every take that does not continue the one before it, at once, its beats written from its panels, sent its characters (their sheets) and its places, never a panel | `@p1-c01`, `@p1-c02` |
+| 7. Bring in, separate | `engine_import` of the takes and the score; `audio_stems` a take, by its tag | `library/p1-c01/*.mp4`, `stems/p1-c01-dialogue.wav` |
 | 8. Assemble | One `workspace` command: `add` every take, `stems` every take, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
 | 9. Review | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
 | 10. Show | The glimpse with `preview`: the timeline appears on the Screen | |
@@ -65,8 +65,8 @@ asks to skip the storyboards, the beats are written from the plan alone.
 Takes sent in one message run at the same time, so the movie takes about as long as its
 longest take. A take that starts from the last frame of the one before cannot be sent until
 that one is made, so every such link adds a whole take's wait. Continuity comes from what the
-takes share instead: the same character sheets, places, voice clips, and "take this, ignore
-that" lines, made beforehand. Chain a take from the one before only where an action
+takes share instead: the same character sheets, places, words for each voice, and "take this,
+ignore that" lines, made beforehand. Chain a take from the one before only where an action
 runs through the join (a walk through a door, a fall, a car in motion), and then only that pair
 waits: the rest go out in message 6, and the continuing take after its predecessor lands, from
 its last lit frame:
@@ -84,7 +84,7 @@ continues from. Name the same room tone and weather in SOUND on both sides of ev
 A vertical show made here is a movie an episode: each its own piece (`p1`, `p2`, ...) and edit,
 in the same `cast.md`, with the same `@style`, locked cast, voices, plates, and look line, so
 only the first episode has a look card and cast cards. An episode is as long as the person asks, often one take of up to
-45 seconds. Each episode begins from the last frame of the one before: once that episode is
+43 seconds. Each episode begins from the last frame of the one before: once that episode is
 made, its last take's last lit frame is the first reference of the next episode's storyboard
 and of its first take ("@p1-end - The last frame of the episode before. Begin from it: the
 same positions, light, and costume."):
@@ -96,8 +96,8 @@ video_frame(tag="@p1-c01", save_to={"section": "Frames", "name": "P1 end", "tag"
 ## The takes
 
 `generate_video(model="cinematic", ...)` with the prompt in prompt.md's structure,
-`duration_seconds` the take's length, `aspect_ratio` the movie's, and `resolution` left out
-(720p) unless the person asked for 1080p. NO MUSIC in SOUND and CONSTRAINTS: the score is
+`duration_seconds` the take's length, `aspect_ratio` the movie's, and `resolution` left out:
+the takes are 480p drafts until they are finished. NO MUSIC in SOUND and CONSTRAINTS: the score is
 laid in the edit. Save each as `@p1-c02` in a Takes section, its prompt and
 references in its metadata, and write it into `cast.md`'s take row.
 
@@ -114,16 +114,17 @@ engine_import(engine_id="workspace", tags=["@p1-c01", "@p1-c02", "@p1-c03", "@p1
 audio_stems(tag="@p1-c01")    audio_stems(tag="@p1-c02")    ...    (one message)
 ```
 
-`engine_import` prints each file's path; the newest file of an entry is `01-…`. Then one
-command, with those paths and the shot starts from the plan:
+`engine_import` prints each file's path. It numbers an entry's files from the oldest, so the newest
+is the highest number, and a file keeps its name when newer media are added. Then one command, with
+the newest paths and the shot starts from the plan:
 
 ```text
-workspace("cutroom edit keeper add library/p1-c01/01-p1-c01.mp4 --shots --expect 0,5,12,20,28,36 --chunk c01
-  && cutroom edit keeper add library/p1-c02/01-p1-c02.mp4 --shots --expect 0,4,10,17,24,31,38 --chunk c02
+workspace("cutroom edit keeper add library/p1-c01/01-p1-c01-4f2a9c.mp4 --shots --expect 0,5,12,20,28,36 --chunk c01
+  && cutroom edit keeper add library/p1-c02/01-p1-c02-8d13e5.mp4 --shots --expect 0,4,10,17,24,31,38 --chunk c02
   && ...
   && cutroom edit keeper stems --chunk c01 --dialogue stems/p1-c01-dialogue.wav --effects stems/p1-c01-effects.wav
   && ...
-  && cutroom edit keeper size 9:16 && cutroom edit keeper sound library/p1-score/01-p1-score.wav --as music --fade-out 3
+  && cutroom edit keeper size 9:16 && cutroom edit keeper sound library/p1-score/01-p1-score-c60b7a.wav --as music --fade-out 3
   && cutroom edit keeper glimpse && cutroom edit keeper sheet")
 ```
 
@@ -144,14 +145,38 @@ workspace("cutroom edit keeper add library/p1-c01/01-p1-c01.mp4 --shots --expect
 - **The render**, at delivery: `cutroom edit keeper render`, inspect the actual export, then
   `preview` with a `version`.
 
+## Finishing the drafts
+
+Finish every take the person likes as soon as they say so ("I love it", "go on", an approval of
+the cut), all in one message, without waiting for the cut or the render. Before the full render or
+an export, finish any take that is still a draft:
+
+```text
+finish_draft(draft="@p1-c01")    finish_draft(draft="@p1-c02")    ...
+```
+
+Within an hour of the draft this is full quality; later the draft is enlarged instead, a little
+softer, and the result says so: pass that on in one short line. `finish_draft(draft="last")` names
+the project's newest draft, for a clip that was not saved as a take.
+
+Each finished video is the newest media of its take's entry, at the draft's exact length. Where the
+edit was built from the draft, `engine_import` the takes again and copy each new file over that one
+(both paths are printed): the next glimpse and render use it, with the cuts, the stems, and the
+changes kept. A later import of that take writes every file afresh, the draft included, so copy the
+newest over it again. A take on another model than Kling 4.5 draft needs none of this.
+
+```text
+workspace("cp library/p1-c01/02-p1-c01-9b07d1.mp4 library/p1-c01/01-p1-c01-4f2a9c.mp4 && ...")
+```
+
 ## Inspect the sound and words
 
 Use `cutroom inspect` on the actual movie export with its expected format and duration. Use the
 same checks on an imported take or glimpse when deciding whether it needs repair. This example
-checks a 45-second vertical movie at 24 fps with audio.
+checks a 43-second vertical movie at 24 fps with audio.
 
 ```sh
-cutroom inspect edits/keeper.mp4 --size 1080x1920 --aspect 9:16 --fps 24 --duration 45 --audio required \
+cutroom inspect edits/keeper.mp4 --size 1080x1920 --aspect 9:16 --fps 24 --duration 43 --audio required \
   --out review/keeper-mix.json
 ```
 
@@ -202,7 +227,8 @@ shot plays there.
 | "Go back", "I liked the first one" | `take N K`: take 0 is the original |
 | "The music is too loud", "no effects" | `lane music --volume 0.5`, `lane effects --mute` |
 
-`shot_redo` keeps the old take, swaps the new one in at the same length (`extend` excepted),
+`shot_redo` is made on Happy Wan, from the shot's own clip and frames. It keeps the old take,
+swaps the new one in at the same length (`extend` excepted),
 separates its sound, makes the glimpse, and shows it with the timeline. Where the dialogue stem
 was right, give `keep_dialogue: true`. Two different shots may be made again in one message.
 Apply one revision at a time to the same shot. After the swap, look at the new shot (`still N`,
@@ -242,9 +268,11 @@ edit keeper show`. A character whose look changed mid-story is a new entry and a
 
 ## Time
 
-The sheets, the place options, and the storyboards take a minute or two each. At 720p a 45-second
-take takes upward of a quarter of an hour, at 1080p a 21-second one about twenty minutes, and
-takes sent together take about as long as the longest. Assembly is seconds a take, the first glimpse well under a
+The sheets, the place options, and the storyboards take a minute or two each. A Kling 4.5 draft
+take takes about two minutes and seven seconds more for each second of video (about seven minutes
+for 43 seconds), and finishing it in 1080p about half a minute and eleven seconds a second. On
+Happy Wan a 45-second take at 720p takes upward of a quarter of an hour, at 1080p a 21-second one
+about twenty minutes. Takes sent together take about as long as the longest. Assembly is seconds a take, the first glimpse well under a
 minute, and the full render a minute or so for three minutes of movie. A `shot_redo` takes the
 generation's minutes and seconds more. Before message 6, post the beats of every take, one line
 a shot with its seconds and a label, and the usual wait.

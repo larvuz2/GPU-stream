@@ -1793,6 +1793,32 @@
     }
   }
 
+  /* The video and image models: a name and its lab, and a few words on the right that go under them on a phone. */
+  .model-media .model-row {
+    grid-template-columns: 0.9rem minmax(0, 1fr) auto;
+    grid-template-areas: 'mark name note';
+  }
+
+  .model-note {
+    grid-area: note;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    text-align: right;
+  }
+
+  @media (max-width: 639.98px) {
+    .model-media .model-row {
+      grid-template-columns: 0.9rem minmax(0, 1fr);
+      grid-template-areas:
+        'mark name'
+        '. note';
+    }
+
+    .model-note {
+      text-align: left;
+    }
+  }
+
   /* The player of the Latest module, which is what goes full screen. */
   .latest-frame {
     overflow: hidden;

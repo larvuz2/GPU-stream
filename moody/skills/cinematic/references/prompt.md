@@ -14,10 +14,13 @@ purpose: a model given a vague minute invents one.
 
 ```text
 generate_video(model="cinematic", prompt="<the prompt below>",
-  references=["@mara", "@jonas", "@locket", "@kitchen-night", "@mara-voice", "@jonas-voice"],
-  duration_seconds=45, aspect_ratio="9:16",
+  references=["@mara", "@jonas", "@locket", "@kitchen-night"],
+  duration_seconds=43, aspect_ratio="9:16",
   save_to={"section": "Takes", "name": "P1 C02", "tag": "@p1-c02"})
 ```
+
+`model="cinematic"` is the film route: the person's own video model makes the take, Kling 4.5
+draft unless they chose another (3 to 43 seconds, up to 9 pictures, always with sound, 480p).
 
 Write each reference's tag in the prompt where it is named, and list `references` in the order
 the tags first appear. The control plane sends each tag's newest image, video, or sound and
@@ -29,17 +32,18 @@ in SHOTS (storyboard.md, "From the grid to the take's beats"). A take that conti
 from the one before also takes that take's last lit frame (`@p1-c01-end`, taken with
 `video_frame`), and an episode's first take the last frame of the episode before (`@p1-end`);
 no other frame is sent. `@style` is not among a take's references: the sheets and the place
-pictures, all made in the style, carry it, and LOOK names it. Video references are 2 to 45
-seconds each and 45 in all; all voices together are at most 45 seconds. `duration_seconds` is
-the take's length, which the SHOTS add up to: always give it,
-since left out the take is 5 seconds. Leave `audio` out (on): the take's own sound carries the
-dialogue and the room. Before the call, the person reads and approves the take on a
+pictures, all made in the style, carry it, and LOOK names it. Count the pictures: at most 9,
+the ones that matter most first. Voices are described in words in DIALOGUE, since Kling 4.5
+takes no recorded voice; a recording or a reference clip the person gave is a reference like any
+other and sends the take to Happy Wan by itself (clips and sounds 2 to 45 seconds each, 45 in
+all of each). `duration_seconds` is the take's length, which the SHOTS add up to: always give
+it. Leave `audio` out (on): the take's own sound carries the dialogue and the room. Before the call, the person reads and approves the take on a
 `show_take` card (the skill's "Time"): its references with what to take from each (the `note`
 of a reference, this template's REFERENCES line), one beat a shot of SHOTS with its seconds, its
 camera, and its sound, and the standing paragraphs for LOOK, CAMERA, ACTING, and CONSTRAINTS.
 The card assembles this template from them (`takes.TimedFamily`), so the call is
-`generate_video` with the approved `take`, never the prompt written again. `resolution` left out is 720p, the movie's; `"1080p"` only when the
-person asks.
+`generate_video` with the approved `take`, never the prompt written again. Leave `resolution`
+out: the take is a 480p draft, and `finish_draft` makes it in 1080p as soon as the person likes it.
 
 ## The template
 
@@ -52,7 +56,7 @@ REFERENCES
 @[location] - [Place, light]. Environment, layout, and light only; never copy its framing.
 @[piece]-[take-before]-end - Only where an action runs on from the take before: its last frame. Continue from it: the same positions, light, and costume.
 @[piece]-end - Only in an episode's first take: the last frame of the episode before. Begin from it: the same positions, light, and costume.
-@[character]-voice - [Name]'s voice. Voice, pitch, and manner only; ignore its words.
+@[character]-voice - Only with a recording the person gave: [Name]'s voice. Voice, pitch, and manner only; ignore its words.
 
 LOOK
 [The look line from cast.md, word for word.] The same style in every shot, as the character sheets and the place
@@ -80,8 +84,8 @@ SHOTS
 [n]. [..-##s] [The last image: what pulls into the next take.]
 
 DIALOGUE
-[NAME] (@[name]-voice, [shot number], [how]): "[The line.]"
-[NAME] (@[name]-voice, [shot number], [how]): "[The line.]"
+[NAME] ([their voice in words: age, tone, accent, pace], [shot number], [how]): "[The line.]"
+[NAME] ([their voice in words], [shot number], [how]): "[The line.]"
 
 SOUND
 NO MUSIC. Dialogue and natural sound only: [the room tone, the weather, the objects that sound]. Music is added in
@@ -101,8 +105,8 @@ watermarks. No one speaks but the characters named in DIALOGUE.
   every remake of a take.
 - **REFERENCES.** One line per reference, its tag, then its "take this, ignore that" line from
   `cast.md`, word for word. Only what is in this take: its characters, its places, its props
-  (a prop that matters is a library entry with role `prop`), its voices, and the frame it
-  continues from where it has one.
+  (a prop that matters is a library entry with role `prop`), a recording the person gave where
+  there is one, and the frame it continues from where it has one.
 - **LOOK.** The look line, word for word, as in every picture of the film: the medium first,
   then the palette, the light, the lens, and the texture.
 - **STAGING.** Sides of frame fixed for the whole take, and the same as in the takes before
@@ -118,8 +122,9 @@ watermarks. No one speaks but the characters named in DIALOGUE.
   shows them. Then the action as a director would block it: who enters from where, who is where in frame, what moves and in which direction, what each
   hand does, where each pair of eyes goes, what the light does (a door opens and lets in cold
   light), what is heard.
-- **DIALOGUE.** Each line with its speaker, the speaker's voice tag, the shot it falls in, and
-  how it is said in a few plain words. One or two short sentences a line; a line must fit its
+- **DIALOGUE.** Each line with its speaker, the speaker's voice in words (the same words in
+  every take, from `cast.md`; with a recording, its tag), the shot it falls in, and how it is
+  said in a few plain words. One or two short sentences a line; a line must fit its
   shot's seconds spoken at an easy pace (about two and a half words a second).
 - **SOUND.** NO MUSIC, first. Then what the world sounds like.
 - **CONSTRAINTS.** NO MUSIC again; the sides of frame; hard cuts; no text.
@@ -262,7 +267,7 @@ Light is the location plate's, the same in every shot of the take: say it again 
 
 ## Timing a take
 
-A piece of up to 45 seconds is one take of its length, every shot of it a beat: one generation
+A piece of up to 43 seconds is one take of its length, every shot of it a beat: one generation
 carries the performance, the light, and the room through every cut, which takes stitched
 together never match at their joins. A longer film is cut into the fewest takes that hold it,
 each break where a scene changes (a new place, a jump in time), never to make takes shorter.
@@ -274,7 +279,7 @@ each break where a scene changes (a new place, a jump in time), never to make ta
 | A finale or a reveal | 6 to 10 |
 | A hook | 3 or 4 |
 
-- **Where the turn falls.** Two thirds in: by second 28 to 32 of a 45-second take, by 15 of a
+- **Where the turn falls.** Two thirds in: by second 27 to 30 of a 43-second take, by 15 of a
   22-second one. The tightest shot of the take is saved for it.
 - **A vertical drama opens on its hook.** The first shot, three or four seconds, shows the
   question: a face reacting to something we do not see yet, an object that should not be there.
@@ -286,15 +291,15 @@ each break where a scene changes (a new place, a jump in time), never to make ta
 - **Never pad a take to fill seconds**, and never squeeze a beat to fit one: the take is the
   length its shots need.
 
-## Example: a vertical drama take, 45 seconds, two characters, dialogue
+## Example: a vertical drama take, 43 seconds, two characters, dialogue
 
 References for the call, in this order: `@mara`, `@jonas` (each sent as their sheet),
-`@locket`, `@kitchen-night`, `@mara-voice`, `@jonas-voice`; `duration_seconds=45`,
+`@locket`, `@kitchen-night`; `duration_seconds=43`,
 `aspect_ratio="9:16"`. Its plan line is `0,4,10,17,24,31,38`, the starts of its SHOTS, each
 shot written from its storyboard panel.
 
 ```text
-[THE KEY - P1 C02 - INT. MARA'S KITCHEN, NIGHT, AMBER PENDANT AND BLUE WINDOW - THE ASK - 45s - 7 SHOTS, CRANE, OTS
+[THE KEY - P1 C02 - INT. MARA'S KITCHEN, NIGHT, AMBER PENDANT AND BLUE WINDOW - THE ASK - 43s - 7 SHOTS, CRANE, OTS
 COVERAGE, HANDHELD, 24/35/50/85/100mm, 180 RULE]
 
 REFERENCES
@@ -302,8 +307,6 @@ REFERENCES
 @jonas - Jonas, his character sheet. Face, build, and costume only. Ignore the gray background and the pose.
 @locket - The locket. Shape and material only.
 @kitchen-night - Mara's kitchen at night. Environment, layout, and light only; never copy its framing.
-@mara-voice - Mara's voice. Voice, pitch, and manner only; ignore its words.
-@jonas-voice - Jonas's voice. Voice, pitch, and manner only; ignore its words.
 
 LOOK
 Live action, 35mm lens, fine film grain, natural skin, warm lamplight against cold window light. The same style in
@@ -347,15 +350,15 @@ SHOTS
 6. [31-38s] Clean single on Mara, close-up, 85mm, shallow focus, her eyes on the upper third. Slow push-in. She turns
    to face him at last, looking frame right, and holds his eyes without blinking. The pendant's warm key catches the
    scar through her eyebrow; the window behind her goes soft and blue. She says the turn line.
-7. [38-45s] Reaction close-up on Jonas frame right, 85mm, matching shot 6, eye level. Locked off. His open hand
+7. [38-43s] Reaction close-up on Jonas frame right, 85mm, matching shot 6, eye level. Locked off. His open hand
    lowers slowly out of frame. His eyes drop to her coat pocket and stay there. He opens his mouth to answer and the
    take ends before he speaks.
 
 DIALOGUE
-JONAS (@jonas-voice, shot 3, light, too casual): "You kept it. I knew you would."
-MARA (@mara-voice, shot 4, flat, not looking at him): "Eleven years. You knock now?"
-JONAS (@jonas-voice, shot 5, softer, careful): "I just need it back, Mara. Then I'm gone."
-MARA (@mara-voice, shot 6, quiet, steady): "Tell me what's inside it, and it's yours."
+JONAS (a man in his thirties, light and quick, a little hoarse; shot 3, too casual): "You kept it. I knew you would."
+MARA (a woman in her thirties, low and unhurried, a slight rasp; shot 4, flat, not looking at him): "Eleven years. You knock now?"
+JONAS (a man in his thirties, light and quick, a little hoarse; shot 5, softer, careful): "I just need it back, Mara. Then I'm gone."
+MARA (a woman in her thirties, low and unhurried, a slight rasp; shot 6, quiet, steady): "Tell me what's inside it, and it's yours."
 
 SOUND
 NO MUSIC. Dialogue and natural sound only: steady rain on the window, the rain louder while the door is open, water
@@ -438,7 +441,7 @@ wide to end.
 
 ## Example: a short piece, 22 seconds
 
-A piece that needs 22 seconds is one take of 22, not padded to 45 and not split: the header
+A piece that needs 22 seconds is one take of 22, not padded to 43 and not split: the header
 says `22s - 3 SHOTS`, `duration_seconds=22`, and SHOTS add up to 22.
 
 ```text
@@ -460,7 +463,7 @@ Change one thing per retake, and say which, so the person learns with you what m
 | A face drifts from the sheet | Make the sheet again from the approved face, with the face larger in its front view; repeat its line in REFERENCES; a closer size in the shot |
 | Characters swap sides | Say the sides in STAGING and CONSTRAINTS, and in each shot who is frame left and who frame right |
 | A shot skipped or out of order | Fewer shots in the take; the shot's panel written out more fully in its beat; its action shorter |
-| The wrong person speaks a line | The speaker's name and voice tag at the start of the line, and the other one silent in that shot |
+| The wrong person speaks a line | The speaker's name and voice words at the start of the line, and the other one silent in that shot |
 | Lip sync is off | A shorter line, a closer shot, the speaker facing the camera |
 | Music appears | It cannot be removed: a new take, with NO MUSIC first in SOUND |
 | The camera does another move | The move right after the size and lens, once, and "locked off" on the shots that have none |

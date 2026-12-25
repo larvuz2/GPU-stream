@@ -249,7 +249,7 @@ function MadeWithBody({ id, name, read, titleId }: MadeWithBodyProps) {
     <div className="flex flex-col gap-5">
       <header className="pr-10">
         <h2 id={titleId} tabIndex={-1} className="display text-2xl break-words outline-none">
-          {record?.model ?? record?.endpoint ?? name}
+          {record?.model ?? name}
         </h2>
         {kindOfCall === null ? null : <p className="mt-1 text-sm text-muted">{kindOfCall}</p>}
       </header>

@@ -27,6 +27,7 @@ import {
   answerWords,
   entryTagged,
   historyOf,
+  lengthFor,
   madeLine,
   MOST_BEATS,
   pickable,
@@ -292,6 +293,40 @@ check("a typed tag finds its entry, a rejected one included", () => {
   same(entryTagged(library, " @di ")?.tag, "@di");
   same(entryTagged(library, "@nobody"), null);
   same(entryTagged(library, "@"), null);
+});
+
+check(
+  "switching takes the model's own resolution and a frame it takes, and keeps a frame it takes",
+  () => {
+    const kling = {
+      id: "kling-draft",
+      label: "Kling 4.5 draft",
+      seconds: [3, 43],
+      resolutions: ["480p"],
+      resolution: "480p",
+      shapes: ["auto", "16:9"],
+    };
+    const wide = setModel(TAKE, kling);
+    same([wide.resolution, wide.aspect_ratio], ["480p", "auto"]);
+    same(setModel({ ...TAKE, aspect_ratio: "16:9" }, kling).aspect_ratio, "16:9");
+    const bare = setModel(TAKE, { ...kling, resolutions: [], resolution: "", shapes: [] });
+    same([bare.resolution, bare.aspect_ratio], ["", TAKE.aspect_ratio]);
+  },
+);
+
+check("a length moves to the next one a model makes, else its longest", () => {
+  const some = {
+    id: "veo",
+    label: "Veo",
+    seconds: [4, 8],
+    lengths: [4, 6, 8],
+    resolutions: ["720p"],
+  };
+  same(
+    [3, 6, 7, 10].map((seconds) => lengthFor(some, seconds)),
+    [4, 6, 8, 8],
+  );
+  same(lengthFor({ ...some, lengths: [] }, 7), 7);
 });
 
 console.log(

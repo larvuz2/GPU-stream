@@ -10,8 +10,8 @@
  * `moody/control/agent.py` writes).
  *
  * The card opens folded, every time and also as the log is read back, on one sentence of what is
- * about to be made (`madeLine` in `take.ts`: "A 45-second video in 9 shots, made with Happy Wan
- * (cinematic).") and two controls: Generate and View details. Nothing else shows folded, the price
+ * about to be made (`madeLine` in `take.ts`: "A 45-second video in 9 shots, made with Kling 4.5
+ * draft.") and two controls: Generate and View details. Nothing else shows folded, the price
  * included, so the card reads at a glance.
  *
  * View details unfolds it in place. Each take then shows what it makes (length, model, frame, and
@@ -799,11 +799,25 @@ function TakeView({
   const model = models.find((each) => each.id === take.model);
   const [shortest = take.duration_seconds, longest = take.duration_seconds] =
     model?.seconds ?? [];
-  const lengths = Array.from(
-    { length: longest - shortest + 1 },
-    (_, at) => shortest + at,
+  const offered =
+    model?.lengths !== undefined && model.lengths.length > 0
+      ? model.lengths
+      : Array.from(
+          { length: longest - shortest + 1 },
+          (_, at) => shortest + at,
+        );
+  const lengths = [...new Set([take.duration_seconds, ...offered])].sort(
+    (a, b) => a - b,
   );
   const label = preview?.model_label ?? model?.label ?? take.model;
+  const frames =
+    model?.shapes === undefined || model.shapes.length === 0
+      ? aspects
+      : model.shapes;
+  // A model with no choice of resolution has none to show.
+  const resolutions = [
+    ...new Set([take.resolution, ...(model?.resolutions ?? [])]),
+  ].filter((each) => each !== "");
   const shotsId = useId();
 
   return (
@@ -893,32 +907,32 @@ function TakeView({
               onEdit((each) => ({ ...each, aspect_ratio: aspect }));
             }}
           >
-            {[...new Set([take.aspect_ratio, ...aspects])].map((aspect) => (
+            {[...new Set([take.aspect_ratio, ...frames])].map((aspect) => (
               <option key={aspect} value={aspect}>
                 {aspect}
               </option>
             ))}
           </select>
         </Spec>
-        <Spec label="Resolution">
-          <select
-            aria-label="Resolution"
-            value={take.resolution}
-            disabled={frozen}
-            onChange={(event) => {
-              const resolution = event.target.value;
-              onEdit((each) => ({ ...each, resolution }));
-            }}
-          >
-            {[...new Set([take.resolution, ...(model?.resolutions ?? [])])].map(
-              (resolution) => (
+        {resolutions.length === 0 ? null : (
+          <Spec label="Resolution">
+            <select
+              aria-label="Resolution"
+              value={take.resolution}
+              disabled={frozen}
+              onChange={(event) => {
+                const resolution = event.target.value;
+                onEdit((each) => ({ ...each, resolution }));
+              }}
+            >
+              {resolutions.map((resolution) => (
                 <option key={resolution} value={resolution}>
                   {resolution}
                 </option>
-              ),
-            )}
-          </select>
-        </Spec>
+              ))}
+            </select>
+          </Spec>
+        )}
       </div>
       <References
         take={take}

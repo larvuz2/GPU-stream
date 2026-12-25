@@ -1141,6 +1141,15 @@ def create_app(
         """
         return service().agent_models(who)
 
+    @app.get("/v1/media/models")
+    def media_list(who: Who) -> dict[str, Any]:
+        """The video and image models a person may choose from (`Sessions.media_list`).
+
+        It reads the model catalog the first time in an hour, which waits on the
+        network, so it is a plain function, which the server runs on a thread.
+        """
+        return service().media_list(who)
+
     @app.get("/v1/sessions")
     def list_sessions(who: Who) -> dict[str, Any]:
         return {"sessions": service().list(who)}

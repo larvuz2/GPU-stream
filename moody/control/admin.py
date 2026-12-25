@@ -134,7 +134,7 @@ CLIENTS_REMEMBERED = 10_000
 # The events a turn's figures are read from beyond its message and usage
 TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine")
 # The tools that generate, whose results report what fal estimates they cost
-GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue")
+GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue", "finish_draft")
 # The tools that spend: the generators, and a treg call or a call to a connected service, whose result reports what
 # the service charged where it says
 SPENDERS = (*GENERATORS, "treg_call", "brand_kit", "connector_call")

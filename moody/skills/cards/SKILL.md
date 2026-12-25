@@ -390,7 +390,7 @@ ends on one line saying what is in it.
 {
   "title": "Episode three",
   "components": {"type": "stack", "children": [
-    {"type": "video", "src": "episode", "caption": "Episode three, 0:42, at 480p"},
+    {"type": "video", "src": "episode", "caption": "Episode three, 0:42, at 1080p"},
     {"type": "gallery", "columns": 3, "items": ["mara", "jonas", "kitchen"]},
     {"type": "row", "children": [
       {"type": "audio", "src": "mara_voice", "label": "Mara's voice"},

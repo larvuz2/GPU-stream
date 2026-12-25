@@ -453,7 +453,7 @@ def test_game_character_is_refused_before_anything_runs_outside_a_game_without_a
         "@pip has no picture yet"
     )
     assert not unpriced["ok"] and unpriced["summary"].startswith(
-        f"fal gave no price for {IDOL} just now"
+        "The model service gave no price for "
     )
     assert fal_catalog.runs == [] and not tool_charges(studio)
     assert (

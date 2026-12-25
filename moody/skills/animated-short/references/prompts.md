@@ -13,13 +13,15 @@ its first frame takes no other references, and a take made from references has n
 
 | Way | Tool and model | References | Length | Shape | Resolution | Sound |
 |---|---|---|---|---|---|---|
-| From its first frame | `generate_video`, `model="bytedance/seedance-2.5/image-to-video"` | the approved still's tag, one | `duration_seconds` 4 to 30 | leave `aspect_ratio` out: the still sets it, and the endpoint refuses any other | `"480p"` to draft, `"720p"` final, `"1080p"` when asked | `audio: true` for ambience and effects |
-| From its first and last frames | `fal_run`, `endpoint="bytedance/seedance-2.5/image-to-video"` | `references={"image_url": ["@a"], "end_image_url": ["@b"]}` | `input.duration` `"4"` to `"30"`, a string | the stills set it | `input.resolution` as above | `input.generate_audio` |
-| From references | `generate_video`, `model="cinematic"` | up to 50 stills, 10 clips (2 to 45 seconds each, 45 in all), 10 sounds | `duration_seconds` 2 to 45; always give it, since left out it is 5 | `aspect_ratio="9:16"` | `"480p"` to draft; left out it is 720p | on: leave `audio` out |
+| From its first frame | `generate_video`, `model="kling/v4.5-preview/image-to-video"` | the approved still's tag, one | `duration_seconds` 3 to 45 | leave `aspect_ratio` out: the still sets it | `"480p"` to draft (left out it may be 1080p); `finish_draft` for the final | always on |
+| From its first and last frames | `fal_run`, `endpoint="kling/v4.5-preview/image-to-video"` | `references={"start_image_url": ["@a"], "end_image_url": ["@b"]}` | `input.duration` 3 to 45 | the stills set it | `input.resolution` as above | always on |
+| From references | `generate_video`, `model="cinematic"` | up to 9 stills | `duration_seconds` 3 to 43; always give it | `aspect_ratio="9:16"` | leave `resolution` out: a 480p draft, then `finish_draft` | on: leave `audio` out |
 
-Both makers write their own sound with the picture. A take of up to 30 seconds from references
-can also be made on the `standard` preset (up to 30 references); `cinematic` is the one that
-runs to 45 seconds and keeps a cast steady across cuts, so it is the default for this skill.
+Both makers write their own sound with the picture. `cinematic` is the film route: the person's
+own video model makes the take, Kling 4.5 draft unless they chose another, and it keeps a cast
+steady across cuts, so it is the default for this skill. A recorded voice, a reference clip, or
+more than 9 pictures sends the take to Happy Wan by itself (2 to 45 seconds). Where the person
+chose another video model, take a first frame on its image-to-video endpoint (`fal_models`).
 
 ## The prompt, in order
 
@@ -42,24 +44,24 @@ Every take's prompt has the same parts, in the same order, so a retake changes o
    photograph"); "No text, no labels, no lines, no subtitles, no logos, no watermark."
 
 Write tags, never positions: the control plane writes each tag as the name the model reads. In
-a take from its first frame, name no tag; say "the start picture". Write it in English: the
-`cinematic` model takes prompts of up to 25,000 characters, so a dense 45 seconds fits as it is.
+a take from its first frame, name no tag; say "the start picture". Write it in English: a
+prompt holds up to 25,000 characters, so a dense 43 seconds fits as it is.
 
 ## A take from its first frame
 
 ```text
-generate_video(model="bytedance/seedance-2.5/image-to-video", references=["@hero"],
-  prompt="<the prompt>", duration_seconds=6, resolution="480p", audio=true,
+generate_video(model="kling/v4.5-preview/image-to-video", references=["@hero"],
+  prompt="<the prompt>", duration_seconds=6, resolution="480p",
   save_to={"section": "Drafts", "name": "Shark x-ray, draft", "tag": "@shark-draft"}, look=true)
 ```
 
-The final is the same call with `resolution="720p"` and its own entry (`@shark-final`). With an
-end frame, the same take through `fal_run`:
+As soon as they like it, the final is `finish_draft(draft="@shark-draft")`: the same video in 1080p, kept on the same
+entry. With an end frame, the same take through `fal_run`:
 
 ```text
-fal_run(endpoint="bytedance/seedance-2.5/image-to-video",
-  input={"prompt": "<the prompt>", "duration": "8", "resolution": "480p", "generate_audio": true},
-  references={"image_url": ["@seed-closed"], "end_image_url": ["@seed-open"]},
+fal_run(endpoint="kling/v4.5-preview/image-to-video",
+  input={"prompt": "<the prompt>", "duration": 8, "resolution": "480p"},
+  references={"start_image_url": ["@seed-closed"], "end_image_url": ["@seed-open"]},
   save_to={"section": "Drafts", "name": "Seed opens, draft", "tag": "@seed-draft"})
 ```
 
@@ -67,12 +69,12 @@ fal_run(endpoint="bytedance/seedance-2.5/image-to-video",
 
 ```text
 generate_video(model="cinematic", references=["@pip-cut", "@pip-turn", "@room-plate", "@hero"],
-  prompt="<the prompt>", duration_seconds=30, aspect_ratio="9:16", resolution="480p",
+  prompt="<the prompt>", duration_seconds=30, aspect_ratio="9:16",
   save_to={"section": "Drafts", "name": "Pip and the hug, draft", "tag": "@pip-draft"}, look=true)
 ```
 
-List `references` in the order the tags first appear in the prompt. The final is the same call
-without `resolution` (720p), or `"1080p"` when the person asks.
+List `references` in the order the tags first appear in the prompt. The final, as soon as they like it, is
+`finish_draft(draft="@pip-draft")`.
 
 ## Looking at a take
 

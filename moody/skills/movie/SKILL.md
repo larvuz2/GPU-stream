@@ -346,7 +346,10 @@ Never call a picture good that you were not shown.
   misspelled. A generated logo is a concept; exact artwork is drawn as vectors or supplied by the
   person, or comes from their website's brand kit (the `brand` skill), and titles are set in the
   edit.
-- **A take cannot be regenerated sharper.** A new call at a higher resolution is a new take.
+- **Only a Kling 4.5 draft is made sharper as it is**, with `finish_draft`. Say once,
+  in one plain line, that a draft they like can be made in full quality for the next hour, and
+  finish it as soon as they say so; any selected take still a draft is finished before the final
+  cut. On another model a new call at a higher resolution is a new take.
   `generate_video` takes no seed, no first or last frame, and no instruction to extend or edit a
   clip; a shot is continued by giving the take before it as a reference, or its last frame taken
   with `video_frame` (prompting.md, "Continuing a shot").

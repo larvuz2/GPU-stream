@@ -206,6 +206,16 @@
   An answer is checked the same way before its turn starts, and is an approval only of the content hash of the takes it
   carries; `generate_video` refuses a take whose content as it stands in the log no unspent approval covers, so neither
   a model's call nor a crafted message from another principal makes a video the owner did not approve.
+- Moody's choice of video and image models (`moody/control/media_models.py`; the route `GET /v1/media/models`, the
+  settings `video_model` and `image_model` of `PATCH /v1/me`): the route answers any signed-in account, takes no input,
+  and reads only the provider's public catalog, at most once an hour. A saved choice is the person's own text: it is
+  held to a preset's name or the form of a catalog id (`generation.is_endpoint`, so it cannot name a host or leave
+  the path) on every read, and is saved only where the catalog lists it and its schema takes
+  the call it would be sent; a call is priced before it runs. It changes only what that
+  person's own calls are made with and charged.
+- Moody's finishing of a draft (`Agent.tool_finish_draft`): it takes no id from the model, only a tag or take id, and
+  uses the draft id recorded in the same project's own log (past the hour, signs for the upscaler the file that call kept), so no other project's or account's draft can be made or
+  billed. The id is not sent to the page. It is charged as any video, under the turn's own approval and budget.
 - Moody's fit to storage's cap (`moody/control/fitting.py`, `Sessions.fitted`, `Sessions.put_file`; the setting
   `MOODY_STORAGE_FILE_MB`): a video or a sound over the cap, whether a provider generated it or a person uploaded it, is
   encoded again by ffmpeg before it is stored, as `look` reads a file (`looking.py`): as `nobody`, with an empty

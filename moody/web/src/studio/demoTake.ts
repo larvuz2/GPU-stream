@@ -11,14 +11,15 @@
  *
  * - `take`: the first shot, ten seconds of Mara at the glasshouse door in three beats, with its
  *   references, its standing paragraphs, and its price.
- * - `take-sequence`: the whole cold open as one card of three takes on Happy Wan, one of whose
- *   references is a sound with no picture and one an entry with no file yet.
+ * - `take-sequence`: the whole cold open as one card of three takes, two on Kling 4.5 draft and one
+ *   on Happy Wan, one of whose references is a sound with no picture and one an entry with no file
+ *   yet.
  * - `take-answered`: the first shot's card already answered with Generate, and the video made.
  *
  * Generate answers with the made video beside the card, and "Ask for changes" with the take shown
  * again on a fresh card. The prompt and the price the card asks for as it is edited are this
  * module's stand-in for the control plane's (`demoTakePreview`): the same sections, in the same
- * order, as `takes.TimedFamily` writes them, at the demo's price of 9.2 credits a second at 720p.
+ * order, as `takes.TimedFamily` writes them, at the demo's own prices.
  * The film's library carries statuses in this scene (`takeLibrary`), so the card's chips and its
  * "Add from the library" picker show the approved entries first and leave a rejected one out.
  * @module
@@ -104,32 +105,26 @@ const ROLES = [
   "other",
 ];
 
-/** The models the card offers, as `takes.models_offered` has them. */
+/** The frames every Kling and Seedance model takes, `auto` following what it is given. */
+const SHAPES = ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"];
+
+/** The frames Kling takes and the rest, as the card offers each model. */
+const OFFERS = {
+  kling: { seconds: [3, 43], shapes: SHAPES, pictures: 9, clips: 0, sounds: 0, silent: false },
+  wan: { seconds: [2, 45], shapes: SHAPES, pictures: 50, clips: 10, sounds: 10, silent: true },
+  seedance: { seconds: [4, 30], shapes: SHAPES, pictures: 30, clips: 3, sounds: 3, silent: true },
+  muse: { seconds: [4, 30], shapes: SHAPES, pictures: 20, clips: 0, sounds: 5, silent: false },
+};
+
+/** The models a card may be switched to, in the order the control plane offers them. */
 const MODELS = [
-  {
-    id: "standard",
-    label: "Seedance 2.5",
-    seconds: [4, 30],
-    resolutions: ["480p", "720p", "1080p", "4k"],
-  },
-  {
-    id: "fast",
-    label: "Seedance 2.5 Flash",
-    seconds: [4, 30],
-    resolutions: ["480p", "720p"],
-  },
-  {
-    id: "draft",
-    label: "Seedance 2.5 draft (480p)",
-    seconds: [4, 30],
-    resolutions: ["480p"],
-  },
-  {
-    id: "cinematic",
-    label: "Happy Wan (cinematic)",
-    seconds: [2, 45],
-    resolutions: ["720p", "1080p"],
-  },
+  { ...OFFERS.kling, id: "kling-draft", label: "Kling 4.5 draft", resolutions: ["480p"], resolution: "480p" },
+  { ...OFFERS.kling, id: "kling", label: "Kling 4.5", resolutions: ["1080p"], resolution: "1080p" },
+  { ...OFFERS.wan, id: "happy-wan", label: "Happy Wan", resolutions: ["480p", "720p", "1080p"], resolution: "720p" },
+  { ...OFFERS.seedance, id: "standard", label: "Seedance 2.5", resolutions: ["480p", "720p", "1080p", "4k"], resolution: "720p" },
+  { ...OFFERS.seedance, id: "fast", label: "Seedance 2.5 Flash", resolutions: ["480p", "720p"], resolution: "720p" },
+  { ...OFFERS.seedance, id: "draft", label: "Seedance 2.5 draft", resolutions: ["480p"], resolution: "480p" },
+  { ...OFFERS.muse, id: "long", label: "Muse Video 2", resolutions: ["720p"], resolution: "720p" },
 ];
 
 /** The demo's credits a second of video, by resolution, at the model's own rate. */
@@ -140,22 +135,39 @@ const PER_SECOND: Readonly<Record<string, number>> = {
   "4k": 41.4,
 };
 
-/** How much less a second costs on each model than on standard. */
+/** How much less a second costs on each model than on Seedance 2.5. */
 const MODEL_RATE: Readonly<Record<string, number>> = {
+  "kling-draft": 0.4,
+  kling: 0.6,
+  "happy-wan": 1.15,
   standard: 1,
   fast: 0.6,
   draft: 0.4,
-  cinematic: 1.15,
+  long: 0.8,
 };
+
+/**
+ * The models that take a take's references, by kind and count, as the control plane lists them for
+ * its card. A voice is a sound and every other reference here a picture.
+ *
+ * @param take The take.
+ * @returns The models.
+ */
+function modelsFor(take: TakeFields): typeof MODELS {
+  const sounds = take.references.filter((reference) => reference.role === "voice").length;
+  return MODELS.filter(
+    (model) => sounds <= model.sounds && take.references.length - sounds <= model.pictures,
+  );
+}
 
 /** The take the agent shows. */
 const TAKE: TakeFields = {
   take_id: "cold-open-1",
   title: "The knock",
-  model: "standard",
+  model: "kling-draft",
   duration_seconds: 10,
   aspect_ratio: "9:16",
-  resolution: "720p",
+  resolution: "480p",
   audio: true,
   references: [
     {
@@ -202,7 +214,6 @@ const SEQUENCE: TakeFields[] = [
     ...TAKE,
     title: "The light inside",
     take_id: "cold-open-2",
-    model: "cinematic",
     duration_seconds: 8,
     references: [
       { tag: "@glasshouse", role: "place", note: "" },
@@ -231,7 +242,9 @@ const SEQUENCE: TakeFields[] = [
     ...TAKE,
     title: "Cog answers",
     take_id: "cold-open-3",
-    model: "cinematic",
+    // Its recorded chime is a sound, which Kling does not take.
+    model: "happy-wan",
+    resolution: "720p",
     duration_seconds: 6,
     references: [
       { tag: "@cog", role: "character", note: "" },
@@ -400,7 +413,7 @@ function shownTake(take: TakeFields, library: readonly Asset[]): ShownTake {
     })),
     headline: `A ${String(take.duration_seconds)}-second video on ${label}, ${take.aspect_ratio} at ${take.resolution}`,
     model_label: label,
-    models: MODELS,
+    models: modelsFor(take),
     prompt: promptOf(take, names),
     family: "timed",
     credits: priceOf(take),
@@ -485,9 +498,7 @@ export function takeOpening(
 ): Scheduled[] {
   const turn = "turn-take";
   const sequence = scene === SEQUENCE_SCENE;
-  const takes = sequence
-    ? [{ ...TAKE, model: "cinematic" }, ...SEQUENCE]
-    : [TAKE];
+  const takes = sequence ? [TAKE, ...SEQUENCE] : [TAKE];
   const card = takeCard(sequence ? "take-cold-open" : "take-knock", takes, library);
   const opening: Scheduled[] = [
     {
@@ -509,7 +520,7 @@ export function takeOpening(
         kind: "text",
         data: {
           text: sequence
-            ? "Here is the cold open before I make it: three takes on Happy Wan. Look them over, then press Generate."
+            ? "Here is the cold open before I make it: three takes, drafts on Kling 4.5, and Happy Wan for the one with Cog’s recorded chime. Look them over, then press Generate."
             : "Here is the first shot before I make it: ten seconds, three beats. Change anything, then press Generate.",
         },
       },

@@ -450,7 +450,7 @@ export const enginePages: readonly ContentPage[] = [
         heading: 'Blender for Chromebook in a Chrome tab',
         paragraphs: [
           `You open the studio in Chrome, start a project, and start Blender on a machine size of your choice: ${TIER_LIST}. Blender opens full screen on that machine and its picture streams to the tab over a WebSocket, while your keys and touchpad travel back.`,
-          `Pick the region nearest you, ${REGIONS}, to keep the picture responsive. A machine without a GPU is enough to model and lay out a scene. For final renders, Blender starts again on a GPU size, where the folder and the .blend are waiting; the agent saves first and asks before it starts a larger machine.`,
+          `Pick the region nearest you, ${REGIONS}, to keep the picture responsive. A machine without a GPU is enough to model and lay out a scene. For final renders, Blender starts again on a GPU size, where the folder and the .blend are waiting; the agent saves first, then starts the larger machine.`,
         ],
       },
       {
@@ -539,7 +539,7 @@ export const enginePages: readonly ContentPage[] = [
       'ai-game-maker',
       'pricing',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'cloud-blender',
@@ -743,7 +743,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         title: 'Pick the machine',
-        body: 'Approve the GPU size for the final render; the project restarts on it with everything in place.',
+        body: 'For the final render the project restarts on a GPU size with everything in place.',
       },
       {
         title: 'Render in the background',
@@ -790,7 +790,7 @@ export const enginePages: readonly ContentPage[] = [
       'text-to-animation',
       'pricing',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'blender-mcp',
@@ -962,7 +962,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Generated images as references and textures',
         paragraphs: [
-          'Images the agent generates with Google’s Nano Banana Pro or ByteDance’s Seedream 5.5 go into the project library, and from there into Blender:',
+          'Images the agent generates, with Google’s Nano Banana 2 unless you choose another model, go into the project library, and from there into Blender:',
         ],
         bullets: [
           'As references: a mood, a material, or a design the model is built to match.',
@@ -1030,7 +1030,7 @@ export const enginePages: readonly ContentPage[] = [
       'ai-image-generator',
       'pricing',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'unreal-engine-online',
@@ -1190,7 +1190,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Your character from one picture',
         paragraphs: [
-          `Describe a character or bring a picture, and the agent makes one clean picture of it: the whole body, from the front, in a relaxed pose, on a plain background. That picture is built into a rigged 3D character with ${GAME_MOTIONS} motions. The build is priced on its approval card before anything is spent, usually takes under three minutes, and while it runs the picture stands in the world so you can already play.`,
+          `Describe a character or bring a picture, and the agent makes one clean picture of it: the whole body, from the front, in a relaxed pose, on a plain background. That picture is built into a rigged 3D character with ${GAME_MOTIONS} motions. The build says what it cost, usually takes under three minutes, and while it runs the picture stands in the world so you can already play.`,
           `For models of objects rather than characters, the same route makes a prop from a picture in about a minute; the [AI 3D model generator](/ai-3d-model-generator/) covers it in depth.`,
         ],
       },
@@ -1226,7 +1226,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         title: 'Make your character',
-        body: 'Describe it or bring a picture, approve the build, and play while it turns into a 3D character.',
+        body: 'Describe it or bring a picture, and play while it turns into a 3D character.',
       },
       {
         title: 'Shape the world',
@@ -1244,7 +1244,7 @@ export const enginePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free online three.js editor?',
-        answer: `The three.js project hosts its own scene editor on its site. ${brand}’s is a game you edit by describing changes; the game, its world, its scripts, and its tuning need no machine and no generation, while the agent’s turns and any picture or model it builds use credits, each build priced before it runs. A new account starts with ${START_CREDITS} free credits.`,
+        answer: `The three.js project hosts its own scene editor on its site. ${brand}’s is a game you edit by describing changes; the game, its world, its scripts, and its tuning need no machine and no generation, while the agent’s turns and any picture or model it builds use credits, each build with its cost said. A new account starts with ${START_CREDITS} free credits.`,
       },
       {
         question: 'Do I need to know JavaScript or three.js?',
@@ -1254,7 +1254,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         question: 'Does the game run on a cloud machine?',
         answer:
-          'No. It runs in your own browser tab, so it costs no machine time and starts at once. Only the character and model builds run elsewhere, priced before they start.',
+          'No. It runs in your own browser tab, so it costs no machine time and starts at once. Only the character and model builds run elsewhere, each with its cost said.',
       },
       {
         question: 'Can I play it on a phone or tablet?',
@@ -1268,7 +1268,7 @@ export const enginePages: readonly ContentPage[] = [
       },
     ],
     related: ['unreal-engine-online', 'blender-ai', 'ai-game-maker', 'make-a-game-with-ai', 'ai-3d-model-generator', 'ai-rigging', 'pixel-art-generator'],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'cloud-workstation',

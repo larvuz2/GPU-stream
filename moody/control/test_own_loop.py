@@ -325,7 +325,7 @@ def test_a_call_says_how_long_it_usually_takes_from_its_start_the_same_on_both_l
         picture_entry(moody, film["id"], "@mara", "Mara")
         model.script(
             reply(use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=18, resolution="480p",
-                      model="cinematic")),
+                      model="happy-wan")),
             reply(use("library_list")),
             reply(say("Made.")),
         )
@@ -421,7 +421,7 @@ def test_generations_of_one_step_run_at_once_on_both_loops_each_result_on_its_ow
     def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
         flight["most"] = 0
         calls[loop] = [
-            use("generate_video", prompt=f"Shot {n}", duration_seconds=5, save_to={"section": "Shots", "name": f"Shot {n}", "tag": f"@shot{n}"})
+            use("generate_video", prompt=f"Shot {n}", duration_seconds=5, model="standard", save_to={"section": "Shots", "name": f"Shot {n}", "tag": f"@shot{n}"})
             for n in range(1, shots + 1)
         ]
         model.script(reply(say("Six shots."), *calls[loop]), reply(say("Made.")))

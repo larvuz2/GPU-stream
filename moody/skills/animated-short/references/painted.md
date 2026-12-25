@@ -33,7 +33,7 @@ around (sheet.md) when the story has more than one shot of them; each place as a
 ## Making it
 
 A story of several moments is made from references on `cinematic`, each moment a timed beat
-with a hard cut, up to 45 seconds a take. A single painting coming alive is made from its first
+with a hard cut, up to 43 seconds a take. A single painting coming alive is made from its first
 frame. Keep motion small and readable, as a hand-painted film would: a tail flick, lantern
 light that flickers, steam that curls, a page of water that ripples, a slow drift of the camera
 across the picture. Big fast motion is where the paint breaks into 3D.

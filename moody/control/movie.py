@@ -36,7 +36,7 @@ frame with its first and last frames and the neighbors' frames at the cuts
 (`shot_command`), and only those files go to the model, by `how`
 (`REDO_ENDPOINTS`): `change` edits the clip itself and keeps the rest, the
 output following the source's length; `new` makes it again from the prompt
-on the cinematic preset's endpoint with the cast's references and the cut-out
+on Happy Wan's endpoint with the cast's references and the cut-out
 frames as pictures, a second or two longer than its slot (`made_seconds`);
 `extend` makes the seconds that follow it, which are joined after it
 (`join_command`); and `between` makes it again from the previous shot's last
