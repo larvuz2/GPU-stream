@@ -109,11 +109,11 @@ PRODUCTIONS = {"film", "commercial", "series", "music_video"}
 STYLE_TAG = "@style"
 DEVELOPMENT = ("Read the cinematic skill's references/development.md and nothing else: it holds the opening whole, its "
                "calls and cards ready to copy. One message has the brief, on a card to read, and the look, on the look card "
-               "(the art style, the light, and the colors), with no picture. Once the look is locked, one message has, on "
-               f"quick, one picture of their story in the look picked, kept as {STYLE_TAG} with a one-sentence look line; "
-               f"the leads' faces, one each, with {STYLE_TAG} attached; and one card with the story, that picture, and the "
-               "faces, which locks them all. Then plan again with developed=true and their tags by role, the style picture "
-               "as style.")
+               "(the art style, the light, and the colors), with no picture. Once the look is locked, or at once where they "
+               f"named the style, one message has, on quick, one picture of their story in it, kept as {STYLE_TAG} with a "
+               f"one-sentence look line; the leads' faces, one each, with {STYLE_TAG} attached; and one card with the story, "
+               "that picture, and the faces, which locks them all. Then plan again with developed=true and their tags by "
+               "role, the style picture as style.")
 # What a film developed with its cast and no place is told: production makes its places, since a take is sent its own
 UNPLACED = ("Every take is sent its place, and this film has none yet: make one picture of each place it uses, on best, in "
             f"one message with the character sheets, {STYLE_TAG} attached and the look said in the prompt, and go on. Options "

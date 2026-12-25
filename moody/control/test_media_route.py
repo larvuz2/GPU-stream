@@ -410,7 +410,8 @@ def test_the_catalog_answers_a_link_it_does_not_know_plainly_with_the_closest_wa
 
 def test_a_productions_look_is_picked_on_the_look_card_and_then_made_one_picture_of_its_story():
     check = resolve("film")["check"]
-    assert check.index("the brief") < check.index("on the look card") < check.index("one picture of their story in the look picked")
+    assert check.index("the brief") < check.index("on the look card") < check.index("one picture of their story in it")
+    assert "or at once where they named the style" in check, "a style they brought is not asked for again"
 
 
 def test_a_camera_rehearsal_belongs_to_production_after_the_storyboard_and_only_on_request():

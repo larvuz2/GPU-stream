@@ -74,9 +74,10 @@ three to six palettes, your recommendation first in each. No style is the defaul
 
 **What the person brought** decides what is read rather than made:
 
-- **A style in words, the project's video style, or "you choose"**: no look card. The brief card,
-  reply 2's pictures, and its card go in one message, in that order.
-- **A picture for the style**: no look card either. Its reading (medium, palette, light, line) is
+- **A style in words, the project's video style, or "you choose"**: no look card and no brief card.
+  Reply 2 is the first reply, since its card holds the story; a light or colors they did not
+  mention are yours to fix there.
+- **A picture for the style**: neither card either. Its reading (medium, palette, light, line) is
   the look line, and the picture is `@style`: `library_upsert(section="Archive", name="Style",
   tag="@style", media_from="@their-picture", status="approved", description="the look line")`. Then
   reply 2 in the same turn, its key picture saved as `@key` and made from `@style` as the faces are.
@@ -148,16 +149,18 @@ face with a name and a line on who they are. `approves` names what its button lo
 }
 ```
 
-**Something to change** is one message again: only what they named, on `quick`, then this card.
+**Something to change** is one message again: only what they named, on `quick`, then this card. Words
+in its field are a change even where they pressed the button: nothing was approved.
 
-- **Another face**: one call, saved to the same tag. The key picture stays: from here on only its
-  style is used.
+- **Another face**: one call, saved to the same tag. The key picture stays, since from here on only
+  its style is used; where it now shows somebody else (a boy, now a girl), it is made again first.
 - **"Give me options"**: three on `quick` for that character alone, in Archive as `@edda-a`, `-b`,
-  `-c`, that differ in the person (build, age, hair), never in mood. On the card a pick takes the
-  place of that face, `{"type": "pick", "id": "edda", "label": "Edda", "columns": 3, "options":
-  [{"value": "@edda-a", "label": "A", "image": "a", "note": "Older, harder"}, ...]}`, and `approves`
-  leaves `@edda` out. The one picked is kept with `library_upsert(section="Cast", name="Edda",
-  tag="@edda", media_from="@edda-b", status="approved")`.
+  `-c`, that differ in the person (build, age, hair), never in mood or in clothes. The card leaves
+  out a key picture that shows somebody else, and a pick takes the place of that face, `{"type":
+  "pick", "id": "edda", "label": "Edda", "columns": 3, "options": [{"value": "@edda-a", "label":
+  "A", "image": "a", "note": "Older, harder"}, ...]}`, and `approves` leaves `@edda` out. The one
+  picked is kept with `library_upsert(section="Cast", name="Edda", tag="@edda",
+  media_from="@edda-b", status="approved")`.
 - **The style** ("warmer", "less outline"): `@style` again with the look line changed, and every
   face made from it.
 - **The story**: its lines, and the key picture only where its moment changed.

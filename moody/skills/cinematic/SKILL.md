@@ -21,7 +21,8 @@ the lenses, and the pacing, and say what the person will see.
 **The order** of a cinematic production (a film, a commercial, a series or music video, a
 directed sequence; not a quick single clip) is three replies, and
 [the opening](references/development.md) has the calls and the cards of each. Open that page and no
-other until the cast is locked. (1) The brief card and the look card, in one message. (2) The film on one card, in
+other until the cast is locked. (1) The brief card and the look card, in one message; not sent where they
+already named the style. (2) The film on one card, in
 one message: the story in numbered lines, its key picture kept as `@style`, and one face for each lead,
 all on `quick`. (3) Once it is locked, the references on `best` in one message (a character sheet for each
 lead, a picture of each place, the voice clips, the score), then the storyboard, then the take on

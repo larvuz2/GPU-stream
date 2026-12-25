@@ -153,8 +153,8 @@ Skip what they already told you:
      for an ad, three concepts in the `storytelling` skill's form.
 2. **The brief card and the look card**, in one message: the story, the main characters (two to four
    people: for each a name, an age, one sentence of how they look, and what they want), and the parts;
-   then the `look_picker`, with `"scene": "person"`. No look card where the turn's state names a video
-   style or the person already chose a look. Each character's sentence becomes their description in
+   then the `look_picker`, with `"scene": "person"`. Neither card where the turn's state names a video
+   style or the person already chose a look: the film's own card comes first. Each character's sentence becomes their description in
    the library. The light and the colors picked are fixed for the film and travel with every picture
    and shot; a scene lit differently is fixed under its own name with `scene_look` and named as
    `scene` in its calls.
