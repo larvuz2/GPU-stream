@@ -89,12 +89,12 @@ export const generatePages: readonly ContentPage[] = [
     slug: 'ai-image-generator',
     cluster: 'generate',
     keyword: 'ai image generator',
-    title: `AI Image Generator: Nano Banana Pro and Seedream | ${brand} AI`,
+    title: `AI Image Generator: Nano Banana Pro, Muse Image 2 | ${brand} AI`,
     description:
-      'Generate images from text with Nano Banana Pro or Seedream 5.5, guided by up to 14 reference images, then finish them in layers or turn them into video.',
+      'Generate images from text with Nano Banana Pro or Muse Image 2, guided by up to 14 reference images, then finish them in layers or turn them into video.',
     eyebrow: 'AI images',
     h1: 'An AI image generator with a studio around it',
-    lede: `${brand} is an AI image generator inside a creative studio: describe a picture, or attach up to 14 reference images, and its agent generates it with Google’s Nano Banana Pro or ByteDance’s Seedream 5.5, then carries it on into PhotoCraft for layers and retouching, or into a video, a storyboard, or a 3D scene.`,
+    lede: `${brand} is an AI image generator inside a creative studio: describe a picture, or attach up to 14 reference images, and its agent generates it with Google’s Nano Banana Pro or Meta’s Muse Image 2, then carries it on into PhotoCraft for layers and retouching, or into a video, a storyboard, or a 3D scene.`,
     start: {
       discipline: 'art',
       placeholder: 'A ceramic coffee cup on wet slate, morning window light, 4:5 for Instagram',
@@ -110,12 +110,12 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'Text to image with two models, or any model you name',
         paragraphs: [
-          'Type what you want to see in plain words. The agent turns it into the prompt a model needs (the subject, the frame and the lens, the light and where it comes from, the style, and the aspect ratio of wherever the picture will be used) and runs it on one of two presets. You can name either one, or let the agent choose: Seedream for exploring, Nano Banana Pro for the picture you keep.',
+          'Type what you want to see in plain words. The agent turns it into the prompt a model needs (the subject, the frame and the lens, the light and where it comes from, the style, and the aspect ratio of wherever the picture will be used) and runs it on one of two presets. You can name either one, or let the agent choose: Muse Image 2 for exploring, Nano Banana Pro for the picture you keep.',
         ],
         bullets: [
           'Nano Banana Pro, from Google: the default, and the stronger of the two. It makes pictures about 2,000 pixels on the long side, as PNG, and takes up to 14 reference images.',
-          'Seedream 5.5, from ByteDance: the cheaper one, for drafts, directions, and many variations. It takes up to 10 reference images.',
-          'One to four images per request, at 21:9, 16:9, 3:2, 4:3, 5:4, 1:1, 4:5, 3:4, 2:3, or 9:16, or at a shape the model picks. Seedream works in size classes, so it takes the nearest of square, 4:3, and 16:9, either way up, rather than the exact ratio.',
+          'Muse Image 2, from Meta: the quick one, for drafts, directions, and many variations. It takes up to 10 reference images.',
+          'One to four images per request, at 21:9, 16:9, 3:2, 4:3, 5:4, 1:1, 4:5, 3:4, 2:3, or 9:16, or at a shape the model picks.',
           'Any other image model fal.ai carries, a FLUX or a GPT Image model for instance, by name. fal’s catalog holds over a thousand models and changes every week, so the agent searches it live, reads the model’s inputs and price, and runs it with your prompt and references.',
         ],
       },
@@ -176,7 +176,7 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         title: 'Choose from candidates',
-        body: 'It generates a few options at the right aspect ratio, usually on Seedream 5.5 to explore, and keeps each in the library under its own tag.',
+        body: 'It generates a few options at the right aspect ratio, usually on Muse Image 2 to explore, and keeps each in the library under its own tag.',
       },
       {
         title: 'Refine with references',
@@ -194,12 +194,12 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         question: `Which AI image model does ${brand} use?`,
-        answer: `Two presets: Google’s Nano Banana Pro by default, and ByteDance’s Seedream 5.5 where a cheaper draft or many variations make more sense. Name any other image model fal.ai carries and the agent runs that one instead, with your prompt and references. The [models page](/models/) says what each preset is for.`,
+        answer: `Two presets: Google’s Nano Banana Pro by default, and Meta’s Muse Image 2 where a cheaper draft or many variations make more sense. Name any other image model fal.ai carries and the agent runs that one instead, with your prompt and references. The [models page](/models/) says what each preset is for.`,
       },
       {
         question: 'Can I use my own photos as references?',
         answer:
-          'Yes. Attach them to a message and each becomes a library entry with a tag. Nano Banana Pro takes up to 14 references in one picture and Seedream 5.5 up to 10. The agent writes each tag into the prompt and says what to take from it, such as the face from one photo and the light from another.',
+          'Yes. Attach them to a message and each becomes a library entry with a tag. Nano Banana Pro takes up to 14 references in one picture and Muse Image 2 up to 10. The agent writes each tag into the prompt and says what to take from it, such as the face from one photo and the light from another.',
       },
       {
         question: 'Can an AI image generator put text in the picture?',
@@ -238,7 +238,7 @@ export const generatePages: readonly ContentPage[] = [
       'Edit any image by describing the change, with up to 14 reference images, then finish it in PhotoCraft with layers, masks, and retouching you can undo.',
     eyebrow: 'AI image editing',
     h1: 'AI image editor: describe the change, then fine-tune it in layers',
-    lede: `${brand}’s AI image editor works two ways: describe a change and its agent makes it with an edit model, Nano Banana Pro (up to 14 reference images) or Seedream 5.5 (up to 10); where the change needs precision, it opens PhotoCraft and makes it with layers, masks, and adjustment layers you can still change.`,
+    lede: `${brand}’s AI image editor works two ways: describe a change and its agent makes it with an edit model, Nano Banana Pro (up to 14 reference images) or Muse Image 2 (up to 10); where the change needs precision, it opens PhotoCraft and makes it with layers, masks, and adjustment layers you can still change.`,
     start: {
       discipline: 'design',
       placeholder: 'Change the sky in this photo to a stormy dusk and keep everything else',
@@ -322,7 +322,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         question: 'Can AI edit an image from a text description?',
         answer:
-          'Yes. Describe the change in plain words, and the agent runs it on an edit model with your picture as the first reference: Nano Banana Pro by default, Seedream 5.5 for cheaper drafts. For changes that have to be exact, such as one color, one mask, or one line of type, it uses PhotoCraft instead.',
+          'Yes. Describe the change in plain words, and the agent runs it on an edit model with your picture as the first reference: Nano Banana Pro by default, Muse Image 2 for cheaper drafts. For changes that have to be exact, such as one color, one mask, or one line of type, it uses PhotoCraft instead.',
       },
       {
         question: 'Does editing change my original image?',
@@ -484,7 +484,7 @@ export const generatePages: readonly ContentPage[] = [
       'Make illustration, concept art, and painterly pieces with an AI art director: styles from your references, consistent characters, finished in PhotoCraft.',
     eyebrow: 'AI art',
     h1: 'AI art generator with an art director built in',
-    lede: `${brand} is an AI art generator that starts with the look: its agent proposes two or three visual directions as style frames, you choose one, and every piece after it, from character sheets to finished illustrations, is generated with Nano Banana Pro or Seedream 5.5 against your references, then finished in PhotoCraft or built in 3D in Blender.`,
+    lede: `${brand} is an AI art generator that starts with the look: its agent proposes two or three visual directions as style frames, you choose one, and every piece after it, from character sheets to finished illustrations, is generated with Nano Banana Pro or Muse Image 2 against your references, then finished in PhotoCraft or built in 3D in Blender.`,
     start: {
       discipline: 'art',
       format: 'Illustration',
@@ -502,7 +502,7 @@ export const generatePages: readonly ContentPage[] = [
         heading: 'Start from a direction, not a lucky prompt',
         paragraphs: [
           'Ask for art and the agent first shows you ways it could look. An art direction agent makes two or three directions that differ in idea, not in detail: hand-drawn 2D against painted against stylized 3D, say, rather than three shades of one. Each comes with a name, a style line, and one style frame of the same moment, so you compare looks rather than subjects.',
-          'The style line is one sentence of at most 25 words, naming the medium first and then the palette, the light, and the texture. Once you choose, it is refined into the project’s look and ends every prompt after it, which is what makes the tenth picture belong with the first. Directions are explored on Seedream 5.5, the cheaper model; the look you keep is made on Nano Banana Pro.',
+          'The style line is one sentence of at most 25 words, naming the medium first and then the palette, the light, and the texture. Once you choose, it is refined into the project’s look and ends every prompt after it, which is what makes the tenth picture belong with the first. Directions are explored on Muse Image 2, the cheaper model; the look you keep is made on Nano Banana Pro.',
         ],
       },
       {
@@ -572,7 +572,7 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI art generator?',
-        answer: `${brand} starts you with free credits rather than a free tier: ${FREE_CREDITS} credits for a new account, with no card. Each picture’s cost is shown in its result, and directions run on the cheaper Seedream 5.5, so the credits go further while you explore.`,
+        answer: `${brand} starts you with free credits rather than a free tier: ${FREE_CREDITS} credits for a new account, with no card. Each picture’s cost is shown in its result, and directions run on the cheaper Muse Image 2, so the credits go further while you explore.`,
       },
       {
         question: 'Can I keep the same character across many images?',

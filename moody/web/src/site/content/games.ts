@@ -473,7 +473,7 @@ export const gamePages: readonly ContentPage[] = [
       {
         heading: 'How the AI pixel art generator works',
         paragraphs: [
-          'Describe what you want and how it should look: the subject, the view (side-on, top-down, or isometric), the size of the grid (16 by 16, 32 by 32, 64 by 64), the number of colors, and whether it has an outline. The pictures come from Google’s Nano Banana Pro, guided by up to 14 reference images, or ByteDance’s Seedream 5.5, guided by up to 10; any other image model in fal’s catalog can be run when you name it. A picture takes seconds, and you pick from the results.',
+          'Describe what you want and how it should look: the subject, the view (side-on, top-down, or isometric), the size of the grid (16 by 16, 32 by 32, 64 by 64), the number of colors, and whether it has an outline. The pictures come from Google’s Nano Banana Pro, guided by up to 14 reference images, or Meta’s Muse Image 2, guided by up to 10; any other image model in fal’s catalog can be run when you name it. A picture takes seconds, and you pick from the results.',
           `References keep a style and a character steady. A sprite or a palette you already have goes into the project’s library under a tag, and every later prompt names it, so a new pose or a new enemy is drawn in the same hand. The [AI image generator](/ai-image-generator/) page covers the image models in more depth.`,
         ],
       },

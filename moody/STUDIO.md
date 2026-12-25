@@ -907,7 +907,9 @@ PATCH  /v1/projects/{pid}/library/{aid}    {section?, name?, tag?, description?,
                                            `status` is approved, proposed, or rejected and is kept in
                                            `metadata.status` (400 for another word); a pick on a card whose
                                            options are library tags marks the chosen one approved and the rest
-                                           rejected. The studio's Library shows the approved entries first,
+                                           rejected, and a card's `approves` (the tags it lists) are approved
+                                           as it is locked in, unless a text field of it holds a change
+                                           (`approval.locked_statuses`). The studio's Library shows the approved entries first,
                                            one tile per character and place, and the rest under Proposals
 DELETE /v1/projects/{pid}/library/{aid}    204
 GET    /v1/catalog?q=&kind=&pack=&limit=&offset=
@@ -1450,6 +1452,19 @@ every step re-reads the whole session; the next turn resumes from the summary.
   reserves fal's estimate against the balance before it is submitted, so
   calls started together are refused where they would have been one after
   another, and files kept at once into one library entry are all kept.
+- **What is made from what, in one step.** A call that takes a library tag an
+  earlier call of the same step saves to waits until that call has kept its
+  file (`BaseTurn.built_on`), on both loops: a story's key picture, the faces
+  made from it, and the card that shows them all are written in one message
+  and take as long as two pictures. A waiting call holds no place among the
+  ten, and its clock and its charge begin when it runs. One whose picture was
+  not made is refused at once, with the tag and what to do; a card names what
+  it lacks, so the next step can show the rest. A call looks only at calls
+  written before it, so nothing waits on itself or in a circle, and the edit
+  of an entry's own picture takes the one it has.
+- **An entry is written with its file.** `save_to` takes the `status` and
+  `metadata` of `library_upsert`, so a sheet or a face is written once, by the
+  call that makes it.
 - **Looking.** The agent is told what a tool made, not shown it: a file's
   facts cost nothing on the turns that follow, and its pixels would. Where it
   has to judge a result itself it asks to look, and is handed one small
@@ -1512,7 +1527,11 @@ every step re-reads the whole session; the next turn resumes from the summary.
 - **Generation on fal, any model.** `generate_image`, `generate_video`, and
   `generate_audio` take a preset (`best`, `quick`, and the like, each mapped
   to one endpoint; `quick`'s older name, `cheap`, is still read as it) or any
-  endpoint id of fal's catalog in `model`. A video preset runs its
+  endpoint id of fal's catalog in `model`. A picture whose call names no model
+  is made on `quick` (Muse Image 2, about ten seconds) while a film's story,
+  picture, and cast are not approved yet (`Agent.film_open`), and on `best`
+  otherwise; a picture on `quick` is never held for a story the person was not
+  shown, since it is part of showing it. A video preset runs its
   words-only endpoint from words alone and its reference endpoint with
   references, as an image preset runs its edit, and why fal refused or failed
   a call is said as fal's own sentences, never a repr of its validation list
@@ -2205,7 +2224,7 @@ approval         {approval_id, tool, title, detail, always?}   the agent waits f
                                             `ads` change or plan)
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html" | "unreal_templates" | "take", spec?, html?, height?, submit: string | null,
-                 waits, instant?, media: [{name, kind, url, thumb_url?}], decide_seconds?}
+                 waits, instant?, approves?: [tag], media: [{name, kind, url, thumb_url?}], decide_seconds?}
                                             an interactive card. `spec` is a tree of the components
                                             `moody/ui.json` defines; `html` is a document the page
                                             runs in a sandboxed frame, opened on the control
@@ -2214,7 +2233,9 @@ ui               {ui_id, title, kind: "components" | "html" | "unreal_templates"
                                             button's label, null for a card with nothing to send
                                             back; a `components` card with a `submit` and no input
                                             is refused, so a delivery card only shows. `media` are the files the card shows, signed for
-                                            each reading of the log. `decide_seconds` (60) is on a
+                                            each reading of the log. `approves` are the library
+                                            entries its lock-in approves (`PATCH .../library/{aid}`
+                                            above). `decide_seconds` (60) is on a
                                             `components` card with a `submit` whose untouched lock-in
                                             the page accepts (every required input opens on a value;
                                             `genui.sendable_as_shown`) and that is not `public`: the

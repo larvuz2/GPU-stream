@@ -86,6 +86,7 @@ from service import Sessions
 from proving import PLUGIN_NOTE
 from turn import ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, QUIET_NOTE, QUIET_STEPS
 from test_models import NEWER, NEWER_USD, with_a_newer_claude
+from test_own_loop_chain import CAST, PICTURE, SlowFal, face, of, story_card, style
 from test_api import (
     ALICE,
     CATALOG,
@@ -1607,6 +1608,44 @@ def test_an_agent_that_asks_the_person_for_a_plug_in_is_set_right_by_the_same_ho
     message(client, film["id"], "Score the scene")
     assert PLUGIN_NOTE in json.dumps(model.asked(AGENT)[1]["messages"][-2:], ensure_ascii=False), "with the results of the step that said it"
     assert spoken(model.asked(AGENT)[-1]).count(PLUGIN_NOTE) == 1
+
+
+def test_the_program_runs_a_picture_the_faces_made_from_it_and_their_card_from_one_message(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    studio.store.profiles[ALICE.id]["credits"] = 10_000
+    slow = SlowFal(studio)
+    more = [f"@lead-{number}" for number in range(CALLS_AT_ONCE - len(CAST))]
+    key, faces, card = style(), [face(tag) for tag in (*CAST, *more)], story_card("@style", *CAST)
+    model.script(AGENT, reply(say("The film."), key, *faces, card))
+    message(client, film["id"], "A film about a pear yard")
+    assert len(slow.spans) == 1 + CALLS_AT_ONCE and 2 * PICTURE <= slow.spent() < 4 * PICTURE, (
+        "the program starts no more than it may at once, so one face waits for a place, and the rest for the key picture alone"
+    )
+    log = events(client, film["id"])["events"]
+    starts, ends = of(log, "tool_start"), of(log, "tool_end")
+    assert all(ends[call["id"]]["ok"] for call in (key, *faces, card)), ends
+    assert all(starts[one["id"]]["at"] > ends[key["id"]]["at"] for one in faces)
+    assert starts[card["id"]]["at"] > max(ends[one["id"]]["at"] for one in faces), "the card runs once what it shows is made"
+    (shown,) = [event["data"] for event in log if event["kind"] == "ui"]
+    assert [file["name"] for file in shown["media"]] == ["style", "nell", "elias", "ruth"]
+    assert len(model.asked(AGENT)) == 1
+
+
+def test_the_program_hears_at_once_that_what_a_call_is_made_from_was_never_made(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    studio.store.profiles[ALICE.id]["credits"] = 10_000
+    slow = SlowFal(studio)
+    wrong = use("generate_image", prompt="The barn", count=9, save_to={"section": "Looks", "name": "Barn", "tag": "@barn"})
+    key, nell, elias, card = style("A broken yard"), face("@nell"), face("@elias", references=("@barn",)), story_card("@style", *CAST)
+    model.script(AGENT, reply(wrong, key, nell, elias, face("@ruth", "Ruth alone", ()), card), reply(say("Only Ruth came out.")))
+    message(client, film["id"], "A film about a pear yard")
+    assert sorted(prompt for prompt, *_ in slow.spans) == ["A broken yard", "Ruth alone"]
+    told = {call: result["text"] for call, result in results(model.asked(AGENT)[1]).items()}
+    assert "Input validation error" in told[wrong["id"]]
+    assert "@style" in told[nell["id"]] and "@barn" in told[elias["id"]]
+    assert all(tag in told[card["id"]] for tag in ("@style", "@nell", "@elias")) and "@ruth" not in told[card["id"]]
 
 
 def one_turn(phase: str, state: Path, root: Path, definitions: Path) -> dict[str, Any]:

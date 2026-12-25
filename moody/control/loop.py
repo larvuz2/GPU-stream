@@ -19,10 +19,16 @@ What the loop is given:
   agent's own implementation on a thread (`TurnLoop.handle`), since the tools
   block on Supabase and Modal and the SDK calls them from its event loop. A
   tool whose calls may run beside the other calls of their step
-  (`ToolSpec.together`: it only reads, or depends on no other call of the
-  step, as a generation does) is served with MCP's `readOnlyHint`, which is
+  (`ToolSpec.together`: it only reads, or shares only the library with them,
+  as a generation does) is served with MCP's `readOnlyHint`, which is
   the one mark the program takes as leave to run consecutive calls at once,
-  up to `turn.CALLS_AT_ONCE` (its `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY`).
+  up to `turn.CALLS_AT_ONCE` (its `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY`);
+  any other call it runs alone and in its place, so a card written after the
+  generations it shows runs once they are over. A call that takes a file
+  another of its message keeps waits for that one in its handler, once the
+  program has started both (`BaseTurn.built_on`, `TurnLoop.handle`): it takes
+  one of the program's places while it waits, and the call it waits for,
+  written before it, has had its own since earlier.
   The program reads the same mark as "changes nothing" too, but only where
   this turn never goes: plan mode and auto mode, which the permission mode
   `default` and the absent plan tool keep off, its telemetry, and its count
@@ -195,6 +201,7 @@ from typing import Any, AsyncIterator, Callable, Protocol
 
 import anyio
 import claude_agent_sdk
+import jsonschema
 from anyio.abc import TaskGroup
 from claude_agent_sdk import (
     TERMINAL_TASK_STATUSES,
@@ -880,6 +887,10 @@ class TurnLoop(BaseTurn):
         """Interrupt the loop, once the person has stopped the turn or its time has run out."""
         await self.interrupt()
 
+    def halted(self) -> bool:
+        """Whether the turn makes no further call: it was stopped or ran out of time, or its loop was interrupted or broke."""
+        return super().halted() or self.interrupted or self.crashed
+
     async def interrupt(self) -> None:
         """Have the loop stop what it is doing, once."""
         if self.client is not None and not self.interrupted:
@@ -1094,7 +1105,27 @@ class TurnLoop(BaseTurn):
             elif isinstance(block, ToolUseBlock):
                 if block.name == SUBAGENT_TOOL:
                     self.cards.spawned(block.id, message.message_id)
+                self.linked(block, message.message_id, agent_id)
                 self.call(block.id).seen.set()
+
+    def linked(self, block: ToolUseBlock, message_id: str | None, agent_id: str | None) -> None:
+        """Note a call of one of Moody's tools among those of its message (`BaseTurn.link`), over at once where its input is wrong.
+
+        The SDK's server refuses an input that fails the tool's schema before
+        any handler of Moody's hears of it, and the program reports the
+        refusal with the results of the calls beside it, which may be waiting
+        for this one.
+        """
+        name = moody_name(block.name)
+        spec = self.specs.get(name or "")
+        if spec is None or message_id is None:
+            return
+        self.link(message_id, agent_id, block.id, spec.name, block.input)
+        if block.id in self.links and self.links[block.id].keeps:
+            try:
+                jsonschema.validate(block.input, spec.input_schema)
+            except jsonschema.ValidationError:
+                self.link_over(block.id, False)
 
     def call(self, call_id: str) -> Call:
         """What is known of a call, from wherever it is heard of first: the block that makes it, or the hook before it."""
@@ -1105,10 +1136,10 @@ class TurnLoop(BaseTurn):
         if isinstance(message.content, str):
             return
         for block in message.content:
-            if (
-                not isinstance(block, ToolResultBlock)
-                or block.tool_use_id not in self.open
-            ):
+            if not isinstance(block, ToolResultBlock):
+                continue
+            self.link_over(block.tool_use_id, not block.is_error)
+            if block.tool_use_id not in self.open:
                 continue
             words = (
                 block.content
@@ -1144,10 +1175,28 @@ class TurnLoop(BaseTurn):
         the order announced: only two calls of one step with the same tool and
         the same input can trade places, and those show the same title on the
         page. A call the loop cancels (the turn stopped) still runs to its end
-        here: the tools see the stop themselves between their own steps.
+        here: the tools see the stop themselves between their own steps. A
+        call that builds on others of its message waits for them first, and
+        only then has its `tool_start`; one that cannot run any more is
+        answered with why and never shown (`BaseTurn.built_on`).
         """
         waiting = self.announced.get((name, json.dumps(arguments, sort_keys=True)))
         call = waiting.popleft() if waiting else Call(f"call_{uuid.uuid4().hex[:24]}")
+        kept = False
+        try:
+            lost = await self.built_on(call.call_id)
+            if lost is not None:
+                return {"content": [{"type": "text", "text": lost}], "is_error": True}
+            if call.start is not None:
+                await self.start_call(call.call_id, *call.start)
+            answer = await self.ran(call, name, arguments)
+            kept = not answer["is_error"]
+            return answer
+        finally:
+            self.link_over(call.call_id, kept)
+
+    async def ran(self, call: Call, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        """Run a call whose start is written on a thread, and give its result as the SDK's server takes one."""
         self.running += 1
         try:
             result = await anyio.to_thread.run_sync(
@@ -1198,6 +1247,7 @@ class TurnLoop(BaseTurn):
             return answer
         if call_id is not None:
             self.hooked.add(call_id)
+            self.link_over(call_id, False)
         return {**answer, **await self.at_cap(given.get("agent_id"))}
 
     async def admitted(self, given: Any, call_id: str | None) -> dict[str, Any]:
@@ -1212,7 +1262,8 @@ class TurnLoop(BaseTurn):
         unmarked. The start is written once the block that makes the
         call has been reported, so it follows the words the model wrote before
         the call; a call of the subagent tool has no start of its own, since
-        its subagent's card is what the page shows. A call of Moody's tools
+        its subagent's card is what the page shows, and one that builds on
+        another of its message has it as it runs (`handle`). A call of Moody's tools
         is then announced to the handler that will run it. A call the agent
         itself makes while it owes the person an answer is refused with why
         (`BaseTurn.hold`), as is one that would end the turn while it owes
@@ -1277,7 +1328,11 @@ class TurnLoop(BaseTurn):
             self.announced.setdefault(
                 (tool, json.dumps(arguments, sort_keys=True)), deque()
             ).append(call)
-        await self.start_call(call.call_id, tool, title, activity, agent_id, expected)
+        link = self.links.get(call.call_id)
+        if link is not None and link.after:
+            call.start = (tool, title, activity, agent_id, expected)
+        else:
+            await self.start_call(call.call_id, tool, title, activity, agent_id, expected)
         return {}
 
     @staticmethod
@@ -1390,6 +1445,7 @@ class TurnLoop(BaseTurn):
         await self.end_call(context.tool_use_id or "", False, "Not approved")
         if context.tool_use_id:
             self.hooked.add(context.tool_use_id)
+            self.link_over(context.tool_use_id, False)
         return PermissionResultDeny(message=told, interrupt=self.turn.stopped.is_set() or await self.reached_cap())
 
 

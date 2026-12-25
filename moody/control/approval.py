@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Which library entries a project is built from: the status an entry carries, and the picks on a card that set it.
+"""Which library entries a project is built from: the status an entry carries, and the cards that set it.
 
 A library holds both what the project is made of (the art style chosen, the
 faces locked, the places picked, the take kept) and what was proposed on the
@@ -20,18 +20,24 @@ among the proposals (`moody/web/src/studio/libraryView.ts`).
 Three writers set it, and all of them go through `settled_metadata`, so a
 status is stored in one vocabulary whoever wrote it:
 
-- The agent, with `library_upsert`'s `status`, or a `status` in its
-  metadata. The words skills used before this vocabulary (`selected`,
-  `candidate`, an `approved: true` with no status) are read as the statuses
-  they meant (`SYNONYMS`), and the older `approved` flag is kept in step with
-  the status wherever an entry has one, so the two never disagree.
+- The agent, with `library_upsert`'s `status` or the one in a generation's
+  `save_to`, or a `status` in the metadata of either. The words skills used
+  before this vocabulary (`selected`, `candidate`, an `approved: true` with
+  no status) are read as the statuses they meant (`SYNONYMS`), and the older
+  `approved` flag is kept in step with the status wherever an entry has one,
+  so the two never disagree.
 - The person, from the library panel (`PATCH .../library/{aid}` with
   `status`).
-- The person's pick on a card (`pick_statuses`): a `pick` whose options are
-  every one of them a tag of the project's library is a choice between
-  library entries, as the style, the cast, and the places cards are, so the
-  option locked in is approved and the others rejected, before the turn the
-  pick starts reads the library. The agent can always set a status again.
+- The person's lock on a card (`locked_statuses`), before the turn it starts
+  reads the library. A `pick` whose options are every one of them a tag of
+  the project's library is a choice between library entries, as the style,
+  the cast, and the places cards are, so the option locked in is approved
+  and the others rejected (`pick_statuses`). A card that shows entries with
+  no choice between them, one face each beside the story, names them in its
+  `approves` list, and its one button approves them all
+  (`approved_whole`), unless the person wrote in one of its text fields: a
+  card locked in with "make the dog older" has agreed to nothing yet. The
+  agent can always set a status again.
 
 A value that is none of these is left as it was written: metadata is the
 agent's own to fill, and a `status` meaning something else to another skill
@@ -108,14 +114,14 @@ def with_status(metadata: Mapping[str, Any], status: str) -> dict[str, Any]:
     return settled_metadata({**metadata, STATUS: normal})
 
 
-def pick_nodes(spec: Any) -> Iterator[dict[str, Any]]:
-    """Every `pick` of a card's component tree, the root first, as the card wrote it."""
+def nodes(spec: Any, component: str) -> Iterator[dict[str, Any]]:
+    """Every node of a card's component tree that is this component, the root first, as the card wrote it."""
     if isinstance(spec, dict):
-        if spec.get("type") == "pick":
+        if spec.get("type") == component:
             yield spec
         children = spec.get("children")
         for child in children if isinstance(children, list) else []:
-            yield from pick_nodes(child)
+            yield from nodes(child, component)
 
 
 def pick_statuses(card: Mapping[str, Any], value: Any, tags: Collection[str]) -> dict[str, str]:
@@ -131,7 +137,7 @@ def pick_statuses(card: Mapping[str, Any], value: Any, tags: Collection[str]) ->
         return {}
     marks: dict[str, str] = {}
     chosen_anywhere: set[str] = set()
-    for node in pick_nodes(card.get("spec")):
+    for node in nodes(card.get("spec"), "pick"):
         options = [option.get("value") for option in node.get("options") or [] if isinstance(option, Mapping)]
         offered = [option.strip().lower() for option in options if isinstance(option, str)]
         if not offered or len(offered) != len(options) or any(option not in tags for option in offered):
@@ -146,3 +152,23 @@ def pick_statuses(card: Mapping[str, Any], value: Any, tags: Collection[str]) ->
             marks[option] = STATUSES[0] if option in chosen else STATUSES[2]
     return {tag: STATUSES[0] if tag in chosen_anywhere else status for tag, status in marks.items()}
 
+
+def approved_whole(card: Mapping[str, Any], value: Any) -> list[str]:
+    """The tags of a card's `approves` list, as the card locked in with `value` approves them: all, or none.
+
+    None where the answer asks for a change in words: a text field (`field`)
+    that holds any, other than those the card opened it with.
+    """
+    if not isinstance(value, Mapping):
+        return []
+    for node in nodes(card.get("spec"), "field"):
+        words = value.get(node.get("id"))
+        if isinstance(words, str) and words.strip() not in ("", str(node.get("value") or "").strip()):
+            return []
+    return list(card.get("approves") or [])
+
+
+def locked_statuses(card: Mapping[str, Any], value: Any, tags: Collection[str]) -> dict[str, str]:
+    """The status each library entry (`tags`, as stored) takes from a card locked in: what it approves, and what its picks say over that."""
+    approved = {tag: STATUSES[0] for tag in approved_whole(card, value) if tag in tags}
+    return {**approved, **pick_statuses(card, value, tags)}

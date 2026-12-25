@@ -131,8 +131,8 @@ again with `fal_models` before you trust a row.
 
 | Job | Search | Endpoints |
 |---|---|---|
-| An image from words | `text-to-image` | `fal-ai/nano-banana-pro` (the `best` preset), `bytedance/seedream/v5.5/text-to-image` (`quick`), `openai/gpt-image-2.6/flare/text-to-image`, `google/nano-banana-2.1` |
-| An image changed, or guided by references | `image-to-image` | `fal-ai/nano-banana-pro/edit` (`best` with references), `bytedance/seedream/v5.5/edit` (`quick`), `openai/gpt-image-2.6/flare/edit` and `openai/gpt-image-2.5/flare/edit` (fal: "changes only what's asked"), `blackforestlabs/flux-3/edit-image`, `google/nano-banana-2.1/edit` |
+| An image from words | `text-to-image` | `fal-ai/nano-banana-pro` (the `best` preset), `meta/muse-image-2` (`quick`), `openai/gpt-image-2.6/flare/text-to-image`, `google/nano-banana-2.1` |
+| An image changed, or guided by references | `image-to-image` | `fal-ai/nano-banana-pro/edit` (`best` with references), `meta/muse-image-2/edit` (`quick`), `openai/gpt-image-2.6/flare/edit` and `openai/gpt-image-2.5/flare/edit` (fal: "changes only what's asked"), `blackforestlabs/flux-3/edit-image`, `google/nano-banana-2.1/edit` |
 | Upscale | `upscale` in `image-to-image`, `video-to-video` | a picture: `topaz/upscale/image/precision`, `fal-ai/seedvr/upscale/image`; a clip: `topaz/upscale/video/precision`, `fal-ai/seedvr/upscale/video` |
 | Background removal | `background` in `image-to-image` | `fal-ai/bria/background/remove`, `fal-ai/birefnet/v2`, `pixelcut/background-removal` |
 | A clip from words | `text-to-video` | `bytedance/seedance-2.5/us/text-to-video` (`standard` and `draft` from words alone), `bytedance/seedance-2.5/flash/text-to-video` (`fast`), `kling/v4/text-to-video`, `minimax/h3-max/text-to-video`, `fal-ai/veo3.1` |

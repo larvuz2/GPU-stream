@@ -10,7 +10,8 @@ Flare text-to-image and edit, its Sunburst edit, the two endpoints of catalog
 presets (`HAPPY_WAN`, cinematic's, with its words-only `HAPPY_WAN_WORDS`, and `STORYBOARD` with its edit, each with
 the inputs its real schema has that a call here can set, their limits, and
 their descriptions; the storyboard's priced as fal prices it, $1 a bare unit
-of cost, its edit billed the 0.0846 units a real 2K grid was), Tripo's text-to-3D and
+of cost, its edit billed the 0.0846 units a real 2K grid was), the `quick` preset's two
+(`DRAFT`, `DRAFT_EDIT`), Tripo's text-to-3D and
 image-to-3D, the character service a Three.js game builds with (`IDOL`,
 answering in the shape a real call of it answered, with its links and its
 timings made up), and the service its props are built with (`PROP`, the same,
@@ -74,6 +75,8 @@ HAPPY_WAN = "alibaba/happy-wan/reference-to-video"
 HAPPY_WAN_WORDS = "alibaba/happy-wan/text-to-video"
 STORYBOARD = "google/nano-banana-3"
 STORYBOARD_EDIT = "google/nano-banana-3/edit"
+DRAFT = "meta/muse-image-2"
+DRAFT_EDIT = "meta/muse-image-2/edit"
 SIZE_CLASSES = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
 FILE = {
     "type": "object",
@@ -99,6 +102,16 @@ NANO_BANANA_3_INPUTS = {
     "resolution": {"type": "string", "enum": ["1K", "2K", "4K", "8K"], "default": "1K", "description": "The resolution of the image to generate."},
 }
 REFERENCE_URLS = {"type": "array", "items": {"type": "string"}}
+MUSE_IMAGE_INPUTS = {
+    "prompt": {"type": "string", "minLength": 1, "description": "The text prompt used to generate or edit the image."},
+    "image_size": {"anyOf": [{"$ref": "#/components/schemas/ImageSize"}, {"type": "string", "enum": SIZE_CLASSES}, {"type": "null"}],
+                   "description": "Exact output size in pixels, or a preset. Takes precedence over `aspect_ratio`."},
+    "aspect_ratio": {"anyOf": [{"type": "string", "pattern": "^[1-9][0-9]{0,4}:[1-9][0-9]{0,4}$"}, {"type": "null"}],
+                     "description": "Any custom output aspect ratio as \"width:height\", between 1:4 and 4:1. If omitted, the model chooses."},
+    "num_images": {"type": "integer", "minimum": 1, "maximum": 10, "default": 1, "description": "The number of images to generate."},
+    "output_format": {"type": "string", "enum": ["jpeg", "png", "webp"], "default": "webp"},
+    "sync_mode": SYNC,
+}
 GPT_INPUTS = {
     "prompt": PROMPT,
     "num_images": {"type": "integer", "minimum": 1, "maximum": 10, "default": 1, "description": "Number of images to generate"},
@@ -285,6 +298,16 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
             ["prompt"],
             {"images": IMAGES, "description": {"type": "string"}},
         ),
+    },
+    DRAFT: {
+        "entry": ("Muse Image 2", "text-to-image", "Photographs, illustrations, and posters from written prompts.", "active"),
+        "price": (0.01, "images"), "estimate": 0.01,
+        "schema": (MUSE_IMAGE_INPUTS, ["prompt"], {"images": IMAGES}),
+    },
+    DRAFT_EDIT: {
+        "entry": ("Muse Image 2 Edit", "image-to-image", "Combines elements from up to ten reference images.", "active"),
+        "price": (0.01, "images"), "estimate": 0.01,
+        "schema": ({**MUSE_IMAGE_INPUTS, "image_urls": {**REFERENCE_URLS, "minItems": 1, "maxItems": 10}}, ["prompt", "image_urls"], {"images": IMAGES}),
     },
     VIDEO: {
         "entry": ("Kling 4 Text to Video", "text-to-video", "A clip with sound from words.", "active"),

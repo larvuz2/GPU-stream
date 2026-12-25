@@ -1164,6 +1164,7 @@ def test_show_ui_is_a_tool_whose_definition_carries_the_catalog():
         "height",
         "instant",
         "public",
+        "approves",
     }
     assert (
         "segmented, pick, style_picker, or showcase, not many" in schema["properties"]["instant"]["description"]

@@ -2230,7 +2230,7 @@ const DEMO_MOODY: readonly MoodyGroup[] = [
     id: 'images',
     name: 'Images',
     detail: 'Pictures from words or from references.',
-    models: ['Nano Banana Pro', 'Seedream 5.5', 'Nano Banana 3'],
+    models: ['Nano Banana Pro', 'Muse Image 2', 'Nano Banana 3'],
   },
   {
     id: 'video',

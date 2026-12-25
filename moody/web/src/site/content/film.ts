@@ -78,7 +78,7 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'From an idea to shots with consistent characters',
         paragraphs: [
           'Consistency is the hard part of making a film with AI, and Moody handles it with references rather than luck. Every character, environment, and prop gets a library entry with a one-sentence description and a reference image you approved. When a shot is generated, the agent passes the tags of what is in the frame, and the video model is shown those pictures. A face drawn once is the face the model sees in every later shot.',
-          'Shots are generated with ByteDance’s Seedance 2.5, which takes up to 30 reference images a call and makes clips of 4 to 14 seconds at 480p, 720p, or 1080p; its fast variant runs to 30 seconds at up to 720p. Stills come from Google’s Nano Banana Pro, guided by up to 14 references, or from Seedream 5.5 for cheaper drafts. Each shot arrives with its own ambience and lip-synced lines. The [AI video generator](/ai-video-generator/) page covers the models in detail.',
+          'Shots are generated with ByteDance’s Seedance 2.5, which takes up to 30 reference images a call and makes clips of 4 to 14 seconds at 480p, 720p, or 1080p; its fast variant runs to 30 seconds at up to 720p. Stills come from Google’s Nano Banana Pro, guided by up to 14 references, or from Muse Image 2 for cheaper drafts. Each shot arrives with its own ambience and lip-synced lines. The [AI video generator](/ai-video-generator/) page covers the models in detail.',
           'Before any full shot, the agent runs short, low-resolution tests of each main character and place in motion, so a look that drifts is fixed at its reference before money goes into shots.',
         ],
       },
@@ -233,7 +233,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'AI filmmaking tools in one project',
         paragraphs: [
-          'The tools a film passes through are generation models and Moody’s own apps, all inside one project. Shots come from Seedance 2.5, stills from Nano Banana Pro or Seedream 5.5, voices from Gemini 3.8 Flash TTS, music from MiniMax Music 3, and effects from ElevenLabs. The Cut Room assembles the takes and takes notes; FilmCraft grades and mixes on a timeline; SoundCraft scores the locked cut; PhotoCraft makes the poster from a frame; and Blender blocks a scene in 3D when one needs it. Every app opens on the same project folder, so a file one makes is there for the next. The [AI film studio](/ai-film-studio/) page shows how the departments fit together, and the [AI film maker](/ai-film-maker/) page what comes out.',
+          'The tools a film passes through are generation models and Moody’s own apps, all inside one project. Shots come from Seedance 2.5, stills from Nano Banana Pro or Muse Image 2, voices from Gemini 3.8 Flash TTS, music from MiniMax Music 3, and effects from ElevenLabs. The Cut Room assembles the takes and takes notes; FilmCraft grades and mixes on a timeline; SoundCraft scores the locked cut; PhotoCraft makes the poster from a frame; and Blender blocks a scene in 3D when one needs it. Every app opens on the same project folder, so a file one makes is there for the next. The [AI film studio](/ai-film-studio/) page shows how the departments fit together, and the [AI film maker](/ai-film-maker/) page what comes out.',
         ],
       },
       {
@@ -521,7 +521,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Which AI models does the studio use?',
-        answer: 'Seedance 2.5 for shots, Nano Banana Pro and Seedream 5.5 for stills, Gemini 3.8 Flash TTS for voices, MiniMax Music 3 for music, and ElevenLabs Sound Effects v3 for effects, all through fal. You can also name another model from fal’s catalog, and the agent quotes its price first. The [models](/models/) page lists them.',
+        answer: 'Seedance 2.5 for shots, Nano Banana Pro and Muse Image 2 for stills, Gemini 3.8 Flash TTS for voices, MiniMax Music 3 for music, and ElevenLabs Sound Effects v3 for effects, all through fal. You can also name another model from fal’s catalog, and the agent quotes its price first. The [models](/models/) page lists them.',
       },
       {
         question: 'Where are my files kept?',
@@ -697,7 +697,7 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'Consistent characters in every storyboard frame',
         paragraphs: [
           'Before any panel is drawn, each character, place, and prop in the breakdown gets a library entry with an approved reference image and one sentence of how it looks. A frame is then generated with Nano Banana Pro, the [AI image generator](/ai-image-generator/) Moody uses for stills, from the tags of what is in it, up to 14 references a picture, with each description repeated word for word, so the detective in panel one is the detective in panel forty. A style line settled from pictures keeps the whole board in one look, whether that is pencil, ink and wash, or color frames close to the final film.',
-          'Frames are kept in the library in a section of their own, each tagged by its shot. A frame you want changed is drawn again with one thing changed, and the old one moves to the Archive. Seedream 5.5 suits rough boards with many quick variations at a lower price.',
+          'Frames are kept in the library in a section of their own, each tagged by its shot. A frame you want changed is drawn again with one thing changed, and the old one moves to the Archive. Muse Image 2 suits rough boards with many quick variations at a lower price.',
         ],
       },
       {
@@ -745,7 +745,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI storyboard generator?',
-        answer: `New accounts get ${START_CREDITS} free credits with no card. Each frame is charged at the image model’s price, which the agent states before a batch, and the cheaper Seedream 5.5 suits rough boards with many variations.`,
+        answer: `New accounts get ${START_CREDITS} free credits with no card. Each frame is charged at the image model’s price, which the agent states before a batch, and the cheaper Muse Image 2 suits rough boards with many variations.`,
       },
       {
         question: 'Can I choose the storyboard style?',
@@ -1043,7 +1043,7 @@ export const filmPages: readonly ContentPage[] = [
           'Effects work in Moody splits the job the way a VFX pipeline does: the elements are made, then put together, then finished. Generation makes what would otherwise be shot or painted, real tools put it together, and each step is shown to you before the next. Every app of the project opens on the same folder, so a Blender render or a PhotoCraft matte is already there for the edit. Each part has a tool:',
         ],
         bullets: [
-          'Plates and elements: moving plates from Seedance 2.5, and stills from Nano Banana Pro or Seedream 5.5, each from approved references.',
+          'Plates and elements: moving plates from Seedance 2.5, and stills from Nano Banana Pro or Muse Image 2, each from approved references.',
           'CG and simulations: Blender, driven by script, with its own compositor for the render’s finish.',
           'Matte paintings, set extensions, and cleanups of a still: PhotoCraft, in layers and masks.',
           'Moving shots put together: FilmCraft, picture over picture on tracks, with masks and grading.',

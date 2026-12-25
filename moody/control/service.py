@@ -8248,9 +8248,9 @@ class Sessions:
         that locks a card in may have no words of its own, and is never
         queued: a card that waits ends its turn. A card whose style picker
         answers with a style of the library makes it the project's video style
-        (`chosen_style`) before the turn reads the project, and one whose
-        picks choose between library entries marks them approved and rejected
-        (`mark_picks`) the same way. `attachments` are the IDs of
+        (`chosen_style`) before the turn reads the project, and one that
+        chooses between library entries or approves them marks them
+        (`mark_locked`) the same way. `attachments` are the IDs of
         entries of the project's library the message attaches (`attach` makes
         one of a file), kept on its event in the order given, whether it starts
         a turn or is queued; a message of attachments alone may have no words
@@ -8314,29 +8314,29 @@ class Sessions:
             # As for the kind: the turn the pick starts reads the project with its style
             self.store.update("projects", {"video_style": style, "updated_at": now()}, id=f"eq.{project['id']}")
         if locked:
-            self.mark_picks(project, card, locked["value"])
+            self.mark_locked(project, card, locked["value"])
         self.run_turn(project["id"], turn_id)
         self.name_soon(project, text)
         return {"turn_id": turn_id, "queued": False}
 
-    def mark_picks(self, project: dict[str, Any], card: dict[str, Any], value: Any) -> None:
-        """Approve the library entries a locked card's picks chose and reject the others they offered (`approval.pick_statuses`).
+    def mark_locked(self, project: dict[str, Any], card: dict[str, Any], value: Any) -> None:
+        """Give the library entries a locked card approves, chose, or passed over their status (`approval.locked_statuses`).
 
         It runs after the turn is the project's and before its job reads the
         project, as the kind and the style do, so the turn's agent reads the
         library with the person's choice in it. An entry already of the status
         it takes is not written again. A write that fails is logged and the
-        turn still runs: the agent is told the pick in words either way, and
+        turn still runs: the agent is told the answer in words either way, and
         can mark it itself.
         """
         rows = {row["tag"]: row for row in self.project_assets(project) if row["tag"]}
-        marks = approval.pick_statuses(card, value, rows.keys())
+        marks = approval.locked_statuses(card, value, rows.keys())
         try:
             for tag, status in marks.items():
                 if rows[tag]["metadata"].get(approval.STATUS) != status:
                     self.change_asset(project, rows[tag], {"status": status})
         except Exception:
-            log.warning("the picks of card %s in project %s could not be marked", card.get("ui_id"), project["id"], exc_info=True)
+            log.warning("what card %s locked in project %s could not be marked", card.get("ui_id"), project["id"], exc_info=True)
 
     def name_soon(self, project: dict[str, Any], text: str) -> None:
         """Have an unnamed project named from the person's words, beside the turn they start and never before it.

@@ -29,8 +29,9 @@ never this one, so no address the model names is fetched from here.
 
 A reply's calls run as the SDK runs them: consecutive calls that may run
 beside each other (`ToolSpec.together`: a read, `Skill`, `Read`, or a call
-that depends on no other of its step, as a generation does) at once, up to
-`turn.CALLS_AT_ONCE` of them, consecutive `Agent` calls at once, anything
+that shares only the library with the rest, as a generation does) at once, up
+to `turn.CALLS_AT_ONCE` of them, one that takes a file another of the reply
+keeps once that one kept it (`turn.BaseTurn.built_on`), consecutive `Agent` calls at once, anything
 else alone and in order, each of Moody's tools on a thread
 (`Host.run_tool`), since they block on Supabase and Modal. Their results go
 back in one message, in the order of the calls. Before a call runs, its input
@@ -1046,6 +1047,7 @@ class OwnTurn(BaseTurn):
         for call in calls:
             if call["name"] == SUBAGENT_TOOL:
                 self.cards.spawned(call["id"], reply["id"])
+            self.link(reply["id"], actor.agent_id, call["id"], call["name"], call["arguments"])
         ends = False
         for group in self.groups(calls):
             if ends:
@@ -1067,9 +1069,25 @@ class OwnTurn(BaseTurn):
         return ends
 
     async def settle(self, actor: Actor, call: ToolCallPart, slots: anyio.Semaphore) -> None:
-        """Run one call once one of its group's slots is free, and keep its result under the call's own id."""
-        async with slots:
-            actor.answered[call["id"]] = await self.call(actor, call)
+        """Run one call once the calls it builds on kept their files and one of its group's slots is free, and keep its result.
+
+        A call that waits holds no slot, so those it waits for always have
+        theirs. One that cannot run any more is answered with why and not
+        shown (`BaseTurn.built_on`); a turn that is over answers for it
+        itself (`not_run`).
+        """
+        kept = False
+        try:
+            lost = await self.built_on(call["id"])
+            if lost is None:
+                async with slots:
+                    result = await self.call(actor, call)
+                kept = not result["is_error"]
+                actor.answered[call["id"]] = result
+            elif not self.halted():
+                actor.answered[call["id"]] = failure(call["id"], lost)
+        finally:
+            self.link_over(call["id"], kept)
 
     def invalid(self, actor: Actor, call: ToolCallPart) -> str | None:
         """What is wrong with a call's input, as the model is told it, or nothing: it was not JSON, or fails its schema."""
