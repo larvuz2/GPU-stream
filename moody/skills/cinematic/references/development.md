@@ -92,16 +92,18 @@ One message: the key picture, one face for each lead, and the card. The faces wa
 picture and the card for all of them by themselves, so nothing is sent in parts.
 
 **The look line** is one sentence of the medium, the line, and the texture in the look picked, said
-word for word in every picture and take of the film. The light and the colors locked on the card
-are added by themselves; where the person locked none, the line names this story's own.
+word for word in every picture and take of the film. It names no light and no color: those locked on
+the card are added by themselves. Where the person left them to you, the message's first call fixes
+this story's own, `scene_look(action="fix", words="oven amber against deep night blue")`.
 
 **The key picture** is the telling moment of this story with its leads in it, at the film's frame.
 It is the film's style from here on, so it is kept as `@style`, the look line its description.
 
 **A face** is one portrait for each lead, someone with a line or in more than one part, kept as that
 character's own entry. It says the same words of them as the key picture does, which makes them the
-same person. A child, an animal, or a robot is a lead like any other; someone who passes through
-stays a line in the story.
+same person. A child, an animal, or a robot is a lead like any other (an animal's prompt leaves the
+sentence about garments out); someone who passes through stays a line in the story. How they act
+("understated", "always in a hurry") is in the face's one expression, and later in the takes.
 
 ```text
 generate_image(model="quick", aspect_ratio="9:16",
@@ -197,8 +199,8 @@ it as the scene's look, which the tools hold and send with every picture and tak
 them in your own words, or ask for a light that contradicts them.
 
 - **Fixed** by the pick on the look card. Said in words or shown in a picture instead:
-  `scene_look(action="fix", words=..., palette=[...], like="@ref")`. Left to you: find frames for the
-  story (`scene_look(action="find", words="winter dusk")`) and fix one light and one palette.
+  `scene_look(action="fix", words=..., palette=[...], like="@ref")`. Left to you: `words` of your own,
+  as reply 2 fixes them.
 - **A scene lit differently** has a look under its own name, `scene_look(action="fix",
   scene="rocks", light="lt-moonlight-place")`, and takes the rest from the film's. For the person to
   pick it, a `look_picker` says `"for": "rocks"`; without `for`, a pick is the whole film's. From then

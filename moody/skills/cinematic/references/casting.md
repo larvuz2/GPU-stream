@@ -11,12 +11,13 @@ makes everything else the film is made from, on `best`: how each character, plac
 becomes a library entry that every later generation names. Nothing is animated before its
 references exist, and nothing here waits for an approval or needs an engine.
 
-**One message holds all of it**, as your own parallel calls: a sheet for each lead, a picture of each
-place, each prop that matters, a voice clip for each speaker, and the score. They run at once, so
-six take what one takes, about 45 seconds. `save_to` files each with its `status` and its
-`metadata`, so no `library_upsert` goes before or after. A design subagent is for a library, more
-than about six entries at once (a season). Look at each as it lands, say a small slip in a line,
-and make again only what is unusable: a view missing, a stranger's face, a person in an empty place.
+**One message holds all of it**, as your own parallel calls: a sheet for each lead, a picture of
+each place, each prop that matters, a voice clip for each speaker, and the score (shots.md, "The
+score", at the film's length). They run at once, so six take what one takes, about 45 seconds.
+`save_to` files each with its `status` and its `metadata`, so no `library_upsert` goes before or
+after. A design subagent is for a library, more than about six entries at once (a season). Look at
+each as it lands, say a small slip in a line, and make again only what is unusable: a view missing,
+a stranger's face, a person in an empty place.
 
 ## The people
 
@@ -94,7 +95,8 @@ sheet in her place, and every still, storyboard, and place picture that shows he
 take whose character has no sheet is refused until it is made.
 
 One picture holds every angle: front, three-quarter, profile, and back, full body, the same clothes
-in each. No other angle is made as a picture of its own.
+in each. An animal stands as it does in the story, on four legs or on two. No other angle is made as
+a picture of its own.
 
 ```text
 generate_image(model="best",

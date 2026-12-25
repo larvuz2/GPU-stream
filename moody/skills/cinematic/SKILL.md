@@ -376,8 +376,9 @@ say plainly what was not verified.
 - **Every video shown opens on a real picture**, never black: a clip starts on its still, a film
   opens on its first shot at full brightness (no fade from black, never a time card first), and
   its cover is a lit frame. Keep night scenes lit by a lamp or a window.
-- **Before each step**, one line: what you are about to make and how long it takes. **After
-  each step**, one line of what was made, and on to the next.
+- **Before each step**, one line in the message that starts it, never a message of its own: what
+  you are about to make and how long it takes. **After each step**, one line of what was made, and
+  on to the next.
 - **One video is delivered once.** A take that comes back is the result: say in a few lines what
   is right and what is wrong with it. The edit your plan names (takes joined, the score laid) is
   the only other version; no second "review" copy, no added graphics, no trimming, and no extra
