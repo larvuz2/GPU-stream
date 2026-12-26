@@ -25,19 +25,23 @@ import soundfile
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FPS, W, H, RATE = 30, 1080, 1920, 48_000
-SECONDS = 27.7
+SECONDS = 25.6
+# The picture is written on its own clock: it runs 2.5 times as fast while the sheets first stand apart
+HURRY, SWAP, SAVED = 1.4, 4.9, 2.1
+# Where the day's half of the split poster ends, as a part of its width: down the middle of the fox's coat
+SPLIT = 0.42
 CTA = "No camera ever met this fox. Chat one into a video of your own."
 LINES = [
     (0.05, "Keep your eye on this fox."),
-    (1.90, "This poster comes apart into flat layers."),
-    (4.60, "Now swap just one: the sky."),
-    (6.90, "Did the fox just turn pale?"),
-    (8.90, "Half day, half night. Which side is darker?"),
-    (12.00, "Neither. Take both skies away. One gray."),
-    (15.10, "Your eye judges a color by its surroundings."),
-    (17.75, "Drawn as layers in VectorCraft, inside Moody."),
-    (21.00, CTA),
-    (25.10, "Moody dot tools."),
+    (1.68, "It comes apart in layers."),
+    (3.33, "Now swap the sky."),
+    (4.80, "Did the fox just turn pale?"),
+    (6.80, "Half day, half night. Which side is darker?"),
+    (9.90, "Neither. Take both skies away. One gray."),
+    (13.00, "Your eye judges a color by its surroundings."),
+    (15.65, "Drawn as layers in VectorCraft, one of Moody's apps."),
+    (18.95, CTA),
+    (23.05, "Moody dot tools."),
 ]
 # The flat poster: its width and height on screen, and where its center sits
 PW, PH, CX, CY = 780, 1387, 540, 934
@@ -48,6 +52,14 @@ NEUTRAL = (84, 78, 94)
 WINDOW = (135, 12, 1638, 1545)
 BOARD = (202, 360, 751, 1338)
 DIR = Path(".")
+
+
+def clock(t: float) -> float:
+    """The picture's own time at second `t` of the film."""
+    landed = SWAP - SAVED
+    if t >= landed:
+        return t + SAVED
+    return t if t < HURRY else HURRY + (t - HURRY) * (SWAP - HURRY) / (landed - HURRY)
 
 
 def smooth(x: float) -> float:
@@ -154,7 +166,7 @@ def pose_at(t: float) -> dict:
 
 def sky(t: float) -> list[tuple[str, float, tuple[float, float], float]]:
     """The sky sheets at `t`: `(layer, sideways slide, (left, right) part of the artboard, opacity)`."""
-    whole, left, right = (0.0, 1.0), (0.0, 0.5), (0.5, 1.0)
+    whole, left, right = (0.0, 1.0), (0.0, SPLIT), (SPLIT, 1.0)
     if t < 4.9:
         return [("day", 0.0, whole, 1.0)]
     if t < 6.1:
@@ -165,7 +177,7 @@ def sky(t: float) -> list[tuple[str, float, tuple[float, float], float]]:
     if t < 12.45:
         # day comes across from the left as far as the fox's middle
         a = ramp(t, 8.9, 0.8)
-        return [("night", 0.0, whole, 1.0), ("day", -PW / 2 * (1 - a), left, a)]
+        return [("night", 0.0, whole, 1.0), ("day", -PW * SPLIT * (1 - a), left, a)]
     if t < 15.0:
         a = ramp(t, 12.45, 0.7)
         return [("day", -900 * a, left, 1.0), ("night", 900 * a, right, 1.0)]
@@ -286,21 +298,34 @@ def window_shot(t: float, frame: Image.Image) -> Image.Image:
     return out
 
 
+def closer(frame: Image.Image, u: float) -> Image.Image:
+    """The picture brought close to the fox while its two halves are compared, so its coat is what there is to see."""
+    a = ramp(u, 9.3, 0.7) - ramp(u, 11.8, 0.6)
+    if a <= 0:
+        return frame
+    k = 1 + 0.7 * a
+    x, y = art_point(360, 760, 0.0, pose_at(u))
+    # the point of the coat travels toward the screen's middle as it grows
+    tx, ty = x + (540 - x) * a, y + (1000 - y) * a
+    return frame.transform((W, H), Image.Transform.AFFINE, (1 / k, 0, x - tx / k, 0, 1 / k, y - ty / k), Image.Resampling.BICUBIC)
+
+
 def picture(n: int) -> bytes:
     """Frame `n` as raw RGB."""
     t = n / FPS
-    frame = window_shot(t, poster(t))
+    u = clock(t)
+    frame = closer(window_shot(u, poster(u)), u)
     white, gold = (255, 255, 255), (255, 214, 120)
     text = []
     # the proof: two samples of the coat, one from each half, drawn together until they are one patch
-    if 12.9 <= t < 15.1:
-        pose = pose_at(t)
+    if 12.9 <= u < 15.1:
+        pose = pose_at(u)
         depth = -3.0
         spots = [art_point(290, 880, depth, pose), art_point(455, 500, depth, pose)]
         # read from the fox's own export, so the number is the swatch and not a resampled screen pixel
         colors = [layer("fox").getpixel((round(x * 1.2), round(y * 1.2)))[:3] for x, y in ((290, 880), (455, 500))]
-        come = ramp(t, 13.55, 0.7)
-        show = ramp(t, 12.9, 0.3) * (1 - ramp(t, 14.8, 0.3))
+        come = ramp(u, 13.55, 0.7)
+        show = ramp(u, 12.9, 0.3) * (1 - ramp(u, 14.8, 0.3))
         over = Image.new("RGBA", frame.size)
         draw = ImageDraw.Draw(over)
         ink = (255, 214, 120, round(255 * show))
@@ -317,7 +342,7 @@ def picture(n: int) -> bytes:
         else:
             draw.rectangle((230, 475, 470, 645), outline=ink, width=8)
         frame.alpha_composite(over)
-        text.append(("same gray", 350, 665, font("InterDisplay-Black", 56), white, show * ramp(t, 14.0, 0.3)))
+        text.append(("same gray", 350, 665, font("InterDisplay-Black", 56), white, show * ramp(u, 14.0, 0.3)))
     face = font("InterDisplay-Black", 66)
     said = captions()
     for i, (line, after) in enumerate(zip(said, said[1:] + [None])):
@@ -327,10 +352,10 @@ def picture(n: int) -> bytes:
         if line["start"] - 0.05 <= t < until:
             a = smooth((t - line["start"] + 0.05) / 0.12) if line["start"] > 0.2 else 1.0
             broken = rows(line["words"], face)
-            top = 262 if not 17.7 <= t < 20.1 else 290
-            text += [(row, 510, top + 78 * j, face, gold if line["start"] > 20.9 else white, a) for j, row in enumerate(broken)]
-    if t >= 25.05:
-        a = ramp(t, 25.05, 0.25)
+            top = 262 if not 17.7 <= u < 20.1 else 290
+            text += [(row, 510, top + 78 * j, face, gold if line["start"] > 18.9 else white, a) for j, row in enumerate(broken)]
+    if u >= 25.05:
+        a = ramp(u, 25.05, 0.25)
         text.append(("moody.tools", 510, 262, font("InterDisplay-Black", 118), white, a))
     words(frame, text)
     return frame.convert("RGB").tobytes()
@@ -389,14 +414,15 @@ def sound() -> None:
     day, night = [["D3", "A3", "D4", "F#4"], ["G2", "D3", "G3", "B3"]], [["B2", "F#3", "B3", "D4"], ["E3", "B3", "E4", "G4"]]
     guitar, bass, box = [], [], []
     for bar in range(11):
-        at = bar * 4 * beat
+        at = clock(bar * 4 * beat)
         chords = night if 6.0 <= at < 8.8 or 9.0 <= at < 12.0 else day
         chord = chords[bar % 2]
         guitar += [(bar * 4 + i * 0.5, 1.0, chord[[0, 1, 2, 3, 2, 1, 2, 3][i]], 0.45 if i else 0.6) for i in range(8)]
         bass.append((bar * 4, 4, chord[0], 0.4))
     for at, notes in ((2.6, ["D5"]), (3.05, ["F#5"]), (3.5, ["A5"]), (4.95, ["A5", "D6"]), (8.95, ["B5"]), (12.45, ["G5"]), (13.55, ["D5", "A5"]),
                       (15.05, ["E5"]), (17.75, ["A5"]), (21.0, ["D6"]), (25.1, ["D5", "F#5", "A5", "D6"])):
-        box.append((at / beat, 3, notes, 0.55))
+        # cues are written on the picture's clock
+        box.append(((at - SAVED if at >= SWAP else HURRY + (at - HURRY) * 0.4 if at > HURRY else at) / beat, 3, notes, 0.55))
     band.play("nylon guitar", guitar, pan=-0.2)
     band.play("cello", bass, pan=0.25, swell=0.3)
     band.play("music box", box, pan=0.15)
