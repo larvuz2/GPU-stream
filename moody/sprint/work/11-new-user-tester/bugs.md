@@ -2,7 +2,7 @@
 
 Shifts 1 to 14, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 17, 2, 3, 4, 25, 24, 22, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 23, 11, 19, 18, 21. Bug 20 is fixed.
+the ranking: 13, 14, 17, 2, 3, 4, 25, 24, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 23, 11, 19, 18, 21. Bug 20 is fixed; 22 is fixed on the fix branch.
 24 and 25 are on a page that is only a patch.
 
 Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
@@ -138,7 +138,7 @@ machine needs a plan). A free account gets 15 minutes of live Blender and no oth
 
 ## 22. Billing tells a free account its credits last hours on machines it cannot start
 
-**Open: `main` and the fix branch (the file is the same).** New in shift 13.
+**Fixed, waiting for Gus to merge** (b926b1ad, shift 15, `t26.md`); still open on `main`.
 
 - Did: the studio's Settings, Billing, in the demo (`?demo=usage&usage=none&settings=billing`), with the account made a
   free one by a local edit of `studio/demo.ts` (`credits: 300`, `free: {clips_left: 1, engine_minutes: {blender: 15}}`,
