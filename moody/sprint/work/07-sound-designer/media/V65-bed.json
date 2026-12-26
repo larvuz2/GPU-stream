@@ -1,0 +1,28 @@
+{
+  "card": "V65",
+  "title": "One firefly out of time",
+  "seconds": 20.0,
+  "turns": {
+    "scattered": 0.0,
+    "first_nudge": 4.0,
+    "pull_strong": 9.0,
+    "period": 1.25,
+    "unison": [
+      8.62,
+      9.85,
+      11.09,
+      12.34,
+      13.59,
+      14.83,
+      16.08,
+      17.33
+    ],
+    "breaks_up": 18.0
+  },
+  "lufs": -14.1,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/lastbeds.py"
+}

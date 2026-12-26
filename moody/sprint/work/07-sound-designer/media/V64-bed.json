@@ -1,0 +1,18 @@
+{
+  "card": "V64",
+  "title": "Your rainbow is not my rainbow",
+  "seconds": 20.0,
+  "turns": {
+    "rain_stops": 2.0,
+    "bow": 3.5,
+    "one_steps": 9.0,
+    "toward_its_foot": 13.0,
+    "together": 16.5
+  },
+  "lufs": -14.0,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/lastbeds.py"
+}

@@ -1,0 +1,27 @@
+{
+  "card": "V66",
+  "title": "The elevator",
+  "seconds": 20.0,
+  "turns": {
+    "floor_bells": [
+      1.0,
+      4.6,
+      8.2,
+      11.8,
+      15.5
+    ],
+    "doors_shut": [
+      3.2,
+      6.8,
+      10.4,
+      14.0
+    ],
+    "top_opens": 15.85
+  },
+  "lufs": -14.0,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/lastbeds.py"
+}
