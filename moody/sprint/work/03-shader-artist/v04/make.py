@@ -30,7 +30,7 @@ CAPTIONS = (
     (7.5, 11.2, "the drums break it"),
     (11.25, 17.7, "the melody draws the line"),
     (18.75, 22.4, "one turn is one song"),
-    (22.5, 26.2, "and this is its shape"),
+    (22.5, 26.2, "and its shape appears"),
 )
 
 
