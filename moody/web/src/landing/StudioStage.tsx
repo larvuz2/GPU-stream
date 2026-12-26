@@ -7,13 +7,21 @@
 /**
  * A preview of the creative tools and finished work around the landing page composer.
  * All the portrait panels share a decoder. Each samples its own rectangle from the film
- * built by scripts/hero-reels.sh. The matching first frame is also the reduced-motion view.
+ * built by scripts/hero-reels.sh. The matching first frame is also the view of a visitor who
+ * asked for less motion or to save data (`mayAutoplay`), who never fetches the film.
+ *
+ * The film has two sizes. On a narrow screen the panels stand in arcs above and below the form,
+ * about 75 pixels wide at most on a phone, so it fetches the small film: a quarter of the bytes.
  * @module
  */
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward } from 'lucide-react';
+import { mayAutoplay } from '../lib/autoplay';
 import { ENGINE_ART, SHOTS } from './media';
 import './studio-stage.css';
+
+/** The width at which studio-stage.css arranges the panels in two arcs of small ones. */
+const NARROW = '(max-width: 960px)';
 
 /** Center and width as percentages of the stage, roll in degrees, and depth animation offset. */
 type Placement = [x: number, y: number, width: number, roll: number, offset: number];
@@ -104,7 +112,9 @@ function createReels(stage: HTMLElement) {
   };
   return {
     play() {
-      if (!video.src) video.src = '/media/landing/studio-reels.mp4';
+      if (!video.src) {
+        video.src = `/media/landing/studio-reels${window.matchMedia(NARROW).matches ? '-small' : ''}.mp4`;
+      }
       frame = video.requestVideoFrameCallback(paint);
       void monitor?.play().catch(() => { /* Keep the editor screenshot. */ });
       void video.play().catch(() => { /* The first frame remains visible when autoplay is disabled. */ });
@@ -227,7 +237,7 @@ export default function StudioStage({ paused }: { paused: boolean }) {
     if (!reels) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => {
-      if (stopped || reduced.matches) reels.stop();
+      if (stopped || !mayAutoplay()) reels.stop();
       else reels.play();
     };
     sync();

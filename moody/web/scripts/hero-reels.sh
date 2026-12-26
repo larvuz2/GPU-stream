@@ -50,3 +50,6 @@ ffmpeg -loglevel error -y "${inputs[@]}" -filter_complex_threads 3 \
   -filter_complex "${graph}${tiles}xstack=inputs=$index:grid=6x4" \
   -t 12 -an -pix_fmt yuv420p -c:v libx264 -crf 25 -threads 4 -movflags +faststart landing/studio-reels.mp4
 ffmpeg -loglevel error -y -i landing/studio-reels.mp4 -frames:v 1 -quality 84 landing/studio-reels.webp
+# Narrow screens draw the tiles far smaller, so they fetch a small copy.
+ffmpeg -loglevel error -y -i landing/studio-reels.mp4 -vf scale=648:768:flags=lanczos \
+  -c:v libx264 -crf 30 -preset slower -movflags +faststart landing/studio-reels-small.mp4
