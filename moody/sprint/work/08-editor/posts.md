@@ -1312,3 +1312,71 @@ Headline: the video's own words; no plate
 > moody.tools  
 
 Check: Passed, final sound, picture identical to the maker's. Read against the `.json` and a contact sheet. Its sources were read only as search summaries: open them first. It goes out three weeks or more from V16.
+
+## V82 · The cloud that ran after a man
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Why is this cloud after him?)
+
+> This little cloud has picked one man, and it will not leave him alone.  
+> Watch what it knows that he does not. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué lo persigue esta nube?)
+
+> Esta nubecita escogió a un señor y no lo deja en paz.  
+> Mira qué sabe ella que él no. Una caricatura dibujada con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+## V85 · Who leads the starlings?
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Who is leading this flock?)
+
+> Thousands of starlings turn as one. So who is leading them?  
+> Watch what a single bird looks at. An explainer drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Quién guía a esta parvada?)
+
+> Miles de estorninos dan la vuelta como si fueran uno. ¿Entonces quién los guía?  
+> Fíjate en lo que mira un solo pájaro. Una explicación dibujada con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+## V87 · The dragon's birthday
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: A dragon cannot blow out his candles)
+
+> This dragon just wants to blow out his birthday candles.  
+> Every try makes it worse, until someone walks in. A paper theater drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Un dragón no puede apagar sus velitas)
+
+> Este dragón solo quiere apagar las velitas de su pastel.  
+> Cada intento lo empeora, hasta que alguien entra. Un teatrito de papel dibujado con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+## V88 · One gray, two skies
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Which side of this fox is darker?)
+
+> Half day, half night. Which side of the fox is darker?  
+> Watch the poster come apart to check. Drawn as layers in VectorCraft, one of Moody's apps.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Qué lado del zorro es más oscuro?)
+
+> Mitad día, mitad noche. ¿Qué lado del zorro es más oscuro?  
+> Mira cómo se abre el cartel para comprobarlo. Dibujado por capas en VectorCraft, una de las apps de Moody.  
+> (El video está en inglés.)  
+> moody.tools  
