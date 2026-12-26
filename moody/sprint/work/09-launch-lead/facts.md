@@ -1,0 +1,91 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# L28 · Facts for V65, V63, V64 and V62
+
+**No page below was opened.** The sprint machine could not reach any of these sites. Everything here is a **search
+summary** (26 December, about 13:25 UTC), and a summary can blur which page said what. No sentence here is a quotation.
+The Gatekeeper should open the addresses if it can.
+
+## V65 · Fireflies (made next)
+
+Say:
+- "Some fireflies flash in sync."
+- "In the Great Smoky Mountains, some fireflies flash together, then go dark together."
+
+Species there: *Photinus carolinus*. The males fly and flash, in bursts of about 5 to 8 flashes and then about 8 seconds
+of dark. The park's peak has fallen between late May and late June.
+Synchrony comes with numbers: a lone male keeps no steady rhythm, and groups fall into bursts together.
+- https://www.nps.gov/grsm/learn/nature/fireflies.htm (park page: place, pattern, season; says the why is not understood)
+- https://www.colorado.edu/today/synchronous-fireflies (researchers: lone males against groups)
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC8262802 (Sarfati and others, 2021: synchrony depends on density)
+
+**The card's plan needs one change.** "Each blinks steadily, and the one out of time nudges itself into step" is the
+classic model (pulse-coupled oscillators, built for a Southeast Asian firefly, *Pteroptyx malaccae*). It is not how the
+Smoky Mountains species is described. So either:
+- tell the story of the model, say "some fireflies", show single steady blinks, and name no place in that story (the
+  Smokies may follow as "in some places whole woods do it"); or
+- show bursts and darkness for the Smokies, and no steady one-by-one correction.
+
+Adjusting to neighbors, in other species: https://www.quantamagazine.org/how-do-fireflies-flash-in-sync-studies-suggest-a-new-answer-20220920/
+and https://www.colorado.edu/today/2026/03/12/south-carolina-swamp-researchers-uncover-secrets-firefly-synchrony
+Do not say: why they do it; "all fireflies"; that each one watches only its neighbors; that this simulation is the real rule.
+
+## V63 · Saturn's rings (made next)
+
+Say:
+- "Saturn's rings stretch about 280,000 kilometers across."
+- "In most places they are about 10 meters thick (NASA/JPL)."
+- "A paper model this thin would have to be almost 3 kilometers wide." (0.1 mm / 10 m × 280,000 km = 2.8 km)
+
+Sources:
+- https://www.jpl.nasa.gov/images/pia14943-translucent-arcs/ (about 10 m in most places; 282,000 km)
+- https://science.nasa.gov/mission/cassini/science/rings/ (main rings typically about 10 m)
+
+One thing to check: one summary of the JPL page reads 282,000 km as the distance **from the planet**, another reads it
+as the width. Other sources give main rings of about 270,000 to 280,000 km from edge to edge, so "about 280,000 km
+across" holds; do not put "282,000" on screen.
+Do not say: "10 meters everywhere"; that the faint outer rings fit in that width (the E ring is far wider). Older NASA
+pages say up to a kilometer; "in most places" and the named source cover it.
+
+## V64 · The rainbow
+
+Say:
+- "The bow sits about 42 degrees from the point opposite the sun." (red; violet is about 40)
+- "You each see your own rainbow, lit by different drops."
+- "Step sideways and your bow moves with you."
+- "No one can walk to where it touches the ground."
+
+Sources:
+- https://www.asu.edu/courses/phs208/patternsbb/PiN/rdg/rainbow/rainbow4.shtml (own cone, own drops)
+- https://www.weather.gov/fgz/Rainbow (the 42 degree diagram)
+- https://cloudatlas.wmo.int/en/primary-rainbow.html (the point opposite the sun)
+- https://www.scientificamerican.com/article/think-you-know-rainbows-look-again-slide-show1/ (returned by the search on a
+  rainbow for each observer; which page it took that from is not certain)
+
+"Other drops for each eye" follows from each eye having its own cone; only one summary came near it. Keep it gentle
+("even your two eyes") or leave it out. "Touches the ground" rests on the bow moving with the viewer, not on a source
+that answers the question directly.
+
+## V62 · The rooks
+
+Say:
+- "In a fable, a thirsty crow drops stones into a jar."
+- "In 2009, rooks, birds of the crow family, did it in a lab, to reach a floating worm."
+- "Two managed on their first try, the other two on their second."
+- "They picked water over sawdust."
+
+Four captive rooks; Christopher Bird and Nathan Emery, *Current Biology*. They came to prefer larger stones.
+- https://www.cam.ac.uk/news/aesops-fable-the-crow-and-the-pitcher-more-fact-than-fiction
+- https://www.sciencedaily.com/releases/2009/08/090806121754.htm
+- https://www.scientificamerican.com/blog/news-blog/aesops-fable-not-so-fantastical-roo-2009-08-06/
+
+The Cambridge and ScienceDaily texts likely come from one press release: count them as one voice, and Scientific
+American or National Geographic
+(https://www.nationalgeographic.com/science/article/confirming-aesop-rooks-use-stones-to-raise-the-level-of-water-in-a-pitcher)
+as the second.
+Do not say: "crows" for this study; that wild rooks do this; that they understand physics; that the fable was "proved".
+In the fable the bird drinks; the rooks were after a worm, so the jar in the second half needs the worm.
