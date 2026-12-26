@@ -1,7 +1,7 @@
 {
   "card": "V75",
   "title": "Everybody moves up",
-  "seconds": 20.0,
+  "seconds": 24,
   "turns": {
     "cramped": 0.0,
     "bucket": 3.0,
@@ -15,12 +15,15 @@
     ],
     "smallest_left": 14.8,
     "somebody_smaller": 16.0,
-    "end_line": 18.0
+    "invite": 17.8,
+    "end_line": 21.0
   },
   "lufs": -14.1,
-  "true_peak_dbtp": -2.0,
+  "true_peak_dbtp": -2.1,
   "credits": [
-    "Music and effects: synthesized in code by the Sound designer"
+    "Instruments: MuseScore General soundfont (MIT)",
+    "Knocks and swishes: Sonic Pi samples (CC0)",
+    "Music: written and played from code by the Sound designer"
   ],
-  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/beachbeds.py"
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/bandbeds.py V75"
 }

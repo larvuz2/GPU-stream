@@ -1,0 +1,33 @@
+{
+  "card": "V85",
+  "title": "Seven neighbors",
+  "seconds": 24,
+  "turns": {
+    "flock_folds": 0.0,
+    "who_leads": 3.0,
+    "one_bird": 6.0,
+    "seven": [
+      7.4,
+      7.8,
+      8.2,
+      8.6,
+      9.0,
+      9.4,
+      9.8
+    ],
+    "they_turn": 10.6,
+    "falcon": 12.6,
+    "wave": 14.0,
+    "whole_again": 16.6,
+    "invite": 18.5,
+    "end_line": 21.5
+  },
+  "lufs": -14.1,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Instruments: MuseScore General soundfont (MIT)",
+    "Knocks and swishes: Sonic Pi samples (CC0)",
+    "Music: written and played from code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/bandbeds.py V85"
+}

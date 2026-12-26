@@ -1,0 +1,27 @@
+{
+  "card": "V90",
+  "title": "One minute to seven",
+  "seconds": 25,
+  "turns": {
+    "wrestling": 0.0,
+    "jerks": [
+      4.0,
+      7.0,
+      10.0
+    ],
+    "slips": 13.0,
+    "ring": 13.4,
+    "one_eye": 15.6,
+    "sunday": 17.2,
+    "invite": 19.0,
+    "end_line": 22.0
+  },
+  "lufs": -14.1,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Instruments: MuseScore General soundfont (MIT)",
+    "Knocks and swishes: Sonic Pi samples (CC0)",
+    "Music: written and played from code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/bandbeds.py V90"
+}

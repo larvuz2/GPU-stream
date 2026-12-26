@@ -1,0 +1,28 @@
+{
+  "card": "V87",
+  "title": "The dragon's birthday",
+  "seconds": 25,
+  "turns": {
+    "breath_1": 0.0,
+    "candles_1": 1.2,
+    "knight_small": 3.2,
+    "breath_2": 5.0,
+    "candles_2": 6.3,
+    "breath_3": 9.2,
+    "candles_3": 10.8,
+    "sword_down": 13.0,
+    "visor_up": 14.3,
+    "small_breath": 15.8,
+    "out": 16.5,
+    "invite": 19.0,
+    "end_line": 22.0
+  },
+  "lufs": -14.1,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Instruments: MuseScore General soundfont (MIT)",
+    "Knocks and swishes: Sonic Pi samples (CC0)",
+    "Music: written and played from code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/bandbeds.py V87"
+}
