@@ -24,3 +24,22 @@ at full speed (the Gatekeeper judged stills and measurements), and an agent foll
 ## Waiting for a choice
 
 `word-times` and `one-breath`.
+
+## For `addons/`: faults of `cutroom motion`, described and not changed
+
+Found on K05 in `addons/modal/cutroom/scripts/motionkit/`. The first is the one worth fixing first.
+
+1. **A scene's music stops when the voice does.** `_mix` in `sound.py` ducks the music with `sidechaincompress` keyed by the
+   voice, and in FFmpeg 6.1 that filter ends with its key. With a voice of 10.7 s and a video of 11.9 s, the last 1.1 s
+   were digital silence (-91 dB) although the scene named music. Reproduced outside the tool with the same filters; an
+   `apad` on the key alone brought the music back (-32 dB there). The final `atrim` already bounds the length. It can
+   be why videos with music end in silence; a video without music has only its 1.3 s `tail` to blame.
+2. **An arriving word ignores its `box`.** `overshoot_room` in `styles/words.py` bounds the arrival by the default safe area.
+   A phrase boxed to x = 950 reached about 1012 for a few frames.
+3. **The safe area is narrower than an app's buttons on the right.** `core.py` keeps 65 pixels clear at each side; the sprint
+   keeps 130 at the right. In the `words` style's own draft, 221 of 358 frames had text there. No platform's page
+   was read for the true figure, so check one before changing the constant.
+4. **`counter` groups every number by thousands** (`{value:,...}` in `styles/words.py`), so a year reads 1,935. Read in
+   the source; the Motion designer saw it.
+5. **Peaks**: the mix aims at -1.5 dBTP, then AAC is encoded after it. Here the file came out at -1.3; the Gatekeeper
+   measured four of seven examples over -1. An aim of -2 gave -1.8.
