@@ -195,6 +195,12 @@ adds what an account on its free credits is given: the free videos claimed
 (`blocked_mail_domains`), and the `free` model role. Until it runs, no free
 video is opened and everything else works.
 
+[`20270110000000_sketches.sql`](supabase/migrations/20270110000000_sketches.sql)
+adds the instant sketch drawn beside a message (`STUDIO.md`, "Contract: the
+instant sketch"): the event kind `sketch`, the table `sketches` of what each
+cost, and `moody_sketch_admit`, which holds the daily caps. Until it runs, no
+sketch is drawn and everything else works; the log says so once.
+
 **Sign-up is open.** Anyone who signs in gets an account, with the catalog's
 `signup_credits` once per person (`STUDIO.md`), none for an address at a
 disposable mail domain. To refuse one more domain, subdomains with it, add it
@@ -250,7 +256,7 @@ and set:
 | `MOODY_LOOP_ENV` | Variables of this Secret, comma-separated, the loop's program also gets (a proxy's address, a certificate bundle). It gets `ANTHROPIC_API_KEY` and nothing else of the Secret unless named here |
 | `MOODY_LOOP_ROOT` | Under which a turn's working directory is made, `/tmp/moody-loop` unless set. The loop keys a project's session by that path, so changing it starts every project's conversation anew |
 | `MOODY_LOOP_CLI` | The `claude` program the loop runs, where not the one the SDK's package carries |
-| `FAL_KEY` | fal.ai's key, for the agent's image, video, and sound generation; without it those tools say generation is not configured |
+| `FAL_KEY` | fal.ai's key, for the agent's image, video, and sound generation; without it those tools say generation is not configured. It also draws the instant sketch, on Moody's account and charged to nobody (the catalog's `sketch`, and the admin page's dial "Sketch while listening") |
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | The client ID and a client secret of the GitHub App users connect their accounts through (below) |
 | `GITHUB_APP_SLUG` | That app's name in its address, `https://github.com/apps/<slug>`, where "Don't see your repository?" sends a user to install it |
 | `EPIC_GITHUB_CLIENT_ID`, `EPIC_GITHUB_CLIENT_SECRET` | The client ID and a client secret of the OAuth App that reads packages, through which a user's own copy of Unreal Engine is pulled (below) |

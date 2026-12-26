@@ -151,7 +151,7 @@ def test_a_preview_says_what_code_decides_under_settings_not_saved(admin):
         "tools": {"ads": {"on": False}}, "house_rules": "Never use the word epic.",
     }).json()
     assert tuned["picked"] == runner == tuned["ways"][0]["id"] and tuned["ways"][0]["score"] == pytest.approx(3 * tuned["ways"][0]["base"], abs=0.02)
-    assert set(tuned["carried"]) == CORE_TOOLS | toolbox.FILM and "shader_render" not in tuned["carried"] and "shader_render" in tuned["searched"] and "ads" not in tuned["searched"]
+    assert set(tuned["carried"]) == toolbox.start("media") and "shader_render" not in tuned["carried"] and "shader_render" in tuned["searched"] and "ads" not in tuned["searched"]
     assert tuned["tokens"]["tools"] < plain["tokens"]["tools"] / 2
     assert 0 < tuned["asks"]["usd"] < plain["asks"]["usd"] / 2 and plain["asks"]["model"].startswith("Claude")
     assert tuned["skills"][0] == {"name": "movie", "priority": 95}

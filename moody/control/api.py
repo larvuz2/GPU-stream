@@ -49,8 +49,9 @@ The API is open to any origin. It answers only to a bearer credential, which a
 browser never attaches by itself, so another site's page gains nothing by
 calling it, and the site's own origin need not be known in advance.
 
-The operator's admin page reads ten routes of its own, `GET /v1/admin/overview`,
-`users`, `turns`, `sessions`, `pricing`, `models`, `users/{user_id}/grants`,
+The operator's admin page reads eleven routes of its own, `GET /v1/admin/overview`,
+`users`, `turns`, `first-minutes` (how long people waited for the first words
+and the first real thing of a project), `sessions`, `pricing`, `models`, `users/{user_id}/grants`,
 `approaches` (every way Moody makes video and music, and the models on offer;
 nothing of a user), `agent` (the tools, skills, subagents, and ways the agent
 has, how often each was used, and the operator's settings of them), and
@@ -118,6 +119,7 @@ from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
 from models import Model
 from providers import Provider
+from sketching import Sketches
 from service import MEDIA_LIMIT_BYTES, MISSING, Catalog, Config, Refused, Sessions, User, is_id, moody_capabilities
 from turn import PRIORITIES
 
@@ -873,7 +875,8 @@ def create_app(
         from agent import deployed_providers
 
         providers = providers or deployed_providers(sessions)
-        guests = guests or Guests(sessions, Turnstile(config.turnstile_secret), providers)
+        sessions.sketches = sessions.sketches or Sketches(sessions, providers)
+        guests = guests or Guests(sessions, Turnstile(config.turnstile_secret), providers, sessions.sketches)
     agent = mcp_server(sessions, catalog)
     agent_app = agent.streamable_http_app(
         json_response=True,
@@ -1780,6 +1783,10 @@ def create_app(
         @app.get("/v1/admin/turns")
         def admin_turns(admin: Operator, days: int = DEFAULT_PERIOD, user: str | None = None, limit: int = TURN_ROWS) -> dict[str, Any]:
             return admin.turns(days, user, limit)
+
+        @app.get("/v1/admin/first-minutes")
+        def admin_first_minutes(admin: Operator, days: int = DEFAULT_PERIOD) -> dict[str, Any]:
+            return admin.first_minutes(days, service())
 
         @app.get("/v1/admin/sessions")
         def admin_sessions(admin: Operator, days: int = DEFAULT_PERIOD) -> dict[str, Any]:

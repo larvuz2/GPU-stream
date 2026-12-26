@@ -101,6 +101,8 @@ BLENDER_SHA256 = "2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d
 # The parts of Moody's Blender tools that run inside Blender (`with_blender_tools`)
 BLENDER_PARTS = (
     "moody_blender.py", "fast_ops.py", "script_kit.py", "convert_kit.py", "light_kit.py", "pose_math.py", "pose_kit.py", "between.py", "framing.py",
+    "asset_kit.py", "material_kit.py", "body_pose.py", "auto_rig.py", "figure_parts.py", "drape.py", "props.py",
+    "poses.json",
 )
 # Their commands, which run outside it, and what each is called
 BLENDER_COMMANDS = {"blender_tool.py": "selkies-modal-blender-tool", "pose_tool.py": "selkies-modal-pose-tool"}

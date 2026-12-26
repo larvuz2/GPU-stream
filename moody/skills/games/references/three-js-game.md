@@ -12,10 +12,23 @@ it.
 
 ## The opening card
 
-**Their message names a game** (hunting, a race, collecting, a quest): build it now, ask nothing
-first. One line on what they will play, then one `game_world` call with the whole first version;
-every action brings its sounds. Where they write in another language, give `play` its words in it
-and each target a `label`. A hunting game, to fit to their words:
+**Their message names a game** (any game): build it now, ask nothing first. One line on what they
+will play, then one `game_world` call with the whole first version: world, `play`, things, and
+`scripts`, pretty from the start (a backdrop, lights, one detail). Where they write in another language, give words in it.
+
+**Turn any game into blocks:** name what the player does every few seconds, the camera
+(`play.view`), the movement (`play.move`), the goal, the danger, the reward, and the sound. Then take
+each verb's blocks:
+
+cast or fish (`action: "cast"`, `water`, `fish`); drive or race (`move: "drive"`, `ride: "car"`,
+a `path` road, rivals that `follow` it); jump and climb (`view: "side"`, boxes, `onCollide`); match, stack,
+or solve (`view: "top"`, `move: "none"`, `tile`, `onDrag`, `onTap`); defend (a `path`, `follow`, `onTap`
+to build); grow or trade (`onTap`, `after`, `button`, `stat`); dodge and shoot (`view: "fixed"`,
+`move: "fly"`, `fling`); talk (`dialog`); take turns or share a keyboard (`dialog`, `control(2)`);
+keep a beat (tiles that `slide`, `onKey`).
+
+Anything with rules needs a script: read [game-scripts.md](game-scripts.md) first. A hunt needs none
+(below), and every action brings its sounds. A hunting game, to fit to their words:
 
 ```json
 {"remove": ["all"],
@@ -55,6 +68,16 @@ It answers `{"who": "..."}` and any upload's entry: draw one picture to the mode
 
 ## Other first versions
 
+A pairs game is a different world and the same call: `look` with a plain floor, `play`
+`{"view": "top", "move": "none", "span": 10}`, no things, and one script that adds 16 face-down
+`tile` things with icons, turns two with `onTap`, counts turns with `stat`, ends with `win` or
+`lose`, and has a `solve`.
+
+**A game the blocks do not fit** (a large scrolling 2D world, a text adventure, a board mostly
+of menus, players on other machines): write it as its own page or program with the same look, sound,
+and touch rules, check it by playing it, and keep what was made. Never refuse it, and never bend the
+blocks until they break.
+
 The same one call, with these in place of the targets and `play`. Targets are `animal` things,
 `scenery` or shapes with `health`, or what a script adds.
 
@@ -65,7 +88,7 @@ The same one call, with these in place of the targets and `play`. Targets are `a
 | A water fight, paintball | `{"action": "water"}` or `{"action": "ball", "color": "#ff3da0"}` | `crate` and `barrel` scenery; `blood` off |
 | A wizard | `{"action": "wand", "view": "third"}` | Zombies or wolves |
 | Photo safari | `{"action": "camera", "goal": "clear", "view": "first"}` | Animals with `"behavior": "wander"` |
-| A race, a quest, collecting | none | Things to collect or reach, and a `game_script` |
+| A race, a board, a platformer, a farm | by the verb table above | Things and one script |
 
 ## Growing it
 
@@ -76,7 +99,7 @@ One step at a time, each seen before the next. Offer the one that fits in a line
 | Harder or easier targets | `change` their `health`, `pace`, or `behavior`: `{"id": ["deer-1", "deer-2"], "behavior": "flee"}` |
 | The weapon's feel | `play`: `ammo`, `reload`, `cooldown`, `spread`, `damage`, `knockback`, `zoom` (a scope), `auto` |
 | Time of day and weather | `look` (sky, sun, fog, ambient) and `play.ambience`: `night`, `wind`, or `rain` |
-| Another viewpoint | `play.view`: `first`, `shoulder`, or `third` |
+| Another viewpoint | `play.view`: `first`, `shoulder`, `third`, `top`, `side`, or `fixed` |
 | A score, a timer, waves, a boss | One `game_script` with `onKill`, `every`, `hud`, and `banner` ([game-scripts.md](game-scripts.md)) |
 | Blood lighter or gone | `play.gore`: `none`, `little`, `moderate`, or `much`; `play.blood` for its color |
 | How they look | `play.outfit`: `hunter`, `soldier`, `explorer`, `villager`, `zombie`, `robot`; then `top`, `trousers`, `boots`, `hat`, `hair`, `skin`, `build` |

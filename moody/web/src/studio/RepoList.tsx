@@ -127,7 +127,7 @@ export function RepoList({ loadRepos, busy, chosen = null, linked = [], onPick, 
       </ul>
       <p className="mt-2 border-t border-line pt-2 text-xs leading-relaxed text-faint">
         Don&rsquo;t see your repository?{' '}
-        <button type="button" className="link text-muted" disabled={busy} onClick={onInstall}>
+        <button type="button" className="link" disabled={busy} onClick={onInstall}>
           Add it to Moody&rsquo;s GitHub App
         </button>
         . A member of an organization who cannot install it there sends the request to its owners, who approve once.

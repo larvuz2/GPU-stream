@@ -39,6 +39,7 @@
  * look or the lights change, and only while some thing is metal.
  * @module
  */
+import { isMesh } from './figure';
 import {
   BackSide,
   BufferGeometry,
@@ -48,12 +49,17 @@ import {
   Float32BufferAttribute,
   Fog,
   HemisphereLight,
+  MeshStandardMaterial,
+  ShaderChunk,
+  type Object3D,
   LinearMipmapLinearFilter,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
   PMREMGenerator,
+  Points,
+  PointsMaterial,
   RepeatWrapping,
   Scene,
   SphereGeometry,
@@ -106,6 +112,78 @@ export interface Stage {
   anisotropy: number;
   /** What metal and polished things reflect: the sky, made by {@link reflectSky}; `null` until one is shown. */
   environment: Texture | null;
+}
+
+/** The most a lamp or a torch lights a surface it is right against, in the units its color times strength make. */
+const NEAR_CAP = 3.5;
+/** The light, sun and sky together in the dimmest channel, above which nothing needs help being seen. */
+const BRIGHT_ENOUGH = 1.6;
+/** The most of its own color a figure shows with no light at all. */
+const NIGHT_MOST = 0.4;
+
+/** How much of its own color whoever is played, and what is to be picked up, shows by itself. */
+const NIGHT = { value: 0 };
+
+/**
+ * The share of its own color a figure needs to stay readable under a look: none in daylight, more
+ * the darker it is, judged by the dimmest channel, since a blue night turns orange to brown.
+ *
+ * @param look The look.
+ * @returns A share from 0 to {@link NIGHT_MOST}.
+ */
+export function nightFloor(look: Look): number {
+  const sun = new Color(look.sun);
+  const sky = new Color(look.ambient);
+  const dimmest = Math.min(...(['r', 'g', 'b'] as const).map((channel) => sun[channel] * look.sunStrength + sky[channel] * look.ambientStrength));
+  return NIGHT_MOST * Math.max(0, Math.min(1, 1 - dimmest / BRIGHT_ENOUGH));
+}
+
+/**
+ * Has everything under an object show at least {@link nightFloor} of its own color, so it reads in
+ * any light. It costs one multiply and add a fragment, and nothing where the floor is 0.
+ *
+ * @param object What to keep readable.
+ */
+export function readable(object: Object3D): void {
+  object.traverse((child) => {
+    if (!isMesh(child)) {
+      return;
+    }
+    for (const material of [child.material].flat()) {
+      if (material.userData.readable === true || !(material instanceof MeshStandardMaterial || material instanceof MeshLambertMaterial)) {
+        continue;
+      }
+      material.userData.readable = true;
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.nightFloor = NIGHT;
+        shader.fragmentShader = `uniform float nightFloor;\n${shader.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * nightFloor;',
+        )}`;
+      };
+      material.customProgramCacheKey = () => 'readable';
+      material.needsUpdate = true;
+    }
+  });
+}
+
+/** Whether the lights' shader has been given its cap. */
+let softened = false;
+
+/**
+ * Caps what a lamp or a torch gives a surface right against it, so a wall beside one keeps its color
+ * instead of washing out to white; further off the falloff is three's own.
+ */
+function softenNearLights(): void {
+  if (softened) {
+    return;
+  }
+  softened = true;
+  const cap = `\n\t\tlight.color /= max( 1.0, max( light.color.r, max( light.color.g, light.color.b ) ) / ${NEAR_CAP.toFixed(1)} );`;
+  ShaderChunk.lights_pars_begin = ShaderChunk.lights_pars_begin.replace(
+    /light\.color \*= getDistanceAttenuation\( lightDistance, (pointLight|spotLight)\.distance, \1\.decay \);/g,
+    (line) => `${line}${cap}`,
+  );
 }
 
 /**
@@ -375,7 +453,33 @@ function skyDome(look: Look): Mesh<SphereGeometry, MeshBasicMaterial> {
   colorSky(geometry, look);
   const sky = new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, depthWrite: false }));
   sky.renderOrder = -1;
+  sky.add(starField(look.stars));
   return sky;
+}
+
+/** How many stars a sky full of them holds. */
+const STARS = 1600;
+
+/**
+ * Draws the stars all round, below the horizon too, so a view looking down into space sees them.
+ *
+ * @param share How thick, from none to 1.
+ * @returns The points, as children of the sky.
+ */
+function starField(share: number): Points {
+  const next = seeded('stars');
+  const places: number[] = [];
+  for (let i = 0; i < Math.round(STARS * share); i += 1) {
+    const height = next() * 2 - 1;
+    const around = next() * Math.PI * 2;
+    const flat = Math.sqrt(1 - height * height) * SKY_RADIUS * 0.96;
+    places.push(Math.cos(around) * flat, height * SKY_RADIUS * 0.96, Math.sin(around) * flat);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(places, 3));
+  const stars = new Points(geometry, new PointsMaterial({ color: '#ffffff', size: 2.2, sizeAttenuation: false, fog: false, depthWrite: false }));
+  stars.frustumCulled = false;
+  return stars;
 }
 
 /**
@@ -529,7 +633,8 @@ function dropFloor(stage: Stage): void {
  */
 function buildFloor(stage: Pick<Stage, 'materials' | 'grid' | 'lines' | 'anisotropy'>, look: Look): Mesh<BufferGeometry, MeshLambertMaterial> | null {
   const [width = 0, depth = 0] = look.floorSize;
-  if (!(width > 0 && depth > 0)) {
+  // A floor of `none` is stood on and not drawn: space, or a board floating on nothing.
+  if (!(width > 0 && depth > 0) || look.ground === 'none') {
     return null;
   }
   const x = width / 2;
@@ -568,6 +673,8 @@ function placeSun(sun: DirectionalLight, look: Look): void {
  * @returns The stage.
  */
 export function buildStage(look: Look, lite: boolean, anisotropy: number): Stage {
+  softenNearLights();
+  NIGHT.value = nightFloor(look);
   const scene = new Scene();
   scene.background = new Color(look.horizon);
   scene.fog = new Fog(look.horizon, (look.fog * 3) / 10, look.fog);
@@ -697,8 +804,18 @@ export function addBlob(stage: Stage): void {
 export function applyLook(stage: Stage, look: Look): void {
   const was = stage.look;
   stage.look = look;
+  NIGHT.value = nightFloor(look);
   if (was.sky !== look.sky || was.horizon !== look.horizon) {
     colorSky(stage.sky.geometry, look);
+  }
+  if (was.stars !== look.stars) {
+    for (const old of [...stage.sky.children]) {
+      stage.sky.remove(old);
+      if (old instanceof Points && old.geometry instanceof BufferGeometry) {
+        old.geometry.dispose();
+      }
+    }
+    stage.sky.add(starField(look.stars));
   }
   if (stage.scene.background instanceof Color) {
     stage.scene.background.set(look.horizon);

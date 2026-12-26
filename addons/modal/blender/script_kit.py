@@ -201,4 +201,7 @@ def run(asked: dict) -> dict:
         )
     if written:
         report["written"] = sorted(set(written))
+    kit = sys.modules.get("asset_kit")
+    if kit is not None and kit.finished():
+        report["asset"] = kit.finished()
     return report

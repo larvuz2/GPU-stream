@@ -8,7 +8,10 @@
 `pose_tool.py` starts a Blender without a window, hands it one request, and
 draws the sheets from what comes back: one line, `MOODY_TOOL ` and JSON, with
 `error` in it where the request is refused (`Refused`). The arithmetic is
-`pose_math.py`.
+`pose_math.py`. `pose` poses from body terms instead of marks (`body_pose.py`),
+on a humanoid or a four-legged rig, giving a figure without one a skeleton
+(`auto_rig.py`), saying first where a pose tore it, and showing a model of the
+asset kit in its own materials.
 
 **Poses the files already hold** are read first (`gather`): the rest pose, the
 pose the file renders as it was saved, every frame of every action that moves
@@ -47,8 +50,12 @@ from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
+import auto_rig  # noqa: E402
+import body_pose  # noqa: E402
+import figure_parts  # noqa: E402
 import moody_blender  # noqa: E402
 import pose_math  # noqa: E402
+import props  # noqa: E402
 from render_kit import RESULT_PREFIX  # noqa: E402
 
 CAMERA = "Pose camera"
@@ -65,6 +72,8 @@ TILES = 24
 RAYS = tuple(Vector(direction).normalized() for direction in ((0.91, 0.33, 0.25), (-0.27, 0.93, 0.21), (0.19, -0.31, 0.93), (-0.88, -0.42, -0.2), (0.3, 0.2, -0.93)))
 POINTS_READ = 240
 BURIED_ALLOWED = 0.04
+# What of two parts in each other shows in a picture: the share of one inside, or how many faces cross; and the most pairs said
+SEEN_PERCENT, SEEN_FACES, SEEN_MOST = 4, 60, 4
 # How much of a part asked to be in front may still be behind the other, where the two meet
 BEHIND_ALLOWED = 0.05
 # How near the middle of a part's flesh, as a share of its points, its capsule's radius is read
@@ -675,6 +684,23 @@ def clipping(now: dict[str, tuple[int, float]], rest: dict[str, tuple[int, float
     return out
 
 
+def seen(clipped: dict[str, dict]) -> list[str]:
+    """The pairs of `clipping` that a picture shows, the most visible first.
+
+    Skin that brushes where two parts move past each other is left out, as are the two legs, which press
+    together in ordinary poses until one is well inside the other.
+    """
+    def shows(pair: str) -> bool:
+        found = clipped[pair]
+        kinds = {end.removeprefix("left ").removeprefix("right ") for end in pair.split(" and ")}
+        if kinds in ({"thigh"}, {"shin"}):
+            return found["inside_percent"] >= 3 * SEEN_PERCENT
+        return found["inside_percent"] >= SEEN_PERCENT or found["crossing_faces"] >= SEEN_FACES
+
+    order = sorted(clipped, key=lambda pair: (-clipped[pair]["inside_percent"], -clipped[pair]["crossing_faces"]))
+    return [pair for pair in order if shows(pair)][:SEEN_MOST]
+
+
 def unseen(character: Character, basis: list[np.ndarray], camera: pose_math.Camera, names: list[str]) -> list[str]:
     """The marks among `names` that the camera cannot see, another part that does not join theirs standing before them."""
     meshes = part_meshes(character)
@@ -1202,7 +1228,399 @@ def tool_final(asked: dict) -> dict:
     return {"picture": asked["picture"], "size": [camera.width, camera.height], "frame": scene.frame_current, "pose_unchanged_by_render": moved < 1e-4 * character.solver.height}
 
 
-TOOLS = {"rig": tool_rig, "poses": tool_poses, "camera": tool_camera, "solve": tool_solve, "compare": tool_compare, "final": tool_final}
+# The picture of each view of a posed figure, and how much of it the figure fills
+POSE_VIEW = (480, 600)
+POSE_FILL = 0.9
+# How far the camera of the second view stands around to the character's left, in degrees
+THREE_QUARTER = 40.0
+# The most of a resting hand that may lie inside what it rests on, as a percentage
+RESTING_INSIDE = 25
+
+
+class Beast:
+    """A four-legged rig to pose: what `hold` and the views read of a character."""
+
+    def __init__(self, arm: bpy.types.Object, skeleton: pose_math.Skeleton, found: body_pose.Beast) -> None:
+        self.arm, self.skeleton, self.world = arm, skeleton, array(arm.matrix_world)
+        self.aside: list[str] = []
+        self.rig = pose_math.Rig(up=found.up, forward=found.forward, left=found.left, roles={name: name for name in skeleton.names})
+        self.solver = body_pose.Quadruped(skeleton, found)
+
+
+def posable(body: str | None) -> tuple[object, str, list[bpy.types.Object], list[str], auto_rig.Read | None]:
+    """The loaded file's figure ready to pose: it, its kind (`humanoid` or `quadruped`), its meshes, what was done to get
+    it there, and what was read to make its rig, where the file had none.
+
+    A file without a rig is given one (`auto_rig`), its parts made plain meshes.
+    """
+    notes: list[str] = []
+    scene = bpy.context.scene
+    made: list[bpy.types.Object] = []
+    read = None
+    if not any(thing.type == "ARMATURE" for thing in scene.objects):
+        try:
+            read = auto_rig.rig(body)
+        except auto_rig.Unreadable as error:
+            raise Refused(str(error)) from error
+        bpy.context.view_layer.update()
+        body, made = read.kind, read.meshes
+        source = {"said": "from the joints its script named", "parts": "guessed from its parts", "shape": "guessed from its outline"}[read.joints]
+        notes.append(f"the figure had no rig: a {read.kind} skeleton was made {source}, without fingers, and its parts are plain meshes in the posed copy")
+    rigs = [(thing, skeleton_of(thing)) for thing in scene.objects if thing.type == "ARMATURE"]
+    arm, skeleton = max(rigs, key=lambda one: len(one[1].names))
+    found = None if body == "humanoid" else body_pose.quadruped(skeleton, array(arm.matrix_world))
+    if found is not None:
+        return Beast(arm, skeleton, found), "quadruped", made or [thing for thing in scene.objects if thing.type == "MESH" and not thing.hide_render], notes, read
+    if body == "quadruped":
+        raise Refused("The rig shows no four legs standing on the floor: stand the animal on all four, or delete the armature in a copy, and run pose again.")
+    character = Character()
+    return character, "humanoid", made or character.meshes, notes + character.rig.warnings, read
+
+
+def shown_points(meshes: list[bpy.types.Object]) -> np.ndarray:
+    """Every vertex of the meshes as they stand, in the world."""
+    graph = bpy.context.evaluated_depsgraph_get()
+    out = []
+    for thing in meshes:
+        shown = thing.evaluated_get(graph)
+        mesh = shown.to_mesh()
+        local = np.empty(len(mesh.vertices) * 3)
+        mesh.vertices.foreach_get("co", local)
+        shown.to_mesh_clear()
+        world = array(shown.matrix_world)
+        out.append(local.reshape(-1, 3) @ world[:3, :3].T + world[:3, 3])
+    return np.concatenate(out) if out else np.empty((0, 3))
+
+
+def grounded(figure: object, basis: list[np.ndarray], meshes: list[bpy.types.Object], floor: float) -> list[np.ndarray]:
+    """The pose with the figure moved up or down until its lowest point is on the floor."""
+    bpy.context.view_layer.update()
+    lift = floor - float(shown_points(meshes)[:, 2].min())
+    root = figure.skeleton.order[0]
+    frame_of = figure.world[:3, :3] @ figure.skeleton.local[root][:3, :3]
+    out = [matrix.copy() for matrix in basis]
+    out[root][:3, 3] += np.linalg.solve(frame_of, np.array([0.0, 0.0, lift]))
+    return out
+
+
+def facing(figure: object, points: np.ndarray, degrees: float) -> pose_math.Camera:
+    """A long-lens camera before the figure, carried `degrees` around toward its left, framed on the points."""
+    turn = figure.world[:3, :3]
+    up = np.array([0.0, 0.0, 1.0])
+    forward = turn @ figure.rig.forward
+    forward = pose_math.unit(forward - up * float(forward @ up))
+    way = pose_math.rotation(up * math.radians(degrees)) @ forward
+    middle = (points.min(axis=0) + points.max(axis=0)) / 2
+    size = float(np.linalg.norm(np.ptp(points, axis=0))) or 1.0
+    position = middle + way * size * 6 + up * size * 0.7
+    width, height = POSE_VIEW
+    camera = pose_math.Camera(position, pose_math.look_at(position, middle, up), 1.0, width, height)
+    seen, _ = camera.project(points)
+    half = np.array([width / 2, height / 2])
+    spread = np.abs(seen - half).max(axis=0)
+    camera.focal = float((POSE_FILL * half / np.maximum(spread, 1e-9)).min())
+    return camera
+
+
+def balance(character: Character, points: np.ndarray, floor: float) -> str:
+    """Whether the weight is over what touches the floor, in words."""
+    height = character.solver.height
+    touching = points[points[:, 2] < floor + 0.03 * height][:, :2]
+    if not len(touching):
+        return "off the ground"
+    marks = [name for name in ("pelvis", "chest", "chest", "head") if name in character.marks]
+    weight = character.solver.locate(character.read_pose(), marks).mean(axis=0)[:2]
+    off = np.maximum(touching.min(axis=0) - weight, 0) + np.maximum(weight - touching.max(axis=0), 0)
+    return "over what stands on the floor" if np.linalg.norm(off) < 0.07 * height else "outside what stands on the floor: it would tip, unless it is moving"
+
+
+def tool_pose(asked: dict) -> dict:
+    """Pose the figure by named or described body poses, render each from two sides, and save a posed copy."""
+    began = time.monotonic()
+    load(asked["file"])
+    # The asset kit's models are shown as they look; another file in clay, unless asked
+    materials = bool(asked.get("materials")) or figure_parts.kit_root() is not None
+    try:
+        seat = props.bring(asked["seat"]) if asked.get("seat") else None
+        things = [props.bring(one) for one in asked.get("hold") or []]
+    except props.Missing as error:
+        raise Refused(str(error)) from error
+    figure, kind, meshes, notes, read = posable(asked.get("body"))
+    if (seat or things) and kind != "humanoid":
+        raise Refused("A seat and held things are for a two-legged figure.")
+    try:
+        poses = [body_pose.resolved(one, kind) for one in asked["poses"]]
+        solver = figure.solver if kind == "quadruped" else body_pose.Humanoid(figure.solver)
+    except body_pose.Unknown as error:
+        raise Refused(str(error)) from error
+    scene = bpy.context.scene
+    render = scene.render
+    # What the views change, put back before the posed copy is saved: it renders as the file it came from
+    kept = (scene.camera, render.engine, render.resolution_x, render.resolution_y, render.resolution_percentage, render.film_transparent,
+            scene.cycles.samples)
+    figure.arm.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    floor = float(shown_points(meshes)[:, 2].min())
+    rest_overlaps = overlaps(figure) if kind == "humanoid" else {}
+    figure.arm.data.pose_position = "POSE"
+    loose = {thing for thing, _, _ in read.draped} if read else set()
+    skinned = [thing for thing in meshes if thing not in loose]
+    cloth = props.Cloth(read, figure.arm, meshes) if read and read.draped else None
+    if cloth:
+        notes.append(f"{', '.join(sorted({thing['part'] for thing in loose})[:6])} hang loose; k.hard(part) in the script keeps one rigid")
+    for thing in [*things, *([seat] if seat else [])]:
+        props.show(thing)
+    solved, holdings, sat = [], [], []
+    for number, (pose, one) in enumerate(zip(poses, asked["poses"])):
+        said = {"pose": one} if isinstance(one, str) else one
+        try:
+            if seat:
+                pose, placed = on_seat(figure, solver, cloth, seat, pose, floor)
+                sat.append(placed)
+            holding = None
+            if things:
+                holding, pose = in_hands(figure, solver, things, str(said.get("pose", "")), pose, said)
+            poses[number] = pose
+            holdings.append(holding)
+            solved.append(solver.solve(pose))
+        except (body_pose.Unknown, props.Missing) as error:
+            raise Refused(str(error)) from error
+    hold(figure, solved[0].basis)
+    # A floor the file came with stays in it, and out of the views
+    shown = {one.object for one in [*things, *([seat] if seat else [])]}
+    floors = [thing for thing in scene.objects if thing.type == "MESH" and thing not in meshes and thing not in shown and not thing.hide_render and notes]
+    for thing in floors:
+        thing.hide_render = True
+    size = figure.solver.height if kind == "humanoid" else float(np.ptp(shown_points(meshes), axis=0).max())
+    out, bases, shots, broken, worn, placings = [], [], [], [], [], []
+    for number, (pose, one) in enumerate(zip(poses, solved)):
+        set_basis(figure, one.basis)
+        basis = one.basis if pose.get("air") or seat else grounded(figure, one.basis, skinned, floor)
+        set_basis(figure, basis)
+        bases.append(basis)
+        bpy.context.view_layer.update()
+        under = props.seated(seat, sat[number], figure.solver.height) if seat else None
+        if cloth:
+            one, basis = hands_out(figure, solver, cloth, pose, holdings[number], under, meshes, skinned, floor, (one, basis))
+            bases[-1] = basis
+        placed = [(seat, "seat", "", sat[number])] if seat else []
+        holding = holdings[number]
+        if holding:
+            placed += holding.places(marked_at(figure, basis))
+        for thing, _, _, matrix in placed:
+            thing.object.matrix_world = matrix
+        placings.append(placed)
+        if cloth:
+            worn.append(cloth.shaped(shown_points(meshes), float(pose.get("wind", 0)), under, floor))
+            cloth.wear(worn[-1])
+        bpy.context.view_layer.update()
+        points = shown_points(meshes)
+        torn = read.whole.torn(points) if read else []
+        checks: dict = {"broken": torn} if torn else {}
+        broken += [sentence for sentence in torn if sentence not in broken]
+        short = {name: round(float(np.linalg.norm(target - tip)) / size, 3) for name, (target, tip) in one.reached.items()}
+        missed = [f"{name.replace('_', ' ')} falls {round(100 * miss)}% of the body's size short of where it was asked" for name, miss in short.items() if miss > 0.06]
+        if missed:
+            checks["reach"] = missed
+        if kind == "humanoid":
+            clipped = clipping(overlaps(figure), rest_overlaps)
+            # Two hands asked to the same place meet there
+            targets = [str(pose.get(f"{side}_hand", {}).get("to", "")) for side in ("left", "right")]
+            if targets[0] and targets[0] == targets[1]:
+                clipped = {pair: found for pair, found in clipped.items() if not all(end.startswith(("left hand", "left forearm", "right hand", "right forearm")) for end in pair.split(" and "))}
+            # A hand asked to touch something rests on it, a little into its flesh
+            resting = [f"{side} hand and " for side in ("left", "right") if "to" in pose.get(f"{side}_hand", {})]
+            clipped = {
+                pair: found for pair, found in clipped.items()
+                if found["inside_percent"] > RESTING_INSIDE or not any(start in f"{pair} and " for start in resting)
+            }
+            if clipped or not torn:
+                checks["clipping"] = [f"{pair} run into each other" for pair in seen(clipped)] or "nothing runs into anything"
+            past = figure.solver.past_limits(basis)
+            if past:
+                checks["joints"] = past
+            checks["balance"] = ("in the air" if pose.get("air") else "seated" if seat else
+                                 "on a seat: none is given; pose it with --seat" if pose.get("seat") else balance(figure, points, floor))
+        checks["floor"] = "in the air" if pose.get("air") else f"lowest point {float(points[:, 2].min()) - floor:+.3f} m from the floor"
+        if seat or holding:
+            now = marked_at(figure, basis)
+            checks["hands_m"] = {name: [round(float(v), 3) for v in (now[f"wrist.{side}"] + now[f"hand.{side}"]) / 2]
+                                 for side, name in props.HANDS.items()}
+        if holding:
+            checks["held"] = [f"{thing.name}: {way}, {' and '.join(props.HANDS[side] for side in hands)} hand"
+                              for thing, way, hands, _ in placed if way != "seat"]
+        out.append(checks)
+        framed = np.concatenate([points, *[thing.points() @ np.array(matrix)[:3, :3].T + np.array(matrix)[:3, 3] for thing, _, _, matrix in placed]])
+        for view, degrees in (("front", 0.0), ("three-quarter", THREE_QUARTER)):
+            stage_camera(facing(figure, framed, degrees))
+            path = os.path.join(asked["work"], f"pose-{number}-{view}.png")
+            shoot(path, max(POSE_VIEW), SAMPLES, not materials, materials)
+            shots.append({"pose": number, "view": view, "picture": path})
+    for thing in floors:
+        thing.hide_render = False
+    for thing in [thing for thing in bpy.data.objects if thing.name == CAMERA]:
+        bpy.data.objects.remove(thing)
+    (scene.camera, render.engine, render.resolution_x, render.resolution_y, render.resolution_percentage, render.film_transparent,
+     scene.cycles.samples) = kept
+    loop = asked.get("loop")
+    if len(bases) > 1:
+        names = [bone for bone in figure.skeleton.names if bone in figure.rig.body()]
+        frames = [1 + round(number * (loop or len(bases)) * scene.render.fps / len(bases)) for number in range(len(bases))]
+        if loop:
+            frames.append(1 + round(loop * scene.render.fps))
+        if cloth:
+            for number, shapes in enumerate(worn):
+                cloth.wear(shapes, f"pose {number + 1}")
+            for thing, _, _ in read.draped:
+                keys = thing.data.shape_keys.key_blocks[1:]
+                for at, shown in zip(frames, [*range(len(keys)), 0]):
+                    for number, key in enumerate(keys):
+                        key.value = 1.0 if number == shown else 0.0
+                        key.keyframe_insert("value", frame=at)
+        for at, placed in zip(frames, [*placings, placings[0]]):
+            for thing, _, _, matrix in placed:
+                thing.object.rotation_mode = "QUATERNION"
+                thing.object.location, thing.object.rotation_quaternion = matrix.to_translation(), matrix.to_quaternion()
+                thing.object.keyframe_insert("location", frame=at)
+                thing.object.keyframe_insert("rotation_quaternion", frame=at)
+        for at, basis in zip(frames, [*bases, bases[0]]):
+            set_basis(figure, basis)
+            for name in names:
+                bone = figure.arm.pose.bones[name]
+                bone.rotation_mode = "QUATERNION"
+                bone.keyframe_insert("rotation_quaternion", frame=at)
+                bone.keyframe_insert("location", frame=at)
+        figure.arm.animation_data.action.name = "loop" if loop else "poses"
+        scene.frame_start, scene.frame_end = 1, frames[-1] - 1 if loop else frames[-1]
+        scene.frame_set(1)
+    else:
+        set_basis(figure, bases[0])
+        if cloth:
+            cloth.wear(worn[0])
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=asked["out"], copy=True)
+    answer: dict = {}
+    if broken:
+        # Said first: a torn figure is not one to hand over
+        answer["broken"] = broken
+        answer["fix"] = (
+            "Move the joints named to where these parts turn, or name each part for what moves it (Sleeve, Beard, Belt), then pose it again."
+            if read.joints == "said" else
+            "Its joints were guessed. Name them in the script that builds it, before k.finish: "
+            "k.joints(neck=(x, y, z), head=..., shoulder=..., elbow=..., wrist=..., hip=..., knee=..., ankle=...), then pose it again."
+        )
+    if seat:
+        answer["seat_m"] = round(props.seat_top(seat, figure.solver.height)[0], 3)
+    if seat or any(pose.get("seat") for pose in poses):
+        answer["seat_fits_m"] = round(sitting_height(figure, cloth, floor), 3)
+    answer.update({"body": kind, "file": asked["out"], "poses": out, "shots": shots, "seconds": round(time.monotonic() - began, 1)})
+    if loop:
+        # The GLB plays the loop alone; what the file already held stays in the .blend
+        for track in list(figure.arm.animation_data.nla_tracks):
+            figure.arm.animation_data.nla_tracks.remove(track)
+        for action in [action for action in bpy.data.actions if action != figure.arm.animation_data.action]:
+            bpy.data.actions.remove(action)
+        bpy.ops.export_scene.gltf(filepath=asked["out"][:-6] + ".glb", export_format="GLB")
+        answer["loop"] = {"glb": asked["out"][:-6] + ".glb", "seconds": loop}
+    if notes or figure.aside:
+        answer["notes"] = notes + [f"set aside so the pose holds: {one}" for one in figure.aside]
+    return answer
+
+
+def marked_at(figure: object, basis: list[np.ndarray]) -> dict[str, np.ndarray]:
+    """Every landmark of the rig in the world under a pose, by name."""
+    names = list(figure.marks)
+    return dict(zip(names, figure.solver.locate(basis, names)))
+
+
+def facing_of(figure: object) -> tuple[np.ndarray, np.ndarray]:
+    """The figure's forward and left in the world."""
+    turn = figure.world[:3, :3]
+    return pose_math.unit(turn @ figure.rig.forward), pose_math.unit(turn @ figure.rig.left)
+
+
+def sitting_height(figure: object, cloth: object, floor: float) -> float:
+    """The seat height in meters at which the figure's feet rest flat on the floor."""
+    marks = marked_at(figure, figure.skeleton.rest_basis())
+    radius = cloth.radius if cloth else figure.solver.height * 0.06
+    return float(marks["knee.L"][2] - floor - radius)
+
+
+def on_seat(figure: object, solver: object, cloth: object, seat: object, pose: dict, floor: float) -> tuple[dict, object]:
+    """A pose set onto a seat: the pose with where to sit and what the hands rest on, and the seat's matrix under it."""
+    top, middle, size = props.seat_top(seat, figure.solver.height)
+    scale = float(np.linalg.norm(figure.world[:3, 0]))
+    radius = cloth.radius if cloth else figure.solver.height * 0.06
+    height = float((np.linalg.inv(figure.world) @ np.array([0.0, 0.0, floor + top, 1.0]))[2])
+    pose = {**pose, "seat": {"top": height, "radius": radius / scale}, "air": False}
+    for name in props.HANDS.values():
+        pose.setdefault(f"{name}_hand", {"to": f"{name}_thigh", "palm": "down"})
+    marks = marked_at(figure, solver.solve(pose).basis)
+    forward, _ = facing_of(figure)
+    # The hips sit toward the back of the seat, so that the thighs lie along it
+    ahead = max(0.0, min(0.5 * float(size[1]) - 0.08 * figure.solver.height, 0.1 * figure.solver.height))
+    under = np.array([*(marks["pelvis"][:2] + forward[:2] * ahead), floor + top])
+    anchor = np.array([middle[0], middle[1], seat.box()[0][2] + top])
+    return pose, props.place(seat, props.turned(forward), anchor, under)
+
+
+def in_hands(figure: object, solver: object, things: list, name: str, pose: dict, asked: dict) -> tuple[object, dict]:
+    """The holding that places what the figure holds, and the pose with its hands on it; a hand `asked` says is left as said."""
+    marks = marked_at(figure, figure.skeleton.rest_basis())
+    arm = float(np.linalg.norm(marks["elbow.L"] - marks["shoulder.L"]) + np.linalg.norm(marks["wrist.L"] - marks["elbow.L"]))
+    forward, left = facing_of(figure)
+    holding = props.Holding(things, name, forward, left, figure.solver.height, arm)
+    now = marked_at(figure, solver.solve(pose).basis)
+    back = np.linalg.inv(figure.world)
+    pose = dict(pose)
+    for side, table in holding.hands(now).items():
+        key = f"{props.HANDS[side]}_hand"
+        if key in asked:
+            continue
+        if "point" in table:
+            table = {**table, "point": (back @ np.append(table["point"], 1.0))[:3].tolist()}
+        pose[key] = table
+    if "read" in holding.ways() and "head" not in asked:
+        level = (now["shoulder.L"] + now["shoulder.R"]) / 2 + forward * 0.55 * arm - np.array([0.0, 0.0, 0.3 * arm])
+        away = now["nose"] - level
+        pose["head"] = {"nod": float(np.clip(0.6 * math.degrees(math.atan2(away[2], max(float(np.linalg.norm(away[:2])), 1e-6))), 6, 22))}
+    return holding, pose
+
+
+def hands_out(figure: object, solver: object, cloth: object, pose: dict, holding: object, under: object, meshes: list, skinned: list,
+              floor: float, posed: tuple) -> tuple:
+    """The pose and its basis with every free hand that a skirt would cover moved out onto the cloth, so that it rests on it or holds it."""
+    one, basis = posed
+    pose = dict(pose)
+    back = np.linalg.inv(figure.world)
+    busy = {side for _, _, hands in holding.held for side in hands} if holding else set()
+    for attempt in range(3):
+        marks = marked_at(figure, basis)
+        shapes = cloth.shaped(shown_points(meshes), float(pose.get("wind", 0)), under, floor)
+        moved = {side: target for side, target in cloth.covered(marks, shapes).items() if side not in busy}
+        if not moved:
+            break
+        for side, target in moved.items():
+            # Higher on a later try, where a flared skirt is narrower and the arm still reaches
+            target = target + np.array([0.0, 0.0, 0.04 * attempt * figure.solver.height])
+            key = f"{props.HANDS[side]}_hand"
+            pose[key] = {**(pose.get(key) or {}), "point": (back @ np.append(target, 1.0))[:3].tolist()}
+        one = solver.solve(pose)
+        set_basis(figure, one.basis)
+        basis = one.basis if pose.get("air") or under else grounded(figure, one.basis, skinned, floor)
+        set_basis(figure, basis)
+        bpy.context.view_layer.update()
+    return one, basis
+
+
+def set_basis(figure: object, basis: list[np.ndarray]) -> None:
+    """Put a held rig's bones where a pose says."""
+    for bone, name in enumerate(figure.skeleton.names):
+        figure.arm.pose.bones[name].matrix_basis = Matrix(basis[bone].tolist())
+    bpy.context.view_layer.update()
+
+
+TOOLS = {"rig": tool_rig, "poses": tool_poses, "camera": tool_camera, "solve": tool_solve, "compare": tool_compare, "final": tool_final, "pose": tool_pose}
 
 
 def main() -> None:

@@ -62,6 +62,8 @@
  * @module
  */
 import type { Arrival } from './arrival';
+import { cleanedRecord } from './citations';
+import { readSketch, type Sketch } from './sketch';
 import {
   isAdsDecisionPage,
   isAdsOverview,
@@ -2556,6 +2558,7 @@ export type StudioEvent = EventEnvelope &
     | { kind: 'browser_request'; data: BrowserRequest }
     | { kind: 'game'; data: GameManifest }
     | { kind: 'memory'; data: MemoryEventData }
+    | { kind: 'sketch'; data: Sketch }
     | { kind: 'away'; data: AwayData }
     | { kind: 'schedule'; data: ScheduleData }
     | { kind: 'turn_end'; data: Record<string, unknown> }
@@ -5102,7 +5105,8 @@ export function parseEvent(value: unknown): StudioEvent | null {
   if (!isEnvelope(value)) {
     return null;
   }
-  const { data } = value;
+  // What a model wrote is read without its source marks; what the person wrote is read as typed.
+  const data = value.kind === 'user_message' ? value.data : cleanedRecord(value.data);
   // A subagent is named on the event or in its data; an `agent` event's own data names its card.
   const agentId = value.agent_id ?? (value.kind !== 'agent' && isString(data.agent_id) ? data.agent_id : undefined);
   const envelope: EventEnvelope = {
@@ -5171,6 +5175,10 @@ export function parseEvent(value: unknown): StudioEvent | null {
     case 'away': {
       const away = toAway(data);
       return away === null ? null : { ...envelope, kind: 'away', data: away };
+    }
+    case 'sketch': {
+      const sketch = readSketch(data);
+      return sketch === null ? null : { ...envelope, kind: 'sketch', data: sketch };
     }
     case 'schedule':
       return isScheduleData(data) ? { ...envelope, kind: 'schedule', data } : null;

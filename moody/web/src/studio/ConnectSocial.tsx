@@ -1121,7 +1121,7 @@ function Connected({ titleId, social, socials, onDone }: ConnectedProps) {
             <Check className="size-3.5 text-ok" aria-hidden="true" />
             A line went to {social.name}.
             {sent.url === null ? null : (
-              <a className="text-muted underline hover:text-fg" href={sent.url} target="_blank" rel="noopener noreferrer">
+              <a className="link" href={sent.url} target="_blank" rel="noopener noreferrer">
                 See it in {network}
               </a>
             )}

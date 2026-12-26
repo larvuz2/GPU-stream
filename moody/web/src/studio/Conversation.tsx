@@ -40,7 +40,7 @@
  * message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
  * the agent's entries, dimmed and marked Queued until the agent reads it; then it reads as any
- * other message. One its turn ended without reading, which a turn the person stopped leaves, says
+ * other message. A web address in their words is a link; the rest of them show as typed. One its turn ended without reading, which a turn the person stopped leaves, says
  * so. The files a message attaches show above its words, a picture as a thumbnail and any other
  * file as a chip, each opening its entry in the library (`Attachments.tsx`), dimmed with the
  * message while it waits; a message of files alone is those and no bubble.
@@ -67,6 +67,10 @@
  * What the agent did while the person was away (`away`) is a message of its own with its pictures
  * and next steps (`AwayMessage.tsx`). A project opened on one brings it into view as it does a
  * card, by its start where it is taller than the view.
+ *
+ * A sketch (`Sketch.tsx`) stands where it was first written, right after the person's message: a
+ * frame where lines are being drawn, then the picture. It takes no mark and is no part of the
+ * agent's answer; one that is gone closes and leaves nothing.
  *
  * A page the agent published (`artifact`) is a small card that opens it beside the conversation
  * (`ArtifactViewer.tsx`); the card of an older version opens the newest.
@@ -145,6 +149,7 @@ import { AwayMessage } from './AwayMessage';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
 import { MemoryLine } from './MemoryLine';
+import { splitAddresses } from './markdown';
 import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
@@ -161,6 +166,7 @@ import { PlanCard, PlanLine } from './PlanCard';
 import { StopCard } from './StopCard';
 import { ContinueWork, Starts } from './Starts';
 import { PreviewCard } from './PreviewCard';
+import { SketchFigure } from './Sketch';
 import { Prose } from './Prose';
 import { useReveal } from './reveal';
 import { ScheduledCard, ScheduledLine } from './schedule/ScheduledLine';
@@ -969,7 +975,15 @@ export function UserMessage({ text, queue, attachments, assets, onOpen, pending 
       <MessageAttachments ids={attachments} assets={assets} onOpen={onOpen} pending={pending || queue !== null} />
       {text === '' ? null : (
         <div className="message-user" data-pending={pending ? true : undefined} data-queue={queue ?? undefined}>
-          {text}
+          {splitAddresses(text).map((piece, index) =>
+            typeof piece === 'string' ? (
+              piece
+            ) : (
+              <a key={index} href={piece.href} target="_blank" rel="noopener noreferrer" className="link">
+                {piece.text}
+              </a>
+            ),
+          )}
         </div>
       )}
       {queue === null ? null : (
@@ -1510,6 +1524,16 @@ function Entry({
         </AgentRow>
       );
     }
+    case 'sketch':
+      return (
+        <SketchFigure key={item.key} sketch={item.sketch} at={item.at} place="chat">
+          {(frame) => (
+            <li className="mt-2 pl-10" data-entry={item.key}>
+              {frame}
+            </li>
+          )}
+        </SketchFigure>
+      );
     case 'engine':
       return <EngineLine engine={item.engine} onShowEngine={onShowEngine} />;
     case 'linked':

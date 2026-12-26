@@ -41,6 +41,15 @@ new account's first project (`Sessions.create_project`, `moody_claim_guest_reply
 whose first real turn continues from it through the recap every new session
 opens with (`agent.recap`). The prompt is never logged.
 
+Beside the reply a sketch of the prompt is drawn (`sketching.py`), where the
+deployment draws them (`Sketches.open`, `Sketches.migrated`), inside the same
+admission: its most is added to the reply's reserve (`Sketches.reserve`) and
+its cost to what the admission is settled to. Its states are lines
+`{"sketch": {...}}` of the stream, which may follow `done`, since the stream
+stays open until the sketch is settled and `done` never waits on it. The
+`ready` one is kept in the reply's row, which the reading returns as `sketch`
+and a claim carries into the project (`Sketches.carry`).
+
 A visitor's address is read as `client_address` says: the socket's peer,
 unless that peer is a private or loopback address, which means a proxy of the
 platform's stands in front, and then the last entry of `X-Forwarded-For`,
@@ -81,6 +90,7 @@ import styles
 
 if TYPE_CHECKING:
     from service import Catalog, Sessions
+    from sketching import Sketches
 
 log = logging.getLogger(__name__)
 
@@ -238,6 +248,17 @@ class Admitted:
     expires_at: str
     model: Model
     request: Request
+    # What the sketch beside it is drawn from, the prompt and a line of what was picked; none is drawn where empty
+    words: str = ""
+    about: str = ""
+
+
+@dataclass(frozen=True)
+class Sketching:
+    """The sketch being drawn beside a reply: its thread, and what it cost once it is over."""
+
+    thread: threading.Thread
+    cost: list[float]
 
 
 class Guests:
@@ -253,10 +274,12 @@ class Guests:
         sessions: Sessions,
         verify: Callable[[str, str], bool],
         providers: Callable[[Model, str | None], Provider],
+        sketches: Sketches | None = None,
     ) -> None:
         self.sessions = sessions
         self.verify = verify
         self.providers = providers
+        self.sketches = sketches
 
     def open(self) -> bool:
         """Whether guest replies can be admitted here: a Turnstile secret and site key, a keying secret, and a model."""
@@ -307,6 +330,8 @@ class Guests:
         )
         secret = secrets.token_urlsafe(SECRET_BYTES)
         config = self.sessions.config
+        sketched = self.sketched()
+        picked = " ".join(filter(None, [chosen["name"] if chosen is not None else "", kind]))
         row = self.sessions.store.rpc(
             "moody_guest_admit",
             p_network=network_key(config.secret_key, address) or "",
@@ -318,38 +343,83 @@ class Guests:
             p_hour_cap=config.guest_hour_cap,
             p_day_cap=config.guest_day_cap,
             p_day_usd=config.guest_day_usd,
-            p_reserve_usd=reserve_usd(model, system, words),
+            p_reserve_usd=reserve_usd(model, system, words) + (self.sketches.reserve(words) if sketched else 0.0),
         )
-        return Admitted(id=row["id"], secret=secret, expires_at=row["expires_at"], model=model, request=request)
+        return Admitted(
+            id=row["id"], secret=secret, expires_at=row["expires_at"], model=model, request=request,
+            words=words if sketched else "", about=f"kind: {picked or 'not chosen yet'}",
+        )
+
+    def sketched(self) -> bool:
+        """Whether a sketch is drawn beside a reply; one that cannot be asked about is not."""
+        try:
+            return self.sketches is not None and self.sketches.open() and self.sketches.migrated()
+        except Exception:
+            log.warning("whether a guest reply is sketched could not be read", exc_info=True)
+            return False
 
     def stream(self, admitted: Admitted) -> Iterator[bytes]:
         """The lines a page reads while a reply is written: its `start`, each `text` delta, then `done` or `failed`.
 
         The reply is written by a thread of its own, which goes on to the end
         and saves the reply whether or not anyone reads these lines, so a page
-        that navigates away loses nothing. A line is one JSON object and a
-        newline (`application/x-ndjson`).
+        that navigates away loses nothing. A sketch's states are `sketch` lines
+        among them or after `done`, from a thread of its own, and the stream
+        ends once both are over. A line is one JSON object and a newline
+        (`application/x-ndjson`).
         """
-        deltas: queue.Queue[str | bool] = queue.Queue()
-        threading.Thread(target=self.write, args=(admitted, deltas.put), name=f"guest-{admitted.id}", daemon=True).start()
+        said: queue.Queue[str | bool | dict[str, Any] | None] = queue.Queue()
+        sketch = self.sketch_beside(admitted, said.put) if admitted.words else None
+        threading.Thread(
+            target=self.write, args=(admitted, said.put, sketch), name=f"guest-{admitted.id}", daemon=True
+        ).start()
         yield line({"type": "start", "id": admitted.id, "secret": admitted.secret, "expires_at": admitted.expires_at})
-        while True:
+        replying, sketching = True, sketch is not None
+        while replying or sketching:
             try:
-                piece = deltas.get(timeout=STREAM_WAIT_SECONDS)
+                piece = said.get(timeout=STREAM_WAIT_SECONDS)
             except queue.Empty:
                 return
             if isinstance(piece, bool):
+                replying = False
                 yield line({"type": "done" if piece else "failed"})
-                return
-            yield line({"type": "text", "delta": piece})
+            elif isinstance(piece, str):
+                yield line({"type": "text", "delta": piece})
+            elif piece is None:
+                sketching = False
+            else:
+                yield line({"sketch": piece})
 
-    def write(self, admitted: Admitted, sink: Callable[[str | bool], None]) -> bool:
+    def sketch_beside(self, admitted: Admitted, sink: Callable[[dict[str, Any] | None], None]) -> Sketching:
+        """Start the sketch of a reply's prompt: each state to `sink`, then `None`; the `ready` one saved to the row."""
+        cost: list[float] = []
+
+        def shown(state: dict[str, Any]) -> None:
+            sink(state)
+            if state["state"] == "ready":
+                try:
+                    self.sessions.store.update("guest_replies", {"sketch": state}, id=f"eq.{admitted.id}")
+                except Exception:
+                    log.warning("guest reply %s's sketch could not be saved", admitted.id, exc_info=True)
+
+        def draw() -> None:
+            try:
+                cost.append(self.sketches.guest(admitted.words, admitted.about, shown))
+            finally:
+                sink(None)
+
+        thread = threading.Thread(target=draw, name=f"guest-sketch-{admitted.id}", daemon=True)
+        thread.start()
+        return Sketching(thread, cost)
+
+    def write(self, admitted: Admitted, sink: Callable[[str | bool], None], sketch: Sketching | None = None) -> bool:
         """Write a reply: ask the model once, hand each piece of text to `sink`, save it as it grows, and settle its cost.
 
         `sink` is given each delta, then `True` where the reply is whole or
         `False` where it failed. A provider that fails leaves the row
         `failed` with what was written, and the admission at its reserve.
-        Nothing is raised.
+        The admission is settled once the `sketch` beside it is over, to what
+        both cost. Nothing is raised.
         """
         written: list[str] = []
         saved = [time.monotonic()]
@@ -370,11 +440,17 @@ class Guests:
             sink(False)
             return False
         self.save(admitted.id, "".join(written), "done")
+        sink(True)
+        if sketch is not None:
+            sketch.thread.join(STREAM_WAIT_SECONDS)
+            # A sketch still not over leaves the reserve, which holds its most
+            if not sketch.cost:
+                return True
+            cost += sketch.cost[0]
         try:
             self.sessions.store.rpc("moody_guest_spent", p_id=admitted.id, p_usd=round(cost, 6))
         except Exception:
             log.warning("guest reply %s's cost could not be settled; its reserve stands", admitted.id, exc_info=True)
-        sink(True)
         return True
 
     async def ask(self, admitted: Admitted, grew: Callable[[str], None]) -> float:
@@ -420,11 +496,11 @@ class Guests:
             id=f"eq.{reply_id}",
             secret_hash=f"eq.{secret_hash(secret)}",
             expires_at=f"gte.{now()}",
-            select="reply,status",
         )
         if not rows:
             raise Refused(404, NO_REPLY)
-        return {"reply": rows[0]["reply"], "done": rows[0]["status"] == "done", "failed": rows[0]["status"] == "failed"}
+        found = {"reply": rows[0]["reply"], "done": rows[0]["status"] == "done", "failed": rows[0]["status"] == "failed"}
+        return {**found, "sketch": rows[0]["sketch"]} if rows[0].get("sketch") else found
 
 
 def reserve_usd(model: Model, system: str, prompt: str) -> float:
