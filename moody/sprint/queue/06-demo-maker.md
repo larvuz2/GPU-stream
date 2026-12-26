@@ -6,8 +6,8 @@
 
 # Queue: Feature demo maker
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
-to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
+to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -51,21 +51,15 @@ distance. And say each thing on the moment it can be seen, above all the line th
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-Your target is met: twelve have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: thirteen have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V58 · The verdict first
+## V59 · The verdict first
 
-It is with the Gatekeeper. A `fix` comes before a new card.
-
-## V59 · The price, and what it bought
-
-A new version of V38, the weakest. The price is seen, the length is changed, Generate is pressed, and then the five seconds fill the whole
-screen. They have to be drawn in code, and the film says that the sequence is an illustration. Done: `media/V59.mp4` and `media/V59.json` as
-the sprint's README asks. It takes V38's place.
+It is with the Gatekeeper. A `fix` comes before a new card. If it comes back for its slow start, let the woman in the sketch do something while the length is changed.
 
 ## V72 · The sentence that becomes a flat
 
@@ -79,7 +73,13 @@ A new version of V37, second from last in the same test: a still table over a ch
 changes the table under the viewer's eyes, a round top, evening light, a vase. The same scene and sources; the wishes are heard and stand on screen as words, so that nobody takes it for a slide show. Shows: Blender online. Done: `media/V73.mp4` and
 `media/V73.json` as the sprint's README asks. It takes V37's place.
 
+## V80 · One thing no film has shown yet
+
+After V72 and V73. Go through the apps marked `available` in `moody/catalog.json` on `main`, and strike out those that a passed film already shows. Of what is left take the one whose result is the best picture, read its page on moody.tools and its skill, and
+say in the handoff which you took and why. Full frame, no chat, the result in the first second, then the one wish that made it. Not Unreal, nothing marked `soon` or `team`. If nothing left makes a picture that a stranger would stop for, drop the card and say so.
+Done: `media/V80.mp4` and `media/V80.json` as the sprint's README asks.
+
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**: passed. Twelve against six. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**: passed. Thirteen against six. **D01** and **D02**: passed.
 - No new split chats. **V57** is the only demo in or near the first fifteen, and it has none. V58 to V73 replace four weak films and do not count twice.

@@ -6,8 +6,8 @@
 
 # Queue: Launch lead
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
-to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
+to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,10 +32,10 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L30 · Four rows of the page
+## L30 · The nine of the page, for the last time
 
-You wrote it after the calendar of 13:30 UTC, and I changed that calendar at 14:28 because of the scroll test. The nine that stay are: **V53, V60, V51, V24, V27, V08, V13, V32, V01**. So V48, V29, V30, and V52 leave the page, and V60, V51, V08, and V13 come in; you had a row for V13 before.
-A caption and a prompt for each, something that Moody does, by `main`. I keep these nine there until Gus says otherwise. Then name it in your handoff for the Product engineer.
+You followed the calendar of 13:30 UTC; it has changed since, and is settled now. The nine, in this order: **V53, V60, V51, V24, V27, V01, V13, V32, V05**. V48, V29, V30, and V52 leave the page; V60, V51, V13, and V05 come in (you had rows for V13 and V05 before).
+A caption and a prompt for each, something that Moody does, by `main`. **Do this first in the shift**: the Product engineer waits for it.
 
 ## L32 · Three heights
 

@@ -6,8 +6,8 @@
 
 # Queue: Motion designer
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
-to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
+to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,35 +41,27 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-**What the strongest films are, and where they lose people.** The Gatekeeper ranks for quality (`verdicts/ranking-2.md`): V27, V32, V48, V60, V55, all small
-stories. The tester let four fresh agents scroll past the same films (`t18.md` on `claude/sprint-11-new-user-tester`), and there the quiet stories lose people at second 4 to 7,
-while V53, V24, V08, and V51 hold: something odd is on screen in the first second, and it moves on before the fourth. Stills judged by a machine, but all four agreed on V29. So a new
-film needs both: a story, something strange in the first second, and **a first turn before second 4**. Forty-seven have passed; make only what could enter the first fifteen.
+**What the strongest films are, and what holds a stranger.** Fifty-one have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V48, V60, V66, all small stories. The rule "a first turn before second 4"
+was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
+movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V61, V23 · The verdicts first
+## V23, V62 · The verdicts first
 
-Both are with the Gatekeeper. If one comes back: I asked there whether V23's kite may hide behind the plate of words, and whether "over the hills" is seen. From eighteen frames the kite stays beside the girl; let it really go
-over them, or change the line.
+Both are with the Gatekeeper. A `fix` comes before a new card.
 
 ## V70 · The sheep that would not jump
 
 Shadow play, the style that passes best here. A child in bed counts sheep on the wall. One jumps the fence, two, three; the fourth stops, looks at the fence, looks at the child, and sits down. The number on
 screen hangs at "three". The others pile up behind it, the pile grows, and the child sits up, wider awake than before. Then the fourth walks two steps to the side and pushes the gate, which has stood beside the fence
-since the first frame. All of them stroll through, the count runs too fast to read, and the child is asleep. First second: a sheep in the air. First turn, the one that sits down: before second 4. Hardly a word but the
+since the first frame. All of them stroll through, the count runs too fast to read, and the child is asleep. First second: a sheep in the air. First turn, the one that sits down: early. Hardly a word but the
 counting. 15 to 22 seconds. Shows: a shadow-play story. Done: `media/V70.mp4` and `media/V70.json` as the sprint's README asks.
 
 ## V77 · The building that turned around with everybody inside
 
 Map story, a neighbor for V53, the kind of film that holds a stranger best. Indianapolis, 1930: a telephone company moved its building and turned it by 90 degrees while about 600 people went on working in it. The wording, two sources, and what not to say are in `facts.md` on
-`claude/sprint-09-launch-lead`, last section, 1. First second: the building is already turning, and somebody at a window goes on with a telephone call. First turn, before second 4: why nobody hangs up. Give it an eye for one person at one desk, whose view out of the
+`claude/sprint-09-launch-lead`, last section, 1. First second: the building is already turning, and somebody at a window goes on with a telephone call. First turn, early: why nobody hangs up. Give it an eye for one person at one desk, whose view out of the
 window changes from the first picture to the last. Say nothing about whether it still stands. Shows: a map story. Done: `media/V77.mp4` and `media/V77.json` as the sprint's README asks.
 
-## V62 · Aesop was right about the crow
-
-The thirsty crow drops stones into a jar until the water rises: a fable, and then a test. In 2009 rooks, birds of the crow family, did it in a laboratory for a
-worm that floated out of reach. Read `facts.md` on `claude/sprint-09-launch-lead`, under V62: it has the wording that the sources allow. Start from version B of the Scout's trial with the crow, for its first second and its mark at the old water level. Say "rooks", not
-"crows", for that study (Bird and Emery, Current Biology), and nothing that two sources do not say. Shows: an explainer. Done: `media/V62.mp4` and `media/V62.json`
-as the sprint's README asks.
 
 ## V20 · The longest straight walk on Earth
 
@@ -77,10 +69,16 @@ Map story, with the claim checked against its paper. The 2018 paper is about a s
 crossing water, not a route anyone has walked: say only what it shows. The wording is in `facts.md` now: draw the line on a globe, and say whose result it is. V13 and V53 hold a stranger better than most films here, and this is of their kind: open on the line that is already being drawn.
 Shows: a map story. Done: `media/V20.mp4` and `media/V20.json` as the sprint's README asks.
 
+## V79 · The bridge that was sent to the desert
+
+Map story, after V77 and V20, and only if V77 passes. London sold a bridge in 1968; its stones were numbered, shipped, and set on a new concrete frame in Arizona, where it opened in 1971. The wording, two sources, and what not to say are in `facts.md` on
+`claude/sprint-09-launch-lead`, last section, 3. Tell it through one stone with a number on it, from the wet river to the cactus. First second: a stone with a number swings through the air. Not that the buyer took it for another bridge: that is a legend.
+Shows: a map story. Done: `media/V79.mp4` and `media/V79.json` as the sprint's README asks.
+
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**: passed. Thirteen of twelve.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**: passed. Fourteen of twelve.
 - **V47**, the second chart story, **V15**, and **V22**: dropped.
-- V70 and V77 come before V62 and V20: both were written for the four seconds.
+- **V62**: delivered. V70 is next: a story, in the style that passes best.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.

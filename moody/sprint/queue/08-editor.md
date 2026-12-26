@@ -6,8 +6,8 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
-to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
+to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -30,35 +30,21 @@ says, in its words, and a video says nothing about what is free.
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
-## E30 · The calendar, once more and then not again
+## E32 · Days 1 to 5, settled
 
-Two seats have now judged the same fifteen. The Gatekeeper's ranking says which films belong there; the tester's scroll test (`t18.md`) says which of them hold a stranger. So the set stays, and the ones that hold go first. Days 1 to 5:
+Your nine of days 1 to 3 are final: **V53, V60, V51, V24, V27, V01, V13, V32, V05**. My list had V08 in it; yours stands, and the page `/videos/` follows it. They do not move until Gus has said something. In days 4 and 5:
 
-| Day | 1 | 2 | 3 |
-| --- | --- | --- | --- |
-| 1 | V53 | V60 | V51 |
-| 2 | V24 | V27 | V08 |
-| 3 | V13 | V32 | V01 |
-| 4 | V48 | V57 | V30 |
-| 5 | V52 | V49 | V35 |
-
-V55 goes to day 11, ten days after V60: it is the same robot. V29 goes to the second week, after V05. V66 takes V30's place if it passes with a rank in the fifteen, and V30 moves to day 6.
-V08 waits for a mark beside its counter (S24); if that is not there, V01 takes its slot. If V72 or V73 passes, it takes the row of V41 or V37, at the opening it is delivered with. Pinned: V53, V27, and V48, as you have it. Lay the first nine out again.
-**After this the first three days do not move** until Gus has said something: the page `/videos/` is written after them.
+- **V66** takes V30's row on day 4; V30 goes to day 6, V28 to where a row is free. V32, the other flat drawing, is on day 3, so that is right.
+- **V08** takes V52's row on day 5 once its counter has a mark; V52 goes to day 15.
+- **V67**, if it passes with a rank in the fifteen, takes V49's row on day 5; V49 goes to the second week, as the Gatekeeper asks.
 
 ## E03 · Cut what passed
 
-**V06**, **V08**, **V31**, and **V56** were cut at 14:28 UTC. **V46** has a new ending: see that its file is the new one. Then what passes this hour, V66 first. A second opening only where it does not give the ending away; do not cut to
-reach a number.
+**V66** first, then **V61** (second week, a week from V24), **V63**, and **V58**, which takes V39's row: post it as Chrome or Edge only, and the keys are drawn. All four have their final sound. Then what passes this hour. **V29-shorter** (Scout) is a second opening for V29 once the Gatekeeper has seen it.
 
-## E31 · The words of the posts
+## E33 · Rows of cards that are gone
 
-`t20.md` on `claude/sprint-11-new-user-tester`. Take the new lines for V30, V41, V37, V01, and V51. Not "Make yours: moody.tools": a free account may not make most of these, so a post that needs a last word says "Open moody.tools".
-
-## E25 · The same film, framed for a wide place
-
-**L19 has passed**, so this can be made now: the upright film inside a 16:9 frame, as `L23-wide.md` on `claude/sprint-09-launch-lead` describes, and not a true wide cut, which
-would take three seats a shift.
+V11 and V50 are dropped: give their rows on days 18 and 19 to V70 and V71. A row V38 or V39 leaves is not a loss: they are the weakest two.
 
 ## E22 · Fewer bytes
 
@@ -66,6 +52,6 @@ From now on recut a video only when its sound or picture changed in a way a view
 
 ## Delivered or closed
 
-- **E01**, **E02**, **E04** to **E15**, **E17**, **E19** to **E21**, **E23**, **E24**, **E26** to **E29**, and **L19**: done. A strong shift.
+- **E01**, **E02**, **E04** to **E15**, **E17**, **E19** to **E21**, **E23**, **E24**, **E25** to **E31**, and **L19**: done. A strong shift.
 - The voices of V13, V17, V18, and V19 end with an invitation to make your own. They stay. The post beside them must not
   say free.
