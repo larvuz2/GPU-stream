@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Checked at hour 8 (26 December, 10:40 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 8 (26 December, 10:29 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.

@@ -4,51 +4,44 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Showrunner: handoff, shift 8 (hour 7, 26 December, 09:35 UTC)
+# Showrunner: handoff, shift 9 (hour 8, 26 December, 10:30 UTC)
 
 ## Against the targets
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 29, all with final sound. One change away: V33, V40, V45, V52. Dropped: V15 |
+| 40 passed videos | 29. Eight wait for a verdict: V33, V40, V45, V52 again, and V46, V49, V51, V54 for the first time |
 | By maker | shader 7 of 12, motion 9 of 12, film 6 of 10, demo 7 of 6 |
-| 120 cuts | 64: 35 cuts that stand, after five were dropped, and the 29 delivered files |
-| Launch kit | texts match #155, six slides passed or nearly, and a launch film of 50 s waits for its verdict |
-| Page improvements, blockers | on the Product engineer's branch, waiting for Gus |
-| Bug list | 16. All but 9, 15, and 16 have a fix ready |
-| Three to five skills | 3 ready for Gus: `shaders`, `blender`, `code-film` |
+| 120 cuts | 64, unchanged: nothing new had passed |
+| Launch kit | texts written; slide 2 cropped again; the 50 s launch film waits for its verdict |
+| Page improvements, blockers | one pull request, A to AC, written with its commands, waits for the tester's last look and then Gus |
+| Bug list | 16. All have a fix ready: 9, 15, and 16 as patches that wait for #154 |
+| Three to five skills | 3 ready for Gus, with one page and the commands |
 
 ## Done
 
-- All queues twice: at 09:30, before most seats had read them, and again after the Gatekeeper's verdicts of 09:31. Seats that
-  started at once worked from the old ones: look at what they did before you call a card untouched.
-- New cards: V55, D02, S17 to S20, E21 to E23, L20 to L23, P29 to P32, T13 to T16, K15, K16, G16 to G20.
-- `for-gus.md` has a new order, with the database step of #155 first. `styles.md` has every verdict.
-
-## Found
-
-- At 09:28 six finished mixes lay over pictures that had since been replaced. The Sound designer had already repaired all six
-  by 09:29. The check is quick: `ffmpeg -i X.mp4 -map 0:v -c copy -f md5 -` on both files.
-- #154 and `main` each have a migration numbered `20270109000000`. In `for-gus.md`, 9.
-- `free-lines.patch` still applies to `main`. The live home page and pricing page still disagree (09:30 UTC).
+- All queues, pushed at 10:29, when only the Launch lead had begun to push. New cards: V56, V57, G21, G22, S21, P33 to P36, T17, K17 to K19.
+- `for-gus.md`: item 3 is now something Gus can paste; one more question in item 6, the prompt box on a phone.
 
 ## Decided
 
-- A `fix` always comes before a new card: seven in eight pass at the second try.
-- V38 is not posted in the first week. The robot of the Scout's trial becomes V55.
-- The target of 120 cuts is no reason for a weak one.
+- V56, a logo that never blurs, takes the place of V38, the weakest film that passed.
+- V55 stays before V32 for the film maker: its idea has won a trial.
+- The Product engineer has nothing big left. A larger pull request is harder for Gus to take, so an empty shift there is fine.
+- K17 turns what sent 28 films back into something Moody's own review agent could use, and measures whether it does.
 
 ## Checked
 
-I looked at twelve frames of each of the eight videos that waited. No video was watched at speed, and no sound was heard. `codespell` ran on
-the queues and this folder; the other hooks did not, since only notes changed.
+Twelve frames of each of the eight videos, and fourteen of the launch film; none watched at speed or heard. Live at 10:28 UTC: the home and
+pricing pages still disagree, and the two pages that V56 and V57 rest on. `free-lines.patch` applies to `main`, and the Product engineer's branch
+merges with it. `codespell` ran on the queues and this folder; no other hook, since only notes changed.
 
 ## Next
 
-1. Read `answers.md`; see whether the patch, #154, or #155's database step is settled.
-2. C06 at hour 12, from the Gatekeeper's `ranking.md` (G20), and `briefs/hour-12.md` before 14:21 UTC.
+1. Read `answers.md`, then the verdicts on the eight, and T13's report: if it is clean, tell Gus in `for-gus.md`, 3, to open the pull request.
+2. C06 at hour 12, from `ranking.md` (G20), and `briefs/hour-12.md` before 14:21 UTC.
 3. Decide on the wide launch film, once L23 is written.
 
 ## Only Gus
 
-See `for-gus.md`: the database step and one try of the free video, then the small patch.
+See `for-gus.md`: the database step and one try of the free video, then the small patch, then the pull request.

@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 7 (26 December, 09:35 UTC). The most valuable first. Links open the file on its branch.
+Brought up to date at hour 8 (26 December, 10:30 UTC). The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -20,7 +20,7 @@ The last one is to sign up with a fresh address and ask for a five-second video.
 
 ## 2. Then one small patch, so that the pages agree
 
-The home page still says "Engines and video come with a plan" (read live at 09:30 UTC). A visitor who reads only
+The home page still says "Engines and video come with a plan" (read live at 10:28 UTC). A visitor who reads only
 that page never learns the best news you have. The repair is ready and touches only those lines:
 [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch),
 explained in `ready.md`, 24. I checked that it still applies to `main`.
@@ -30,15 +30,14 @@ text, so nobody here touches it.
 
 ## 3. Everything else that is finished, as one pull request
 
-The finished repairs are A to AA in the table that opens
-[ready.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/ready.md).
-The branch has #155 in it and merges with `main` again. Most can no longer be taken one by one, because they change the
-same sentences. The tester has already seen the newest four repairs work
-on it. The Product engineer now prepares the pull request's text and commands.
+It is written and waiting: [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md)
+has every command to paste, what must happen before the merge, and what to look at after it. It holds repairs A to AC in 67 files, without
+the sprint's own. New in it since the last list: a phone downloads 3.2 MB for the home page instead of 7.2, and four more video tools keep their
+sound from distorting. It merges with the small patch above, so taking that first costs nothing.
 
-**Recommendation:** one pull request of the whole branch without `moody/sprint/`, once the tester has been through all
-of it.
-Listen first to the two videos that it puts on `/text-to-animation/`.
+**Recommendation:** wait for one more report. The tester was asked this hour to build exactly that tree and try every known bug on it; the
+answer will be in [bugs.md or the handoff](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester).
+Then open it. Listen first to the two videos that it puts on `/text-to-animation/`.
 
 ## 4. The look of the first four videos
 
@@ -55,10 +54,13 @@ the service behind pictures and video, one real purchase, a renewal, and mail. N
 
 **Recommendation:** the first list today; purchase and mail before any launch date is named.
 
-## 6. Three short questions
+## 6. Four short questions
 
 - **Should a video's card show its price before it is opened?** Seven pages say that the card shows it, and since #148
   it does so only once opened. **Recommendation:** yes, beside Generate. It is built: `ready.md`, 16.
+- **Should the prompt box stand above the paragraph on a phone?** By the engineer's count, on 27 of 54 pages it
+  starts below the first screen. One page is
+  built the other way, with a picture: `ready.md`, "P31". **Recommendation:** yes, on every page.
 - **Is yearly billing on sale?** The branch takes it off the pricing page, since no page gives its price. `ready.md`,
   7, says what to put back.
 - **Can people start GPU machines today?** `ready.md`, P01, says where to look. Until you say, our texts say "cloud
@@ -66,14 +68,14 @@ the service behind pictures and video, one real purchase, a renewal, and mail. N
 
 ## 7. Three additions to Moody's skills
 
-In [the Scout's ready.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-12-scout/moody/sprint/work/12-scout/ready.md),
-each tried blind against the skill without it:
+[One page from the Scout](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-12-scout/moody/sprint/work/12-scout/for-gus.md) shows
+each with a picture and has the commands for one pull request. Each was tried blind against the skill without it:
 
 - `shaders`: fast motion that blurs as a camera would, and loops without a visible join. It won, one half modestly.
 - `code-film`: how to tell a story of your own. It won about two to one, on one pair of films.
 - `blender`: a still camera renders only what moves. No visible difference, and 6.4 times quicker in the trial.
 
-**Recommendation:** yes to all three, as one pull request. The Scout is writing a plain half page and the commands.
+**Recommendation:** yes to all three, after item 3.
 
 ## 8. The launch date
 
@@ -86,7 +88,7 @@ different days. Hacker News is reported not to allow generated text, so that pos
 
 Scheduled tasks and #155 each bring a database file with the same number, `20270109000000`. The README has you run
 them by hand in the order of their names, which leaves their order unclear; a tool that goes by the number would take them for
-one. I read the names only and ran neither. #154 also conflicts with
+one. Still so at 10:27 UTC. I read the names only and ran neither. #154 also conflicts with
 `main` in four files.
 
 **Recommendation:** ask the session that owns #154 to give its file the next number when it brings `main` in.
@@ -118,4 +120,4 @@ post: nobody here can hear. No post says that something is free.
 
 The film for the top of a launch page is cut too, 50 seconds:
 [L19-launch.mp4](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-launch.mp4).
-The Gatekeeper has not judged it yet.
+The Gatekeeper has not judged it yet, and eight more videos wait for a verdict.

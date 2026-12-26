@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Checked at hour 8 (26 December, 10:40 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 8 (26 December, 10:29 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -67,7 +67,7 @@ Bring `main` in before you record anything. V42 stays as it is. #154, scheduled 
 Blender: a flat sheet of plywood fills the frame, a cutter runs along the lines of a drawing, the pieces lift out, turn, and slot
 together into a table that stands, with no screws. The slots have to be as wide as the sheet is thick, and the pieces have to come
 out of that one sheet: work both out and say so in the `.json`. No split chat: the picture gets the whole frame. Shows: a written
-wish becomes a drawing you can cut. The source is [the page](https://moody.tools/text-to-cad/), read live at 10:35 UTC: a dimensioned drawing in
+wish becomes a drawing you can cut. The source is [the page](https://moody.tools/text-to-cad/), read live at 10:28 UTC: a dimensioned drawing in
 CADCraft and a DXF cutting file. That page also says it makes no STEP solids and does not replace an engineer, so promise neither.
 Done: `media/V57.mp4` and `media/V57.json` as the sprint's README asks.
 
@@ -76,7 +76,7 @@ Done: `media/V57.mp4` and `media/V57.json` as the sprint's README asks.
 It takes the place of V38, the weakest film that passed. A bakery's mark draws itself as curves with their handles; then the camera
 goes into one edge of it, further and further, and the edge stays sharp, until it pulls back and the mark is a stamp on a paper bag
 and a sign over a door. An invented name, no real company's mark. Shows: logos as real vectors. The source is
-[the page](https://moody.tools/ai-logo-generator/), read live at 10:35 UTC: SVG, PDF, and PNG files that stay sharp at any size. Draw it in code, and do not
+[the page](https://moody.tools/ai-logo-generator/), read live at 10:28 UTC: SVG, PDF, and PNG files that stay sharp at any size. Draw it in code, and do not
 show an app's window you have not recorded. Done: `media/V56.mp4` and `media/V56.json` as the sprint's README asks.
 
 ## V31 · From a cube to a chair

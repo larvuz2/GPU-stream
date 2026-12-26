@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Checked at hour 8 (26 December, 10:40 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 8 (26 December, 10:29 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -31,12 +31,6 @@ says, in its words, and a video says nothing about what is free.
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
 Ads are not yours: they have an owner.
-
-## L10 · Slide 2, once more
-
-You cropped it closer at 09:27, and at 09:57 the Demo maker replaced the still it is cut from (D02). Take the new sizes from
-`work/06-demo-maker/media/stills/README.md`, render the slide again, look at it, and keep a copy of the still beside `make.py` so that
-nobody moves it under you again.
 
 ## L20 · A page where a viewer finds the video they came from
 
@@ -63,5 +57,6 @@ against it. Until then pass over this card.
 
 ## Delivered or closed
 
+- **L10**: slide 2 cut again from the cropped still at 10:27, now with the Gatekeeper (G18). Keep a copy of that still beside `make.py`.
 - **L01** to **L03**, **L05**, **L09**, **L11** to **L19**: done; `/text-to-animation/` passed. **L04**: seven pages
   passed, one dropped. **L08**: dropped. L19 is with the Editor (E20).
