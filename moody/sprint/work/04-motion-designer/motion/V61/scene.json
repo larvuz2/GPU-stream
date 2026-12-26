@@ -1,0 +1,209 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.0,
+ "music": {
+  "file": "bed.wav",
+  "gain": 1.1
+ },
+ "sounds": "none",
+ "style": "lastbus",
+ "world": {},
+ "cast": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "The last bus"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   }
+  }
+ ],
+ "elements": [
+  {
+   "id": "sky",
+   "kind": "scene",
+   "at": "start",
+   "until": "end",
+   "setting": "space",
+   "time": "night",
+   "seed": 1,
+   "transition": "cut"
+  },
+  {
+   "id": "stop",
+   "kind": "stop",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "c0",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "her",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "Nell caught\nthe last bus.",
+   "size": 100,
+   "screen": [
+    0.46,
+    0.2
+   ],
+   "arrive": "cut"
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": {
+    "word": "her",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "Her shadow\nmissed it.",
+   "size": 100,
+   "screen": [
+    0.46,
+    0.2
+   ],
+   "arrive": "fade"
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "someone",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "So it waited.",
+   "size": 100,
+   "screen": [
+    0.46,
+    0.2
+   ],
+   "arrive": "fade"
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "someone",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "it",
+    "off": -4,
+    "nth": 2
+   },
+   "text": "Someone\nsat down.",
+   "size": 100,
+   "screen": [
+    0.46,
+    0.2
+   ],
+   "arrive": "fade"
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "it",
+    "off": -3,
+    "nth": 2
+   },
+   "until": {
+    "word": "then",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "It did not fit.",
+   "size": 100,
+   "screen": [
+    0.46,
+    0.2
+   ],
+   "arrive": "fade"
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "there",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "Then came\nmorning.",
+   "size": 100,
+   "screen": [
+    0.46,
+    0.2
+   ],
+   "arrive": "fade"
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "there",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "open",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "There.\nA perfect fit.",
+   "size": 100,
+   "screen": [
+    0.46,
+    0.2
+   ],
+   "arrive": "fade"
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "text": "Open moody.tools",
+   "size": 100,
+   "screen": [
+    0.46,
+    0.2
+   ],
+   "arrive": "fade"
+  }
+ ]
+}
