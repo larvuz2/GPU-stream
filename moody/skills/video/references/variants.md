@@ -11,6 +11,10 @@ and ending. For three 15-second vertical ads, cut three independent three-second
 one twelve-second body. Agree on what each opening tests, such as which problem it names or
 which action appears first. Keep the audience, offer, CTA, and body fixed across the set.
 
+Where the body tells a story, plan it and its openings to the beat map in the `storytelling`
+skill's [packed stories](../../storytelling/references/packed-stories.md): each opening is its own
+first 2 seconds, with its own question, and every one is answered by the same body.
+
 ## Reuse the references
 
 1. Resolve the product URL, the project library, and the confirmed brand kit. Use the

@@ -1,30 +1,26 @@
 <!--
-  This Source Code Form is subject to the terms of the Mozilla Public
-  License, v. 2.0. If a copy of the MPL was not distributed with this
-  file, You can obtain one at https://mozilla.org/MPL/2.0/.
--->
+This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 
 # The opening: the look, the story, and the cast, locked in under five minutes
 
-Every production (a film, a commercial, a series, a music video, a directed sequence; not a quick
-single clip) opens in three replies. This page holds all of them: their calls and their cards are
-written out here to copy. Until the cast is locked, open nothing else: no `cards`, `storytelling`,
-`studio`, or `video` skill, and no other page of this one.
+Every production (a film, a commercial, a series, a music video, a directed sequence; not a quick single clip) opens in
+three replies. This page holds all of them: their calls and their cards are written out here to copy. Until the cast is
+locked, open nothing else: no `cards`, `storytelling`, `studio`, or `video` skill, and no other page of this one.
 
 | Reply | Its time | What the person sees | What they do |
 |---|---|---|---|
 | 1. The look | under 45 seconds | The brief card, then the look card | Lock the look |
 | 2. The film on one card | under 90 seconds | The story, its key picture, and a face for each lead | Lock it all, or say what to change |
-| 3. The references | about 2 minutes, then the storyboard in 1 | Sheets, places, voices, and score as they land, the storyboard, then the take card | Approve the take |
+| 3. The references | about 2 minutes, then the storyboard in 1 | Sheets, places, and voices as they land (a score for a film over 45 seconds), the storyboard, then the take card | Approve the take |
 
 What is still open is drawn on `quick`, about ten seconds a picture however many go at once; what
 the person locked is made for good on `best`.
 
-**The opening never makes or does any of this unasked:** a second candidate for a face; a
-character's attitudes, emotions, or angles as separate pictures; props, places, voices, music, or
-storyboards before the lock; a plan card; a subagent; library entries or sections ahead of the
-pictures; a look at a picture, or a repair of one, before the person sees it; a message that says
-what the next one will make.
+**The opening never makes or does any of this unasked:** a second candidate for a face; a character's attitudes,
+emotions, or angles as separate pictures; props, places, voices, music, or storyboards before the lock; a plan card; a
+subagent; library entries or sections ahead of the pictures; a look at a picture, or a repair of one, before the person
+sees it; a message that says what the next one will make.
 
 ## Reply 1: the brief and the look
 
@@ -32,11 +28,11 @@ One message with two calls and no picture. `media_route` answers `development` w
 ready in `first`, and every art style, with how to fit the card, beside it.
 
 **The brief card** is a card to read, with no `submit`, in the person's language, short enough for a
-phone: the story in two or three lines (who, where, what goes wrong, how it ends), each character
-as a name and a handful of keywords, and the length and the frame over three to five numbered
-parts, each a `text` of its own, the closing line last. It describes the film and nothing else: no
-tool, model, or limit is named here or on any card of the opening. A limit is met by a choice of the
-story: a child who does not speak says it with looks and gestures.
+phone: the story in two or three lines (who and where, with a question already open; the one want; what
+goes wrong and then worse; the twist or cliffhanger), each character as a name and a handful of keywords,
+and the length (45 seconds where they name none) and the frame over three to five numbered parts, each a
+`text` of its own, the closing line last. It describes the film alone: no tool, model, or limit is named on any
+card of the opening. A limit is met by a choice of the story: a child who does not speak says it with looks.
 
 ```json
 {
@@ -74,9 +70,8 @@ three to six palettes, your recommendation first in each. No style is the defaul
 
 **What the person brought** decides what is read rather than made:
 
-- **A style in words, the project's video style, or "you choose"**: no look card and no brief card.
-  Reply 2 is the first reply, since its card holds the story; a light or colors they did not
-  mention are yours to fix there.
+- **A style in words, the project's video style, or "you choose"**: no look card and no brief card. Reply 2 is the first
+  reply, since its card holds the story; a light or colors they did not mention are yours to fix there.
 - **A picture for the style**: neither card either. Its reading (medium, palette, light, line) is
   the look line, and the picture is `@style`: `library_upsert(section="Archive", name="Style",
   tag="@style", media_from="@their-picture", status="approved", description="the look line")`. Then
@@ -92,34 +87,44 @@ three to six palettes, your recommendation first in each. No style is the defaul
 One message: the key picture, one face for each lead, and the card. The faces wait for the key
 picture and the card for all of them by themselves, so nothing is sent in parts.
 
-**The look line** is one sentence of the medium, the line, and the texture in the look picked, said
-word for word in every picture and take of the film. It names no light and no color: those locked on
-the card are added by themselves. Where the person left them to you, the message's first call fixes
-this story's own, `scene_look(action="fix", words="oven amber against deep night blue")`.
+**The look line** is one sentence of the medium, the line, and the texture in the look picked, said word for word in
+every picture and take of the film. It names no light and no color: those locked on the card are added by themselves.
+Where the person left them to you, the message's first call fixes this story's own, `scene_look(action="fix",
+words="oven amber against deep night blue")`.
 
-**The key picture** is the telling moment of this story with its leads in it, at the film's frame.
-It is the film's style from here on, so it is kept as `@style`, the look line its description.
+**The key picture** is the telling moment of this story with its leads in it, at the film's frame, kept as `@style` with
+the look line as its description. In 90 to 140 words before the look line: size, lens, and where the camera stands;
+foreground, middle, and background; what is top left, top right, and bottom, and who is in front of whom; the instant of
+the action; where the light comes from and its color, agreeing with what was picked; what is moving (cloth, rain, dust);
+in a vertical frame, a plain bottom strip for captions.
 
-**A face** is one portrait for each lead, someone with a line or in more than one part, kept as that
-character's own entry. It says the same words of them as the key picture does, which makes them the
-same person. A child, an animal, or a robot is a lead like any other (an animal's prompt leaves the
-sentence about garments out); someone who passes through stays a line in the story. How they act
-("understated", "always in a hurry") is in the face's one expression, and later in the takes.
+**A face** is one portrait for each lead, someone with a line or in more than one part, kept as that character's own
+entry. In 60 to 90 words before the style sentence: age, build, skin, hair, eyes, brows, two unmistakable marks, the
+collar, bearing and resting expression, light, and a plain ground. Set each lead apart in outline and main color, so
+they read at phone size. The marks are said word for word in the key picture too, which makes them the same person. A
+child, an animal, or a robot is a lead like any other (an animal's prompt leaves the sentence about garments out);
+someone who passes through stays a line in the story. How they act is in the one expression, and later in the takes.
 
 ```text
 generate_image(model="quick", aspect_ratio="9:16",
-  prompt="The lamp room of a lighthouse at night. A wiry, weathered woman of 61 with short gray hair, in a navy
-  sweater with patched elbows, lifts a young brown dog, soaked and all ribs, one ear white, into the light of the
-  great lamp. Medium shot from low by the door. Watercolor painting in motion: translucent washes, soft bleeding
-  edges, white paper grain showing through. No words, letters, numbers, or logos.",
+  prompt="A lighthouse lamp room on a storm night, vertical medium-wide shot from knee height by the iron door, 28mm. In
+  front, soft and large at lower left, a chipped blue enamel bowl on wet planks. In the middle Edda, a wiry, weathered
+  woman of 61 with short gray hair, a white scar splitting her left eyebrow, a dark mole high on her right cheekbone, a
+  navy sweater with patched elbows, kneels and lifts a young brown dog, soaked and all ribs, one ear white, his nose
+  above her forehead. Behind them the great glass lens fills the top right, pouring warm light on them; at top left,
+  black panes streaming with rain and a small boat lantern on the blue sea. Water flies from the dog's shaking coat, her
+  loose sleeve swings. The bottom strip is plain dark floor. Watercolor painting in motion: translucent washes, soft
+  bleeding edges, white paper grain showing through. No words, letters, numbers, or logos.",
   save_to={"section": "Archive", "name": "Style", "tag": "@style", "description": "Watercolor painting in motion: translucent washes, soft bleeding edges, white paper grain showing through."})
 generate_image(model="quick", aspect_ratio="3:4", references=["@style"], scene="none",
-  prompt="A head-and-shoulders portrait of Edda, a wiry, weathered woman of 61 with short gray hair, in a navy
-  sweater with patched elbows; she looks just past the viewer, dry and watchful. Plain paper-gray ground, even soft
-  light. Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its
-  framing. Watercolor painting in motion: translucent washes, soft bleeding edges, white paper grain showing through.
-  Every garment is plain and unmarked: no maker's patch, label, tag, or badge. No words, letters, numbers, or logos.",
-  save_to={"section": "Cast", "name": "Edda", "tag": "@edda", "description": "Edda, 61, wiry and weathered, short gray hair, a navy sweater with patched elbows"})
+  prompt="A head-and-shoulders portrait of Edda, a wiry, weathered woman of 61: narrow square shoulders, wind-browned
+  skin, deeply lined, short gray hair cropped unevenly above the ears, pale gray eyes, straight heavy brows, a white
+  scar splitting her left eyebrow, a dark mole high on her right cheekbone, the high ribbed collar of a navy sweater.
+  Chin level, mouth shut, she looks just past the viewer, dry and watchful. Plain paper-gray ground, even soft light.
+  Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its framing.
+  Watercolor painting in motion: translucent washes, soft bleeding edges, white paper grain showing through. Every
+  garment is plain and unmarked: no maker's patch, label, tag, or badge. No words, letters, numbers, or logos.",
+  save_to={"section": "Cast", "name": "Edda", "tag": "@edda", "description": "Edda, 61, wiry and weathered, short gray hair, a white scar splitting her left eyebrow, a dark mole high on her right cheekbone, a navy sweater with patched elbows"})
 ```
 
 The dog's and Tomas's calls go beside them, like Edda's in their own words, kept as `@dog` and `@tomas`.
@@ -154,27 +159,24 @@ in its field are a change even where they pressed the button: nothing was approv
 
 - **Another face**: one call, saved to the same tag. The key picture stays, since from here on only
   its style is used; where it now shows somebody else (a boy, now a girl), it is made again first.
-- **"Give me options"**: three on `quick` for that character alone, in Archive as `@edda-a`, `-b`,
-  `-c`, that differ in the person (build, age, hair), never in mood or in clothes. The card leaves
-  out a key picture that shows somebody else, and a pick takes the place of that face, `{"type":
-  "pick", "id": "edda", "label": "Edda", "columns": 3, "options": [{"value": "@edda-a", "label":
-  "A", "image": "a", "note": "Older, harder"}, ...]}`, and `approves` leaves `@edda` out. The one
-  picked is kept with `library_upsert(section="Cast", name="Edda", tag="@edda",
+- **"Give me options"**: three on `quick` for that character alone, in Archive as `@edda-a`, `-b`, `-c`, that differ in
+  the person (build, age, hair), never in mood or in clothes. The card leaves out a key picture that shows somebody
+  else, and a pick takes the place of that face, `{"type": "pick", "id": "edda", "label": "Edda", "columns": 3,
+  "options": [{"value": "@edda-a", "label": "A", "image": "a", "note": "Older, harder"}, ...]}`, and `approves` leaves
+  `@edda` out. The one picked is kept with `library_upsert(section="Cast", name="Edda", tag="@edda",
   media_from="@edda-b", status="approved")`.
-- **The style** ("warmer", "less outline"): `@style` again with the look line changed, and every
-  face made from it.
+- **The style** ("warmer", "less outline"): `@style` again with the look line changed, and every face made from it.
 - **The story**: its lines, and the key picture only where its moment changed.
 
 ## Reply 3: the references, on `best`
 
-The lock starts it, and no approval stops it until the take card. One message (casting.md has each
-recipe) with: a character sheet for each lead; one picture of each place the piece uses; any prop a
-hand holds close; the voice clips; the score; `cast.md`; the film written out to read, every line of
-dialogue in full (story.md); and the plan again:
+The lock starts it, and no approval stops it until the take card. One message (casting.md has each recipe) with: a
+character sheet for each lead; one picture of each place the piece uses; any prop a hand holds close; the voice clips;
+the score, for a film of several takes alone; `cast.md`; the film written out to read, a short line a shot with its
+seconds and its dialogue in full (story.md), since the detail is written once, on the take card; and the plan again:
 
 ```text
-media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16",
-  media={"style": "@style", "cast": ["@edda", "@dog", "@tomas"]})
+media_route(intent="film", developed=true, seconds=90, aspect_ratio="9:16", media={"style": "@style", "cast": ["@edda", "@dog", "@tomas"]})
 ```
 
 Its route names the recipe that follows (SKILL.md). Then the storyboard (storyboard.md), then the
@@ -201,9 +203,8 @@ The art style is how the film is drawn or photographed. Its light and its colors
 it as the scene's look, which the tools hold and send with every picture and take: do not restate
 them in your own words, or ask for a light that contradicts them.
 
-- **Fixed** by the pick on the look card. Said in words or shown in a picture instead:
-  `scene_look(action="fix", words=..., palette=[...], like="@ref")`. Left to you: `words` of your own,
-  as reply 2 fixes them.
+- **Fixed** by the pick on the look card. Said in words or shown in a picture instead: `scene_look(action="fix",
+  words=..., palette=[...], like="@ref")`. Left to you: `words` of your own, as reply 2 fixes them.
 - **A scene lit differently** has a look under its own name, `scene_look(action="fix",
   scene="rocks", light="lt-moonlight-place")`, and takes the rest from the film's. For the person to
   pick it, a `look_picker` says `"for": "rocks"`; without `for`, a pick is the whole film's. From then
@@ -211,8 +212,7 @@ them in your own words, or ask for a light that contradicts them.
 - **A later word changes only what it names**: "make it blue hour" is `scene_look(action="fix",
   light="lt-blue-hour-place")`, and the palette stays. A part is cleared by giving it empty.
 - **`scene="none"`** is for faces, sheets, props on a plain ground, logos, and title art.
-- **On the `cinematic` preset** a take is sent only the look's sentences, so its places are made in
-  the look first.
+- **On the `cinematic` preset** a take is sent only the look's sentences, so its places are made in the look first.
 - Where the line under a picture says it came out brighter, warmer, or in other colors, look at it,
   and go by your eye; never report the numbers.
 

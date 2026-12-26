@@ -12,8 +12,8 @@ becomes a library entry that every later generation names. Nothing is animated b
 references exist, and nothing here waits for an approval or needs an engine.
 
 **One message holds all of it**, as your own parallel calls: a sheet for each lead, a picture of
-each place, each prop that matters, a voice clip for each speaker, and the score (shots.md, "The
-score", at the film's length). They run at once, so six take what one takes, about 45 seconds.
+each place, each prop that matters, a voice clip for each speaker, and, for a film of several
+takes, the score (shots.md, "The score", at the film's length). They run at once, so six take what one takes, about 45 seconds.
 `save_to` files each with its `status` and its `metadata`, so no `library_upsert` goes before or
 after. A design subagent is for a library, more than about six entries at once (a season). Look at
 each as it lands, say a small slip in a line, and make again only what is unusable: a view missing,
@@ -26,6 +26,14 @@ of 55 with olive skin, a shaved head, heavy brows, a gray apron over a white T-s
 **marks**, what makes this face this face, repeated word for word in every prompt that shows them
 ("a pale burn scar across the back of his left wrist, a chipped front tooth"). Both are the words
 their locked face was made from.
+
+**A cast is told apart at phone size**: give each one an outline and a main color of their own (one
+narrow and upright in navy, one broad and round in yellow, one low and brown with a white ear).
+
+**How full a picture's words are.** A take is only as rich as the pictures it is sent: what a sheet or
+a place leaves out, every shot leaves out or invents anew. Write each picture in full, once: what is
+there, where in the frame, what it is made of, and how worn. The worked prompts below are one film's,
+The Keeper's Dog (development.md has its key picture and Edda's face).
 
 **Clothes no maker is known by.** An image model puts a real company's patch on a garment that
 company is known for, even where the prompt says no logos, and a sheet that has one carries it
@@ -43,9 +51,9 @@ sheets of four, and running shoes with a real maker's marks in four of four.
   their place."). The mark of the person's own brand stays.
 
 ```text
-generate_image(prompt="Take the small patch off the chest of the jacket in every view and leave bare cloth of the
+generate_image(prompt="Take the small patch off the chest of the sweater in every view and leave bare wool of the
   same color and wear in its place. Change nothing else in the picture.",
-  references=["@mara-sheet"], aspect_ratio="16:9", look=true, scene="none", save_to={"tag": "@mara-sheet"})
+  references=["@edda-sheet"], aspect_ratio="16:9", look=true, scene="none", save_to={"tag": "@edda-sheet"})
 ```
 
 ## Tags
@@ -94,21 +102,35 @@ shows for her, which the person reads as who she is. It is never sent to the vid
 sheet in her place, and every still, storyboard, and place picture that shows her attaches it. A
 take whose character has no sheet is refused until it is made.
 
-One picture holds every angle: front, three-quarter, profile, and back, full body, the same clothes
-in each. An animal stands as it does in the story, on four legs or on two. No other angle is made as
-a picture of its own.
+One picture holds every angle: front, three-quarter, profile, and back, full body, one figure a view,
+on a plain ground. An animal stands as it does in the story, on four legs or on two. No other angle is
+made as a picture of its own. The words say:
+
+- **What matches in every view**: the face, the marks, the hair, the build, and every garment.
+- **The costume from head to shoe**: each piece by cut, cloth, color, and fastening, and where it is
+  worn, patched, or wet.
+- **The hands** (size, nails, calluses, a ring), which every close-up is made from.
+- **What they carry** all film long, on a belt, a strap, or in a pocket. An object only one scene
+  needs is a prop of its own.
+- **Height** in words; how they stand beside another ("a head shorter than Tomas") goes into the
+  entry's description, and no second figure is drawn.
 
 ```text
 generate_image(model="best",
-  prompt="A character turnaround of Mara, 34, from @mara, the same face: front, three-quarter, profile,
-  and back, side by side, full body, standing straight, arms relaxed; close-cropped black hair, a small scar through
-  the left eyebrow, a red knee-length raincoat, the same clothes in every view. Plain mid-gray ground, even soft
-  light. Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and
-  its framing. [The look line, word for word.] Every garment is plain and unmarked: no maker's patch, label, tag,
-  or badge. No words, letters, numbers, or logos.",
-  references=["@mara", "@style"], aspect_ratio="16:9", look=true, scene="none",
-  save_to={"section": "Cast", "name": "Mara, character sheet", "tag": "@mara-sheet", "status": "approved",
-  "metadata": {"variant_of": "@mara", "view": "sheet"}})
+  prompt="A character turnaround of Edda from @edda, the same face: front, three-quarter, profile, and back, side by
+  side, full body, standing straight, arms relaxed, one figure in each view. A wiry, weathered woman of 61, small
+  and upright, 1.6 m tall, short gray hair cropped unevenly above the ears, a white scar splitting her left eyebrow,
+  a dark mole high on her right cheekbone. The same in every view, head to shoe: a navy ribbed wool sweater with a
+  high collar, gray patches sewn on both elbows, the cuffs stretched and frayed; a brown leather belt with three
+  iron keys on a ring at her right hip; slate-gray canvas trousers, pale at the knees; thick undyed wool socks
+  turned over plain black rubber boots, smooth and bare, scuffed at the toes. Her hands are large for her frame,
+  knuckles red, nails short, a thin silver ring on the left little finger. Plain mid-gray ground, even soft light.
+  Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its framing.
+  [The look line, word for word.] Every garment is plain and unmarked: no maker's patch, label, tag, or badge. No
+  words, letters, numbers, or logos.",
+  references=["@edda", "@style"], aspect_ratio="16:9", look=true, scene="none",
+  save_to={"section": "Cast", "name": "Edda, character sheet", "tag": "@edda-sheet", "status": "approved",
+  "metadata": {"variant_of": "@edda", "view": "sheet"}})
 ```
 
 **Another age, costume, or state** the story uses is made from `@mara`: change one thing and say
@@ -116,33 +138,68 @@ what stays ("the same woman, same face and hair, now soaked by rain"), as its ow
 (`@mara-wet`, its metadata `{"variant_of": "@mara", "view": "costume"}`), and a sheet of its own
 (`@mara-wet-sheet`, `variant_of` `@mara-wet`) in the same message.
 
-## A place, and a prop
+## A place
 
-**A place** is one picture, one for each place the piece uses and each light it is seen in: the place
+A place is one picture, one for each place the piece uses and each light it is seen in: the place
 empty, at 21:9 whatever the film's frame, so it shows the whole layout the camera moves through.
-State the time of day, the key light and where it comes from, and the practical lights: the takes
-copy that light. Its description says which wall is frame left and which frame right, which STAGING
-reads. Another angle or time of day is an entry of its own with `variant_of` naming the place.
+Write it as a map of an empty set, in 100 to 160 words before the closing sentences:
+
+- **Three planes**: something in the foreground to shoot through (a rail, a net, a doorframe), the
+  open middle where people play, and a background with depth past a door or a window.
+- **Every side**: what is on the left wall, the right wall, the ceiling, and the floor, and the door
+  people come in by.
+- **The light**: each source by where it is and its color, the key light first, with the time of day.
+  The takes copy that light.
+- **At least three things that can move by themselves** (a fan, a curtain, a hanging sign, water,
+  steam, traffic past the glass), so a shot has a living backdrop to name.
+- **Who lives there**, told by what they left out, and the plants or objects the story comes back to.
 
 ```text
 generate_image(model="best",
-  prompt="Empty small apartment kitchen at night, third floor. One amber pendant lamp over a worn
-  wooden counter is the key light, from above; cold blue light from a rain-streaked window on the right; a back
-  door on the left wall. Wide establishing view from the doorway at eye level, 24mm, deep focus. Style from @style:
-  its medium, palette, light, and texture only; ignore its subject, its people, and its framing. [The look line,
-  word for word.] No people, no text.",
+  prompt="The empty lamp room of a lighthouse on a storm night, wide from the head of the stairs, 24mm, deep focus.
+  In front, the curve of the iron stair rail with a tarred net hung over it. In the middle, bare planks, wet boot
+  prints from a low iron door in the left wall. Right of center, the great lens on its brass pedestal, its warm key
+  light falling down and left. On the right wall a narrow cot with a gray blanket, a spirit stove with a steaming
+  kettle, a tin mug, wool socks on a cord. On the left wall a yellow oilskin swinging on its peg, a paper tide chart
+  lifting at one corner, a red geranium in a can on the sill. Overhead an iron dome with a turning vent cowl. All
+  round, tall panes running with rain; beyond, cold blue night, heaving sea, one far boat lantern at the left. Style
+  from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its framing. [The
+  look line, word for word.] No people, no text.",
   references=["@style"], aspect_ratio="21:9", look=true,
-  save_to={"section": "Locations", "name": "Kitchen, night", "tag": "@kitchen-night", "status": "approved",
-  "description": "Window frame right, back door frame left, the counter at the center"})
+  save_to={"section": "Locations", "name": "Lamp room, storm night", "tag": "@lamp-room", "status": "approved",
+  "description": "Frame left: iron door, oilskin, tide chart, boat lantern beyond the glass. Frame right: the lens, cot, stove. Key: warm, from the lens, right. Moves: rain, oilskin, chart, kettle steam, vent cowl, sea."})
 ```
+
+**The entry's description is the place's one line**, in this order: what stands frame left, what
+stands frame right, the key light, what moves. A take's STAGING and its shots' `world` are written
+from it, so it names only what the picture shows. Another angle or time of day is an entry of its own
+with `variant_of` naming the place.
 
 Only where the person asks to choose a place are there options: three on `quick`, each a different
 idea of it, on a card with a `pick`; the one picked is then made on `best` from that picture.
 
-**A prop** the story turns on (what a hand holds, gives, hides, or breaks): clean views on plain
-light-gray ground, soft light, no hands, `aspect_ratio: "1:1"`, with the double reference and
-`scene="none"`, saved as `@locket`; one more held in a hand for scale where a take shows it close.
-It is attached to the stills, the storyboards, and the takes with role `prop`.
+## A prop
+
+One to three a film, only what the story turns on: what a hand holds, gives, hides, or breaks. One
+picture each, close and clean: clean views side by side on plain light-gray ground, soft light, no
+hands, `aspect_ratio: "1:1"`, with the double reference and `scene="none"`. Say what it is made of,
+how it is worn, its size against a hand, and **the mark seen later** (a chip, a knot, a torn corner),
+placed exactly, so the audience knows the thing when it comes back. Where a take shows it close, one
+more held in a hand for scale. It is attached to the stills, the storyboards, and the takes with role
+`prop`.
+
+```text
+generate_image(model="best",
+  prompt="Edda's dog bowl, three clean views side by side: from above, from the side, and tilted to show the inside.
+  A shallow round bowl of thick blue enamel over iron, a little wider than a grown hand with fingers spread, the
+  white rim chipped to black iron in one thumb-sized notch, a hairline crack running from the notch halfway to the
+  center, the bottom dulled and scratched by years of spoons. Plain light-gray ground, soft even light, no hands.
+  Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its framing.
+  [The look line, word for word.] No words, letters, numbers, or logos.",
+  references=["@style"], aspect_ratio="1:1", scene="none",
+  save_to={"section": "Props", "name": "The blue bowl", "tag": "@bowl", "status": "approved",
+  "description": "Blue enamel bowl, wider than a spread hand, one black notch in the white rim and a crack from it"})
+```
 
 ## The emotion sheet
 
@@ -155,20 +212,22 @@ picture for each emotion is never made.
 
 ```text
 generate_image(model="best",
-  prompt="One expression sheet of Nell, 10, from @nell-sheet, the same face in every cell: a grid of 3
-  across and 2 down, six head-and-shoulders views on one plain mid-gray ground, even soft light, the same blunt dark
-  bob, red clip, and saffron sweater in each. Top row: a mischievous half smile; wide-eyed surprise; trying not to
-  laugh. Bottom row: hurt, eyes down; stubborn, lips pressed; quiet joy. Small, readable, natural acting. Style from
-  @style: its medium, palette, light, and texture only; ignore its subject, its people, and its framing. [The look
-  line, word for word.] Every garment is plain and unmarked. No words, letters, numbers, or logos.",
-  references=["@nell-sheet", "@style"], aspect_ratio="3:2", look=true, scene="none",
-  save_to={"section": "Cast", "name": "Nell, emotion sheet", "tag": "@nell-emotions", "status": "approved",
-  "metadata": {"variant_of": "@nell", "view": "expression"}})
+  prompt="One expression sheet of Edda from @edda-sheet, the same face in every cell: a grid of 3 across and 2 down,
+  six head-and-shoulders views on one plain mid-gray ground, even soft light, the same short gray hair, white scar
+  splitting her left eyebrow, dark mole high on her right cheekbone, and high navy collar in each. Top row: dry and
+  watchful, mouth flat; startled, brows up, lips parted; refusing, chin set, eyes away. Bottom row: tender in spite of
+  herself, eyes soft, mouth still firm; grief held in, eyes wet, jaw tight; a small crooked smile. Small, readable,
+  natural acting. Style from @style: its medium, palette, light, and texture only; ignore its subject, its people,
+  and its framing. [The look line, word for word.] Every garment is plain and unmarked. No words, letters, numbers,
+  or logos.",
+  references=["@edda-sheet", "@style"], aspect_ratio="3:2", look=true, scene="none",
+  save_to={"section": "Cast", "name": "Edda, emotion sheet", "tag": "@edda-emotions", "status": "approved",
+  "metadata": {"variant_of": "@edda", "view": "expression"}})
 ```
 
 Four feelings are a grid of 2 by 2 at `"1:1"`, nine 3 by 3 at `"1:1"`. It is a reference for pictures:
 attach it beside the character's sheet to the still or the storyboard panel of that close-up, and
-name the cell ("the stubborn look of @nell-emotions, lips pressed"). A take on the `cinematic`
+name the cell ("the refusing look of @edda-emotions, chin set"). A take on the `cinematic`
 preset is sent a character's sheet and never this picture, so the feeling reaches the take in its
 beat, in the words of the cell.
 
@@ -283,9 +342,9 @@ Look: live action, 35mm lens, fine film grain, natural skin, warm lamplight agai
 Style: @style, locked with the story and the faces.
 
 ## Cast
-| Tag | What it is | Take this, ignore that | Voice | Side |
+| Tag | What it is | Reference line | Voice | Side |
 |---|---|---|---|---|
-| @mara | Mara, 34, red raincoat (sent as @mara-sheet) | Face, hair, build, and costume only. Ignore the gray background and the pose. | @mara-voice | frame left |
+| @mara | Mara (sent as @mara-sheet) | The sister who stayed, 34, tall and narrow, a head above Jonas; long face, gray eyes, dark hair pinned up; red raincoat over a black sweater, gray trousers, bare feet; the locket on its chain round her wrist. Take face, hair, build, and costume; ignore the background and pose. | @mara-voice | frame left |
 
 ## Voices
 | @mara-voice | Mara | Voice, pitch, and manner only. Ignore the words. |
@@ -296,6 +355,10 @@ Style: @style, locked with the story and the faces.
 ## Locations
 | @kitchen-night | Kitchen, night | Environment, layout, and light only. Never copy its framing. Window frame right, back door frame left. |
 
+## General part
+In full on take p1-c01 (shot-writing.md, "The general part"): the reference notes, look, staging, lighting,
+camera, acting, and avoid. Every other take and episode is `like` p1-c01.
+
 ## Takes
 | Take | Seconds | Shot starts | What happens | Places | Take | Continues |
 |---|---|---|---|---|---|---|
@@ -303,8 +366,10 @@ Style: @style, locked with the story and the faces.
 | P1 C02 | 45 | 0,4,10,17,24,31,38 | Jonas in the doorway; he asks for the locket | @kitchen-night, @stairwell | @p1-c02 | |
 ```
 
-The "take this, ignore that" line of each tag is written once here and copied word for word into
-every prompt's REFERENCES. "Side" is the side of the frame the character keeps in every take
+The general part is written once, on the film's first take, and never typed again: a later take,
+a reshoot, or the next episode is shown with `like` naming that take, and gives only what is new,
+its shots, with the `music` and `continuity` that follow them. A film continued in another
+project has its general part copied into that project's first take. "Side" is the side of the frame the character keeps in every take
 they share with another (prompt.md, STAGING).
 
 ## The person's own pictures

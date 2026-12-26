@@ -1,6 +1,6 @@
 ---
 name: storytelling
-description: How a video's story holds attention from its first frame to the moment someone sends it to a friend, in five steps (stop, stay, feel, finish, send), each a rule with its source: the form every pitched concept takes, the hook, the benefit ladder that tells an ad as the viewer's life, beats joined by but and therefore, setups paid off, the six shapes a story can take, and the story check the review agent scores; a story the person brings stays theirs. Read it before you pitch concepts, write a hook, a script, or a voiceover, plan or judge a cut, or hand the story agent a job.
+description: How a video's story holds attention from its first frame to the moment someone sends it to a friend, in five steps (stop, stay, feel, finish, send), each a rule with its source: the form every pitched concept takes, the hook, the benefit ladder that tells an ad as the viewer's life, beats joined by but and therefore, setups paid off, the six shapes a story can take, how a whole story fits 45 seconds and stays full, and the story check the review agent scores; a story the person brings stays theirs. Read it before you pitch concepts, write a hook, a script, or a voiceover, plan or judge a cut, or hand the story agent a job.
 disciplines: media, animation, games, writing, experiences
 ---
 
@@ -142,6 +142,16 @@ Everything below is how to tell a story the studio makes up, and how to tell the
   stirs high arousal is shared more; calm and sad content less (Berger and Milkman 2012, M: a
   study of news articles, not of video).
 
+## A packed story
+
+A social post that tells a story, and any told story of up to 45 seconds, is one packed take:
+one clear want and one line of action, 10 to 15 shots joined by "but" and "therefore", something
+new in every shot, and the richness in the planes around the lead.
+[references/packed-stories.md](references/packed-stories.md) has the 45 seconds second by
+second, the genres, the dialogue, the ending, and one take written whole. Read it when you write
+such a take; a `cinematic` opening tells the story on its brief in two or three lines and reads
+nothing for it.
+
 ## The concept form
 
 Every concept you pitch, three at once that differ in idea (never only in wording), your pick
@@ -158,7 +168,7 @@ Format: <a format viewers know> | Surprise: <what they cannot predict>
 Opens on: <the first frame: where, who, the mood, what to watch>
 Question: <opened in the first 2 s> | Answer: <held until second N>
 About: <the viewer's life, at the rung of the ladder it is told at>     (ads and brands)
-Shape: <one of the six>                                                  (anything over a minute)
+Shape: <one of the six>                                                  (a packed story, or over a minute)
 Retell: <one sentence>
 Sharer says: <what sending it says about them>
 Feeling: <the high-energy feeling>
@@ -187,6 +197,9 @@ it the work with "the story check" as the standard. Each row passes or comes bac
 | Finish | Joins | Every beat follows by "but" or "therefore" |
 | Finish | Payoffs | Every setup in the ledger pays off; nothing in it is left hanging |
 | Finish | New information | No clip or shot repeats what the viewer already knows |
+| Finish | One line | A packed story has one clear want and one line of action |
+| Finish | Density | In a packed story every shot has a main action, a second one in another plane, and a living backdrop |
+| Finish | Plants counted | A story of 45 seconds plants and pays off at least three things, each listed with its two shots |
 | Send | Retell | The one-sentence retell is written and the work delivers it |
 | Send | Sharer | What the sharer gets to say is written |
 | Send | Feeling | The feeling is high-energy |

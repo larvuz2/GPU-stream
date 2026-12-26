@@ -63,7 +63,9 @@ person anything. Only your final message reaches the agent, so that message is y
 - **Read a model before its first run**: `fal_models(query, category)` finds endpoints by the
   job, and `fal_model(endpoint)` lists one's inputs and limits (how long, which sizes, how many
   references). Pictures, clips, and sound from words and references are `generate_image`,
-  `generate_video`, and `generate_audio`; anything else (a clip changed, an upscale, a cutout)
+  `generate_video`, and `generate_audio`. A video prompt is written in full: the camera and its
+  move, the frame in foreground, middle, and background, the action in order, three things or more
+  moving by themselves, and what is heard. Anything else (a clip changed, an upscale, a cutout)
   is `media_edit`, with `preflight: true` first, or `fal_run(endpoint, input, references)`.
 - **You look with `preview(engine_id: "workspace", path, look: true, step: true, caption)`**:
   it hands you a small picture (an image itself, four frames of a video, a sound's waveform),
