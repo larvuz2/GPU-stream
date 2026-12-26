@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
 MEDIA = HERE.parent / "media"
 SHADE = ROOT / "moody/marketing/ads/split-chat/shade.ts"
-FPS, SECONDS, RATE = 30, 30.0, 48000
+FPS, SECONDS, RATE = 30, 27.4, 48000
 CENTER_X = 515
 WHITE, DIM, WARM, LIME = (255, 255, 255), (205, 196, 190), (255, 176, 112), (198, 255, 61)
 # When each line is said, what is said, and what the caption shows.
@@ -37,12 +37,12 @@ LINES = (
     (10.4, "Now go in.", "Now go in."),
     (12.0, "First, clouds of ammonia ice.", "First, clouds of ammonia ice."),
     (15.1, "Deeper, clouds that scientists think hold water.", "Deeper, clouds that scientists think hold water."),
-    (18.4, "The Juno probe traced this storm at least three hundred and fifty kilometers down.", "The Juno probe traced this storm at least 350 kilometers down."),
-    (23.2, "About as deep as the space station flies high.", "About as deep as the space station flies high."),
-    (26.4, "This film was drawn in code. Open moody dot tools.", ""),
+    (18.4, "Juno traced it at least three hundred and fifty kilometers down.", "Juno traced it at least 350 kilometers down."),
+    (22.1, "About as deep as the space station flies high.", "About as deep as the space station flies high."),
+    (24.7, "Drawn in code. Open moody dot tools.", ""),
 )
 # Seconds and the gauge's kilometers below the cloud tops.
-DEPTHS = ((11.8, 0.0), (14.8, 30.0), (17.2, 70.0), (18.6, 90.0), (22.4, 350.0))
+DEPTHS = ((11.8, 0.0), (14.8, 30.0), (17.2, 70.0), (18.6, 90.0), (20.1, 350.0))
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
@@ -76,8 +76,8 @@ def wrap(text: str, face: ImageFont.FreeTypeFont, width: int = 800) -> list[str]
 def veil(t: float) -> np.ndarray:
     """A soft darkening behind the words at the top and bottom, so they read over bright cloud."""
     y = np.arange(1920.0)
-    bottom = np.clip((y - 1220) / 160, 0, 1) * np.clip((1720 - y) / 180, 0, 1) * 150
-    top = np.clip((y - 180) / 100, 0, 1) * np.clip((640 - y) / 160, 0, 1) * 130 * max(ramp(t, -1.0, 3.1), ramp(t, 11.8, 23.0))
+    bottom = np.clip((y - 1220) / 160, 0, 1) * np.clip((1720 - y) / 180, 0, 1) * 150 * ramp(t, 3.0, 40.0)
+    top = np.clip((y - 180) / 100, 0, 1) * np.clip((640 - y) / 160, 0, 1) * 130 * max(ramp(t, -1.0, 3.1), ramp(t, 11.8, 20.6))
     pixels = np.zeros((1920, 1080, 4), np.uint8)
     pixels[..., 0] = 12
     pixels[..., 1] = 6
@@ -115,14 +115,14 @@ def overlay(t: float, captions: list[tuple[float, float, str]]) -> Image.Image:
         layer(ramp(t, on, off, 0.18), caption)
 
     km = float(np.interp(t, [at for at, _ in DEPTHS], [value for _, value in DEPTHS]))
-    name = next((text for on, off, text in ((12.0, 15.0, "ammonia ice"), (15.1, 18.3, "water, scientists think"), (18.4, 23.0, "inside the storm")) if on <= t < off), "")
+    name = next((text for on, off, text in ((12.0, 15.0, "ammonia ice"), (15.1, 18.3, "water, scientists think"), (18.4, 20.6, "inside the storm")) if on <= t < off), "")
 
     def gauge(draw: ImageDraw.ImageDraw) -> None:
         word(draw, 300, "DEPTH BELOW THE CLOUD TOPS", LABEL, DIM)
         word(draw, 390, f"{km:.0f} km", BIG, WHITE)
         word(draw, 475, name, LABEL, WARM)
 
-    layer(ramp(t, 11.8, 23.0), gauge)
+    layer(ramp(t, 11.8, 20.6), gauge)
 
     def compare(draw: ImageDraw.ImageDraw) -> None:
         # One scale for both bars: 1.5 pixels a kilometer.
@@ -137,13 +137,13 @@ def overlay(t: float, captions: list[tuple[float, float, str]]) -> Image.Image:
         draw.rectangle((x, 910, x + 420 * scale, 970), fill=(150, 200, 255))
         word(draw, 1014, "about 420 km", BAR, WHITE, x, "lm")
 
-    layer(ramp(t, 23.1, 26.2), compare)
+    layer(ramp(t, 20.3, 24.6), compare)
 
     def end(draw: ImageDraw.ImageDraw) -> None:
-        word(draw, 1330, "This film was drawn in code.", CAPTION if CAPTION.getlength("This film was drawn in code.") <= 800 else LABEL, WHITE)
+        word(draw, 1330, "Drawn in code.", CAPTION if CAPTION.getlength("Drawn in code.") <= 800 else LABEL, WHITE)
         word(draw, 1425, "open moody.tools", ADDRESS, LIME)
 
-    layer(ramp(t, 26.3, 32.0), end)
+    layer(ramp(t, 24.6, 32.0), end)
     layer(1.0, lambda draw: word(draw, 1525, "Colors and clouds are drawn, not photographed", NOTE, DIM))
     return picture
 

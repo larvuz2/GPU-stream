@@ -9,6 +9,7 @@
 // then the turning walls of the storm. Colors and cloud shapes are artwork, not data. Positions are
 // pixels of the 1080x1920 frame, y down; `make.py` puts the words and the depth gauge on top.
 
+#include "land.glsl"
 const float PI = 3.14159265;
 const vec2 AXIS = vec2(540.0, 820.0);
 const float HALF = 0.36;
@@ -82,17 +83,36 @@ vec3 surface(float lat, float lon, float t, float px) {
     return col;
 }
 
+float landCell(ivec2 c) {
+    int i = clamp(c.y, 0, 127) * 256 + (c.x & 255);
+    return float((LAND[i >> 5] >> (i & 31)) & 1u);
+}
+
+// The share of land at a longitude and latitude in radians, smoothed between the map's cells.
+float landAt(float lon, float lat) {
+    vec2 at = vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI) * vec2(256.0, 128.0) - 0.5;
+    ivec2 c = ivec2(floor(at));
+    vec2 f = at - floor(at);
+    return mix(mix(landCell(c), landCell(c + ivec2(1, 0)), f.x), mix(landCell(c + ivec2(0, 1)), landCell(c + ivec2(1, 1)), f.x), f.y);
+}
+
+// Africa faces the camera while Earth is beside the storm, and the globe turns eastward as ours does.
 vec3 earth(vec2 d, float r, float t) {
     vec3 n = vec3(d.x, -d.y, sqrt(max(r * r - dot(d, d), 0.0))) / r;
-    float spin = t * 0.10 + 0.6;
+    float spin = 1.55 - t * 0.09;
     vec3 m = vec3(n.x * cos(spin) + n.z * sin(spin), n.y, n.z * cos(spin) - n.x * sin(spin));
-    float land = fbm(m * 2.1 + vec3(4.1, 1.3, 7.7), 7, 2.05, 0.56);
-    vec3 col = mix(vec3(0.015, 0.09, 0.25), vec3(0.03, 0.17, 0.36), ramp(-0.15, 0.03, land));
-    vec3 soil = mix(vec3(0.07, 0.24, 0.08), vec3(0.50, 0.38, 0.18), ramp(0.05, 0.35, fbm(m * 5.0, 4, 2.0, 0.5)));
-    col = mix(col, soil, ramp(0.04, 0.065, land));
-    col = mix(col, vec3(0.92), ramp(0.80, 0.90, abs(m.y) + 0.1 * land));
+    float lat = asin(clamp(m.y, -1.0, 1.0));
+    float lon = atan(m.x, m.z) - 1.1 + 0.33;
+    float rough = fbm(m * 14.0, 4, 2.0, 0.55);
+    float land = landAt(lon + rough * 0.035, lat + rough * 0.035);
+    vec3 col = mix(vec3(0.015, 0.09, 0.25), vec3(0.03, 0.17, 0.36), ramp(0.05, 0.45, land));
+    float dry = 1.0 - ramp(0.10, 0.24, abs(abs(lat) - 0.40) + 0.22 * rough);
+    vec3 soil = mix(vec3(0.08, 0.25, 0.08), vec3(0.66, 0.50, 0.26), dry);
+    soil *= 1.0 + 0.5 * fbm(m * 7.0, 4, 2.0, 0.5);
+    col = mix(col, soil, ramp(0.44, 0.56, land));
+    col = mix(col, vec3(0.92), ramp(1.17, 1.27, abs(lat) + 0.1 * rough));
     float cloud = fbm(m * vec3(2.6, 5.5, 2.6) + fbm(m * 3.0, 4, 2.0, 0.5) * 1.3, 6, 2.1, 0.55);
-    col = mix(col, vec3(0.95), ramp(0.02, 0.45, cloud) * 0.9);
+    col = mix(col, vec3(0.95), ramp(0.08, 0.55, cloud) * 0.8);
     float sun = max(dot(n, normalize(vec3(-0.55, 0.45, 0.70))), 0.0);
     col *= 0.08 + 1.15 * sun;
     col += vec3(0.20, 0.45, 1.0) * pow(1.0 - n.z, 2.6) * (0.35 + sun);
@@ -157,6 +177,10 @@ float depthKey(float t) {
 
 const int LAYERS = 26;
 
+// The clouds of the last `fall` alone, premultiplied, and the share of what is behind them that shows.
+vec3 deck = vec3(0.0);
+float clear = 1.0;
+
 vec3 fall(vec2 px, float t) {
     float depth = depthKey(t);
     vec2 uv = (px - AXIS) / 540.0;
@@ -210,19 +234,28 @@ vec3 fall(vec2 px, float t) {
     back *= 1.0 + 0.5 * swirl;
     back += vec3(0.95, 0.42, 0.12) * ramp(8.0, 13.0, depth) * exp(-far * far * 6.0) * clamp(0.75 + 1.7 * swirl, 0.0, 1.8);
     back += vec3(0.30, 0.36, 0.45) * (1.0 - ramp(1.0, 5.0, depth)) * exp(-far * far * 2.0) * 0.3;
+    deck = sum;
+    clear = through;
     return srgbToLinear(clamp(sum + through * back, 0.0, 1.0));
 }
 
+// From 18.6 s the film runs its last stretch 1.3 times as fast, so that it ends at 27.4 s.
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
-    float t = iTime;
+    float t = iTime < 18.6 ? iTime : 18.6 + (iTime - 18.6) * (11.4 / 8.8);
     float k = 1920.0 / iResolution.y;
     vec2 px = vec2(fragCoord.x * k, 1920.0 - fragCoord.y * k);
-    float go = ramp(10.9, 12.3, t);
+    // The first clouds arrive in front of the storm, sharp behind them, before the view goes under.
+    float come = ramp(10.8, 11.5, t), go = ramp(11.6, 12.5, t);
     vec3 col = vec3(0.0);
-    if (go < 1.0) col = orbit(px, t) * (1.0 - go);
-    if (go > 0.0) col += fall(px, t) * go;
+    if (go < 1.0) col = orbit(px, t);
+    if (come > 0.0) {
+        vec3 deep = fall(px, t);
+        col = mix(col, deep, go);
+        float cover = come * (1.0 - go) * (1.0 - clear);
+        col = mix(col, srgbToLinear(clamp(deck / max(1.0 - clear, 0.001), 0.0, 1.0)), cover);
+    }
     // The white of the first deck as the camera meets it.
-    col = mix(col, vec3(0.75, 0.62, 0.46), exp(-pow((t - 11.6) / 0.42, 2.0)) * 0.55);
+    col = mix(col, vec3(0.75, 0.62, 0.46), exp(-pow((t - 11.9) / 0.35, 2.0)) * 0.2);
     vec2 v = (px - vec2(540.0, 900.0)) / vec2(900.0, 1400.0);
     col *= 1.0 - 0.45 * dot(v, v);
     col = col * 1.08 / (1.0 + 0.10 * col);
