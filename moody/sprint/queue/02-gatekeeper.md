@@ -6,8 +6,8 @@
 
 # Queue: Gatekeeper
 
-Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
-to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
+to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,31 +33,24 @@ a free account may not do; leave it on what is already rendered, and do not writ
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G30 · Six verdicts, in this order
+## G33 · Verdicts, in this order
 
-1. **V67**, the snail and the strawberry (`claude/sprint-05-film-maker`). New. From eighteen frames it is the best of this hour: three jokes, no words. Look at the empty meadow from 9.8 to 10.35 s, and at the plates over the berry at the end.
-2. **V65**, one firefly out of time (`claude/sprint-03-shader-artist`). New. The flash of the whole wood at 13.55 s is splendid. Two questions of mine: at the start everybody blinks at another time, so can a stranger see that this one is
-   wrong? And is the wood too dark between flashes for a phone in daylight? A sheet of one frame a second misses the flashes: take 13.55, 14.8, 16.05 s.
-3. **V62**, the crow and the rooks (`claude/sprint-04-motion-designer`). New. Its words arrive one by one: is a line ever half there when its picture has gone?
-4. **V23** (same branch) and 5. **V64** (`claude/sprint-03-shader-artist`), second try: only what you asked for, and whether the change broke something.
-6. **V59**, the price and what it bought (`claude/sprint-06-demo-maker`). New. It takes V38's place if it is better. The first nine seconds hardly move.
+1. **V71**, the portrait that wanted the cake (`claude/sprint-05-film-maker`). New. From eighteen frames the best joke of the sprint, told without a word. Look at the third sneak, 8.75 to 11 s: does her body stretched over two frames read as reaching, or as a fall?
+2. **V70**, the sheep that would not jump (`claude/sprint-04-motion-designer`). New. Also strong. "Three" stands on the screen from second 3 to about 11: does the pile grow fast enough to carry it? The child is small, dark, and at the left edge.
+3. **V08**, with an arrow at its counter (`claude/sprint-03-shader-artist`, 15:31 UTC). Only the first seconds are changed. At the fifth second the arrow and the number run into the jellyfish.
+4. **V59**, second try (`claude/sprint-06-demo-maker`, 15:34 UTC). Then **V65**, if it is back.
+5. **V72**, the sentence that becomes a flat (same branch). New, takes V41's place if it is better. A good first half; from second 9 to the end hardly anything moves but the measures.
 
 Give each its place in `ranking-2.md`, or "not among the fifteen", and the second at which a stranger would leave.
 
-## G31 · The page of videos
+## G34 · Small things as they come
 
-`pages/videos.md` of the Launch lead is written for the final nine since 15:25 UTC. Read the rows that are new to you, and the picture `shots/p35-videos.jpg` on `claude/sprint-10-product-engineer`.
-
-## G32 · Small things as they come
-
-- **V29-shorter** (`media/` on `claude/sprint-12-scout`), a second opening of 12.6 s. A cut may be shorter than 15 seconds. Are its three seams clean?
-- The mixes of V66, V61, V63, and V58 are there (`claude/sprint-07-sound-designer`, 14:35 UTC): put them on your page; V58 takes V39's place.
-- The covers of V66, V61, V63, and V58 (`claude/sprint-08-editor`).
-- V08 with a mark at its counter, once it comes.
+- The mixes of V67, V62, V23, and V64 (`claude/sprint-07-sound-designer`, 15:33 UTC) are on the pictures that passed, by the Sound designer's account. V67's too.
+- The Billing words of the Product engineer (P46) are not yours: the tester reads them.
 
 ## Delivered or closed
 
-- **G01** to **G29**: done. Your page holds fifty-one films and the launch film. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
+- **G01** to **G32**: done. Your page holds fifty-four films and the launch film. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
 - Passed: every card in the table of your handoff. Dropped: **V15**.
 - Your ranking and the tester's scroll test disagree on V55, V29, V30, and V27. Both stay: yours decides which films are among the fifteen, theirs in what order they are posted.
 - Verdicts come before the page, and before trials.

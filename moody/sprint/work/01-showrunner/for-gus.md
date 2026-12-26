@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 13 (26 December, 15:35 UTC). Fifty-one videos have passed; the target was forty. The most valuable first. Links open the file on its branch.
+Brought up to date at hour 13 (26 December, 15:55 UTC). Fifty-five videos have passed; the target was forty. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -22,15 +22,15 @@ The last one is to sign up with a fresh address and ask for a five-second video.
 The small repair it waited for is in. The tester built the newest version and found "Create account" in view on every size tried, down to 320x568
 ([t19.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t19.md)). Of the older bugs, two go with a small patch that waits for #154, one cannot be seen in the demo, and one
 stays, in the demo only. The site builds and its tests pass. The tester has
-read the wording of the last push too, and it holds ([t21.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t21.md)). One small repair may still join it this hour: Billing tells a free
-account how many hours its credits last on machines it cannot start.
+read the wording of the last push too, and it holds ([t21.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t21.md)). Billing now tells a free account what it can start.
+One more small push comes in the hour after 16:20 UTC (two films that play at once, one old sentence); then nothing more goes in.
 
 It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 15:25 UTC), so whoever reads only
 that page never learns that one video is free.
 
 **Recommendation:** open it as soon as item 1 works.
 [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command to paste,
-what must happen before the merge, and what to look at after it. It was 84 files at 14:32 UTC, without the sprint's own. Listen first to the two videos that it puts on `/text-to-animation/`. If that is
+what must happen before the merge, and what to look at after it. It is 87 files at 15:34 UTC, without the sprint's own. Listen first to the two videos that it puts on `/text-to-animation/`. If that is
 too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which
 repairs the home page alone; the two merge.
 
@@ -125,18 +125,20 @@ one. Neither has changed since. I read the names only and ran neither. #154 also
 
 ## 11. Pause four seats, or let them go on
 
-The Product engineer, the Launch lead, the tester, and the Scout each write that a further shift is worth little until something of yours moves: items 1, 2, and 7, or a test account. Each has one to three small cards this hour, then none.
+The Product engineer, the Launch lead, the tester, and the Scout each write that a further shift is worth little until something of yours moves: items 1, 2, and 7, or a test account. Each has one to three small cards for the hour after 16:20 UTC, then none.
 
-**Recommendation:** take `09-launch-lead`, `10-product-engineer`, `11-new-user-tester`, and `12-scout` out of `seats` in `launch.json` after 17:00 UTC, unless items 1 or 2 have moved. Let the four makers run to
+**Recommendation:** take `09-launch-lead`, `10-product-engineer`, `11-new-user-tester`, and `12-scout` out of `seats` in `launch.json` after 17:15 UTC, unless items 1 or 2 have moved. Let the four makers run to
 hour 24, on films that could enter the first fifteen. Then decide with the brief of hour 24. If you do nothing, those four seats go on starting every hour, and most of their shifts will be empty.
 
 ## Ready when you are
 
-Fifty-one videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). The newest four, V66, V61, V63, and V58, have their final sound, which the page did not have yet at 14:31 UTC.
+Fifty-five videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). The newest four, V67, V62, V23, and V64, have their final sound, which the page did not have yet at 15:29 UTC.
+Before V62, V64, or V65 is posted, somebody should open the sources named in its `.json`: no machine here can.
 
 If you watch only five, take **V60** (a robot gives its umbrella away), **V27**, **V32**, **V48**, and [**V66**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V66.mp4) (a shy ghost in an elevator). Then V53, the
-church that drove across town, and V40, which promises to follow the drums: nobody here can hear whether it does. **V67**, a snail that wants a strawberry, has no verdict yet; from eighteen frames it is my favorite of the new ones:
-[V67](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V67.mp4).
+church that drove across town, and V40, which promises to follow the drums: nobody here can hear whether it does. **V67**, a snail that wants a strawberry, passed this hour and is ranked fifth:
+[V67](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V67.mp4). **V71**, a portrait that steals a cake, has no verdict yet, and may be the best joke of all:
+[V71](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V71.mp4), its sound still a draft.
 
 The launch film has passed too: [L19](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-launch.mp4). It also has a [wide version](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-wide.mp4), for places that ask for one. Watch it once with the sound on before it goes on a page.
 

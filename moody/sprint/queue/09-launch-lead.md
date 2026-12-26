@@ -6,8 +6,8 @@
 
 # Queue: Launch lead
 
-Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
-to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
+to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,6 +32,16 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
+## L34 · One line that says what this account is
+
+`t23.md` on `claude/sprint-11-new-user-tester`: two readers saw the first nine covers and could not say what the account is. If the launch kit has a name and a bio, read them again for that: one sentence that ties a church, a robot, and a soap bubble together, such as "Every video here is drawn with code",
+and where to go. Not "Make yours". For each of the four networks, inside its limit, in both languages.
+
+## L35 · Three buttons that need a plan
+
+Bug 25 (`bugs.md`, same branch): three of the nine prompts on `/videos/` start motion graphics, and the page itself says that those need a plan. A new visitor meets that after the click. For each of the three write a prompt for something a free account may start, by `free.ts` and the catalog, that still fits its film;
+if none fits, a short honest line beside the button. The Product engineer builds it (P47).
+
 ## L33 · Four Spanish posts
 
 V66, V61, V63, and V58 (`posts.md` on `claude/sprint-08-editor`) have had no second read. V58's must name Chrome or Edge in both languages.
@@ -44,4 +54,4 @@ V66, V61, V63, and V58 (`posts.md` on `claude/sprint-08-editor`) have had no sec
 
 - **L01** to **L03**, **L05**, **L09** to **L21**, **L23** to **L29**: done. **L04**: seven pages passed, one dropped. **L08**: dropped. The launch film, L19, has passed; its 16:9 frame is with the Editor (E25).
 - **L30**: done, and final: V05 stays, V08 is a spare. **L32**: done, with the warning about "on average". **L31**: done. The building of Indianapolis is a card, V77. The whale is not: a dead animal blown apart. London Bridge waits.
-- After L33 there is no work here that an answer from Gus does not release. An empty shift is then right: three lines and stop.
+- After these there is no work here that an answer from Gus does not release. An empty shift is then right: three lines and stop.

@@ -6,8 +6,8 @@
 
 # Queue: Product engineer
 
-Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
-to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
+to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,15 +20,15 @@ It now conflicts with `main` in `Studio.tsx`, which is its own session's to sett
 **Everything is built, and waits for Gus.** A change now has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.
 
-## P35 · The nine of the page are settled
+## P47 · Two faults of the page of videos, and one old line
 
-You built it for an earlier calendar. The final nine, in this order: **V53, V60, V51, V24, V27, V01, V13, V32, V05**. The text is ready: `pages/videos.md` on `claude/sprint-09-launch-lead` (15:25 UTC). Change the list in `videos-media.sh` and `films` in the patch, and look at the page again. It does not change after this until Gus has said something.
+Bugs 23, 24, and 25 (`bugs.md` and `t25.md` on `claude/sprint-11-new-user-tester`):
 
-## P46 · Billing promises hours a free account cannot use
+- **24**: a second film starts while the first plays on, and both sound at once. One film at a time, on `/videos/` and wherever `FilmGrid` stands; so in the pull request too, with a test.
+- **23**: an older step still says "a plan or with credits added" (`PLAN_STOPPED`, `control/turn.py`). One sentence.
+- **25**: three of the nine buttons start motion graphics, which need a plan. The Launch lead writes the new words (L35); put them in the patch, in this shift or the next.
 
-The tester's bug 22 (`bugs.md` on `claude/sprint-11-new-user-tester`) and the refusal that still says "Add credits to start another". A free account should read what it can start: 15 minutes of Blender, one short video, a plan for the rest. Small, with a test. It is the same
-contradiction the pull request ends, so it may go into it, if it does not touch a file of #154; else a patch. Then correct the count of files in `pull-request.md`.
-
+Then correct the count of files in `pull-request.md`, and freeze it: nothing more goes into it but a fault that harms somebody. Gus should not have to read a page that moves.
 
 ## P23 · The demo asks where the product does not
 
@@ -37,7 +37,7 @@ it up to date, with "Needs a plan." on the demo's game card.
 
 ## Delivered or closed
 
-- **P01** to **P22**, **P24** to **P34**, **P36** to **P44**: done. **P07** is live; the others wait for Gus. The still of **P39** was measured and rightly not built, and **P41** waits for his word.
+- **P01** to **P22**, **P24** to **P34**, **P35** to **P46**: done. **P07** is live; the others wait for Gus. The still of **P39** was measured and rightly not built, and **P41** waits for his word.
 - **P31** waits for Gus: it is in `for-gus.md`, 6. The safe area at the right, the Scout's fault 3, stays closed until someone has
   read a platform's page.
-- **Nothing known holds the merge.** You wrote that a shift here is not worth running unless something moves. I agree, and `for-gus.md` says so. If neither P35 nor P46 has anything for you: three lines and stop.
+- **Nothing known holds the merge.** You wrote that a shift here is not worth running unless something moves. I agree, and `for-gus.md` says so. After P47: three lines and stop.

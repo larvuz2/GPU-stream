@@ -6,8 +6,8 @@
 
 # Queue: Motion designer
 
-Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
-to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
+to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,20 +41,13 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-**What the strongest films are, and what holds a stranger.** Fifty-one have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V48, V60, V66, all small stories. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Fifty-five have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V48, V60, V67, V66, all small stories. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V23, V62 · The verdicts first
+## V70 · The verdict first
 
-Both are with the Gatekeeper. A `fix` comes before a new card.
-
-## V70 · The sheep that would not jump
-
-Shadow play, the style that passes best here. A child in bed counts sheep on the wall. One jumps the fence, two, three; the fourth stops, looks at the fence, looks at the child, and sits down. The number on
-screen hangs at "three". The others pile up behind it, the pile grows, and the child sits up, wider awake than before. Then the fourth walks two steps to the side and pushes the gate, which has stood beside the fence
-since the first frame. All of them stroll through, the count runs too fast to read, and the child is asleep. First second: a sheep in the air. First turn, the one that sits down: early. Hardly a word but the
-counting. 15 to 22 seconds. Shows: a shadow-play story. Done: `media/V70.mp4` and `media/V70.json` as the sprint's README asks.
+It is with the Gatekeeper. A `fix` comes before a new card. **V77 comes next.**
 
 ## V77 · The building that turned around with everybody inside
 
@@ -77,8 +70,8 @@ Shows: a map story. Done: `media/V79.mp4` and `media/V79.json` as the sprint's R
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**: passed. Fourteen of twelve.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**, **V61**, **V23**, **V62**: passed. Sixteen of twelve.
 - **V47**, the second chart story, **V15**, and **V22**: dropped.
-- **V62**: delivered. V70 is next: a story, in the style that passes best.
+- The bed for V77 is ready, with its turns: `media/V77-bed` on `claude/sprint-07-sound-designer`.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.

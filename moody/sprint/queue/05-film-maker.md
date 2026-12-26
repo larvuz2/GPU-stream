@@ -6,8 +6,8 @@
 
 # Queue: 3D and code-film maker
 
-Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
-to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
+to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,26 +35,19 @@ does not show it. Step through every frame around each entrance, turn, and exit 
 **Two more, from the last verdicts.** The picture says the claim best when it carries a mark for it: a gap, an old level, a
 distance. And say each thing on the moment it can be seen, above all the line that tells the viewer to look.
 
-Twelve of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
+Thirteen of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-**What the strongest films are, and what holds a stranger.** Fifty-one have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V48, V60, V66, all small stories. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Fifty-five have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V48, V60, V67, V66, all small stories. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V67 · The verdict first
+## V71 · The verdict first
 
-It is with the Gatekeeper, first in the row, and from eighteen frames it is a joy. A `fix` comes before a new card. **V71 comes next, and V68 last**: your handoff had it the other way round.
-
-## V71 · The portrait that wanted the cake
-
-Code film. A museum at night, two paintings side by side: a stern lady in a ruff, and a cake. When the beam of the guard's flashlight wanders off, her arm comes out of the frame and reaches for the cake; when it comes back,
-she is a painting again, only not quite in the same pose. Each time she gets further, and each time the guard looks a little longer. The guard carries a lunch box with a fork from the first frame on. In the end there are crumbs in the frame of the cake and cream on her
-lip; the guard looks at both, and hangs the fork beside her frame. First second: a painted arm in mid-air. First turn, the light comes back: early. The two people and the two paintings are your own
-invention, after no known picture. Hardly a word. 18 to 25 seconds. Shows: a film drawn by code. Done: `media/V71.mp4` and `media/V71.json` as the sprint's README asks.
+It is with the Gatekeeper, first in the row. From eighteen frames it is the best joke of the sprint. A `fix` comes before a new card. **V74 comes next**; its bed is ready (`media/V74-bed` on `claude/sprint-07-sound-designer`).
 
 ## V74 · The goldfish and the paw
 
@@ -77,7 +70,7 @@ move can be followed; then the smallest shell is left over, and somebody smaller
 
 ## Delivered or closed
 
-- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**: passed. Twelve of ten. **V31** went to the Demo maker.
+- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**: passed. Thirteen of ten. **V31** went to the Demo maker.
 - **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
 - After these: the cloud, from `stories.md` on `claude/sprint-12-scout`. The king who scratches his nose is the same joke as V71.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.

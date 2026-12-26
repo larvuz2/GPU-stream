@@ -6,8 +6,8 @@
 
 # Queue: Feature demo maker
 
-Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
-to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
+to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -57,15 +57,9 @@ split chat the upper half has to move: the Gatekeeper would stop this style seco
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V59 · The verdict first
+## V59, V72 · The verdicts first
 
-It is with the Gatekeeper. A `fix` comes before a new card. If it comes back for its slow start, let the woman in the sketch do something while the length is changed.
-
-## V72 · The sentence that becomes a flat
-
-A new version of V41. In the scroll test it lost people first of all: a drawing and a chat log, gone within a second (`t18.md` on `claude/sprint-11-new-user-tester`). Do what V57 did: the whole screen, no chat. A sentence describes
-a flat, large, on the bare sheet; each word it names turns into its room, with walls, doors, and sizes drawn on, and at the end the paper is a plan that somebody could build from. Same drawing (`media/V41-drawing/`), same claims and
-sources, same care about what is a recording and what is not. First second: a word is already turning into walls. Shows: floor plans. Done: `media/V72.mp4` and `media/V72.json` as the sprint's README asks. It takes V41's place.
+Both are with the Gatekeeper, V59 for the second time. A `fix` comes before a new card. If V72 comes back for its second half, where the plan is finished at second 9 and then stands: let one last wish change it (a wall moves, and the sizes move with it), if that is something Moody does, or let it end there.
 
 ## V73 · The table that puts itself together
 

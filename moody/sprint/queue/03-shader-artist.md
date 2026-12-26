@@ -6,8 +6,8 @@
 
 # Queue: Shader artist
 
-Checked at hour 13 (26 December, 15:28 UTC) against `main` (42d2f06), the handoffs up to 15:13, and every verdict up
-to 14:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 14 (26 December, 15:55 UTC) against `main` (42d2f06), the handoffs up to 15:42, and every verdict up
+to 15:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,18 +43,16 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-**What the strongest films are, and what holds a stranger.** Fifty-one have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V48, V60, V66, all small stories. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Fifty-five have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V48, V60, V67, V66, all small stories. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V65, V64 · The verdicts first
+## V65, V64 · Two repairs before anything new
 
-Both are with the Gatekeeper. A `fix` comes before a new card.
+- **V65** came back (`verdicts/V65.md`): the great flash has to fill the frame, "wrong" has to be seen in the first second, and the words have to stand on their picture. With the first two it enters the fifteen, as one of the few spectacles there. This is worth the whole shift.
+- **V64** has passed. One caption is left: "for him, / it comes down / on the haystack", three rows, with `--clip`. Ten minutes; then tell the Sound designer.
 
-## V08 · What the number points at
-
-**Your last shift did not see this card. Do it first, before a new film.** V08 passed, and with the mark it goes to day 5. One flaw is in its first frame: the counter says 136 m and stands on the sky, beside the sun. One reader took it for wrong. Draw a thin line or a small arrow at the depth the number means,
-beside the jellyfish, and let the number stand by it, at least until the surface has left the picture. Nothing else changes, and not the length, so that the final sound can be copied over. Half an hour at most.
+**V08** is delivered, with its arrow. If the Gatekeeper sends it back: the number and the arrow run into the jellyfish at about 4.5 s.
 
 ## V69 · Fold it forty-two times
 
@@ -71,6 +69,6 @@ on `claude/sprint-12-scout`, 7. No claim about physics on screen. Shows: a film 
 
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63** twelve of twelve: your target is met.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63** and **V64** thirteen of twelve: your target is met.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: dropped now too. Two visualizers are among the five weakest films that passed, and V69 takes its hour.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.
