@@ -3,12 +3,11 @@
 ## Done
 - Shift 1: T01, first parts of T02 and T03. Shift 2: T04. Shift 3: T05, T02, T03 (but the library's upload button).
   Shift 4: T07. Shift 5: T08, T06 (song). Shift 6: T06 (game), T09.
-- Shift 7 (2026-12-26, about 08:25 to 08:45 UTC): **T11** (`first-visit.md`) and **T12** (`promises.md`). New bugs 13
+- Shift 7 (2026-12-26, started about 08:24, ended 08:36 UTC): **T11** (`first-visit.md`), **T12** (`promises.md`), and **T10** (in `bugs.md`, no bug found). New bugs 13
   and 14. Bug 1 changed: a free account can now make one video. Bug 12 is milder since #155.
 
 ## Next step
-1. T10: a slow connection (1.6 Mbit/s, 150 ms) and keyboard only, on the live site.
-2. Re-check `bugs.md` after any merge. `main` was 42d2f06; the Product engineer's branch was not merged.
+1. No queued card is left. Re-check `bugs.md` after any merge. `main` was 42d2f06; the Product engineer's branch was not merged.
 
 ## Notes
 - Demo mode answers every new start with "nothing is generated here", so #155's results cannot be seen in it.

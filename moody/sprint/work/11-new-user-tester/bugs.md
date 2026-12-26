@@ -4,7 +4,7 @@ Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
 the ranking: 13, 14, 2, 3, 4, 1, 8, 12, 10, 7, 5, 6, 9, 11.
 
-Shift 7 (26 December, about 08:25 to 09:10 UTC): #155 is merged and its site pages are live; the fix branch is not merged.
+Shift 7 (26 December, from about 08:24 UTC): #155 is merged and its site pages are live; the fix branch is not merged.
 See `first-visit.md`. Bug 11 counts only on the fix branch.
 
 **Fixed, waiting for Gus to merge** means seen working on `claude/sprint-10-product-engineer` (c01a288) merged locally
@@ -300,7 +300,29 @@ engine stream (the Screen is a still), or payment at Stripe.
 With touch at 390x664: the sidebar, the panels, the library, attaching a picture to a message, and the plan dialog
 through "Choose Lite" to "Welcome to Lite" all worked. Not checked: the library's own upload button.
 
+# A slow phone, and a keyboard alone (card T10)
+
+Live, signed out, 26 December, shift 7. **No bug found.**
+
+**Slow phone** (390x664, 1.6 Mbit/s, 150 ms, emulated): the home page, `/pricing/`, and `/text-to-animation/` showed
+their heading, text, and prompt box, with the header buttons, at the 3, 5, and 10 second screenshots. Loading finished
+at 2 s on the last two (0.22 MB each, mostly script and font) and at 11 s on the home page. The home page took 6.7 MB
+in 35 s, 5.0 MB of it `/media/landing/studio-reels.mp4` (the moving cards, `landing/StudioStage.tsx`).
+
+**Keyboard alone** (1366x768, home page):
+
+| To reach | Keys | Where you see you are |
+| --- | --- | --- |
+| "Sign in" | 7 Tab | Ring on the link; Escape closes the dialog and focus returns to it |
+| The prompt box | 9 Tab | Lime border on the box |
+| A plan | 6 Tab to "Pricing", Enter, 1 Tab | "Get Lite" in view (39 Tab without the header link) |
+
+Not tried: a screen reader, a real phone, sending a prompt.
+
 # Ideas (not bugs)
+
+- On a phone the home page takes 6.7 MB, mostly the 5 MB reel behind the first screen. A smaller reel for narrow
+  screens would save a visitor on mobile data most of it.
 
 - The model list in Settings shows no price, so a person cannot tell which model costs less before choosing it.
 - After "Welcome to Lite", the video the person had asked for stays unmade until they ask again. Offer "Make the teaser
