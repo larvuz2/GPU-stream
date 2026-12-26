@@ -491,7 +491,7 @@
     "Same island.",
     "New boss."
    ],
-   "width": 660
+   "width": 800
   },
   {
    "id": "h1",
@@ -589,8 +589,8 @@
     0.615
    ],
    "at": {
-    "word": "peace",
-    "off": -6
+    "word": "sixteen",
+    "off": -2
    },
    "until": {
     "word": "eighteen",
@@ -611,8 +611,8 @@
     0.615
    ],
    "at": {
-    "word": "share",
-    "off": -8
+    "word": "eighteen",
+    "off": -2
    },
    "until": {
     "word": "february",
@@ -728,6 +728,24 @@
    "arrive": "cut",
    "sound": "pop",
    "leave": "cut"
+  },
+  {
+   "id": "treaty",
+   "kind": "tag",
+   "at": {
+    "word": "peace",
+    "off": -3
+   },
+   "until": {
+    "word": "eighteen",
+    "off": -3
+   },
+   "screen": [
+    0.47,
+    0.365
+   ],
+   "text": "Treaty of the Pyrenees",
+   "size": 44
   }
  ],
  "style": "map"

@@ -12,7 +12,7 @@
     {"text": "Make your own map story at moody.tools", "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Map Story among the Cut Room's styles)"}
   ],
   "credits": ["Map data: Natural Earth (public domain)", "Voice: Kokoro (Apache-2.0), af_heart", "Fonts: IM Fell English, Archivo Black (OFL)"],
-  "seconds": 22.1,
+  "seconds": 22.2,
   "sound": "draft",
   "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V13"
 }
