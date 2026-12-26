@@ -27,7 +27,8 @@ price, and nothing is made until you press Generate, unless you turn that off. Y
 
 What to know first: new accounts get 300 free credits and no card. They cover the conversation, writing, pictures, and
 sound. Video models, and the apps on cloud machines, need a plan, from $20 a month. A generated clip is under a minute,
-so a film is made shot by shot.
+so a film is made shot by shot. Motion graphics and explainers, like the ones in the gallery, run on a cloud app, so they
+need a plan too.
 
 I'd like to know: what did you try to make, and where did it get stuck?
 
