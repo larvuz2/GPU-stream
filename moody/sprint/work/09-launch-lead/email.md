@@ -1,15 +1,22 @@
-# Email to people who already signed up (draft)
+# Launch email (held: no list to send it to)
 
-**Before sending (Gus):** `moody/control/mail.py` sends only welcome and payment mails, and no unsubscribe was found.
-An announcement is marketing mail: it needs a working unsubscribe link, the postal address, and people who may be
-mailed under the law where they are. Send it with a tool that handles this, or have the Product engineer build it.
+**Do not send this to Moody's accounts. It is not part of the launch-day plan.** Moody has no record of anyone agreeing
+to marketing mail, and no unsubscribe: its three mails (welcome, receipt, failed payment) are about the account.
+Signing up is not that consent.
+
+It may go only to a list where every person:
+- ticked or typed something that says yes to news from Moody, separate from making an account, with the date kept;
+- can leave by a link in the mail, through a mailing service that handles this.
+
+The mail then also needs the sender's postal address. The law differs by country; this is not legal advice. Recommended:
+skip it for launch. If you want such a list later, it is a small product change (an unticked box, stored with its date).
 
 **Subject:** Moody is on Product Hunt today
 **Preheader:** Come tell us what you tried to make.
 
 > Hi [name],
 >
-> You signed up for Moody, so here is a short note: today we're on Product Hunt.
+> You asked for news from Moody: today we're on Product Hunt.
 >
 > If you haven't been back: you describe what you want, and the agent builds it with you in real creative apps. You can
 > take over at any point.
@@ -20,6 +27,6 @@ mailed under the law where they are. Send it with a tool that handles this, or h
 >
 > [Gus's name]
 >
-> You get this because you made an account at moody.tools. Unsubscribe.
+> You get this because you asked for news from Moody. Unsubscribe. [Postal address]
 
 No ask for votes, no discount. If the launch slips, do not send.

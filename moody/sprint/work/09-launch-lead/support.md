@@ -1,6 +1,7 @@
 # L09 · Answers for the first day's mail
 
-Paste, fill `[name]`, send. Read from `main` at `c9e5402` on 2026-12-26. Nothing here was tried on a live account.
+Paste, fill `[name]`, send. Read from `main` at `d0bf100` on 2026-12-26. Nothing here was tried on a live account.
+Answers 16 to 18 are the ones a stranger is likely to need on a launch day.
 **Do not promise a refund, credits back, or a date** unless you have decided to. Lines marked CHOOSE are yours.
 "Terms" and "Privacy" are moody.tools/terms/ and /privacy/ (`moody/web/src/site/content/legal.ts`).
 
@@ -33,7 +34,8 @@ Source: `fal_charged` and `release` in `moody/control/agent.py`. Read for the vi
 > A generation that finished is charged, because it was made. Tell me what you asked for and what came out: it helps us,
 > and often a changed prompt or a reference picture gets closer.
 
-CHOOSE: whether to ever grant credits as goodwill. The admin page is where that would be done; check it can first.
+CHOOSE: whether to ever grant credits as goodwill. The admin page can add credits to one account
+(`Reports.grant_credits`). Granted credits also open video and cloud machines, which the free 300 do not.
 
 ### 6. I ran out of credits.
 > With a plan, you can buy extra credits under Settings, Billing ($10, $25, or $100), or wait for the next week's
@@ -95,6 +97,28 @@ Source: Privacy, "AI models and your content".
 > Edge.
 
 Source: the home page's FAQ (`landing/Faq.tsx`); `moody/skills/studio/SKILL.md`.
+
+### 16. I signed up and I have no free credits.
+> Free credits are given once per person, and there is a daily limit on new accounts from one network, so a shared
+> office, school, or mobile network can reach it. Your account works all the same. Send me the address you signed up
+> with and I will look.
+
+Source: `Sessions.profile` in `moody/control/service.py`. No message tells the person. The choice is made once, so
+waiting a day does not change it. CHOOSE whether to add the credits by hand; granted credits also open video (see 5).
+If you have stopped the free credits (the launch-day plan), say that instead.
+
+### 17. Can I stop your emails?
+> Moody sends account mail only: a welcome, a receipt for a payment, and a notice if a payment fails. There is no
+> newsletter. If you got something else that says it is from us, please forward it to me.
+
+Source: `moody/control/mail.py`. These three have no unsubscribe link. Mail is sent only once it is switched on (the
+Product engineer's `for-gus.md`, list 4).
+
+### 18. How do I connect Claude Code or another MCP client?
+> In Moody, open Settings, then Connections: it shows the address and the command for Claude Code. You need a key from
+> Settings, API keys. Starting an app on a cloud machine needs a plan or bought credits, from there too.
+
+Source: `settings/Connections.tsx`; `Sessions.paid_for`. Not tried against the live server.
 
 ### Sign-off
 > [name], Moody

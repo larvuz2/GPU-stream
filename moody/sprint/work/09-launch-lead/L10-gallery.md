@@ -11,9 +11,10 @@ its top); no picture is committed. Nobody has judged the slides yet: that is the
 | 4 | `4-memory.png` | It learns your style. You can read and delete that in Settings, Memory. | V36 | ready; illustration, as slot 1 |
 | 5 | `5-explainers.png` | Explainers drawn in code and timed to a voice. | V01 | ready |
 | 6 | `6-motion.png` | Motion graphics: map stories, word videos, loops. | V13, V14, V03 | ready |
+| 7 (show it third) | `7-floor-plan.png` | Describe a flat, get a plan drawn to scale, saved as DXF. | V41 | ready; the drawing is CADCraft's own output, the chat is an illustration |
 
 - **Video slot:** V25, "One street, six looks". It reads with the sound off. Product Hunt is reported to take a YouTube
   link only (second-hand; check the form), so Gus uploads it first. It is upright, so it will sit between black bars.
-- **If D01 does not arrive,** launch with the five: close the gap, and do not put a demo-mode screen in without saying
+- **If D01 does not arrive,** launch with the six: close the gap, and do not put a demo-mode screen in without saying
   what it is.
-- A real capture in slot 2 matters: every other slide is a film or an illustration, and a visitor should see the studio.
+- A real capture in slot 2 matters: no other slide is a recording of the studio, and a visitor should see the studio.

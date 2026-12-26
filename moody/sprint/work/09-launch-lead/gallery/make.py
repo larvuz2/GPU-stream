@@ -34,6 +34,9 @@ SLIDES: list[tuple[str, str, str, list[tuple[str, float]]]] = [
      [("V36", 2.2), ("V36", 8.6), ("V36", 14.8)]),
     ("5-explainers", "Explainers drawn in code, timed to a voice", "Frames from one film made with Moody's tools.",
      [("V01", 1.5), ("V01", 13.0), ("V01", 19.0)]),
+    ("7-floor-plan", "Describe a flat, get a plan drawn to scale",
+     "A real CADCraft drawing. The studio chat is an illustration, shortened.",
+     [("V41", 8.0), ("V41", 11.0), ("V41", 13.0)]),
     ("6-motion", "Map stories, word videos, and loops", "Frames from films made with Moody's tools.",
      [("V13", 1.0), ("V14", 13.0), ("V03", 3.0)]),
 ]
