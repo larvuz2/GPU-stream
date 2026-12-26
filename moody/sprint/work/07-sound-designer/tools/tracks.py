@@ -75,6 +75,13 @@ def weight() -> Track:
     return track
 
 
+def growl(pitch: float, length: float) -> np.ndarray:
+    """The bass line two octaves up, clipped and band-limited: what a phone speaker plays of a bass at 55 Hz."""
+    t = synth.seconds(length)
+    wave = np.tanh(3 * synth.saw(pitch * 4, t)) * synth.envelope(length, 0.003, 0.02, 0.18)
+    return synth.filtered(synth.stereo(wave), synth.HighpassFilter(180), synth.LowpassFilter(1600))
+
+
 def neon() -> Track:
     """V07: A minor at 128, four on the floor, a resonant bass that opens at the drop, a break, and a last hit."""
     track = Track("Neon", 128, 4)
@@ -96,6 +103,7 @@ def neon() -> Track:
             pitch = hz("F1" if bar % 8 == 6 and offset < 2 else note)
             cutoff = 180 + 90 * bar if not dropped else 700 + 1500 * (offset % 1.5) + 400 * (bar % 2)
             track.play("bass", start + offset, synth.acid(pitch, 0.6 * beat, cutoff), 0.28)
+            track.play("bass", start + offset, growl(pitch, 0.6 * beat), 0.34 if dropped else 0.17)
         if dropped and bar % 2 == 0:
             for offset, chord in ((0.0, ("A3", "C4", "E4")), (3.5, ("G3", "B3", "D4"))):
                 for note in chord:
