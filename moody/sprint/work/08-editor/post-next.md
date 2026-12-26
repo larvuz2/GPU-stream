@@ -6,202 +6,71 @@
 
 # Post next
 
-The next nine posts, in order, three a day. The order is a proposal: yours wins.
+The next nine posts, in order, three a day. The order is a proposal: yours wins. The texts in both languages are with each video in your feed.
 
-- One post goes to TikTok, Reels, Shorts, and X with the same file and text. Shorts takes the title too.
-- Add the cover where the network accepts a picture.
 - Listen before you post: nobody who made these can hear them.
-- Once posted, pin numbers 1 and 5 (V53 and V27).
+- Once posted, pin V53 and V27.
 
-## 1. V53 (day 1, post 1)
+## 1. The church that drove across town
 
-**[Video](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V53.mp4)** · **[Cover](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-08-editor/moody/sprint/work/08-editor/media/V53-cover.jpg)** · 28 s · Facts
+Day 1, post 1 · V53 · 28 s · Facts
+
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v53-the-church-that-drove-across-town.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v53-the-church-that-drove-across-town.jpg)**
 
 **Check first:** Its sources were read only as search summaries: open the pages in the sources link first. [Sources](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V53.json)
 
-English (Shorts title: This church drove across town)
+## 2. The robot and the umbrella
 
-```text
-In 2025, a church in Sweden drove across town.
-An iron mine was opening cracks in the ground, so it left in one piece, slower than you walk.
-A map story drawn in code. moody.tools
-```
+Day 1, post 2 · V60 · 19 s · Story
 
-Español (Shorts title: Esta iglesia cruzó la ciudad)
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v60-the-robot-and-the-umbrella.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v60-the-robot-and-the-umbrella.jpg)**
 
-```text
-En 2025, una iglesia en Suecia cruzó la ciudad sobre ruedas.
-Una mina de hierro estaba agrietando el suelo, así que se fue entera, más lento de lo que caminas.
-Una historia en mapas dibujada con código. (El video está en inglés.) moody.tools
-```
+## 3. A soap bubble's last three seconds
 
-## 2. V60 (day 1, post 2)
+Day 1, post 3 · V51 · 23 s · Facts
 
-**[Video](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V60.mp4)** · **[Cover](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-08-editor/moody/sprint/work/08-editor/media/V60-cover.jpg)** · 19 s · Story
-
-English (Shorts title: A robot, a bird, one umbrella)
-
-```text
-A robot has an umbrella. The bird does not.
-Watch what it does next, and what it gets back.
-A film drawn in code. moody.tools
-```
-
-Español (Shorts title: Un robot, un pájaro, un paraguas)
-
-```text
-El robot tiene paraguas. El pájaro no.
-Mira lo que hace, y lo que recibe a cambio.
-Una película dibujada con código. (El video está en inglés.) moody.tools
-```
-
-## 3. V51 (day 1, post 3)
-
-**[Video](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V51.mp4)** · **[Cover](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-08-editor/moody/sprint/work/08-editor/media/V51-cover.jpg)** · 23 s · Facts
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v51-a-soap-bubbles-last-three-seconds.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v51-a-soap-bubbles-last-three-seconds.jpg)**
 
 **Check first:** Its sources were read only as search summaries: open the pages in the sources link first. [Sources](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V51.json)
 
-English (Shorts title: A soap bubble's last three seconds)
+## 4. Someone is knocking from inside
 
-```text
-A soap bubble's last three seconds, slowed down.
-Every color in it was computed from how thick its skin is.
-moody.tools
-```
+Day 2, post 1 · V24 · 26 s · Story, made up
 
-Español (Shorts title: Los últimos tres segundos de una burbuja)
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v24-someone-is-knocking-from-inside.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v24-someone-is-knocking-from-inside.jpg)**
 
-```text
-Los últimos tres segundos de una burbuja de jabón, en cámara lenta.
-Cada color se calculó a partir del grosor de su pared.
-(El video está en inglés.)
-moody.tools
-```
+## 5. Neon rain, a taxi waits
 
-## 4. V24 (day 2, post 1)
+Day 2, post 2 · V27 · 17 s · Story
 
-**[Video](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V24.mp4)** · **[Cover](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-08-editor/moody/sprint/work/08-editor/media/V24-cover.jpg)** · 26 s · Story, made up
-
-English (Shorts title: Someone is knocking from inside)
-
-```text
-Ada found an egg in the snow. At midnight it knocked.
-Listen for the second knock. A made-up tale, drawn in code.
-moody.tools
-```
-
-Español (Shorts title: Alguien toca desde adentro)
-
-```text
-Ada encontró un huevo en la nieve. A medianoche, algo tocó desde adentro.
-Pon atención al segundo toquido. Un cuento inventado, dibujado con código.
-(El video está en inglés.)
-moody.tools
-```
-
-## 5. V27 (day 2, post 2)
-
-**[Video](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V27.mp4)** · **[Cover](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-08-editor/moody/sprint/work/08-editor/media/V27-cover.jpg)** · 17 s · Story
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v27-neon-rain-a-taxi-waits.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v27-neon-rain-a-taxi-waits.jpg)**
 
 **Check first:** Keep the passenger a surprise in your replies too.
 
-English (Shorts title: Who called the taxi?)
+## 6. What falls into a black hole
 
-```text
-Guess who called a taxi at 3 a.m.
-Neon, rain, one door, and a passenger nobody expects.
-A film drawn in code. moody.tools
-```
+Day 2, post 3 · V01 · 24 s · Facts
 
-Español (Shorts title: ¿Quién pidió el taxi?)
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v01-what-falls-into-a-black-hole.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v01-what-falls-into-a-black-hole.jpg)**
 
-```text
-Adivina quién pidió un taxi a las 3 de la mañana.
-Neón, lluvia, una puerta y un pasajero que nadie espera.
-Una película dibujada con código. (El video está en inglés.) moody.tools
-```
+## 7. The island that changes hands twice a year
 
-## 6. V01 (day 2, post 3)
+Day 3, post 1 · V13 · 22 s · Facts
 
-**[Video](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V01.mp4)** · **[Cover](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-08-editor/moody/sprint/work/08-editor/media/V01-cover.jpg)** · 24 s · Facts
-
-English (Shorts title: A clock falls into a black hole)
-
-```text
-Drop a clock into a black hole and keep watching it.
-From far away its ticks arrive further apart, and redder. It never arrives.
-Drawn with code. Open moody.tools
-```
-
-Español (Shorts title: Un reloj cae en un agujero negro)
-
-```text
-Avienta un reloj a un agujero negro y no lo pierdas de vista.
-Desde lejos, sus tics llegan cada vez más separados y el reloj se ve más rojo. Nunca termina de llegar.
-Dibujado con código. (El video está en inglés.) Abre moody.tools
-```
-
-## 7. V13 (day 3, post 1)
-
-**[Video](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V13.mp4)** · **[Cover](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-08-editor/moody/sprint/work/08-editor/media/V13-cover.jpg)** · 22 s · Facts
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v13-the-island-that-changes-hands-twice-a-year.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v13-the-island-that-changes-hands-twice-a-year.jpg)**
 
 **Check first:** Its sources were read only as search summaries: open the pages in the sources link first. [Sources](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V13.json)
 
-English (Shorts title: The island that changes hands)
+## 8. The night train
 
-```text
-One island, two countries, and they take turns.
-They swap it twice a year, and nobody fires a shot.
-The map is drawn with code. moody.tools
-```
+Day 3, post 2 · V32 · 20 s · Story
 
-Español (Shorts title: La isla que cambia de manos)
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v32-the-night-train.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v32-the-night-train.jpg)**
 
-```text
-Una isla, dos países, y se la turnan.
-La cambian dos veces al año, sin un solo disparo.
-El mapa está dibujado con código. (El video está en inglés.) moody.tools
-```
+## 9. A city drawn by one equation
 
-## 8. V32 (day 3, post 2)
+Day 3, post 3 · V05 · 23 s · Facts (math)
 
-**[Video](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V32.mp4)** · **[Cover](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-08-editor/moody/sprint/work/08-editor/media/V32-cover.jpg)** · 20 s · Story
-
-English (Shorts title: A fox and the night train)
-
-```text
-Every night the train goes by, and nobody looks out.
-Stay for the last car.
-A film drawn in code. moody.tools
-```
-
-Español (Shorts title: Un zorro y el tren de la noche)
-
-```text
-Cada noche pasa el tren y nadie se asoma.
-Quédate hasta el último vagón.
-Una película dibujada con código. (El video está en inglés.) moody.tools
-```
-
-## 9. V05 (day 3, post 3)
-
-**[Video](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V05.mp4)** · **[Cover](https://github.com/larvuz2/GPU-stream/raw/claude/sprint-08-editor/moody/sprint/work/08-editor/media/V05-cover.jpg)** · 23 s · Facts (math)
+**[Video](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v05-a-city-drawn-by-one-equation.mp4)** · **[Poster](https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/moody-sprint-v05-a-city-drawn-by-one-equation.jpg)**
 
 **Check first:** Its sound is new: listen once before posting.
-
-English (Shorts title: One equation builds this city)
-
-```text
-Every tower here gets its height from one line of math.
-Change one number and you get a different city.
-This city was drawn in code. moody.tools
-```
-
-Español (Shorts title: Una ecuación levanta esta ciudad)
-
-```text
-La altura de cada torre sale de una sola ecuación.
-Cambia un número y sale otra ciudad.
-Esta ciudad está dibujada con código. (El video está en inglés.)
-moody.tools
-```

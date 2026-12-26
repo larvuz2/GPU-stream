@@ -4,41 +4,46 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 16 (2026-12-26, from about 17:17 UTC)
+# Editor handoff, shift 17 (2026-12-26, from about 18:23 UTC)
 
-59 passed videos with final sound are cut and in the calendar.
+60 passed videos with final sound are cut and in the calendar.
 
 ## Done
 
-- **E03**: V71, V70, V65, V59, then V80, V69, V72, and V73 have openings, covers, cut checks, rows, and posts in English
-  and Mexican Spanish. Each has a second opening (`b` a headline or `c` a cold open); V70, V65, and V71 have both.
-- **V71**: `media/V71-a.mp4` is the picture with her smile (film maker's) with the Sound designer's final sound, both
-  streams copied. The Sound designer's own file is still on the old picture: do not post it.
-- **Calendar**: V80 day 4, V69 day 6, V73 day 7 (V37's row), V65 day 7, V71 day 8, V72 day 10 (V41's row), V59 day 14
-  (V38's row), V70 day 14 evening, V58 last. Days 1 to 3 did not move.
-- **Spanish**: the Launch lead's three corrections for V67 and V62 are in `posts.md`.
-- **E22**: no video was recut unless it was new. V08 and V64 did not differ from last shift's files.
+- **E35**: `post-next.md` (the next nine, as links to the feed, with the warnings) and `feed-check.md`.
+  Bring both up to date with `tools/post_next.py --after V53,V60` (the cards posted).
+- **E03**: V77 cut (`a` as delivered, `b` headline, cover), post written, day 21. V05 recut on its new sound.
+  V71 needed nothing: the Sound designer's file is byte for byte our `V71-a` in both streams.
+- The Launch lead's Spanish corrections for V69, V72, and V73 are in `posts.md`.
+- **E36**: no film with a `cta` has passed yet, so the calendar has no angle table.
+
+## What the feed check found (read only)
+
+- 61 sprint films are there; none of the calendar is missing, and no file is stale.
+- V69 and V72 carry the Spanish from before the corrections. V77 carries a text of its own, not ours.
+- 15 entries state facts from sources read only as search results, and have no note. The list is in `feed-check.md`.
 
 ## Next
 
-- V77 passed and waits for its sound: a row from day 15. V74 and V78 are with their makers. Day 19 still waits for V20.
-- `media/E26-grid.jpg` shows days 1 to 3, which did not change.
+- V74, V68, V81, V20, V83, V78 as they pass. V81 two weeks from V16; V68 a week from V27; V83's post must not
+  call its picture a photograph.
+- Day 19 still waits for V20.
 
 ## Not checked
 
 - Nobody has heard any video, and nothing was watched at speed: contact sheets, covers, and measurements only.
-- The eight new Spanish posts have had no read by a second seat.
-- V65's sources were seen as search results; no page was opened.
-- `codespell` passes on this folder. `pre-commit` was not run: media, notes, and specs changed.
+- The V77 posts and the corrected lines have had no second read. No source page was opened.
+- The video links of the first `post-next.md` answered; the new feed links were not opened on a phone.
+- `codespell` and `ruff` ran on this folder. `pre-commit` was not run in full.
 
 ## For the other seats
 
-- Gatekeeper: the new openings and covers (V59, V65, V69, V70, V71, V72, V73, V80) and the calendar.
-- Sound designer: V77; and V71's file still needs the new picture.
-- Launch lead: the eight new posts want a Spanish read.
+- Gatekeeper: V77's opening `b` and cover, V05's `c`, and `post-next.md`.
+- Launch lead: V77's post wants a Spanish read.
+- Showrunner: the factory's session owns the feed, so the notes and two Spanish texts are for it or for Gus.
 
 ## For Gus
 
-- Watch the first five days in `calendar.md`, with the sound on.
-- Before V62, V64, or V65 is posted, someone should open the pages named in its `.json`.
-- Posting is yours. V58's post must keep its browser line. Pin V53 and V27 once posted, and V48 on day 4.
+- `post-next.md` is the page to post from.
+- Before posting a film listed in `feed-check.md` under unopened sources, someone should open its sources.
+- For V69 and V72 in Spanish, copy the text from `posts.md`, not from the feed.

@@ -1,29 +1,48 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Write `post-next.md`, the page Gus posts from on a phone: the next nine posts of the calendar.
+"""Write the two pages about the public feed Gus posts from: `post-next.md` and `feed-check.md`.
 
     python3 moody/sprint/work/08-editor/tools/post_next.py [--after CARD,CARD,...]
 
-Nothing is written twice: the order and the files come from `calendar.md`, the texts from `posts.md`, and each length
-from the video itself. `--after` names the cards Gus has posted, which leave the page. What a card is (a fact or a
-story) and what has to be checked before it goes out are the only things kept here, in `NOTES`; a card without an
-entry there stops the run, so that no post reaches the page unread.
+The feed is read and never written. `post-next.md` is read on a phone: the next nine posts of `calendar.md`, each a
+link to the feed's video and poster, its length, and what has to be checked first. `--after` names the cards Gus has
+posted, which leave the page. `feed-check.md` compares every feed entry of the sprint with the files the sprint's
+branches hold, with `posts.md`, and with the sources its claims name.
+
+Branches are read from the light clone at `/tmp/sprint`, which the run expects to be fetched. What a card is (a fact
+or a story) and what has to be checked before it goes out are kept here, in `NOTES`; a card of the next nine without
+an entry there stops the run, so that no post reaches the page unread.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import re
 import subprocess
+import urllib.request
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent.parent
-ROOT = HERE.parents[3]
 OWN_BRANCH = "claude/sprint-08-editor"
 OWN_MEDIA = "moody/sprint/work/08-editor/media"
 RAW = "https://github.com/larvuz2/GPU-stream/raw"
 HOW_MANY = 9
+FEED = "https://homrieizokosubvmegkr.supabase.co/storage/v1/object/public/vertical-videos/videos.json"
+CLONE = "/tmp/sprint"
+SOUND = "claude/sprint-07-sound-designer"
+SOUND_MEDIA = "moody/sprint/work/07-sound-designer/media"
+SEARCH_ONLY = re.compile(r"search (summary|summaries|result)", re.I)
+
+HEADER = """<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+"""
 
 UNOPENED = "Its sources were read only as search summaries: open the pages in the sources link first."
 
@@ -54,83 +73,180 @@ def rows() -> list[dict[str, str]]:
 def place(cell: str) -> tuple[str, str]:
     """The branch and path of a calendar's "File" cell."""
     parts = re.findall(r"`([^`]+)`", cell)
-    return (parts[0], parts[1]) if len(parts) == 2 else (OWN_BRANCH, f"{OWN_MEDIA}/{parts[0]}")
+    return (
+        (parts[0], parts[1])
+        if len(parts) == 2
+        else (OWN_BRANCH, f"{OWN_MEDIA}/{parts[0]}")
+    )
 
 
-def seconds(branch: str, path: str) -> float:
-    """How long a video lasts, read from the working tree or from the branch that holds it."""
-    local = ROOT / path
-    if branch == OWN_BRANCH:
-        data = local.read_bytes()
-    else:
-        ref = f"origin/{branch}:{path}"
-        data = subprocess.run(["git", "-C", "/tmp/sprint", "show", ref], capture_output=True, check=True).stdout
-    probe = ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "-"]
-    return float(subprocess.run(probe, input=data, capture_output=True, check=True).stdout)
+def show(branch: str, path: str) -> bytes | None:
+    """A file as a branch holds it, or nothing where it holds none."""
+    done = subprocess.run(
+        ["git", "-C", CLONE, "show", f"origin/{branch}:{path}"],
+        capture_output=True,
+        check=False,
+    )
+    return None if done.returncode else done.stdout
 
 
-def post(card: str) -> dict[str, tuple[str, str]]:
-    """The card's Shorts title and text in each language, as `posts.md` has them."""
-    section = re.search(rf"^## {card} .*?(?=^## |\Z)", (HERE / "posts.md").read_text(), re.M | re.S)
+def post(card: str) -> dict[str, str]:
+    """The card's text in each language as `posts.md` has it, under the feed's language codes."""
+    section = re.search(
+        rf"^## {card} .*?(?=^## |\Z)", (HERE / "posts.md").read_text(), re.M | re.S
+    )
     if not section:
-        raise ValueError(f"posts.md has no post for {card}")
+        return {}
     found = {}
-    for language, label in (("English", "Shorts title"), ("Español", "título de Shorts")):
-        block = re.search(rf"^\*\*{language}\*\* \({label}: (.+)\)\n\n((?:>.*\n)+)", section[0], re.M)
-        if not block:
-            raise ValueError(f"posts.md has no {language} text for {card}")
-        text = re.sub(r"<!--.*?-->", "", block[2])
-        found[language] = (block[1], "\n".join(line.lstrip("> ").rstrip() for line in text.splitlines()))
+    for code, language in (("en", "English"), ("es", "Español")):
+        block = re.search(
+            rf"^\*\*{language}\*\* \(.+\)\n\n((?:>.*\n)+)", section[0], re.M
+        )
+        if block:
+            text = re.sub(r"<!--.*?-->", "", block[1])
+            found[code] = " ".join(line.lstrip("> ") for line in text.splitlines())
     return found
 
 
-def entry(number: int, row: dict[str, str]) -> list[str]:
-    """One post of the page: its links, its length, its check, and both texts ready to copy."""
+def cards(videos: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The feed's entries of the sprint, by card."""
+    found = {}
+    for video in videos:
+        named = re.match(r"moody-sprint-([vl]\d+)-", video["id"])
+        if named:
+            found[named[1].upper()] = video
+    return found
+
+
+def entry(number: int, row: dict[str, str], video: dict[str, Any]) -> list[str]:
+    """One post of the page: its links, its length, and its check."""
     card = row["card"]
     kind, check = NOTES[card]
-    branch, path = place(row["file"])
-    texts = post(card)
     lines = [
-        f"## {number}. {card} (day {row['day']}, post {row['slot']})",
+        f"## {number}. {video['title']}",
         "",
-        f"**[Video]({RAW}/{branch}/{path})** · **[Cover]({RAW}/{OWN_BRANCH}/{OWN_MEDIA}/{card}-cover.jpg)** · "
-        f"{seconds(branch, path):.0f} s · {kind}",
+        f"Day {row['day']}, post {row['slot']} · {card} · {video['seconds']:.0f} s · {kind}",
+        "",
+        f"**[Video]({video['url']})** · **[Poster]({video['poster']})**",
         "",
     ]
     if check:
-        listed = f" [Sources]({RAW}/{branch}/{path.removesuffix('.mp4')}.json)" if check == UNOPENED else ""
+        listed = (
+            f" [Sources]({RAW}/{SOUND}/{SOUND_MEDIA}/{card}.json)"
+            if check == UNOPENED
+            else ""
+        )
         lines += [f"**Check first:** {check}{listed}", ""]
-    for language, (title, text) in texts.items():
-        lines += [f"{language} (Shorts title: {title})", "", "```text", text, "```", ""]
     return lines
 
 
-def main() -> None:
-    """Write the page from the calendar, leaving out what `--after` says is posted."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--after", default="", help="cards already posted, separated by commas")
-    posted = set(parser.parse_args().after.split(","))
-    coming = [row for row in rows() if row["card"] not in posted][:HOW_MANY]
-    lines = [
-        "<!--",
-        "  This Source Code Form is subject to the terms of the Mozilla Public",
-        "  License, v. 2.0. If a copy of the MPL was not distributed with this",
-        "  file, You can obtain one at https://mozilla.org/MPL/2.0/.",
-        "-->",
+def newest(card: str, row: dict[str, str] | None) -> dict[str, str]:
+    """The SHA-256 of each file the sprint holds that the feed could rightly carry for a card, by name."""
+    held = {}
+    if card == "V29":
+        places = [
+            (
+                "claude/sprint-12-scout",
+                "moody/sprint/work/12-scout/media/V29-shorter.mp4",
+            )
+        ]
+    elif card == "L19":
+        places = [(OWN_BRANCH, f"{OWN_MEDIA}/L19-launch.mp4")]
+    else:
+        places = [(SOUND, f"{SOUND_MEDIA}/{card}.mp4")]
+    if row:
+        places.append(place(row["file"]))
+    for branch, path in places:
+        data = show(branch, path)
+        if data is not None:
+            name = f"{branch.removeprefix('claude/sprint-')}: {path.rsplit('/', 1)[1]}"
+            held[name] = hashlib.sha256(data).hexdigest()
+    return held
+
+
+def unopened(card: str) -> int:
+    """How many of a card's claims rest on sources read only as search results."""
+    data = show(SOUND, f"{SOUND_MEDIA}/{card}.json")
+    claims = json.loads(data).get("claims", []) if data else []
+    return sum(
+        bool(SEARCH_ONLY.search(str(claim.get("source", "")))) for claim in claims
+    )
+
+
+def check_feed(feed: dict[str, Any], calendar: list[dict[str, str]]) -> str:
+    """The text of `feed-check.md`."""
+    held = cards(feed["videos"])
+    by_card = {row["card"]: row for row in calendar}
+    files, texts, silent = [], [], []
+    for card, video in sorted(held.items()):
+        found = newest(card, by_card.get(card))
+        if video["sha256"] not in found.values():
+            files.append(
+                f"- {card}: the feed's file is none of {', '.join(found) or 'any the sprint holds'}."
+            )
+        ours = post(card)
+        for code, text in ours.items():
+            theirs = " ".join(
+                video.get("caption", {}).get(code, {}).get("text", "").split()
+            )
+            if theirs != " ".join(text.split()):
+                texts.append(
+                    f"- {card} `{code}`: the feed's text is not the one in `posts.md`."
+                )
+        count = unopened(card)
+        if count and not video.get("note") and not video.get("hold"):
+            silent.append(f"- {card} ({video['title']}): {count} claims.")
+    missing = [
+        f"- {card} (day {row['day']}, post {row['slot']})"
+        for card, row in by_card.items()
+        if card not in held
+    ]
+    parts = [
+        ("Files that are not the newest", files),
+        ("Texts that differ", texts),
+        ("Sources nobody opened, and no word of it on the entry", silent),
+        ("In the calendar and not in the feed", missing),
+    ]
+    lines = [HEADER, "# The feed against the sprint", ""]
+    lines += [
+        f"Feed as updated {feed['updated_at']}: {feed['count']} videos, {len(held)} of them the sprint's. "
+        "No seat writes to it. A file is compared by SHA-256, a text word by word.",
         "",
+    ]
+    for title, found in parts:
+        lines += [f"## {title}", "", *(found or ["None."]), ""]
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def main() -> None:
+    """Write both pages from the calendar and the feed, leaving out of the first what `--after` says is posted."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--after", default="", help="cards already posted, separated by commas"
+    )
+    posted = set(parser.parse_args().after.split(","))
+    with urllib.request.urlopen(FEED, timeout=30) as answer:
+        feed = json.load(answer)
+    held = cards(feed["videos"])
+    calendar = rows()
+    coming = [
+        row for row in calendar if row["card"] not in posted and row["card"] in held
+    ][:HOW_MANY]
+    lines = [
+        HEADER,
         "# Post next",
         "",
-        "The next nine posts, in order, three a day. The order is a proposal: yours wins.",
+        "The next nine posts, in order, three a day. The order is a proposal: yours wins. "
+        "The texts in both languages are with each video in your feed.",
         "",
-        "- One post goes to TikTok, Reels, Shorts, and X with the same file and text. Shorts takes the title too.",
-        "- Add the cover where the network accepts a picture.",
         "- Listen before you post: nobody who made these can hear them.",
-        "- Once posted, pin numbers 1 and 5 (V53 and V27).",
+        "- Once posted, pin V53 and V27.",
         "",
     ]
     for number, row in enumerate(coming, 1):
-        lines += entry(number, row)
+        lines += entry(number, row, held[row["card"]])
     (HERE / "post-next.md").write_text("\n".join(lines).rstrip() + "\n")
+    (HERE / "feed-check.md").write_text(check_feed(feed, calendar))
 
 
 if __name__ == "__main__":

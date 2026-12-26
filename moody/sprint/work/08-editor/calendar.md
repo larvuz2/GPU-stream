@@ -102,6 +102,9 @@ from V48 and V61, the other shadow plays. V58, which the tester's readers held w
 V80 stands where the first demo stood, on day 4, and V57 moved to day 20. V73 has V37's row and V72 has V41's. V69 is on
 day 6 and V02 moved to day 20. V77, the other map story of a building on the move, is on day 21, twenty days after V53.
 
+`post-next.md` is the next nine of these rows as links to Gus's public feed, and `feed-check.md` compares that feed with the
+sprint's files and texts (`tools/post_next.py` writes both).
+
 **Days 1 to 3 do not move** until Gus has said something: the page of videos is written from them.
 
 ## The first nine, as a profile shows them
