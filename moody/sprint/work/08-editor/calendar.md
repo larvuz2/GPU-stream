@@ -109,7 +109,7 @@ is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
 - V29 is the shorter cut of the paper bird, which the Gatekeeper asked for in place of the whole one. It is 12.6 s, under
   the 15 s a video needs elsewhere in the sprint.
 - Upload each cover where the network takes a picture. Where it only takes a frame of the video, a headline drawn on
-  a cover (V01, V32) is not there.
+  a cover (V01, V05, V13, V23, V32, V51, V53, V64) is not there.
 
 ## The linked pages
 

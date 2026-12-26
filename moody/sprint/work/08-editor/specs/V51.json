@@ -1,11 +1,1 @@
-{
-  "card": "V51",
-  "openings": [
-    {
-      "id": "a"
-    }
-  ],
-  "cover": {
-    "at": 9.5
-  }
-}
+{"card": "V51", "openings": [{"id": "a"}], "cover": {"at": 1.0, "headline": "It pops in 3 seconds", "y": 285, "box": [200, 270, 880, 450]}}

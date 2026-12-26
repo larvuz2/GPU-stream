@@ -1,18 +1,1 @@
-{
-  "card": "V05",
-  "openings": [
-    {
-      "id": "a"
-    },
-    {
-      "id": "c",
-      "cold_open": {
-        "from": 10.0,
-        "seconds": 2.0
-      }
-    }
-  ],
-  "cover": {
-    "at": 1.0
-  }
-}
+{"card": "V05", "openings": [{"id": "a"}, {"id": "c", "cold_open": {"from": 10.0, "seconds": 2.0}}], "cover": {"at": 3.6, "headline": "One equation built this city", "y": 285, "box": [70, 300, 1010, 410]}}
