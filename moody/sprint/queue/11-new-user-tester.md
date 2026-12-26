@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -18,7 +18,7 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 ## T30 · Can they retell it?
 
-As in T29, beside **V66**: **V68**, **V81**, **V20**, and **V78** if it is back. For V68: do they see the danger in the first second, and who frees the boat? For V81: where did the blue go? For V20: why does the line bend?
+As in T29, beside **V66**: **V68**, **V81**, **V20**, **V83**, and **V78** if it is back. For V68: do they see the danger in the first second, and who frees the boat? For V81: where did the blue go? For V20: why does the line bend?
 
 ## Delivered or closed
 

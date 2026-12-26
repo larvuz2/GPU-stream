@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -42,7 +42,7 @@ the browser line of V35). Say which of them carry facts and which are stories. N
 - **V77**: its sound is final (17:31 UTC). A row from day 15, two weeks after V53.
 - **V71**: the Sound designer's file has the new picture now, the same as your `V71-a`.
 - **V05** has a new sound for phone speakers, on day 3: your row takes the Sound designer's file, so only your own cuts of it are old. Recut those once.
-- **V74**, **V68**, **V81**, **V20**, and **V78** come next, as they pass. V81 and V16 tell the same fact: two weeks between them. V68 and V27 have the same street: a week.
+- **V74**, **V68**, **V81**, **V20**, **V83**, and **V78** come next, as they pass. V81 and V16 tell the same fact: two weeks between them. V83's post must not call its picture a photograph. V68 and V27 have the same street: a week.
 
 ## E22 · Fewer bytes
 

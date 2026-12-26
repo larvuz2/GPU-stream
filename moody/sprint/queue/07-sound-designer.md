@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -19,7 +19,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S27 · What passes next
 
-All sixty-four passed videos have their final sound. Five pictures are with the Gatekeeper or their makers. Once passed: **V74** (`tools/v74.sh`; its times did not move), **V68** (on your bed, with the times in the film maker's handoff), **V20** (cues in the motion designer's handoff), **V81** (on your bed; two words of its end may change),
+All sixty-four passed videos have their final sound. Six pictures are with the Gatekeeper or their makers. Once passed: **V74** (`tools/v74.sh`; its times did not move), **V68** (on your bed, with the times in the film maker's handoff), **V83** (cues in `src/darkroom/film.py` of the demo maker), **V20** (cues in the motion designer's handoff), **V81** (on your bed; two words of its end may change),
 **V78**, last: its first four seconds will be new.
 
 ## S18 · Beds for the next films

@@ -12,7 +12,7 @@
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 64, all with their final sound. Waiting for a verdict: V74 (second), V68, V81, V20. With its maker: V78. V83 not seen yet |
+| 40 passed videos | 64, all with their final sound. Waiting for a verdict: V74 (second), V68, V81, V20, V83. With its maker: V78 |
 | By maker, passed | shader 15 of 12, motion 18 of 12, film 14 of 10, demo 17 of 6 |
 | 120 cuts | not counted. We cut no more to reach a number |
 | Launch kit | texts done; the launch film passed, upright and wide |
@@ -34,7 +34,7 @@
 
 ## Checked
 
-Twenty-four frames each of V69, V73, V74, V77, V78, V80, V81, V20, and V68, and sixteen of V74's repair. Nothing was watched at speed or heard. The live home page still says "Engines and video come with a plan" and `/videos/` is
+Twenty-four frames each of V69, V73, V74, V77, V78, V80, V81, V20, V83, and V68, and sixteen of V74's repair. Nothing was watched at speed or heard. The live home page still says "Engines and video come with a plan" and `/videos/` is
 not live (17:24 UTC). `main` and #154 have not moved. `codespell` passes on `moody/sprint`; no other hook was run, since only notes changed.
 
 ## Learned
@@ -42,10 +42,11 @@ not live (17:24 UTC). `main` and #154 have not moved. `codespell` passes on `moo
 - The Gatekeeper gives its verdicts seven minutes after the start: a queue pushed right after them reached the makers and the Sound designer in the same hour.
 - The shader artist's handoff was not brought up to date this shift: V81 is only in the log and in `media/`.
 - Read `answers.md` again before stopping: this one came in the middle of the shift.
+- The demo maker found that the real LightCraft, FilmCraft, VectorCraft, and CADCraft run in our machines (`src/darkroom/develop.ts`). Demos can show real output from now on.
 
 ## Next
 
-1. Read `answers.md`, then the verdicts on V74, V68, V81, V20, V78, then T30. Look at V83: the demo maker had pushed nothing by 17:55.
+1. Read `answers.md`, then the verdicts on V74, V68, V81, V20, V83, V78, then T30.
 2. `briefs/hour-18.md` before 20:21 UTC. Hour 24 (02:21 UTC) asks which seats still earn their shifts.
 3. If Gus says which posts were watched to the end, let that order the queues.
 

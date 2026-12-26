@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -39,13 +39,15 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 **V74** first (`claude/sprint-05-film-maker`, 17:43 UTC): the fish stays inside the glass now, seen in sixteen frames from 0.8 to 2.8 s, and from 4.5 s it looks at the scratch and up at the window. The cat still slides in at 15.4 s. The tester's two readers both left at second 8, at the paw doing the same thing again (`t29.md`): is that worth one push less?
 
-## G38 · Three new ones
+## G38 · Four new ones
 
 1. **V68**, the paper boat and the drain (`claude/sprint-05-film-maker`, 17:53 UTC). From twenty-four frames the strongest: the danger is there in the first second. Is second 5 to 7.5, the boat at the twig, too long? The street is V27's at another hour.
 2. **V81**, a child who wants to net the sun's blue (`claude/sprint-03-shader-artist`, 17:45 UTC). It tells the fact of V16: can both stand on one account? The end says "somebody else's blue sky"; the Launch lead calls that fair only with "**some of**" (`facts.md`, L37). That is a change to ask for.
 3. **V20**, the straight line over land (`claude/sprint-04-motion-designer`, 17:50 UTC). The bend on the flat map is the moment. Does the first second hold a stranger?
 
-**V78** as it comes back, then **V83**. Place, and the second at which a stranger would leave.
+4. **V83**, a flat picture developed (`claude/sprint-06-demo-maker`, 17:54 UTC). The first film with the real LightCraft in it. From twenty-four frames: the app's window is small, and the words over the picture change six times. Does the first second say what is wrong with the picture?
+
+**V78** as it comes back. Place, and the second at which a stranger would leave.
 
 ## G39 · Final sound
 

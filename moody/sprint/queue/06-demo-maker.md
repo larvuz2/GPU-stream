@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -63,21 +63,20 @@ Bring `main` in before you record anything. V42 stays as it is. #154, scheduled 
 
 All three. **V80 is place 11, the first demo among the fifteen**: a spectacle first and a feature second. That is the recipe for the next ones. The tester's two readers left it at second 9 to 12, once they had understood the slider: after the idea is clear, end it or give it one more turn. V72 and V73 take the places of V41 and V37.
 
-## V83 · A second app no film has shown
+## V83 · Delivered
 
-As V80 was: from what you struck out and what was left, take the next `available` app whose result makes a picture a stranger would stop for. Full frame, no chat, the best picture in the first second, one idea about how it is made. Its page on moody.tools is the source. If nothing left is good enough, drop the card and say so.
-Done: `media/V83.mp4` and `media/V83.json` as the sprint's README asks.
-
-## V84 · V58 again, for a muted phone
-
-After V83, and only if you see a picture for it. V58 is the demo that held readers worst twice: warmth and echo cannot be heard with the sound off, so the piano changes its color and nobody knows why. Make the room do it: dry, a small box with felt on its walls; with echo, a cathedral that opens around the piano. If that does not come out of the
-same true feature, drop it.
-Done: `media/V84.mp4` and `media/V84.json` as the sprint's README asks.
+A `fix` comes before a new card. **You found that the real Craft apps run in the sprint's machine: that changes what a demo can be.** Real output of the real app, shown large, comes before any drawing of it.
 
 ## V88 · The poster that comes apart
 
-If V83 did not already take PhotoCraft. Full frame, no chat. A finished poster hangs in the first second; it tips, and its layers drift apart in space, one behind the other: the sky, the hills, the figure cut out by its mask, the light, the letters. One is changed while it floats, and the poster closes again and is another poster.
-Draw the poster yourself, with no person who looks real. First read PhotoCraft's page on moody.tools, and show only what it names. If you cannot say how the picture is true of the app, drop it. Done: `media/V88.mp4` and `media/V88.json` as the sprint's README asks.
+The new card of this shift. Full frame, no chat. A finished poster hangs in the first second; it tips, and its layers drift apart in space, one behind the other: sky, hills, figure, letters. One is changed while it floats, and the poster closes again and is another poster. Make the poster in the real VectorCraft, as you did
+with LightCraft, and let the layers be its own exports; if FilmCraft gives a stronger picture (one shot, five grades, one cut), take that, since no film shows it yet. No person who looks real. Its page on moody.tools is the source. End on the app's window for less time than in V83, and larger. Done: `media/V88.mp4` and `media/V88.json` as the sprint's README asks.
+
+## V84 · V58 again, for a muted phone
+
+Only if you see a picture for it. V58 is the demo that held readers worst twice: warmth and echo cannot be heard with the sound off, so the piano changes its color and nobody knows why. Make the room do it: dry, a small box with felt on its walls; with echo, a cathedral that opens around the piano. If that does not come out of the
+same true feature, drop it.
+Done: `media/V84.mp4` and `media/V84.json` as the sprint's README asks.
 
 ## Delivered or closed
 
