@@ -1,0 +1,29 @@
+{
+  "card": "V72",
+  "title": "The sentence that becomes a flat",
+  "style": "animated drawing, full frame",
+  "feature": "Floor plans: describe the flat, get a plan drawn to scale with dimensions",
+  "claims": [
+    {
+      "text": "A flat, ten by eight meters. Two bedrooms. A bathroom. And one big room to live and cook in. (the description becomes the plan)",
+      "source": "https://moody.tools/ai-floor-plan-generator/ (moody/web/src/site/content/design.ts: the agent drafts a plan from a list of rooms and a rough size)"
+    },
+    {
+      "text": "Now it's a plan, drawn to scale. Room names with measured areas, dimension chains, doors, windows, furniture.",
+      "source": "the same page: 'drafts your plan in CADCraft at real size: walls, doors with their swings, windows, furniture and fixtures, room names with measured areas, dimension chains that close'; the areas and sizes are those of media/V41-drawing/flat.dxf"
+    },
+    {
+      "text": "Moody draws it once you agree the sizes.",
+      "source": "the same page: 'asks whether these are the sizes to draw. Nothing is drawn from sizes nobody agreed.'"
+    }
+  ],
+  "drawn_and_recorded": "The plan is real CADCraft 0.20.1 output (media/V41-drawing/, drawn from the cadcraft skill's test flat), read into line lists by src/sentence/extract.py. Everything that moves is an illustration drawn by src/sentence/stage.html: the sentence, the words falling onto their rooms, the order the lines appear in, the colors, the quarter turn, and the camera. It is not a recording of Moody, and this sentence did not produce this drawing: it names no room sizes, which is why the last line says they are agreed first. It is not a permit drawing.",
+  "credits": [
+    "Drawing: CADCraft 0.20.1",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music and effects: synthesized by src/sentence/sound.py"
+  ],
+  "seconds": 16.2,
+  "sound": "draft",
+  "remake": "sh moody/sprint/work/06-demo-maker/src/sentence/render.sh <scratch folder> moody/sprint/work/06-demo-maker/media/V72.mp4"
+}

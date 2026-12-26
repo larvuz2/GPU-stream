@@ -1,0 +1,289 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!doctype html>
+<style>html,body{margin:0}canvas{display:block}</style>
+<canvas width="1080" height="1920"></canvas>
+<script>
+// V72's picture. `setup(plan, words)` takes plan.json (extract.py) and words.json (sound.py); `draw(t)` paints
+// the frame at t seconds. The plan stands turned a quarter (screen right is the drawing's +y, screen down its +x)
+// so that a 10 by 8 m flat fills a tall frame.
+const ctx = document.querySelector('canvas').getContext('2d');
+const INK = '#1d2433', PAPER = '#f6f1e6';
+const COLORS = ['#f2a516', '#3b7de0', '#14a58a', '#e4603c'];
+let plan, lines, items;
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const mix = (a, b, k) => a + (b - a) * k;
+// Rooms in drawing millimeters: the phase that names each, its box, and its label.
+const ROOMS = [
+  [1, 5700, 4500, 9800, 7800], [1, 200, 4500, 3400, 7800], [2, 3500, 4500, 5600, 7800], [3, 200, 200, 9800, 4400],
+];
+const LABELS = { 'BEDROOM 1': 1, 'BEDROOM 2': 1, BATH: 2, 'LIVING / KITCHEN': 3 };
+let phases;
+
+function points(shapes) { return shapes.filter((s) => s.line).map((s) => s.line); }
+
+/** Which phrase a drawing entity belongs to, 4 for what is added once every room stands, -1 for left out. */
+function phaseOf(item, box) {
+  const [x0, y0, x1, y1] = box;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  switch (item.layer) {
+    case 'A-WALL':
+      if (x0 === 0 || y0 === 0 || x1 === 10000 || y1 === 8000) return 0;
+      return x0 === 4400 ? 2 : 1;
+    case 'A-GLAZ': return 0;
+    case 'A-DOOR': return cx > 9000 ? 0 : cx > 3500 && cx < 4800 ? 2 : 1;
+    case 'A-FURN': return cy > 4500 ? 1 : 3;
+    case 'A-EQPM': return cy > 4500 ? 2 : 3;
+    case 'A-ANNO-DIMS': return item.shapes.some((s) => s.text === '10000' || s.text === '8000') ? 0 : 4;
+        default: return -1;
+  }
+}
+
+window.setup = (drawing, words) => {
+  plan = drawing;
+  lines = words.lines;
+  // When each phrase's lines are drawn: from, to. The first is under way at frame one.
+  phases = [[-0.7, 1.9], [lines[1].from + 0.15, lines[1].from + 1.65], [lines[2].from + 0.15, lines[2].from + 1.45],
+    [lines[3].from + 0.2, lines[3].from + 2.6], [lines[4].from, lines[4].from + 1.6]];
+  items = [];
+  for (const item of plan) {
+    const all = points(item.shapes).flat();
+    if (!all.length) continue;
+    const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+    const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const phase = phaseOf(item, box);
+    if (phase >= 0) items.push({ ...item, phase });
+  }
+  const order = { 'A-WALL': 0, 'A-GLAZ': 1, 'A-DOOR': 2, 'A-EQPM': 3, 'A-FURN': 4, 'A-ANNO-DIMS': 5, 'A-ANNO-SYMB': 6 };
+  items.sort((a, b) => a.phase - b.phase || order[a.layer] - order[b.layer]);
+};
+
+/** The camera at t: pixels per millimeter and where the flat's middle stands, below the sentence as it grows. */
+function camera(t) {
+  // Scale and middle after each row added to the sentence, then for the finished plan.
+  const keys = [[0, 0.0925, 930], [lines[1].from - 0.2, 0.089, 965], [lines[2].from - 0.2, 0.085, 990],
+    [lines[3].from - 0.2, 0.0765, 1045], [lines[4].from - 0.9, 0.0885, 800]];
+  let [, s, y] = keys[0];
+  for (const [from, scale, middle] of keys.slice(1)) {
+    const k = ease((t - from) / 0.8);
+    s = mix(s, scale, k);
+    y = mix(y, middle, k);
+  }
+  return { s: s * (1 + 0.008 * ease((t - 10) / 6)), x: 498, y };
+}
+
+/** A drawing point on the screen. */
+function at(cam, x, y) { return [cam.x + (y - 3900) * cam.s, cam.y + (x - 5300) * cam.s]; }
+
+const LOOK = {
+  'A-WALL': [INK, 5], 'A-GLAZ': ['#2591a8', 2.5], 'A-DOOR': ['#27804f', 3], 'A-EQPM': ['#55617a', 2.2],
+  'A-FURN': ['#55617a', 2.2], 'A-ANNO-DIMS': ['#8a5a00', 2],
+};
+
+/** Strokes the first `part` of a polyline and returns its head. */
+function trace(pts, part) {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  let left = total * part, head = pts[0];
+  ctx.beginPath();
+  ctx.moveTo(...pts[0]);
+  for (let i = 1; i < pts.length && left > 0; i++) {
+    const [a, b] = [pts[i - 1], pts[i]];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const k = length ? Math.min(1, left / length) : 1;
+    head = [mix(a[0], b[0], k), mix(a[1], b[1], k)];
+    ctx.lineTo(...head);
+    left -= length;
+  }
+  ctx.stroke();
+  return head;
+}
+
+function font(size, weight = 700) { ctx.font = `${weight} ${size}px "Inter Display", Inter, sans-serif`; }
+
+function text(value, x, y, { size = 30, weight = 700, color = INK, turn = 0, halo = 0, align = 'center' } = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  font(size, weight);
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  if (halo) { ctx.lineWidth = halo; ctx.strokeStyle = PAPER; ctx.lineJoin = 'round'; ctx.strokeText(value, 0, 0); }
+  ctx.fillStyle = color;
+  ctx.fillText(value, 0, 0);
+  ctx.restore();
+}
+
+/** Where each phrase of the sentence stands: its rows and their baselines. */
+const SENTENCE = [[[0, 6]], [[0, 2]], [[0, 2]], [[0, 5], [5, 9]]];
+const ROWS = [[320], [388], [456], [524, 592]];
+
+function sentence(t) {
+  const fade = 1 - ease((t - (lines[4].from - 0.95)) / 0.4);
+  if (fade <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = fade;
+  SENTENCE.forEach((rows, phrase) => {
+    rows.forEach(([from, to], r) => {
+      const words = lines[phrase].words.slice(from, to);
+      const y = ROWS[phrase][r] - (1 - fade) * 90;
+      font(52, 800);
+      const gap = ctx.measureText(' ').width;
+      let x = 80;
+      // The marker runs under the words as they are said, in the color of what they build.
+      const said = words.filter((w) => phrase === 0 || t >= w[1] - 0.08);
+      if (said.length) {
+        const width = said.reduce((sum, w) => sum + ctx.measureText(w[0]).width + gap, -gap);
+        ctx.fillStyle = COLORS[phrase] + '55';
+        ctx.fillRect(x - 8, y + 2, width + 16, 30);
+      }
+      for (const word of words) {
+        font(52, 800);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const shown = phrase === 0 ? 1 : ease((t - word[1] + 0.08) / 0.12);
+        ctx.fillStyle = INK;
+        ctx.globalAlpha = fade * shown;
+        ctx.fillText(word[0], x, y + (1 - shown) * 14);
+        x += ctx.measureText(word[0]).width + gap;
+        ctx.globalAlpha = fade;
+      }
+    });
+  });
+  ctx.restore();
+}
+
+/** A copy of the words that name a room, falling onto it and turning into its walls. */
+function falling(t, cam) {
+  const FALL = [
+    ['ten by eight meters', 0, -0.45, [[5000, 8000]], [430, 400]],
+    ['bedroom', 1, lines[1].from + 0.05, [[7750, 6150]], [350, 452]],
+    ['bedroom', 1, lines[1].from + 0.05, [[1800, 6150]], [350, 452]],
+    ['bathroom', 2, lines[2].from + 0.05, [[4550, 6150]], [250, 520]],
+    ['live and cook', 3, lines[3].from + 0.9, [[4900, 2300]], [560, 660]],
+  ];
+  for (const [value, phase, from, [target], start] of FALL) {
+    const k = (t - from) / 0.75;
+    if (k <= 0 || k >= 1) continue;
+    const [tx, ty] = at(cam, ...target);
+    const e = ease(k);
+    ctx.save();
+    ctx.globalAlpha = ease(k / 0.25) * (1 - ease((k - 0.7) / 0.3));
+    text(value, mix(start[0], tx, e), mix(start[1], ty, e), {
+      size: mix(52, 38, e), weight: 900, color: ['#a96c00', '#1f57ad', '#0a735f', '#b23c1b'][phase], halo: 12,
+    });
+    ctx.restore();
+  }
+}
+
+window.draw = (t) => {
+  const cam = camera(t);
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, 1080, 1920);
+  // One-meter squares under the plan.
+  ctx.strokeStyle = 'rgba(60,90,140,0.10)';
+  ctx.lineWidth = 1.5;
+  const step = 1000 * cam.s;
+  for (let y = ((at(cam, 0, 0)[1] % step) + step) % step; y < 1920; y += step) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1080, y); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(60,90,140,0.10)';
+  for (let x = ((at(cam, 0, 0)[0] % step) + step) % step; x < 1080; x += step) ctx.fillRect(x, 0, 1.5, 1920);
+  // Each named room takes its phrase's color.
+  for (const [phase, x0, y0, x1, y1] of ROOMS) {
+    const k = ease((t - phases[phase][0]) / 0.7);
+    if (!k) continue;
+    const [ax, ay] = at(cam, x0, y0), [bx, by] = at(cam, x1, y1);
+    ctx.globalAlpha = k * (0.22 - 0.1 * ease((t - lines[4].from) / 1.0));
+    ctx.fillStyle = COLORS[phase];
+    ctx.fillRect(ax + (bx - ax) * (1 - k) / 2, ay + (by - ay) * (1 - k) / 2, (bx - ax) * k, (by - ay) * k);
+    ctx.globalAlpha = 1;
+  }
+  let pen = null;
+  const byPhase = [0, 1, 2, 3, 4].map((p) => items.filter((i) => i.phase === p));
+  byPhase.forEach((group, phase) => {
+    const [from, to] = phases[phase];
+    const done = (t - from) / (to - from);
+    if (done <= 0) return;
+    group.forEach((item, n) => {
+      const part = clamp((done * (group.length + 2) - n) / 3);
+      if (!part) return;
+      const [color, width] = LOOK[item.layer];
+      // The sizes light up as they are spoken of.
+      const agreed = item.layer === 'A-ANNO-DIMS' ? ease((t - lines[5].words[5][1]) / 0.25) : 0;
+      ctx.strokeStyle = agreed ? '#d97800' : color;
+      ctx.lineWidth = (width + 2.5 * agreed) * (cam.s / 0.08);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (item.layer === 'A-WALL') {
+        const pts = item.shapes[0].line.map((p) => at(cam, ...p));
+        ctx.globalAlpha = ease(part * 2 - 1);
+        ctx.fillStyle = INK;
+        ctx.beginPath(); pts.forEach((p) => ctx.lineTo(...p)); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      for (const shape of item.shapes) {
+        if (!shape.line) continue;
+        const head = trace(shape.line.map((p) => at(cam, ...p)), part);
+        if (part < 1) pen = head;
+      }
+      for (const shape of item.shapes) {
+        if (!shape.text || item.layer !== 'A-ANNO-DIMS') continue;
+        const [x, y] = shape.at;
+        const along = y < 0 || y > 8000;
+        ctx.globalAlpha = ease(part * 2 - 1);
+        text(shape.text, ...at(cam, x, y), {
+          size: (phase === 0 ? 40 : 27) + 9 * agreed, weight: 800, color: agreed ? '#b35f00' : '#7a5000',
+          turn: along ? -Math.PI / 2 : 0, halo: 10,
+        });
+        ctx.globalAlpha = 1;
+      }
+    });
+  });
+  for (const item of plan) {
+    for (const shape of item.shapes) {
+      const [name, area] = (shape.text ?? '').split('\n');
+      const phase = LABELS[name];
+      if (!phase) continue;
+      const [from, to] = phases[phase];
+      ctx.globalAlpha = ease((t - mix(from, to, 0.55)) / 0.3);
+      const big = name === 'LIVING / KITCHEN' ? [4600, 1900] : name === 'BATH' ? [4550, 5750] : shape.at;
+      const [x, y] = at(cam, ...(name === 'BEDROOM 1' ? [7750, 5200] : name === 'BEDROOM 2' ? [1800, 5200] : big));
+      const short = name.replace(' / ', ' + ').replace(/ \d/, '');
+      text(short, x, y - 19, { size: 31, weight: 900, halo: 10 });
+      text(area.replace('m2', 'm²'), x, y + 19, { size: 30, weight: 600, halo: 10 });
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (pen) {
+    ctx.fillStyle = '#e4603c';
+    ctx.beginPath(); ctx.arc(...pen, 11, 0, 7); ctx.fill();
+  }
+  sentence(t);
+  falling(t, cam);
+  // The last two lines and the call, under the finished plan.
+  const caption = (value, from, until, y, size = 56) => {
+    const k = ease((t - from + 0.05) / 0.2) * (1 - ease((t - until) / 0.15));
+    if (!k) return;
+    ctx.globalAlpha = k;
+    text(value, 500, y + (1 - k) * 16, { size, weight: 800, halo: 14 });
+    ctx.globalAlpha = 1;
+  };
+  caption("Now it's a plan, drawn to scale.", lines[4].from, lines[5].from - 0.3, 1430);
+  caption('Moody draws it once', lines[5].from, lines[6].from - 0.4, 1400);
+  caption('you agree the sizes.', lines[5].words[4][1], lines[6].from - 0.4, 1468);
+  const call = ease((t - lines[6].from + 0.15) / 0.3);
+  if (call) {
+    ctx.globalAlpha = call;
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.roundRect(140, 1372 + (1 - call) * 30, 720, 124, 62); ctx.fill();
+    text('Open moody.tools', 500, 1435 + (1 - call) * 30, { size: 66, weight: 900, color: '#fff' });
+    ctx.globalAlpha = 1;
+  }
+  text('Animation of a plan drawn in CADCraft', 500, 1537, { size: 27, weight: 600, color: '#6a7388', halo: 8 });
+};
+</script>
