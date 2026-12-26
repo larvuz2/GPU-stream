@@ -1,0 +1,540 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.0,
+ "music": null,
+ "sounds": "synth",
+ "style": "kiruna",
+ "cast": {},
+ "world": {
+  "region": [
+   0.0,
+   54.0,
+   36.0,
+   71.5
+  ],
+  "places": [],
+  "labels": [],
+  "borders": "countries"
+ },
+ "camera": [
+  {
+   "at": "start",
+   "view": "wide"
+  },
+  {
+   "at": {
+    "word": "it",
+    "off": -3,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     18.0,
+     64.0
+    ],
+    "zoom": 1.3
+   }
+  },
+  {
+   "at": {
+    "word": "kiruna",
+    "off": -6,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     20.23,
+     67.4
+    ],
+    "zoom": 2.6
+   },
+   "dur": 50,
+   "ease": "smoother"
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "title": "Hook"
+  },
+  {
+   "at": {
+    "word": "it",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "Where"
+  },
+  {
+   "at": {
+    "word": "below",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "Mine"
+  },
+  {
+   "at": {
+    "word": "and",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "Cracks"
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "Lift"
+  },
+  {
+   "at": {
+    "word": "road",
+    "off": -7,
+    "nth": 0
+   },
+   "title": "Road"
+  },
+  {
+   "at": {
+    "word": "then",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "Pace"
+  },
+  {
+   "at": {
+    "word": "five",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "Trip"
+  },
+  {
+   "at": {
+    "word": "and",
+    "off": -3,
+    "nth": 1
+   },
+   "title": "Tower"
+  },
+  {
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 1
+   },
+   "title": "End"
+  }
+ ],
+ "elements": [
+  {
+   "id": "p1",
+   "kind": "plate",
+   "scene": "drive",
+   "at": "start",
+   "until": {
+    "word": "it",
+    "off": -3,
+    "nth": 0
+   }
+  },
+  {
+   "id": "se",
+   "kind": "region",
+   "at": {
+    "word": "it",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "below",
+    "off": -3,
+    "nth": 0
+   },
+   "area": "Sweden",
+   "from": "south",
+   "dur": 18,
+   "opacity": 0.45
+  },
+  {
+   "id": "ac",
+   "kind": "route",
+   "at": {
+    "word": "far",
+    "off": 0,
+    "nth": 0
+   },
+   "until": {
+    "word": "below",
+    "off": -3,
+    "nth": 0
+   },
+   "path": [
+    [
+     9,
+     66.56
+    ],
+    [
+     31,
+     66.56
+    ]
+   ],
+   "great": false,
+   "dashed": true,
+   "arrow": false,
+   "color": "ink",
+   "weight": 6,
+   "dur": 20,
+   "tag": "ARCTIC CIRCLE",
+   "tag_at": 0.3,
+   "tag_side": "below"
+  },
+  {
+   "id": "kp",
+   "kind": "pin",
+   "at": {
+    "word": "kiruna",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "below",
+    "off": -3,
+    "nth": 0
+   },
+   "place": [
+    20.23,
+    67.855
+   ],
+   "text": "Kiruna",
+   "text_size": 84,
+   "size": 120
+  },
+  {
+   "id": "p2",
+   "kind": "plate",
+   "scene": "mine",
+   "at": {
+    "word": "below",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "dig": {
+    "word": "iron",
+    "off": 0,
+    "nth": 0
+   },
+   "crack": {
+    "word": "cracks",
+    "off": -3,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p3",
+   "kind": "plate",
+   "scene": "lift",
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "road",
+    "off": -7,
+    "nth": 0
+   },
+   "year": {
+    "word": "old",
+    "off": -3,
+    "nth": 0
+   },
+   "up": {
+    "word": "wooden",
+    "off": -6,
+    "nth": 0
+   },
+   "under": {
+    "word": "had",
+    "off": 4,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p4",
+   "kind": "plate",
+   "scene": "road",
+   "at": {
+    "word": "road",
+    "off": -7,
+    "nth": 0
+   },
+   "until": {
+    "word": "then",
+    "off": -3,
+    "nth": 0
+   },
+   "wide": {
+    "word": "so",
+    "off": -4,
+    "nth": 1
+   }
+  },
+  {
+   "id": "p5",
+   "kind": "plate",
+   "scene": "pace",
+   "at": {
+    "word": "then",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "five",
+    "off": -3,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p6",
+   "kind": "plate",
+   "scene": "route",
+   "at": {
+    "word": "five",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "and",
+    "off": -3,
+    "nth": 1
+   },
+   "count": {
+    "word": "five",
+    "off": 0,
+    "nth": 0
+   },
+   "two": {
+    "word": "two",
+    "off": 0,
+    "nth": 0
+   }
+  },
+  {
+   "id": "p7",
+   "kind": "plate",
+   "scene": "arrive",
+   "at": {
+    "word": "and",
+    "off": -3,
+    "nth": 1
+   },
+   "until": "end",
+   "stop": {
+    "word": "it",
+    "off": 6,
+    "nth": 4
+   },
+   "evening": {
+    "word": "open",
+    "off": -3,
+    "nth": 1
+   }
+  },
+  {
+   "id": "c1",
+   "kind": "headline",
+   "at": "start",
+   "until": {
+    "word": "it",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "SWEDEN, 2025",
+   "lines": [
+    "This church is driving",
+    "across town"
+   ]
+  },
+  {
+   "id": "c2",
+   "kind": "headline",
+   "at": {
+    "word": "it",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "below",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "KIRUNA",
+   "lines": [
+    "It lives in Kiruna,",
+    "far north in Sweden"
+   ]
+  },
+  {
+   "id": "c3",
+   "kind": "headline",
+   "at": {
+    "word": "below",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "and",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "UNDERGROUND",
+   "lines": [
+    "Below the town, an iron",
+    "mine kept digging deeper"
+   ]
+  },
+  {
+   "id": "c4",
+   "kind": "headline",
+   "at": {
+    "word": "and",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "ABOVE IT",
+   "lines": [
+    "And cracks began",
+    "to open above it"
+   ]
+  },
+  {
+   "id": "c5",
+   "kind": "headline",
+   "at": {
+    "word": "so",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "road",
+    "off": -7,
+    "nth": 0
+   },
+   "tag": "THE CHURCH",
+   "lines": [
+    "So the old wooden church",
+    "had to leave, in one piece"
+   ]
+  },
+  {
+   "id": "c6",
+   "kind": "headline",
+   "at": {
+    "word": "road",
+    "off": -7,
+    "nth": 0
+   },
+   "until": {
+    "word": "then",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "THE WAY THERE",
+   "lines": [
+    "The road was too narrow,",
+    "so they widened it"
+   ]
+  },
+  {
+   "id": "c7",
+   "kind": "headline",
+   "at": {
+    "word": "then",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "five",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "MOVING DAY",
+   "lines": [
+    "Then it rolled,",
+    "slower than you walk"
+   ]
+  },
+  {
+   "id": "c8",
+   "kind": "headline",
+   "at": {
+    "word": "five",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "and",
+    "off": -3,
+    "nth": 1
+   },
+   "tag": "THE TRIP",
+   "lines": [
+    "Five kilometers",
+    "took two days"
+   ]
+  },
+  {
+   "id": "c9",
+   "kind": "headline",
+   "at": {
+    "word": "and",
+    "off": -3,
+    "nth": 1
+   },
+   "until": {
+    "word": "open",
+    "off": -3,
+    "nth": 1
+   },
+   "tag": "ONE WEEK LATER",
+   "lines": [
+    "Its bell tower",
+    "came after it"
+   ]
+  },
+  {
+   "id": "c10",
+   "kind": "headline",
+   "at": {
+    "word": "open",
+    "off": -3,
+    "nth": 1
+   },
+   "until": "end",
+   "tag": "MAP STORY",
+   "lines": [
+    "Open",
+    "moody.tools"
+   ]
+  }
+ ]
+}
