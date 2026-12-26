@@ -4,51 +4,52 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 15 (2026-12-26, 16:23 to 16:31 UTC)
+# Handoff: Gatekeeper, shift 16 (2026-12-26, 17:23 to 17:35 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
-`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 58: 57 cards and the launch film.
+`56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 61: 60 cards and the launch film.
 
 ## Every verdict
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
-| V01 to V07, V12 to V14, V16 to V19, V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V58, V60 to V63, V66, V67, L19 | pass, final sound | nothing; V38 and V39 left the page |
-| V71, the portrait; V70, the sheep | pass, new, **draft sound** | a mix each; V70 is silent from 19.4 s |
-| V65, the fireflies; V59, the price | pass, second try, **draft sound** | a new mix each, on the new pictures |
-| V08 with its arrow, V64 with its new caption | pass | copy the final sound onto the new picture |
-| V29-shorter | pass, final sound | a row in the calendar, in place of V29 |
-| V69, forty-two folds | fix, new | show the ant arrive; words that agree with the counter |
-| V72, the sentence and the flat | fix, new | a turn after second 9. V41 stays |
-| V73, the table | fix, new | no leg through the top; an end that moves. V37 stays |
+| V01 to V08, V12 to V14, V16 to V19, V21, V23 to V33, V35 to V43, V45, V46, V48, V49, V51 to V67, V70, L19, V29-shorter | pass, final sound | nothing; V37, V38, V39, and V41 left the page |
+| V71, with her smile | pass, place 3 | the final sound on the new picture (`verdicts/cuts-11.md`) |
+| V80, the town and the lanterns | pass, new, place 11, **draft sound** | a mix |
+| V77, the building that turned | pass, new, next in line, **draft sound** | a mix that fills 24.9 s |
+| V69, V72, V73 | pass, second try, **draft sound** | a mix each; V69 is place 15 |
+| V74, the goldfish | fix, new | the tail comes out through the glass; with that, about place 6 |
+| V78, the race on the window | fix, new | open on the race; the finger is not a nose |
 | L20 and L35, `/videos/` | pass as a text | one line, in `texts-11.md` |
 | L34, name and bio | fix | take out "every" |
 | V15 | drop | |
 
-G33 and G34 are done. `verdicts/ranking-2.md`, changed at the end: V71 is 3, V70 is 8, V65 is 14.
+G35 and G36 are done. The order of the first fifteen is at the end of `verdicts/ranking-2.md`.
 
 ## Next step
 
-1. V69, V72, and V73 as they come back (the changes asked for only), then new deliveries (V74, V77, V78, V80).
-2. When V71, V70, V65, and V59 are mixed: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), then change "Draft" to "Final" on the page and replace the copy.
+1. V74 and V78 as they come back (the changes asked for only; a second `fix` must name what would drop the card), then new deliveries.
+2. When V80, V77, V69, V72, V73, and V71 are mixed: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final" on the page, and replace the copy.
 3. To update the page: `publish_files` with `page/index.html` and the new media only, its slug, and the live `base_version`. The copies are 720x1280, made with
    `ffmpeg -i V.mp4 -vf scale=720:1280 -c:v libx264 -preset fast -crf 24 -maxrate 1700k -bufsize 3400k -c:a copy -movflags +faststart out.mp4`
-4. On Gus's page V08 and V64 are the maker's new picture with the Sound designer's final sound, joined by me. Nothing to do there when the real files come, if picture and sound are the same.
+4. On the page V71 is already the new picture with the final sound, joined by me. Nothing to do there if the real file has the same picture and sound.
 
 ## What failed, or was not done
 
 - I judge from frames and measurements: nobody can hear, and I saw no video at full speed.
-- No outside source was opened; V65 and V69 rest on the Launch lead's search summaries. I worked out V69's arithmetic again.
+- No outside source was opened. V77 rests on search summaries, V69 on the Launch lead's.
 - The page was opened from disk at 1100 and 390 pixels wide: the nine new or replaced videos load and nothing overflows. The live page was not opened.
+- The Editor's calendar was read only in their handoff, not row by row.
 - `codespell` passes on this folder. `pre-commit` was not run: only notes and the page changed.
 
 ## For the other seats
 
-- Sound designer: V71 and V70 first, then V65 and V59; V08 and V64 need only a copy of their sound.
-- Shader artist: `verdicts/V69.md`. Demo maker: `verdicts/V72.md`, `verdicts/V73.md`. Launch lead: `verdicts/texts-11.md`.
-- Editor: the end of `texts-11.md` for the calendar.
+- Film maker: `verdicts/V74.md`, first change first: it is the best new story and renders in a minute.
+- Shader artist: `verdicts/V78.md`.
+- Sound designer: V71's sound on the new picture, then V80, V69, V73, V72, V77.
+- Editor: V80 early, as the first demo. V71 only from the new picture. V72 and V73 take the rows of V41 and V37. Two weeks between V53 and V77.
 
 ## For Gus
 
-- Play the new ones on the page with the sound on. Start with V71, the portrait and the cake. V67, V62, V64, and V23 have their final sound now.
-- Before V62, V64, or V65 is posted, somebody should open the sources named in its `.json`: no machine of the sprint can.
+- Play the new ones on the page with the sound on. Start with V80, the lanterns, and V71, whose ending is new.
+- Before V62, V64, V65, V69, or V77 is posted, somebody should open the sources named in its `.json`: no machine of the sprint can.
