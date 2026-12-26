@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Draw V45's objects as cut-out pieces: the coat and its pocket, the three finds, the lockers, the note, and the sea.
+"""Draw V45's objects as cut-out pieces: the coat, its pocket, the three finds, the lockers, the note, train, and sea.
 
 Every drawing is made at twice the size it is saved at, so its edges come out smooth.
 """
@@ -186,6 +186,23 @@ def note():
     save(im, "note")
 
 
+def train():
+    """A small engine and two carriages, running to the right."""
+    im, d = canvas(1900, 560)
+    for x in (30, 610):
+        d.rounded_rectangle((x, 130, x + 550, 420), 40, fill=(150, 52, 44), outline=INK, width=14)
+        for window in range(4):
+            d.rectangle((x + 40 + window * 125, 180, x + 135 + window * 125, 290), fill=(255, 226, 150), outline=INK, width=10)
+    d.polygon([(1200, 90), (1480, 90), (1480, 190), (1780, 190), (1870, 420), (1200, 420)], fill=COAT, outline=INK, width=14)
+    d.rectangle((1250, 140, 1420, 260), fill=(255, 226, 150), outline=INK, width=10)
+    d.rectangle((1620, 60, 1700, 190), fill=INK)
+    for x, y, r in ((1600, 40, 36), (1500, 30, 28)):
+        d.ellipse((x - r, y - r, x + r, y + r), fill=CREAM, outline=INK, width=6)
+    for x in (130, 450, 710, 1030, 1310, 1520, 1730):
+        d.ellipse((x - 65, 390, x + 65, 520), fill=INK, outline=BRASS, width=14)
+    save(im, "train")
+
+
 def sea():
     """Evening sea at Pellow Bay, a whale's back and spout in the distance."""
     im, d = canvas(1600, 2000)
@@ -226,5 +243,6 @@ if __name__ == "__main__":
     lockers("lockers", False)
     lockers("open", True)
     note()
+    train()
     sea()
     tail()

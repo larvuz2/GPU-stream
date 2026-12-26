@@ -613,6 +613,40 @@
    "angle": 3
   },
   {
+   "id": "train",
+   "kind": "mover",
+   "file": "train.png",
+   "path": [
+    [
+     -700,
+     2670
+    ],
+    [
+     620,
+     2670
+    ]
+   ],
+   "size": 760,
+   "at": {
+    "word": "so",
+    "off": 8,
+    "nth": 0
+   },
+   "end": {
+    "word": "train",
+    "off": 4,
+    "nth": 1
+   },
+   "until": {
+    "word": "train",
+    "off": 2,
+    "nth": 1
+   },
+   "ease": "out",
+   "arrive": "cut",
+   "leave": "cut"
+  },
+  {
    "id": "sea",
    "kind": "piece",
    "file": "sea.png",

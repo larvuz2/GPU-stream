@@ -69,6 +69,7 @@ elements = [
     piece("wall", "lockers", [2500, 2000], 1400, at=word("cross", 2), until=word("opens", -2), arrive="cut"),
     piece("open", "open", [2500, 2000], 1400, at=word("opens", -2), arrive="cut"),
     piece("note", "note", [2500, 3900], 900, at=word("note", -4), angle=3),
+    rising("train", "train", [[-700, 2670], [620, 2670]], 760, word("so", 8), word("train", 4, 1), until=word("train", 2, 1)),
     piece("sea", "sea", [SEA[0], SEA[1]], 1400, at=word("train", 2, 1), arrive="cut"),
     rising("tail", "tail", [[SEA[0], SEA[1] + 290], [SEA[0], SEA[1] - 40]], 820, word("train", 12, 1), word("made", 6)),
     piece("water", "water", [SEA[0], SEA[1] + 447], 1037, at=word("train", 2, 1), arrive="cut"),
