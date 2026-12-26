@@ -127,10 +127,11 @@ is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
 ## The invitations
 
 Films begun since 26 December, 18:00 UTC end on a line of their own that invites the viewer to make a video by chatting.
-Once people have watched them, this table is where the angles are compared. No film with such a line has passed yet.
+Once people have watched them, this table is where the angles are compared. V75 has passed and waits for its final sound before it gets a day.
 
 | Film | Angle | Words |
 |---|---|---|
+| V75 | swap | "Name who needs a bigger home, and chat it into a film." |
 
 ## The linked pages
 

@@ -1211,7 +1211,7 @@ Headline: the picture alone; no plate
 
 **Español** (título de Shorts: Un barco de papel va directo a la coladera)
 
-> Un barquito de papel. La orilla de la calle. Y un remolino en el camino. <!-- codespell:ignore un -->  
+> Un barquito de papel. Agua junto a la banqueta. Y un remolino en el camino.  
 > No pierdas de vista la ramita. Una película dibujada con código.  
 > (El video está en inglés.)  
 > moody.tools  
@@ -1274,3 +1274,41 @@ Headline (cover): Every night, the cat comes back / Cada noche, el gato regresa 
 > moody.tools  
 
 Check: Read against the final `.json` and a contact sheet.
+
+## V75 · Everybody moves up
+
+Headline: the picture alone; no plate
+
+**English** (Shorts title: One crab needs a bigger home)
+
+> This crab has outgrown its teacup. Watch who else gets a new home.  
+> Real hermit crabs line up like this, too, with snail shells. A film drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Un cangrejo necesita casa más grande)
+
+> A este cangrejo ya le quedó chica la taza. Mira quién más estrena casa.  
+> Los cangrejos ermitaños de verdad también se forman así, con conchas de caracol. Una película dibujada con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the maker's `.json` and a contact sheet; the final mix was not made yet. Real crabs use snail shells, so never say cups or buckets about them. The study was read only as a search result: open it first. The film speaks its own invitation, so the post does not repeat it.
+
+## V81 · Why the sun goes red
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Where did the sun's blue go?)
+
+> A sunset is the same sun with something missing.  
+> Where the blue went is the part to tell someone. An explainer drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Dónde quedó el azul del sol?)
+
+> Un atardecer es el mismo sol, pero le falta algo.  
+> A dónde se fue el azul es lo que vas a querer contar. Una explicación dibujada con código. <!-- codespell:ignore vas -->  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the maker's `.json` and a contact sheet; the final mix was not made yet. Its sources were read only as search summaries: open them first. It goes out three weeks or more from V16.
