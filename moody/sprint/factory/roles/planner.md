@@ -46,4 +46,4 @@ easy, instantly, or one prompt, or that a customer made this.
 `moody/skills/shaders/references/studies.md` or styles of the code-film skill to learn from), beats with seconds and what is
 on screen, lines with the seconds they start, the call to action with its angle, sources with what each supports, a
 wish for the music (instruments, tempo, feeling), and a post in English and in Spanish: a title and one to three
-sentences, ending in moody.tools.
+sentences, ending in moody.tools. Never "made on moody.tools": the factory draws these films, not the site.

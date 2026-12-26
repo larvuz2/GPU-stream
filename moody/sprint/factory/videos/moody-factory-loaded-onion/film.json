@@ -1,0 +1,24 @@
+{
+  "picture": "picture.mp4",
+  "music": "music.wav",
+  "effects": "effects.wav",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "music_under": 10,
+  "cover_at": 1.7,
+  "caption": {"font": "Archivo Black", "size": 58, "color": "#fff3e0", "box": "#1c0f26e0", "y": 1392, "accent": "#d8f04a"},
+  "lines": [
+    {"at": 0.1, "say": "Careful. This onion is loaded.", "show": "Careful. This onion|is *loaded.*", "until": 2.1},
+    {"at": 2.25, "say": "Every layer is juice, wrapped in tough skin.", "show": "Every layer is *juice,*|wrapped in tough skin.", "until": 5.05},
+    {"at": 5.2, "say": "A dull knife can't get in, so it squeezes.", "show": "A *dull* knife can't get in,|so it *squeezes.*", "size": 54, "until": 7.75},
+    {"at": 7.95, "say": "Then the skin gives.", "show": "Then the skin *gives.*", "until": 9.4},
+    {"at": 11.3, "say": "Out shoots the mist that makes you cry.", "show": "Out shoots the mist|that makes you *cry.*", "until": 13.7},
+    {"at": 14.05, "say": "But a sharp edge slips in.", "show": "But a *sharp* edge|slips in.", "until": 15.75},
+    {"at": 15.9, "say": "In one lab, up to forty times fewer drops.", "show": "In one lab, up to|*40 times fewer* drops.", "until": 19.0},
+    {"at": 19.25, "say": "So sharpen up, slow down, and let sleeping onions lie.", "show": "So *sharpen up,*|*slow down,*", "until": 21.1},
+    {"at": 21.1, "show": "and let sleeping|onions lie.", "until": 23.3},
+    {"at": 23.6, "say": "I dare you to film a scarier carrot, just by chatting.", "y": 300, "show": "I dare you to film|a *scarier carrot,*", "until": 25.75},
+    {"at": 25.75, "y": 300, "show": "just *by chatting.*", "until": 27.0},
+    {"at": 27.15, "say": "moody dot tools.", "y": 300, "show": "*moody.tools*", "size": 80, "until": 29.6}
+  ]
+}

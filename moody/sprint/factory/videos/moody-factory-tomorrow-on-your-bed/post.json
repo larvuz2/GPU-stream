@@ -1,0 +1,48 @@
+{
+ "id": "moody-factory-tomorrow-on-your-bed",
+ "title": "Tomorrow is sitting on your bed",
+ "about": "A dentist, the rent, and a promised cake climb onto a bed at night. Five minutes with a pencil puts all three to sleep.",
+ "kind": "film",
+ "cta": {
+  "angle": "question",
+  "words": "What's sitting on your bed? Tell the chat, and turn it into a film.",
+  "at": 22.7
+ },
+ "takeaway": "After this, you can take five minutes tonight to write down every single thing you have to do tomorrow, and you know that in one sleep lab such a list worked better than a list of what was already done.",
+ "sources": [
+  {
+   "claim": "In one sleep lab, people fell asleep about nine minutes sooner with a list of tomorrow's tasks than with a list of things already done.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5758411",
+   "says": "Scullin and others, Journal of Experimental Psychology: General, opened and checked: 57 healthy young adults, randomly assigned, measured by polysomnography. Time to fall asleep 15.82 minutes (to-do list) against 25.09 minutes (completed list), p = .02. The voice must say 'about' and name both lists."
+  },
+  {
+   "claim": "Take five minutes and write down every single thing.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5758411",
+   "says": "The instruction was to 'spend the next five minutes writing down everything you have to remember to do tomorrow and over the next few days'. 'The more to-do list items that one wrote, the faster they fell asleep' (a correlation). The authors suggest to 'spend five minutes near bedtime thoroughly writing a to-do list'."
+  },
+  {
+   "claim": "Second page for the study, and the reason for 'maybe'.",
+   "url": "https://news.web.baylor.edu/news/story/2018/can-writing-your-dos-help-you-doze-baylor-study-suggests-jotting-down-tasks-can",
+   "says": "Baylor University, checked: a to-do list at bedtime 'may aid in falling asleep'; 'We recruited healthy young adults, and so we don't know whether our findings would generalize' to patients with insomnia."
+  },
+  {
+   "claim": "The film compares only the two lists and does not promise nine minutes against writing nothing.",
+   "url": "https://bps.org.uk/node/2257",
+   "says": "British Psychological Society, checked: 'They took about 15 minutes to fall asleep, on average, compared with 25 minutes'; 'the experiment didn't have a baseline no-intervention control group'."
+  }
+ ],
+ "caption": {
+  "en": {
+   "title": "Tomorrow is sitting on your bed",
+   "text": "Five minutes, a pencil, and everything you have to do tomorrow. In a sleep lab with 57 healthy young adults, people who wrote that list fell asleep about nine minutes sooner than people who listed what they had already done. It is one small study and no cure for insomnia, but it only costs a page. What keeps you up? moody.tools"
+  },
+  "es": {
+   "title": "El mañana está sentado en tu cama",
+   "text": "Cinco minutos, un lápiz y todo lo que tienes que hacer mañana. En un laboratorio del sueño, con 57 jóvenes sanos, quienes hicieron esa lista se durmieron unos nueve minutos antes que quienes anotaron lo ya hecho. Es un solo estudio pequeño y no cura el insomnio, pero solo cuesta una hoja. ¿Qué te quita el sueño a ti? moody.tools"
+  }
+ },
+ "note": "One small study of 57 healthy young adults. Never call it a cure for insomnia.",
+ "gate": {
+  "verdict": "pass"
+ }
+}

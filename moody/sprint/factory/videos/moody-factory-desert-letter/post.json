@@ -1,0 +1,48 @@
+{
+ "id": "moody-factory-desert-letter",
+ "title": "Dear rainforest, it's the desert",
+ "about": "The Sahara writes a letter in the sand to the Amazon, about the dust it sends every year.",
+ "kind": "film",
+ "cta": {
+  "angle": "first-line",
+  "words": "Dear moon, it's the sea. Type that in a chat, and your film begins.",
+  "at": 21.75
+ },
+ "takeaway": "After this, you know that the wind carries Sahara dust across the Atlantic, and that by one estimate it brings the Amazon about as much phosphorus as rain and flooding wash away.",
+ "sources": [
+  {
+   "claim": "The wind carries Sahara dust 1,600 miles over the Atlantic, and some falls into the ocean. Phosphorus is a nutrient plants need, and rain washes it out of the Amazon. By this estimate the dust brings about as much as rain and flooding take.",
+   "url": "https://www.nasa.gov/missions/calipso/nasa-satellite-reveals-how-much-saharan-dust-feeds-amazons-plants",
+   "says": "'The dust then travels 1,600 miles across the Atlantic Ocean, though some drops to the surface or is flushed from the sky by rain.' 'The phosphorus that reaches Amazon soils from Saharan dust, an estimated 22,000 tons per year, is about the same amount as that lost from rain and flooding, Yu said.' It also calls the amount highly variable from year to year."
+  },
+  {
+   "claim": "The same estimate in the scientists' own words, with its wide range",
+   "url": "https://www.pnnl.gov/publications/fertilizing-role-african-dust-amazon-rainforest-first-multiyear-assessment-based-data",
+   "says": "'The imported dust could provide about 0.022 (0.006~0.037) Tg P of phosphorus per year.' 'This out-of-Basin P input is comparable to the hydrological loss of P from the Basin.' It calls the dust 'potentially important but poorly quantified'. So 'by one estimate' must stay in the voice, the captions, and the post."
+  },
+  {
+   "claim": "Why the script says 'one estimate' and never that dust is the main source: later work finds smoke from African fires may bring more phosphorus than dust",
+   "url": "https://news.miami.edu/rsmas/stories/2019/07/african-smoke-is-fertilizing-amazon-rainforest-and-oceans-new-study-finds.html",
+   "says": "The senior author says that burning emissions carried from Africa are 'potentially a more important source of phosphorus' to these ecosystems than dust. The film does not say that the dust is the only or the largest source."
+  },
+  {
+   "claim": "What the script leaves out on purpose: that the dust comes mainly from one dried lake in Chad",
+   "url": "https://science.nasa.gov/earth/earth-observatory/another-dusty-day-in-chad-147816",
+   "says": "'The researchers found that most of the dust that does reach the Amazon comes instead from El Djouf, a west African desert in Mauritania and Mali.' So the letter is signed by the desert and names no lake, and the ribbon should leave from West Africa."
+  }
+ ],
+ "caption": {
+  "en": {
+   "title": "Dear rainforest, it's the desert",
+   "text": "Every year the wind carries Sahara dust across the Atlantic. By one NASA estimate, it brings the Amazon about as much phosphorus as rain and flooding wash away. Who should write to whom next? Start the letter at moody.tools"
+  },
+  "es": {
+   "title": "Querida selva, soy el desierto",
+   "text": "Cada año el viento lleva polvo del Sáhara al otro lado del Atlántico. Según una estimación de la NASA, le aporta a la Amazonía más o menos el mismo fósforo que se llevan la lluvia y las crecidas. ¿Quién le escribe a quién ahora? Empieza la carta en moody.tools"
+  }
+ },
+ "note": "Keep \"by one estimate\": scientists still disagree on how much of it lands.",
+ "gate": {
+  "verdict": "pass"
+ }
+}

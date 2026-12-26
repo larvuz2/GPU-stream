@@ -48,7 +48,7 @@ flat gray, no default blue, no gradient standing in for a place, no floating sha
 
 ## Work
 
-The machine has four cores for two films. Use two threads (`OMP_NUM_THREADS=2`, `--workers 2`). Budget the final render at 10
+The machine has four cores for up to four films. Use two threads (`OMP_NUM_THREADS=2`, `--workers 2`). Budget the final render at 10
 minutes: time one frame at full size and reckon before you start. Render long jobs in the background and wait on them.
 
 1. Speak the lines first: `film.json` and `assemble.py --voice-only`. Cut the picture to the real times.
@@ -58,6 +58,23 @@ minutes: time one frame at full size and reckon before you start. Render long jo
 4. The final `picture.mp4` (silent, H.264, crf 14 or so), then `assemble.py film.json --still ...` to see it with captions.
    Keep faces and the point of a beat out of the caption's way. All words inside 90 to 950 across and 250 to 1550 down.
 5. `tools/look.py` later flags stillness and size: something moves in every second, the first included.
+
+## What the gate sends back
+
+Look for these at full size, in the first half second and in the shot the film depends on, before you hand over:
+
+- **The point is not shown.** The finger that should close a nostril only rests beside it. Contact dents, closes, and casts a
+  shadow; what flows in goes in and disappears behind the rim.
+- **One thing passes through another**: a nose through a blanket, fingers out of a cheek, feelers through a hood, a stream
+  over solid flesh. Look at every frame around a contact, a turn, and a cut.
+- **Ends.** Ribbons and strands that stop as sawn-off stubs; a hole that opens as a hard black ellipse; a ray that leaves
+  the scene and shows the background as a flat patch. Taper, fade in the dark, and close the set at the back.
+- **Air, scent, and light drawn as ribbons** that lie on a face like tape, hang from it like a drip, or go through glass. Put
+  them behind the edge they enter, with the scene's own depth, or leave them out.
+- **What was cut stays cut.** Something that was opened, dented, or used is not whole again a second later.
+- **Faces at full size**: an iris that slides out of the eye, torn brows, freckles that look like dirt, a seam down the middle.
+- **Patterns that jump** where one face of an object meets the next. Carry one coordinate over the edge.
+- **The weakest picture sits under the call to action.** It gets the same care as the hook.
 
 The picture under the call to action and "moody.tools" is alive and belongs to the story. Leave 1.2 s after the last word.
 

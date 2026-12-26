@@ -1,0 +1,48 @@
+{
+ "id": "moody-factory-nostril-on-a-break",
+ "title": "One of your nostrils is on a break",
+ "about": "A ride through a drawn nose. The two sides take turns, and you can test it on yourself with one finger.",
+ "kind": "film",
+ "cta": {
+  "angle": "reveal",
+  "words": "No camera went up this nose. It's code, and you could make one by chatting.",
+  "at": 22.8
+ },
+ "takeaway": "After this, you know that the two sides of your nose take turns every few hours and that the slow side picks up some smells better, and you can check with one finger which side is on duty right now.",
+ "sources": [
+  {
+   "claim": "Air flows more through one nostril than the other, because blood fills cushions of erectile tissue on one side.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5053491",
+   "says": "PLOS ONE 2016 (Kahana-Zweig and others), opened and checked: 'nasal airflow is greater in one nostril than in the other'; the mechanism is 'an asymmetry in blood flow leading to engorgement of erectile tissue in the anterior part of the nasal septum and inferior turbinate of one nostril over the other', which 'physically blocks the passage of air in one nostril more than in the other'. All 33 people measured cycled. 'Probably' stays, because at a changeover both sides can be about equal. The cushion sits just inside the nose, so the picture must not close the outer opening itself."
+  },
+  {
+   "claim": "Every few hours, the sides swap.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5053491",
+   "says": "The period 'ranges from 25 min to 8 h with peak interval between 1.5-4 h during wake'; this study's own average was 2.15 hours. The Nature abstract also says 'every few hours'."
+  },
+  {
+   "claim": "The brain gets two slightly different versions of a smell, and the slow side is not just worse.",
+   "url": "https://ideas.repec.org/a/nat/nature/v402y1999i6757d10.1038_46944.html",
+   "says": "Abstract of 'The world smells different to each nostril', Nature 402 (1999), checked: the difference in airflow 'causes each nostril to be optimally sensitized to different odorants, so that each nostril conveys a slightly different olfactory image to the brain'."
+  },
+  {
+   "claim": "In one test, the same mix smelled more of peppermint through the fast side and more of anise through the slow side.",
+   "url": "https://stanfordmag.org/contents/the-science-of-smell",
+   "says": "Stanford Magazine, checked: 'When using their low-airflow nostrils, 17 of the 20 subjects thought the mixture contained more of a substance that smells like anise. If they used the high-airflow side, the subjects thought an identical mixture smelled more like peppermint.' Most answers switched when the airflow had switched. The researcher calls the difference 'subtle', so 'more' and 'slightly' must stay, and neither ribbon may ever be one pure color."
+  }
+ ],
+ "caption": {
+  "en": {
+   "title": "One of your nostrils is on a break",
+   "text": "Close one side and sniff, then the other: one is probably doing most of the work. Every few hours they swap, and in a small Stanford study the slow side picked up one smell more than the fast one did. Which side is on duty for you right now? Drawn in code. moody.tools"
+  },
+  "es": {
+   "title": "Una de tus fosas nasales está descansando",
+   "text": "Tápate un lado y huele; luego, el otro: es probable que uno haga casi todo el trabajo. Cada pocas horas se turnan, y en un pequeño estudio de Stanford el lado lento percibía más uno de los olores que el rápido. ¿Cuál te toca ahora? Dibujado con código. moody.tools"
+  }
+ },
+ "note": "The peppermint and anise test is one small Stanford study of 20 people, as the screen says.",
+ "gate": {
+  "verdict": "pass"
+ }
+}

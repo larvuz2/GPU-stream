@@ -1,0 +1,27 @@
+{
+  "picture": "picture.mp4",
+  "music": "music.wav",
+  "effects": "effects.wav",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "music_under": 10,
+  "cover_at": 2.4,
+  "caption": {"font": "Archivo Black", "size": 60, "color": "#fff4ec", "box": "#2a0a20e0", "y": 1390, "accent": "#8ff0c0"},
+  "lines": [
+    {"at": 0.1, "say": "One of your nostrils is probably taking a break.", "show": "One of your nostrils|is probably *taking a break.*", "size": 54, "until": 3.0},
+    {"at": 3.2, "say": "Close one side and sniff.", "show": "Close one side|and *sniff.*", "until": 5.6},
+    {"at": 5.75, "say": "Now the other.", "show": "Now *the other.*", "until": 7.5},
+    {"at": 7.7, "say": "Inside, cushions fill with blood and narrow one side.", "show": "Inside, cushions fill|with blood", "until": 9.45},
+    {"at": 9.45, "show": "and *narrow one side.*", "until": 10.85},
+    {"at": 10.95, "say": "Every few hours, the sides swap.", "show": "Every few hours,|the sides *swap.*", "until": 13.05},
+    {"at": 13.15, "say": "But the slow side isn't slacking.", "show": "But the *slow side*|isn't slacking.", "until": 15.0},
+    {"at": 15.1, "say": "One test, one mix.", "show": "One test, *one mix.*", "y": 262, "until": 16.5},
+    {"at": 15.6, "show": "small Stanford study, 20 people", "size": 34, "box": "#2a0a2090", "y": 1492, "until": 20.0},
+    {"at": 16.55, "say": "Fast side: more peppermint.", "show": "Fast side:|*more peppermint.*", "y": 262, "until": 18.32},
+    {"at": 18.35, "say": "Slow side: more anise.", "show": "Slow side:|*more anise.*", "accent": "#c9a8ff", "y": 262, "until": 20.05},
+    {"at": 20.2, "say": "Your brain gets two slightly different versions.", "show": "Your brain gets two|*slightly different* versions.", "size": 54, "until": 22.7},
+    {"at": 22.8, "say": "No camera went up this nose.", "show": "No camera went|up this nose.", "until": 24.45},
+    {"at": 24.5, "say": "It's code, and you could make one by chatting.", "show": "It's *code,* and you could|make one *by chatting.*", "size": 56, "until": 26.9},
+    {"at": 27.0, "say": "moody dot tools.", "show": "*moody.tools*", "size": 80, "y": 1436, "until": 29.4}
+  ]
+}

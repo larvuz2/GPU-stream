@@ -1,3 +1,56 @@
 {
- "films": []
+ "films": [
+  {
+   "id": "moody-factory-nostril-on-a-break",
+   "title": "One of your nostrils is on a break",
+   "premise": "A ride through a cutaway of the body, with a test the viewer does on themselves",
+   "hook": "One of your nostrils is probably taking a break.",
+   "cta": {
+    "angle": "reveal",
+    "words": "No camera went up this nose. It's code, and you could make one by chatting.",
+    "at": 22.8
+   },
+   "players": "upright bass, marimba, brushes, clarinet, bassoon",
+   "made": "2026-12-26"
+  },
+  {
+   "id": "moody-factory-loaded-onion",
+   "title": "This onion is loaded",
+   "premise": "A Western standoff at the scale of an onion skin: the blade against the onion, seen from inside as it is squeezed, then the same cut again with a sharp edge. Two sets only, so that both can be drawn well: the board outside (hook, mist, whetstone, sleeping onion, carrot) and one layer inside (squeeze, tear, burst, sharp cut).",
+   "hook": "Careful. This onion is loaded.",
+   "cta": {
+    "angle": "dare",
+    "words": "I dare you to film a scarier carrot, just by chatting.",
+    "at": 23.6
+   },
+   "players": "nylon guitar, upright bass, woodblock, cello",
+   "made": "2026-12-26"
+  },
+  {
+   "id": "moody-factory-desert-letter",
+   "title": "Dear rainforest, it's the desert",
+   "premise": "A letter, read by the one who wrote it, and followed from the sender's dune to the receiver's leaf in one journey from left to right. Four painted sets: the dune (used at both ends), one grain, the night ocean, and the forest (used twice, first in gray-green rain, then in gold).",
+   "hook": "Dear rainforest. It's the desert. Did my package come?",
+   "cta": {
+    "angle": "first-line",
+    "words": "Dear moon, it's the sea. Type that in a chat, and your film begins.",
+    "at": 21.75
+   },
+   "players": "kalimba, cello, marimba, shaker",
+   "made": "2026-12-26"
+  },
+  {
+   "id": "moody-factory-tomorrow-on-your-bed",
+   "title": "Tomorrow is sitting on your bed",
+   "premise": "A thought as a room: a small comedy in one bedroom that hands you a trick",
+   "hook": "You can't sleep. Tomorrow is sitting on your bed.",
+   "cta": {
+    "angle": "question",
+    "words": "What's sitting on your bed? Tell the chat, and turn it into a film.",
+    "at": 22.7
+   },
+   "players": "plucked and bowed strings, bassoon, tuba, xylophone and celesta",
+   "made": "2026-12-26"
+  }
+ ]
 }

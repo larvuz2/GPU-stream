@@ -1,0 +1,43 @@
+{
+ "id": "moody-factory-loaded-onion",
+ "title": "This onion is loaded",
+ "about": "A Western standoff on a chopping board: a dull knife squeezes an onion until it bursts, a sharp one slips in.",
+ "kind": "film",
+ "cta": {
+  "angle": "dare",
+  "words": "I dare you to film a scarier carrot, just by chatting.",
+  "at": 23.6
+ },
+ "takeaway": "After this, you can cut an onion with far less sting in the air: use a sharp blade and go slowly, because a dull one squeezes the layer until it bursts.",
+ "sources": [
+  {
+   "claim": "Pressing a knife on an onion builds pressure inside a layer that is wrapped in skin. When the skin breaks, a mist shoots out, and it carries the irritant that makes cooks cry. The advice is a sharpened blade and slow cuts.",
+   "url": "https://www.news.cornell.edu/stories/2025/10/mist-opportunity-reveals-how-onions-make-cooks-cry",
+   "says": "Each layer of the onion is encased in a top and bottom layer of skin, and when the knife penetrates the top skin, the pent-up pressure within the layer forces out a mist of tiny droplets at estimated rates of 5 to 40 meters per second. It names propanethial S-oxide as what pushes cooks to tears, and advises: 'Cut onions slowly with a sharpened blade.'"
+  },
+  {
+   "claim": "The number of drops differs up to fortyfold between the sharpest and the bluntest blade, and about fourfold between slow and fast cuts. A tough skin encloses a much softer inside.",
+   "url": "https://arxiv.org/html/2505.06016v1",
+   "says": "The authors' preprint: the number of ejected droplets 'increases by around fourfold as the cutting speed increases from 0.44 to 2.03 m/s, and up to forty-fold as blade sharpness increases from 0.91 to 13.3' micrometers of tip radius. 'A tough epidermis (onion skin) encases a much softer mesophyll interior.' It counted drops, not tears, so the script says 'up to' and 'drops' and never promises no tears."
+  },
+  {
+   "claim": "Sharp knives and slow cuts lower the chance of crying",
+   "url": "https://physicsworld.com/a/the-physics-behind-why-cutting-onions-makes-us-cry/",
+   "says": "'A greater number of droplets were released by blunter blades and faster cutting speeds.' 'So if you want to reduce chances of welling up when making dinner, sharpen your knives, cut slowly and perhaps don't keep the bulbs in the fridge.' Propanethial S-oxide irritates the nerves in the cornea."
+  }
+ ],
+ "caption": {
+  "en": {
+   "title": "This onion is loaded",
+   "text": "A dull knife squeezes an onion until it bursts, and the mist carries what stings your eyes. In one lab, the sharpest blade made up to forty times fewer drops than the dullest. Now film a scarier carrot by chatting: moody.tools"
+  },
+  "es": {
+   "title": "Esta cebolla está cargada",
+   "text": "Un cuchillo sin filo aprieta la cebolla hasta que revienta, y esa niebla lleva lo que te pica en los ojos. En un laboratorio, la hoja más afilada soltó hasta cuarenta veces menos gotas que la más gastada. Ahora filma una zanahoria más temible, conversando: moody.tools"
+  }
+ },
+ "note": "\"Up to forty times\" counts drops in one lab, not tears. Never promise that nobody will cry.",
+ "gate": {
+  "verdict": "pass"
+ }
+}
