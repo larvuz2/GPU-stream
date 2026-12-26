@@ -11,10 +11,9 @@ search results on 2026-12-26; this session could not open producthunt.com, so ch
 **Link:** https://moody.tools
 **Topics (suggested):** Artificial Intelligence, Design Tools, Video
 
-**Description** (under 260):
-Say what you want to make. Moody's agent plans it, makes pictures, sound, and clips, and works in creative apps in
-your browser, like Blender. Take over any time. 300 free credits for first pictures; video and cloud apps need a
-plan.
+**Description** (under 260, this is 226):
+Say what you want to make. Moody's agent plans it, makes pictures and sound, and works in creative apps, some right in
+your tab. Take over any time. 300 free credits for first pictures; video models and cloud apps need a plan.
 
 ## First comment (Gus rewrites it in their own voice)
 Hi, I'm [name], and I make Moody.
@@ -23,11 +22,12 @@ Most AI tools hand you a finished clip. When one thing is wrong, you generate ag
 apps, where the files stay yours to open and fix.
 
 So you describe what you want. The agent plans it, tells you what it chose, and works in Blender, a video editor, a
-layer editor, and more, on a cloud machine or in your tab. Before it makes a video it shows you the price and waits.
-You watch, and you can take over.
+layer editor, and more, on a cloud machine or in your tab. A video from a video model waits on a card that has its
+price, and nothing is made until you press Generate, unless you turn that off. You watch, and you can take over.
 
-What to know first: new accounts get 300 free credits and no card. They cover the conversation, writing, and pictures.
-Video and cloud machines need a plan, from $20 a month. One video clip is under a minute, so a film is made shot by shot.
+What to know first: new accounts get 300 free credits and no card. They cover the conversation, writing, pictures, and
+sound. Video models, and the apps on cloud machines, need a plan, from $20 a month. A generated clip is under a minute,
+so a film is made shot by shot.
 
 I'd like to know: what did you try to make, and where did it get stuck?
 
@@ -38,8 +38,8 @@ a made-up offer (New-user tester).
 ## Ten hard questions
 1. **Is this a wrapper around other models?** The models are other companies'; moody.tools/models lists them. Moody's
    work is the agent, the studio, the project library, and running real apps the agent can drive.
-2. **What do the free credits really get me?** Conversation, writing, and pictures. Not video, not a cloud machine.
-   Apps that run in your tab (FilmCraft, LightCraft, VectorCraft, CADCraft) use no machine time.
+2. **What do the free credits really get me?** Conversation, writing, pictures, and sound. Not a video model, and not an app on
+   a cloud machine. Apps that run in your tab (FilmCraft, LightCraft, VectorCraft, CADCraft) use no machine time.
 3. **How much does a video cost?** It depends on the model, length, and resolution. Each video shows its price on a
    card, and nothing is made until you press Generate, unless you turn that question off in Settings. One credit is one
    cent. The default video model makes a 480p draft first.

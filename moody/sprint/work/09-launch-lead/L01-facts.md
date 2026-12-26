@@ -40,8 +40,9 @@ makers, designers, Blender users without a strong GPU, hobby game makers. (This 
 - Machines are billed by the minute and stop after 10 idle minutes. (site/pricing/)
 
 ## What does not work, or not for free. Say this plainly
-- **The free credits make conversation, writing, and pictures. Video and cloud machines need a plan** (or credits
-  bought or granted). In-tab apps and the in-browser game need no machine. (`control/service.py` `paid_for`)
+- **The free credits make conversation, writing, pictures, and sound. Video models and the apps on cloud machines need a
+  plan** (or credits bought or granted). In-tab apps and the in-browser game need no machine. The whole table, with two
+  ways to a free video that nobody has tried, is `free-account.md`. (`control/service.py` `paid_for`)
 - Video is made shot by shot; one clip is under a minute, a film is many clips cut together. (site/models/)
 - Nuke is team-only. EffectCraft, AniCraft, and the other `soon` apps are not available: never mention them.
 - Nothing is installed locally, so it needs a connection; there is no offline mode.

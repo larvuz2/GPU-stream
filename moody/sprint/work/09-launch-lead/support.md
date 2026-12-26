@@ -6,8 +6,9 @@ Answers 16 to 18 are the ones a stranger is likely to need on a launch day.
 "Terms" and "Privacy" are moody.tools/terms/ and /privacy/ (`moody/web/src/site/content/legal.ts`).
 
 ### 1. I have 300 free credits. Why can't I make a video?
-> The free credits pay for talking with the agent, writing, and pictures. Video, and the apps that run on cloud machines,
-> need a plan (from $20 a month) or credits you have bought. Pricing: https://moody.tools/pricing/
+> The free credits pay for talking with the agent, writing, pictures, and sound. Video from a video model, and the apps
+> that run on cloud machines, need a plan (from $20 a month) or credits you have bought. Pricing:
+> https://moody.tools/pricing/
 
 Source: `Sessions.paid_for` in `moody/control/service.py`; `moody/catalog.json`.
 
