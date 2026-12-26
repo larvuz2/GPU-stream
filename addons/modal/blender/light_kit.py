@@ -119,7 +119,7 @@ def sun(scene: bpy.types.Scene, name: str, bearing: float, elevation: float, ene
 def floor(scene: bpy.types.Scene, found: dict, color: tuple[float, float, float]) -> None:
     """A wide matte plane just under everything, so what stands on nothing casts its shadow on something."""
     low, high = found["low"], found["high"]
-    middle, reach = (low + high) / 2, max(high - low) * 40
+    middle, reach = (low + high) / 2, max(high - low) * 400
     height = low.z - max(high - low) * 0.002
     mesh = bpy.data.meshes.new("Moody floor")
     mesh.from_pydata([(middle.x + x * reach, middle.y + y * reach, height) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
@@ -156,7 +156,8 @@ def present(scene: bpy.types.Scene) -> str:
             floor(scene, found, (0.2, 0.19, 0.17))
         lent = "a daylight sky" + ("" if lamps else " and sun")
     else:
-        sky(scene, [(-1.0, (0.1, 0.1, 0.11)), (-0.05, (0.2, 0.21, 0.23)), (0.35, (0.55, 0.57, 0.6)), (1.0, (0.9, 0.92, 1.0))], 0.65)
+        # At the horizon the backdrop is as light as the lit floor, so the floor's far edge does not show from a low or wide camera
+        sky(scene, [(-1.0, (0.1, 0.1, 0.11)), (-0.25, (0.3, 0.31, 0.33)), (0.0, (0.55, 0.57, 0.6)), (0.35, (0.6, 0.62, 0.65)), (1.0, (0.9, 0.92, 1.0))], 0.65)
         if not lamps:
             sun(scene, "Moody key", bearing - 45.0, 42.0, 2.0, (1.0, 0.95, 0.88), 25.0)
             sun(scene, "Moody fill", bearing + 60.0, 18.0, 0.7, (0.86, 0.91, 1.0), 60.0)

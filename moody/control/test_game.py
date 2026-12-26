@@ -718,3 +718,10 @@ def test_a_three_js_games_opening_builds_a_playable_version_before_it_asks_anyth
     first = json.loads(card.split("```json")[1].split("```")[0])
     made, _ = game.world_changed(None, [], look=first["look"], add=first["add"], remove=first["remove"], play=first["play"])
     assert made["play"]["action"] == "rifle" and any(thing["shape"] == "animal" for thing in made["things"]), "the call is one the tool takes"
+
+
+def test_a_playtest_without_shots_is_summed_up_by_what_the_screen_said_and_how_it_ended():
+    assert game.played_line({"seconds": 12.0, "shots": 0, "hud": ["Pairs: 8 / 8", "You win!: 14 moves"], "won": True}) == (
+        "Played it: 12 seconds, Pairs: 8 / 8; You win!: 14 moves, won"
+    )
+    assert game.played_line({"seconds": 3.5, "lost": True}) == "Played it: 3.5 seconds, lost"

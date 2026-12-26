@@ -1,0 +1,161 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * A sketch on paper (`Sketch.tsx`): its frame, the lines and pencil drawn on it, the picture drawn
+ * in over them, and the frame closing.
+ */
+@layer components {
+  .sketch {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows 0.4s ease,
+      opacity 0.3s ease;
+  }
+
+  .sketch[data-closing] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+
+  .sketch-figure {
+    min-height: 0;
+    overflow: hidden;
+    /* As wide as the column allows, and never so tall that the next words fall out of sight */
+    width: min(100%, 26.25rem, 22rem * var(--sketch-ratio));
+    margin: 0;
+  }
+
+  .sketch-figure[data-size='small'] {
+    width: min(100%, 15rem, 12rem * var(--sketch-ratio));
+  }
+
+  .sketch-paper {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--sketch-ratio);
+    overflow: hidden;
+    border-radius: 0.75rem;
+    isolation: isolate;
+    cursor: zoom-in;
+    background:
+      radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 0.55), transparent 60%),
+      repeating-linear-gradient(7deg, rgb(90 70 40 / 0.025) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(-83deg, rgb(90 70 40 / 0.02) 0 1px, transparent 1px 4px), #f1ecdf;
+    box-shadow:
+      inset 0 0 0 1px rgb(80 60 30 / 0.12),
+      inset 0 0 2.5rem rgb(120 95 55 / 0.1);
+  }
+
+  .sketch-paper:disabled {
+    cursor: default;
+  }
+
+  .sketch-paper:focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+
+  .sketch-art {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .sketch-lines {
+    fill: none;
+    stroke: #4a463d;
+    stroke-width: 4.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.8;
+  }
+
+  .sketch-pencil {
+    filter: drop-shadow(3px 6px 5px rgb(60 40 10 / 0.25));
+  }
+
+  .sketch-ink {
+    mix-blend-mode: multiply;
+  }
+
+  .sketch-picture,
+  .sketch-color {
+    object-fit: cover;
+  }
+
+  .sketch-color {
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  .sketch-color[data-shown='true'] {
+    opacity: 1;
+  }
+
+  .sketch-figure[data-fade] .sketch-picture {
+    animation: sketch-fade 0.6s ease;
+  }
+
+  @keyframes sketch-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .sketch-caption {
+    margin-top: 0.4rem;
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .sketch-caption-live {
+    color: var(--color-soft);
+  }
+
+  .sketch-label {
+    margin-right: 0.5rem;
+    color: var(--color-fg);
+    font-weight: 600;
+  }
+
+  /* On the Screen the paper takes all the room the caption and the line under it leave. */
+  .sketch-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.75rem;
+    text-align: center;
+  }
+
+  .sketch-screen > .sketch {
+    min-height: 0;
+    flex: 1;
+    container-type: size;
+  }
+
+  .sketch[data-place='screen'] .sketch-figure {
+    width: min(100cqw, (100cqh - 1.65rem) * var(--sketch-ratio));
+    place-self: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sketch,
+    .sketch-color {
+      transition: none;
+    }
+  }
+}

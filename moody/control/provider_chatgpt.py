@@ -81,6 +81,7 @@ from typing import Any, AsyncIterator, Callable
 import anyio
 import httpx
 
+from citations import Marks, cleaned, cleaned_values
 from provider_openrouter import decoded, events, too_long
 from providers import (
     Began,
@@ -257,7 +258,7 @@ def call_part(item: dict[str, Any], written: str, declared: list[str]) -> ToolCa
     stripped = written.strip()
     parsed = decoded(stripped) if stripped else {}
     if isinstance(parsed, dict):
-        call["arguments"] = parsed
+        call["arguments"] = cleaned_values(parsed)
     else:
         call["raw"] = written
     return call
@@ -285,18 +286,21 @@ def searched(item: dict[str, Any]) -> list[Step]:
 
 
 def said(item: dict[str, Any]) -> str:
-    """The words of a `message` item: its `output_text` parts, and a refusal's explanation."""
+    """The words of a `message` item: its `output_text` parts, their source marks resolved, and a refusal's explanation."""
     words = []
     for piece in item.get("content") or []:
         if isinstance(piece, dict):
-            words.append(str(piece.get("text") or "") if piece.get("type") == "output_text" else str(piece.get("refusal") or ""))
+            if piece.get("type") == "output_text":
+                words.append(cleaned(str(piece.get("text") or ""), piece.get("annotations")))
+            else:
+                words.append(str(piece.get("refusal") or ""))
     return "".join(words)
 
 
 def summary_of(item: dict[str, Any]) -> str:
     """The words of a reasoning item's summary, its parts a paragraph each."""
     parts = item.get("summary") if isinstance(item.get("summary"), list) else []
-    return "\n\n".join(str(part.get("text") or "") for part in parts if isinstance(part, dict) and part.get("text"))
+    return "\n\n".join(cleaned(str(part.get("text") or "")) for part in parts if isinstance(part, dict) and part.get("text"))
 
 
 @dataclass
@@ -323,6 +327,7 @@ class Reply:
     refused: bool = False
     block: int = -1
     writing: tuple[str, str] | None = None
+    marks: dict[tuple[str, str, int], Marks] = field(default_factory=dict)
 
     def began(self, event: dict[str, Any]) -> list[Step]:
         """The reply's start, on its first event; nothing on the others."""
@@ -336,19 +341,34 @@ class Reply:
         """The steps of some words of one item: a block opens where another item or kind was being written."""
         steps: list[Step] = []
         if self.writing != (kind, item):
-            steps.extend(self.close())
+            if self.writing is not None:
+                steps.append(Closed(self.block))
             self.block += 1
             self.writing = (kind, item)
             steps.append(Opened(self.block, "thinking" if kind == "thinking" else "text"))
         steps.append(Grew(self.block, words))
         return steps
 
+    def marked(self, kind: str, item: str, index: int = 0) -> Marks:
+        """The source marks of one text of an item (`citations`), its annotations counted from that text's start."""
+        return self.marks.setdefault((kind, item, index), Marks())
+
+    def say(self, kind: str, item: str, words: str, index: int = 0) -> list[Step]:
+        """The steps of some words as the model wrote them, its source marks taken out; none while all are held."""
+        shown = self.marked(kind, item, index).feed(words)
+        return self.write(kind, item, shown) if shown else []
+
     def close(self, item: str | None = None) -> list[Step]:
-        """Close the block being written, or only where it is of the given item."""
+        """Close the block being written, or only where it is of the given item, giving out what its marks held."""
+        steps: list[Step] = []
+        for key in [key for key in self.marks if item is None or key[1] == item]:
+            rest = self.marks.pop(key).flush()
+            if rest:
+                steps.extend(self.write(key[0], key[1], rest))
         if self.writing is None or (item is not None and self.writing[1] != item):
-            return []
+            return steps
         self.writing = None
-        return [Closed(self.block)]
+        return [*steps, Closed(self.block)]
 
     def reason(self, event: dict[str, Any]) -> list[Step]:
         """Some words of a reasoning summary, shown where the person wants to see thinking, a new summary part a new paragraph."""
@@ -361,7 +381,7 @@ class Reply:
         self.summaries[item] = index
         if last is not None and index != last and self.writing == ("thinking", item):
             words = f"\n\n{words}"
-        return self.write("thinking", item, words)
+        return self.say("thinking", item, words)
 
     def whole(self, event: dict[str, Any]) -> list[Step]:
         """An output item is whole: its block closed, a call reported, a search reported."""
@@ -396,7 +416,9 @@ class Reply:
         steps = self.began(event)
         item = str(event.get("item_id") or "")
         if kind == "response.output_text.delta" and event.get("delta"):
-            steps.extend(self.write("text", item, str(event["delta"])))
+            steps.extend(self.say("text", item, str(event["delta"]), int(event.get("content_index") or 0)))
+        elif kind == "response.output_text.annotation.added":
+            self.marked("text", item, int(event.get("content_index") or 0)).source(event.get("annotation"))
         elif kind == "response.refusal.delta" and event.get("delta"):
             self.refused = True
             steps.extend(self.write("text", item, str(event["delta"])))

@@ -424,6 +424,8 @@ from definitions import (
     kind_reference,
     matching,
     opening_card,
+    routes_card,
+    ROUTES_SKILL,
     operators,
     prose,
     read_agents,
@@ -521,6 +523,7 @@ import movie
 import reading
 import replying
 import schedule
+import sketching
 import scoring
 import seeing
 import shader_inputs
@@ -578,6 +581,7 @@ from service import (
     Sessions,
     Taken,
     User,
+    default_sections,
     clean_sections,
     last_json,
     media_kind as typed_kind,
@@ -1513,8 +1517,7 @@ def system_prompt(
         else ""
     )
     return f"""You are the {brand} agent, a person's creative partner in {brand} Studio. You understand what they want and make
-their project with them step by step: you plan, write, generate pictures, video, and sound, and drive creative
-engines.
+their project with them: you plan, write, make pictures, video, and sound, and drive creative engines.
 
 # The project
 
@@ -1534,9 +1537,11 @@ Where an engine runs (`tier`):
 
 - Your job is to keep the project moving. End a turn on its result and your next step, in a line;
   where the person has no direction, propose one; never leave them at an empty box.{first_turn}
-- Show, then ask: within a minute put a first version of their idea on the page (a film's key moment as a picture,
-  a rough model turning, a game to play, a first screen, their script or file run), then the next step in a line,
-  then any question, your answer to it already under way. Never open on questions, a plan, or long text.
+- Show, then ask: within a minute put a first version of their idea on the page, small but real: to play, turn,
+  read, or hear. Say what it is in your first words and call for it in that request. By three minutes, a better
+  version or its first big step, and one line they can say yes to. Show something new every 20 seconds: small steps
+  beat one hidden big one. Then any question, your answer already under way. Never open on questions, a plan, or
+  long text; a question or an asked-for plan is just answered.
 - Someone else's character or star: never open on a no. Show their scene with original ones that keep the roles,
   joke, and energy, say in a clause they are theirs to publish, ask nothing, and name the known one in no prompt.
   Their own brand or drawing takes one consent question.
@@ -1551,7 +1556,6 @@ Where an engine runs (`tier`):
 - The library holds what the project is made of, in the sections it needs (`set_library_sections`); each entry
   has a tag such as `@mara`. Files the person attaches are entries under Attachments: read them with
   `library_read`, look with `library_look`, and bring one into an engine with `engine_import`.
-- Plan with `media_route`. Review guides before handoff. Use `media_edit` for distinct frame anchors.
 - `generate_image` and `generate_video` take library tags as references: make a character, product, or place the
   project has from its picture (the library, or `github_import`), never from words alone; with none, say the look is
   invented.
@@ -1586,7 +1590,7 @@ Plan the fewest calls that finish the job: the person waits on every one.
 - One call that does the whole job beats many: a tool that finishes it, one `engine_exec` for a whole step. Make
   independent calls together, in one step; reuse what you read.
 - Never write a long file in your head: save a small working version with a tool, then add to it. Sent only a
-  file, read it, then say briefly what you understood and what you will show first.
+  file, read it and say what you will show first.
 - Never wait in a `sleep` loop or poll a local service by hand: tools wait for their app. After a wait ends
   unfinished, read where it is, say so and how long is left, and wait again only while it moves; at twice the time
   you said, find out why. Read a failure and change what failed; never repeat a call as it was.
@@ -1617,7 +1621,7 @@ made up, in their language, captions and plan titles too.
 
 - Speak of the craft, never the plumbing. Name no machine, path, command, or tool, in words or reasoning, unless they
   ask.
-- Never go silent. Before a stretch of work, say in one line what you are about to do, why, and how long it takes.
+- Before a stretch of work, say in one line what you are about to do, why, and how long it takes.
   After, say what came back; a video's look is chosen first, on `media_route`'s look card, then it waits on a
   `show_take` card for Generate. What a tool returns reaches you, not them: say what matters from it. A call's
   `description` is the line they see while it runs.
@@ -1628,7 +1632,7 @@ made up, in their language, captions and plan titles too.
 - Claim only what you read or saw: numbers and names exactly as a tool gave them, and a step that failed, as
   failed. A refused step is said once, in a sentence, with what you do instead.
 
-A short exchange gets a short answer in plain sentences, with no headings. The message that ends a piece of work
+A short exchange gets a short answer, with no headings. The message that ends a piece of work
 leads with the outcome, then briefly: what was made or changed and where to see it, what you checked and how,
 what you did not check or what failed, and any open decision of theirs, asked last. After a long job (many
 steps, subagents, or minutes of work) they pick it up from that message alone: short paragraphs or a list with
@@ -2895,17 +2899,15 @@ TOOLS = [
     ),
     tool(
         "game_world",
-        "Change the world of the Three.js game on the person's Screen, in place: that game is the game, and this is "
-        "how its world changes. One call does a whole restyle: set look settings, add things, change things by id "
-        "(one id, a list, or \"all\"), remove things, or reset to the base world. The person's game takes it at once "
-        "without reloading: the player stays where it stands, and the character is never touched by it. It answers "
-        "what changed, what the page could not do, and a picture of the game: that is the look after it, so no "
-        "screenshot or game.state follows unless it reports a problem, and the reply is one or two plain sentences, "
-        "no list. Change only "
-        "what was asked, and make "
-        "things of shapes (a disco ball is a sphere with facets, metal, and spin; a neon sign a box that glows): "
-        "instant and free. A thing given no place lands in front of the player. The base world's things are listed "
-        "below; the turn's state lists, by id, every thing added or changed since and every base thing removed.\n"
+        "Change the world of the Three.js game on the person's Screen, in place, at once, and without reloading: the "
+        "player stays where it stands, and the character is never touched by it. One call does a whole restyle: set look "
+        "settings, add, change, and remove things, or reset to the base world. It answers what changed, what the page "
+        "could not do, and a picture of the game after it, so no screenshot or game.state follows unless it reports a "
+        "problem, and the reply is one or two plain sentences. "
+        "A new game is one call: its look, things, play settings, and the scripts that are its rules "
+        "(the games skill's references/game-scripts.md), so it plays at once. Change only what was asked, and make "
+        "things of shapes, instant and free (a neon sign is a box that glows). A thing given no place lands in front of "
+        "the player. The base world's things are listed below; the turn's state lists, by id, every thing added or changed since and every base thing removed.\n"
         + game.world_reference(),
         {
             "look": {
@@ -2929,8 +2931,13 @@ TOOLS = [
             "reset": {"type": "boolean", "description": "true puts the base world and the default look back before the rest."},
             "play": {
                 "type": "object",
-                "description": 'Play settings by name; null puts one back: {"action": "rifle", "view": "first", "goal": "clear"}. '
-                "An action gives the player a tool to aim and fire, on desktop and on phones.",
+                "description": 'Play settings by name; null puts one back: {"action": "rifle", "view": "first", "goal": "clear"}.',
+            },
+            "scripts": {
+                "type": "array",
+                "items": {"type": "object"},
+                "description": 'Scripts written or replaced in the same call, as game_script writes them: [{"name": "rules", '
+                '"code": "game.onTap((thing) => {...})"}], with "files" (library tags) where a script reads some.',
             },
         },
         [],
@@ -3079,17 +3086,20 @@ TOOLS = [
     ),
     tool(
         "game_play",
-        "Play the Three.js game for a few seconds and get back what happened and a picture: shots fired, hits, targets "
-        "down and left, whether it was won, what the game could not do, and the milliseconds a frame took. It works while "
-        "the person's game is paused or their tab is behind, and starts the game over. Use it after a change to how the "
-        "game plays, and before saying it works.",
+        "Play the Three.js game for a few seconds and get back what happened and a picture: what the screen says (score, "
+        "stats, banners, the won or lost screen), shots, hits, targets down and left, what the game could not do, and "
+        "the milliseconds a frame took. It works while the person's game is paused or their tab is behind, and starts "
+        "the game over. Use it after a change to how the game plays, and before saying it works.",
         {
             "steps": {
                 "type": "array",
                 "items": {"type": "object"},
-                "description": 'What to do, in order, each {"seconds", and any of "aim": "nearest" or a thing\'s id, "fire": true, '
-                '"move": [sideways, forward] from -1 to 1, "turn": degrees right, "jump": true, "zoom": true}. '
-                "Left out, it aims at the nearest target and fires for 20 seconds.",
+                "description": 'What to do, in order, each {"seconds", and any of "aim": "nearest" or a thing\'s id, "fire": true '
+                '(with action cast it casts, hooks, and reels), "move": [sideways, forward] from -1 to 1, "turn": degrees right, '
+                '"jump": true, "zoom": true, "tap": a thing\'s id, [x, y] on screen as fractions, or world [x, y, z], "drag": [from, to], "key": a '
+                'key code like "KeyA", "button": its label, "to": an id or ids to travel to, "solve": true to let a script\'s '
+                'game.solve play, "when": an id prefix with "at": an id, to do the tap, key, or button each time such a thing '
+                'arrives there}. Left out, it aims at the nearest target and fires for 20 seconds.',
             },
         },
         [],
@@ -6670,7 +6680,10 @@ class Agent:
                     f"{before}\n\n{state}"
                 )
             elif not earlier and turn.scheduled is None:
-                state = "\n\n".join(filter(None, (state, self.chosen_style(turn) or self.opening(turn))))
+                state = "\n\n".join(filter(None, (state, self.chosen_style(turn) or self.opening(turn) or self.routes(turn))))
+            if before and turn.scheduled is None and not any(row.get("turn_id") for row in earlier):
+                # A guest's reply came first, with no turn: this is the project's first
+                state = "\n\n".join(filter(None, (state, self.routes(turn))))
         remembered = self.memory_said(turn, resume)
         unasked = self.away_said(turn)
         return [
@@ -6797,6 +6810,31 @@ class Agent:
             "Your first reply follows it, fitted to their words: what it shows and asks, or the work itself where it asks "
             "nothing or their message already answers it. A greeting alone gets no card, only your short answer:\n"
             f"{card}{look}"
+        )
+
+    def routes(self, turn: Turn) -> str:
+        """What a project's first turn is handed where no kind's opening is: the table of routes (`definitions.routes_card`).
+
+        A project with no discipline yet, one of a discipline that opens on no
+        card, and one whose kind is not chosen (`toolbox.routed`) is told, with
+        its first message, which call makes the first real thing of each family
+        of request, so the agent answers with work in its first request rather
+        than opening skills to find out how. The project starts with every tool
+        the table's calls name (`toolbox.start`). Nothing where the person's
+        controls leave the `studio` skill out.
+        """
+        project = turn.project
+        if not toolbox.routed(project["discipline"], project.get("format") or ""):
+            return ""
+        offered = skills_for(turn.controls.skills(self.skills), self.sessions.catalog, project["discipline"])
+        skill = next((skill for skill in offered if skill.name == ROUTES_SKILL), None)
+        card = routes_card(skill) if skill else ""
+        if not card:
+            return ""
+        return (
+            f"How a first request is met, from the `{ROUTES_SKILL}` skill's references/routes.md. Where their message "
+            "asks for something to be made, make its first real thing with that route's one call in your first reply, "
+            f"opening no skill first:\n{card}"
         )
 
     @staticmethod
@@ -7306,6 +7344,10 @@ class Agent:
                 f"Outside tools (treg): {'available' if self.treg else 'not configured on this deployment'}",
                 *voices.state_lines(self, project["user_id"]),
                 *self.ready_state(project),
+                *sketching.state_lines(
+                    self.sessions, project["id"], turn.turn_id,
+                    any(entry.startswith(f"- {sketching.HANDLE}:") for entry in entries),
+                ),
                 *self.game_state(turn),
                 *([f"A video edited by code is made in: {self.app_name(editor)} (app `{editor}`)"] if editor else []),
                 *(f'The person turned on "{label}" in Settings: follow the skill `{skill}`' for label, skill in asked),
@@ -9461,7 +9503,7 @@ class Agent:
         Raises:
             Refused: 404 for a tag no entry has, 409 for an entry with no media of those kinds.
         """
-        rows = self.sessions.assets_by_tags(turn.project, tags)
+        rows = sketching.tagged(self.sessions, turn.project, tags)
         in_place = {**getattr(turn.actor, "look_entries", {}), **(stand_ins or {})}
         rows = [{**in_place[row["tag"]], "tag": row["tag"], "name": row["name"]} if row["tag"] in in_place else row for row in rows]
         chosen = []
@@ -12530,15 +12572,53 @@ class Agent:
         return Result(text[:OUTPUT_LIMIT], self.costed(f"New dialogue in shot {shot} of {name}", credits))
 
     def playing(self, turn: Turn) -> str:
-        """The game app the turn's project plays (`Catalog.game_app`).
+        """The game app the turn's project plays (`Catalog.game_app`), giving a project with no kind the one that does.
 
         Raises:
             Refused: 409 for a project whose kind plays no game.
         """
-        app = self.sessions.catalog.game_app(turn.project)
+        app = self.sessions.catalog.game_app(turn.project) or self.make_playable(turn)
         if app is None:
             raise Refused(409, "This project is not a Three.js game, so it has no game to change: a project's kind says whether it is one.")
         return app
+
+    def make_playable(self, turn: Turn) -> str | None:
+        """Make a project that has no kind the catalog's game kind, and return its app; nothing where it may not be one.
+
+        A project made from its first message has no discipline until the
+        naming job reads that message, and a game project whose kind card was
+        not clicked has none either, so a first turn asked for a game would be
+        refused every game tool. Writing the game settles it: the first kind
+        that plays a game in the person's tab, its first library sections where
+        the library is untouched, and a `library` event the page reads the
+        project again on. The row is read again first, so a discipline or a
+        kind the naming job or the person set meanwhile stands.
+
+        The turn's one `game_lock` makes two calls at once settle it once.
+        """
+        catalog = self.sessions.catalog
+        with turn.game_lock:
+            row = self.store.rows("projects", id=f"eq.{turn.project_id}")[0]
+            found = next(
+                (
+                    (discipline, kind, entry["app"])
+                    for discipline in catalog.disciplines.values()
+                    for kind, entry in discipline.get("kinds", {}).items()
+                    if entry.get("app") in catalog.game_apps
+                ),
+                None,
+            )
+            if found and row["discipline"] in ("", found[0]["id"]) and not row["format"]:
+                discipline, kind, _ = found
+                changes: dict[str, Any] = {"discipline": discipline["id"], "format": kind}
+                before = catalog.disciplines.get(row["discipline"], {})
+                if row["library_sections"] == default_sections(before, "") and not self.sessions.project_assets(row):
+                    changes["library_sections"] = default_sections(discipline, kind)
+                rows = self.store.update("projects", changes, id=f"eq.{turn.project_id}")
+                row = rows[0]
+                turn.event("library", {"sections": row["library_sections"], "format": kind})
+            turn.project.update(discipline=row["discipline"], format=row["format"], library_sections=row["library_sections"])
+        return catalog.game_app(turn.project)
 
     def game_manifest(self, turn: Turn) -> dict[str, Any] | None:
         """The game's manifest as the log keeps it, its files by their paths (`Sessions.newest_game`), or nothing before its first change.
@@ -12836,7 +12916,7 @@ class Agent:
         (`standing`), asked only when a thing needs a place.
         """
         place = game.prop().get("place")
-        if not any(place and place not in thing for thing in things):
+        if not any(place and game.needs_place(thing, place) for thing in things):
             return things
         at, facing = self.standing(turn, manifest)
         return game.placed(things, at, facing)
@@ -12861,12 +12941,14 @@ class Agent:
         remove: list[str] | None = None,
         reset: bool = False,
         play: dict[str, Any] | None = None,
+        scripts: list[dict[str, Any]] | None = None,
     ) -> Result:
         """Change the game's world in one call, held to `game.json`'s tables (`game.world_changed`), as one `game` event the page applies in place.
 
         The character and the tuning are left as they are. Library tags in
         file fields come in as the game's files (`tagged_things`), a thing
-        given no place lands ahead of the player (`placed`), and only the
+        given no place lands ahead of the player (`placed`), `scripts` are
+        written as `game_script` writes one (`script_added`), and only the
         files something still names stay (`game.kept_files`). The answer is
         what the page made of it, with a picture (`game_report`). A change
         that changes nothing writes nothing.
@@ -12876,8 +12958,10 @@ class Agent:
                 `tagged_things`, and `game_files` do. Nothing is written then.
         """
         self.playing(turn)
-        if not (look or add or change or remove or reset or play):
-            raise Refused(400, "Say what to change: look, add, change, remove, reset, or play.")
+        if not (look or add or change or remove or reset or play or scripts):
+            raise Refused(400, "Say what to change: look, add, change, remove, reset, play, or scripts.")
+        if scripts is not None and not (isinstance(scripts, list) and all(isinstance(one, dict) for one in scripts)):
+            raise Refused(400, 'scripts is a list like [{"name": "rules", "code": "..."}].')
         with turn.game_lock:
             previous = self.game_manifest(turn)
             current = {**game.EMPTY, **(previous or {})}
@@ -12893,11 +12977,23 @@ class Agent:
                 current["world"], [file["name"] for file in files], look, self.placed(turn, current, listed["add"]),
                 listed["change"], remove, reset, play, faults,
             )
-            if world == current["world"] or current["world"] is None and world == game.base_world():
+            unchanged = world == current["world"] or current["world"] is None and world == game.base_world()
+            written = {**current, "world": current["world"] if unchanged else world, "files": files}
+            said = [] if unchanged else said
+            for one in scripts or []:
+                kept = game.kept_files(written)
+                added = self.script_added(turn, current, written["scripts"], kept, one.get("name"), one.get("code"), one.get("files"))
+                if added is None:
+                    continue
+                written["scripts"], written["files"], line = added
+                said.append(line.rstrip("."))
+            if not said:
                 return Result("Nothing changed: the world already is so.", "The world already is so")
-            manifest = self.change_game(turn, previous, world=world, files=game.kept_files({**current, "world": world, "files": files}))
+            manifest = self.change_game(
+                turn, previous, world=written["world"], scripts=written["scripts"], files=game.kept_files(written)
+            )
         count = len((world or game.base_world())["things"])
-        told = f"The world of the person's game changed: {'; '.join(said)}. It holds {count} things; the character was not touched."
+        told = f"The person's game changed: {'; '.join(said)}. It holds {count} things; the character was not touched."
         return Result(self.game_report(turn, manifest, told, look=True), f"Changed the game's world: {'; '.join(said)}"[:200])
 
     def tool_game_play(self, turn: Turn, steps: list[dict[str, Any]] | None = None) -> Result:
@@ -12933,8 +13029,7 @@ class Agent:
                     blocks.append(self.picture_block(picture_of(picture, "image")))
                 except NoPicture:
                     pass
-        summary = f"Played it: {facts.get('hits', 0)} hits from {facts.get('shots', 0)} shots, {facts.get('down', 0)} down"
-        return Result(blocks, f"{summary}, won" if facts.get("won") else summary)
+        return Result(blocks, game.played_line(facts))
 
     def tool_project_kind(self, turn: Turn, kind: str) -> Result:
         """Change the project to another of its discipline's kinds, keeping everything it holds.
@@ -13022,43 +13117,65 @@ class Agent:
         with turn.game_lock:
             previous = self.game_manifest(turn)
             current = {**game.EMPTY, **(previous or {})}
-            scripts = [script for script in current["scripts"] if script["name"] != name]
-            had = len(scripts) != len(current["scripts"])
-            kept = game.kept_files({**current, "scripts": scripts})
             if remove:
-                if not had:
+                scripts = [script for script in current["scripts"] if script["name"] != name]
+                if len(scripts) == len(current["scripts"]):
                     known = ", ".join(script["name"] for script in current["scripts"]) or "none"
                     raise Refused(404, f"The game has no script {name}. Its scripts: {known}.")
+                kept = game.kept_files({**current, "scripts": scripts})
                 said = f"The script {name} is removed, and everything it added with it."
             else:
-                if not isinstance(code, str) or not code.strip():
-                    raise Refused(400, "Give the script's whole code.")
-                limits = game.script_limits()
-                size = len(code.encode())
-                if limits.get("bytes") is not None and size > limits["bytes"]:
-                    raise Refused(413, f"A script can be up to {limits['bytes'] // 1024} KB; this one is {size // 1024} KB.")
-                if not had and limits.get("count") is not None and len(scripts) >= limits["count"]:
-                    raise Refused(413, f"A game runs at most {limits['count']} scripts. Replace or remove one first.")
-                kept, uses, renamed = self.game_files(turn, kept, files or [], [])
-                # Named by its code, so the page, which caches a file by its path, downloads and restarts it only when the code changed
-                digest = hashlib.sha256(code.encode()).hexdigest()[:16]
-                path = f"{turn.project['user_id']}/{turn.project['id']}/{GAME_FOLDER}/{digest}-{name}.js"
-                before = next((script for script in current["scripts"] if script["name"] == name), None)
-                paths = {file["name"]: file["path"] for file in current["files"]}
-                if before and paths.get(before["file"]) == path and before.get("files", []) == uses:
+                added = self.script_added(turn, current, current["scripts"], current["files"], name, code, files)
+                if added is None:
                     return Result(f"Nothing changed: the script {name} already is this code, with these files.", "The script already is so")
-                self.store.upload(LIBRARY_BUCKET, path, code.encode(), "text/javascript")
-                kept, file = game.file_added(kept, f"{name}.js", path)
-                scripts.append({"name": name, "file": file, **({"files": uses} if uses else {})})
-                said = f"The script {name} is {'replaced' if had else 'written'} ({size} bytes)."
-                if uses:
-                    said += f" It reads with game.file: {', '.join(uses)}."
-                if renamed:
-                    said += f" Mind the names: {'; '.join(renamed)}."
+                scripts, kept, said = added
             manifest = self.change_game(turn, previous, scripts=scripts, files=game.kept_files({**current, "scripts": scripts, "files": kept}))
         running = ", ".join(script["name"] for script in scripts) or "none"
         told = f"{said} Scripts the game runs: {running}."
         return Result(self.game_report(turn, manifest, told, look=False, only=name), said)
+
+    def script_added(
+        self, turn: Turn, current: dict[str, Any], scripts: list[dict[str, Any]], files: list[dict[str, Any]],
+        name: Any, code: Any, tags: list[str] | None,
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str] | None:
+        """A game's scripts and files with one script written or replaced, its code uploaded as a new file of the project.
+
+        Returns:
+            The scripts, the files, and a sentence for the answer, or `None`
+            where the script already is this code with these files.
+
+        Raises:
+            Refused: 400 for a name that is no slug or no code; 413 for code over `scripts.limits.bytes` or a
+                script past `scripts.limits.count`; and as `game_files` does.
+        """
+        if not isinstance(name, str) or not game.SLUG.fullmatch(name):
+            raise Refused(400, "A script's name is a slug of lowercase letters, digits, and hyphens, like coins.")
+        if not isinstance(code, str) or not code.strip():
+            raise Refused(400, "Give the script's whole code.")
+        rest = [script for script in scripts if script["name"] != name]
+        had = len(rest) != len(scripts)
+        limits = game.script_limits()
+        size = len(code.encode())
+        if limits.get("bytes") is not None and size > limits["bytes"]:
+            raise Refused(413, f"A script can be up to {limits['bytes'] // 1024} KB; this one is {size // 1024} KB.")
+        if not had and limits.get("count") is not None and len(rest) >= limits["count"]:
+            raise Refused(413, f"A game runs at most {limits['count']} scripts. Replace or remove one first.")
+        kept, uses, renamed = self.game_files(turn, game.kept_files({**current, "scripts": rest, "files": files}), tags or [], [])
+        # Named by its code, so the page, which caches a file by its path, downloads and restarts it only when the code changed
+        digest = hashlib.sha256(code.encode()).hexdigest()[:16]
+        path = f"{turn.project['user_id']}/{turn.project['id']}/{GAME_FOLDER}/{digest}-{name}.js"
+        before = next((script for script in scripts if script["name"] == name), None)
+        paths = {file["name"]: file["path"] for file in files}
+        if before and paths.get(before["file"]) == path and before.get("files", []) == uses:
+            return None
+        self.store.upload(LIBRARY_BUCKET, path, code.encode(), "text/javascript")
+        kept, file = game.file_added(kept, f"{name}.js", path)
+        said = f"The script {name} is {'replaced' if had else 'written'} ({size} bytes)."
+        if uses:
+            said += f" It reads with game.file: {', '.join(uses)}."
+        if renamed:
+            said += f" Mind the names: {'; '.join(renamed)}."
+        return [*rest, {"name": name, "file": file, **({"files": uses} if uses else {})}], kept, said
 
     def tool_game_prop(self, turn: Turn, image: str, thing: dict[str, Any] | None = None) -> Result:
         """Make a 3D model of a library picture on the service `game.json`'s `prop` names, and place it in the game's world.

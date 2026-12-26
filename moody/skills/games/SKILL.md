@@ -51,9 +51,12 @@ follows the `unreal` skill.
 
 ## First playable in about a minute, then grow
 
-The first version is the world, the player, one action, one target, a goal, and sound, in one
-`game_world` call ([references/three-js-game.md](references/three-js-game.md) has it for a hunting
-game and others). Play it once with `game_play`. Then grow it one small step the person can see at
+The first version is the world, the camera and movement, what the player does, a goal, a way to
+lose, and sound, in one `game_world` call with its `scripts`, under about 7,000 characters (9,000
+with a map and an enemy; loops for what repeats; never bare: backdrop, lights), since the person waits. It takes any genre:
+decide the player's action, camera, movement, goal, danger, reward, and sound, then take the blocks
+([references/three-js-game.md](references/three-js-game.md)). Play it once with
+`game_play`. Then grow it one small step the person can see at
 a time: better targets and scenery, a score (`game_script`), models from pictures in place of the
 made shapes, under the same ids. Never hold the first version back for any of those.
 
@@ -103,7 +106,7 @@ cannot change: its character, world, look, things, models, rules, and sound all 
 | A 3D model of something from a picture | `game_prop` |
 | Shooting, throwing, photographing, a weapon in hand, first or third person, a goal | `game_world`'s `play` |
 | Animals, enemies, trees, rocks, buildings, a landscape | `game_world`: `animal` and `scenery` things |
-| Rules: collecting, a score, a goal, enemies, moving platforms, sound | `game_script` |
+| Rules: collecting, a score, a goal, enemies, moving platforms, sound | `game_world`'s `scripts` for a new game, `game_script` after |
 | Does it work, is it fun to aim at | `game_play` |
 | Another kind of project (Unreal, a world) | `project_kind` |
 | How it plays: speed, jump, gravity, camera | `game_set` |
@@ -175,7 +178,7 @@ every shape and field; the turn's state lists what differs.
 - **Change only what was asked.** "Add a disco ball" adds one; it does not recolor the world. A
   world change never touches the character or the tuning.
 - **Shapes first.** A disco ball is a mirrored sphere that spins, a neon sign a glowing box, a
-  lamp a light; build what shapes can make out of them, at once. A thing given no
+  lamp a light, a road or river one `path`; build what shapes can make, at once. A thing given no
   place lands in front of the player. A thing's `at` is the middle of its bottom; near the player
   (within about 6 m) the camera shows about 3 m of height, so hang something overhead at about 2.5
   to 3.5 m, or put it 10 m or more away to go higher. The returned picture is the check.
@@ -186,7 +189,7 @@ every shape and field; the turn's state lists what differs.
 ### Animals and scenery, made by the game
 
 A thing with `shape` `animal` is a low-poly creature that walks, runs, and can be brought down:
-`species` deer, boar, wolf, fox, rabbit, bear, bird, or zombie; `behavior` wander, stand, flee, or
+`species` deer, boar, wolf, fox, rabbit, bear, bird, cat, dog, or zombie; `behavior` wander, stand, flee, or
 chase. One with `shape` `scenery` is a tree, pine, rock, bush, grass, flowers, log, stump, fence,
 cabin, cactus, mountain, tent, crate, or barrel; `count` and `spread` make a forest of one thing.
 Both are instant, so use them before the shelf and before any model. A later model takes a
@@ -232,17 +235,16 @@ that is a page of its own rather than this one plays them as the `studio` skill'
 
 ### Sharing
 
-The person shares the game with the Share button at the top of the Screen, which makes a link
-anyone can play without signing in, and stops it there too. You do not share it; where they ask,
-point to the button in a line.
+The person shares the game with the Share button at the top of the Screen (a link anyone plays
+without signing in, stopped there too). You do not share it; where they ask, point to the button.
 
 ## Time
 
-Cards, words, tuning, the world, scripts, and pieces from the shelf take effect at once, and the game itself runs in the person's tab. A
-character usually takes under three minutes to build, and a model about a minute. An Unreal machine runs until it is
-stopped, as the `unreal` and `studio` skills say.
+Cards, words, tuning, the world, scripts, and pieces from the shelf take effect at once, and the game runs in the person's tab.
+A character usually builds in under three minutes, a model in about one. An Unreal machine runs until stopped (`unreal`, `studio`).
 
-## What is not possible yet
+## Where the blocks end
 
-- **A Three.js game has one player.** Other players online are not there yet: say so plainly. Levels,
-  enemies, and goals are made with `game_world` and `game_script`.
+A large scrolling 2D world, pages of menus, or players on other machines: write it as its own page
+or program, with the same look, sound, and touch rules, and play it; keep what was made. Two players
+share a keyboard here (`game.control`). Never a plain no.
