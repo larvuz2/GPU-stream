@@ -29,11 +29,11 @@ from v57 import noise, slide, wood
 LENGTH = 22.0
 
 
-def lines(source: Path) -> list[tuple[float, str]]:
-    """The `v56` entry of the `LINES` table in the maker's script."""
+def lines(source: Path, card: str = "v56") -> list[tuple[float, str]]:
+    """The `card` entry of the `LINES` table in the maker's script."""
     for node in ast.parse(source.read_text(encoding="utf-8")).body:
         if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "LINES":
-            return ast.literal_eval(node.value)["v56"]
+            return ast.literal_eval(node.value)[card]
     raise ValueError(f"{source}: no LINES table")
 
 

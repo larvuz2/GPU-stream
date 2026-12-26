@@ -17,6 +17,6 @@ done
 /opt/moody-tools/bin/python -c 'import json,sys; json.dump({"words": json.load(open(sys.argv[1]))}, open(sys.argv[2], "w"))' \
     "$work/voice.motion.json" "$work/timing.json"
 /opt/moody-tools/bin/python "$work/layout.py"
-/opt/moody-tools/bin/python "$here/v62.py" "$work/voice.wav" "$work/voice.motion.json" "$work/scene.json" \
+/opt/moody-tools/bin/python "$here/v62.py" "$work/voice.wav" "$work/scene.json" \
     "$work/V62.mp4" "$here/../media/V62.mp4"
 rm -r "$work"

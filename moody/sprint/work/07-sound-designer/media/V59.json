@@ -1,0 +1,37 @@
+{
+  "card": "V59",
+  "title": "The price, and what it bought",
+  "style": "split chat over the studio's own take card, then a drawn five seconds",
+  "feature": "The video's card: its price in credits before anything is made, following a change of length",
+  "claims": [
+    {
+      "text": "See the price first.",
+      "source": "https://moody.tools/ai-film-maker/ (moody/web/src/site/content/film.ts: \"each video from a card with its price\", \"you press Generate on each video's card unless you turn on 'Generate videos without asking'\"). The price shows once the card is opened."
+    },
+    {
+      "text": "Cutting the length from ten seconds to five changes the price on the card.",
+      "source": "moody/web/src/studio/take/TakeCard.tsx: the prompt, price, and wait follow each change of the take. That the price follows a change rests on the code."
+    },
+    {
+      "text": "Nothing is made until I press Generate.",
+      "source": "moody/web/src/site/content/film.ts: \"you press Generate on each video's card unless you turn on 'Generate videos without asking'\""
+    },
+    {
+      "text": "18 and 9 credits.",
+      "source": "Examples: the figures the demo studio's own card shows (?demo=take, moody/web/src/studio/demoTake.ts), labeled so on screen. Not a quote; the real price is the control plane's."
+    },
+    {
+      "text": "A real video takes a few minutes.",
+      "source": "The same demo card's wait, about four minutes for five seconds. An example, not a promise."
+    }
+  ],
+  "drawn_and_recorded": "The card is the studio's own, photographed in demo mode at a phone's width (src/price/shoot.ts), its model's name taken off. The video shows two parts cut from it close up, the Length control and the Generate button; on the card they stand far apart. The five seconds after the press are NOT a video Moody generated: they are an illustration drawn on a canvas by src/price/stage59.html, and the screen says so while they play. They follow the card's three shots and its times for five seconds (0 to 1.5, 1.5 to 3.5, 3.5 to 5) and its subject. The pencil sketch before the press is part of the illustration, and the screen says so; the studio shows no such preview, and no post should say it does. The default is assumed: with 'Generate videos without asking' on, a video is made without the press.",
+  "credits": [
+    "Pictures: drawn in code; the card's two small reference pictures are cut off the frame",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music, sea, knocks, and effects: synthesized in code by the Sound designer"
+  ],
+  "seconds": 18.0,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v59.sh"
+}

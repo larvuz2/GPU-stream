@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """V62's final sound: a thirsty crow in the desert, then four rooks in a lab.
 
-    /opt/moody-tools/bin/python v62.py VOICE.wav VOICE.motion.json SCENE.json DRAFT.mp4 OUT.mp4
+    /opt/moody-tools/bin/python v62.py VOICE.wav SCENE.json DRAFT.mp4 OUT.mp4
 
 `SCENE.json` is what the maker's `layout.py` writes from the voice's word times; its `k` holds the second of every
 turn, and each stone's fall here uses the offsets `motion/styles/rooks.py` draws it with. The desert's own events
@@ -49,8 +49,7 @@ def plop(sounds: np.ndarray, at: float, step: int, gain: float = 0.3) -> None:
 
 def main() -> None:
     """Build the music and effects on the picture's turns and put them, with the voice, on the draft."""
-    voice, words, scene, video, out = (Path(a).resolve() for a in sys.argv[1:6])
-    said = json.loads(words.read_text(encoding="utf-8"))
+    voice, scene, video, out = (Path(a).resolve() for a in sys.argv[1:5])
     k = json.loads(scene.read_text(encoding="utf-8"))["elements"][0]["k"]
     size = round(LENGTH * RATE)
     spoken, music, sounds = (np.zeros((size, 2)) for _ in range(3))

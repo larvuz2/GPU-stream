@@ -8,7 +8,7 @@
 The voice is the maker's lines at the maker's times, and every note is a blink of the maker's model (`sim.run`),
 so ear and eye cannot drift apart. The hero is a low soft chime and its neighbor a higher one: two notes that
 close up until they strike together. The rest of the wood is a short grain per blink, rising in as the camera
-pulls back: a scattered patter that gathers into one chord as the flies agree, with no conductor in the sound
+pulls back: scattered taps that gather into one chord as the flies agree, with no conductor in the sound
 either. A wind scatters them at the end, so the last half second leads back into the first.
 """
 
