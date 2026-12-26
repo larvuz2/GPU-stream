@@ -2,7 +2,7 @@
 
 Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11.
+the ranking: 13, 14, 17, 2, 3, 4, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11.
 
 Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
 at 42d2f06, plus `p32-studio.patch`) tried against 1 to 16. See `t13.md`. 1 to 8, 10, 11, and 13 to 16 are gone there;
@@ -48,6 +48,19 @@ machine needs a plan). A free account gets 15 minutes of live Blender and no oth
 - Expected: `FREE_MACHINE` or `BEYOND_FREE` from `site/content/free.ts` on each.
 - Who: people who came for Unreal or a render and are refused after signing up.
 - From the pages and the code; no real account.
+
+## 17. Two pages that videos link to have no picture and no video
+
+**Open, live.** New in shift 10 (`t14.md`). `/text-to-animation/` and `/ai-film-maker/` at 390x664, signed out.
+
+- Did: watched the first ten planned posts and opened the page each one links.
+- Happens: seven of the ten open one of these two pages: 20 screens of text and cards, with no picture, film, or still
+  (no `img` or `video` element). The fix branch adds two films to the first page, on screens 7 and 8, none to the second.
+- Expected: something of what the viewer just watched, in the first screen or two.
+- Who: everyone who follows a link from those posts, and searchers for animation or film. None has been posted yet.
+- Code: `web/src/site/SitePage.tsx` (the hero is text and a prompt box); films exist only inside a body section on the
+  branch.
+- Shot: `shots/17-linked-pages-first-screen.jpg` (animation, video maker, film maker, home, left to right).
 
 ## 1. The home page invites a film, and a free account cannot make one
 
