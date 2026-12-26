@@ -46,7 +46,8 @@ export const filmPages: readonly ContentPage[] = [
       'Moody’s AI film maker writes the script with you, designs consistent characters, generates every shot, and cuts the film in a real editor, with sound.',
     eyebrow: 'AI film',
     h1: 'An AI film maker that makes the whole film with you',
-    lede: 'Moody is an AI film maker: you describe a film, and its agent writes the script with you, designs the characters and places as reference images, generates each shot as a video clip from those references, and cuts the takes together with voices, music, and sound in FilmCraft and the Cut Room. You decide the story, the look, the takes, and the cut; the agent does the making.',
+    lede: `Moody is an AI film maker: you describe a film, and its agent writes the script with you, designs the characters and places as reference images, generates each shot as a video clip from those references, and cuts the takes together with voices, music, and sound in FilmCraft and the Cut Room. You decide the story, the look, the takes, and the cut; the agent does the making. You can start free: ${START_CREDITS} credits, no card, cover writing the script and making pictures. Generating video needs a plan.`,
+    startLine: `${START_CREDITS} free credits, no card, for your script and first pictures. Video needs a plan.`,
     start: {
       discipline: 'media',
       format: 'Film & TV',
@@ -99,7 +100,7 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'What it costs to make a film with AI',
         paragraphs: [
           `A new account starts with ${START_CREDITS} free credits and no card, and one credit is ${CREDIT_PRICE}. Writing, planning, and building the library cost only the agent’s work and the pictures it makes. Generated images, video, and sound are charged at the model’s price; you press Generate on each video’s card unless you turn on “Generate videos without asking” in Settings, and other results say what they cost. Apps on cloud machines are charged by the minute and stop themselves after ${IDLE_SHUTDOWN_MINUTES} minutes unused.`,
-          `Most of a film’s money goes into its shots. Each one can be drafted cheaply at 480p, and the takes you like then made at 1080p. When the starting credits run out, monthly plans start at ${CHEAPEST_PLAN}; the [pricing](/pricing/) page lists them all.`,
+          `Most of a film’s money goes into its shots. Each one can be drafted cheaply at 480p, and the takes you like then made at 1080p. The free starting credits do not make video. Monthly plans start at ${CHEAPEST_PLAN}; the [pricing](/pricing/) page lists them all.`,
         ],
       },
       {
@@ -136,7 +137,7 @@ export const filmPages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free AI film maker?',
-        answer: `Moody starts every account with ${START_CREDITS} free credits and no card, and FilmCraft in your own browser tab runs on no machine. The free credits are for your first pictures. Generated pictures, video, and sound are charged per result, and a film’s video shots come with a monthly plan.`,
+        answer: `Free to start, not free to finish. A new account gets ${START_CREDITS} credits with no card, which cover the conversation, the script, and pictures. Generating video needs a plan, from ${CHEAPEST_PLAN} a month, or bought credits.`,
       },
       {
         question: 'Can AI make a whole film?',
@@ -169,7 +170,7 @@ export const filmPages: readonly ContentPage[] = [
       'ai-video-generator',
       'creative-ai',
     ],
-    updated: '2026-12-25',
+    updated: '2026-12-26',
   },
   {
     slug: 'ai-filmmaking',
@@ -667,12 +668,13 @@ export const filmPages: readonly ContentPage[] = [
     slug: 'ai-storyboard-generator',
     cluster: 'film',
     keyword: 'ai storyboard generator',
-    title: 'AI Storyboard Generator: Script to Boards | Moody AI',
+    title: 'AI Storyboard Generator: Consistent Frames | Moody AI',
     description:
       'Generate storyboards from a script with Moody: one frame per shot from consistent character references, a board to share, and an animatic with sound.',
     eyebrow: 'AI film',
     h1: 'AI storyboard generator: from script to boards to animatic',
-    lede: 'Moody’s AI storyboard generator turns a script into a board: the agent breaks the script into scenes and shots, generates one frame for each shot from approved references of your characters and places so they look the same in every panel, and can cut the frames into an animatic with a scratch voice and music. The same references then carry into the generated shots.',
+    lede: `Paste a script and get one frame per shot, drawn from references you approve, so characters and places stay consistent. New accounts get ${START_CREDITS} free credits and no card, which cover writing and pictures. Moody’s agent breaks the script into scenes and shots first, and can then cut the frames into an animatic with a scratch voice and music.`,
+    startLine: `${START_CREDITS} free credits, no card, for your script and first frames.`,
     start: {
       discipline: 'media',
       format: 'Film & TV',
@@ -696,8 +698,8 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'Consistent characters in every storyboard frame',
         paragraphs: [
-          'Before any panel is drawn, each character, place, and prop in the breakdown gets a library entry with an approved reference image and one sentence of how it looks. A frame is then generated with Nano Banana 2, the model of the [AI image generator](/ai-image-generator/) unless you choose another, from the tags of what is in it, up to 14 references a picture, with each description repeated word for word, so the detective in panel one is the detective in panel forty. A style line settled from pictures keeps the whole board in one look, whether that is pencil, ink and wash, or color frames close to the final film.',
-          'Frames are kept in the library in a section of their own, each tagged by its shot. A frame you want changed is drawn again with one thing changed, and the old one moves to the Archive. Muse Image 2 suits rough boards with many quick variations at a lower price.',
+          'Before any panel is drawn, each character, place, and prop in the breakdown gets a library entry with an approved reference image and one sentence of how it looks. A frame is then generated from the tags of what is in it, up to 14 references a picture, with each description repeated word for word, so the detective in panel forty is drawn from the same picture as in panel one. The [AI image generator](/ai-image-generator/) page covers the models. A style line settled from pictures keeps the whole board in one look, whether that is pencil, ink and wash, or color frames close to the final film.',
+          'Frames are kept in the library in a section of their own, each tagged by its shot. A frame you want changed is drawn again with one thing changed, and the old one moves to the Archive. A cheaper image model suits rough boards with many quick variations.',
         ],
       },
       {
@@ -745,7 +747,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI storyboard generator?',
-        answer: `New accounts get ${START_CREDITS} free credits with no card. Each frame is charged at the image model’s price, and its result says about what it cost; the cheaper Muse Image 2 suits rough boards with many variations.`,
+        answer: `New accounts get ${START_CREDITS} free credits with no card. Each frame is charged at the image model’s price, and its result says about what it cost.`,
       },
       {
         question: 'Can I choose the storyboard style?',
@@ -761,7 +763,11 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Can I use my own sketches?',
-        answer: 'Yes. Attach them or upload them in the Library panel, and they become entries the agent can use as references for cleaned-up frames, or cut into the animatic as they are.',
+        answer: 'Yes. Attach them and ask for clean frames that keep your layout, or have them cut into the animatic as they are. They are kept in the Library panel, where you can also upload more.',
+      },
+      {
+        question: 'Will the faces be identical in every frame?',
+        answer: 'Close, not guaranteed. Redraw a frame that drifts, one change at a time.',
       },
     ],
     related: [
@@ -772,9 +778,10 @@ export const filmPages: readonly ContentPage[] = [
       'ai-video-editor',
       'ai-image-generator',
       'image-to-video',
+      'text-to-animation',
       'ai-voice-generator',
     ],
-    updated: '2026-12-25',
+    updated: '2026-12-26',
   },
   {
     slug: 'ai-script-writer',

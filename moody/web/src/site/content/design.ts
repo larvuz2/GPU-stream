@@ -179,11 +179,11 @@ export const designPages: readonly ContentPage[] = [
     slug: 'text-to-cad',
     cluster: 'design',
     keyword: 'text to cad',
-    title: `Text to CAD: From a Description to a Drawing | ${brand} AI`,
-    description: `Describe a part and ${brand}’s agent drafts it in CADCraft: dimensioned, toleranced, and checked, then exported as a PDF drawing, a DXF cutting file, or an STL.`,
+    title: `Text to CAD: A Dimensioned PDF or DXF From Words | ${brand} AI`,
+    description: `Describe a part and ${brand}’s agent drafts it in CADCraft: dimensioned and checked, then exported as a PDF drawing or a DXF cutting file.`,
     eyebrow: 'Text to CAD',
     h1: 'Text to CAD: describe it, and get a drawing you can make',
-    lede: `Text to CAD in ${brand} turns a written description into a dimensioned drawing in CADCraft: the agent asks for the sizes and the process your words leave open, draws at 1:1 with the tolerances that matter, checks it against how it will be made, and hands you a PDF, a DXF cutting file, or, through Blender, an STL. It does not produce STEP solids or replace an engineer’s check of loads and fits.`,
+    lede: `Text to CAD in ${brand} turns a written description into a dimensioned drawing in CADCraft: the agent asks for the sizes and the process your words leave open, draws at 1:1 with the tolerances that matter, checks it against how it will be made, and hands you a PDF, a DXF cutting file, or an STL for a flat-profile part (made in Blender, which needs a plan). CADCraft runs in your browser tab; new accounts get ${FREE_CREDITS} for the agent’s work, with no card.`,
     start: {
       discipline: 'architecture',
       format: 'Product',
@@ -197,6 +197,12 @@ export const designPages: readonly ContentPage[] = [
     },
     apps: ['cadcraft', 'blender'],
     sections: [
+      {
+        heading: 'What you get, and what you don’t',
+        paragraphs: [
+          'You get a PDF drawing or a DXF cutting file, and an STL for a flat-profile part (made in Blender, which needs a plan). You don’t get STEP or IGES, a parametric solid, or any load or stress calculation.',
+        ],
+      },
       {
         heading: `How text to CAD works in ${brand}`,
         paragraphs: [
@@ -232,10 +238,9 @@ export const designPages: readonly ContentPage[] = [
       {
         heading: 'What text to CAD does not replace',
         paragraphs: [
-          'Nothing is simulated. No load, stress, or fit under tolerance is computed, so the agent tells you what a hook or a bracket was sized by (a rule of thumb, a stock section) and that it is untested until someone builds one. If a part carries a load that matters to anyone’s safety, an engineer checks it before it is used.',
+          'The agent tells you what a hook or a bracket was sized by (a rule of thumb, a stock section) and that it is untested until someone builds one. If a part carries a load that matters to anyone’s safety, an engineer checks it before it is used.',
         ],
         bullets: [
-          'No STEP or IGES files and no parametric solid: a shop that asks for STEP gets a dimensioned drawing instead.',
           'Curves are approximated where ellipses and splines meet, so precise work is built from lines, arcs, and circles.',
           'DWG files it saves have not yet been confirmed in AutoCAD: send DXF, or have the recipient open the first DWG.',
           'The printer or the cutter is yours to run: you get the file and the settings to check.',
@@ -257,17 +262,21 @@ export const designPages: readonly ContentPage[] = [
       },
       {
         title: 'Take the files',
-        body: 'Download the PDF drawing and the DXF, or ask for an STL and a render from Blender.',
+        body: 'Download the PDF drawing and the DXF, or, with a plan, ask for an STL and a render from Blender.',
       },
     ],
     faq: [
       {
         question: 'Is there a free text to CAD tool?',
-        answer: `${brand} starts every account with ${FREE_CREDITS}, no card needed, and CADCraft runs in your browser tab at no cost. The agent’s work and any cloud machine come out of credits, and plans start at ${PLANS_FROM} a month when the free credits run out.`,
+        answer: `Partly. New accounts get ${FREE_CREDITS} with no card, and CADCraft runs in your browser tab, so a drawing needs no cloud machine. An STL does: it needs a plan, from ${PLANS_FROM} a month.`,
       },
       {
         question: 'Can text to CAD make STEP files?',
         answer: `Not in ${brand}. CADCraft writes DXF, DWG, PDF, SVG, and PNG, and Blender writes meshes such as STL, GLB, and OBJ; neither writes STEP or IGES. For a machined part that needs a solid model, the dimensioned drawing is the brief a solid modeler works from.`,
+      },
+      {
+        question: 'Can I open the file in my CAD program?',
+        answer: 'DXF opens in most CAD and cutting programs. DWG saved by CADCraft has not yet been confirmed in AutoCAD, so send DXF.',
       },
       {
         question: 'How accurate is text to CAD?',
@@ -291,7 +300,7 @@ export const designPages: readonly ContentPage[] = [
       'blender-online',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-26',
   },
   {
     slug: 'ai-architecture-generator',

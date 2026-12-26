@@ -961,7 +961,8 @@ export const enginePages: readonly ContentPage[] = [
       'An AI agent that works in real Blender: models at real size by script, lights, animates, and renders, and uses generated images as references and textures.',
     eyebrow: 'Blender AI',
     h1: 'Blender AI: an agent that models, lights, and renders in Blender',
-    lede: `${brand}’s agent is AI for Blender that works in Blender itself: it models at real size by running Python in the Blender you watch, lights and frames the scene, animates it, and renders, showing you a quick glimpse and asking before each decision that is yours. It can also generate images to use as references or textures, and you can take the controls at any moment.`,
+    lede: `${brand}’s agent is AI for Blender that works in Blender itself: it models at real size by running Python in the Blender you watch, lights and frames the scene, animates it, and renders, showing you a quick glimpse and asking before each decision that is yours. It runs in Blender on ${brand}’s cloud machines, so it is not an add-on for your own copy, and it needs a plan, from ${FROM_PRICE} a month, or bought credits. The ${START_CREDITS} free credits of a new account do not start Blender.`,
+    startLine: BLENDER_START,
     start: {
       discipline: 'art',
       format: '3D object',
@@ -1061,7 +1062,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'How much does Blender AI cost?',
-        answer: `Blender runs on a cloud machine, which comes with a plan. The agent’s work, any images it generates, and the machine’s minutes are paid in credits. New accounts start with ${START_CREDITS} free credits for their first pictures, which do not start a machine.`,
+        answer: `Blender runs on a cloud machine, which needs a plan, from ${FROM_PRICE} a month, or bought credits. The agent’s work, any images, and the machine’s minutes are paid in credits.`,
       },
     ],
     related: [
@@ -1074,7 +1075,7 @@ export const enginePages: readonly ContentPage[] = [
       'ai-image-generator',
       'pricing',
     ],
-    updated: '2026-12-25',
+    updated: '2026-12-26',
   },
   {
     slug: 'unreal-engine-online',
