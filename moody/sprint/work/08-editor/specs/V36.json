@@ -9,7 +9,7 @@
       "headline": "I only said it once",
       "until": 2.0,
       "box": [
-        90,
+        76,
         270,
         990,
         420
@@ -19,12 +19,14 @@
     {
       "id": "c",
       "cold_open": {
-        "from": 7.5,
-        "seconds": 2.28
+        "from": 6.2,
+        "seconds": 1.8
       }
     }
   ],
   "cover": {
-    "at": 9.0
+    "at": 10.8,
+    "headline": "I only said it once",
+    "y": 300
   }
 }
