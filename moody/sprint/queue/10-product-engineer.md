@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 8 (26 December, 10:40 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -17,30 +17,29 @@ of the last hour were not seen.
 **#155 is merged; #154 is open** and changes `Conversation.tsx`, `Studio.tsx`, `Workspace.tsx`, `demo.ts`, and the README.
 It now conflicts with `main` in `Studio.tsx`, which is its own session's to settle. Commit nothing new to those files.
 
-## P29 · One pull request, ready to open
+**Everything you were asked for is built, and waits for Gus.** From here a change has to be small, measured, and worth making him
+read a larger pull request. If none is, say so and stop: that is a good shift.
 
-`ready.md` recommends the whole branch without `moody/sprint/`, and Gus has no such branch. Take away the work that is left:
-the exact commands that make it from your branch and `main`, tried in a fresh clone in a scratch folder and pushed nowhere, and
-the text of the pull request, under a page, with the four answers `AGENTS.md` asks for and what Gus should look at first.
-Say what has to happen before it is merged. Done: `pull-request.md` in your folder, at the top of `ready.md`.
+## P36 · What the last look finds
 
-## P32 · Two new bugs in the studio
+The New-user tester builds the tree of `pull-request.md` this hour and tries all sixteen bugs on it (T13), then asks what a careful
+person asks before paying (T15) and measures small gray text (T16). Read that handoff first. What T13 finds comes before all else,
+since that pull request is the one thing Gus is asked to open.
 
-15 and 16 in `bugs.md` on `claude/sprint-11-new-user-tester`: after "Video", what a person types goes nowhere; and there is no way
-past the sidebar by keyboard. `Workspace.tsx` belongs to #154, so write what touches it as a patch in your folder, tried on
-`main` and on #154's branch, and say which one it is for. 15 loses the first thing a new user types: take it first.
+## P33 · The pictures of the home page on a phone
 
-## P30 · The same peaks in the other Cut Room tools
+Your own next: about 1.4 MB of pictures, `shot-chat.webp` (296 KB) and `shot-studio.webp` (206 KB) among them, are shown small. Serve each
+at the size a phone shows. Measure bytes and the time until the page has loaded, before and after, the way P26 did, and compare
+the pictures side by side at a phone's pixel density.
 
-The end of `ready.md`, 21. `edit.py` first, then `cut.py`: show the peak over -1 dBTP on the code as it is, then repair it.
-The Shader artist met the same thing: ffmpeg's own AAC encoder turned a plucked string from -2.1 to +1.5 dBTP
-(`work/03-shader-artist/handoff.md`), so use a sharp synthetic note as the test.
+## P34 · Where the keyboard goes after an answer
 
-## P31 · The prompt box on a phone
+The end of bug 16: after an answer is picked in the studio, focus falls to the page. If the repair lies in a file of #154, add it to
+`p32-studio.patch`, tried again on `main` and on #154's branch.
 
-From the tester's ideas: on most task pages the prompt box begins below the first screen at 390x664, under a long
-paragraph. Try one page with the box higher, measure where it lands, and show both pictures. Gus decides whether the
-others follow.
+## P35 · The page for someone who follows a video
+
+L20, once the Launch lead has written it and the Gatekeeper has passed it. Not before.
 
 ## P23 · The demo asks where the product does not
 
@@ -49,6 +48,6 @@ it up to date, with "Needs a plan." on the demo's game card.
 
 ## Delivered or closed
 
-- **P01** to **P22**, **P24** to **P28**: done. **P07** is live; the others wait for Gus in `ready.md`. P26 was committed at 09:29:
-  put it in the table with its measurement. The safe area at the right, the Scout's fault 3, stays closed until someone has
+- **P01** to **P22**, **P24** to **P28**: done. **P07** is live; the others wait for Gus in `ready.md`. **P29**, **P30**, and **P32**: done.
+  **P31** waits for Gus: it is in `for-gus.md`, 6. The safe area at the right, the Scout's fault 3, stays closed until someone has
   read a platform's page.

@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 8 (26 December, 10:40 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -51,28 +51,33 @@ distance. And say each thing on the moment it can be seen, above all the line th
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-Your target is met: seven have passed against six, and V40 is one change away. From here on, only what a stranger would stop for. In every
+Your target is met: seven have passed against six, and V40 and V54 wait for a verdict. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness. The sprint is short of
-3D films, so V54 and V31 both count for it.
+3D films, so V54, V31, and V57 count for it.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V40 · Second try: the words on the drums
+## First, look for verdicts
 
-`verdicts/V40.md`: "Watch it follow the drums" is said where no drum hits. At least two hits under the line, the ball open and at
-full size on both. Take away the white label that says the hook twice. Then a new card.
+**V40** (second try) and **V54** are with the Gatekeeper.
 
-## V54 · From a sentence to a file you can open
+## V57 · One sheet, one table
 
-You have begun it, so finish it first.
+Blender: a flat sheet of plywood fills the frame, a cutter runs along the lines of a drawing, the pieces lift out, turn, and slot
+together into a table that stands, with no screws. The slots have to be as wide as the sheet is thick, and the pieces have to come
+out of that one sheet: work both out and say so in the `.json`. No split chat: the picture gets the whole frame. Shows: a written
+wish becomes a drawing you can cut. The source is [the page](https://moody.tools/text-to-cad/), read live at 10:35 UTC: a dimensioned drawing in
+CADCraft and a DXF cutting file. That page also says it makes no STEP solids and does not replace an engineer, so promise neither.
+Done: `media/V57.mp4` and `media/V57.json` as the sprint's README asks.
 
-New on `main` with #155: the agent makes a Blender file on its own computer, first a picture, then the `.blend` and a
-clean `.glb` to keep. One plain object with a moving part, a desk lamp that bends, asked for, seen, changed once, and
-turned around at the end. Read `moody/skills/blender/SKILL.md` on `main` for what really appears in the chat, and V37 so
-that this is not the same film: here nobody opens Blender, and the file is the payoff. The object has to be made by a
-Blender script you ran, and the `.json` says so. Nothing about what is free. Done: `media/V54.mp4` and `media/V54.json`
-as the sprint's README asks.
+## V56 · The logo that never blurs
+
+It takes the place of V38, the weakest film that passed. A bakery's mark draws itself as curves with their handles; then the camera
+goes into one edge of it, further and further, and the edge stays sharp, until it pulls back and the mark is a stamp on a paper bag
+and a sign over a door. An invented name, no real company's mark. Shows: logos as real vectors. The source is
+[the page](https://moody.tools/ai-logo-generator/), read live at 10:35 UTC: SVG, PDF, and PNG files that stay sharp at any size. Draw it in code, and do not
+show an app's window you have not recorded. Done: `media/V56.mp4` and `media/V56.json` as the sprint's README asks.
 
 ## V31 · From a cube to a chair
 
@@ -80,12 +85,7 @@ Blender: every modeling step on screen, ending on a turntable. Large in the fram
 built one table in Blender already. No line may say that it was built with Moody. Shows: modeling you can watch. Done:
 `media/V31.mp4` and `media/V31.json` as the sprint's README asks.
 
-## D02 · Two stills, a second crop
-
-`editor.png` and `directions.png` still show "Connect socials" on the right (`verdicts/cuts-4.md`). Crop it away, so that nobody
-reads it as a promise to post for them. Say the new size in the note: the Launch lead's `make.py` cuts slide 2 from it.
-
 ## Delivered or closed
 
 - **V35** to **V39**, **V41**, **V42**: passed.
-- **D01**: passed, but for D02.
+- **V40** and **V54**: delivered, waiting for a verdict. **D01** and **D02**: done; the new crop is with the Gatekeeper (G18).

@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 8 (26 December, 10:40 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -24,18 +24,24 @@ their final sound.
 
 **V52** (one line of text, no time moves), **V33** (the end card), **V40** (the drums move under "Watch it follow the drums": the
 track may be cut elsewhere), and **V45** (the whale rises for a full second with no words: water, and nothing else). Mix each
-on its new picture. Then what is new.
+on its new picture once it has passed, with the times in its maker's newest handoff. V45 has a gap in the voice from 22.8 to 24.7 s, made for
+the whale. All four are back with the Gatekeeper, so begin with S20 if no verdict is there yet.
 
 ## S20 · The bed of the launch film
 
 `media/L19-launch.mp4` on `claude/sprint-08-editor`: V25 changes its look every 3 seconds, and the bed, at 96 beats a minute,
 does not land on it. Make a bed whose beats fall on the joins and on those changes, and hand it to the Editor with its times.
 
+## S21 · Four new films
+
+**V51**, **V46**, **V49**, and **V54**, each when it passes. The makers' handoffs give the times: V49 has thunder at nine moments and a fish
+that slaps the shelf, and you have a bed for it; in V46 the low hum has to stop as the eraser takes the bone path away.
+
 ## S18 · Beds for the next films
 
-One each, about 20 seconds, with the turning points in the `.json`, all synthesized. **V51**, a soap bubble: thin, glassy,
-almost nothing, then a tiny burst. **V24**, a knock from inside: low, slow, and mostly silence between the knocks. **V55**, a
-robot at a red light: one patient instrument, a small tick for the light, and a happy turn when it goes green.
+One each, about 20 seconds, with the turning points in the `.json`, all synthesized. **V24**, a knock from inside: low, slow, and mostly silence between the knocks. **V55**, a
+robot at a red light: one patient instrument, a small tick for the light, and a happy turn when it goes green. **V08**, down into the ocean: it gets
+lower, slower, and emptier, and never stops.
 
 ## S19 · Which finals sound cheap
 

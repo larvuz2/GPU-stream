@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 8 (26 December, 10:40 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -35,23 +35,18 @@ does not show it. Step through every frame around each entrance, turn, and exit 
 **Two more, from the last verdicts.** The picture says the claim best when it carries a mark for it: a gap, an old level, a
 distance. And say each thing on the moment it can be seen, above all the line that tells the viewer to look.
 
-Six of ten have passed, and V33 is two small changes away. Three more after that reach ten. Film has the longest way to go, so keep
-to one new card a shift.
+Six of ten have passed, and V33 and V49 wait for a verdict. Two more after them reach ten, and the Demo maker's V54 and V31 count
+for this style too. Keep to one new card a shift.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V33 · Second try: room for the words
+## First, look for verdicts
 
-`verdicts/V33.md`: the last two lines lie on the drawing. Make the finished drawing a little smaller or lower, so that the
-first stands in empty paper and "Open moody.tools" below the water. Keep the brush out of the two captions it crosses. Then a
-new card.
-
-## V49 · A storm in a bottle
-
-Code film: a ship in a bottle on a shelf, and its sea wakes up at night. Shows: a film drawn by code. Done:
-`media/V49.mp4` and `media/V49.json` as the sprint's README asks.
+**V33** (second try) and **V49** are with the Gatekeeper. If V49 comes back, start with the neck of the bottle: it is so faint that
+the lip seems to float, and the cork that flies out of it is the joke. Your handoff puts V32 next: V55 comes before it, because its
+idea has already won a trial.
 
 ## V55 · The robot at the red light
 
@@ -81,4 +76,5 @@ Blender: a camera path through a working gear train whose ratios are right. Show
 
 ## Delivered or closed
 
+- **V33** and **V49**: delivered, waiting for a verdict.
 - **V25** to **V30**: passed. **V31** went to the Demo maker.

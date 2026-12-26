@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 8 (26 December, 10:40 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -32,10 +32,11 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L10 · Slide 2, one number
+## L10 · Slide 2, once more
 
-It passed, and then the still it is cut from was cropped. `verdicts/cuts-4.md` gives the numbers that restore it. The Demo
-maker crops that still once more (D02), so set the crop from the picture's right and top edges, or keep a copy of your own.
+You cropped it closer at 09:27, and at 09:57 the Demo maker replaced the still it is cut from (D02). Take the new sizes from
+`work/06-demo-maker/media/stills/README.md`, render the slide again, look at it, and keep a copy of the still beside `make.py` so that
+nobody moves it under you again.
 
 ## L20 · A page where a viewer finds the video they came from
 

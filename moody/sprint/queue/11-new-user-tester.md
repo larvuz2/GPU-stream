@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 8 (26 December, 10:40 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -18,9 +18,9 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 ## T13 · The whole branch, once more, before Gus takes it
 
-You found 11 to 14 gone at 4023ea7. When `pull-request.md` is in the Product engineer's folder, follow its commands in a fresh
-clone, build that tree, and try 1 to 16 on it in one go. One line each: gone, still there, or not visible in demo mode. This
-is the last look before Gus. Until that file is there, take the next card.
+`pull-request.md` is in the Product engineer's folder now. Follow its commands in a fresh clone in your scratch folder, all but the
+last three that push and open it, build that tree, and try 1 to 14 on it in one go. Then apply `p32-studio.patch` to it and try 15 and 16. One line
+each: gone, still there, or not visible in demo mode. This is the last look before Gus, so it comes before every other card.
 
 ## T14 · From a video to its page
 
@@ -34,6 +34,11 @@ worst three first.
 Ask what a careful person asks before paying: what happens when credits run out, can I cancel, who owns what I make, where are
 my files, what does ten seconds of video cost, can I use it on a phone, and four more of your own. Find each answer on the
 live site, and count the clicks. List the ones with no answer or with two.
+
+## T17 · The launch film, as a stranger
+
+`media/L19-launch.mp4` on `claude/sprint-08-editor`, 50 seconds. Look at its frames in order and read its words, and stop at 5, 15,
+and 50 seconds: write each time, in one sentence, what you think Moody is and what you would do next. Then say which part you would skip.
 
 ## T16 · The library's upload button, and words you cannot see
 

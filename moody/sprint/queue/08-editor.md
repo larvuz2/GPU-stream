@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+Checked at hour 8 (26 December, 10:40 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
 to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -38,7 +38,8 @@ files out of the calendar first. From now on: a cold open shows a wonder, never 
 
 ## E03 · Cut what passes
 
-**V05**, **V29**, **V48**, and **V38** passed at 09:31, with final mixes. Then V52, V33, V40, V45. Today 64 of 120: thirty-five
+**V05**, **V29**, **V48**, and **V38** passed at 09:31, with final mixes. Then V52, V33, V40, V45, V51, V46, V49, and
+V54, each once it has passed and is mixed. Today 64 of 120: thirty-five
 cuts that stand, and twenty-nine delivered files counted as opening `a`. A target of 120 is no reason for a weak cut: say so in
 the handoff when a video has only one good opening.
 
@@ -47,7 +48,7 @@ first week, and its post quotes no credits.
 
 ## E21 · The calendar, brought up to date
 
-V47 is dropped: its row goes to V52. V53, V54, and V55 are new. Put the best first: the first five days are what Gus will
+V47 is dropped: its row goes to V52. V53 to V57 are new. Put the best first: the first five days are what Gus will
 watch, so name in one line each why those fifteen are there. For each of the seven pages you link, read the page and say
 whether it shows or names what its video shows; the tester's T09 and T14 help.
 
