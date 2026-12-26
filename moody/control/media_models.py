@@ -936,33 +936,43 @@ ID_OWNERS = (
     "speridlabs", "tbc", "topaz", "tripo3d", "vast", "veed",
 )
 PROVIDER_LINK = re.compile(
-    r"https?://[^\s)\"'<>]*(?:fal\.(?:ai|run|media)|falserverless|fal_cdn)(?:[^\s)\"'<>]*[^\s)\"'<>.,;:!?])?", re.IGNORECASE
+    r"(?<![\w/])https?://[^\s)\"'<>]*(?:fal\.(?:ai|run|media)|falserverless|fal_cdn)(?:[^\s)\"'<>]*[^\s)\"'<>.,;:!?])?",
+    re.IGNORECASE,
 )
 PRINTED_ID = re.compile(
     rf"(?<![\w./-])(?:{'|'.join(re.escape(owner) for owner in ID_OWNERS)})(?:/[a-z0-9._-]*[a-z0-9_-])+(?![\w-])"
 )
 # The end of a file's name, which a version (`v4.5`, `veo3.1`) is not
 FILE_ENDING = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,7}$")
-# What the page says in place of the provider, in the order it is looked for
+# What the page says in place of the provider, in the order it is looked for. A tool's name takes the article before
+# it, so that none is doubled. A run of blanks or of links is tried from its start alone, which keeps the time linear
 UNNAMED = tuple(
     (re.compile(pattern, re.IGNORECASE), said_instead)
     for pattern, said_instead in (
-        (r"\bFAL_KEY\b", "the service key"),
-        (r"\bfal_models\b", "the model search"),
-        (r"\bfal_model\b", "the model details"),
-        (r"\bfal_run\b", "a model run"),
+        (r"\b(?:(?:the|an?) )?FAL_KEY\b", "the service key"),
+        (r"\b(?:(?:the|an?) )?fal_models\b", "the model search"),
+        (r"\b(?:(?:the|an?) )?fal_model\b", "the model details"),
+        (r"\bthe fal_run\b", "the model run"),
+        (r"\b(?:an? )?fal_run\b", "a model run"),
         (r"\bfal's (?:catalog|catalogue)\b", "the model catalog"),
         (r"\bfal's pricing(?: API)?\b", "the pricing service"),
         (r"\bfal's closest\b", "the closest"),
         (r"\bfal has no endpoint\b", "there is no model"),
         (r"\bfal said\b", "the model said"),
-        (r"\b(?:a )?fal endpoint id\b", "a model id"),
+        (r"\bfal endpoint id\b", "model id"),
         (r"\bfal endpoint(s?)\b", r"model\1"),
         (r"\bfal (models?)\b", r"\1"),
+        # Used as an adjective, the name goes and the noun it qualifies stays
+        (
+            r"\b(a|an|the|any|each|every|which|one|another|some|no|two|three|both|all|this|that|these|those|my|our|your|its"
+            r"|their|other|same|new) fal(?:-ai|\.ai)? (?=\w)",
+            r"\1 ",
+        ),
+        (r"(?<![\w/.-])fal-hosted(?![\w/-]|\.\w)", "hosted"),
         (r"\bfal's\b", "the model service's"),
-        (r"\s+on fal(?:\.ai)?(?=\s*(?:$|[.,;:!?)](?!\w)))", ""),
+        (r"(?<!\s)\s+on fal(?:\.ai)?(?=\s*(?:$|[.,;:!?)](?!\w)))", ""),
         # Not where it is part of a longer name: a repository, a folder, or a file of the person's
-        (r"(?<![\w/.-])fal(?:-ai|\.ai)?(?![\w'/-]|\.\w)", "the model service"),
+        (r"(?<![\w/.-])fal(?:-ai|\.ai)?(?![\w/-]|'[a-z]|\.\w)", "the model service"),
     )
 )
 
@@ -981,12 +991,23 @@ def renamed(found: re.Match[str]) -> str:
     return name_of(text) if certain and not FILE_ENDING.search(text) else text
 
 
-def shown(text: str) -> str:
-    """A generation tool's line for the page: model ids as names, the provider's links as "the file", and its name nowhere.
+# The tools whose lines on the page are about a model or an endpoint, which pass `media_models.shown`; another tool's
+# line names the person's own files and repositories, and stays as written
+MODEL_TOOLS = frozenset({
+    "generate_image", "generate_video", "generate_audio", "finish_draft", "fal_models", "fal_model", "fal_run",
+    "show_take", "media_edit", "media_route", "cinematic_guide", "shot_redo", "shot_dialogue", "audio_stems",
+    "game_character", "game_prop", "voice_clone", "voice_delete",
+})
 
-    It is for those tools' lines alone, which name no file or repository of
-    the person's by an owner's name; even so an id is renamed only where it can
-    be nothing else (`renamed`). It is cheap, pure, and safe to call twice.
+
+def shown(text: str) -> str:
+    """Words for the page: model ids as names, the provider's links as "the file", and its name nowhere.
+
+    It is for a generation tool's line and for the agent's thoughts, as the page
+    reads them (`service.Sessions.shown_events`), never for its replies, which
+    may be about a repository or file of the person's. An id is renamed only
+    where it can be nothing else (`renamed`), and the name stays where it is
+    part of a longer word or a path. It is cheap, pure, and safe to call twice.
     """
 
     def opening(found: re.Match[str], words: str) -> str:

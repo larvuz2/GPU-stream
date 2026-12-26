@@ -824,13 +824,6 @@ PERK_TOOLS = frozenset({"generate_image", "generate_video", "fal_run", "media_ed
 # `fal_run`, `media_edit`, and `treg_call` need it for a video model alone, and `engine_start` for a cloud machine,
 # which each refuses where it knows. The agent's `workspace` needs none: any balance that pays its minutes opens it
 PLAN_TOOLS = frozenset({"generate_video", "shot_redo", "shot_dialogue", "finish_draft"})
-# The tools whose lines on the page are about a model or an endpoint, which pass `media_models.shown`; another tool's
-# line names the person's own files and repositories, and stays as written
-MODEL_TOOLS = frozenset({
-    "generate_image", "generate_video", "generate_audio", "finish_draft", "fal_models", "fal_model", "fal_run",
-    "show_take", "media_edit", "media_route", "cinematic_guide", "shot_redo", "shot_dialogue", "audio_stems",
-    "game_character", "game_prop", "voice_clone", "voice_delete",
-})
 # What a song is separated into by its players, and the endpoint and model that do it
 INSTRUMENT_STEMS = ("vocals", "drums", "bass", "other")
 INSTRUMENTS_ENDPOINT = "fal-ai/demucs"
@@ -7195,7 +7188,7 @@ class Agent:
                     turn.release()
             result.content = redacted(within_reach(result.content), turn.redact)
             result.summary = turn.redact(result.summary)
-            if name in MODEL_TOOLS:
+            if name in media_models.MODEL_TOOLS:
                 result.summary = media_models.shown(result.summary)
             ended = {"call_id": call_id, "ok": result.ok, "summary": result.summary, **(turn.actor.charge or {})}
             if turn.actor.media_attempt is not None:
@@ -7499,7 +7492,7 @@ class Agent:
         from the engine the call names (one that names no engine of the project is "Engine"), a
         channel's call with the command it runs (`channel_command`), wherever the engine runs. A
         generation on an endpoint, not a preset, names its model, and a line of
-        `MODEL_TOOLS` passes `media_models.shown`. A GitHub call names its
+        `media_models.MODEL_TOOLS` passes `media_models.shown`. A GitHub call names its
         repository wherever the project links more than one, so an approval to open or merge a
         pull request says which. No title names the agent's workspace or its machine: the person
         sees what was done, never where. Nor does one name fal or treg, which the person meets as
@@ -7635,7 +7628,7 @@ class Agent:
                 else "Looking through the Unreal Editor's tools"
             ),
         }.get(name, name)
-        return media_models.shown(line) if name in MODEL_TOOLS else line
+        return media_models.shown(line) if name in media_models.MODEL_TOOLS else line
 
     # The account's memory (`memory.py`)
 
@@ -11219,7 +11212,7 @@ class Agent:
         sound = f"{scratch}/sound.wav"
         sent: list[str] = []
         try:
-            lines = [f"cd {shlex.quote(folder)}"]
+            lines = ["set -e", f"cd {shlex.quote(folder)}"]
             given = f"./{source}"
             if link is not None:
                 given = f"{scratch}/source{PurePosixPath(source).suffix[:8]}"

@@ -270,7 +270,7 @@ edit keeper show`. A character whose look changed mid-story is a new entry and a
 
 The references, sent together, take about a minute, the score up to two, and the storyboards another
 minute. A Kling 4.5 draft takes three to eight minutes by its length, and finishing it in 1080p about
-half a minute and eleven seconds a second. On Happy Wan a 45-second take takes about 26 minutes at
+a minute and eleven seconds a second. On Happy Wan a 45-second take takes about 26 minutes at
 720p and about 45 at 1080p. Takes sent together take about as long as the longest. The take card says
 the time.
 

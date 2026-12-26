@@ -660,11 +660,12 @@ KLING = "kling/v4.5-preview/reference-to-video"
 KLING_WORDS = "kling/v4.5-preview/text-to-video"
 KLING_FRAME = "kling/v4.5-preview/image-to-video"
 KLING_FINISH = "kling/v4.5-preview/draft-to-video"
-# How long Kling takes on fal as measured, a take at 480p and straight at 1080p alike, and finishing a draft about 30 s
-# and 11 s a second. A take starts at 180 s and not the 120 s of its median, so that a card does not promise less than
-# the person will wait: nine drafts in ten came within 180 s and 7 s a second made
+# How long Kling takes on fal as measured, for a take (at 480p and straight at 1080p alike) and for finishing a draft. A
+# card is not to promise less than the person will wait, so each starts above its median. A take starts at 180 s, not
+# the median's 120 s: nine drafts in ten came within 180 s and 7 s a second made. Finishing starts at 60 s, with 11 s a
+# second: two drafts of 6 s finished in 91 s and 109 s, and one of 10 s in 172 s
 KLING_PACE = (180.0, 7.0)
-KLING_FINISH_PACE = (30.0, 11.0)
+KLING_FINISH_PACE = (60.0, 11.0)
 # How long enlarging a draft to 1080p takes, as measured: about 13 s and 1 s a second of film
 ENLARGE_PACE = (13.0, 1.0)
 # What Kling publishes it charges a second at each resolution

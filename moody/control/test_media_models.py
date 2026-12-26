@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -10,7 +11,7 @@ import media_models
 from generation import VIDEO_PRESETS, CatalogUnreachable, Fal, Unfit, endpoint_input
 from media_models import Need, Offer, settle
 from scripted_fal import ENDPOINTS, KLING, KLING_WORDS, ScriptedFal, TEXT_TO_IMAGE
-from test_api import auth, studio
+from test_api import auth, events, new_project, studio
 
 __all__ = ["studio"]
 
@@ -106,6 +107,60 @@ def test_the_pages_line_says_no_id_no_provider_and_leaves_no_hole_where_a_link_w
     assert media_models.shown("Searching fal models on fal.ai.") == "Searching models."
     assert media_models.shown("https://v3.fal.media/files/a.png is ready.") == "The file is ready."
     assert media_models.shown("Ran fal-ai/veo3.1 and bytedance/seedream/v5.5/edit") == "Ran Veo 3.1 and Seedream 5.5"
+
+
+def test_a_thought_that_names_the_provider_before_a_noun_reads_without_it():
+    for thought, said in (
+        ("which would keep the native quality, and I'll look up which fal model does that.",
+         "which would keep the native quality, and I'll look up which model does that."),
+        ("how to mix the audio: a fal ffmpeg compose or merge-audios call could do it",
+         "how to mix the audio: a ffmpeg compose or merge-audios call could do it"),
+        ("and searching fal's models for an audio-mixing endpoint.",
+         "and searching the model service's models for an audio-mixing endpoint."),
+        ("I'll go with the fal_run route. A fal_run costs less, and the FAL_KEY is set for the fal_models call.",
+         "I'll go with the model run route. A model run costs less, "
+         "and the service key is set for the model search call."),
+        ("Which fal endpoint id takes audio?", "Which model id takes audio?"),
+        ("I'd use a fal-ai model for my fal call.", "I'd use a model for my call."),
+        ("It keeps a fal-hosted copy.", "It keeps a hosted copy."),
+        ("The error says 'fal' and nothing more.", "The error says 'the model service' and nothing more."),
+        ("The fal queue is slow, so I'll try another fal endpoint.", "The queue is slow, so I'll try another model."),
+    ):
+        assert media_models.shown(thought) == said
+    kept = "That is false: the falcon shot in src/fal/client.py stays."
+    assert media_models.shown(kept) == kept
+
+
+def test_a_long_run_of_blanks_or_of_links_is_read_at_once():
+    for text in (" " * 40_000, "https://" * 5_000):
+        began = time.monotonic()
+        media_models.shown(text)
+        assert time.monotonic() - began < 1, text[:8]
+
+
+def test_a_log_read_back_says_no_provider_in_thoughts_or_model_calls_and_keeps_what_it_holds(studio: SimpleNamespace):
+    film = new_project(studio.client)
+    words, clean = "I'll look up which fal model does that.", "I'll look up which model does that."
+    title = "Running fal-ai/kling-video/v3/pro/image-to-video"
+    stored = [
+        ("thinking", {"text": words, "block": "m:0"}),
+        ("thinking", {"text": words, "block": "m:1", "partial": True}),
+        ("thinking", {"text": words, "agent_id": "a1"}),
+        ("tool_start", {"call_id": "c1", "tool": "fal_run", "title": title}),
+        ("text", {"text": words, "block": "m:2"}),
+        ("tool_start", {"call_id": "c2", "tool": "read_file", "title": "Reading src/fal/client.py"}),
+    ]
+    for kind, data in stored:
+        row = {"project_id": film["id"], "turn_id": None, "kind": kind, "data": dict(data)}
+        studio.store.insert("project_events", row)
+
+    read = [event["data"] for event in events(studio.client, film["id"])["events"]]
+    path = f"/v1/projects/{film['id']}/events"
+    before = studio.client.get(path, headers=auth("alice-token"), params={"before": 10**9})
+    assert [event["data"] for event in before.json()["events"]] == read
+    assert [data["text"] for data in read[:3]] == [clean] * 3 and "fal" not in read[3]["title"].lower(), read
+    assert read[4:] == [data for _, data in stored[4:]]
+    assert [row["data"] for row in studio.store.tables["project_events"].values()] == [data for _, data in stored]
 
 
 def test_a_person_reads_the_list_and_saves_a_model_that_can_run_here_and_no_other(studio: SimpleNamespace):

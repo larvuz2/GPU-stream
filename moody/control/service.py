@@ -8262,6 +8262,10 @@ class Sessions:
         `game` event but each project's newest is served slim (`slim_games`);
         a call's `draft`, the provider's private id of a video it can finish
         (`Agent.tool_finish_draft`), is left out;
+        the agent's thoughts and the title of a call of `media_models.MODEL_TOOLS`
+        pass `media_models.shown`, here rather than where they are written, so
+        that sessions already in the log read so too and the log keeps the
+        model's own words;
         a caller that holds the newest already (`game_read`) passes `slim`
         false, so a newer event landing meanwhile cannot slim it.
         """
@@ -8274,6 +8278,12 @@ class Sessions:
             event, data = self.public_event(row), row["data"]
             if row["kind"] == "tool_end" and "draft" in data:
                 data = {key: value for key, value in data.items() if key != "draft"}
+                event["data"] = data
+            worded = "text" if row["kind"] == "thinking" else None
+            if row["kind"] == "tool_start" and data.get("tool") in media_models.MODEL_TOOLS:
+                worded = "title"
+            if worded in data:
+                data = {**data, worded: media_models.shown(data[worded])}
                 event["data"] = data
             held = SIGNED_FILES.get(row["kind"])
             if held in data:
