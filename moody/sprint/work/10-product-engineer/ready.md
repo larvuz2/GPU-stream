@@ -58,6 +58,7 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | AJ. "Create account" on the smallest phones (37) | `0a69f72` | W; **without it the branch makes live worse there** |
 | AK. "A plan", not "added credits" (38) | `d0cf5bb` | W |
 | AL. A PNG does not stay sharp (39) | `6c5656f` | |
+| AM. Billing tells a free account what it can start (40) | `daff7d6` | |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
@@ -673,6 +674,23 @@ sentence it is right for those accounts, and it is yours to decide.
 It said that SVG, PDF, and PNG files stay sharp at any size. Now: "SVG and PDF files that stay sharp at any size, and a PNG". 1. **Reproduced?** On the built page.
 2. **Gone?** Yes, there. 3. **What else?** The page's description for search engines, within its 160 characters. 4. **Stripped?** Two lines.
 
+## 40. Bug 22: Billing told a free account of machine hours it does not have
+
+Settings, Billing, for an account with 300 free credits, in the demo. Before and after: `shots/s14-billing.jpg`.
+
+| "Your credits last" | Before | Now |
+| --- | --- | --- |
+| Starter, Builder, Pro | 6 hr 49 min, 2 hr 45 min, 1 hr 32 min | Needs a plan |
+| Studio | 1 hr 45 min | 15 min of Blender |
+| The line on images, video, and sound | names no limit | "... and one short video. More video needs a plan." |
+
+1. **Reproduced before?** Yes: the table, with the demo's account made a free one by a local edit that is not committed. 2. **Gone now?** Yes, there, in Chromium at 320, 390, and 1366 wide,
+and a new check in `billing/usage.test.ts` holds it. Not tried: a real account. 3. **What else?** An account that is paid for reads what it read before (the same check). The minutes are what the control
+plane reports as left, or fewer where the credits end first. 4. **Stripped?** Yes.
+
+**Looked at and left:** the refusal "Add credits to start another, or stop one" (the tester's `t21.md`). A free account cannot get it: with one machine open it is refused earlier, by "One machine at a time
+here", and with none open the database raises the other refusal (`Sessions.request` in `control/service.py`, `moody_request_session`). Read in the code, not tried.
+
 ## Looked at and left: P39's still, and P41
 
 - **A still on the first phone screen (P39):** not built. At 390x664 the box starts at 594 on `/text-to-animation/` and at 689 on `/ai-film-maker/`, so a still of 160 pixels
@@ -696,7 +714,7 @@ as they are, since they are right again if you sell it. It applies to `main` and
 ## Not a commit: P35, the page for someone who saw a video
 
 **Yours to decide.** `videos-page.patch` adds `/videos/`: the nine videos of the calendar's first three days, each with a prompt under it that starts something like it, and a link to the page
-from the home page's video section. The text is the Launch lead's (`pages/videos.md`, L30). Picture: `shots/p35-videos.jpg`. After the pull request, in a branch of its own:
+from the home page's video section. The text is the Launch lead's (`pages/videos.md`, L30, as pushed at 15:25 UTC: V53, V60, V51, V24, V27, V01, V13, V32, and V05). Picture: `shots/p35-videos.jpg`. After the pull request, in a branch of its own:
 
 ```sh
 git show origin/claude/sprint-10-product-engineer:moody/sprint/work/10-product-engineer/videos-page.patch | git apply
@@ -704,7 +722,7 @@ git show origin/claude/sprint-10-product-engineer:moody/sprint/work/10-product-e
 bash ../videos-media.sh moody/web/public/media/seen
 ```
 
-*You should see* nine `.mp4` and nine `.webp` files, 32 MB together, after about two and a half minutes. They stay in the repository's history for good.
+*You should see* nine `.mp4` and nine `.webp` files, 36 MB together, after about two minutes. They stay in the repository's history for good.
 
 1. **Missing before?** Yes: no page shows the videos that are posted. 2. **There now?** Yes, on the built page in Chromium: all nine play, no failed request, no sideways scroll at 320, 390, and 1366 wide, and each
    link carries its prompt, format, and style. **No link was followed into the studio and no prompt was sent to Moody.** Somebody with an account should send the nine first, and drop those that lead nowhere near.
@@ -758,6 +776,12 @@ is needed with it: without it, a person who stops the turn early and comes back 
 a machine that nobody started. Seen, then gone with the patch. Apply it with `git apply` once that file is free.
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
+
+## Checks for 40 and P35, shift 14
+
+All 37 of the web's tests, types, lint of `src/studio` and `src/lib`, and the build of 58 pages; with `videos-page.patch`, types, lint of `src/site` and `src/landing`, and the build of 59. `ruff`, `codespell`, and the
+vendored-skills hook passed on the whole tree. `clippy` was tried and cannot build here (`libudev` is missing); most other Rust hooks and `web-lint`, which does not read Moody's web, were left out. No Python and no Rust
+changed, so their tests were not run again. Chromium only.
 
 ## Checks for 37 to 39, shift 12
 

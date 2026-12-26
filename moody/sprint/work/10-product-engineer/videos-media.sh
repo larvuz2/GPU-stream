@@ -18,17 +18,17 @@ trap 'rm -rf "$sources"' EXIT
 mkdir -p "$out"
 
 # Card, name on the site, the seat and file that hold the posted cut, and the quality (`crf`):
-# the paper bird's confetti takes 9.5 MB at 26 and 5.9 at 31.
+# three with fine detail take a higher one, which halves the city's 9.2 MB and shows no difference side by side.
 films=(
+  "V53 church 07-sound-designer V53.mp4 26"
+  "V60 umbrella 07-sound-designer V60.mp4 29"
+  "V51 soap-bubble 07-sound-designer V51.mp4 26"
+  "V24 egg 07-sound-designer V24.mp4 26"
   "V27 taxi 07-sound-designer V27.mp4 26"
   "V01 black-hole 07-sound-designer V01.mp4 26"
-  "V48 giant 07-sound-designer V48.mp4 26"
+  "V13 island 07-sound-designer V13.mp4 30"
   "V32 night-train 07-sound-designer V32.mp4 26"
-  "V53 church 07-sound-designer V53.mp4 26"
-  "V29 paper-bird 07-sound-designer V29.mp4 31"
-  "V30 pancake 08-editor V30-b.mp4 26"
-  "V52 one-string 07-sound-designer V52.mp4 26"
-  "V24 egg 07-sound-designer V24.mp4 26"
+  "V05 city 07-sound-designer V05.mp4 31"
 )
 
 # fetch SEAT FILE TO: one file of a seat's media folder.

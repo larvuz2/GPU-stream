@@ -16,6 +16,7 @@ what stood between a visitor and an account, and three faults in the videos Mood
 - "Create account" is in view on short screens, the smallest phones too, and return starts a new line on a touch screen.
 - A closed video card shows its price beside Generate.
 - A running machine is named in the header, and a new game's card says which kinds need a plan.
+- Billing tells a free account the Blender minutes and the video it has, not hours of machines it cannot start.
 - When Moody's own provider account is paused, the person is told so and the operator's log has an ERROR.
 
 **The Cut Room**

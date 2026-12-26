@@ -6,7 +6,7 @@
 
 # One pull request, ready to open
 
-All the repairs of this branch in one pull request: 84 files, without the sprint's own. Tried in a fresh clone on `main` at #155
+All the repairs of this branch in one pull request: 87 files, without the sprint's own. Tried in a fresh clone on `main` at #155
 (42d2f06), and pushed nowhere.
 
 **Three things of the sprint stay out**, not one: `moody/sprint/`, `.claude/settings.json` (it forbids tools to these sessions, and would do
@@ -25,7 +25,7 @@ git show origin/claude/sprint-10-product-engineer:moody/sprint/work/10-product-e
 gh pr create --base main --title "Moody: what the site promises is what a new account gets" --body-file ../body.md
 ```
 
-*You should see* "84 files changed" before the push. A few more is a later shift of this seat; a file outside `moody/` and
+*You should see* "87 files changed" before the push. A few more is a later shift of this seat; a file outside `moody/` and
 `addons/modal/cutroom/` is a mistake. If `git merge` names a conflict, `main` has moved: stop, and this seat brings the branch up to date.
 
 ## Before it is merged

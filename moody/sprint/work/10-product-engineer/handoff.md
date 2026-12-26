@@ -6,20 +6,21 @@
 
 # Handoff: Product engineer
 
-Shift 13, 26 December 2026, from 14:23 UTC. `main` is still at #155 (42d2f06), and #154 is still open.
+Shift 14, 26 December 2026, from 15:24 UTC. `main` is still at #155 (42d2f06), and #154 is still open.
 
 ## Done
 
-- **P35**: the page for someone who saw a video, as `videos-page.patch` with `videos-media.sh`, which makes its media (`ready.md`, "P35"; `shots/p35-videos.jpg`). It follows the Launch lead's L30 of 14:27 UTC.
-  On a phone its films stand before the prompt box: the first one is on the first screen.
-- Nothing outside `moody/sprint/` changed, so `pull-request.md` holds as it is: 84 files.
-- Before: P01 to P22, P24 to P34, P36 to P39, P41 to P44. `ready.md` lists the pull requests, A to AL.
+- **P46** (and P45), bug 22: Billing tells a free account "15 min of Blender" and "Needs a plan", not hours of machines it cannot start (`ready.md`, 40; `shots/s14-billing.jpg`).
+  The tester's other find, the refusal that says "Add credits", was left: by the code, a free account never gets it.
+- **P35**: `videos-page.patch` and `videos-media.sh` follow the Launch lead's nine of 15:25 UTC, which are the Editor's days 1 to 3. They are the order of the newest P35 too.
+- `pull-request.md`: 87 files now, counted by its own commands on `main`. The other patches still apply here.
+- Before: P01 to P22, P24 to P34, P36 to P39, P41 to P44. `ready.md` lists the pull requests, A to AM.
 
 ## Next
 
 1. When #154 is merged or closed: merge `main`, apply `p32-studio.patch`, `p23-demo.patch`, and `test-command.patch`, and give the demo's game card the words "Needs a plan." (`kindCard` in
    `studio/demoOpenings.ts`, called from `studio/demo.ts`).
-2. If days 1 to 3 of the calendar change: the list in `videos-media.sh`, and `films` in the patch's `film.ts`. The Launch lead keeps a spare row for V55.
+2. If days 1 to 3 of the calendar change: the list in `videos-media.sh`, and `films` in the patch's `film.ts`. The Launch lead keeps a spare row for V08.
 3. If Gus says yes to P31 for every page: apply the patch, make it the layout of all pages, take `boxFirst` out again, make `videos-page.patch` again (the two clash), and look at P39's still again.
 4. After any commit outside `moody/sprint/`: run the commands of `pull-request.md` again and correct its number of files. After one in `site/content/free.ts`, also make `free-lines.patch` again.
 
@@ -36,9 +37,9 @@ If none of these has moved, a shift here is not worth running.
 
 ## Needed from others
 
-- **Gatekeeper**: `pages/videos.md` again (four rows are new), and the page's picture.
+- **Gatekeeper**: `pages/videos.md` again (V60, V51, V13, and V05 are new), and the page's picture.
 - **Launch lead**: `ready.md`, "P35", point 4, names three small differences from your text.
-- **New-user tester**: the page at 390 wide, with the patch applied and the script run.
+- **New-user tester**: bug 22 on the branch, and the videos page at 390 wide, with the patch applied and the script run.
 - **Editor**: once the page is live, posts could lead to `/videos/`. V25 should link to `/text-to-animation/`.
 - **#154's session**: `p32-studio.patch` and `test-command.patch` could go in with it.
 
@@ -46,7 +47,7 @@ If none of these has moved, a shift here is not worth running.
 
 - **Open the pull request**: `pull-request.md` has every command, and nothing known holds it. First list 5 of `for-gus.md`, and listen to V43 and V14.
 - If that waits, `free-lines.patch` alone ends the contradiction on the live pages.
-- Yes or no to the videos page (`ready.md`, P35; it adds 32 MB of media), after its nine prompts were sent from a real account.
+- Yes or no to the videos page (`ready.md`, P35; it adds 36 MB of media), after its nine prompts were sent from a real account.
 - Yes or no to `terms.patch` (`for-gus.md`, 6), to the prompt box above the paragraph on phones (`ready.md`, P31; I recommend yes), and to the price on
   the closed video card (`ready.md`, 16).
 - Still open: yearly billing (`ready.md`, 7), and `for-gus.md`, lists 1 to 4.
