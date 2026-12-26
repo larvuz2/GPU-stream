@@ -43,11 +43,9 @@ LINES = (
     (16.3, "Low stars flicker most: more air in the way.", "low stars flicker most:|more air in the way"),
     (19.4, "Tonight, find the one high up that does not flicker.", "tonight, find the one high up|that does not flicker"),
     (22.3, "It is probably a planet.", "it is probably|a planet"),
-    (24.3, "Type: what is that light over my roof? Get it back as a film.", "type: what is that light|over my roof?/get it back|as a film"),
+    (24.3, "Tell a chat: make me a film about the light over my roof.", "tell a chat: make me|a film about the light|over my roof"),
     (28.0, "Open moody dot tools.", ""),
 )
-# The invitation's caption turns over to its second half at this time.
-TURN = 26.5
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
@@ -81,17 +79,12 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
             continue
         following = LINES[index + 1][0] if index + 1 < len(LINES) else SECONDS
         end = min(spoken[index] + 0.5, following - 0.05)
-        pages = caption.split("/")
-        for number, page in enumerate(pages):
-            on = start - 0.1 if number == 0 else TURN
-            off = TURN if number + 1 < len(pages) else end
-            rows = page.split("|")
-            for row, text in enumerate(rows):
-                word(TEXT_X, 1520 - 68 * (len(rows) - 1 - row), text, CAPTION, WHITE, ramp(t, on, off, 0.1))
+        rows = caption.split("|")
+        for row, text in enumerate(rows):
+            word(TEXT_X, 1520 - 68 * (len(rows) - 1 - row), text, CAPTION, WHITE, ramp(t, start - 0.1, end, 0.1))
     for text, x, y, color, on, off in (
-        ("star", 490, 690, BLUE, 2.4, 4.8), ("planet", 840, 570, WARM, 3.2, 4.8),
-        ("a star", 540, 280, BLUE, 6.3, 10.6), ("a star", 290, 280, BLUE, 11.5, 16.0), ("a planet", 790, 250, WARM, 11.3, 16.0),
-        ("high", 250, 340, WHITE, 17.3, 19.3), ("low", 985, 710, WHITE, 17.0, 19.3),
+        ("a star", 540, 280, BLUE, 6.3, 10.6), ("a star", 290, 280, BLUE, 11.5, 16.0), ("a planet", 790, 305, WARM, 11.3, 16.0),
+        ("high", 250, 340, WHITE, 17.3, 19.3), ("low", 890, 710, WHITE, 17.0, 19.3),
     ):
         word(x, y, text, SMALL, color, ramp(t, on, off))
     word(TEXT_X, 1442, "Drawn in code.", CAPTION, WHITE, ramp(t, 27.9, 99.0))

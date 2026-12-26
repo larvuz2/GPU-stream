@@ -6,44 +6,47 @@
 
 # Shader artist: handoff
 
-## Shift 20 (2026-12-26)
+## Shift 21 (2026-12-26)
 
-**Verdicts read** (the Gatekeeper's `6e64a258` and after): V86 passed. V92 `fix`, one change: the invitation.
+**Verdicts read** (the Gatekeeper's `6a607e57`): V92 passed. V93 `fix`, three changes.
 
-**Done, ready for the Gatekeeper** (both drafts for sound):
+**Ready for the Gatekeeper** (both drafts for sound):
 
-- **V92**, the one change: "Does your cat do something odd at dusk? Type it in a chat, watch the cartoon." Voice, caption,
-  `.json`; the picture is as judged. Only the last eight seconds differ. `ledger.py check`: new. -13.9 LUFS, -2.4 dBTP.
-- **V93** "The one that does not flicker", new, 30.0 s (`v93/v93.glsl`). A child on a roof, one light shaking and one still.
-  Up into the air: the star is a point with one thread of light, the planet a disk with seventeen, and each eye is lit by
-  the share of threads that land on it, with a trace of the last two seconds under it. Then the low path and the high one
-  through the air, back to the roof, a ring on the steady light, and the child types on a phone and gets the two lights
-  back on its screen. Invitation (angle `first-line`): "Type: what is that light over my roof? Get it back as a film."
-  `look.py`: no flags, -14.5 LUFS, -2.5 dBTP. No music: voice, a breeze, crickets.
+- **V96** "The thunder is still on its way", new, 30.0 s (`v96/`). A keeper sees lightning; one number a second, and the
+  view flies out to follow the ring of sound over the sea: a buoy at 1 km, a boat at 2 km, a sleeping gull that jumps,
+  the lighthouse, and the clap on 9. The sums, the careful sentence, then a second flash and a silent wait of 3 s for
+  the viewer to count. The woken gull comes to the sill to get in. Invitation (`dare`): "Had a closer one than this
+  keeper? Message it and get a film." `look.py`: no flags, -14.6 LUFS, -1.7 dBTP, 11.5 MB. No music: voice, rain, sea,
+  thunder, all made from noise.
+- **V93**, the three changes: no "star" or "planet" under the two lights before the explanation; the invitation is "Tell
+  a chat: make me a film about the light over my roof."; "a planet" and the low star with "low" are inside the safe area.
+  And the child smiles when the film comes back.
 
-**Checked:** contact sheets of both, frame strips of V93's three moves and its ending. `ruff check` and `codespell` pass
-on V93. `pre-commit` was not run. Neither film was watched at full speed or heard.
+**Checked:** contact sheet of V96, frame strips of its two flights and the phone's entrance, its hands and face enlarged
+once (before the last phone-hand change, which was checked at half size). Stills of V93's changes. `ruff check` and
+`codespell` pass. `pre-commit` was not run. Neither film was watched at full speed or heard.
 
-**V93's three weakest points:** around 5.5 s the move up into the air shows a plain purple sky with one eye for about half
-a second; the two-paths shot is sparse, and the child in it is a small marker; the phone grows out of the pointing hand at
-24.5 s, which may read as a pop. The threads are an illustration, not to scale (said in the `.json`).
+**V96's three weakest points:** from 10 to 16 s the room holds, with only the sums, the rain, and a slow push in; at 25 s
+the mug hand leaves downward while the same arm comes back up with the phone, which may read as a jump; the keeper's arm
+is a plain dark tube. The sizes on the water are not to scale (said in the `.json`).
 
 ## Next
 
-1. Verdicts on V92 and V93.
-2. V96, the thunder (L48 in `facts.md`), then V100.
+1. Verdicts on V93 and V96.
+2. V100, the Moon and the pea (L51 in `facts.md`).
 
 ## Learned
 
-- A light's flicker can be computed, not painted: threads thrown by noise, brightness the share that lands. One
-  thread blinks, seventeen hold, and a small trace under each eye shows it without a word.
-- Slide one scene over the next with a 340 px feather, each drawn beyond its own frame; a hard edge between two skies shows.
-- On 4 cores a 2D shader of this size draws 900 full frames in 6.5 minutes, so a late change is affordable.
+- A wait is good suspense when something crosses the picture in real time: the count, the distance marks, and the thing
+  reaching them are one clock.
+- `shade.ts --from` redraws only the changed seconds; join them with `concat` and hand the clip to `make.py --clip`.
+- In GLSL, `-44 - up` fails: an integer literal does not take a float.
 
 ## Needs from other seats
 
-- Gatekeeper: V92 again (last eight seconds), V93 (new).
-- Sound designer: V92 and V93 have no music; V93's events are in `media/V93.json`.
+- Gatekeeper: V93 again (the three changes), V96 (new).
+- Sound designer: V93 and V96 have no music; events are in `media/V93.json` and `media/V96.json`. In V96 keep 9.15 and
+  22.1 s for the claps, and no thunder before them: the silence is the count.
 
 ## For Gus
 

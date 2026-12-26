@@ -138,8 +138,15 @@ void child(inout vec3 c, vec2 p, vec2 at, float point) {
     paint(c, col(0xfff4ea), oval(p, eye, vec2(14, 14.0 * blink)));
     paint(c, col(0x23131a), disc(p, eye + look, 8.0) + 100.0 * (1.0 - cover(oval(p, eye, vec2(14, 14.0 * blink)))));
     paint(c, vec3(1.0), disc(p, eye + look + vec2(3, -3), 2.8) + 100.0 * (1.0 - blink));
-    paint(c, col(0x3a1c20), cap(p, eye + vec2(-14, -20), eye + vec2(14, -28), 3.5, 2.5));
-    paint(c, col(0x7a2c34), cap(p, head + vec2(46, 40), head + vec2(66, 33), 4.0, 3.0));
+    // the film comes back on the phone, and the child smiles
+    float glad = ease(26.7, 27.2);
+    paint(c, col(0x3a1c20), cap(p, eye + vec2(-14, -20.0 - 7.0 * glad), eye + vec2(14, -28.0 - 3.0 * glad), 3.5, 2.5));
+    paint(c, col(0x7a2c34), cap(p, head + vec2(46, 40), head + vec2(66, 33), 4.0, 3.0) + 20.0 * glad);
+    if (glad > 0.0) {
+        float grin = max(disc(p, head + vec2(54, 30), 17.0 * glad), head.y + 33.0 - p.y);
+        paint(c, col(0x7a2c34), grin);
+        paint(c, col(0xfff4ea), max(grin + 2.0, p.y - head.y - 38.0));
+    }
     paint(c, skin * 0.9, oval(p, head + vec2(-12, 10), vec2(15, 20)));
     // hair and the red cap with its pompom
     paint(c, col(0x3a1e22), smin(oval(p, head + vec2(-40, -8), vec2(48, 66)), cap(p, head + vec2(-30, -44), head + vec2(36, -52), 20.0, 8.0), 12.0));
@@ -347,7 +354,7 @@ vec3 paths(vec2 p) {
     paint(c, col(0x1c1a3c), ground);
     c += col(0x6a5a9a) * 0.4 * exp(-abs(ground) / 5.0);
     vec2 me = vec2(232, 1188);
-    vec2 high = vec2(250, 430), low = vec2(985, 800);
+    vec2 high = vec2(250, 430), low = vec2(890, 800);
     for (int k = 0; k < 2; k++) {
         vec2 from = k == 0 ? high : low;
         vec2 ba = from - me;
