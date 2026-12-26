@@ -24,6 +24,7 @@
  * @module
  */
 import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
+import { useRef } from 'react';
 import { FinalCta } from '../landing/Footer';
 import { Pricing } from '../landing/Pricing';
 import { PromptBox } from '../landing/PromptBox';
@@ -36,6 +37,7 @@ import { crumbCluster, type PageCard, type PageView, type SiteData } from './dat
 import { Directory } from './Directory';
 import { PART_HEADINGS } from './labels';
 import { clusterAnchor, pagePath, siteLinks } from './links';
+import { pauseOthers } from './oneFilm';
 import { Prose } from './Prose';
 import { SiteShell } from './SiteShell';
 import { CLUSTERS, type ClusterInfo, type ContentPage, type PageFilm, type PageSection } from './types';
@@ -252,15 +254,16 @@ interface FilmsProps {
 /**
  * Renders the page's example videos, side by side at every width, so that both show within one
  * phone screen. Only their posters load until a visitor presses play, since each has a voice and
- * weighs more than the page.
+ * weighs more than the page; and one plays at a time, so two voices are never heard together.
  *
  * @param props The component's props.
  * @returns The section.
  */
 function Films({ films }: FilmsProps) {
+  const grid = useRef<HTMLDivElement>(null);
   return (
     <section className="pb-16" aria-label={PART_HEADINGS.films}>
-      <div className="shell grid grid-cols-2 gap-4 sm:gap-8 lg:justify-center lg:grid-cols-[repeat(2,20rem)]">
+      <div ref={grid} className="shell grid grid-cols-2 gap-4 sm:gap-8 lg:justify-center lg:grid-cols-[repeat(2,20rem)]">
         {films.map((film) => (
           <figure key={film.src} className="max-w-80">
             <video
@@ -271,6 +274,9 @@ function Films({ films }: FilmsProps) {
               controls
               playsInline
               preload="none"
+              onPlay={(event) => {
+                pauseOthers(event.currentTarget, grid.current?.querySelectorAll('video') ?? []);
+              }}
             />
             <figcaption className="mt-3 text-sm text-muted">{film.caption}</figcaption>
           </figure>
