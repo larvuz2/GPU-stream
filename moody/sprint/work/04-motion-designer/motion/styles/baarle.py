@@ -196,7 +196,7 @@ def patchwork(ctx: Ctx, el: Element) -> Image.Image:
     by, dive = ctx.cue(el.get("by")), ctx.cue(el.get("dive"))
     pen = Pen(NL_PALE)
     z = ease((ctx.f - dive + 4) / 30)
-    pen.k = 1 + 1.9 * z
+    pen.k = 1 + 1.9 * z + 0.45 * max(0.0, ctx.f - dive - 24) / 90
     pen.fx, pen.fy = 460 + 5 * z, 500 + 72 * z
     shown = 0
     for i, (x, y, r) in enumerate(PIECES):
@@ -204,7 +204,8 @@ def patchwork(ctx: Ctx, el: Element) -> Image.Image:
         s = pop((ctx.f - born) / 8)
         if s > 0.05:
             shown += 1
-            pen.poly(blob(x, y, r * s, i + 3), BE, 5 / max(1.0, pen.k * 0.6))
+            swell = 1 + 0.07 * math.sin(ctx.f / ctx.fps * 5 - i * 0.7) * (1 - z)
+            pen.poly(blob(x, y, r * s * swell, i + 3), BE, 5 / max(1.0, pen.k * 0.6))
     for i, (x, y, r) in enumerate(HOLES):
         s = pop((ctx.f - dive - 12 - i * 9) / 10)
         if s > 0.05:
