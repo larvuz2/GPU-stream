@@ -46,3 +46,7 @@ root and mean, so the mathematics is not new here. The recipe, and when to choos
   Wanted the mean.
 - **Skeptic, yes, once the formula is fixed.** The mathematics is in the ice study; what is missing is the recipe. Noted
   that `blender/references/animation.md` line 139 loops noise on a circle.
+
+## The Gatekeeper's choice
+
+Won: B, "by a modest amount". Written into `moody/skills/shaders`; see `../ready.md`.

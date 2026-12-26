@@ -43,3 +43,7 @@ averages five moments for its wings. The `shaders` skill's text has nothing.
   electronic music better, and grain may turn muddy after a platform encodes it again.
 - **Skeptic, yes.** New only as a recipe of the `shaders` skill. Wanted a raymarched scene in the trial, since
   `shader_render` refuses a render over five minutes; the trial has one.
+
+## The Gatekeeper's choice
+
+Won: B, "clearly in the tunnel, slightly in the balls". Written into `moody/skills/shaders`; see `../ready.md`.

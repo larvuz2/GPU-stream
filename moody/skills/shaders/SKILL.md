@@ -19,8 +19,8 @@ disciplines: all
   packedVel where upstream calls it packed, a word Mesa's GLSL compiler reserves; and
   example-selection.md drops a table row and a link to the viewer it does not carry. studies/ is
   gokayfem/glsl-studies (MIT) at commit 1dd7db63d48a661fd8d94471dfb5574ec6803c52, in part and adapted
-  by studies/adapt.py; references/studies.md, references/gpu-pitfalls.md, and
-  references/multipass-layouts.md are Moody's.
+  by studies/adapt.py; references/studies.md, references/gpu-pitfalls.md,
+  references/multipass-layouts.md, and references/fast-motion-and-loops.md are Moody's.
 -->
 
 # Shader art and shader video
@@ -129,14 +129,20 @@ What a shader is besides its source, the same on both tools and on each scene:
 **A seamless loop.** Drive every motion by whole turns of `6.28318 * iTime / LOOP_SECONDS`, with
 `LOOP_SECONDS` the clip's length, as a constant at the top: the last frame then runs into the first.
 Many studies already repeat every 3 seconds (`fract(uTime / 3.)`): change that to your loop's
-length, or render a whole number of their periods. A motion that cannot repeat (growth, a drift)
-takes `loop: true`, which crossfades the clip's last second into its opening.
+length, or render a whole number of their periods. Smoke, ink, or cloud that drifts one way loops by
+mixing its noise, not its picture: read [fast motion and loops](references/fast-motion-and-loops.md)
+before writing one. Any other motion that cannot repeat (growth, a plume from a source) takes
+`loop: true`, which crossfades the clip's last second into its opening.
 
 ```json
 {"source": "<a study, its turn set to 2 turns in LOOP_SECONDS = 8.0>", "kind": "clip",
  "seconds": 8, "fps": 30, "width": 1280, "height": 720,
  "save_to": {"section": "Shaders", "name": "Universal joint loop", "tag": "@joint-loop"}}
 ```
+
+**Something fast.** A flight, a race, a burst on a beat: drawn at one instant a frame, it flickers from
+place to place. Give the shader a shutter, as
+[fast motion and loops](references/fast-motion-and-loops.md) has it, before rendering the clip.
 
 **A music visualizer.** The sound is a library entry (`sound`): theirs, or one you make first with
 `generate_audio`.
@@ -256,6 +262,7 @@ come out as wrong pixels.
 | [research studies](references/research-studies.md) | One of the templates built on a published method (a black hole, structural color, streamlines, reaction-diffusion, a tidal inlet): the physics behind it and how to review it; not the catalog of studies |
 | [world rendering](references/world-rendering.md) | A scene the camera travels through (underwater, a coast over a day, a forest): what to build around the shot |
 | [frame timing](references/frame-budgets.md) | Comparing two versions of a shader for speed, and where a world's time goes |
+| [fast motion and loops](references/fast-motion-and-loops.md) | A clip with fast motion, or a seamless loop of smoke, ink, or cloud that drifts |
 | [GPU pitfalls](references/gpu-pitfalls.md) | A render too slow or refused, or black rings, NaN holes, bands, or speckle |
 | [library index](references/library-index.md) | Choosing functions: every one with its signature, exactness, and use |
 | [SDF library guide](references/sdf-library-guide.md) | Modeling: blends, repetition, deformation limits |

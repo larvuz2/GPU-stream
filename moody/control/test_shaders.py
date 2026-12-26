@@ -249,6 +249,21 @@ def test_a_looping_clip_runs_on_from_its_last_frame_into_its_first(tmp_path):
     assert abs(looped[-1] - looped[0]) <= 2 * step, "looped, its last frame runs on into its first"
 
 
+@draws
+def test_the_motion_reference_teaches_shaders_that_pass_the_check_and_a_noise_loop_that_joins_without_a_crossfade(tmp_path):
+    page = (skills_directory() / "shaders" / "references" / "fast-motion-and-loops.md").read_text(encoding="utf-8")
+    shutter, loop = (shaders.check(source) for source in re.findall(r"```glsl\n(.*?)```", page, re.S))
+    assert "interleavedGradientNoise" in shutter.functions and "fbm" in loop.functions
+    seconds = float(re.search(r"LOOP_SECONDS = ([\d.]+);", loop.source).group(1))
+    (tmp_path / "loop.mp4").write_bytes(shaders.render_clip(loop, 0.0, seconds, 10, 64, 64, False).data)
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(tmp_path / "loop.mp4"),
+                          "-pix_fmt", "gray", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    frames = [raw[index : index + 64 * 64] for index in range(0, len(raw), 64 * 64)]
+    steps = [sum(abs(a - b) for a, b in zip(one, following)) for one, following in zip(frames, frames[1:] + frames[:1])]
+    assert len(frames) == seconds * 10
+    assert steps[-1] <= 1.5 * max(steps[:-1]), "the last frame steps into the first as any frame steps into the next"
+
+
 @compiles
 def test_a_shader_with_passes_is_checked_pass_by_pass_and_read_back_from_its_page_whole():
     checked = shaders.check(**passes_piece())

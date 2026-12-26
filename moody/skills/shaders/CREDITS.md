@@ -89,3 +89,12 @@ The [Patinated Brass](skills/shader-art-coding/templates/patinated-brass.glsl) a
 ## World studies
 
 The patch lighting studies use the classical diffuse interreflection formulation of Goral, Torrance, Greenberg and Battaile, [Modeling the Interaction of Light Between Diffuse Surfaces](https://doi.org/10.1145/800031.808601). The templates approximate patch transfer with center-to-center visibility and bounded diffuse weights. The bundled worlds retain the original MIT notices for [Maksymilian Dendura’s dive](worlds/dive/LICENSE) and [SamG-Coder’s landscape engine](worlds/landscape-engine/LICENSE).
+
+## Moody's additions
+
+`references/fast-motion-and-loops.md` is Moody's own, under the MPL-2.0 its header names, with no third-party code or text.
+
+| Technique | Source | Terms |
+|---|---|---|
+| A shutter that averages moments of a frame | Motion blur as cameras and renderers have it: Blender manual, [Motion Blur](https://docs.blender.org/manual/en/dev/render/cycles/render_settings/motion_blur.html); Unity, [Accumulation](https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@13.0/manual/Accumulation.html) | general technique, written new |
+| A drifting noise field looped by mixing it with itself one loop earlier | Aim from the University of Otago graphics group, [Noise Pages: Loops](https://www.cs.otago.ac.nz/graphics/Geoff/NoisePages/Loops.html), which loops noise another way; the strength-keeping mix is also in `studies/ice/11_meltwater_channels_incised_into_ice.glsl` | math, written new |
