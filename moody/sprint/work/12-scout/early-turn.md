@@ -74,6 +74,19 @@ equally often in both versions. The payoff is the landing on the mouse.
 
 Four against four is small: only three or four readers of difference would be hard to get by luck.
 
+### Result: a tie, so V30 stays whole
+
+| Version | Readers left at, in seconds | Reached the landing | Told the story | Called the second flip slow |
+| --- | --- | --- | --- | --- |
+| V30, whole | end, 16, 16, 16 | 4 of 4 | 4 of 4 | 3 of 4 |
+| V30-fewer | end, end, 14, 14 | 4 of 4 | 4 of 4 | cut out |
+
+Everybody left at the end card or stayed to the end. The flip at 2 s is felt as slow, and nobody left for it: the two who did in round 2 are not repeated. By the rule the cut is not delivered. `cut.py` makes it again in a minute (round 3).
+
+Seen on the side, and not what was asked: all eight again saw the other birds in `V29-shorter`, twelve of twelve with round 2; all eight named the same slow place in V55, about 4 to 6 s ("Not a car. Not a soul."), and stayed.
+
+With this the question is closed. This test cannot tell apart films that nearly everybody finishes, and these readers finish almost everything.
+
 ## What I would write in the makers' queues instead
 
 "A first turn before second 4" is not shown, and V55 is the counterexample: its turn comes at 7 s, and eight of eight stayed, because its caption asks a question they want answered. Better, and closer to what the readers said:
@@ -87,4 +100,5 @@ This is my reading of three films, found after the fact and tested on one. It is
 - Machines looking at stills, two a second, all of one model; no sound, no motion. A sheet shows four seconds at once, so the seconds are estimates, and a reader who opens a sheet has seen all of it.
 - They were told that they are a little bored and flick away most videos, and still nearly all stayed for V55 and V30: a real feed is harsher.
 - The tester's readers (`t18.md`) left V55 at 5 to 7 s, and mine stayed. Theirs compared fifteen films, mine saw three. Neither number is a prediction.
+- In round 3 a reader sometimes opened a video's last part before saying that it had left, so "left at" is softer than it looks.
 - `V29-shorter` lasts 12.6 s, under the sprint's 15, and V30's short cut 10.9 s.
