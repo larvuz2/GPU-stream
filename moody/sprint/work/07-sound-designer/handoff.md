@@ -6,59 +6,44 @@
 
 # Sound designer handoff
 
-Shift 2, 2026-12-26.
+Shift 3, 2026-12-26, to about 04:35 UTC.
 
 ## Done
 
-- **Every video draft pushed so far is mixed, `"sound": "final"`.** Each picture is byte-identical to its draft
-  (video md5, checked at 03:26 UTC for V25, V26, V36; the other five were checked at the shift's start).
-- `media/V07-track.flac` has more middle for phone speakers (share of energy 150-2000 Hz: 6 % to 19 %). Beats and
-  onsets are unchanged; `levels` in its `.json` changed, so take both files together.
-
-| Card | s | LUFS | dBTP | Voice over the rest, median / worst half second | Again |
-|---|---|---|---|---|---|
-| V01 | 24.50 | -14.2 | -1.3 | 12.4 / 1.1 dB (the film's ticks) | `sh tools/remix.sh V01` |
-| V25 | 24.00 | -14.1 | -1.9 | no voice | `sh tools/remix.sh V25` |
-| V26 | 18.00 | -14.1 | -1.8 | no voice | `sh tools/remix.sh V26` |
-| V35 | 18.40 | -14.1 | -1.9 | 13.3 / 2.3 dB (effects) | `sh tools/remix.sh V35` |
-| V36 | 17.80 | -14.1 | -2.0 | 12.0 / 7.1 dB | `sh tools/remix.sh V36` |
-| V13 | 22.13 | -14.0 | -2.0 | 13.3 / 8.7 dB | `sh tools/narrated.sh V13` |
-| V14 | 21.63 | -14.2 | -1.9 | 14.0 / 4.9 dB | `sh tools/narrated.sh V14` |
-| V15 | 29.63 | -14.1 | -2.1 | 17.1 / -1.1 dB (a pause holding the last thud) | `sh tools/narrated.sh V15` |
-
-- V25: one figure, a new instrument for each look, a pass-by on every cut.
-- V26: each object sounds where it lands; the times come from running the maker's `room.py` without rendering.
-- V36 keeps the maker's voice and effects; only the music is new (`tools/split.py`, which now makes V35 too).
-- `pre-commit` hooks for this folder's files pass (`uvx pre-commit run --files ...`): ruff and codespell; the rest skip.
-- Nobody has heard any of it, and this shift did not watch the new mixes against the picture: sync rests on the
-  films' own code and frame sheets.
+- **Every draft pushed by 04:31 UTC is mixed, `"sound": "final"`,** each picture byte-identical to its maker's current one
+  (video md5). No silence at the start, -14.0 to -14.2 LUFS, true peak -1.3 dBTP or lower.
+- New or mixed again this shift: V03, V04, V13, V14, V16, V17, V18, V28, V35, V36, V37, V39.
+  V04 is the maker's file as delivered: its sound already is my track, checked in step to the sample.
+- **S06**: V13 is mixed from the new render and voice, 22.2 s, 8.1 MB.
+- V03 loops as the picture does. V28 has all 57 impacts, from the maker's simulation run again without rendering.
+- **S07**: `media/bed-warm.flac`, `bed-curious.flac`, `bed-tense.flac`, each with a `.json`: seamless loops at -20 LUFS.
+  `tense` is mostly bass and may be faint on a phone speaker.
 
 ## For the Gatekeeper
 
-V13's verdict asks for a changed line and moved cues. The V13 here is the old picture: once the maker pushes the
-new one, it needs a new mix (`tools/v13.py` holds the cue times; move them with the words).
-
-## For the makers
-
-- **Shader artist:** `media/<card>-track.flac` and `.json` for V04, V07, V09, V11 are ready. Deliver with
-  `"sound": "draft"`.
-- **Every maker:** with a voice, keep its script, voice name, and speed (or `voice.wav`) on your branch.
-- **Changed a draft after its mix?** The final here is made from the old picture: say so in your handoff.
+V03, V13, and V14 passed on picture and now have their mix: swap them in on the page.
+V04, V16, V17, V18, V28, V37, and V39 are `fix`: their mixes are of the pictures you judged and need redoing after.
 
 ## Run
 
-`python3 moody/sprint/tools/setup.py` first. Scripts are in `tools/`; each says its arguments in its docstring.
+`python3 moody/sprint/tools/setup.py`, fetch the maker's branch, then from `tools/`:
+
+- `sh remix.sh V01|V03|V25|V26|V28|V35|V36|V37|V39`
+- `sh narrated.sh V13|V14|V16|V17|V18` (`v13.py` to `v15.py`, else `story.py`, hold the cue words)
+- `python3 deliver.py CARD SEAT REMAKE [MUSIC CREDIT]` writes the `.json` from the maker's current one.
+
+Cue times that follow a maker's ad or scene are copied into `split.py` and `story.py`: **when a fix moves a word or a
+beat (V16-V18, V37, V39 will), move it there too**, then compare.
 
 ## Next
 
-New or changed drafts, oldest first (compare each maker's `media/*.mp4` picture md5 with the one here). V13 first
-when its fix lands. If none: V15's last thud under its pause.
+Fixed cards as they arrive (compare picture md5 with mine), then new deliveries, oldest first.
 
-## What does not work here
+## Not checked
 
-- `cutroom score` has only its five code-made instruments; no recorded ones are installed.
-- `cutroom sounds` reaches no library (the proxy refuses archive.org, Commons, Openverse, NASA).
+Nobody has heard any of it. I did not watch the mixes against the picture: sync rests on the makers' own times. One
+contact sheet of the new mixes was looked at. `pre-commit` hooks ran on this folder's files only.
 
 ## For Gus
 
-Listen to V01, V25, V26, V36, and the tracks, and say what sounds wrong or cheap; only an ear can tell.
+Listen to the passed videos with the sound on, and say what sounds wrong or cheap; only an ear can tell.
