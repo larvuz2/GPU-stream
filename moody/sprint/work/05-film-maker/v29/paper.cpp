@@ -370,7 +370,11 @@ V2 hero_path(float t) {
 
 Cam camera(float t) {
     Cam c{{540, 910}, 1.12f, 1};
-    if (t < 7.5f) {
+    // Two bars close on the bird while it pulls, then back out in time for the gust.
+    if (t >= 5.0f && t < 7.0f) {
+        c.at = {545, 935};
+        c.zoom = 1.64f + .1f * smooth(5.0f, 7.0f, t);
+    } else if (t < 7.5f) {
         c.zoom = 1.16f - .12f * smooth(0, 1.2f, t) + .16f * smooth(3.0f, 7.4f, t);
         c.at = {540, 940 - 40 * smooth(3.0f, 7.4f, t)};
     } else {
