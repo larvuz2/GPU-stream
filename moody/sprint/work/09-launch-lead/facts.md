@@ -89,3 +89,44 @@ American or National Geographic
 as the second.
 Do not say: "crows" for this study; that wild rooks do this; that they understand physics; that the fable was "proved".
 In the fable the bird drinks; the rooks were after a worm, so the jar in the second half needs the worm.
+
+# L31 · V20, and three true things that sound like jokes
+
+As above: **no page was opened**; all of it is search summaries (26 December, about 14:40 UTC).
+
+## V20 · The longest straight line over land
+
+Say:
+- "In 2018, two researchers computed the longest straight line you could follow over land without meeting a sea or a lake."
+- "About 11,241 km, from near Sagres in Portugal to near Quanzhou (Jinjiang) in China."
+
+"Straight" means the shortest way over the globe, so on a flat map it bends: draw it on a globe. The paper (Chabukswar
+and Mukherjee) searched a height model with points about 1.85 km apart, using a method called branch and bound.
+- https://arxiv.org/abs/1804.07389 (the paper)
+- https://www.weforum.org/stories/emerging-technologies/these-are-the-world-s-longest-straight-lines/
+- https://explorersweb.com/the-longest-straight-line-walk-in-the-world/ (says nobody is known to have done it)
+
+Do not say: that you can walk or drive it (it meets rivers, mountains, and borders, and the authors do not call it a safe
+route; the paper says "drivable", which a video should not repeat); that anyone has; "proved"; a number of countries.
+Another line, said to be longer, circulates (https://www.amusingplanet.com/2018/05/the-longest-straight-line-land-and-sea.html),
+so say whose result it is.
+
+## Three for a card (best first)
+
+**1. A telephone building turned around with the staff inside.** Indianapolis, October to November 1930: Indiana Bell
+moved its building and turned it 90 degrees while about 600 people kept working in it.
+- https://indianahistory.org/blog/instead-of-moving-mountains-they-moved-a-building/ (historical society)
+- https://www.archdaily.com/973183/the-building-that-moved-how-did-they-move-an-11000-ton-telephone-exchange-without-suspending-its-operations
+Do not say: that it still stands (summaries disagree); exact distances. It stands beside V53: a second building on the move.
+
+**2. Oregon blew up a whale.** Florence, Oregon, 12 November 1970: the state highway division set off about half a ton
+of dynamite to get rid of a dead sperm whale on the beach, and pieces rained down.
+- https://oregonencyclopedia.org/articles/florence_whale_explosion/
+- https://opb.org/artsandlife/series/history/florence-oregon-whale-explosion-history (public broadcaster)
+Do not say: that anyone was hurt, or the whale's weight. It is a dead animal blown apart: keep it a cartoon, or pass.
+
+**3. London Bridge is in Arizona.** Sold by the City of London in April 1968 to Robert McCulloch; its granite was
+numbered, shipped, and set on a new concrete frame at Lake Havasu City, dedicated 10 October 1971.
+- https://www.history.com/articles/how-london-bridge-ended-up-in-arizona
+- https://www.loc.gov/pictures/item/az0474/ (Library of Congress record)
+Do not say: that the buyer thought it was Tower Bridge (a legend); that it was rebuilt stone for stone.
