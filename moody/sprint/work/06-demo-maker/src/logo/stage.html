@@ -5,8 +5,9 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 <!--
-  V56's picture, one canvas drawn at any time by seek(t): an invented bakery's mark draws itself as
-  Bezier curves with their anchors and handles, the camera goes into the tip of one score cut, pulls
+  V56's picture, one canvas drawn at any time by seek(t): an invented bakery's mark, half a small
+  picture and half curves; then the mark draws itself as Bezier curves with their anchors and handles,
+  the camera goes into the edge of one score cut beside the small picture and on to its tip, pulls
   back, and the same paths are stamped on a paper bag and painted on a sign over a door. Every frame
   draws the paths again at its own scale, so the zoomed edge is as sharp as the curves. The mark,
   the word, and the captions stay inside the 1080x1920 safe area.
@@ -129,43 +130,65 @@
     c.globalAlpha = 1;
   }
 
-  // The same view from a grid of pixels: the mark drawn once, 200 px wide, then cropped and enlarged.
-  const tiny = document.createElement('canvas');
-  tiny.width = tiny.height = 200;
-  function pixels(zoom, alpha) {
-    const g = tiny.getContext('2d');
-    const k = 200 / 800;
-    g.setTransform(k, 0, 0, k, 100, 100);
-    g.fillStyle = CRUST;
-    g.fillRect(-400, -400, 800, 800);
-    g.fillStyle = CREAM;
-    g.beginPath();
-    for (const one of cuts) {
-      g.moveTo(...one[0][0]);
-      for (const [, p1, p2, p3] of one) g.bezierCurveTo(...p1, ...p2, ...p3);
+  // The same mark saved as a small picture, `wide` px across the mark's 800 units.
+  function saved(wide) {
+    const small = document.createElement('canvas');
+    small.width = small.height = wide;
+    const g = small.getContext('2d');
+    g.setTransform(wide / 800, 0, 0, wide / 800, wide / 2, wide / 2);
+    for (const [fill, shapes] of [[CRUST, [loaf]], [CREAM, cuts]]) {
+      g.fillStyle = fill;
+      for (const one of shapes) {
+        g.beginPath();
+        g.moveTo(...one[0][0]);
+        for (const [, p1, p2, p3] of one) g.bezierCurveTo(...p1, ...p2, ...p3);
+        g.fill();
+      }
     }
-    g.fill();
-    // The crop covers what the lens covers on screen.
-    const size = (440 / (FAR * zoom)) * k;
+    return small;
+  }
+  // The opening shows the whole mark, so it takes a smaller picture than the close comparison of one edge.
+  const SMALL = saved(64);
+  const LARGER = saved(128);
+  // The enlarged picture is made beside the frame, so that blurring it never reaches past the split.
+  const soft = document.createElement('canvas');
+  soft.width = 1080;
+  soft.height = 1920;
+  // Draws the view left of `edge` again from the small picture, over what the curves drew there.
+  function pixels(view, edge, small) {
+    if (edge <= 0) return;
+    const { x, y, scale } = view;
+    const g = soft.getContext('2d');
+    const RASTER = small.width / 800;
+    g.filter = 'none';
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = '#15120f';
+    g.fillRect(0, 0, 1080, 1920);
+    // The crop is whole pixels of the small picture, a little more than the screen shows.
+    const left = Math.floor((-x / scale + 400) * RASTER) - 2;
+    const top = Math.floor((-y / scale + 400) * RASTER) - 2;
+    const wide = Math.ceil((1080 / scale) * RASTER) + 5;
+    const high = Math.ceil((1920 / scale) * RASTER) + 5;
+    const cell = scale / RASTER;
+    g.drawImage(small, left, top, wide, high, x + (left / RASTER - 400) * scale, y + (top / RASTER - 400) * scale, wide * cell, high * cell);
     c.save();
-    c.globalAlpha = alpha;
-    c.imageSmoothingEnabled = false;
     c.beginPath();
-    c.arc(730, 1110, 220, 0, 7);
+    c.rect(0, 0, edge, 1920);
     c.clip();
-    c.drawImage(tiny, 100 + TIP[0] * k - size / 2, 100 + TIP[1] * k - size / 2, size, size, 510, 890, 440, 440);
+    c.filter = `blur(${Math.min(40, cell * 0.3)}px)`;
+    c.drawImage(soft, 0, 0);
     c.restore();
+    c.fillStyle = LIME;
+    c.fillRect(edge - 5, 0, 10, 1920);
+  }
+
+  function label(words, x, y, alpha) {
     c.globalAlpha = alpha;
-    c.lineWidth = 8;
-    c.strokeStyle = INK;
-    c.beginPath();
-    c.arc(730, 1110, 220, 0, 7);
-    c.stroke();
     c.fillStyle = INK;
     c.beginPath();
-    c.roundRect(590, 1290, 280, 76, 38);
+    c.roundRect(x - 140, y - 46, 280, 92, 46);
     c.fill();
-    text('as pixels', 730, 1329, 44, CREAM, 'Inter');
+    text(words, x, y + 2, 52, CREAM, 'Inter', 240);
     c.globalAlpha = 1;
   }
 
@@ -176,28 +199,54 @@
     for (let x = 30; x < 1080; x += 60) for (let y = 30; y < 1920; y += 60) c.fillRect(x, y, 4, 4);
   }
 
+  // The mark under a camera that puts its own point `focus` at `at` on the screen.
+  const look = (focus, at, scale) => ({ x: at[0] - focus[0] * scale, y: at[1] - focus[1] * scale, scale });
+
+  // The first three seconds: the finished mark, half small picture and half curves, already coming closer.
+  function proof(t) {
+    paper('#15120f', '#3a322a');
+    const k = ease(t / 3.4);
+    const view = look([0, mix(0, -130, k)], [540, mix(760, 800, k)], FAR * Math.exp(Math.log(2.4) * clamp(t / 3)));
+    c.save();
+    c.translate(view.x, view.y);
+    c.scale(view.scale, view.scale);
+    mark(CRUST, CREAM);
+    c.restore();
+    pixels(view, 540, SMALL);
+    label('pixels', 300, 1300, 1);
+    label('curves', 750, 1300, 1);
+  }
+
+  // A point of the middle cut's long edge, `u` of the way along it; 1 is the tip.
+  function onEdge(u) {
+    const [p0, p1, p2, p3] = cuts[1][0];
+    const v = 1 - u;
+    return [0, 1].map((i) => v * v * v * p0[i] + 3 * v * v * u * p1[i] + 3 * v * u * u * p2[i] + u * u * u * p3[i]);
+  }
+
   function drawing(t) {
     paper('#15120f', '#3a322a');
-    // Two dives: to 12x, a slow drift while the pixels are compared, then on to 400x.
-    const depth = Math.log(12) * span(t, 4.9, 6.4) + Math.log(1.25) * span(t, 6.4, 8.0) + Math.log(400 / 15) * span(t, 7.9, 9.0);
-    const back = span(t, 9.15, 10.4);
+    // In to 8x, slowly to 40x while the two halves are compared, then on to 400x at the tip.
+    const depth = Math.log(8) * span(t, 5.45, 6.5) + Math.log(5) * clamp((t - 6.65) / 2) + Math.log(10) * span(t, 8.75, 9.55);
+    const back = span(t, 9.8, 10.85);
     const zoom = Math.exp(depth * (1 - back));
-    // The tip travels to the middle of the picture early, while the scale is still small.
-    const toTip = span(t, 4.7, 6.0) * (1 - back);
-    const home = [540, 800];
-    const goal = [540, 760];
-    const sx = mix(home[0] + TIP[0] * FAR, goal[0], toTip);
-    const sy = mix(home[1] + TIP[1] * FAR, goal[1], toTip);
-    const scale = FAR * zoom;
-    const part = 0.2 + 0.8 * span(t, 0, 3.4);
-    const filled = span(t, 3.3, 4.2);
+    const edge = onEdge(0.5 + 0.5 * span(t, 8.75, 9.55));
+    // The point travels to the middle of the picture early, while the scale is still small.
+    const toEdge = span(t, 5.35, 6.2) * (1 - back);
+    // The far view has the mark's center at (540, 800); written about `edge`, only its screen place moves.
+    const far = [540 + edge[0] * FAR, 800 + edge[1] * FAR];
+    const view = look(edge, [mix(far[0], 540, toEdge), mix(far[1], 800, toEdge)], FAR * zoom);
+    const scale = view.scale;
+    const part = 0.1 + 0.9 * span(t, 3.0, 4.6);
+    const filled = span(t, 4.45, 5.2);
+    const near = span(t, 9.2, 9.55) * (1 - back);
     c.save();
-    c.translate(sx - TIP[0] * scale, sy - TIP[1] * scale);
+    c.translate(view.x, view.y);
     c.scale(scale, scale);
     if (filled > 0) mark(CRUST, CREAM, filled);
     c.strokeStyle = CREAM;
     // A canvas ignores a line width of zero and keeps the last one, so the width is checked before it is set.
-    const width = (mix(12, 4, filled) / scale) * (1 - span(t, 4.9, 5.6) * (1 - back));
+    const width = (mix(12, 4, filled) / scale) * (1 - span(t, 5.45, 6.1) * (1 - back));
     if (width > 0) {
       c.lineWidth = width;
       c.lineJoin = 'round';
@@ -207,10 +256,13 @@
         c.stroke();
       }
     }
-    handles(1 / scale, part, 1 - span(t, 4.2, 4.8) * 0.6);
+    // The handles fade while the edge is compared and come back at the tip, which is one of their anchors.
+    handles(1 / scale, part, Math.max(near, 1 - span(t, 5.2, 5.7) * (1 - back * 0.4)));
     c.restore();
+    const split = 540 * span(t, 6.3, 6.65) * (1 - span(t, 8.65, 8.95));
+    pixels(view, split, LARGER);
     // The word belongs to the far view.
-    c.globalAlpha = 1 - span(t, 4.7, 5.1) * (1 - span(t, 10.0, 10.4));
+    c.globalAlpha = span(t, 3.0, 3.3) * (1 - span(t, 5.45, 5.8) * (1 - span(t, 10.45, 10.85)));
     text('LOAFMOOR', 540, 1250, 124, CREAM, 'Word');
     c.globalAlpha = clamp((zoom - 1.6) / 1.2);
     if (c.globalAlpha > 0) {
@@ -221,12 +273,15 @@
       text(`${Math.round(zoom)}×`, 540, 340, 76, LIME, 'Word');
     }
     c.globalAlpha = 1;
-    const lens = span(t, 6.2, 6.45) * (1 - span(t, 7.85, 8.1));
-    if (lens > 0) pixels(zoom, lens);
+    const shown = clamp((split - 440) / 100);
+    if (shown > 0) {
+      label('pixels', 300, 1300, shown);
+      label('curves', 750, 1300, shown);
+    }
   }
 
   function bag(t) {
-    const u = t - 10.8;
+    const u = t - 11.0;
     c.fillStyle = '#5b7364';
     c.fillRect(0, 0, 1080, 1920);
     c.fillStyle = '#4a5f52';
@@ -284,7 +339,7 @@
   }
 
   function door(t) {
-    const u = t - 13.8;
+    const u = t - 14.0;
     const push = 1 + 0.07 * clamp(u / 2.6);
     c.save();
     c.translate(540, 800);
@@ -351,7 +406,7 @@
     paper('#15120f', '#3a322a');
     c.save();
     c.translate(540, 620);
-    const s = 0.72 + 0.04 * clamp(u / 3);
+    const s = 0.72 + 0.08 * clamp(u / 5.6);
     c.scale(s, s);
     mark(CRUST, CREAM);
     c.restore();
@@ -384,7 +439,7 @@
   };
   function captions(t) {
     const i = groups.findIndex((g, n) => t >= g[0].start - 0.05 && t < Math.min(g.at(-1).end + 0.35, groups[n + 1]?.[0].start ?? 99));
-    if (i < 0 || t >= 16.9) return;
+    if (i < 0 || t >= 20.4) return;
     const group = groups[i];
     c.font = '72px Word';
     const gap = 18;
@@ -412,8 +467,9 @@
 
   window.seek = (t) => {
     c.setTransform(1, 0, 0, 1, 0, 0);
-    if (t < 10.8) drawing(t);
-    else if (t < 13.8) bag(t);
+    if (t < 3.0) proof(t);
+    else if (t < 11.0) drawing(t);
+    else if (t < 14.0) bag(t);
     else if (t < 16.4) door(t);
     else card(t);
     captions(t);

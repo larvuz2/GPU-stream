@@ -104,13 +104,17 @@ LINES = {
         (13.4, "Open moody dot tools."),
     ],
     "v56": [
-        (0.1, "A bakery logo, drawn in curves."),
-        (4.9, "Zoom in. Keep going."),
-        (7.6, "The edge stays sharp."),
-        (11.0, "Stamp it on a bag."),
-        (13.9, "Hang it over the door."),
-        (15.4, "Moody hands you vector files."),
-        (17.4, "Open moody dot tools."),
+        (0.1, "This half blurs."),
+        (1.45, "This half never will."),
+        (3.2, "A bakery logo, drawn in curves."),
+        (5.45, "Zoom in."),
+        (6.75, "The edge stays sharp."),
+        (8.75, "Keep going."),
+        (11.2, "Stamp it on a bag."),
+        (14.15, "Hang it over the door."),
+        (16.5, "SVG and PDF, sharp at any size."),
+        (19.25, "And a PNG."),
+        (20.5, "Open moody dot tools."),
     ],
     "v39": [
         (0.6, "I play this one."),
@@ -140,7 +144,7 @@ def voice(folder: Path, card: str) -> None:
         kokoro = Kokoro(str(read_aloud.timed_model()), str(MODEL / "voices-v1.0.bin"))
     else:
         kokoro = Kokoro(str(MODEL / "kokoro-v1.0.onnx"), str(MODEL / "voices-v1.0.bin"))
-    track = np.zeros(24_000 * 21, dtype=np.float32)
+    track = np.zeros(24_000 * (23 if card == "v56" else 21), dtype=np.float32)
     words = []
     for at, line in LINES[card]:
         if timed is None:
@@ -278,9 +282,9 @@ def mix(folder: Path, seconds: float, card: str) -> None:
     cues = {
         "v38": (("click", 4.9, -9), ("click", 5.6, -9), ("boom_logo", 0.0, -15), ("send", 5.6, -7), ("flip", 5.6, -9), ("boom_logo", 11.7, -11)),
         "v56": (
-            ("boom_logo", 0.0, -15), ("click", 0.9, -12), ("click", 1.8, -12), ("click", 2.7, -12), ("send", 3.4, -12),
-            ("burn", 4.9, -16), ("flip", 10.0, -10), ("boom_logo", 11.25, -9), ("card_up", 13.8, -10), ("click", 14.3, -10),
-            ("boom_logo", 16.4, -11),
+            ("boom_logo", 0.0, -15), ("flip", 2.95, -12), ("click", 3.6, -12), ("click", 4.2, -12), ("send", 4.7, -12),
+            ("burn", 5.45, -18), ("flip", 6.4, -12), ("burn", 8.7, -16), ("flip", 9.7, -10), ("boom_logo", 11.45, -9),
+            ("card_up", 14.0, -10), ("click", 14.5, -10), ("boom_logo", 16.4, -11),
         ),
     }
     for name, at, gain in cues[card]:
@@ -298,10 +302,10 @@ def main() -> None:
     voice(folder / "voice", card)
     for name, sound in effects().items():
         soundfile.write(folder / "sfx" / f"{name}.wav", (sound / np.abs(sound).max() * 0.9).astype(np.float32), RATE)
-    bed = played() if card == "v39" else music(21)
+    bed = played() if card == "v39" else music(23 if card == "v56" else 21)
     soundfile.write(folder / "music" / "bed.wav", (bed / np.abs(bed).max() * 0.9).astype(np.float32), RATE)
     if card in ("v38", "v56"):
-        mix(folder, {"v38": 15.0, "v56": 19.0}[card], card)
+        mix(folder, {"v38": 15.0, "v56": 22.0}[card], card)
 
 
 if __name__ == "__main__":
