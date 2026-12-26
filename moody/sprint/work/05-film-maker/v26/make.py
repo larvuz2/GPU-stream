@@ -57,9 +57,9 @@ def caption(image: Image.Image, t: float) -> Image.Image:
             for line, words in enumerate(text.split("\n")):
                 pill(draw, words, (262 if "\n" in text else 300) + pop + line * 140, 80 if "\n" in text else 78, "#fffaf0", dark)
     if t >= 13.7:
-        pill(draw, "Built in Blender", 290, 84, "#fffaf0", dark)
+        pill(draw, "Moody runs", 290, 84, "#fffaf0", dark)
         if t >= 14.2:
-            pill(draw, "with Moody", 448, 84, "#fffaf0", dark)
+            pill(draw, "real Blender", 448, 84, "#fffaf0", dark)
         if t >= 14.8:
             pill(draw, "Open moody.tools", 1400, 70, "#12101a", (255, 209, 102, 255))
     image = image.convert("RGBA")
