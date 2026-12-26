@@ -193,7 +193,7 @@ source is for the first half only (blue scattered out of the direct beam).
 
 # L38, L39, and L41 · Starlings (V85), the coast (V86), and Cleopatra (V89)
 
-**No page was opened** (tried 26 December, about 18:40 UTC: the hosts are not reachable from this machine). Everything
+**No page was opened** (tried 26 December, about 18:25 UTC: the hosts are not reachable from this machine). Everything
 here is a search summary, which can blur which page said what. The arithmetic is mine.
 
 ## L38 · V85, the starlings

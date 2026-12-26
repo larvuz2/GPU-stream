@@ -96,7 +96,7 @@ at one frame a second of V67 and watched none of the four.
 - **V67** has no voice: the only English is its two end lines. The note does no harm; drop it from this one post if the
   Editor means it for voices only.
 
-# V71, V70, V65, V59, V80, V69, V72, and V73 (L40, 26 December, about 18:30 UTC)
+# V71, V70, V65, V59, V80, V69, V72, and V73 (L40, 26 December, about 18:25 UTC)
 
 For the Editor. Read in `posts.md` (as of its 17:34 commit) against its English; no video was watched for this, and no
 native speaker has read it. These are next for Gus to post.
