@@ -207,11 +207,11 @@ static Ghost ghostAt(float t) {
     Ghost g{325, 1100, 0, 0};
     g.top += 12 * std::sin(t * 2.3f);
     // It droops after every scream, and leans toward each door that opens.
-    float droop = smooth(1.9f, 2.7f, t) * (1 - smooth(3.3f, 3.8f, t)) + smooth(6.5f, 7.2f, t) * (1 - smooth(7.7f, 8.2f, t)) + smooth(11.3f, 12.0f, t) * (1 - smooth(16.3f, 16.8f, t));
+    float droop = smooth(1.9f, 2.7f, t) * (1 - smooth(3.3f, 3.8f, t)) + smooth(6.5f, 7.2f, t) * (1 - smooth(7.7f, 8.2f, t)) + smooth(11.3f, 12.0f, t) * (1 - smooth(15.8f, 16.3f, t));
     g.top += 55 * droop;
     g.lean = .28f * (smooth(.2f, .8f, t) * (1 - smooth(1.2f, 1.5f, t))) - .12f * droop;
     // At the top it backs away from the child, then comes forward.
-    float hide = smooth(14.9f, 15.4f, t) * (1 - smooth(16.35f, 16.9f, t));
+    float hide = smooth(14.8f, 15.2f, t) * (1 - smooth(15.8f, 16.4f, t));
     g.x -= 90 * hide;
     g.shrink = .14f * hide;
     g.lean -= .25f * hide;
@@ -639,7 +639,7 @@ static void frame(float t) {
         else if (v == 2) castle(t);
         else {
             hall(t);
-            if (t < 17.55f) child(t, mixf(720, 690, smooth(16.4f, 17.0f, t)), 1450 + 40 * smooth(16.4f, 17.0f, t), 1.0f + .12f * smooth(16.4f, 17.0f, t), smooth(16.25f, 16.45f, t), false);
+            if (t < 17.55f) child(t, mixf(720, 690, smooth(16.4f, 17.0f, t)) + 6 * std::sin(t * 37) * (1 - smooth(15.6f, 15.9f, t)), 1450 + 40 * smooth(16.4f, 17.0f, t), 1.0f + .12f * smooth(16.4f, 17.0f, t), smooth(15.85f, 16.05f, t), false);
         }
     }
     clip();
@@ -656,9 +656,9 @@ static void frame(float t) {
     float l = lamp(t);
     float dark = (1 - l) * .55f;
     float top = v == 3 ? smooth(14.0f, 14.4f, t) : 0;
-    dark = mixf(dark, .72f, top);
-    float grow = smooth(16.3f, 17.6f, t);
-    float shy = smooth(14.9f, 15.4f, t) * (1 - smooth(16.0f, 16.5f, t));   // it tries to dim itself
+    dark = mixf(dark, .66f, top);
+    float grow = smooth(15.75f, 17.4f, t);
+    float shy = smooth(14.8f, 15.2f, t) * (1 - smooth(15.6f, 16.0f, t));   // it tries to dim itself
     float reach = 300 + 40 * std::sin(t * 3) * .3f + 430 * grow - 110 * shy;
     float warm = .55f * smooth(17.0f, 18.2f, t);
     if (l < 1) darken(dark * (1 - .75f * warm), g.x + 120 * grow, g.top + 180 - 120 * grow, reach, warm);
@@ -671,18 +671,26 @@ static void frame(float t) {
         child(t, kidX, kidFeet - 40 * std::sin(turn * 3.14159f), kidS, 1, turn >= .5f);
         SQK = 1;
     }
-    if (v == 3 && t > 14.3f && t < 16.5f) {
+    if (v == 3 && t > 14.3f && t < 16.1f) {
         // Before the light finds the child: two eyes in the dark, and a flashlight that only clicks.
-        float a = smooth(14.45f, 14.8f, t) * (1 - smooth(16.3f, 16.45f, t));
+        float a = smooth(14.45f, 14.7f, t) * (1 - smooth(15.9f, 16.05f, t));
         float blink = 1 - clamp01(1 - std::fabs(t - 15.2f) / .09f) - clamp01(1 - std::fabs(t - 15.65f) / .09f);
+        float shake = 6 * std::sin(t * 37) * (1 - smooth(15.6f, 15.9f, t));
+        // Each click lights the child's face for a moment, and dies.
+        for (float at : {14.7f, 15.2f, 15.65f}) {
+            float k = clamp01(1 - std::fabs(t - at - .1f) / .16f) * (std::fmod(t * 17, 1.f) > .3f ? 1.f : .4f);
+            glow(722, 1090, 170, hex(0xffd890), .5f * k);
+            glow(733, 1240, 40, hex(0xfff0c0), k);
+        }
         for (float side : {-1.f, 1.f}) {
-            oval(720 + side * 35 - 4, 1450 - 415 - 92 * .08f, 17, 22 * std::max(.1f, blink), hex(0xffffff), a);
-            oval(720 + side * 35 - 11, 1450 - 415 - 92 * .08f, 9, 12 * std::max(.1f, blink), hex(0x141020), a);
+            float ex = 720 + shake + side * 35, ey = 1450 - 415 - 92 * .08f;
+            oval(ex - 4, ey, 19, 24 * std::max(.1f, blink), hex(0xffffff), a);
+            oval(ex - 11, ey, 10, 13 * std::max(.1f, blink), hex(0x141020), a);
+            line(ex - 20, ey - 36 - side * 9, ex + 14, ey - 36 + side * 9, 5, hex(0xb8a8d8), a);
         }
-        for (float at : {14.75f, 15.3f, 15.8f}) {
-            float k = clamp01(1 - std::fabs(t - at - .06f) / .09f);
-            glow(720 + 8, 1240, 55, hex(0xffe090), k);
-        }
+        float drop = std::fmod(std::max(0.f, t - 14.6f), 1.1f);
+        oval(720 + shake + 58, 1062 + 60 * drop * drop, 9, 14, hex(0x8fd0ff), a * (1 - smooth(.8f, 1.1f, drop)));
+        oval(720 + shake, 1082, 13, 8 + 3 * std::sin(t * 23), hex(0x9a80b0), a);
     }
     // A vignette holds the eye in the car.
 #pragma omp parallel for

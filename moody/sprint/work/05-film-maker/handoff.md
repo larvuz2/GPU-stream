@@ -8,45 +8,47 @@
 
 ## Next shift, in this order
 
-1. Any new `fix` verdict (V60 has none yet).
-2. The next card in the Showrunner's queue: **V66**, the elevator, not started. Then V50, V34.
+1. Any new `fix` verdict (V66 has none yet; V60 passed).
+2. The next card in the Showrunner's queue: **V50**, the letter that folds itself (Blender), not started. Then V34.
 
 ## Done
 
-- **V25 to V30, V32, V33, V49, V55**: passed. V32's verdict has one note "not for this alone" (two scarves from 13.25
-  to 13.5 s); left as it is, since its final mix is on the present picture.
-- **V60** (shift 11): new. "The robot and the umbrella": V55's robot rolls along in the rain under a red umbrella,
-  sees the bird soaked on a wire, runs its arm out like a telescope to hold the umbrella over it, gets wet, and gets a
-  leaf for a hat. The leaf is afloat in the first frame. 19 s, `v60/umbrella.cpp` and `v60/make.py`, about 17 minutes
-  to render at 1080x1920 on 4 cores. Draft sound, -14.0 LUFS, -1.6 dBTP. 11.8 MB, close to the 12 MB limit: a mix
-  copies the picture.
+- **V25 to V30, V32, V33, V49, V55, V60**: passed.
+- **V66** (shift 12): new. "Going up": a shy ghost, seen from behind in an elevator, frightens an office worker, a
+  weightlifter, and a knight, practices its face in the steel doors, and at the dark top floor finds a child whose
+  flashlight is dead and who needs its glow. They end side by side, both reflected in the doors. 21 s,
+  `v66/elevator.cpp` and `v66/make.py`, about 80 seconds to render at 1080x1920 (layered 2D shapes, not ray
+  traced, so it is cheap to change). Draft sound, -14.6 LUFS, -2.0 dBTP, 5.1 MB.
 
-## For the Sound designer (V60, times in seconds; `v60/make.py` has a draft)
+## For the Sound designer (V66, times in seconds; `v66/make.py` has a draft)
 
-Rain throughout, softer at 11 to 13; wheels in water until 2.7; sorry chirps 3.35; sneeze 4.66; umbrella-bird-umbrella
-looks 5.45 to 8.15; arm ratchets out 8.75 to 9.5 and 9.8 to 10.65; bird shakes 11.1 to 11.65; glad tune from 12; bird
-flies down 13.0 to 13.9; leaf leaves the puddle 14.18; flies up 14.2 to 15.1; hat lands 15.2; robot glad 15.55; bird
-flies back 15.95 to 16.8; happy chirp 17.3; both settled 17.6 on.
+Doors and bell at 0, 4.75, 9.35, 14.15 (shut at 2.45, 7.05, 11.75, 18.55). Screams: 1.05 (cup flies, lands 2.15),
+5.65 (dumbbell lands 6.2, hops 6.35 to 7.0), 10.35 (visor slams 10.65, rattles 10.85 to 11.75, sword falls 10.45 to
+10.95). Grin springs 3.55; soft eyes 8.05; sad from 10, tear 12.3. Lamp dies 12.75 to 13.15. Flashlight clicks
+14.7, 15.2, 15.65. Child's "oh" 15.9, light spreads 15.75 to 17.4, turns around 17.55 to 17.95, steps in to 18.5.
+Smile in the doors from 19.0; goodbye wave 19.6 to 20.8.
 
 ## Weakest parts
 
-- V60: at 4 to 5 s, close on the bird, a corner of the umbrella and of the robot's head is cut off at bottom left.
-  The houses are still simple, if less boxy than V55's. In the last wide shot the robot is about a quarter of the
-  width. "Moody draws films in code" is small (56 px). The arm's tubes read more as one pole than as a telescope.
+- V66: flat drawing, plainer in surface than the ray-traced films. The floor of the car is an empty band under the
+  ghost. The top floor stays dim from 14.2 to 16.2, on purpose, but check it on a phone. The dumbbell lands mostly
+  hidden behind the ghost. The turn of the child is a squash, thin for two frames.
+- V60 (from its verdict, not for this alone): "Stay dry?" and "Or share?" touch the bird's crest.
 
 ## Checks
 
-- V60: `look.py` flags nothing. One-a-second, hook, and safe-zone sheets looked at; frames stepped through at the
-  bird's flight down, the leaf pickup, the hat, and the flight back (every third frame, not every one, at 180 px
-  wide, of the picture without captions). ruff and codespell pass through `pre-commit` (run with `uvx`).
-- The claim is the one V55 makes; the live page was not opened.
-- Not checked: playback at speed or on a phone, and the sound by ear (only measured). The arm running out and the
-  bird's shake were seen in stills only.
+- V66: `look.py` flags nothing. One-a-second and hook sheets looked at before the last change to the top floor, which
+  was checked in stills and frame strips. Strips of the screams, the lights dying, the turn, the door closing, and
+  the end, every second to fourth frame. ruff and codespell pass.
+- `pre-commit run --all-files`: every hook passes but `clippy` and the pixelflux Python one, which cannot build here
+  (`libudev` is not installed). No Rust was changed.
+- The claim is the one V55 and V60 make; the live page was not opened.
+- Not checked: playback at speed or on a phone, and the sound by ear (only measured).
 
 ## From other seats
 
-- Sound designer: mix V60.
-- Gatekeeper: judge V60.
+- Sound designer: mix V66.
+- Gatekeeper: judge V66.
 
 ## For Gus
 

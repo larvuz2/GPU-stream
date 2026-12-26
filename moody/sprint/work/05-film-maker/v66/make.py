@@ -25,7 +25,8 @@ OUT = HERE.parent / "media" / "V66.mp4"
 W, H, FPS, SECONDS, RATE = 1080, 1920, 30, 21.0, 48000
 CAPTIONS = [(0.2, 2.4, "Nobody rides with a ghost.", 425, 64), (3.55, 4.95, "Practice a friendly face.", 425, 66),
             (8.05, 9.45, "Softer. Much softer.", 425, 70), (12.75, 14.1, "Then the lights go out.", 425, 68),
-            (16.45, 18.2, "Somebody needed a light.", 425, 66),
+            (14.45, 15.8, "Top floor. It is very dark.", 425, 68),
+            (16.1, 18.2, "Somebody needed a light.", 425, 66),
             (18.9, SECONDS, "Moody draws films in code", 425, 68), (19.4, SECONDS, "Open moody.tools", 525, 72)]
 
 _spec = importlib.util.spec_from_file_location("v25", HERE.parent / "v25" / "make.py")
@@ -122,12 +123,12 @@ def score(path: Path) -> None:
     put(13.3, pluck(1567.98, 1.6, 2.5), 0.08)  # its own glow
     put(13.45, pluck(1975.53, 1.6, 2.5), 0.06)
     put(14.2, band(150, 700, int(2.2 * RATE)) * np.sin(np.pi * span(2.2) / 2.2), 0.05)
-    for at in (14.75, 15.3, 15.8):
+    for at in (14.7, 15.2, 15.65):
         put(at, pluck(2400, 0.05, 90), 0.3, 0.25)  # click
         put(at + 0.09, pluck(1800, 0.05, 90), 0.2, 0.25)
-    put(16.3, glide(600, 1100, 0.25), 0.16, 0.25)  # oh!
+    put(15.9, glide(600, 1100, 0.25), 0.16, 0.25)  # oh!
     warm = (523.25, 659.25, 783.99, 1046.5, 880.0, 783.99, 659.25, 783.99, 1046.5, 1318.51, 1046.5, 783.99, 880.0, 1046.5)
-    for index, at in enumerate(np.arange(16.4, 20.2, 0.28)):
+    for index, at in enumerate(np.arange(16.0, 20.2, 0.28)):
         put(at, pluck(warm[index % 14]), 0.18, 0.2 if index % 2 else -0.2)
         if index % 2 == 0:
             put(at, pluck(warm[index % 14] / 4, 0.7), 0.2)
