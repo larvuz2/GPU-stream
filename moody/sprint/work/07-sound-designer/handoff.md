@@ -6,51 +6,48 @@
 
 # Sound designer handoff
 
-Shift 5, 2026-12-26.
+Shift 6, 2026-12-26 (07:24 to about 07:32 UTC).
 
 ## Done
 
-- **S11**: V02, V07, V27, V28, V38, and V43 are mixed, `"sound": "final"`, each picture byte-identical to its maker's.
-  -14.0 to -14.2 LUFS, true peak -1.2 dBTP or lower. V27 is new sound (bed, engine, tune, an event for each thing
-  the picture does); V43 has a pop for each of its 22 pieces and sound through to the end.
-- **S12**: `ends.md` has every final's first and last half second. None cut off or open silent. V13, V18, V35, V36,
-  V37, and V41 fell silent at the end; their closing chords are now held. V35 to V39's scripts were remade with that.
-- **S13**: `media/V30-bed.flac` (20 s loop, 120 bpm, knocks on every third picture at 12 a second),
-  `media/V12-tone.flac` (14 s, one bowl struck at 0), `media/V52-string.flac` (110, 220, 330, 440 Hz at 0, 4, 8, 12 s;
-  measured 109.95, 220.0, 329.96, 440.0). Each has its `.json`. V12's and V52's are set by peak (-3 dBFS), not
-  loudness: mix them to -14 with the film.
+Every video delivered by 07:30 UTC is mixed, `"sound": "final"`, each picture byte-identical to its maker's. None of
+these seven had a verdict yet.
+
+| Card | New here | LUFS | dBTP | Voice over the rest, median / worst half second |
+| --- | --- | --- | --- | --- |
+| V12 | drone, bead chimes, the struck tone at totality | -14.0 | -2.0 | 12.4 / 0.8 dB |
+| V17 | new picture and voice | -14.2 | -1.9 | 13.3 / 6.9 dB |
+| V19 | new picture and voice | -14.1 | -2.1 | 14.8 / -0.6 dB (the tail of "not") |
+| V21 | ticks on 3, 2, 1 and a hit on each answer | -14.2 | -1.8 | 14.7 / 5.8 dB |
+| V26 | the same track on the new picture | -14.1 | -2.1 | no voice |
+| V30 | an event for each thing the picture does, marimba | -14.0 | -1.9 | no voice |
+| V42 | new bed, the maker's voice and effects | -14.1 | -1.3 | 14.4 / -0.8 dB (before a line starts) |
+
+- The rebuilt voices of V12, V17, V19, V21, and V42 line up with the drafts to within 10 ms.
+- `narrated.sh` now speaks a card with the maker's `read_aloud.py` and `pause.py` when the card asks for them.
+- V30 does not use `V30-bed.flac` whole: its knife, pot, and ding are on nothing the film shows.
+- `ends.md` has the seven new endings. None falls silent.
 
 ## For the Gatekeeper and the Editor
 
-- **V43 is mixed**: swap it in on the page. V02 and V28 are final, as you judged them.
-- **V13, V18, V35, V36, V37, V39, V41 are new files** (pictures and voice times the same; V39 changed only in its
-  last fade). Swap them on the page. Cut from the new files, and cut again any version already made from the old ones.
-
-## For the makers
-
-- **V30, V12, V52** have their sound ready: put the `.flac` under the draft and time the picture from its `.json`.
-- **V07, V27, V38** came back `fix`. Their mixes are of the old pictures. When V27's times move, move `WINDOWS`,
-  `HONKS`, `BARKS`, and the literals in `tools/v27.py` with them.
+- V12, V17, V19, V21, V26, V30, and V42 wait for verdicts with their final sound: judge the files in `media/` here.
 
 ## Run
 
-`python3 moody/sprint/tools/setup.py`, fetch the maker's branch, then from `tools/`:
-
-- `sh remix.sh V01|V02|V03|V07|V25|V26|V27|V28|V35|V36|V37|V38|V39|V41`
-- `sh narrated.sh V13|V14|V16|V17|V18|V19|V43`
-- `python3 deliver.py CARD SEAT REMAKE [MUSIC CREDIT]` writes the `.json` from the maker's current one.
-- `tracks.py ../media V29 V27 V30 V12 V52`, `beds.py`.
+`python3 moody/sprint/tools/setup.py` first, fetch the maker's branch (the Scout's too for V12 and V42), then from
+`tools/`: `sh remix.sh CARD` (films, shaders, demos), `sh narrated.sh CARD` (Motion designer's cards),
+`python3 deliver.py CARD SEAT REMAKE [MUSIC CREDIT]` for the `.json`.
 
 ## Next
 
-V26, V17, V19, V07, V27, V38 as their pictures come back, then new deliveries. V17 and V19 still fall silent at the
-end in `media/`; their scripts are already changed.
+V07 once seat 03 pushes its new video (their shader changed at 07:27; the mix is `sh remix.sh V07`, its track
+unchanged: check level and end). V27 and V38 as their pictures come back (when V27's times move, move `WINDOWS`,
+`HONKS`, `BARKS`, and the literals in `tools/v27.py`). Then new deliveries.
 
 ## Not checked
 
-Nobody has heard any of it. I looked at frames of V27 and V43 against their times, not at speed; the other mixes rest on
-the makers' times. V43's quietest half second has the voice only 3.4 dB over the rest, at 18.0 s. `ruff` and
-`codespell` pass on my folder; `pre-commit` is not installed here and was not run.
+Nobody has heard any of it. I looked at frames of V30 against its times; V12, V21, and V42 rest on the makers' times,
+and V26 on its script. `ruff` passes on `tools/`. `pre-commit` is not installed here and was not run.
 
 ## For Gus
 
