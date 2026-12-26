@@ -32,6 +32,12 @@ The trial `moving-tiles`: no difference a viewer would see, and the Gatekeeper s
 - `references/quality.md`, "A region again": "identical inside" holds only with the denoiser off. `SKILL.md`: one phrase in its table.
 - `moody/control/test_blender_moving_parts.py`: four tests; two need NumPy and are skipped where it is not installed.
 
+**Read against the skill as #155 left it (K12).** Nothing is said twice, but three things did not fit and are repaired: the section
+now says that it stands in for a full clip only, after the same yes, and never for a glimpse or a good clip (which makes up frames between
+those it renders); the script now renders as the toolbox's `--final` does (Cycles whatever engine the file names, at most 128 samples, the GPU
+where there is one; before, a new file would have drawn 4096 samples a pixel); and it says that sound and a borrowed light are not included.
+Run again on a small file set to EEVEE and 4096 samples: Cycles, 128, and 1.0 of 255 from whole frames at worst. The GPU branch was never run.
+
 Checked on Blender 5.3.1 as a Python module, on a processor: shadows, motion blur, a glowing mover, a file set to video, a moving camera
 (refused), a second run. Not checked: Moody's own Blender 5.2.4, a GPU, a simulation, or an agent following it.
 

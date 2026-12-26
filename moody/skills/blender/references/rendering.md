@@ -8,7 +8,7 @@
 
 Every picture comes from the machine's toolbox, `selkies-modal-blender-tool`: a small, quick glimpse to
 show and judge; for anything that moves, the same command with `--good` for a clip to deliver; and with
-`--final`, on a yes, for the full picture. Each tool, flag, output name,
+`--final`, on a yes, for the full picture. (One full clip has a script instead: "A still camera, and little that moves".) Each tool, flag, output name,
 and JSON key here was run on Blender 5.2.4 with no window on a 4-core machine with no GPU. The times are
 from real machines and say which; the render the person watches in their window was not run here, since it
 needs the window.
@@ -163,8 +163,10 @@ clip. Judge one frame as a still first (`render FILE --camera Walk --frame 48`).
 
 ## A still camera, and little that moves
 
-Where the camera holds still and only small things move (marbles on a run, a clock's hands, one figure in a wide
-room), draw the still part once and then only what changes. Save this as `scripts/moving_parts.py`:
+In place of a full clip (`--final`) only, and after the same yes: the glimpse and the good clip stay the toolbox's. The good clip
+makes up frames between the ones it renders; this draws every frame. Where the camera holds still and only small things move
+(marbles on a run, a clock's hands, one figure in a wide room), it draws the still part once and then only what changes. It is
+worth it where `final_render_minutes` is long. Save this as `scripts/moving_parts.py`:
 
 ```python
 # Render a clip whose camera holds still and in which little moves: the still part once (the plate), then for
@@ -243,6 +245,26 @@ def write(path, pixels):
     bpy.data.images.remove(image)
 
 
+def like_the_tool(scene):
+    """Cycles, at most 128 samples, on the machine's GPU where it has one: what `--final` renders with."""
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = min(scene.cycles.samples, 128)
+    scene.cycles.device = "CPU"
+    preferences = bpy.context.preferences.addons["cycles"].preferences
+    for kind in ("OPTIX", "CUDA"):
+        try:
+            preferences.compute_device_type = kind
+            here = [device for device in preferences.get_devices_for_type(kind) if device.type == kind]
+        except (TypeError, ValueError):
+            continue
+        if here:
+            for device in preferences.devices:
+                device.use = device in here
+            scene.cycles.device = "GPU"
+            return here[0].name
+    return "CPU"
+
+
 def main(out, first, last, prefixes):
     scene, spent = bpy.context.scene, {"probes": 0.0, "plate": 0.0, "tiles": 0.0, "whole": 0.0}
     settings, camera = scene.render, scene.camera
@@ -251,6 +273,7 @@ def main(out, first, last, prefixes):
     movers = [o for o in scene.objects if o.type not in {"LIGHT", "CAMERA"} and o.name.startswith(tuple(prefixes))]
     if not movers:
         sys.exit(f"Nothing is named {prefixes}.")
+    device = like_the_tool(scene)
     settings.use_persistent_data = True
     settings.image_settings.media_type = "IMAGE"                       # first: a file set to video refuses PNG
     settings.image_settings.file_format, settings.image_settings.color_mode = "PNG", "RGBA"
@@ -310,7 +333,7 @@ def main(out, first, last, prefixes):
             blocks = apart[:rows * 8, :columns * 8].reshape(rows, 8, columns, 8).mean((1, 3))
             row, column = np.unravel_index(blocks.argmax(), blocks.shape)
             worst[frame] = {"mean": round(float(apart.mean()), 2), "worst": round(float(blocks.max()), 1), "at": [int(column * 8 + 4), int(height - row * 8 - 4)]}
-    print(json.dumps({"frames": last - first + 1, "share": round(float(np.mean(share)), 3), "seconds": {k: round(v, 1) for k, v in spent.items()}, "against_whole": worst}))
+    print(json.dumps({"device": device, "frames": last - first + 1, "share": round(float(np.mean(share)), 3), "seconds": {k: round(v, 1) for k, v in spent.items()}, "against_whole": worst}))
     if max(w["worst"] for w in worst.values()) > LIMIT:
         sys.exit("A whole frame differs at the place above (from the top left): render whole frames.")
 
@@ -322,10 +345,11 @@ if __name__ == "__main__":
 
 ```bash
 cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && selkies-modal-job start moving -- blender -b run.blend --python-exit-code 1 --python scripts/moving_parts.py -- renders/run-parts 1 240 Marble Stopper
+ffmpeg -y -loglevel error -framerate 24 -start_number 1 -i renders/run-parts/frame_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p renders/run-parts.mp4   # once the job is done, at the file's rate
 ```
 
 The words after the folder are the first frame, the last, and how the names of **everything that moves** begin. Then make the clip
-from `frame_0001.png` and on. The last line is JSON: `share` is how much of the picture was drawn again,
+from `frame_0001.png` and on: it has no sound, and a file with no light of its own is not lent one as the toolbox lends it. The last line is JSON: `share` is how much of the picture was drawn again,
 and `against_whole` is how far three whole frames are from the finished ones, of 255 (`worst` is an 8 by 8 pixel patch, `at` its
 place from the top left). Over 6 the script fails: something was not named, or changes light too faintly to be found. Look at those three frames
 yourself, on a plain dark background most of all, and play a second of the clip before you call it done.

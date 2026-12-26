@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -56,12 +57,15 @@ def field(number: int, data: bytes) -> bytes:
 
 
 def timed_model() -> Path:
-    """The model with its durations as a second output, written beside the original the first time."""
+    """The model with its durations as a second output, written beside the original the first time.
+
+    The part file is named for this process, so that two scripts spoken at once do not take each other's away.
+    """
     timed = MODEL / "kokoro-v1.0-timed.onnx"
     extra = field(7, field(1, field(1, DURATIONS) + field(2, b"duration") + field(4, b"Identity")) + field(12, field(1, b"duration")))
     original = MODEL / "kokoro-v1.0.onnx"
     if not timed.exists() or timed.stat().st_size != original.stat().st_size + len(extra):
-        part = timed.with_suffix(".part")
+        part = timed.with_suffix(f".{os.getpid()}.part")
         part.write_bytes(original.read_bytes() + extra)
         part.rename(timed)
     return timed
