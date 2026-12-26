@@ -8,8 +8,8 @@
  * The form that makes a scheduled task or changes one (`form.ts` holds what it sends).
  *
  * What Moody should do, how often, then only the inputs that choice needs, the socials it may post
- * to, whether it may make video unasked, and a sentence that says the choice back. Save stays
- * disabled with the reason beside it. Every control is a native one or a switch, so the keyboard and
+ * to, whether it may make video unasked, a sentence that says the choice back, and that a run spends
+ * credits. Save stays disabled with the reason beside it. Every control is a native one or a switch, so the keyboard and
  * a screen reader reach it all. A new task keeps the browser's time zone and a changed one its own.
  * @module
  */
@@ -403,6 +403,7 @@ export function ScheduleForm({ task, project, scheduled, client, socials, full, 
       <p className="sched-sentence" aria-live="polite">
         {said ?? `Times are in ${zoneWords(form.zone)}.`}
       </p>
+      <p className="sched-meta">Each run spends credits, as a message in the chat does.</p>
       {error === null ? null : (
         <p className="text-sm text-bad" role="alert">
           {error}

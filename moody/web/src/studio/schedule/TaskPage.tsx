@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { MessageSquare, Pencil, Play, Trash2 } from 'lucide-react';
 import type { ControlPlane, PauseReason, Run, Task } from '../../lib/api';
 import { brand } from '../../lib/catalog';
+import { chargeText } from '../../lib/format';
 import { normalizeTag } from '../present';
 import { useNow } from '../hooks';
 import { describeError } from '../messages';
@@ -352,6 +353,7 @@ export function TaskPage(props: TaskPageProps) {
                 {run.said === null ? null : <p className="sched-said">{run.said}</p>}
                 {run.reason === null ? null : <p className="sched-reason">{run.reason}</p>}
                 <p className="sched-item-extra">
+                  {run.credits === null ? null : <span className="sched-meta">{chargeText(run.credits)}</span>}
                   <RunLinks run={run} onFile={onFile} />
                   {run.turn_id === null ? null : (
                     <button

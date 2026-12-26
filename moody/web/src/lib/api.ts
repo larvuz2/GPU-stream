@@ -1370,7 +1370,7 @@ export interface Run {
   reason: string | null;
   /** What it made. */
   links: RunLink[];
-  /** The credits it cost, or `null`. */
+  /** The credits its calls and its model cost, a machine's minutes apart, or `null` where none was charged. */
   credits: number | null;
 }
 

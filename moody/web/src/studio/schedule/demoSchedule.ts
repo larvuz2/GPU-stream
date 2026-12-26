@@ -248,6 +248,7 @@ export function demoSchedule(scene: string | null, opened: number, around: DemoS
     });
     const posted = run(still, before('18:00'), {
       said: 'Posted the still to TikTok with the caption “The lamps wake first.”',
+      credits: 3.2,
       links:
         typeof tiktok?.url === 'string'
           ? [{ kind: 'post', label: 'See the post', url: `${tiktok.url}/video/7458`, network: 'tiktok' }]
@@ -255,6 +256,7 @@ export function demoSchedule(scene: string | null, opened: number, around: DemoS
     });
     const cut = run(clips, before('09:00', 'mon'), {
       said: 'Cut three clips and kept them in the library.',
+      credits: 14.6,
       links:
         file === undefined
           ? []
@@ -263,6 +265,7 @@ export function demoSchedule(scene: string | null, opened: number, around: DemoS
     const stuck = run(numbers, before('17:00', 'fri'), {
       status: 'needs_you',
       said: 'I could not read last week’s views. Connect YouTube and I will try again.',
+      credits: 0.8,
       reason: 'YouTube is not connected in this project.',
     });
     const missed = run(clips, before('09:00', 'mon') - 7 * DAY, {
