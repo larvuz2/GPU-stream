@@ -6,7 +6,7 @@
 
 # Post text, drafts
 
-V01, V02, V03, V04, V13, V14, V16, V17, V18, V19, V25, V26, V27, V28, V30, V35, V36, V37, V39, V41, V42, and the other passed videos were checked against the delivered or
+V01, V02, V03, V04, V13, V14, V16, V17, V18, V19, V25, V26, V27, V28, V30, V35, V36, V37, V39, V41, V42, V05, V29, V38, V48, and the other passed videos were checked against the delivered or
 draft files; the rest were written before their videos existed. When a video passes, read its `.json` and contact sheet again, cut any line the video does
 not show, and only then move the text into the calendar. Spanish is Mexican (tú), and not yet read by a native speaker.
 Copy from the rendered page: the source carries spell-checker comments on some Spanish lines.
@@ -467,3 +467,78 @@ Headline: That coin is too high / Esa moneda está muy alta
 > moody.tools  
 
 Check: Read against the passed video. Say nothing about price or what is free.
+
+## V48 · The giant on the wall
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: There was a giant on the wall)
+
+> Otto has a giant on his bedroom wall.  
+> Watch what one candle does to it.  
+> A shadow story made with code. moody.tools  
+
+**Español** (título de Shorts: Había un gigante en la pared)
+
+> Otto tiene un gigante en la pared de su cuarto.  
+> Mira lo que le hace una sola vela.  
+> Un cuento de sombras hecho con código. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video. Do not name the mouse.
+
+## V05 · A city drawn by one equation
+
+Headline: the video's own title; no plate
+
+**English** (Shorts title: One equation builds this city)
+
+> Every tower here gets its height from one line of math.  
+> Change one number and you get a different city.  
+> This city was drawn in code. moody.tools  
+
+**Español** (título de Shorts: Una ecuación levanta esta ciudad)
+
+> La altura de cada torre sale de una sola ecuación.  
+> Cambia un número y sale otra ciudad.  
+> Esta ciudad está dibujada con código. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video.
+
+## V29 · One paper bird
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: One paper bird wants out)
+
+> A bird cut from pink paper wants out.  
+> Look at the flags behind it when it goes.  
+> A papel picado film, drawn in code. moody.tools  
+
+**Español** (título de Shorts: Un pájaro de papel quiere salir)
+
+> Un pájaro de papel picado quiere salirse.  
+> Fíjate en los banderines cuando se va.  
+> Un corto de papel picado, dibujado con código. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video. Do not say the others follow.
+
+## V38 · See the price, then press Generate
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: See the price before the video is made)
+
+> You see a video's price before it is made.  
+> Change the length and the price on the card changes. The prices in this video are examples from a demo.  
+> moody.tools  
+
+**Español** (título de Shorts: Ve el precio antes de que se haga el video)
+
+> Ves el precio de un video antes de que se haga.  
+> Cambia la duración y cambia el precio en la tarjeta. Los precios de este video son ejemplos de una demostración. (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the passed video. Never quote a number of credits. Not in the first week.

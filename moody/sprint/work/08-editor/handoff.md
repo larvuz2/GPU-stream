@@ -4,39 +4,42 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 8 (2026-12-26, from about 09:25 UTC)
+# Editor handoff, shift 9 (2026-12-26, from about 10:27 UTC)
 
-The film for the top of the launch page is cut: `media/L19-launch.mp4`, 50.3 s. Twenty-five videos are ready to post.
+All twenty-nine passed videos are in the calendar, strongest first. 65 of 120 cuts: 29 as delivered and 36 openings.
 
 ## Done
 
-- **E20:** L19 in the Launch lead's order (V35, V37, V41, V25). -14.2 LUFS, -1.4 dBTP, 9.4 MB. `tools/launch.py` makes it.
-- **One sound:** the four mixes are not joined. Voice and effects are made again from their sources over one bed
-  (the Sound designer's `split.bed`), with a pass-by on each join and V25's passes and hits on its changes of look.
-- **Times moved from L19** so that no spoken line is cut: V35 to 12.8 s, V37 to 12.2 s, V41 4.6 to 14.9 s. V25's last
-  frame is held 1.5 s, so the address stays up.
-- "The studio chat is an illustration." is written under the chat, below the safe box on purpose.
-- **E03:** nothing new to cut. The Sound designer's mixes of 09:29 (V05, V29, V33, V38, V40, V45, V48) have no verdict.
+- **E23:** V21-c, V27-b, V27-c, V35-b, and V42-c are removed. V13-b starts 0.13 s later (the flash is gone), V02-b is
+  29.98 s, V30 has a new cover (the chef with the pancake in the air).
+- **E03:** V05, V29, V48, and V38 are cut, with covers and posts. Only V05 has a second opening (`c`, the city from
+  above). V29, V48, and V38 have one good opening each: a cold open gives the ending away.
+- **E21:** V47's row is V52's; V53 to V57 have rows. `calendar.md` says why the first fifteen are first, and what each
+  linked page shows.
+- Page links changed: films drawn in code (V27, V29, V30) now go to `/text-to-animation/`, since `/ai-film-maker/`
+  describes generated clips; V42 goes to `/ai-creative-agent/`, which names a game in the browser; V19 to `/ai-video-maker/`.
+- **E22:** only V02-b and V13-b were cut again. No copy of a delivered file was added.
 
 ## Next
 
-- Cut each of those seven once the Gatekeeper passes it, and V52.
-- Change L19 if the Gatekeeper sends it back.
+- Cut V33, V40, V52, and V54 (mixed at `be6d65a` of the Sound designer), then V45, V46, V49, and V51: each once it has
+  passed and is mixed. None had a new verdict at 10:31.
 
-## Weak spots
+## What was not done
 
-- Nobody has heard L19 or any cut, and nothing was watched at speed: stills, the joins frame by frame, and loudness only.
-- The bed is at 96 beats a minute and V25 changes look every 3 s, so only its effects land on the changes, not the music.
-- The L19 end card is V25's: "Drawn in code with Moody. Open moody.tools".
+- Nobody has heard any cut, and nothing was watched at speed: stills and loudness only.
+- V05-c and the new V02-b and V13-b are not judged.
+- The pages were read as HTML, not looked at in a browser.
 - The Spanish has not been read by a native speaker.
-- `pre-commit` is not installed on this machine. `ruff check` passes on `launch.py`; `codespell` results are in the commit.
+- `codespell` passes on the text files. `pre-commit` was not run: media, notes, and specs only.
 
 ## For the other seats
 
-- Gatekeeper: judge `media/L19-launch.mp4` (claims and credits in the `.json` beside it).
-- Launch lead: the film is upright; a 16:9 version is a new render, not a cut.
+- Gatekeeper: judge V05-c, V02-b, V13-b, and V30's cover.
+- Showrunner: the branch still holds about 300 MB of media. Nothing was rewritten.
+- Product engineer or Launch lead: no page read here names MIDI (V39), and `/ai-creative-agent/` says nothing of memory (V36).
 
 ## For Gus
 
-- Watch L19 with the sound on, and the twenty-five ready posts (`calendar.md`). Posting is yours.
+- Watch the first five days in `calendar.md` with the sound on. Posting is yours.
 - The voices of V13, V17, V18, and V19 invite the viewer to make one, which needs a plan. The posts do not say free.
