@@ -409,6 +409,7 @@ static void chair(float t) {
         cap(v, elbow, hand, 24, 18, TOP, 8);
         ball(v, hand, 21, SKIN, 7, 4);
         cap(v, hand + P{-22, -30, 0}, hand + P{22, -30, 0}, 17, 17, s < 0 ? rgb(0xc8553f) : rgb(0x5aa58c), 7, 6);
+        cap(v, hand + P{-s * 17.f, -4, 8}, hand + P{-s * 6.f, -30, 16}, 11, 9, SKIN, 5, 14);  // the thumb, closed over the book
     }
     ball(v, {0, -275, 8}, 72, SKIN, 14, 1);
     ball(v, {0, -298, -16}, 76, HAIR, 14);
@@ -425,15 +426,15 @@ static void chair(float t) {
                 oval(q, 12, 13 * blink, rgb(0xfff8ee));
                 disc(q + V{1, 1}, 8 * blink, INK); disc(q + V{-2, -3}, 3, rgb(0xffffff), blink);
                 limb(q + V{-17, -25 - lift}, q + V{16, -28 - lift}, 4, 4, HAIR);
-                oval(q + V{s * 14.f, 28}, 15, 9, rgb(0xe06a6a), .45f, 0, 5);
             }});
         }
     }
-    P mouth{0, -243, 80};
+    P mouth{0, -225, 72};
     if (v.spin(mouth).z - v.spin({0, -275, 8}).z > 30) {
-        V q = v.s(mouth);
-        items.push_back({v.d(mouth) + 60, [=] { limb(q + V{-17, -3}, q + V{0, 6}, 4, 4, INK); limb(q + V{0, 6}, q + V{17, -3}, 4, 4, INK); }});
+        V q = v.s(mouth), l = v.s({-17, -231, 70}), r = v.s({17, -231, 70});  // the corners turn with the head
+        items.push_back({v.d(mouth) + 60, [=] { limb(l, q, 4, 4, INK); limb(q, r, 4, 4, INK); }});
     }
+    ball(v, {0, -259, 84}, 10, SKIN, 5, 58);  // the nose, which shows the way the face points
     flush();
 
     // the cat beside the chair, shaking its head
