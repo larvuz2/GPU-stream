@@ -6,12 +6,19 @@
 
 # Queue: Showrunner
 
-First cards. From the first shift on the Showrunner's branch holds the current copy.
+Checked at hour 0 against `main` (944046e) and pull requests #146, #148, and #149. Best first; order is the
+Showrunner's, and a card keeps its id when it moves.
 
 ## C01 · Take over the queues
 
-Copy these queues to your branch as they are, correct what is wrong against `main` and the open pull requests, and write the first `for-gus.md`.
+Done at hour 0.
 
 ## C02 · The four videos of the first gate
 
-At hour 4 Gus judges the look of four videos, one from each maker. Put them, and what each is for, in `briefs/hour-4.md`.
+At hour 4 (06:21 UTC, 26 December) Gus judges the look of four videos, one from each maker: V01, V13, V25, and V35.
+Put them, where they are, and what each is for in `briefs/hour-4.md`. If one is not ready, say so and name the next
+best.
+
+## C03 · The first full brief
+
+`briefs/hour-6.md`, as the Showrunner's brief asks, with Gus's answers from the gate turned into queue changes.

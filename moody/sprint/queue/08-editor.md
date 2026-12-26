@@ -6,15 +6,26 @@
 
 # Queue: Editor and publisher
 
-First cards. From the first shift on the Showrunner's branch holds the current copy.
+Checked at hour 0 against `main` (944046e) and pull requests #146, #148, and #149. Best first; order is the
+Showrunner's, and a card keeps its id when it moves.
+
+**What not to claim, in any card.** Some pages on moody.tools say the agent quotes a price before it spends, asks
+about budgets, or keeps a running total. The code does the opposite (`moody/STUDIO.md`, "The agent never talks about
+money"), and #148 corrects the pages. What is true: a *video* waits on a card that shows its price in credits, and
+nothing is made until the person presses Generate. Also avoid "cloud GPU" (GPU machines may be switched off) and any
+video or image model's name (#148 changes both defaults).
+
+Nothing has passed yet, so E01 and E02 come first by necessity.
 
 ## E01 · A cutting tool
 
-A script that takes a passed video and a spec and writes the openings and versions. Test it on the split-chat ad's own render.
+A script that takes a passed video and a spec and writes the openings and versions. Test it on the split-chat ad's own
+render.
 
 ## E02 · The words before the videos
 
-Post text for the first twelve cards in English and Mexican Spanish, and the calendar's shape.
+Post text for V01, V13, V25, V35, and the next eight cards at the top of the makers' queues, in English and Mexican
+Spanish, and the calendar's shape.
 
 ## E03 · Cut what has passed
 
