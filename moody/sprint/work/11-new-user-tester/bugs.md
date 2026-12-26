@@ -1,8 +1,8 @@
 # Bugs, ranked by how many people each would lose
 
-Shifts 1 to 3, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
+Shifts 1 to 4, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 1, 2, 3, 4, 7, 5, 6.
+the ranking: 1, 2, 3, 4, 8, 7, 5, 6, 9.
 
 **Fixed, waiting for Gus to merge** means seen working at about 04:27 UTC on `claude/sprint-10-product-engineer`
 (9bb2cf3) merged locally into `main` (1b1f186). It merges cleanly and builds (58 pages). The web tests were not run.
@@ -66,6 +66,24 @@ the ranking: 1, 2, 3, 4, 7, 5, 6.
   `planChoiceIn`); whether it survives sign-up was not checked, since no account may be made.
 - Shot: `shots/6-get-lite-dialog.jpg`.
 
+## 8. The pages say a video's card shows its price; the card hides it
+
+**Open.** New in shift 4. Seen in the demo studio from `main` (c9e5402); the pages' words are live.
+
+- Did: `?demo=take` at 1366x768 and 390x664: a video card waiting on Generate.
+- Happens: the card shows the length, the model, the wait, the pictures, Generate, and View details. No price. One
+  press on Generate spends the credits. After View details the price is on the Generate button and in the take, about
+  2,000 px down on a laptop and 2,800 px on a phone.
+- Expected: the price beside Generate before anything is pressed, as the live pages say: "the clip is made when you press
+  Generate on its card, which shows its price" (`/text-to-video/`), "its card shows its price before it is made"
+  (`/ltx-studio-alternative/`), and the same on `/pricing/`, `/ai-film-maker/`, `/ai-video-generator/`,
+  `/ai-commercial-maker/`, and `/moody-vs-runway/`.
+- Who: everyone who makes a video, which means everyone who paid to.
+- Code: `web/src/studio/take/TakeCard.tsx:747` (`unfolded && total > 0`). It is meant: the docblock at the top of the
+  file says nothing else shows folded, "the price included". Either the card or the pages should change.
+- Shot: `shots/8-card-no-price.jpg`.
+- Not checked: a real account's card.
+
 ## 7. On a phone, the return key sends the message, and the hint talks about Enter
 
 - Did: `?demo=movie` and `?demo=no-plan` at 390x664 with touch; typed in the home box and in the chat and pressed Enter.
@@ -105,6 +123,17 @@ the ranking: 1, 2, 3, 4, 7, 5, 6.
 - Code: `web/src/site/content/hubs.ts:788-807`. Not in the Product engineer's P06 table as of shift 2.
 - Not checked: the Billing tab of a signed-in account.
 
+## 9. The demo asks before starting a cloud machine; by the code, the product does not
+
+**Open.** New in shift 4. From reading the code; no real account to see it.
+
+- Did: `?demo=movie` (public at `moody.tools/app/`) stops to ask "Start FilmCraft", a machine billed by the minute.
+- Happens: in `control/agent.py` only `http_request`, `github_pr`, `github_merge`, `social_post`, and `ads` ask, unless
+  an operator adds more. Starting an engine does not. `/ai-creative-agent/` also lists no machine among what asks.
+- Expected: the demo shows what the product does.
+- Who: people who try the demo and then expect to be asked before machine time is spent.
+- Code: `web/src/studio/demoMovie.ts` (the approval at the fourth turn).
+
 # Every link and form (card T04)
 
 All 57 sitemap pages answered 200, at 390 px and 1366 px: no sideways scroll, no broken picture or video, no failed
@@ -113,6 +142,17 @@ request, no console error. Links to Moody's own pages all answered 200, a mistyp
 `catalog.json` on `main`. The one cut text found: two example quotes on `/ai-video-maker/` end in "…" on a laptop.
 **Not checked:** links to outside sites (runway.com, vagon.io, ltx.io, blender.org, and the rest are blocked from this
 machine), submitting any prompt box or sign-up form, and the reset-password form.
+
+# What #148 changed (card T07)
+
+The live site has it: `/models/`, `/pricing/`, `/ai-film-maker/`, and `/ai-video-generator/` name Kling 4.5.
+
+- **Film card, demo, 1366 and 390 wide:** opens folded; the reference pictures open in the viewer. See bug 8.
+- **Viewer:** the X, Escape, and a press outside the picture each closed it, at both sizes. Only pictures were tried, not
+  a video or a PDF.
+- **Settings, Models:** found in 3 clicks on a laptop (Account, Settings, Models) and 4 taps on a phone. No console error.
+- **Pages:** all 57 sitemap pages once at 390 px, with closed FAQ answers opened: no broken picture, no failed request,
+  no sideways scroll. The claim that disagrees with the product is bug 8. Cut text was not looked for again by eye.
 
 # Answers for a stranger (card T01)
 
@@ -143,6 +183,7 @@ through "Choose Lite" to "Welcome to Lite" all worked. Not checked: the library'
 
 # Ideas (not bugs)
 
+- The model list in Settings shows no price, so a person cannot tell which model costs less before choosing it.
 - After "Welcome to Lite", the video the person had asked for stays unmade until they ask again. Offer "Make the teaser
   now". Seen in the demo only, where the plan is bought at once; real payment leaves the page for Stripe.
 - On a phone, most task pages open on a long paragraph and the "Start creating" button of the prompt box is below the

@@ -1,32 +1,29 @@
 # Handoff: 11-new-user-tester
 
 ## Done
-- Shift 1: T01, first parts of T02 and T03. Shift 2: T04, the 57 sitemap pages.
-- Shift 3 (2026-12-26, about 04:23 to 04:32 UTC):
-  - **T05**: bugs 1, 3, and 5 are gone on the Product engineer's branch merged into `main` (1b1f186). Bug 3 remains on a
-    375x548 phone. None of it is live until Gus merges. The invented numbers are gone from the list (#151).
-  - **T02**: done. The demo film ends at "as far as this scene is scripted"; no film comes out.
-  - **T03**: done but for the library's upload button.
-  - One new bug, 7 (the return key on a phone).
+- Shift 1: T01, first parts of T02 and T03. Shift 2: T04. Shift 3: T05, T02, T03 (but the library's upload button).
+- Shift 4 (2026-12-26, ended about 05:35 UTC): **T07** done. Live has #148. Two new bugs, 8 (price hidden on the video
+  card) and 9 (demo asks before a machine, the product does not).
 
 ## Next step
 1. T06: a song, then a game, without a plan: where does the person stop, and were they told before?
-2. Re-check `bugs.md` against the live site after any merge.
+2. Re-check `bugs.md` against the live site after any merge. At shift 4 `main` was still c9e5402: bugs 1 and 2 are live.
 
 ## Notes
 - Screenshots are in `shots/`, not `media/` (that is for video).
 - No prompt was submitted on the live site and no account made. No test account, so nothing real after sign-up was seen.
-- Not run this shift: the web tests, types, and lint. Only the build.
+- Not run: the web tests, types, and lint.
 
 ## For other seats
-- Product engineer: your P05 and P09 fixes hold. Still open: bug 2 (the cheapest large one, `site/content/hubs.ts`),
-  bug 4, bug 7 (small), bug 3 at 375x548.
-- Launch lead: do not send launch traffic to `/pricing/` until bug 2 is fixed; `/#pricing` has the plan cards.
-- Demo maker: demo mode cannot produce a finished film. The made-up launch offer is gone only once the fix is merged.
+- Product engineer: bug 8 is small (`TakeCard.tsx:747`) but the folded card was left without a price on purpose, so
+  see "For Gus". Still open: bugs 2, 4, 7, and 3 at 375x548.
+- Demo maker: the demo's video card shows no price until opened, and its machine approval is not in the product (bug 9).
+  Do not record either as how Moody asks before spending on a machine.
+- Launch lead: no launch traffic to `/pricing/` until bug 2 is fixed; `/#pricing` has the plan cards.
 
 ## For Gus
-1. Merging the Product engineer's fixes would remove three of the bugs a new visitor meets; see their `ready.md`.
-2. Is yearly billing on sale? `/pricing/` says so and no page shows a yearly price.
-3. A test account (free, and one with a plan) would let this seat check everything after sign-up.
-4. Optional: allow runway.com, vagon.io, and ltx.io in the environment's network settings, so the comparison pages'
-   links and claims can be checked.
+1. Should the video card show its price before it is opened? The pages say it does (bug 8). Either change is small.
+2. Merging the Product engineer's fixes would remove three of the bugs a new visitor meets; see their `ready.md`.
+3. Is yearly billing on sale? `/pricing/` says so and no page shows a yearly price.
+4. A test account (free, and one with a plan) would let this seat check everything after sign-up.
+5. Optional: allow runway.com, vagon.io, and ltx.io in the environment's network settings, so those claims can be checked.
