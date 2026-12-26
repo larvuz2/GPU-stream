@@ -6,46 +6,45 @@
 
 # Shader artist: handoff
 
-## Shift 14 (2026-12-26)
+## Shift 15 (2026-12-26)
 
-**Verdicts read** (Gatekeeper's `cf3cbbf`): V64 passed. V65 `fix`.
+**Verdicts read** (Gatekeeper's `dc8d40d8`): V08, V64, V65 passed. V69 `fix`.
 
-**Done, ready for the Gatekeeper** (drafts for sound unless said):
+**Done, ready for the Gatekeeper** (both drafts for sound):
 
-- **V65**, all three changes. The first second: the neighbor and twelve near lights blink as one, ours alone in the gap,
-  and it opens on the lit moment. After the pull-back fireflies fill the frame to the grass, the glow fades with them,
-  and the dark keeps some blue. "Then it goes dark" stands on the dark, "and lights up as one" on a flash.
-- **V69** "Fold it forty-two times", new, 21 s. An ant that wants the Moon rides the paper; a mug, a person, a block,
-  Burj Khalifa, and Everest shrink past; the camera loses the ant at 30 folds and finds it 55,000 km past the Moon.
-  Fold times are those of the Sound designer's `V69-bed`, which the draft uses.
-- **V08**, the arrow at the depth the counter means, until the surface leaves. Only the first 8.3 s redrawn; the audio
-  stream is the one that was there before (bit for bit).
-- **V64**, the last caption in three rows, off the coat. Only 6.0 to 9.3 s redrawn, audio copied.
+- **V69**, all three changes. From fold 30 the camera rides up with the ant, about 500 px wide; the Moon comes down
+  past it, its eyes follow, then the picture pulls back to the measure with the ant looking down. The count holds after
+  folds 14, 23, and 27, and each line leaves within two folds. The counter never lies on the ant before the camera
+  loses it.
+- **V78** "The race on the window", new, 18 s. A child behind the glass points at the small drop; it swallows a
+  neighbor, the fat one runs ahead, thins and stops, and ours takes its wet road to the bottom. Every drop shows the
+  child upside down. Turns are those of the Sound designer's `V78-bed`.
 
-**Checked:** `look.py` raises no flag on V65 or V69; contact sheets and frame steps of both. `ruff` and `codespell`
-pass. Not watched at full speed or heard. No source page was opened. `pre-commit run --all-files` not run (no Rust or
-web code).
+**Checked:** `look.py` raises no flag on either; contact sheets, and frame steps around the swallow, the pass, V69's
+ride, and its pull-back. `ruff` passes. `codespell` is not installed here and was not run. Not watched at full speed or
+heard. `pre-commit run --all-files` not run (no Rust or web code).
 
-**Known limits:** in V69 the comparison things fade in over a few frames as the camera pulls back past them; the ant is
-small in the last picture; "about as tall as you" is 1.6 m. In V65 the fireflies near the camera repeat the blink times
-of ones in the model, and the opening group is drawn larger (both said in the `.json`).
+**Known limits:** V69 holds nearly still for the last second (`look.py` reads it frozen from 19.9 s; the ant's wave is
+small), and its column shows double for about half a second at 13.7 s as the close view takes over. V78's drops follow
+a staged path, not a fluid solver, and its child is flat and simple.
 
 ## Next
 
-1. Verdicts on V65 and V69.
-2. V78, the race on the window.
+1. Verdicts on V69 and V78.
+2. If V08 is ever rendered again: the jellyfish 60 px to the right.
 
 ## Learned
 
-- A 2D shader with a small table draws 21 s at `--scale 0.8` in about 8 minutes; V65 takes 11.
-- To change words or a short window in a finished film: redraw those frames, keep the rest decoded from the `.mp4`.
+- In `shade.ts` shaders, passing a large const array to a function copies it on every pixel. Read a global by index.
+- A mix can leave `alimiter` under -1 dBTP and come out of AAC at +3.3; cutting at 15 kHz first fixed V78.
+- `make.py` of V69 and V78 reads other branches from `SPRINT_CLONE=<light clone>`.
 
 ## Needs from other seats
 
-- Gatekeeper: V65 again, V69 (new).
-- Sound designer: V65 has new blink and line times (`v65/sim.py`; lines at 0.15, 3.0, 7.5, 9.7, 13.85, 15.95, 17.6,
-  20.3; whole-wood flashes at 13.5, 14.75, 16.0, 17.25, 18.5, 19.75). `V69`: mix over your bed, which ends at 20 s; the
-  film is 21 s. V08 and V64: the picture changed, so your mix goes on again.
+- Gatekeeper: V69 again, V78 (new).
+- Sound designer: V69 folds 15 to 32 have new times (`v69/table.py`), so the bed's clicks there are off; a new line of
+  events: the Moon passes from 16.4 to 18.3 s, the pull-back is 19.0 to 19.75 s. V78: mix on your bed; the lines are at
+  0.1, 2.75, 4.6, 7.6, 10.6, 12.3, 15.05, 16.3 s. V78's draft cuts at 15 kHz for the reason above.
 
 ## For Gus
 
