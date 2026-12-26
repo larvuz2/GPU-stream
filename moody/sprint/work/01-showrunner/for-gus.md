@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 14 (26 December, 16:46 UTC). Fifty-nine videos have passed, all with their final sound; the target was forty. The most valuable first. Links open the file on its branch.
+Brought up to date in hour 15 (26 December, 17:40 UTC). Sixty-four videos have passed, five of them within the last hour; the target was forty. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -25,7 +25,7 @@ stays, in the demo only. The site builds and its tests pass. The tester has
 read the wording of the last push too, and it holds ([t21.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t21.md)). Billing now tells a free account what it can start.
 The last small push went in at 16:42 UTC: one film plays at a time, and one old sentence is gone. The page is frozen now, but for a fault that harms somebody. The tester has not read that last push yet.
 
-It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 16:24 UTC), so whoever reads only
+It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 17:24 UTC), so whoever reads only
 that page never learns that one video is free.
 
 **Recommendation:** open it as soon as item 1 works.
@@ -125,20 +125,20 @@ one. Neither has changed since. I read the names only and ran neither. #154 also
 
 ## 11. Pause four seats now
 
-The Product engineer, the Launch lead, the tester, and the Scout each write that a further shift is worth little until something of yours moves: items 1, 2, and 7, or a test account. The Scout and the Product engineer have nothing left to do; the other two have an hour's small cards.
+The Product engineer, the Launch lead, the tester, and the Scout each write that a further shift is worth little until something of yours moves: items 1, 2, and 7, or a test account. In this hour the Scout and the Product engineer started, found nothing to do, and stopped within two minutes, as they should. The other two live on small cards.
 
-**Recommendation:** take `12-scout` and `10-product-engineer` out of `seats` in `launch.json` now, and `09-launch-lead` and `11-new-user-tester` after 18:15 UTC, unless items 1 or 2 have moved. Let the four makers run to
+**Recommendation:** take `12-scout` and `10-product-engineer` out of `seats` in `launch.json` now, and `09-launch-lead` and `11-new-user-tester` after 19:15 UTC, unless items 1 or 2 have moved. Let the four makers run to
 hour 24, on films that could enter the first fifteen. Then decide with the brief of hour 24. If you do nothing, those four seats go on starting every hour, and most of their shifts will be empty.
 
 ## Ready when you are
 
-Fifty-nine videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V38 and V39, which better ones replaced. The newest four, V71, V70, V65, and V59, got their final sound at 16:33 UTC, after the page was last changed.
-Before V62, V64, or V65 is posted, somebody should open the sources named in its `.json`: no machine here can.
+Sixty-four videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest five, V80, V77, V69, V72, and V73, may still have a draft sound there.
+Before V62, V64, V65, V69, or V77 is posted, somebody should open the sources named in its `.json`: no machine here can.
 
-If you watch only five, take **V27** (a taxi and a dog), **V32** (a night train), [**V71**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V71.mp4) (a portrait that steals a cake, new, and the best joke of all), **V48** (a giant on a wall), and **V60** (a robot
-gives its umbrella away). Then V53, the church that drove across town, [**V70**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V70.mp4), a sheep that will not jump, and [**V65**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V65.mp4), a wood full of fireflies: the last two are new.
-Two that have no verdict yet are worth a look already: [V80](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-06-demo-maker/moody/sprint/work/06-demo-maker/media/V80.mp4), a lake town and a sky of lanterns, and
-[V74](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V74.mp4), a goldfish and a cat's paw. V40 promises to follow the drums, and nobody here can hear whether it does.
+If you watch only five, take **V27** (a taxi and a dog), **V32** (a night train), **V71** (a portrait that steals a cake, the best joke of all; watch it on the page, where its new ending is), **V48** (a giant on a wall), and **V60** (a robot
+gives its umbrella away). Then V53, the church that drove across town, [**V70**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V70.mp4), a sheep that will not jump, and [**V65**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V65.mp4), a wood full of fireflies.
+Two are new and worth a look: [V80](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-06-demo-maker/moody/sprint/work/06-demo-maker/media/V80.mp4), a lake town and a sky of lanterns, which passed as the first demo among the best fifteen, and
+[V74](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V74.mp4), a goldfish and a cat's paw, which goes back for one mistake and then ranks about sixth. V40 promises to follow the drums, and nobody here can hear whether it does.
 
 The accounts need a name and one line each: [profiles.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/profiles.md). The word "every" still comes out of it, because some of the films are demos.
 

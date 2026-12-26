@@ -6,18 +6,18 @@
 
 # Which styles pass
 
-Checked at hour 14 (26 December, 16:40 UTC; the newest verdict is of 16:30), from `verdicts/` on `claude/sprint-02-gatekeeper`. Sixty-three first verdicts: 18
-passed, 44 were sent back, 1 was dropped. Forty-one second verdicts: 38 passed, 3 were sent back again, and all three
-passed at the third. That makes 59. Three wait for their second try: V69, V72, V73.
+Checked in hour 15 (26 December, 17:35 UTC; the newest verdict is of 17:30), from `verdicts/` on `claude/sprint-02-gatekeeper`. Sixty-seven first verdicts: 20
+passed, 46 were sent back, 1 was dropped. Forty-four second verdicts: 41 passed, 3 were sent back again, and all three
+passed at the third. That makes 64. Two wait for their second try: V74, V78.
 
 | Style | First try | Second try |
 | --- | --- | --- |
-| Shader explainers and loops | V01 pass, V03 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65 pass |
+| Shader explainers and loops | V01 pass, V03 pass; V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69, V78 fix | V02, V05, V06, V08, V12, V51, V52, V63, V64, V65, V69 pass |
 | Shader visualizers | V04 fix, V07 fix | V04 pass, V07 pass |
-| Code film | V25, V32, V55, V60, V66, V67, V71 pass; V27, V29, V30, V33, V49 fix | V27, V29, V30, V33, V49 pass |
+| Code film | V25, V32, V55, V60, V66, V67, V71 pass; V27, V29, V30, V33, V49, V74 fix | V27, V29, V30, V33, V49 pass |
 | Blender | V26, V28, V31 fix | V26 fix, for one line, then pass; V28, V31 pass |
 | Bold words | V14 fix, V21 fix | V14 pass, V21 pass |
-| Map story | V13 fix; V43, V53 pass | V13 pass |
+| Map story | V13 fix; V43, V53, V77 pass | V13 pass |
 | Whiteboard | V16 fix, V46 pass | V16 pass |
 | Chart story | V17 fix | V17 fix, then pass |
 | Paper theater | V18 fix, V23 fix | V18 pass, V23 pass |
@@ -25,7 +25,7 @@ passed at the third. That makes 59. Three wait for their second try: V69, V72, V
 | Paper explainer | V62 pass | |
 | Evidence board | V15 drop, V45 fix | V45 pass |
 | Game demo | V42 fix | V42 pass |
-| Demo drawn full frame, without a chat | V57, V58 pass; V56, V59, V72, V73 fix | V56, V59 pass |
+| Demo drawn full frame, without a chat | V57, V58, V80 pass; V56, V59, V72, V73 fix | V56, V59, V72, V73 pass |
 | Split-chat demo | V41 pass; V35 to V40 and V54 fix | V35, V36, V37, V39, V40, V54 pass; V38 fix, then pass |
 
 ## What it says so far
@@ -44,6 +44,6 @@ passed at the third. That makes 59. Three wait for their second try: V69, V72, V
 - **Passing and holding are two things.** In the tester's scroll test (`t18.md`, machines reading stills) V29, V55, and V30 lose a stranger by second 4 to 8, though they rank high; V53, V24, V08, V51, and V13 hold. Those open on something
   odd and move on before second 4. The rule made from that, a first turn before second 4,
   did not survive the Scout's trial (`early-turn.md`): V55 turns at 7 s and kept eight readers of eight. The queues now ask for a question by second 4, and for no movement twice.
-- The five strongest are small stories (V27, V32, V71, V48, V60), four of them code films. Ten of the first fifteen are stories, so facts (V77, V20, V69, V81) stand beside them in the queues. V57 is the best demo, just outside the first fifteen since V60 and V08 passed. Weakest: V38, V39, V17, V07, V04.
+- The five strongest are small stories (V27, V32, V71, V48, V60), four of them code films. Ten of the first fifteen are stories, so facts (V77, V20, V69, V81) stand beside them in the queues. V80, a town and its lanterns, is the first demo among them (place 11): a spectacle first and a feature second. Map stories have passed three times of four at the first try, better than any other style. Weakest: V38, V39, V17, V07, V04.
 - Loops without anybody in them are stopped too: V09 and V10 are dropped, V06 is the one we need. So are visualizers (V11), and split chats: V72 and V73 make V41 and V37 again without one.
 - The numbers are small. Nothing else is moved before hour 24.
