@@ -623,6 +623,12 @@ export function Studio({
           data-focus={focus}
           style={paneShown ? { '--pane-w': `${clampedWidth}px` } : undefined}
         >
+          <a
+            href="#main"
+            className="btn btn-primary fixed top-3 left-3 z-[60] -translate-y-20 focus-visible:translate-y-0"
+          >
+            Skip to content
+          </a>
           <Sidebar
             projects={projects}
             selectedId={open?.id ?? null}

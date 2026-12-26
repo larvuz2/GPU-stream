@@ -1761,10 +1761,14 @@ interface AskCardProps {
  * sends that option as a click on it would. A pointer down, a key, or the focus moving anywhere in
  * the question stops it for good, and so does typing in the composer.
  *
+ * The option a person pressed keeps the keyboard's focus until they leave it: a disabled button
+ * loses it to the page, so that one is only announced as disabled, and the rest are.
+ *
  * @param props The component's props.
  * @returns The question and its options.
  */
 function AskCard({ question, options, recommended, answer, live, onChoose, decideSeconds, clock }: AskCardProps) {
+  const [pressed, setPressed] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [touches, setTouches] = useState(0);
@@ -1793,6 +1797,7 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
   }
 
   const answered = answer !== null;
+  const closed = !live || answered || sending !== null;
   return (
     <div className="ask" onPointerDownCapture={touch} onKeyDownCapture={touch} onFocusCapture={touch}>
       <p className="ai-label ask-label">Moody asks</p>
@@ -1807,9 +1812,16 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
                 className="ask-option"
                 data-chosen={answered ? chosen : undefined}
                 data-recommended={option === recommended ? true : undefined}
-                disabled={!live || answered || sending !== null}
+                disabled={closed && option !== pressed}
+                aria-disabled={closed}
                 onClick={() => {
-                  void choose(option);
+                  if (!closed) {
+                    setPressed(option);
+                    void choose(option);
+                  }
+                }}
+                onBlur={() => {
+                  setPressed(null);
                 }}
               >
                 <span className="ask-key" aria-hidden="true">

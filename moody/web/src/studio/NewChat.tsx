@@ -167,6 +167,7 @@ export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, o
 
   return (
     <main
+      id="main"
       className="studio-center"
       aria-labelledby={titleId}
       onDragEnter={(event) => {

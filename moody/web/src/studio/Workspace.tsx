@@ -42,7 +42,9 @@
  * A project created from a link into the studio arrives with its first message, which is sent
  * once the project is open, so it shows as sent at once. One that a visitor's first reply became
  * as they signed in (`arrived`) opens with that reply in full, the message box focused, and a
- * polite word that they are signed in.
+ * polite word that they are signed in. One in which nothing is said yet has the message box focused
+ * too, so the first words typed land in it, but on a narrow screen, where the keyboard would cover
+ * the starts it offers.
  *
  * A page the agent published opens in a viewer that takes the right column's place
  * (`ArtifactViewer.tsx`): when the person opens its card, or, on a wide screen, as the agent
@@ -794,6 +796,7 @@ export function Workspace(props: WorkspaceProps) {
         <MadeWithViews client={client} projectId={project.id}>
           <ViewerHost />
           <main
+            id="main"
             className="studio-center"
             aria-label={project.name}
             inert={filled}
@@ -978,7 +981,7 @@ export function Workspace(props: WorkspaceProps) {
               onSubagents={() => {
                 reveal('working', workingRef);
               }}
-              autoFocus={props.arrived === true}
+              autoFocus={props.arrived === true || (untouched && !narrow)}
             />
             {props.arrived === true ? (
               <p className="sr-only" role="status">

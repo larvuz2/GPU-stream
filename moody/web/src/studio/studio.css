@@ -3950,16 +3950,16 @@
     }
   }
 
-  .ask-option:not(:disabled):hover {
+  .ask-option:not(:disabled, [aria-disabled='true']):hover {
     background: rgb(255 255 255 / 0.04);
     color: var(--color-fg);
   }
 
-  .ask-option:not(:disabled):hover .ask-key {
+  .ask-option:not(:disabled, [aria-disabled='true']):hover .ask-key {
     border-color: var(--color-lime);
   }
 
-  .ask-option:disabled {
+  .ask-option:is(:disabled, [aria-disabled='true']) {
     cursor: default;
   }
 
@@ -3976,7 +3976,7 @@
   }
 
   /* A question that cannot be answered now (a turn running, the agent off) reads as such. */
-  .ask-option:disabled:not([data-chosen]) {
+  .ask-option:is(:disabled, [aria-disabled='true']):not([data-chosen]) {
     opacity: 0.55;
   }
 
