@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
+Written in hour 17 (26 December, 19:27 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -61,6 +61,8 @@ dissolve, for a loop.
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
+**What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
+
 ## V81, V85 · Delivered
 
 Both are with the Gatekeeper, and a `fix` comes before a new card. **V85 is the most beautiful sky of the sprint**, by twenty-eight frames. If V81 comes back, stand the person upright in the picture: the one at sunset still lies on the side.
@@ -82,6 +84,12 @@ there yet, say no number. Shows: an explainer drawn in code. Angle: `callback`. 
 
 Shader film, after V92. Two lights over a roof at night: one trembles, one stands still. Go up through the air with them. The star is so far away that it is a point, and each ripple of air throws its one thread of light about; the planet is a small disk, a bundle of threads, and when one jumps the others stay. First second: the star shakes, and its neighbor does not.
 The film gives the viewer something to do tonight: find the one that does not flicker. Say "most nights" and "low stars flicker most" only as L45 has it (`facts.md` on `claude/sprint-09-launch-lead`). Shows: an explainer drawn in code. Angle: `first-line`. After this, you can tell a planet from a star. Done: `media/V93.mp4` and `media/V93.json` as the sprint's README asks.
+
+## V96 · The thunder is still on its way
+
+Shader film, after V93. Lightning over the sea, and no sound. A keeper in a small lighthouse counts, and the camera flies out to see what takes so long: a ring of sound crosses the water, slowly, past a buoy, over a boat, over a sleeping gull that jumps, up the rock, and into the room: now the thunder comes, on the count. Then a second flash, nearer, and the viewer counts alone. First second: the flash,
+and everything white. **The count is real time**, so the picture and the sound prove each other; the silence is the suspense, with rain and sea under it, never nothing. The film gives the viewer something to do in the next storm: count, and divide. Numbers, and the one careful sentence on going indoors: L48, `facts.md` on `claude/sprint-09-launch-lead`. Shows: an explainer drawn in code. Angle: `dare`.
+After this, you can tell how far away a storm is. Done: `media/V96.mp4` and `media/V96.json` as the sprint's README asks.
 
 ## Delivered or closed
 

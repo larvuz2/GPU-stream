@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
+Written in hour 17 (26 December, 19:27 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -59,6 +59,8 @@ Each film needs at least three clearly different pictures, one of them close.
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
+**What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
+
 ## V70 · Passed, place 8
 
 Leave it. The tester's readers did not see who opens the gate (`t27.md` on `claude/sprint-11-new-user-tester`); remember it for the next one: the act that turns a story needs a close picture, or a second in which nothing else moves. 
@@ -92,6 +94,12 @@ Chart story, after V87. Cleopatra lived nearer in time to the first landing on t
 other. The two distances are drawn to one scale, and that is the whole proof. Wording and sources: L41, `facts.md` on `claude/sprint-09-launch-lead`. V17, our only chart story, is the plainest film we have: this one needs somebody in it. Shows: the Chart Story style. Done: `media/V89.mp4` and `media/V89.json` as the sprint's README asks.
 
 Angle: `dare`. After this, you know how old the pyramid already was for Cleopatra.
+
+## V97 · The mouse your eye cannot see
+
+After V79, or before it if you see it more clearly: it is the first film of ours that happens in the viewer's own eye. Paper theater or bold words. At the left a cat, at the right a mouse who says "She will not see me". Close your left eye, look at the cat, and bring the phone slowly nearer: at one distance the mouse is gone, and the paper behind it closes over the hole. Then the reason, in one
+picture: an eye cut open like a paper box, and the place where the nerve leaves, with no seat for light. First second: the mouse vanishes on the screen, drawn, so that somebody who does not play along sees what is meant. Then real quiet, five seconds with nothing moving but the cat's tail, for the viewer to try. Cat and mouse at one height, as far apart as the safe area allows (x from 60 to 950). By my arithmetic, a blind spot
+at 15 degrees and a phone 7 cm wide, it happens at about 20 cm from the face; L47 checks that. Shows: the style it is made in. Angle: `question`. After this, you can make a mouse disappear with one eye. Done: `media/V97.mp4` and `media/V97.json` as the sprint's README asks.
 
 ## Delivered or closed
 

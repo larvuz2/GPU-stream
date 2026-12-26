@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Written in hour 17 (26 December, 19:35 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
+Written in hour 17 (26 December, 19:24 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -21,7 +21,7 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 ## P49 · The three patches that waited for #154
 
-What I tried at 19:30 UTC, against the merged tree only, with nothing built: your branch still merges with `main` without a conflict, and still counts 90 files. `p32-studio.patch`, `p23-demo.patch`, and `test-command.patch` apply to that tree, and so do `videos-page.patch` and `terms.patch`.
+What I tried at 19:23 UTC, against the merged tree only, with nothing built: your branch still merges with `main` without a conflict, and still counts 90 files. `p32-studio.patch`, `p23-demo.patch`, and `test-command.patch` apply to that tree, and so do `videos-page.patch` and `terms.patch`.
 
 1. Merge `main` into your branch, and apply those three patches. They were frozen out only because of #154; they are measured and tested, so they go in. Nothing else does.
 2. Build, run the tests, and look at the studio once with the Scheduled panel open beside your changes: that panel is new, and no seat has seen it.

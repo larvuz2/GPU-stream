@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
+Written in hour 17 (26 December, 19:27 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -59,6 +59,8 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
+**What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
+
 ## V75 · Delivered
 
 With the Gatekeeper; a `fix` comes before a new card. By one frame a second every move can be followed, and the line at the end is a fine picture. **V68** (place 4) and **V74** (place 8) have passed and are mixed: leave them.
@@ -84,6 +86,12 @@ Angle: `dare`. The story says something true: some mornings can wait.
 Code film, a cutaway, after V90. Inside a door lock, large as a hall: five little pins on springs, each cut in two at another height, and all stand in the way. A wrong key comes in and lifts them to the wrong heights; the door does not move. Then the right one: each tooth lifts its pin until the five cuts lie on one line, a click, and the whole floor turns. First second:
 a key as large as a train comes in through the wall. One line of light shows the height that matters, from the start. No word on how to open a lock without its key. Facts and names: L46 (`facts.md` on `claude/sprint-09-launch-lead`). Shows: a film drawn by code. Angle: `reveal`. After this, you know why a key has teeth. Done: `media/V94.mp4` and `media/V94.json` as the
 sprint's README asks.
+
+## V98 · A cat with nothing to hold
+
+Code film, after V94, and before it if you like it better. A cat goes off a shelf upside down, slowed until one can follow it. There is nothing to push against, and it still turns: it bends in the middle; the front half pulls its paws in and turns fast while the back half, legs out, turns only a little; then the other way round. A colored band around each half shows which one is turning. It lands, looks at us as if nothing had been, and walks off.
+Then the same trick with a person on an office chair, feet off the floor: arms out, arms in, and the chair has turned. First second: a cat upside down in the air, and a vase beside it. The viewer tries it with the chair, **not with a cat**, and the film says so with one look of the cat. Facts: L49, `facts.md` on `claude/sprint-09-launch-lead`. The cat is
+designed (`roles/maker.md`), and no black cat like V74's. Shows: a film drawn by code. Angle: `swap`. After this, you can turn an office chair without touching the floor. Done: `media/V98.mp4` and `media/V98.json` as the sprint's README asks.
 
 ## Delivered or closed
 

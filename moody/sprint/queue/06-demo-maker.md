@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written for hour 17 (26 December, 19:00 UTC) against `main` (42d2f06), the handoffs up to 18:55, and every verdict up
+Written in hour 17 (26 December, 19:27 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
 to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -69,7 +69,9 @@ Your target is met: eighteen have passed against six. From here on, only what a 
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
-Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
+Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, was merged at 19:14 UTC, but nobody has seen it run live: do not show it yet.
+
+**What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
 
 ## V72, V73, V80 · Passed
 
@@ -93,6 +95,12 @@ page on moody.tools is the source for what FilmCraft does. Angle: `swap`. After 
 
 CADCraft, after V91; no film shows it yet. A plain drawn part, a hook or a small stand for a phone, that does not fit: the phone is wider than the slot. One number is changed, and the walls, the holes, and the round corners all move along, because they were tied to it. First second: the phone does not go in. The part is made in the real CADCraft in the browser, if it can do this
 there: try that first, and drop the card if it cannot. Its page on moody.tools is the source for what it does. Angle: `callback`. After this, you know why makers draw with rules and not with lines. Done: `media/V95.mp4` and `media/V95.json` as the sprint's README asks.
+
+## V99 · The word behind the mountain
+
+PhotoCraft, after V91, and before V95 if CADCraft cannot do its part. On every poster one word stands behind somebody's head, and most people do not know how. A drawn picture, a mountain with a goat on its ridge; the word SNOW lies flat over all of it and ruins it. Then the layers come apart in depth, as sheets of glass, and one sees it: the picture is there twice, and the front one has everything cut away but the mountain and the goat. The word slides in between. First second: the
+word covers the goat, and the goat looks up at it. Make the cut-out in the real PhotoCraft in the browser, with its layers panel seen once, large; try first whether it runs in your machine as the other two did, and drop the card if it does not. The picture is ours, drawn in code, and is called a drawing. Its page on moody.tools is the source for what the app does. Do not let V88's layers come apart in the same way: two weeks between them, and another movement. Angle: `first-line`.
+After this, you can put a word behind a mountain. Done: `media/V99.mp4` and `media/V99.json` as the sprint's README asks.
 
 ## V84 · V58 again, for a muted phone
 
