@@ -5,6 +5,9 @@ Shifts 1 to 18, 2026-12-26. Live site moody.tools signed out, and the demo studi
 the ranking: 13, 14, 17, 2, 3, 4, 25, 24, 1, 8, 15, 12, 10, 7, 5, 6, 26, 27, 16, 9, 23, 11, 19, 18, 21. Bug 20 is fixed; 22 is fixed on the fix branch.
 24 and 25 are on a page that is only a patch.
 
+Shift 19 (26 December, from 20:23 UTC): bugs 15, 16, 26, and 27 tried in the demo of `claude/sprint-10-product-engineer`
+(25a007a9, `main` 4778fe41 in it). All four are fixed there, and none is merged. Notes under each.
+
 Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
 at 42d2f06, plus `p32-studio.patch`) tried against 1 to 16. See `t13.md`. 1 to 8, 10, 11, and 13 to 16 are gone there;
 12 cannot be seen in the demo; 9 is still there. None of it is live until it is merged.
@@ -238,7 +241,9 @@ game. Unreal Engine games need a plan."). It was never live.
 
 ## 15. After "Video", what a person types goes nowhere
 
-**Open, live demo.** New in shift 8. Demo studio of `main`, 1366x768, `?demo=movie`.
+**Fixed, waiting for Gus to merge** (f2ce2b5e, shift 19: after "Video", by mouse and by keyboard, the message box has
+the focus and takes the words, at 1366x768; on a narrow screen it is left alone on purpose). Still open on `main`. New in
+shift 8. Demo studio of `main`, 1366x768, `?demo=movie`.
 
 - Did: pressed "Video" under Create, waited 3 s for "What shall we make?", and typed a sentence.
 - Happens: nothing appears. Focus stays on the "Video" button, after a mouse click too. With the keyboard the message
@@ -350,6 +355,11 @@ account.
 
 ## 26. A scheduled task never says what a run costs, or what one cost
 
+**Fixed, waiting for Gus to merge** (9e49927d, shift 19). The form says "Each run spends credits, as a message in the
+chat does.", above Save, at 1366x768, 1366x650, 390x664, and 320x568; on the two phone sizes it is below the first
+screen, and so is Save. A task's history says "15 credits" or "under 1 credit" beside each past run. The run that "Run
+now" adds in the demo has no figure. The list's "Recent" rows have none either. No real run was seen.
+
 New on `main` with #154. Demo studio built from `main` at 4778fe41; no real run was seen. The form at laptop and phone sizes, the rest at laptop size.
 
 **Did:** set up a one-off and an hourly task, tried the monthly form, opened task pages and their runs, pressed "Run now".
@@ -361,6 +371,9 @@ page, nor the history, nor the Scheduled list says that a run spends credits, or
 
 ## 27. Closing the new-task form throws away what was typed, without asking
 
+**Fixed, waiting for Gus to merge** (5df31af6, shift 19). The words were there again after Escape, the X, and the back
+arrow, at all four sizes, and "Cancel" empties the form. Editing a saved task still drops its changes, on purpose.
+
 **Did:** "New", typed an instruction, pressed Escape; again with the X; again with the back arrow. Laptop.
 **Happened:** the form closes at once, and "New" opens empty.
 **Expected:** ask "Discard?" once something is typed, or keep the words for the next "New".
@@ -369,7 +382,12 @@ page, nor the history, nor the Scheduled list says that a run spends credits, or
 
 ## 16. The studio has no way past the sidebar by keyboard
 
-**Open.** New in shift 8. Demo studio of `main`, 1366x768, keyboard only.
+**Fixed as written, waiting for Gus to merge** (f2ce2b5e, shift 19): "Skip to content" is the first Tab stop, and a
+picked answer keeps the focus. **Left over:** the link lands at the top of the conversation, and the message box is after
+all of it. In `?demo=no-plan` it takes 105 presses with the link and 131 without (`?demo=take`: 102 and 128;
+`?demo=movie` while its first turn runs: 9 and 37). A second link, "Skip to the message box", would end it.
+
+As first found, new in shift 8, in the demo studio of `main`, 1366x768, keyboard only.
 
 - Did: tabbed from the top of an open project.
 - Happens: the message box is the 32nd stop, after the logo, seven kinds, and every project with its menu. It grows
