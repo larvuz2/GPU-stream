@@ -1,0 +1,375 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.3,
+ "music": null,
+ "sounds": "synth",
+ "style": "chart",
+ "cast": {},
+ "world": {
+  "panels": [
+   "hook",
+   "days",
+   "years",
+   "venus",
+   "end"
+  ]
+ },
+ "beats": [
+  {
+   "at": "start",
+   "title": "Riddle"
+  },
+  {
+   "at": {
+    "word": "mercury",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Days"
+  },
+  {
+   "at": {
+    "word": "now",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Years"
+  },
+  {
+   "at": {
+    "word": "slow",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Venus"
+  },
+  {
+   "at": {
+    "word": "chart",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Make yours"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": "hook"
+  },
+  {
+   "at": {
+    "word": "on",
+    "off": 8,
+    "nth": 0
+   },
+   "view": {
+    "at": "hook",
+    "zoom": 1.04
+   },
+   "dur": 70,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "mercury",
+    "off": -16,
+    "nth": 0
+   },
+   "view": "days",
+   "dur": 16,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "mercury",
+    "off": 2,
+    "nth": 0
+   },
+   "view": {
+    "at": "days",
+    "zoom": 1.04
+   },
+   "dur": 210,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "now",
+    "off": -8,
+    "nth": 0
+   },
+   "view": "years",
+   "dur": 16,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "now",
+    "off": 10,
+    "nth": 0
+   },
+   "view": {
+    "at": "years",
+    "zoom": 1.04
+   },
+   "dur": 220,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "slow",
+    "off": -16,
+    "nth": 0
+   },
+   "view": "venus",
+   "dur": 16,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "slow",
+    "off": 2,
+    "nth": 0
+   },
+   "view": {
+    "at": "venus",
+    "zoom": 1.04
+   },
+   "dur": 100,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "chart",
+    "off": -12,
+    "nth": 0
+   },
+   "view": "end",
+   "dur": 16,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "chart",
+    "off": 6,
+    "nth": 0
+   },
+   "view": {
+    "at": "end",
+    "zoom": 1.04
+   },
+   "dur": 120,
+   "ease": "linear"
+  }
+ ],
+ "elements": [
+  {
+   "id": "q",
+   "kind": "headline",
+   "at": "start",
+   "until": "end",
+   "place": "hook",
+   "area": [
+    0.02,
+    0.07,
+    0.89,
+    0.89
+   ],
+   "kicker": "The riddle",
+   "per_letter": 0.3,
+   "text": "On one planet, a single *spin* outlasts the *whole year.*"
+  },
+  {
+   "id": "days",
+   "kind": "bars",
+   "at": {
+    "word": "mercury",
+    "off": -10,
+    "nth": 0
+   },
+   "until": "end",
+   "place": "days",
+   "area": [
+    0.02,
+    0.07,
+    0.89,
+    0.89
+   ],
+   "kicker": "One trip around the Sun",
+   "title": "A year, in days",
+   "source": "NASA Planetary Fact Sheet (NSSDCA)",
+   "delay": 2,
+   "data": [
+    {
+     "label": "Mercury",
+     "value": 88,
+     "at": {
+      "word": "mercury",
+      "off": 0,
+      "nth": 0
+     }
+    },
+    {
+     "label": "Venus",
+     "value": 225,
+     "at": {
+      "word": "venus",
+      "off": 0,
+      "nth": 0
+     }
+    },
+    {
+     "label": "Earth",
+     "value": 365,
+     "at": {
+      "word": "earth",
+      "off": 0,
+      "nth": 0
+     }
+    },
+    {
+     "label": "Mars",
+     "value": 687,
+     "at": {
+      "word": "mars",
+      "off": 0,
+      "nth": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "years",
+   "kind": "bars",
+   "at": {
+    "word": "now",
+    "off": -4,
+    "nth": 0
+   },
+   "until": "end",
+   "place": "years",
+   "area": [
+    0.02,
+    0.07,
+    0.89,
+    0.89
+   ],
+   "kicker": "Farther out",
+   "title": "A year, in Earth years",
+   "source": "NASA Planetary Fact Sheet (NSSDCA)",
+   "highlight": "Neptune",
+   "delay": 2,
+   "data": [
+    {
+     "label": "Earth",
+     "value": 1,
+     "at": {
+      "word": "years",
+      "off": -4,
+      "nth": 0
+     }
+    },
+    {
+     "label": "Jupiter",
+     "value": 12,
+     "at": {
+      "word": "jupiter",
+      "off": 0,
+      "nth": 0
+     }
+    },
+    {
+     "label": "Saturn",
+     "value": 29,
+     "at": {
+      "word": "saturn",
+      "off": 0,
+      "nth": 0
+     }
+    },
+    {
+     "label": "Uranus",
+     "value": 84,
+     "at": {
+      "word": "uranus",
+      "off": 0,
+      "nth": 0
+     }
+    },
+    {
+     "label": "Neptune",
+     "value": 165,
+     "at": {
+      "word": "neptune",
+      "off": 0,
+      "nth": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "spin",
+   "kind": "compare",
+   "at": {
+    "word": "slow",
+    "off": -12,
+    "nth": 0
+   },
+   "until": "end",
+   "place": "venus",
+   "area": [
+    0.02,
+    0.07,
+    0.89,
+    0.89
+   ],
+   "title": "Venus",
+   "deck": "In Earth days",
+   "source": "NASA Planetary Fact Sheet (NSSDCA)",
+   "change": "+18 days",
+   "left": {
+    "label": "Its year",
+    "value": 225,
+    "at": {
+     "word": "venus",
+     "off": 0,
+     "nth": 1
+    }
+   },
+   "right": {
+    "label": "One spin",
+    "value": 243,
+    "at": {
+     "word": "turn",
+     "off": -2,
+     "nth": 0
+    }
+   }
+  },
+  {
+   "id": "end",
+   "kind": "headline",
+   "at": {
+    "word": "chart",
+    "off": -4,
+    "nth": 0
+   },
+   "until": "end",
+   "place": "end",
+   "area": [
+    0.02,
+    0.07,
+    0.89,
+    0.89
+   ],
+   "kicker": "Your turn",
+   "per_letter": 0.4,
+   "text": "Chart your own story at *moody.tools*"
+  }
+ ]
+}

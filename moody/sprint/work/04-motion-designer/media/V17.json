@@ -1,0 +1,31 @@
+{
+ "card": "V17",
+ "title": "How long a year is on each planet",
+ "style": "chart",
+ "feature": "Motion graphics: the Chart Story style",
+ "claims": [
+  {
+   "text": "On Venus one spin (243 Earth days) outlasts the year (225 Earth days), by 18 days",
+   "source": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/ (search summary only)"
+  },
+  {
+   "text": "Year in Earth days: Mercury 88, Venus 225, Earth 365, Mars 687",
+   "source": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/ (search summary only)"
+  },
+  {
+   "text": "Year in Earth years: Jupiter 12, Saturn 29, Uranus 84, Neptune 165",
+   "source": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/ (search summary only) ; the fact sheet's tropical ratio table gives 163.7 for Neptune, its sidereal period 60,189 days is 164.8 years"
+  },
+  {
+   "text": "Chart your own story at moody.tools",
+   "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: the Cut Room's styles)"
+  }
+ ],
+ "credits": [
+  "Voice: Kokoro (Apache-2.0), am_michael",
+  "Fonts: the chart style's (OFL)"
+ ],
+ "seconds": 29.2,
+ "sound": "draft",
+ "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V17"
+}
