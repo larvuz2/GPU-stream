@@ -41,7 +41,7 @@ SUN, CURTAIN, APART, EYE = math.radians(12.0), 30.0, 8.0, 1.55
 LINES = (
     (0.1, "Look! It comes down right by that tree.", "look! it comes down|right by that tree"),
     (3.4, "Her friend stands ten steps away.", "her friend stands|ten steps away"),
-    (6.2, "For him, it comes down on the haystack.", "for him, it comes down|on the haystack"),
+    (6.2, "For him, it comes down on the haystack.", "for him,|it comes down|on the haystack"),
     (9.3, "Each of them has their own raindrops:", "each of them has|their own raindrops:"),
     (11.8, "the ones forty-two degrees around the shadow of their own head.", "42° around the shadow|of their own head"),
     (16.4, "So he walks to where she stood.", "so he walks to|where she stood"),
