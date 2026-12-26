@@ -1,0 +1,26 @@
+{
+  "card": "V45",
+  "title": "Three things in a coat pocket",
+  "style": "board",
+  "feature": "Motion graphics: the Evidence Board style",
+  "claims": [
+    {
+      "text": "This story is made up. (The coat, the station, Pellow Bay, and the note are invented.)",
+      "source": "moody/sprint/work/04-motion-designer/motion/V45/script.txt"
+    },
+    {
+      "text": "Open moody.tools.",
+      "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Evidence Board among the Cut Room's styles)"
+    }
+  ],
+  "credits": [
+    "Story: written for this video",
+    "Voice: Kokoro (Apache-2.0), af_heart",
+    "Fonts: the Cut Room's OFL fonts",
+    "Board: the Cut Room's Evidence Board; every object drawn in motion/V45/art.py",
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "seconds": 26.8,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/narrated.sh V45"
+}

@@ -91,9 +91,12 @@ SECTIONS = {
             ("but", 0, ("G1", "A#3", "D4", "G4", "A#4")), ("so", 0, ("A1", "A3", "C#4", "E4", "A4")),
             ("and", 1, ("F2", "A3", "C4", "F4", "A4")), ("there", 1, ("A#1", "A#3", "D4", "F4", "A#4")),
             ("open", 0, ("D2", "A3", "D4", "F#4", "A4"))],
+    "V45": [("", 0, ("E2", "B3", "E4", "G4", "B4")), ("nobody", 0, ("C2", "C4", "E4", "G4", "B4")),
+            ("cross", 1, ("A1", "A3", "C4", "E4", "A4")), ("inside", 0, ("B1", "B3", "D4", "F#4", "B4")),
+            ("so", 0, ("G2", "B3", "D4", "G4", "B4")), ("this", 0, ("E2", "B3", "E4", "G#4", "B4"))],
 }
 # Seconds between the plucked notes of each card's figure.
-STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4, "V19": 0.55, "V21": 0.25, "V48": 0.55}
+STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4, "V19": 0.55, "V21": 0.25, "V48": 0.55, "V45": 0.4}
 
 
 # V19's blinks, on the words and frames of the card's `layout.py`: the lighthouse's ring, the lantern's click.
@@ -116,6 +119,13 @@ def draws(word: str, nth: int, first: int, count: int, apart: int, gain: float =
 
 
 CUES = {
+    # V45: a pin for each find, a string for each line drawn to it, the locker, the note, and the train.
+    "V45": [("stamp", "ticket", 0, -4, -9), ("stamp", "key", 0, -4, -9), ("stamp", "map", 0, -4, -9),
+            ("whoosh", "nobody", 0, -3, -11), ("p0", "nobody", 0, 2, -12), ("p1", "drops", 0, 0, -12),
+            ("p2", "accident", 0, 0, -12), ("stamp", "wall", 0, -6, -11), ("switch", "opens", 0, -2, -3),
+            ("hit", "opens", 0, 0, -12), ("stamp", "note", 0, -4, -10), ("shimmer", "whales", 0, -6, -12),
+            ("switch", "saturday", 0, -2, -4), ("whoosh", "train", 1, 2, -10), ("splash", "train", 1, 14, -15),
+            ("bell", "moody", 0, -3, -11)],
     # V48: the giant's weight, the candle, and three steps down from heavy to tiny before the mouse.
     "V48": [("rumble", "giant", 0, 8, -15), ("hit", "ears", 0, -4, -12), ("whoosh", "raised", 0, 4, -12),
             ("hit", "raised", 0, 14, -8), ("switch", "pulled", 0, -2, -6), ("rumble", "only", 0, -3, -10),
