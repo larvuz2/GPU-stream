@@ -1,0 +1,21 @@
+{
+ "card": "V18",
+ "title": "The coyote and the moon",
+ "style": "theater",
+ "feature": "Motion graphics: the Paper Theater style",
+ "claims": [
+  {
+   "text": "Tell your own fable at moody.tools",
+   "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: the Cut Room's styles)"
+  }
+ ],
+ "credits": [
+  "Story: written for this video",
+  "Voice: Kokoro (Apache-2.0), bm_george",
+  "Font: IM Fell English (OFL)",
+  "The coyote is the Cut Room's fox puppet in ochre; hill and pond drawn in layout.py"
+ ],
+ "seconds": 26.1,
+ "sound": "draft",
+ "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V18"
+}
