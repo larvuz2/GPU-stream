@@ -77,7 +77,7 @@
  * answers with the steps that link it while the catalog offers Unreal on the person's own license
  * ({@link unrealOnOwnLicense}), `movie` for a new film that starts from its first
  * message with no engine, which plays the agent thinking, asking, delegating to subagents, and
- * asking before it starts one (`demoMovie.ts`), `limit` for that film further on, on an
+ * starting one (`demoMovie.ts`), `limit` for that film further on, on an
  * account that set its spend for a turn low, where a long job has stopped at it, `guest` and
  * `guest-refused` for an account just made by a visitor who wrote a first prompt before signing in
  * (`demoGuest.ts`), which has no projects until the sign-in claims the first reply into one,
@@ -1477,7 +1477,7 @@ function planNeeded(at: number): Scheduled[] {
         turn_id: turn,
         kind: 'error',
         data: {
-          message: 'This step opens with a plan or with credits added to your account. What you have made is kept.',
+          message: 'This step opens with a plan. What you have made is kept.',
           limit: 'plan',
         },
       },
@@ -3589,6 +3589,7 @@ export function createDemoControlPlane(
     const turn = log(projectId).find((scheduled) => scheduled.at > now)?.event.turn_id ?? pause?.turn ?? null;
     const ahead = (scheduled: Scheduled): boolean => scheduled.at > now && scheduled.event.turn_id === turn;
     if (priority === 'now') {
+      dropUnbegun(projectId, now);
       logs.set(
         projectId,
         log(projectId).filter((scheduled) => !ahead(scheduled)),
@@ -3657,6 +3658,25 @@ export function createDemoControlPlane(
       insert(projectId, { at: readAt + 1000, event: { turn_id: turn, kind: 'turn_end', data: {} } });
     }
     return { turn_id: turn ?? '', queued: true };
+  }
+
+  /**
+   * Whether an engine a turn starts has been started yet: a script knows it from the turn's beginning.
+   *
+   * @param simulation The engine.
+   * @param now The time now.
+   * @returns Whether its first phase has come.
+   */
+  const begun = (simulation: Simulation, now: number): boolean => (simulation.phases[0]?.at ?? now) <= now;
+
+  /**
+   * Forgets the engines a stopped turn had not started yet.
+   *
+   * @param projectId The project.
+   * @param now When the turn stopped.
+   */
+  function dropUnbegun(projectId: string, now: number): void {
+    simulations = simulations.filter((simulation) => simulation.project !== projectId || begun(simulation, now));
   }
 
   /**
@@ -4298,7 +4318,9 @@ export function createDemoControlPlane(
         }
         // A project without a format opens on the card that asks its kind, written with no turn.
         const card =
-          fields.format === undefined && discipline !== undefined ? kindCard(discipline, `${project.id}-kind`) : null;
+          fields.format === undefined && discipline !== undefined
+            ? kindCard(discipline, `${project.id}-kind`, money.plan() !== null)
+            : null;
         if (card !== null) {
           log(project.id).push({ at: Date.now(), event: { turn_id: null, kind: 'ui', data: card } });
         }
@@ -4328,7 +4350,7 @@ export function createDemoControlPlane(
         ? missing()
         : soon(() =>
             simulations
-              .filter((simulation) => simulation.project === projectId)
+              .filter((simulation) => simulation.project === projectId && begun(simulation, Date.now()))
               .map((simulation) => snapshot(simulation, Date.now())),
           ),
     startEngine: (projectId, request) =>
@@ -4490,6 +4512,7 @@ export function createDemoControlPlane(
           });
         }
         pauses.delete(projectId);
+        dropUnbegun(projectId, now);
         if (last !== undefined && last.event.kind !== 'turn_end') {
           const turn = last.event.turn_id;
           entries.push(...stoppedCalls(entries, turn, now));

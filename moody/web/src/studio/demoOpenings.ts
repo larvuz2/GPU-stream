@@ -81,9 +81,10 @@ export const KIND_FIELD = 'format';
  *
  * @param discipline The project's discipline.
  * @param id The card's identifier.
+ * @param planned Whether the account has a plan: without one, a kind made on a cloud machine says that it needs one.
  * @returns The card, or `null` for a discipline that asks nothing first.
  */
-export function kindCard(discipline: Discipline, id: string): UiData | null {
+export function kindCard(discipline: Discipline, id: string, planned: boolean): UiData | null {
   if (discipline.opening === undefined || !asksKind(discipline)) {
     return null;
   }
@@ -100,7 +101,7 @@ export function kindCard(discipline: Discipline, id: string): UiData | null {
         return {
           value: format,
           label: format,
-          ...(kind === undefined ? {} : { note: kind.note }),
+          ...(kind === undefined ? {} : { note: planned || kind.needs_plan !== true ? kind.note : `${kind.note} Needs a plan.` }),
           ...(icon === undefined ? {} : { icon }),
         };
       }),

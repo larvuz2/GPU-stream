@@ -44,8 +44,8 @@
  * over the HTTP client, so it shows nothing of an account and needs none. `?demo=offline` shows a
  * server with no integrations configured, `?demo=empty` an account with no projects,
  * `?demo=legacy` a control plane from before the studio, `?demo=movie` a new film played from
- * its first message: the agent thinking, asking, handing work to subagents, and asking before it
- * starts an engine, `?demo=limit` that film further on, where a long job has stopped at the
+ * its first message: the agent thinking, asking, handing work to subagents, and starting an
+ * engine, `?demo=limit` that film further on, where a long job has stopped at the
  * spend the account allows a turn, `?demo=guest` a visitor's first prompt from the site, its reply
  * written before the sign-in and the sign-in completing into the conversation (`?demo=guest-refused`
  * where no reply is written, `&prompt=` for a prompt of one's own, and `&style=` with no prompt for
