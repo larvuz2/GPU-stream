@@ -5,6 +5,12 @@
 # Every ecosystem is grouped into a single weekly pull request: this repository
 # carries six of them across a dozen manifests, and one pull request per
 # dependency would bury everything else.
+#
+# Each is held back here by a limit of zero: the engine's dependencies are kept
+# current by selkies-project/selkies, and every one of these pull requests would
+# start the engine's full tests. GitHub leaves this file alone in a fork until
+# asked, but not in a repository that stands on its own. Security updates have a
+# limit of their own.
 version: 2
 updates:
   # The workflows and the composite actions they call: `/` alone reads only
@@ -13,6 +19,7 @@ updates:
     directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       actions:
         patterns: ["*"]
@@ -22,6 +29,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       pre-commit-hooks:
         patterns: ["*"]
@@ -36,6 +44,7 @@ updates:
     directories: ["/web/selkies-web-core", "/web/selkies-dashboard"]
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       web-client:
         patterns: ["*"]
@@ -45,6 +54,7 @@ updates:
     directory: /tests
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       browser-suites:
         patterns: ["*"]
@@ -54,6 +64,7 @@ updates:
     directory: /tests/browserstack
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       browserstack:
         patterns: ["*"]
@@ -63,6 +74,7 @@ updates:
     directory: /website
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       website:
         patterns: ["*"]
@@ -87,6 +99,7 @@ updates:
     directories: ["/", "/infra/bundle", "/.clusterfuzzlite", "/.devcontainer", "/.oss-scanner", "/addons/base", "/addons/coturn", "/addons/desktop", "/addons/turn-rest"]
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       base-images:
         patterns: ["*"]
@@ -101,6 +114,7 @@ updates:
     directories: ["/", "/crates/pixelflux", "/crates/pixelflux/nvcodec-sys", "/crates/pcmflux"]
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       native-crates:
         patterns: ["*"]
@@ -114,6 +128,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       devcontainer-features:
         patterns: ["*"]

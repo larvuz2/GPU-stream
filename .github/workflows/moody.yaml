@@ -1,0 +1,63 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# The short check of a change to Moody's own files: the Python and spelling
+# lint, the shell scripts, and the documents' tables, which is all ci.yaml's
+# jobs read of those files. That workflow, docs.yaml, licenses.yaml, and
+# codspeed.yaml build, test, and measure the streaming engine, and name the same
+# files under `paths-ignore`, so a change to these files alone starts none of
+# them; a path joins or leaves all five lists together. Moody's own suites
+# (moody/README.md, "Checking it") run where the change is made, not here.
+name: Moody
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc, .github/workflows/moody.yaml]
+  pull_request:
+    paths: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc, .github/workflows/moody.yaml]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "26"
+  PRE_COMMIT_VERSION: "4.6.*"
+
+jobs:
+  lint:
+    name: Lint Moody
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Run the Python pre-commit hooks
+        run: |
+          scripts/ci/retry.sh 5 60 python3 -m pip install "pre-commit==${PRE_COMMIT_VERSION}"
+          scripts/ci/retry.sh 5 60 pre-commit install-hooks
+          pre-commit run --all-files --show-diff-on-failure ruff-check
+          pre-commit run --all-files --show-diff-on-failure codespell
+      - name: Install shellcheck
+        run: scripts/ci/install-shellcheck.sh
+      - name: Lint the shell scripts
+        # The scripts crates/selkies-suites/tests/session_scripts.rs picks out
+        # of these folders, by a `.sh` name or a shebang naming a shell, at its
+        # severity
+        run: |
+          git ls-files -z moody addons/modal \
+            | xargs -0 awk 'FNR == 1 && (FILENAME ~ /\.sh$/ || /^#!.*[\/ ](ba|da|k|z)?sh( |$)/) { print FILENAME } { nextfile }' \
+            | xargs shellcheck -x --source-path="${PWD}" --severity=style
+      - name: Check the documents' tables
+        run: node tests/tools/docs_tables_audit.ts
