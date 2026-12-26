@@ -17,8 +17,8 @@ entrance, side by side, because a contact sheet of one frame a second cannot sho
 Bold Words or a cut, where landing at once is the style.
 
 **Evidence.** Three films by two makers were sent back for it, and a fourth partly: V29 (a bird mirrored in one frame), V30 (syrup and butter from nowhere), V42 (a jump two
-frames long), V48 (a candle and a mouse from nothing). V30 and V42 passed once it was cured, though V42's cure was the speed of a recording. V29 and V48 are
-cured and have no verdict yet. One reviewer, no viewers.
+frames long), V48 (a candle and a mouse from nothing). V30 and V42 passed once it was cured, though V42's cure was the speed of a recording. V29 and V48 passed
+once cured, too. One reviewer, no viewers.
 
 **What is already there.** `motion` gives most pieces an arrival (`grow`, `slide`, `fade`), and `styles.md` lists them. No page says that a
 thing in a story needs a cause for arriving, and step 8's twelve stills are spread evenly.
@@ -33,14 +33,6 @@ thing in a story needs a cause for arriving, and step 8's twelve stills are spre
 - **Skeptic, yes, narrowly.** V42 is no example: its recording was broken, nothing was missing an entrance. V29 and V30 are C++ films, not `motion`. The
   theater's puppets already turn by narrowing and walk in from offstage; the rule and the frames around an entrance are new.
 
-## Can a script find such moments? No.
+## Can a script find such moments?
 
-`tools/jumps.py` looks for a patch of the picture that changes in one frame and holds still for three frames before and after. Run on ten versions of six films
-whose faults have known times:
-
-- It found V48's mouse (21.6 s, the third of 19 in the list, and gone in the repaired version). It missed V48's candle (13.8 s) and V29's mirrored bird
-  (9.47 s) outright, and V30's syrup and butter cannot be told in its list from what the repaired version also has.
-- It names 19 to 179 places a video, nearly all of them captions, cuts, and quick movement, and 91 in V19, which passed.
-
-One setting was changed once, from the median of the neighboring frames to the largest, because the first named hundreds more. It was not tuned further
-on these same films. As with K09, looking at the frames around each entrance is the check; no script is proposed.
+No: `K15.md`.

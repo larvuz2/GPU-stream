@@ -33,3 +33,11 @@ Tried all the same, because the Showrunner's card asks for the trial.
 - **Skeptic, no.** Allowed; partly new. `motion/references/pipeline.md` step 6 and `storytelling/references/packed-stories.md` ("a stranger with
   the sound off can tell") say much of it. New: what is different when the line ends, and the stills with captions covered. By the notes in
   `faults.csv` it counts about five of 15 films, not eight: the eight are my reading of the verdicts, and the column is not in the file.
+
+## Verdict: no difference shown. Nothing is added to a skill.
+
+The Gatekeeper took A in both pairs, the crow "by a little" and the thunder "clearly". The page was in crow B and thunder A, so it lost one and won one, and by
+the Gatekeeper's own condition that is no difference. The key had planned a smaller addition for that case; there is no ground for it, so it is dropped.
+
+**What the verdict did find** is a rule about pictures, not plans: in both pairs the better film "puts a mark in the picture for the thing the line claims: a gap, an old
+level, a distance". It comes from the same four films, so it needs new ones to test it.

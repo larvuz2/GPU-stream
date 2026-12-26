@@ -12,7 +12,7 @@ the picture and is left out, since a cut is meant.
 It cannot tell a fault from a choice: a caption, a light switched on, and a blink are jumps, too. It says where to look,
 and `--sheet` draws the frame before and the frame after, side by side, for a person or an agent to decide.
 
-It was tried on films with known faults and found one of four (`ideas/way-in.md`), so it is kept as the record of that
+It was tried on films with known faults and found one of five (`K15.md`), so it is kept as the record of that
 and is not a check to rely on.
 
     python3 jumps.py VIDEO [VIDEO ...] [--skip TOP-BOTTOM] [--sheet FOLDER] [--most N]
