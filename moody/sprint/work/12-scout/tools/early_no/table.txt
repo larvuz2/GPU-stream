@@ -1,0 +1,12 @@
+figure      pass over not  chance  2nd better/worse  blamed over not  blamed
+open                 0.32    0.31           6/5                 0.64       7
+dark                 0.28    0.22           3/8                 0.34       7
+hold                 0.61    0.55           5/4                 0.58       6
+hold_open            0.61    0.55           3/3                 0.52       7
+thirds               0.55    0.81           7/4                 0.48       2
+later                0.60    0.60           7/4                 0.52       2
+empty                0.53    0.89           3/8                 0.72       7
+empty_low            0.52    0.96           5/6                 0.71       7
+cover                0.75    0.14           4/6                 0.67       3
+tail                 0.63    0.53           3/1                 1.00       8
+sharp                0.78    0.10           8/2                 0.21       1
