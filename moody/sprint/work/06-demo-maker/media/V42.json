@@ -29,5 +29,5 @@
   ],
   "seconds": 18.2,
   "sound": "draft",
-  "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v42 <scratch folder> --out V42.mp4"
+  "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v42 <scratch folder> --out V42.mp4 (with origin/claude/sprint-12-scout fetched, for the voice's word times)"
 }

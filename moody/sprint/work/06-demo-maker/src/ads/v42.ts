@@ -71,7 +71,7 @@ export default function v42(timings: Timings): AdConfig {
       ],
       music: [{ at: 0, file: '../audio/music/bed.wav', until: 18.2, gain: -15, fadeOut: 0.3 }],
     },
-    hook: { text: 'Play it.\nThen change it.', until: 3 },
+    hook: { text: 'Play it.\nThen change it.', until: 1.9 },
     note: 'Sequence shortened',
     shots: [{ at: 0, clip: 'game' }],
     panel: [{ at: 0, height: 0.44, composer: true }],

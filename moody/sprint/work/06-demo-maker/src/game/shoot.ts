@@ -76,7 +76,8 @@ interface Leg {
   after?: number;
 }
 const LEGS: Leg[] = [
-  { at: [-1.6, 2.6], push: 0.34 },
+  { at: [2.2, 1.4], push: 0.75 },
+  { at: [-1.6, 2.6], push: 0.75 },
   { at: [-0.4, 4], push: 0.36, after: BEATS.coins.sent + LANDS },
   { at: [1.4, 4.4], push: 0.34 },
   { at: [2.2, 6], push: 0.34 },
@@ -162,7 +163,11 @@ for (let n = 0; n < frames; n += 1) {
     const push = go && next !== undefined ? next.push * Math.min(1, far / 0.8 + 0.35) : 0;
     // A press counts on its way down, so the button is let go between tries.
     // Under the star, the player keeps jumping for it: short of it first, then over it.
-    const jump = next === undefined ? n % 36 < 24 : go && next.jump === true && far < 3 && far > 0.7 && n % 12 < 8;
+    // Two hops open the film.
+    const jump =
+      t < 1.6 ? n % 24 >= 3 && n % 24 < 15
+      : next === undefined ? n % 36 < 24
+      : go && next.jump === true && far < 3 && far > 0.7 && n % 12 < 8;
     // The camera looks along +z, so the stick's right is -x and its up, a negative axis, is +z.
     await page.evaluate(
       ([ax, ay, hop]: [number, number, boolean]) => {
