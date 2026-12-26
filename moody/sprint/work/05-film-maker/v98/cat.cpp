@@ -152,9 +152,9 @@ static void head(V c, float k, float ang, float look, float open) {
     float blink = std::fmod(T + .4f, 2.9f) < .12f ? .12f : 1;
     for (int s = -1; s <= 1; s += 2) {
         V e = at(s * 30.f, -8);
-        disc(e, 23 * k, INK);
-        disc(e, 20 * k * min(1.f, open * blink + .05f), rgb(0xffc43d));
-        if (open * blink > .5f) {
+        if (open * blink > .5f) {  // a shut eye is fur and one line, with no dark socket behind it
+            disc(e, 23 * k, INK);
+            disc(e, 20 * k, rgb(0xffc43d));
             disc(e + V{look * 7 * k, 1}, 11 * k, INK);
             disc(e + V{(look * 7 - 5) * k, -6 * k}, 4.5f * k, rgb(0xffffff));
         } else
@@ -377,14 +377,14 @@ static void chair(float t) {
 
     // the cat behind the chair, clear of the floor mark, shaking its head
     Cat c;
-    c.tf = .35f; c.tb = .8f;
+    c.tf = .35f; c.tb = .35f;
     c.head = std::sin((t - 23.8f) * 13) * .32f * smooth(23.8f, 24.0f, t) * (1 - smooth(24.9f, 25.2f, t));
     c.look = t < 23.7f ? .9f : track({{23.7f, .1f}, {25.4f, .1f}, {25.8f, .9f}}, t);
     c.head += -.2f * smooth(25.4f, 25.9f, t) * (1 - .6f * std::sin((t - 25.9f) * 2.6f) * smooth(25.9f, 26.4f, t));
     c.open = t > 23.9f && t < 24.9f ? 0 : 1;
     float in = smooth(13.4f, 15.6f, t), x = mix(-330, 140, in);
     if (in < 1) c.step = in * 17;
-    oval({x + 16, 902}, 150, 22, INK, .28f, 0, 12);
+    oval({x + 16, 884}, 150, 22, INK, .28f, 0, 12);
     View cv{{x, 790}, .7f, 0, 0};
     cat(cv, c);
 
@@ -421,8 +421,7 @@ static void chair(float t) {
         cap(v, sh, elbow, 31, 24, TOP, 9);
         cap(v, elbow, hand, 24, 18, TOP, 8);
         ball(v, hand, 21, SKIN, 7, 4);
-        cap(v, hand + P{-22, -30, 0}, hand + P{22, -30, 0}, 17, 17, s < 0 ? rgb(0xc8553f) : rgb(0x5aa58c), 7, 6);
-        cap(v, hand + P{-s * 17.f, -4, 8}, hand + P{-s * 6.f, -30, 16}, 11, 9, SKIN, 5, 14);  // the thumb, closed over the book
+        cap(v, hand + P{-s * 18.f, -4, 12}, hand + P{s * 5.f, -7, 24}, 10, 8, SKIN, 5, 14);  // the thumb, across the fist
     }
     ball(v, {0, -275, 8}, 72, SKIN, 14, 1);
     ball(v, {0, -298, -16}, 76, HAIR, 14);
@@ -436,8 +435,12 @@ static void chair(float t) {
             V q = v.s(e);
             float lift = t > 24.3f ? 6 : 0;
             items.push_back({v.d(e) + 60, [=] {
-                oval(q, 12, 13 * blink, rgb(0xfff8ee));
-                disc(q + V{1, 1}, 8 * blink, INK); disc(q + V{-2, -3}, 3, rgb(0xffffff), blink);
+                if (blink < 1)  // shut: one lid line, as the cat's
+                    limb(q + V{-12, 1}, q + V{12, 1}, 3, 3, INK);
+                else {
+                    oval(q, 12, 13, rgb(0xfff8ee));
+                    disc(q + V{1, 1}, 8, INK); disc(q + V{-2, -3}, 3, rgb(0xffffff));
+                }
                 limb(q + V{-17, -25 - lift}, q + V{16, -28 - lift}, 4, 4, HAIR);
             }});
         }

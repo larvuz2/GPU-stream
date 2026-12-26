@@ -135,7 +135,7 @@ static float track(std::initializer_list<K> k, float t) {
 
 static const C INK = rgb(0x24182a), CREAM = rgb(0xfbefd8), BUTTER = rgb(0xffd93b), CRUST = rgb(0x8a4a1f),
                BREAD = rgb(0xd99a4a), BROWN = rgb(0xb56f30), WOOD = rgb(0x9b5a36), ORANGE = rgb(0xff8a2a),
-               DOG = rgb(0xe9d3ac), PATCH = rgb(0x8d4f2c), GIR = rgb(0xf0b650), SPOT = rgb(0x9a5324), RED = rgb(0xd5503f);
+               DOG = rgb(0xe9d3ac), PATCH = rgb(0x8d4f2c), HIDE = rgb(0xf0b650), SPOT = rgb(0x9a5324), RED = rgb(0xd5503f);
 
 // ---- the slice ------------------------------------------------------------------------------------------------
 
@@ -383,7 +383,7 @@ static void hide(float x0, float y0, float x1, float y1, float r0, float r1, flo
                 float d = len(q);
                 if (d < d1) d2 = d1, d1 = d; else d2 = min(d2, d);
             }
-        return mix(GIR, SPOT, smooth(.11f, .17f, d2 - d1));
+        return mix(HIDE, SPOT, smooth(.11f, .17f, d2 - d1));
     }, {min(a.x, b.x) - r, min(a.y, b.y) - r}, {max(a.x, b.x) + r, max(a.y, b.y) + r}, 1, 5 * Z, 0);
 }
 
@@ -394,25 +394,25 @@ static void giraffe(float look) {
         hide(x + (k ? 2 : -2), 104, x + (k ? 1 : -3), 12, 7, 5.5f);
         box(x - 8 + (k ? 1 : -3), 0, x + 8 + (k ? 1 : -3), 13, 4, rgb(0x5b3526), 1, 2);
     }
-    limb(92, 250, 70, 190, 3, 2, GIR, 1);
+    limb(92, 250, 70, 190, 3, 2, HIDE, 1);
     disc(68, 182, 8, SPOT, 1, 2);
     hide(108, 238, 168, 252, 36, 40, 19);
     float hx = 172 + 6 * look + std::sin(T * 1.3f) * 1.5f, hy = 395 - 24 * look;
     float mx = 152, my = 322 - 4 * look;
     hide(160, 260, mx, my, 27, 16);
     hide(mx, my, hx - 8, hy - 4, 16, 11.5f, 12);
-    for (int i = 0; i < 14; i++) {  // the mane
+    for (int i = 0; i < 14; i++) {  // the tufts down the neck
         float u = i / 14.f, x = mix(mix(150.f, 134.f, u), mix(134.f, hx - 18, u), u), y = mix(mix(280.f, 340.f, u), mix(340.f, hy + 8, u), u);
         limb(x, y, x - 7, y + 3 + std::sin(T * 2 + i) * 1.2f, 3.6f, 1.2f, SPOT, .5f);
     }
     float flick = std::sin(T * 2.1f) * 3 + (std::fmod(T, 2.3f) < .25f ? 6 : 0);
     for (float s : {-1.f, 1.f}) {
-        limb(hx - 4 + s * 9, hy + 10, hx - 6 + s * 12, hy + 32, 3, 2.4f, s < 0 ? rgb(0xd99c3c) : GIR, 1);
+        limb(hx - 4 + s * 9, hy + 10, hx - 6 + s * 12, hy + 32, 3, 2.4f, s < 0 ? rgb(0xd99c3c) : HIDE, 1);
         disc(hx - 6 + s * 12, hy + 34, 4.6f, SPOT, 1, 1.5f);
     }
-    limb(hx - 12, hy + 7, hx - 36, hy + 14 + flick, 8, 2, GIR, 2);
+    limb(hx - 12, hy + 7, hx - 36, hy + 14 + flick, 8, 2, HIDE, 2);
     limb(hx - 15, hy + 8, hx - 30, hy + 12.5f + flick, 4, 1, rgb(0xe59a86), .5f);
-    limb(hx - 4, hy + 2, hx + 2, hy - 1, 18, 18, GIR, 4);
+    limb(hx - 4, hy + 2, hx + 2, hy - 1, 18, 18, HIDE, 4);
     float chew = std::sin(T * 7.5f);
     oval(hx + 21 + chew * 1.5f, hy - 14.5f - std::fabs(chew) * 1.5f, 11, 5.5f, rgb(0xe0a75a), 1, 2);  // lower lip, chewing sideways
     limb(hx + 6, hy - 3, hx + 28, hy - 10, 14, 10.5f, rgb(0xf6cf87), 3);

@@ -13,6 +13,6 @@
 5. Alone, things move: the wall rushes by, the tail curls, whiskers and eyes, dust.
 6. The fall, slowed: the middle bends; each half turns by itself; two dials keep count, one going briefly backward.
 7. The floor comes: paws first; the vase does not manage; the cat looks at us and strolls off.
-8. The chair, seen from above: four arm moves, books in hands; a floor ring keeps each round's gain.
+8. The chair, seen from above: four arm moves, empty fists; a floor ring keeps each round's gain.
 9. The cat beside the chair shakes its head: not with me.
 10. End: the chair still turning in small steps, the cat watching.
