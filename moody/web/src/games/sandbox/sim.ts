@@ -240,6 +240,12 @@ export class Simulation {
     this.grounded = false;
   }
 
+  /** Puts the player back at the start, standing still, as a new round does. */
+  restart(): void {
+    this.placeAtSpawn();
+    this.respawns += 1;
+  }
+
   /**
    * Throws the player upward, as a script's jump pad does.
    *

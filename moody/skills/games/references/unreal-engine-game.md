@@ -6,12 +6,15 @@
 
 # Unreal Engine game
 
-A bigger game, in Unreal Engine on a cloud machine. Where it starts decides the first step, so the
-opening asks that; the `unreal` skill has everything after.
+A bigger game, in Unreal Engine on a cloud machine. The `unreal` skill has everything past the
+opening.
 
 ## The opening card
 
-One line ("An Unreal game. Where does it start?"), then:
+A message that names a game and no repository or project of theirs starts it now, from the
+template that fits (the `unreal` skill, "A new game"), saying in one line what they will see and
+that a machine is starting. Only where their words leave open whether it is their own game, one
+line ("An Unreal game. Where does it start?"), then:
 
 ```json
 {

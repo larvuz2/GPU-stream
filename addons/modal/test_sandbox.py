@@ -8,7 +8,8 @@ workspace image finds the skills Moody takes from upstream and puts them:
 the folder the control plane tells the agent their scripts are in, every
 source's skills together by name, with the proof that the one whose renderer
 runs on the studio's Python draws, in the layer above that Python; and where
-it writes the walkable-worlds kit from its page and proves it, above that.
+it writes the walkable-worlds kit from its page and proves it, above that;
+and that every image with Blender has Moody's Blender tools whole.
 """
 
 from __future__ import annotations
@@ -53,6 +54,9 @@ class Layers:
     def dockerfile_commands(self, *commands: str) -> Layers:
         self.steps += [("run", command) for command in commands]
         return self
+
+    def run_commands(self, *commands: str) -> Layers:
+        return self.dockerfile_commands(*commands)
 
     def env(self, variables: dict[str, str]) -> Layers:
         return self
@@ -149,6 +153,42 @@ def test_cutroom_finds_a_shared_module_carried_by_the_control_plane(tmp_path: Pa
     assert sandbox.control_module("guide_plan.py") == schema
     with pytest.raises(FileNotFoundError, match="palettes.py"):
         sandbox.control_module("palettes.py")
+
+
+def blender_tool_files() -> dict[str, str]:
+    """Where an image has Moody's Blender tools and what they finish with, by the path in the image."""
+    kit = {f"{sandbox.SHARE}/render_kit.py": "render_kit.py"}
+    kit |= {f"/usr/local/bin/{command}": name for name, command in sandbox.BLENDER_COMMANDS.items()}
+    return {**kit, **{f"{sandbox.SHARE}/blender/{name}": name for name in sandbox.BLENDER_PARTS}}
+
+
+def blender_tools_on(steps: list[tuple[str, ...]]) -> dict[str, str]:
+    """The files of Moody's Blender tools a list of layers copies in, by the path in the image."""
+    wanted = blender_tool_files()
+    return {remote: Path(step[0]).name for kind, *step, remote in (s for s in steps if s[0] == "file") if remote in wanted}
+
+
+def test_the_workspace_image_has_the_blender_apps_own_blender_layer_first_and_moodys_blender_tools_over_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sandbox.modal.Image, "from_registry", lambda _reference: Layers())
+    workspace = sandbox.cutroom_image().steps
+    install = [("run", command) for command in sandbox.blender_install()]
+    assert workspace[: len(install)] == install, "first on the base image, so Modal takes the layer the Blender app built"
+    monkeypatch.setattr(sandbox, "with_session", lambda image, app: image)
+    app = sandbox.session_image("blender").steps
+    assert app[: len(install)] == install
+    for steps in (workspace, app, sandbox.unreal_desktop(Layers()).steps):
+        assert blender_tools_on(steps) == blender_tool_files()
+        assert all(Path(step[1]).is_file() for step in steps if step[0] == "file" and step[2] in blender_tool_files())
+
+
+def test_every_module_the_blender_tools_import_inside_blender_is_in_the_images() -> None:
+    folder = Path(__file__).with_name("blender")
+    imported = set()
+    for name in sandbox.BLENDER_PARTS:
+        for found in re.findall(r"^ *import (\w+)", (folder / name).read_text(), re.MULTILINE):
+            if (folder / f"{found}.py").is_file():
+                imported.add(f"{found}.py")
+    assert imported <= set(sandbox.BLENDER_PARTS)
 
 
 def test_the_cut_rooms_image_alone_proves_the_shader_renderer_and_does_so_above_the_studios_python() -> None:

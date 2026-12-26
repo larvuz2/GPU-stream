@@ -53,6 +53,7 @@ from github_client import unseal
 from service import CHATGPT_TOKENS, Sessions
 from test_models import NEWER, NEWER_USD, with_a_newer_claude
 from test_api import (
+    all_at_once,
     ALICE,
     BOB,
     CATALOG,
@@ -274,6 +275,7 @@ def transcript(studio: SimpleNamespace, project_id: str, subpath: str = "") -> l
 
 
 def test_an_answer_a_tool_a_tool_that_fails_and_one_there_is_none_of_show_the_same_on_both_loops(moody):
+    all_at_once(moody)
     client = moody.client
 
     def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
@@ -988,7 +990,7 @@ def test_a_turn_stops_at_its_persons_own_limits_the_same_on_both_loops_and_says_
     logs = played(moody, scenario)
     assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK])
     for loop, log in logs.items():
-        errors[loop] = [e["data"] for e in log if e["kind"] == "error"]
+        errors[loop] = [without_facts(e["data"]) for e in log if e["kind"] == "error"]
     assert errors[MOODY] == errors[CLAUDE_SDK] == [
         {"message": "This turn reached your limit of 2 steps and stopped. You can change the limit in your settings. Send a message to go on.",
          "limit": "steps"},
@@ -997,6 +999,11 @@ def test_a_turn_stops_at_its_persons_own_limits_the_same_on_both_loops_and_says_
     ]
     assert len(moody.provider.requests) == 4, "two requests each: the steps' limit counts them, the budget their cost"
 
+
+
+def without_facts(problem: dict[str, Any]) -> dict[str, Any]:
+    """An `error` event's data less the facts of the work it leaves."""
+    return {key: value for key, value in problem.items() if key != "progress"}
 
 
 def errors_of(studio: SimpleNamespace, project_id: str) -> list[dict[str, Any]]:
@@ -1139,7 +1146,7 @@ def test_a_turn_stops_where_the_balance_runs_out_and_says_so_on_both_loops_while
     logs = played(moody, scenario)
     assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK])
     for log in logs.values():
-        assert [e["data"] for e in log if e["kind"] == "error"] == [CREDITS_STOPPED]
+        assert [without_facts(e["data"]) for e in log if e["kind"] == "error"] == [CREDITS_STOPPED]
     assert len(moody.provider.requests) == 2, "0.15 credits pay for a little over one request at the agent's margin"
     assert store.profiles[ALICE.id]["credits"] == 0, "the turn's charge takes what is left and no more"
 
@@ -1149,7 +1156,7 @@ def test_a_turn_stops_where_the_balance_runs_out_and_says_so_on_both_loops_while
     moody.provider.script(reply(use("library_list")), reply(use("library_list")), reply(say("never")))
     message(client, film["id"], "Spend")
     moody.provider.steps.clear()
-    assert errors_of(moody, film["id"]) == [
+    assert [without_facts(problem) for problem in errors_of(moody, film["id"])] == [
         {"message": "This turn reached your spending limit of $0.0015 and stopped. You can change the limit in your settings. Send a "
                     "message to go on.", "limit": "budget"}
     ]

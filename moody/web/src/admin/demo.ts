@@ -650,6 +650,10 @@ function usersOf(days: Period): UserRow[] {
       email: person.email,
       name: person.name,
       signed_up: new Date(NOW - person.joined * DAY_MS).toISOString(),
+      first:
+        person.joined < days
+          ? { made: theirs.length > 0, minutes: theirs.length > 0 ? 3 : null, ended: theirs[0]?.outcome ?? 'answered' }
+          : null,
       last_active: theirs[0]?.started_at ?? null,
       credits: person.credits,
       invited: person.invited,
@@ -867,7 +871,12 @@ function demoModels(): AgentModels {
     chosen: modelChoices.get(name) ?? '',
     automatic,
   });
-  return { models: DEMO_MODELS, default: role('default', 'claude-opus-5-6'), balanced: role('balanced', 'claude-sonnet-5-6') };
+  return {
+    models: DEMO_MODELS,
+    default: role('default', 'claude-opus-5-6'),
+    balanced: role('balanced', 'claude-sonnet-5-6'),
+    free: role('free', 'claude-sonnet-5-6'),
+  };
 }
 
 /**
@@ -941,7 +950,7 @@ export function createDemoClient(password: string): AdminClient {
       later((): UsersPage => {
         check();
         const users = usersOf(days);
-        return { users, sources: sourcesOf(users) };
+        return { users, sources: sourcesOf(users), testers: null };
       }),
     turns: (days, user) =>
       later(() => {

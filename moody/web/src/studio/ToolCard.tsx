@@ -30,6 +30,10 @@
  * says what the stretch did, with no warning or count of failures, and its row unfolded keeps it. A thought's mark is its lavender sparkle and its own words, with no
  * label. The tool's own name is left out of the row, where its monospace was the loudest thing on
  * the line, and kept in the unfolded detail of a single call, for whoever needs it.
+ *
+ * So the line under way never looks stopped, it says how long a thought or a call being written has
+ * gone on once that is {@link QUIET_AFTER_MS}, how long the agent has been thinking since a finished
+ * call where nothing newer showed, and the last line a running command put out under its title.
  * @module
  */
 import { useState } from 'react';
@@ -50,6 +54,9 @@ import { StepPictures } from './PreviewCard';
 import { noteHead, noteTail } from './present';
 import { ThinkingNote } from './ThinkingNote';
 import type { ToolState } from './transcript';
+
+/** How long a step runs before the live line says how long it has run. */
+export const QUIET_AFTER_MS = 8000;
 
 /** How each state of a tool call is drawn and said. */
 const TOOL_STATES: Readonly<Record<ToolState, { label: string; Icon: LucideIcon }>> = {
@@ -151,6 +158,8 @@ interface StretchRowProps {
   live: boolean;
   /** Whether its media are shown small, as in a subagent's card. */
   compact?: boolean;
+  /** When the last thing showed, as an ISO 8601 timestamp, on the live stretch. */
+  since?: string | undefined;
 }
 
 /**
@@ -166,7 +175,7 @@ interface StretchRowProps {
  * @param props The component's props.
  * @returns The stretch.
  */
-export function StretchRow({ stretch, live, compact = false }: StretchRowProps) {
+export function StretchRow({ stretch, live, compact = false, since }: StretchRowProps) {
   const { steps, pictures } = stretch;
   const newest = steps.at(-1);
   const label = stretchLabel(steps);
@@ -180,7 +189,7 @@ export function StretchRow({ stretch, live, compact = false }: StretchRowProps) 
         <details className="tool-row">
           <summary>
             {live ? (
-              <LiveStep step={newest} />
+              <LiveStep step={newest} since={since} />
             ) : label.text === '' && lastThought !== undefined ? (
               <>
                 <Sparkle className="thinking-mark" aria-hidden="true" />
@@ -238,22 +247,27 @@ function StepRow({ step, compact = false }: StepProps) {
  * @param props The component's props.
  * @returns The line's contents, announced politely as they change.
  */
-function LiveStep({ step }: StepProps) {
+function LiveStep({ step, since }: StepProps & { since?: string | undefined }) {
   return step.type === 'thinking' ? (
     <>
       <Sparkle className="thinking-mark" aria-hidden="true" />
       <span className="live-thought">
-        {step.streaming ? noteTail(step.text) : step.text}
+        {step.writing ? `Writing \u00b7 ${step.text}` : step.streaming ? noteTail(step.text) : step.text}
       </span>
+      <Waited since={step.at} />
     </>
   ) : (
     <>
       <StateMark state={step.state} />
       <span className="tool-title" aria-live="polite">
         {step.title}
+        {step.state === 'running' && step.progress !== undefined ? (
+          <span className="tool-progress">{step.progress}</span>
+        ) : null}
       </span>
       {step.state === 'running' ? <Elapsed at={step.at} expected={step.expectedSeconds} /> : null}
       {step.state === 'failed' ? <span className="tool-failed">· failed</span> : null}
+      {step.state !== 'running' && since !== undefined ? <Waited since={since} saying="Thinking" /> : null}
     </>
   );
 }
@@ -285,6 +299,32 @@ function Elapsed({ at, expected }: ElapsedProps) {
       {expected === null ? null : ` of about ${spanText(expected * 1000)}`}
     </span>
   );
+}
+
+/** Props of {@link Waited}. */
+interface WaitedProps {
+  /** When what is under way began, as an ISO 8601 timestamp. */
+  since: string;
+  /** What to say it has gone on as, before the clock, where the line does not say it already. */
+  saying?: string;
+}
+
+/**
+ * Renders how long what is under way has gone on, once that is {@link QUIET_AFTER_MS}, so a page
+ * with nothing new on it still says the turn is at work.
+ *
+ * @param props The component's props.
+ * @returns Text such as `1:20`, or nothing before then and for a start that does not parse.
+ */
+export function Waited({ since, saying }: WaitedProps) {
+  const now = useNow(true);
+  const waited = now - Date.parse(since);
+  return waited >= QUIET_AFTER_MS ? (
+    <span className="tool-elapsed">
+      {saying === undefined ? '' : `\u00b7 ${saying} `}
+      {clock(waited)}
+    </span>
+  ) : null;
 }
 
 /** Props of {@link MediaTile}. */

@@ -57,6 +57,20 @@ generate_image(prompt="Take the small patch off the chest of the sweater in ever
   references=["@edda-sheet"], aspect_ratio="16:9", look=true, scene="none", save_to={"tag": "@edda-sheet"})
 ```
 
+## Faces of their own
+
+A part that stands in for a star or a famous character drifts back to them unless the prompt keeps away:
+
+- **No name, film, show, or game** in any prompt, and never their signature outfit, pose, and props together.
+- **Differ in at least three named ways**, in specifics an image model holds: age, face geometry (jaw,
+  cheekbones, nose, eye spacing and shape), build and height, hair (cut, color, hairline), a scar or a mark, and
+  clothes of another cut and color. "A heavy jaw, a flat broken nose, close-set green eyes, gray cropped hair,
+  an ochre canvas coat", never "a brooding hunter in black leather".
+- **One portrait**, with `look: true`, asked once: would someone take this for a person or character they know?
+  If so, edit that same picture (`references` its tag, `save_to` the tag) changing those features ("make the
+  nose broad and crooked, the hair a short gray crop; keep the rest"). Edit; do not throw it away and draw more.
+- The same words hold in the key picture, the sheet, and the takes.
+
 ## Tags
 
 A tag is `@` and lowercase letters, digits, and dashes; unique, never reused, never changed.
@@ -350,10 +364,10 @@ they share with another (prompt.md, STAGING).
 A picture posted as the art style is `@style` (development.md, "What the person brought"), a
 reference of every picture for its style only. It is never a cast or place reference.
 
-A photograph of a real person, place, or thing that only the person has becomes a reference like a
+A photograph of themselves, someone they know, a place, or a thing that only the person has becomes a reference like a
 generated one, through a card with an `upload`. One already in the library, attached to a message
-or made here, is used from there and never asked for again: an upload proves no consent. Before a
-real person's likeness, ask whose it is and whether they agreed, once, as SKILL.md's "The opening"
-says; before a brand's mark, whether it is the person's. A yes is a line under Look in `cast.md`
+or made here, is used from there and never asked for again: an upload proves no consent. Before the
+likeness of the person or of someone they know, ask whose it is and whether they agreed, once, as SKILL.md's "The
+opening" says; before a brand's mark, whether it is the person's. A star is not asked about: cast your own. A yes is a line under Look in `cast.md`
 ("Consent: the person has permission for @mara's likeness and voice"), which later sessions read
 instead of asking. Without that, make a character of your own instead.

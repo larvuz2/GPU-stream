@@ -33,7 +33,7 @@ from agent import EARLIER_OUTSIDE, MEMORY_TOOLS, OUTSIDE_TOOLS, REMEMBERING, SPE
 from definitions import account_skill
 from loop import PREFIX
 from scripted_fal import TEXT_TO_3D
-from test_api import ALICE, BOB, CATALOG, auth, events, fal_catalog, looks, message, new_project, reply, say, studio, tool_results, use
+from test_api import all_at_once, ALICE, BOB, CATALOG, auth, events, fal_catalog, looks, message, new_project, reply, say, studio, tool_results, use
 from own_loop import SUMMARY_SYSTEM
 from scripted_provider import ScriptedProvider, failing
 from scripted_provider import reply as scripted
@@ -1049,6 +1049,7 @@ def test_the_account_skills_are_offered_and_opened_on_the_moody_loop_beside_the_
 
 
 def test_the_memory_block_and_tools_reach_the_agent_on_the_moody_loop(moody):
+    all_at_once(moody)
     client, provider = moody.client, moody.provider
     film = new_project(client)
     add(moody)

@@ -5,10 +5,11 @@
 
 Moody's agent has more tools than a model picks well among at once, and their
 definitions are most of what a first request reads. Where the operator has
-them found on demand (`controls.ON_DEMAND`), a request carries the core ones
-and this search. On the Claude Agent SDK's loop the search is the program's
-own; here it is for Moody's loop (`own_loop.OwnTurn`), under the same name and
-with the same queries, so the prompt and the skills say one thing on both:
+them given on demand (`controls.ON_DEMAND`), a request carries those its kind
+of project starts with and this search, and the rest wait on a shelf
+(`toolbox`). On the Claude Agent SDK's loop the search is the program's own;
+here it is for Moody's loop (`own_loop.OwnTurn`), under the same name and with
+the same queries, so the prompt and the skills say one thing on both:
 
 - `select:generate_video,media_edit` brings tools by name.
 - Anything else is words. A word counts most in a tool's name, then in the
@@ -23,7 +24,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Collection, Sequence
+from collections.abc import Collection
 from typing import Any, Protocol, TypeVar
 
 SELECT = "select:"
@@ -32,8 +33,6 @@ FOUND, FOUND_MOST = 5, 20
 # How much a word counts by where a tool has it, and the words of a description at which one deep in it counts for half
 NAME, OPENING, ARGUMENT, TEXT = 6.0, 4.0, 3.0, 2.0
 LONG = 150
-# How much of a tool's description the list of what can be found gives
-SAID_CHARACTERS = 90
 # Words a query is made of that say nothing of which tool does it
 SAID_ANYWAY = frozenset("a an and any for from i in is it me my of on or that the this to tool tools use with".split())
 
@@ -95,12 +94,6 @@ def first_sentence(description: str) -> str:
     return " ".join(description.split()).split(". ")[0].rstrip(".")
 
 
-def summary(description: str) -> str:
-    """A tool's description in a few words: its first sentence, cut at a word."""
-    first = first_sentence(description)
-    return first if len(first) <= SAID_CHARACTERS else first[:SAID_CHARACTERS].rsplit(" ", 1)[0] + "…"
-
-
 def find(query: str, tools: Collection[Tool], most: int = FOUND) -> list[Tool]:
     """The tools a query brings, best first: those it names, or those its words are nearest to."""
     query = query.strip()
@@ -118,12 +111,11 @@ def find(query: str, tools: Collection[Tool], most: int = FOUND) -> list[Tool]:
     return [tool for points, tool in sorted(scored, key=lambda pair: -pair[0]) if points > 0][:most]
 
 
-def described(tools: Sequence[Findable]) -> str:
-    """What the search's own definition says: how to ask, and what there is to find, a line each."""
-    listed = "\n".join(f"- {tool.name}: {summary(tool.description)}" for tool in tools)
+def described(example: str) -> str:
+    """What the search's own definition says: how to ask. The system prompt lists what there is (`toolbox.listing`)."""
     return (
-        "Bring more of your tools within reach. The tools below are yours but not in front of you: a search brings the "
+        "Load more of your tools: those the system prompt lists under Finding a tool. A search brings the "
         "definitions of those it finds, and you call them from your next step on. Search by what you want done (\"cut "
-        f"silence from a recording\"), or by name (\"{SELECT}{tools[0].name}\", several with commas). Once found, a tool "
-        f"stays.\n{listed}"
+        f"silence from a recording\"), or by name (\"{SELECT}{example}\", several with commas). Once found, a tool "
+        "stays. Do not mention loading to the person."
     )

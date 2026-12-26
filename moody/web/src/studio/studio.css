@@ -468,6 +468,62 @@
     opacity: 0.8;
   }
 
+  /* The ready starts of a new or empty project, and going on with the work left (`Starts.tsx`). */
+  .starts {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .start {
+    display: flex;
+    width: 100%;
+    min-height: 3rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.9rem;
+    background: rgb(255 255 255 / 0.02);
+    color: var(--color-soft);
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    text-align: left;
+    overflow-wrap: anywhere;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .start[data-file] {
+    border-style: dashed;
+  }
+
+  button.start:not(:disabled):hover,
+  button.start:focus-visible {
+    border-color: var(--color-line-strong);
+    background: var(--color-ink-700);
+    color: var(--color-fg);
+  }
+
+  button.start:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  .start-hint {
+    display: block;
+    color: var(--color-faint);
+    font-size: 0.75rem;
+  }
+
+  .start-continue {
+    border-color: var(--color-line-strong);
+    color: var(--color-fg);
+  }
+
   /* The ideas under the kinds: quiet rows of the idea, and where it comes from under it. */
   .new-ideas {
     margin-top: 1.75rem;
@@ -1672,6 +1728,11 @@
 
   .model-row[aria-disabled='true'] {
     cursor: progress;
+  }
+
+  .model-row[data-locked] {
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 
   .model-mark {
@@ -3473,6 +3534,15 @@
     white-space: nowrap;
   }
 
+  /* The last line a running command put out, under its title. */
+  .tool-progress {
+    display: block;
+    overflow: hidden;
+    color: var(--color-faint);
+    font-size: 0.92em;
+    text-overflow: ellipsis;
+  }
+
   .tool-count,
   .tool-failed,
   .tool-elapsed {
@@ -4135,6 +4205,47 @@
     gap: 0.75rem;
     min-height: 1.75rem;
     font-size: 0.875rem;
+  }
+
+  /* The card a stopped conversation ends on (`StopCard.tsx`). */
+  .stop-card {
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 1.1rem;
+    background: var(--color-ink-800);
+    overflow-wrap: anywhere;
+  }
+
+  .stop-made {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .stop-thumb {
+    display: flex;
+    width: 5.5rem;
+    height: 5.5rem;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 0.7rem;
+    background: var(--color-ink-700);
+    color: var(--color-soft);
+    font-size: 0.6875rem;
+    line-height: 1.3;
+  }
+
+  .stop-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .stop-thumb span {
+    padding: 0.25rem;
   }
 
   /* A step that needs a plan or Epic's license: one quiet line in the agent's gutter, its words and the way on. */

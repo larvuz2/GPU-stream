@@ -262,6 +262,7 @@ def test_a_turn_that_ends_on_a_mute_export_is_told_to_give_it_its_sound_and_does
     )
     message(studio.client, looped.project, "A 45-second scene of two friends on a pier")
     assert told(studio, looped.loop, MUTE_NOTE) == [2], "once, in place of the end, and not again once it can be heard"
+    assert told(studio, looped.loop, soundtrack.MUTE_SHOWN) == [1], "with the mute preview's own answer, and not with the scored one's"
 
 
 def test_a_turn_that_ends_on_a_video_with_sound_a_step_or_one_asked_to_be_silent_is_left_to_end(looped):

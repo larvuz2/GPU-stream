@@ -20,10 +20,11 @@ import { useEffect, useState } from 'react';
 import { usd } from '../lib/format';
 import { AdminError, type AdminClient, type AgentModel, type AgentModels, type ModelRole, type ModelRoleName } from './api';
 
-/** The two roles a model is picked for, with each one's label. */
+/** The roles a model is picked for, with each one's label. */
 const ROLES: readonly { name: ModelRoleName; label: string }[] = [
   { name: 'default', label: 'Default model' },
   { name: 'balanced', label: 'Builder model' },
+  { name: 'free', label: 'Model for accounts that have not paid' },
 ];
 
 /** Where the last save stands: none, saving, saved, or refused and why. */
@@ -157,18 +158,20 @@ export function AgentModelsSection({ client, readKey, onPasswordRefused }: Agent
         <p className="admin-pricing-pending">{problem ?? '—'}</p>
       ) : (
         <div className="admin-models-roles">
-          {ROLES.map(({ name, label }) => (
+          {ROLES.map(({ name, label }) => {
+            const role = report[name];
+            return role === undefined ? null : (
             <label key={name} className="admin-form-row">
               <span className="admin-form-label">{label}</span>
               <select
                 className="field admin-form-input"
-                value={report[name].chosen}
+                value={role.chosen}
                 disabled={state.kind === 'saving'}
                 onChange={(event) => {
                   save(name, event.target.value);
                 }}
               >
-                <option value="">{`Automatic (${automatic(report.models, report[name])})`}</option>
+                <option value="">{`Automatic (${automatic(report.models, role)})`}</option>
                 {report.models.map((model) => (
                   <option key={model.id} value={model.id}>
                     {`${model.label}${model.new ? ' (New)' : ''} · ${cost(model)}`}
@@ -176,7 +179,8 @@ export function AgentModelsSection({ client, readKey, onPasswordRefused }: Agent
                 ))}
               </select>
             </label>
-          ))}
+            );
+          })}
         </div>
       )}
       <div className="admin-margin-note" aria-live="polite">

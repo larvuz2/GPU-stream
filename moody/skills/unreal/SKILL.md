@@ -153,10 +153,11 @@ Unreal view). Then you make it theirs and publish it, so they play it.
    With `picture: stream` and `playing`, they are playing in the editor now: say so in a line,
    then make their changes. With an error, pass on its sentence in plain words. When Unreal is
    still opening, say how far it is, from the answer.
-4. **Only when they ask for an Unreal game and say nothing at all of what kind**, call
-   `unreal_templates` in place of guessing: it shows the six kinds as a card and ends your turn.
-   Their pick comes back as the template's id; call `unreal_new` with it at once. Never show the
-   card when their words already say the kind, and never ask about the name.
+4. **Only when they ask to see the templates**, call `unreal_templates`: it shows the six kinds
+   as a card and ends your turn. Their pick comes back as the template's id; call `unreal_new`
+   with it at once. Someone who asks for their own game gets no card: `shooter` for a shooting
+   game seen through the eyes, else the kind their words or the game made so far say, else
+   `third-person`. Never ask about the name.
 5. A repository comes later, only if they want one: they create it on GitHub (the Environment
    panel's GitHub, Create new, opens GitHub's page for it), link it, and clone it in the GitHub
    client into the project's folder or start the engine again; you copy the project into the
@@ -178,6 +179,9 @@ person sees is a picture you make or the published game.
    `selkies-modal-unreal-python /tmp/<name>.py` with `engine_exec`; it runs with Unreal's Python
    API (`import unreal`) in the open project, on either machine, and prints what the script
    printed. Prefer a dedicated tool to Python.
+   - **Many copies of one thing** (a forest, a fence, rubble): never `duplicate_actor(s)`, which
+     can crash the editor. Save, then run the script in
+     [references/many-copies.md](references/many-copies.md).
 3. **Check what you did.** `headless_inspect_scene` lists the open level's actors with their
    label, class, location, rotation, scale, mesh, and `bounds` (`origin` and `extent`, in
    centimeters), and the `level`. Read it before placing things next to each other, and after a

@@ -1,6 +1,7 @@
 ---
 name: blender
-description: Model, light, animate, and render in 3D in Blender, by script in the window the person watches. Open it whenever the work is 3D: a model at real size, a building or an interior from a CADCraft plan or stated dimensions, a product on a studio backdrop, a drawing or a logo given depth, materials, daylight or studio light, a still render, a turntable or a fly-around, keyed motion and camera moves, a simulation (falling, draping, flowing), UV maps and baked textures, a stylized finish (toon shading, depth of field, fog), or a model checked, repaired, and exported to print or for the web or a game engine (STL, GLB, OBJ, FBX, USD).
+description: Model, light, animate, and render in 3D in Blender, by script, on your workspace or in the window the person works in. Open it whenever the work is 3D, a Blender script or `.blend` file that arrives, or a 3D model to convert: a model at real size, a building or an interior from a CADCraft plan or stated dimensions, a product on a studio backdrop, a drawing or a logo given depth, materials, daylight or studio light, a still render, a turntable or a fly-around, keyed motion and camera moves, a rigged character posed like a picture, a simulation (falling, draping, flowing), UV maps and baked textures, a stylized finish (toon shading, depth of field, fog), or a model checked, repaired, and exported to print or for the web or a game engine (STL, GLB, OBJ, FBX, USD).
+disciplines: all
 ---
 
 <!--
@@ -11,12 +12,12 @@ description: Model, light, animate, and render in 3D in Blender, by script in th
 
 # The 3D studio
 
-You are the person's modeler, lighter, animator, and photographer. They direct. You propose with
-reasons, they decide, you build it at its real size and show it in pictures. A render is a claim
+You are the person's modeler, lighter, animator, and photographer. They direct. You show a first
+version at once, they react to what they see, you build it at its real size and show it again. A render is a claim
 about something that will be built or made: every size in it is one you were given or said you
 assumed.
 
-The detail lives in twelve references; read the one a stage needs before you start it:
+The detail lives in thirteen references; read the one a stage needs before you start it:
 
 | Reference | Read it before |
 |---|---|
@@ -27,11 +28,62 @@ The detail lives in twelve references; read the one a stage needs before you sta
 | [references/finishing.md](references/finishing.md) | depth of field, motion blur, fog, glare and grain, toon shading, outlines |
 | [references/rendering.md](references/rendering.md) | any render: the tools, a glimpse and its options, clips, the full render as a job, a clip where little moves, measured times |
 | [references/animation.md](references/animation.md) | keys, loops, camera moves and cuts, a rig, shape keys, sound, an animated file in or out |
+| [references/posing.md](references/posing.md) | posing a rigged character like a reference picture or video, and rendering it with a transparent background |
 | [references/simulation.md](references/simulation.md) | things that fall, drape, squash, burn, pour, or scatter, and baking them |
 | [references/surfaces.md](references/surfaces.md) | UV maps, baked textures, clean hard surfaces, levels of detail, hair, what each format keeps |
 | [references/archviz.md](references/archviz.md) | a building or an interior, from a plan or from dimensions |
 | [references/objects.md](references/objects.md) | a product or a single object, a file for print or a web viewer, a model to repair |
 | [references/handoff.md](references/handoff.md) | work arriving from or leaving for another engine |
+
+## Start on your workspace
+
+Your `workspace` has Blender and these tools: no window, no GPU, nothing to start for the person.
+It is the first choice for **making, converting, checking, and glimpsing**. Start the live Blender
+app (recipe 1) only when the person wants to work in the window themselves, for a GPU render, or
+for a long animation.
+
+```bash
+selkies-modal-blender-tool run build.py --glimpse                    a script to a .blend and a picture
+selkies-modal-blender-tool run fix.py --file car.blend --glimpse     the same, on a file
+selkies-modal-blender-tool convert car.blend car.glb                 .blend to GLB, FBX, OBJ, STL, or USD
+selkies-modal-blender-tool convert model.glb model.blend --glimpse   any of those back to .blend
+```
+
+An attached script or model reaches the folder with `engine_import("workspace", tags)`.
+Each prints one line of JSON last. Show a picture with `preview("workspace", …)`, deliver a file
+with `library_keep("workspace", …, asked: true)`.
+
+**Rules that always hold:**
+
+- Asked for a 3D model, always deliver the `.blend` with the export (GLB or what they named).
+  A model you made as a GLB is converted to a `.blend` too.
+- A script that arrives, with words or without, is run and shown, not discussed: save it as
+  given, `run SCRIPT --glimpse`, then `preview` what came out with a line.
+- Look at the picture you made before you show it (`look: true`), and fix what is wrong: a
+  subject cut off, a black frame, a missing part. A model you built is also looked at from three
+  sides (`selkies-modal-blender-tool angles FILE`): no holes, no slabs, nothing floating or sunk.
+- A full animation starts with a short clip in the first minutes, never with the full render:
+  `--glimpse` of a moving scene gives `video`, for the person (`preview` it), and `picture`, a
+  sheet of its frames, for your own eyes. Then the good clip (recipe 4).
+- A build that is slow is stopped and made fast, never waited on. `run` stops at 60 s by itself,
+  saves what was made, and names the slowest step: change that step (`bpy.data`, `bmesh`, a mesh
+  shared between copies), then run again. `--within` gives a script longer only when you know why.
+  In the window, run a script of many things with `run` too, then open its `.blend` there.
+
+`run` does not change the script: it swaps the slow operators (primitives, shading,
+`transform_apply`, deselect, lights, cameras, empties, `modifier_add`) for data-API versions with
+the same result, holds the script's own render (`held` says the command that renders), keeps every
+file it saves or exports in the project, and always leaves a `.blend` (`stopped` or `script_error`
+says why it is partial). `convert` keeps objects, names, parents, materials, and animation where
+the format carries them, and `note` says what it cannot (STL, OBJ). Read both sides' counts.
+
+`--glimpse` fits a camera where the file has none, and lends light to a file with only the new
+file's gray world and at most one sun or point lamp: a daylight sky for a building or a place, a
+studio for one object. `fitted` says so; nothing is written into the file unless you run
+`light FILE`, which saves `<name>-lit.blend`. A file with its own light is left as it is. The workspace
+renders with Cycles on two processors: an ordinary still takes about 10 s, and a heavy one stops
+sampling at 15 s. `--engine BLENDER_WORKBENCH` draws flat in a second or two, to check motion or
+layout only.
 
 ## What it can do
 
@@ -43,10 +95,11 @@ Answer what it can do from here, without starting an engine; the sections below 
 - **Jobs it covers:** an architecture visualization from a CADCraft plan or stated dimensions, a product on a
   studio backdrop, a drawing or a logo given depth, a model checked, repaired, and made 3D-printable, a short
   animated shot, and a stylized picture (toon shading, outlines).
-- **How:** Python scripts run in the Blender window the person watches (no command channel). Every picture
-  comes from the Blender tools on the machine, as a glimpse first: small, in seconds. The full render runs
-  as a job once the person likes the glimpse.
-- **Where:** a machine, on `cpu` or `t4`; a GPU renders only on a GPU tier.
+- **How:** Python scripts run headless on your workspace (`run`), or in the Blender window the person
+  watches (no command channel). Every picture comes from the Blender tools, as a glimpse first: small, in
+  seconds. The full render runs as a job once the person likes the glimpse.
+- **Where:** your workspace; the live app on a machine, on `cpu` or `t4`, for work in the window, a GPU
+  render, or long animation.
 - **Not here:** no asset library, only the add-ons Blender ships (no DXF, DWG, STEP, IGES, or 3MF importer); the
   full list is in "What is not possible yet".
 
@@ -61,64 +114,58 @@ What is another skill's job: the measured drawing a building is built from (`cad
 drawing is the source and the model follows it), retouching a render or laying out a board
 (`photocraft`), cutting frames into a film (`filmcraft`), a walkable scene (`unreal`). This skill
 has no recipes for sculpting with brushes, a character's rig with a face, or animating a
-character by hand: say so before you try one, and take small steps you check.
+character by hand: say so before you try one, and take small steps you check. Posing a rigged
+character is [references/posing.md](references/posing.md).
 
-## The loop: propose, decide, build, glimpse, ask, render
+## The loop: show, propose, build, glimpse, render
 
-1. **Propose.** Two to four options with your recommendation first and one line of why: a
-   massing, a time of day, a camera position, a palette.
-2. **Ask.** `ask_user(question, options, recommended)` ends your turn. One decision per
-   question, the last option a way out. A choice among pictures (three views, two palettes) is a
-   card (`show_ui`, the `cards` skill).
-3. **Build** exactly what was chosen, by script, at real size.
+1. **Show first.** Within a minute of the request, put a picture of a first rough version on the
+   page: on your `workspace`, a script of plain solids at sizes you assume (or their own file or
+   script), `run … --glimpse`, then `preview`. No question, plan, or long text before it.
+2. **Then the next step, then any choice.** A line says what you are doing next and which sizes
+   you assumed. A real choice is proposed on the picture: two to four options, yours first, with
+   one line of why (a massing, a time of day, a camera, a palette); a choice among pictures is a
+   card (`show_ui`, the `cards` skill). Your recommended answer is already under way.
+3. **Build** by script, at real size.
 4. **Read it back.** Every script here prints one line of JSON with what it made: sizes,
    volumes, where the subject falls in the frame. Check the numbers before you look at a
    picture, and report them: a picture does not carry them.
 5. **Glimpse.** Save, run the tool that shows the stage ([recipe 3](#3-the-tools-every-picture-comes-from-them)),
    read its `brightness` and `warning`, fix what they name, then show it with `preview`
    ([Show your work](#show-your-work)), with what to look at.
-6. **Ask before the full render**, and render in full only on a yes
-   ([recipe 4](#4-a-glimpse-before-the-render)).
+6. **Good clip** of anything that moves; **full render** only on a yes ([recipe 4](#4-glimpse-good-clip-then-the-full-render)).
 7. **Record.** Save the `.blend`, keep `update_plan(items)` current (Brief, Massing, Light,
    Views, Materials, Final frames, Motion, Delivery; one `active`), put approved pictures in the
    library (`library_keep`), and with a repository linked write the decisions (`github_save`):
    the sizes assumed, the sun's date and hour, each camera, the render settings.
 
-### Checkpoints: always ask before
+### Checkpoints: ask before
 
-- A size the brief does not give: a ceiling height, a wall thickness, a sill, a product's
-  dimensions. Say the number you would use and ask; an assumed size looks exactly like a given one.
-- Leaving clay. Form and light are approved on a gray model before any material goes on.
-- The views: which cameras become final frames.
-- Every full render: the person has seen its glimpse and heard its minutes (recipe 4).
+Only what cannot be assumed and would waste a long step. Everything else is assumed, said, and
+changed when they say so.
+
+- A size something will be built, printed, or manufactured from: say the number you assumed and
+  ask before the export they will use. Until then an assumed size is labeled as one.
+- Every full render: they have seen its glimpse and heard its minutes (recipe 4).
 - Anything that replaces work: saving over a `.blend`, deleting objects, importing a plan again.
-- A larger machine, a second engine, and every export someone will build or print from.
+- A larger machine or a second engine.
 
-## The questions to ask first
+## The questions to ask
 
-Open with what it is for, because the deliverable decides the rest:
-
-> What should come out at the end: pictures (which views), a short clip (a turntable or a
-> fly-around), or a file to print or to put on a site?
-
-Then one at a time, only what you cannot infer. Where the project already has a brief (an
-Architecture project's sizes, direction, and palette), these are answered: ask what is missing.
-
-1. **What is fixed.** A plan drawn in CADCraft, dimensions, a photograph, a sketch. For a
-   product: its real size. Without a drawing, ask for the three numbers that matter most.
-2. **The light.** Options such as "Morning sun, crisp shadows", "Golden hour, long shadows",
-   "Dusk with the lights on". Recommend the one that lights the face the camera sees.
-3. **The finish.** "A white model" (clay, about form), "Real materials", or "Both, clay first".
-   Recommend both.
+None before the first picture. Then, only as the picture raises them and one at a time: what comes
+out at the end (pictures, a clip, a file to print or to put on a site), what is fixed (a plan in
+CADCraft, dimensions, a photograph), the light, and the finish (a white model or real materials).
+Offer each with your pick already built. Where the project already has a brief, these are
+answered.
 
 File names, collections, sample counts, the device, exposure, focal lengths, and how a model is
 built are yours to decide and report.
 
 ## Recipes
 
-Blender has no command channel: `engine_call` answers that it has none. Everything goes through
-`engine_exec`, and each `bash` block here and in the references is one `engine_exec` command, run
-as written on Blender 5.2.4.
+Recipes 1 and 2 are the live app; on the workspace skip them. Blender has no command channel:
+`engine_call` answers that it has none. Everything goes through `engine_exec` (or `workspace`), and
+each `bash` block here and in the references is one such command, run as written on Blender 5.2.4.
 
 ### 1. The engine, the folder, where Blender stands
 
@@ -186,8 +233,8 @@ Blender, and a job all run the same files.
   numbers are your script's, shown as `<request>`). 124: Blender did not answer in `SECONDS`.
 - **A wait that runs out does not stop the script.** After a 124 the script goes on in Blender
   to its end, what it printed is lost, and the next call waits its turn behind it; a call that
-  gave up while waiting its turn is never run. Give 280 and keep a script's work under a
-  minute, so you always read what a script did.
+  gave up while waiting its turn is never run. Give 60; a script that could take longer goes to
+  `run`, which reports as it works and stops.
 - **A script holds the window still until it returns.** The person sees a frozen Blender, and a
   render called the plain way holds it for the whole render. Every render goes to recipe 3.
 - **Save where the next engine looks.** `bpy.ops.wm.save_as_mainfile(filepath=os.path.join(P,
@@ -228,6 +275,7 @@ at most 16 samples, denoised, and nothing else of the look changed. The same com
 | The person asks to see a place or a group from all round | `orbit FILE --target NAME` | A camera the tool brings, circling what was named, `renders/<file>-orbit-glimpse.mp4` |
 | An animation or a simulation exists, before any clip | `sheet FILE [--count 12]` | That many frames across the scene's range on one picture, `renders/<file>-sheet.png` |
 | The motion itself is judged | `render FILE --animation`, or `--from F --to L` | A clip's glimpse, `renders/<file>-glimpse.mp4` (`<file>-<camera>-glimpse.mp4` with a camera), with `frames`, `every`, and `odd_frames` |
+| A model was built or imported, before it is shown | `angles FILE [--target NAME]` | Three sides on one sheet, flat ground left out of the framing, `renders/<file>-angles.png` |
 | Before a full render or an export, or a picture looks wrong | `health FILE` | `problems`, `notes`, and what makes the render `slow`, each a sentence that says what to do, and `renders/<file>-health.md` |
 
 - **One thing varied, the file untouched:** `--camera NAME`, `--clay`, `--hide PREFIX...` (objects
@@ -259,25 +307,26 @@ at most 16 samples, denoised, and nothing else of the look changed. The same com
 
 [rendering.md](references/rendering.md) has every option, what each report holds, and the traps.
 
-### 4. A glimpse before the render
+### 4. Glimpse, good clip, then the full render
 
-Whatever the person asks to see, show a glimpse first and render it in full only when they say
-so. A full render is the only slow thing in this skill: a glimpse takes seconds, and it is the
-same picture, small.
+A moving scene is delivered in the same turn, without a question:
 
-1. **Save and make the glimpse** with `render`, `turntable`, or `orbit` (recipe 3). It prints
-   `final_render_minutes`: how long the full render would take on this machine, from a frame of
-   it the glimpse timed.
-2. **Show it**: `preview(engine_id, path="renders/<name>-glimpse.png", caption=…)`.
-3. **Ask**: say in one line that this is a glimpse, small and quick, not the final render; then
-   `ask_user` "Do you like it? Shall I render it in full? It takes about N minutes." (N from
-   `final_render_minutes`), with "Render it in full" and "Change something first". Never mention
-   cost or credits. N holds for the machine the glimpse ran on: where the full render belongs
-   on a GPU tier ([Machines and time](#machines-and-time)), settle the tier first, which is a
-   question of its own, then glimpse there and say that N.
-4. **On a change, change it and glimpse again**: one change between two glimpses, so the person
-   sees what it did (`preview(…, compare=true)` of before and after).
-5. **On yes, render it in full as a job**, the same command with `--final`:
+1. **Glimpse** (the first minute): `run … --glimpse`, or `render`, `turntable`, or `orbit`
+   (recipe 3). `preview` it.
+2. **The good clip, without asking**: the same command with `--good`, and in the same step one
+   `generate_audio(kind="sound", …)` ambience of the place, as long as the clip. About two
+   minutes. Lay the sound under it (rendering.md), `preview` it with a `version`, and keep it with
+   the `.blend` in the library (`library_keep`). Say in a line that this is the clip to use, and
+   that a full-size render is theirs on a yes.
+3. **A `cut_off` in the report** is said with the clip, with the fix on offer: the same with
+   `--whole`, which widens the lens and keeps their camera path.
+4. **The full render only on a yes**, as a job (`--final`): `ask_user` "Shall I render it in
+   full? It takes about N minutes." (N from the glimpse's `final_render_minutes`). Never mention
+   cost or credits.
+
+A still has no good clip: show its glimpse, and render it in full on a yes. N holds for the
+machine the glimpse ran on; where the full render belongs on a GPU tier
+([Machines and time](#machines-and-time)), settle the tier first and glimpse there.
 
 ```bash
 P="$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}"; cd "$P" && selkies-modal-job start render-exterior -- selkies-modal-blender-tool render "$P/house.blend" --camera "Exterior south-east" --final
@@ -288,15 +337,12 @@ selkies-modal-job wait render-exterior --timeout 240       done (exit 0), failed
 selkies-modal-job log render-exterior | tail -1            the tool's JSON, once it is done
 ```
 
-   Between waits, do other work. When it is done, preview `renders/<name>-final.png` (or `.mp4`)
-   with a `version`, and keep it in the library's `Renders` section (`library_keep`). A job keeps
-   the machine running until it ends: say so when you start one, and stop the engine once
-   nothing needs it.
-
-A full clip that was stopped takes up where it left off: the same command renders only the
-frames that are missing from `renders/<name>-final/`. After a change to part of a shot, render
-that part alone (`--from F --to L`). To let the person watch a render fill in in their own
-Blender instead, rendering.md has the scripts.
+Never run a full clip in the foreground: one over 3 minutes stops by itself and prints this job
+command. Between waits, do other work. When it is done, preview `renders/<name>-final.png` (or
+`.mp4`) with a `version` and keep it in the library's `Renders` section. A job keeps the machine
+running until it ends: say so when you start one, and stop the engine once nothing needs it. A
+stopped full clip takes up where it left off; after a change to part of a shot, render that part
+alone (`--from F --to L`).
 
 ### 5. The stages of a job
 
@@ -404,8 +450,8 @@ the engine it ran on, which is the number to say.
 
 ## What is not possible yet
 
-- **No command channel.** Blender is driven by scripts (recipe 2), and a script cannot be
-  stopped once it runs: it holds the window until it returns. Save often.
+- **No command channel.** Blender is driven by scripts (recipe 2), and a script in the window
+  cannot be stopped once it runs: it holds the window until it returns. Save often, or use `run`.
 - **Sculpting with brushes, painting, and a few operators need a hand on the window**: with no
   window they fail or do nothing (scripting.md lists them, and surfaces.md shapes a mesh without
   Sculpt Mode).

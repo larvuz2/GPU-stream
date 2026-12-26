@@ -42,6 +42,7 @@ from typing import TYPE_CHECKING, Any
 
 from approaches import ALSO, FITS, Tuning
 from models import MODEL_TIERS
+import toolbox
 
 if TYPE_CHECKING:
     from definitions import AgentSpec, Skill
@@ -51,15 +52,13 @@ log = logging.getLogger("moody.controls")
 
 # What the subagents' effort is where it follows the agent's
 SAME_EFFORT = "same"
-# How the tools reach the model: every definition with every request, or a few, the rest found by search
+# How the tools reach the model: every definition with every request, or those a project starts with, the rest
+# loaded when needed (`toolbox`)
 UP_FRONT, ON_DEMAND = "up_front", "on_demand"
 # How one tool does where the rest are on demand
 ALWAYS, SEARCHED = "always", "searched"
-# The tools a request always carries where the rest are found by search: those most turns use in their first steps
-CORE_TOOLS = frozenset({
-    "ask_user", "show_ui", "update_plan", "media_route", "show_take", "generate_image", "library_list", "library_look",
-    "library_upsert", "workspace",
-})
+# The tools every kind of project starts with where the rest wait to be loaded
+CORE_TOOLS = toolbox.CORE
 # A skill nobody ranked, and the ends of the scale
 PRIORITY, PRIORITY_MOST = 50, 100
 # A way of making nobody weighed, and the most its score is multiplied by
@@ -132,13 +131,22 @@ DIALS = (
     Dial("helper_effort", THINKING, "Subagents' effort", "How hard its subagents think.",
          "choice", value=SAME_EFFORT, choices=((SAME_EFFORT, "Same as the agent"), *EFFORT_CHOICES)),
     Dial("thinking", THINKING, "Extended thinking", "Whether it reasons before it answers.", "switch", "agent_thinking"),
+    Dial("think_seconds", THINKING, "Longest silent thought",
+         "A reply that only thinks this long is ended and the agent is told to act. After the second time in a turn it "
+         "goes on at low effort.",
+         "number", "agent_think_seconds", least=30, most=1800, step=10, unit="seconds"),
+    Dial("think_tokens", THINKING, "Longest silent thought, in tokens", "The same limit, by how much it thought.",
+         "number", "agent_think_tokens", least=2_000, most=128_000, step=1_000, unit="tokens"),
+    Dial("think_deep_times", THINKING, "Longer thought at high effort",
+         "How many times as long the two highest efforts may think.",
+         "number", "agent_think_deep_times", least=1, most=6, step=1, unit="×"),
     Dial("context_tokens", THINKING, "Memory of one conversation",
          "How much of a conversation is read before the older part is summarized. More remembers longer and costs more per step.",
          "number", "agent_context_tokens", least=100_000, most=500_000, step=10_000, unit="tokens"),
     Dial("tool_loading", REACHING, "How tools are given",
-         "All at once sends every tool's instructions with every request. On demand sends the core ones and lets the agent "
-         "search for the rest, as Claude Code does.",
-         "choice", value=UP_FRONT, choices=((UP_FRONT, "All at once"), (ON_DEMAND, "On demand (search)"))),
+         "On demand sends each conversation the tools its kind of project starts with and loads the rest when they are "
+         "needed, so it starts light. All at once sends every tool's instructions with every request.",
+         "choice", value=ON_DEMAND, choices=((UP_FRONT, "All at once"), (ON_DEMAND, "On demand (search)"))),
     Dial("decide_seconds", PACE, "Go on with the recommended answer after",
          "How long a question with a recommended answer waits before the page answers it. 0 always waits for the person.",
          "number", value=60, least=0, most=600, step=5, unit="seconds"),
@@ -412,9 +420,14 @@ class Controls:
         """Whether the agent searches for the tools a request does not carry."""
         return self.dial("tool_loading", config) == ON_DEMAND
 
-    def carried(self, tool: str) -> bool:
-        """Whether a request carries a tool's definition where the rest are found by search."""
-        return self.part("tools", tool).get("loading", ALWAYS if tool in CORE_TOOLS else SEARCHED) == ALWAYS
+    def carried(self, tool: str, start: Collection[str] = CORE_TOOLS) -> bool:
+        """Whether a request carries a tool's definition from its first step, where the rest are loaded as needed.
+
+        `start` is what the project's kind starts with (`toolbox.start`). The
+        operator's "always" adds a tool to every project's start, and their
+        "searched" takes it out of every one.
+        """
+        return self.part("tools", tool).get("loading", ALWAYS if tool in start else SEARCHED) == ALWAYS
 
     def asks(self, tool: str) -> bool:
         """Whether the operator has the person approve each call of a tool that would otherwise run."""
@@ -460,20 +473,15 @@ class Controls:
             also=self.dial("also", config),
         )
 
-    def guidance(self, offered: Collection[str], config: Config) -> str:
-        """What the system prompt closes with: how the rest of the tools are found, which skills come first, and the house rules.
+    def guidance(self, offered: Collection[str], config: Config, shelved: Collection[str] = ()) -> str:
+        """What the system prompt closes with: the tools on the shelf, which skills come first, and the house rules.
 
         `offered` names the skills the project has, so nothing is preferred
-        that cannot be opened. Empty where everything is as shipped, so the
-        prompt, and the provider's cache of it, are those of the deployment.
+        that cannot be opened, and `shelved` the tools a request does not carry
+        yet (`toolbox.listing`). Empty where there are none and everything is
+        as shipped.
         """
-        parts = []
-        if self.on_demand(config):
-            parts.append(
-                "# Finding a tool\n\nYou have more tools than the ones in front of you: the rest are listed by name, and "
-                "`ToolSearch` brings what one does and takes. Search by what you want done, several at once where a job "
-                "needs several. Before you say something cannot be done here, search for it."
-            )
+        parts = [listed] if (listed := toolbox.listing(shelved)) else []
         ranked = sorted(offered, key=lambda name: -self.priority(name))
         first = [name for name in ranked if self.priority(name) > PRIORITY]
         last = [name for name in ranked if self.priority(name) < PRIORITY]
