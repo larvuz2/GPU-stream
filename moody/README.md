@@ -786,27 +786,18 @@ Plans and top-ups have run only against a scripted Stripe
 (`control/scripted_stripe.py`), not yet against Stripe itself, and mail only
 against a scripted Resend (`control/scripted_resend.py`). Regions are a
 broad choice (`us`, `eu`, `ap`) the user makes; nothing measures latency to
-pick one. The GPU tiers are switched off until the Modal account can start
-GPUs; Unreal Engine builds on `builder` without one, and only the Unreal
-Editor's picture waits on them.
+pick one. The Modal account starts T4 machines; which tiers a deployment
+offers is its `MOODY_TIERS`, `cpu` alone unless set. Unreal Engine builds on
+`builder` without a GPU, and only the Unreal Editor's picture needs one.
 
-The Studio's backend has run only against its tests' stand-ins: not yet against
-Anthropic, GitHub, or Supabase Storage, and against fal only for sound, where
-one instrumental, one sound effect, and one spoken line were generated
-through the agent's tool. The agent's loop has run as it
-ships, on Modal too, with the model scripted; no turn has been answered by a
-real model, so how the model uses its subagents, skills, and approvals, what a
-turn costs, and how the loop summarizes a conversation that outgrows the
-model's context window are unmeasured (`trial.py::real` is the first step).
-The transcript's store has run against the tests' database and the SDK's
-conformance suite, not against Supabase, and neither has the read of a library
-file the agent looks at (`Store.download`) or the write of an account's limits
-(`PATCH /v1/me`). An account's memory has run against the tests' database
-alone, so two of its writes at once have held its caps only there (PGlite has
-one connection). Where an account came from has been kept only in the tests'
-databases. The charges of the agent's turns and calls have
-run only against the tests' database, and only an Unreal engine clones the project's
-repository as it starts. The MCP endpoint has no project tools. A person's
+The deployed Studio runs its agent on real Anthropic models, makes pictures
+and films on fal, and keeps its projects in Supabase. How the loop summarizes a
+conversation that outgrows the model's context window is unmeasured on a real
+one. An account's memory has held its caps under two writes at once only in
+the tests' database, which has one connection. Projects on the live service
+are linked to repositories, but unlinking one and the agent's GitHub tools
+have not been checked against GitHub itself. Only an Unreal engine clones the
+project's repository as it starts. The MCP endpoint has no project tools. A person's
 own Anthropic key has been checked and used only against stand-ins of
 Anthropic, never against its API. A person's own ChatGPT plan has been signed
 in to, refreshed, and asked only against stand-ins of OpenAI: its sign-in
@@ -815,7 +806,7 @@ but no sign-in has been finished and no model of a plan has answered, so
 whether a plan takes Moody's tools in a namespace and searches the web is
 unmeasured (the provider falls back where either is refused).
 
-The GitHub App and the Epic connection have run only against stand-ins too.
+The Epic connection has run only against stand-ins.
 Whether the registry grants an OAuth App's token a pull of Epic's image is
 unchecked (GitHub's container registry documentation names only personal
 access tokens (classic)), and an authorization GitHub starts during an

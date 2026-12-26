@@ -3,6 +3,14 @@
 What is built but waits on something outside the code. Each item says what it waits on and what happens when that
 arrives. Remove an item when it is done.
 
+## Taking payments
+
+Plans and top-ups are built (`control/billing.py`) and have run only against a scripted Stripe.
+
+- **Waits on:** the owner buying the smallest plan with a real card, seeing it settled once, and refunding it, and one
+  renewal seen in a Stripe sandbox, on a deployment and a database of its own.
+- **When done:** remove this item and the first sentence of "What is not here yet" in the README.
+
 ## Ads through Pipeboard
 
 Meta Ads and Google Ads in the Socials panel's Ads group, the control plane behind them (`control/pipeboard.py`),
