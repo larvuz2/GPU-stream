@@ -34,7 +34,9 @@ def main() -> None:
         lines = [f"{n}. {stories[name]}" for n, name in enumerate(order, 1)]
         (HERE / f"ballot-{i}.txt").write_text("\n\n".join(lines) + "\n")
         key[i] = dict(enumerate(order, 1))
-    (HERE.parent.parent / "keys" / "stories.json").write_text(json.dumps(key, indent=1) + "\n")
+    (HERE.parent.parent / "keys" / "stories.json").write_text(
+        json.dumps(key, indent=1) + "\n"
+    )
 
 
 main()
