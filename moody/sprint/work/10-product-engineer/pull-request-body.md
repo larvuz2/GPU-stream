@@ -8,8 +8,9 @@ what stood between a visitor and an account, and three faults in the videos Mood
 - Every page says the same of the free credits, and names a plan where a machine or a tool needs one.
 - `/pricing/` has the plan cards with their buttons, and the sign-up form names the plan that was picked.
 - Promises the code does not keep are gone.
+- The film cards' titles read on a pale poster.
 - On a slow line a phone loads the home page in 6.2 s instead of 10.4, and downloads 2.7 MB instead of 7.2.
-- `/text-to-animation/` shows two videos made with the motion styles.
+- `/text-to-animation/` and `/ai-film-maker/` each show two films right under the prompt box.
 
 **The studio**
 - "Create account" is in view on short screens, and return starts a new line on a touch screen.

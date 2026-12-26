@@ -52,6 +52,9 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | AD. The free credits' line on a laptop (31) | `6419e7b` | goes with A |
 | AE. The home page's pictures on a phone (32) | `3bbf54d` | AB |
 | AF. The sign-up button with GitHub sign-in on (33) | `04f6aad` | F and M |
+| AG. Films under the prompt box on two pages (34) | `6f0de6f` | AA |
+| AH. The Builder machine's hardware once (35) | `0a9ce03` | |
+| AI. The film cards' titles (36) | `0814a62` | |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
@@ -596,6 +599,47 @@ GitHub sign-in is off on the live site, so this shows only once you turn it on. 
    six sizes. A screen reader still hears "Continue with Google"; the eye reads "Google". Whether Google's rules for its button allow the name alone was not
    checked: look before you turn GitHub on. An error where email is off spans the whole row; that was seen at 320 wide.
 4. **Stripped?** Yes, one file.
+
+## 34. Bug 17: films under the prompt box on two pages
+
+Seven of the first ten planned posts link to `/text-to-animation/` or `/ai-film-maker/`. Picture: `shots/s11-films.jpg`.
+
+| Where the first film starts, in screens from the top | Before | Now |
+| --- | --- | --- |
+| `/text-to-animation/`, 390x664 | 7.7 | 3.0 |
+| `/text-to-animation/`, 1366x768 | 4.6 | 2.0 |
+| `/ai-film-maker/`, 390x664 | none on the page | 3.3 |
+| `/ai-film-maker/`, 1366x768 | none on the page | 2.1 |
+
+The film maker page shows "The brass token", a photoreal short, and "The cat who was mayor". Both are on the live home page already, so nothing
+new is published and no file is added. The animation page's two are the ones of 28, moved up.
+
+1. **Reproduced before?** Yes: the table.
+2. **Gone now?** On a laptop, yes. **On a phone only partly**: the tester asked for the first screen or two, and the films start where the second ends.
+   Higher means above the prompt box, which I did not do: the box is what the page is for.
+3. **What else could it affect?** The other pages have no films and render from the same template. Two posters load with these pages, 135 KB on the film
+   maker's. No video loads before play; after play only the pressed one. No sideways scroll or script error at 320, 390, 768, and 1366 wide.
+4. **Stripped?** Yes: a section can no longer hold films, since nothing uses it.
+
+## 35. Bug 18: the Builder machine's hardware once
+
+`/pricing/` said it twice, because the catalog's line repeats what the page writes from the numbers beside it. The line now reads "No GPU. Builds and
+publishes Unreal games, and runs Blender." 1. **Reproduced?** Yes, in the built page. 2. **Gone?** Yes, there. 3. **What else?** The catalog also
+reaches the agent, which still gets the cores and memory from the machine's own fields; "8 vCPUs" is no longer said there. 4. **Stripped?** One line.
+
+## 36. Bug 19: the film cards' titles on the home page
+
+A darker shade behind them. Contrast against the palest 5% of what is behind the words, at 390 wide; 4.5 is the usual floor. Picture, before left and after
+right: `shots/s11-cards.jpg`.
+
+| Card | Title before | Title now | Style name before | Now |
+| --- | --- | --- | --- | --- |
+| Why is the sky blue? | 2.6 | 5.3 | 3.3 | 5.6 |
+| The first trip around the world | 2.9 | 6.1 | 3.7 | 5.9 |
+| The deadliest animal | 2.9 | 5.8 | 3.6 | 5.8 |
+
+1. **Reproduced before?** Yes. 2. **Gone now?** Yes: every title and style name of the nine is over 4.5 at 390 and 1366 wide, on the posters. Not measured
+while a film plays. 3. **What else?** Only these cards; the lower half of each poster is darker. 4. **Stripped?** One line.
 
 ## P37: four control-plane tests that failed on `main`
 

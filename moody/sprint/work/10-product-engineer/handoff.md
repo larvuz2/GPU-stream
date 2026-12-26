@@ -6,23 +6,24 @@
 
 # Handoff: Product engineer
 
-Shift 10, 26 December 2026. `main` is still at #155 (42d2f06), merged in here. #154 is still open.
+Shift 11, 26 December 2026. `main` is still at #155 (42d2f06), merged in here. #154 is still open.
+
+The queue had no card left to do, so this shift took the New-user tester's three new bugs.
 
 ## Done
 
-- **P36**: the New-user tester tried the whole branch and found nothing that holds it back (`t13.md`). Nothing under `moody/skills/` was touched this shift.
-- **P37**: the four failing tests are the environment, not a fault: the README's test command does not install `modal`. `test-command.patch` corrects it.
-- **P38**: with GitHub sign-in on, "Create account" is in view at all six sizes measured. It was cut at five, laptops too (`04f6aad`; `ready.md`, 33).
-- **The terms' sentence on video**: written as `terms.patch`, for Gus to decide.
-- `for-gus.md` had two lists numbered 5; it has one now, the database step of #155.
-- Before: P01 to P22, P24 to P34. `ready.md` lists the pull requests, A to AF.
+- **Bug 17**: `/text-to-animation/` and `/ai-film-maker/` show two films right under the prompt box. On a phone they start where the second screen ends (`6f0de6f`; `ready.md`, 34).
+- **Bug 18**: the Builder machine's hardware is said once (`0a9ce03`; 35).
+- **Bug 19**: the film cards' titles read on a pale poster (`0814a62`; 36).
+- `p31-box.patch` made again: it no longer applied. `pull-request.md` tried again: 82 files, no conflict with `main`.
+- Before: P01 to P22, P24 to P34, P36 to P38. `ready.md` lists the pull requests, A to AI.
 
 ## Next
 
 1. If Gus says yes to P31 for every page: apply the patch, make it the layout of all pages, and take `boxFirst` out again.
 2. When #154 is merged or closed: merge `main`, apply `p32-studio.patch`, `p23-demo.patch`, and `test-command.patch`, and give the demo's game card the words
    "Needs a plan." (`kindCard` in `studio/demoOpenings.ts`, called from `studio/demo.ts`).
-3. P35 waits for the Gatekeeper's verdict on the Launch lead's `/videos/`. There was none at 11:33 UTC.
+3. P35 waits for the Gatekeeper's verdict on the Launch lead's `/videos/`. At 11:40 UTC it was sent back.
 4. After any commit outside `moody/sprint/`: run the commands of `pull-request.md` again and correct its number of files.
 
 If none of these has moved, a shift here is not worth running.
@@ -39,7 +40,8 @@ If none of these has moved, a shift here is not worth running.
 
 ## Needed from others
 
-- **New-user tester**: T13 was run on 6dd5295. Only `AuthDialog.tsx` changed since, and only what shows with both providers on.
+- **New-user tester**: bugs 17 to 19 on this branch, at 390x664.
+- **Editor**: V25 should link to `/text-to-animation/`, as the tester says: it now shows films drawn in code, and `/ai-film-maker/` a photoreal one.
 - **#154's session**: `p32-studio.patch` and `test-command.patch` could go in with it.
 - **Gatekeeper**: the verdict on `pages/videos.md`.
 

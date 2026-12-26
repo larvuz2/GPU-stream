@@ -6,7 +6,7 @@
 
 # One pull request, ready to open
 
-All the repairs of this branch in one pull request: 81 files, without the sprint's own. Tried in a fresh clone on `main` at #155
+All the repairs of this branch in one pull request: 82 files, without the sprint's own. Tried in a fresh clone on `main` at #155
 (42d2f06), and pushed nowhere.
 
 **Three things of the sprint stay out**, not one: `moody/sprint/`, `.claude/settings.json` (it forbids tools to these sessions, and would do
@@ -25,13 +25,14 @@ git show origin/claude/sprint-10-product-engineer:moody/sprint/work/10-product-e
 gh pr create --base main --title "Moody: what the site promises is what a new account gets" --body-file ../body.md
 ```
 
-*You should see* "81 files changed" before the push. A few more is a later shift of this seat; a file outside `moody/` and
+*You should see* "82 files changed" before the push. A few more is a later shift of this seat; a file outside `moody/` and
 `addons/modal/cutroom/` is a mistake. If `git merge` names a conflict, `main` has moved: stop, and this seat brings the branch up to date.
 
 ## Before it is merged
 
 1. Do list 5 of `for-gus.md`: the pages will say everywhere that a new account makes one short video, and that opens only once #155's database step has run.
-2. Listen to the two videos on `/text-to-animation/`. Nobody has. To leave them out, revert that commit first (`aa32a2a`).
+2. Listen to the two videos on `/text-to-animation/`. Nobody has. To leave them out, delete that page's `films` list in
+   `moody/web/src/site/content/film.ts`.
 3. Say yes or no to the price on the closed video card (`ready.md`, 16).
 4. Say yes or no to the corrected sentence in the terms (`for-gus.md`, 6).
 

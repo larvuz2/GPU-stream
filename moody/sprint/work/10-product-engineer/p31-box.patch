@@ -1,8 +1,8 @@
 diff --git a/moody/web/src/site/SitePage.tsx b/moody/web/src/site/SitePage.tsx
-index 0760ece1..f3cca25a 100644
+index b3bcdd3..300ec9f 100644
 --- a/moody/web/src/site/SitePage.tsx
 +++ b/moody/web/src/site/SitePage.tsx
-@@ -93,10 +93,10 @@ export function SitePage({ site, view }: SitePageProps) {
+@@ -94,10 +94,10 @@ export function SitePage({ site, view }: SitePageProps) {
    return (
      <SiteShell site={site} links={links}>
        <section className="hero" aria-labelledby="page-title">
@@ -16,7 +16,7 @@ index 0760ece1..f3cca25a 100644
                <span className="size-2 bg-fg" aria-hidden="true" />
                {page.eyebrow}
              </p>
-@@ -106,11 +106,13 @@ export function SitePage({ site, view }: SitePageProps) {
+@@ -107,11 +107,13 @@ export function SitePage({ site, view }: SitePageProps) {
              >
                {page.h1}
              </h1>
@@ -35,7 +35,7 @@ index 0760ece1..f3cca25a 100644
              <p className="mt-3 text-sm text-faint">{page.startLine ?? START_FREE}</p>
            </div>
 diff --git a/moody/web/src/site/content/film.ts b/moody/web/src/site/content/film.ts
-index 71e7a03e..4c4e1b43 100644
+index 0d86419..13a1936 100644
 --- a/moody/web/src/site/content/film.ts
 +++ b/moody/web/src/site/content/film.ts
 @@ -40,6 +40,7 @@ const PLANS = listFormat.format(
@@ -47,13 +47,13 @@ index 71e7a03e..4c4e1b43 100644
      keyword: 'ai film maker',
      title: 'AI Film Maker: Write, Shoot, and Cut a Film | Moody AI',
 diff --git a/moody/web/src/site/types.ts b/moody/web/src/site/types.ts
-index ceaf5fa5..58649248 100644
+index 34294c0..26a84ce 100644
 --- a/moody/web/src/site/types.ts
 +++ b/moody/web/src/site/types.ts
 @@ -98,6 +98,8 @@ export interface ContentPage {
-   start: PageStart;
-   /** The line under the prompt box, where the page's job needs a plain one of its own instead of `START_FREE`. */
    startLine?: string;
+   /** Two example videos of what the page's job makes, shown right after the prompt box. */
+   films?: readonly PageFilm[];
 +  /** Whether the prompt box stands above the lede on a narrow screen, so a phone's first screen has it. */
 +  boxFirst?: boolean;
    /** The catalog apps the page's job runs in (`catalog.json`, `apps[].id`), the most central first; none on the pricing page. */
