@@ -1,0 +1,241 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<meta charset="utf-8">
+<body style="margin:0;background:#000">
+<canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+const W = 1080, H = 1920;
+const out = document.getElementById('c').getContext('2d');
+const layer = () => new OffscreenCanvas(W, H).getContext('2d');
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const ramp = (t, a, b) => ease((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+
+function path(g, pts, fill) {
+  g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+  g.fillStyle = fill; g.fill();
+}
+function grad(g, y0, y1, stops, x0 = 0, x1 = 0) {
+  const p = g.createLinearGradient(x0, y0, x1, y1);
+  stops.forEach(([k, c]) => p.addColorStop(k, c));
+  return p;
+}
+// A jagged line between points, by midpoint displacement.
+function jag(pts, rough, depth = 5) {
+  for (let d = 0; d < depth; d++) {
+    const next = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+      const len = Math.hypot(bx - ax, by - ay), k = (rnd() - 0.5) * len * rough;
+      next.push([(ax + bx) / 2 - (by - ay) / len * k * 0.5, (ay + by) / 2 + (bx - ax) / len * k], [bx, by]);
+    }
+    pts = next;
+  }
+  return pts;
+}
+
+const sky = layer(), rock = layer();
+{
+  const g = sky;
+  g.fillStyle = grad(g, 0, 1300, [[0, '#123a5e'], [0.45, '#2f7096'], [0.72, '#8fb5bd'], [0.9, '#f2c9a0'], [1, '#f4b58a']]);
+  g.fillRect(0, 0, W, H);
+  const sun = g.createRadialGradient(1010, 1020, 10, 1010, 1020, 620);
+  sun.addColorStop(0, 'rgba(255,230,180,.75)'); sun.addColorStop(1, 'rgba(255,200,150,0)');
+  g.fillStyle = sun; g.fillRect(0, 0, W, H);
+  g.filter = 'blur(14px)';
+  for (const [x, y, rx, a] of [[180, 300, 260, .2], [330, 330, 190, .16], [850, 470, 250, .18], [120, 800, 240, .25], [990, 760, 200, .2]]) {
+    g.fillStyle = `rgba(245,236,230,${a})`; g.beginPath(); g.ellipse(x, y, rx, 26, 0, 0, 7); g.fill();
+  }
+  g.filter = 'none';
+}
+const ranges = layer();
+seed = 31;
+path(ranges, [...jag([[-20, 1130], [180, 990], [330, 1100], [520, 1010], [760, 1150], [900, 1000], [1100, 1080]], .22), [1100, H], [-20, H]], grad(ranges, 990, 1300, [[0, '#7d93ad'], [1, '#b9b2bd']]));
+path(ranges, [...jag([[-20, 1220], [240, 1130], [420, 1230], [720, 1180], [960, 1240], [1100, 1190]], .2), [1100, H], [-20, H]], grad(ranges, 1130, 1500, [[0, '#53688a'], [1, '#8b86a0']]));
+
+// The peak, with a flat crag on its right shoulder where the ibex stands.
+{
+  const g = rock; seed = 11;
+  const ridge = [...jag([[-30, 1330], [130, 1180], [250, 1020], [350, 830], [430, 900], [520, 1030], [575, 1060]], .13), [590, 1048], [860, 1042],
+    ...jag([[880, 1052], [950, 1150], [1020, 1180], [1110, 1290]], .14)];
+  window.ridge = ridge;
+  path(g, [...ridge, [1110, H], [-30, H]], grad(g, 830, 1900, [[0, '#5b5578'], [.35, '#3c3a5b'], [1, '#15172a']]));
+  g.save(); g.beginPath(); [...ridge, [1110, H], [-30, H]].forEach(([x, y]) => g.lineTo(x, y)); g.clip();
+  // Lit faces toward the sun, then snow down the gullies.
+  seed = 5;
+  path(g, jag([[350, 830], [430, 900], [520, 1030], [600, 1055], [640, 1240], [520, 1180], [470, 1330], [420, 1080], [350, 830]], .16), 'rgba(196,128,130,.55)');
+  path(g, jag([[860, 1042], [950, 1150], [1100, 1280], [1000, 1420], [930, 1250], [860, 1042]], .16), 'rgba(196,128,130,.45)');
+  const snow = (pts, fill) => path(g, jag(pts, .3, 4), fill);
+  snow([[350, 826], [410, 885], [446, 930], [410, 940], [430, 1040], [380, 975], [355, 1100], [325, 985], [270, 1085], [250, 1015], [300, 930], [350, 826]], '#f3eee8');
+  snow([[350, 826], [410, 885], [446, 930], [410, 940], [430, 1040], [380, 975], [372, 890], [350, 826]], '#ffe4cc');
+  snow([[180, 1120], [240, 1050], [215, 1190], [150, 1270], [110, 1220], [180, 1120]], '#cfd0e0');
+  snow([[575, 1052], [640, 1040], [870, 1040], [900, 1075], [800, 1066], [760, 1110], [720, 1064], [640, 1072], [600, 1130], [575, 1052]], '#fbeee4');
+  snow([[960, 1150], [1040, 1190], [1010, 1260], [980, 1200], [960, 1150]], '#f0dfdc');
+  for (let i = 0; i < 260; i++) {
+    const x = rnd() * W, y = 880 + rnd() * 1040, s = 8 + rnd() * 50;
+    path(g, [[x, y], [x + s * .2, y + s], [x - s * .12, y + s * .6]], rnd() < .5 ? 'rgba(12,12,30,.28)' : 'rgba(190,170,200,.13)');
+  }
+  g.restore();
+}
+
+// The ibex: feet at (0, 0), facing left. `head` lifts the head, `chew` moves the jaw.
+function ibex(g, head, chew, blink, ear, tail) {
+  g.save(); g.translate(735, 1046); g.scale(1.22, 1.22);
+  const limb = (pts, w, c) => { g.strokeStyle = c; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let i = 1; i < pts.length; i++) { g.lineWidth = w[i - 1]; g.beginPath(); g.moveTo(...pts[i - 1]); g.lineTo(...pts[i]); g.stroke(); } };
+  const hoof = (x) => path(g, [[x - 15, 0], [x - 9, -18], [x + 9, -18], [x + 11, 0]], '#241a1c');
+  for (const [pts, x] of [[[[-52, -110], [-44, -62], [-46, -12]], -46], [[[82, -108], [106, -62], [92, -12]], 92]]) { limb(pts, [28, 17], '#5a3428'); hoof(x); }
+  g.save(); g.translate(112, -168); g.rotate(tail);
+  path(g, [[-6, -6], [34, -30], [30, 8], [6, 14]], '#3a2119'); g.restore();
+  // Body with a shoulder, a sagging belly, and a round haunch.
+  g.beginPath(); g.moveTo(-92, -150);
+  g.bezierCurveTo(-80, -204, -30, -190, 20, -184); g.bezierCurveTo(70, -190, 128, -188, 122, -130);
+  g.bezierCurveTo(118, -90, 76, -88, 46, -92); g.bezierCurveTo(10, -74, -40, -76, -62, -92); g.bezierCurveTo(-92, -100, -104, -122, -92, -150);
+  g.fillStyle = grad(g, -200, -75, [[0, '#a2603c'], [.55, '#8a4c33'], [.82, '#7a4434'], [1, '#e6cdb0']]); g.fill();
+  g.strokeStyle = 'rgba(255,196,140,.8)'; g.lineWidth = 4; g.beginPath(); g.moveTo(34, -185); g.bezierCurveTo(78, -190, 126, -184, 121, -132); g.stroke();
+  g.strokeStyle = 'rgba(55,25,20,.45)'; g.beginPath(); g.moveTo(58, -176); g.quadraticCurveTo(30, -130, 62, -96); g.stroke();
+  for (const [pts, x] of [[[[-72, -122], [-76, -66], [-74, -12]], -74], [[[94, -130], [132, -72], [118, -12]], 118]]) { limb(pts, [34, 19], '#7b432e'); hoof(x); }
+  // Neck and head turn about the shoulder.
+  g.translate(-66, -150); g.rotate(head * .34);
+  path(g, [[24, -30], [-30, -88], [-58, -70], [-44, -40], [-22, 26], [20, 30]], '#8e5036');
+  path(g, [[-52, -60], [-34, -38], [-20, 24], [-6, 22], [-16, -40], [-34, -68]], 'rgba(225,200,175,.7)');
+  g.translate(-44, -82);
+  const horn = (dx, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(dx - 16, -20); g.bezierCurveTo(dx - 4, -124, dx + 92, -150, dx + 140, -62);
+    g.bezierCurveTo(dx + 92, -112, dx + 26, -104, dx + 8, -16); g.fill(); };
+  horn(20, '#4a3a38'); horn(-2, '#2c2126');
+  g.strokeStyle = 'rgba(232,205,175,.75)'; g.lineWidth = 3.5;
+  for (const [x, y, x2, y2] of [[-13, -52, 3, -46], [-5, -81, 9, -68], [12, -103, 22, -87], [36, -115, 40, -98], [62, -118, 62, -101], [88, -111, 85, -96]]) {
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); }
+  g.save(); g.translate(14, -8); g.rotate(-ear);
+  path(g, [[-4, -4], [44, -28], [30, 4], [6, 12]], '#8e5036'); path(g, [[8, -4], [34, -18], [24, 0]], '#d9a98c'); g.restore();
+  g.save(); g.translate(-30, 24); g.rotate(chew * .09); path(g, [[18, -6], [-38, 2], [-40, 14], [10, 18]], '#7a432f');
+  path(g, [[-22, 14], [6, 17], [-4, 48], [-14, 30]], '#43261d'); g.restore();
+  g.beginPath(); g.moveTo(26, -10); g.bezierCurveTo(18, -40, -20, -34, -38, -10); g.bezierCurveTo(-58, 6, -80, 14, -76, 26);
+  g.bezierCurveTo(-70, 40, -34, 30, -6, 30); g.bezierCurveTo(16, 30, 32, 10, 26, -10); g.fillStyle = '#9a5839'; g.fill();
+  path(g, [[-76, 26], [-62, 13], [-48, 22], [-56, 33]], '#e8d3bc');
+  g.fillStyle = '#1c1214'; g.beginPath(); g.ellipse(-67, 22, 5, 3.5, -.4, 0, 7); g.fill();
+  g.fillStyle = '#f0b24a'; g.beginPath(); g.ellipse(-18, -5, 10, 8.5 * (1 - blink), 0, 0, 7); g.fill();
+  g.fillStyle = '#160e10'; g.beginPath(); g.ellipse(-19, -5, 6, 4 * (1 - blink), 0, 0, 7); g.fill();
+  if (blink < .5) { g.fillStyle = '#fff'; g.beginPath(); g.arc(-22, -8, 2.6, 0, 7); g.fill(); }
+  g.strokeStyle = '#3c1f18'; g.lineWidth = 4; g.beginPath(); g.arc(-18, -4, 13, 3.6, 5.6); g.stroke();
+  g.restore();
+}
+
+const pulse = (t, at, len) => (t > at && t < at + len) ? Math.sin((t - at) / len * Math.PI) : 0;
+/** The peak with the ibex on it, on nothing. */
+function front(g, t, head) {
+  g.clearRect(0, 0, W, H); g.drawImage(rock.canvas, 0, 0);
+  g.fillStyle = 'rgba(20,14,40,.4)'; g.beginPath(); g.ellipse(744, 1045, 165, 9, 0, 0, 7); g.fill();
+  ibex(g, head, Math.abs(Math.sin(t * 7)) * (Math.sin(t * 1.3) > 0 ? 1 : .15), pulse(t % 3.7, 2.2, .18), pulse(t % 2.9, 1.1, .35) * .45, Math.sin(t * 5) * pulse(t % 4.3, .6, .8) * .5);
+}
+function back(g, t, head) {
+  g.drawImage(sky.canvas, 0, 0); g.drawImage(ranges.canvas, 0, 0);
+  front(tmp, t, head); g.drawImage(tmp.canvas, 0, 0);
+}
+function word(g, text, y, alpha = 1) {
+  g.save(); g.globalAlpha = alpha; g.textAlign = 'center';
+  let size = 400; g.font = `${size}px "Archivo Black"`; size *= 850 / Math.max(g.measureText(text).width, g.measureText("SNOW").width); g.font = `${size}px "Archivo Black"`;
+  g.fillStyle = '#f0503a'; g.translate(520, y); g.scale(1, 1.65); g.fillText(text, 0, 0); g.restore();
+}
+function snow(t) {
+  seed = 99;
+  for (let i = 0; i < 130; i++) {
+    const near = rnd(), x0 = rnd() * 1200, y0 = rnd() * 2000, r = 1.5 + near * near * 5;
+    const y = (y0 + t * (50 + near * 120)) % 2000 - 40, x = (x0 - t * (18 + near * 30) + Math.sin(t * 1.4 + i) * 14 + 4800) % 1200 - 60;
+    out.fillStyle = `rgba(255,248,240,${.25 + near * .55})`; out.beginPath(); out.arc(x, y, r, 0, 7); out.fill();
+  }
+}
+
+const tmp = layer(), a = layer(), b = layer(), c = layer(), d = layer();
+let mask = null, shot = null;
+window.load = async (maskUrl, shotUrl) => {
+  await document.fonts.load('100px "Archivo Black"');
+  if (maskUrl) mask = await createImageBitmap(await (await fetch(maskUrl)).blob());
+  if (shotUrl) shot = await createImageBitmap(await (await fetch(shotUrl)).blob());
+};
+window.flat = () => { back(out, 0, 0); return document.getElementById('c').toDataURL(); };
+
+/** Draws one sheet turned `yaw` about its own vertical middle, column by column, its middle `x` right of the frame's. */
+function sheet(img, x, dy, yaw, scale, edge, open) {
+  const f = 2400, co = Math.cos(yaw) * scale, si = Math.sin(yaw) * scale, top = 200 * open, tall = H - 620 * open;
+  const at = (u) => { const k = f / (f + u * si); return [540 + (x + u * co) * k, top + tall / 2 + dy - tall / 2 * scale * k, tall * scale * k]; };
+  const n = 540;
+  for (let i = 0; i < n; i++) {
+    const u = -W / 2 + i * W / n, [x0, y, h] = at(u), [x1] = at(u + W / n);
+    out.drawImage(img, i * W / n, top, W / n, tall, x0, y, x1 - x0 + 1, h);
+  }
+  const [lx, ly, lh] = at(-W / 2), [rx, ry, rh] = at(W / 2);
+  out.strokeStyle = `rgba(225,240,255,${edge})`; out.lineWidth = 4; out.beginPath();
+  out.moveTo(lx, ly); out.lineTo(rx, ry); out.lineTo(rx, ry + rh); out.lineTo(lx, ly + lh); out.closePath(); out.stroke();
+}
+
+window.frame = (t, T) => {
+  out.globalAlpha = 1; out.filter = 'none';
+  // The ibex looks up at the word, and again once the word is behind it.
+  const look = -.8 * pulse(t, .34, .36) + ramp(t, .75, 1.25) - ramp(t, 2.6, 3.4) + ramp(t, T.shut + 1.2, T.shut + 1.7) - ramp(t, T.app - .7, T.app - .2)
+    + ramp(t, T.cta + .6, T.cta + 1.2) - ramp(t, T.url - .2, T.url + .4);
+  const open = ramp(t, T.open, T.open + 1.3) - ramp(t, T.shut - .2, T.shut + 1);
+  const app = t >= T.app && t < T.swap;
+  if (open > 0) {
+    out.fillStyle = grad(out, 0, H, [[0, '#0b1426'], [.6, '#152440'], [1, '#090d1a']]); out.fillRect(0, 0, W, H);
+    // The back picture, the word, and the front copy whose sky goes.
+    back(a, t, 0);
+    b.clearRect(0, 0, W, H); word(b, 'SNOW', 890);
+    const cut = ramp(t, T.cut, T.cut + 1.6);
+    back(c, t, 0);
+    if (cut > 0) {
+      d.clearRect(0, 0, W, H); d.drawImage(c.canvas, 0, 0); d.globalCompositeOperation = 'destination-in'; d.drawImage(mask, 0, 0); d.globalCompositeOperation = 'source-over';
+      const sweep = 200 + cut * 1340;
+      c.save(); c.beginPath(); c.rect(0, 0, W, sweep); c.clip(); c.clearRect(0, 0, W, H);
+      c.globalAlpha = 1 - ramp(t, T.shut - .1, T.shut + .7); for (let y = 0; y < sweep; y += 90) for (let x = 0; x < W; x += 90) { c.fillStyle = (x + y) / 90 % 2 ? 'rgba(235,240,250,.3)' : 'rgba(120,135,165,.3)'; c.fillRect(x, y, 90, 90); }
+      c.globalAlpha = 1; c.drawImage(d.canvas, 0, 0);
+      // Shutting, the sky it lost comes back as what shows through from behind.
+      c.restore();
+      if (cut < 1) { c.fillStyle = '#eaf6ff'; c.fillRect(0, sweep - 5, W, 10); }
+    }
+    // The word lifts clear of the stack, the sheets turn, and it comes down behind the front one.
+    const spread = ramp(t, T.open + .5, T.open + 1.8) - ramp(t, T.shut - .3, T.shut + .8);
+    const lift = ramp(t, T.open, T.open + .55) - ramp(t, T.slide, T.slide + 1.2);
+    const turned = ramp(t, T.open + .45, T.open + 1.8) - ramp(t, T.shut - .2, T.shut + 1);
+    const yaw = turned * 1.08, scale = lerp(1, .82, turned), turn = Math.sin(t * .8) * .035 * turned;
+    const putWord = () => sheet(b.canvas, 0, -450 * lift, yaw + turn, scale, .85 * turned, turned);
+    sheet(a.canvas, -318 * spread, 0, yaw + turn, scale, .5 * turned, turned);
+    const above = t < T.slide + .15;
+    if (!above) putWord();
+    sheet(c.canvas, 318 * spread, 0, yaw + turn, scale, .5 * turned, turned);
+    if (above) putWord();
+  } else if (app) {
+    out.fillStyle = '#10131c'; out.fillRect(0, 0, W, H);
+    const k = ramp(t, T.app, T.swap), s = lerp(.97, 1, k);
+    // The whole window above, and its three layers large below.
+    out.save(); out.translate(520, 590); out.scale(s, s); out.drawImage(shot, -430, -269, 860, 538); out.restore();
+    out.drawImage(shot, 2319, 990, 546, 192, 90, 915, 860, 302);
+    out.strokeStyle = '#f0503a'; out.lineWidth = 6;
+    const row = t < T.app + .9 ? 0 : t < T.app + 1.6 ? 1 : 2;
+    out.strokeRect(96, 919 + row * 99, 848, 97);
+  } else {
+    out.drawImage(sky.canvas, 0, 0); out.drawImage(ranges.canvas, 0, 0);
+    const before = t < T.shut;
+    // A new word sinks behind the mountain and the next rises from there; the name rises when the line says it.
+    const sink = (at) => ramp(t, at, at + .4) * 720, rise = (at, len = .45) => (1 - ramp(t, at, at + len)) * 720;
+    const [said, drop] = t < T.swap + .5 ? ['SNOW', sink(T.swap + .1)]
+      : t < T.swap + 1.7 ? ['HOME', t < T.swap + 1.3 ? rise(T.swap + .5) : sink(T.swap + 1.3)]
+      : t < T.cta + 1 ? ['SKY', t < T.cta + .5 ? rise(T.swap + 1.7) : sink(T.cta + .5)]
+      : ['MAYA', rise(T.cta + 1.7, 1)];
+    if (!before) word(out, said, 890 + drop);
+    front(tmp, t, look); out.drawImage(tmp.canvas, 0, 0);
+    if (before) word(out, 'SNOW', 890 - 420 * (1 - clamp(t / .4) ** 2) - 34 * pulse(t, .4, .26) + Math.sin(t * 2.2) * 8 * (1 - ramp(t, T.open - .4, T.open)));
+    snow(t);
+    return;
+  }
+  snow(t);
+};
+window.ready = true;
+</script>
