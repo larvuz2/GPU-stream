@@ -1,0 +1,276 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  V103's picture. Five colors: night indigo, lake teal, the voice's coral, the moon's cream, and, rare, the ruby of the
+  mosquito's eye. Moonlight from the upper left, cool shadows; the whistle glows warm. First seen: the mosquito on its
+  needle. Front: reeds and water. Middle: the hills of the voice, three deep. Behind: stars and the moon. Unasked, the
+  water ripples, the hills sing, and the wings tremble.
+-->
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const c = document.getElementById('c'), g = c.getContext('2d');
+const BASE = 1210, LEFT = 60, WIDE = 960;
+let data, eq;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const back = (v) => { v = clamp(v) - 1; return 1 + v * v * (2.7 * v + 1.7); };
+const mix = (a, b, k) => a + (b - a) * k;
+const rnd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const X = (hz) => LEFT + hz / 5000 * WIDE;
+const H = (db) => clamp((db + 70) * 14, 0, 700);
+window.load = async (hills) => {
+  data = hills;
+  eq = new Image(); eq.src = 'eqcrop.png'; await eq.decode();
+};
+
+/* The level at each of the 240 pitches: the take's until the cut, SoundCraft's bounce from then on. The take's
+   whistle is taken out of its hills, since the needle is drawn for it alone; the bounce is drawn as it is. */
+function levels(frame) {
+  const n = clamp(Math.round(frame), 0, data.before.length - 1);
+  if (n >= data.T.cut * 30) return data.after[n];
+  const row = data.before[n].slice();
+  for (let i = Math.floor(2900 / 5000 * 239); i <= Math.ceil(3400 / 5000 * 239); i++) row[i] = Math.min(row[i], -75);
+  return row;
+}
+function ridge(row, lift, scale) {
+  g.beginPath(); g.moveTo(-20, BASE + 4);
+  g.lineTo(-20, BASE - lift - 12);
+  const pts = row.map((v, i) => [LEFT + i / 239 * WIDE, BASE - lift - 14 - H(v) * scale]);
+  for (let i = 0; i < pts.length - 1; i++) g.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+  g.lineTo(1100, BASE - lift - 10); g.lineTo(1100, BASE + 4); g.closePath();
+}
+function sky(t) {
+  const s = g.createLinearGradient(0, 0, 0, BASE);
+  s.addColorStop(0, '#0b0f2a'); s.addColorStop(.55, '#1d2250'); s.addColorStop(1, '#4a3a6e');
+  g.fillStyle = s; g.fillRect(0, 0, 1080, BASE);
+  for (let i = 0; i < 160; i++) {
+    g.globalAlpha = .25 + .6 * rnd(i + 9) * (.6 + .4 * Math.sin(t * (1 + rnd(i) * 3) + i));
+    g.fillStyle = '#f4ecd8'; g.beginPath(); g.arc(rnd(i) * 1080, rnd(i + 1) * 900, .7 + rnd(i + 2) * 2.1, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  const halo = g.createRadialGradient(180, 360, 40, 180, 360, 280);
+  halo.addColorStop(0, 'rgba(244,236,216,.30)'); halo.addColorStop(1, 'rgba(244,236,216,0)');
+  g.fillStyle = halo; g.fillRect(0, 80, 560, 560);
+  g.fillStyle = '#f4ecd8'; g.beginPath(); g.arc(180, 360, 62, 0, 7); g.fill();
+  g.fillStyle = 'rgba(160,150,170,.35)';
+  for (const [x, y, r] of [[162, 342, 13], [200, 378, 17], [196, 334, 7], [158, 388, 8]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  for (let i = 0; i < 3; i++) {
+    const x = ((t * (7 + i * 4) + i * 470) % 1500) - 250, y = 430 + i * 130;
+    const w = g.createRadialGradient(0, 0, 10, 0, 0, 220);
+    w.addColorStop(0, 'rgba(120,110,170,.22)'); w.addColorStop(1, 'rgba(120,110,170,0)');
+    g.save(); g.translate(x, y); g.scale(1.4, .22); g.fillStyle = w; g.fillRect(-230, -230, 460, 460); g.restore();
+  }
+}
+function hillsAndLake(t) {
+  const n = t * 30;
+  const layers = [[n - 14, 120, .82, '#3b3570', '#2b2a5a', 'rgba(170,160,220,.35)'], [n - 7, 55, .92, '#8a4a78', '#3f2e5e', 'rgba(240,170,190,.45)'],
+    [n, 0, 1, '#f08a5d', '#6a2f5c', '#ffe3c4']];
+  for (const [frame, lift, scale, top, foot, rim] of layers) {
+    const row = levels(frame), f = g.createLinearGradient(0, BASE - 560, 0, BASE);
+    f.addColorStop(0, top); f.addColorStop(1, foot);
+    ridge(row, lift, scale); g.fillStyle = f; g.fill();
+    g.strokeStyle = rim; g.lineWidth = lift ? 3 : 5; g.lineJoin = 'round'; g.stroke();
+  }
+  const water = g.createLinearGradient(0, BASE, 0, 1920);
+  water.addColorStop(0, '#1b4a5e'); water.addColorStop(.35, '#112c46'); water.addColorStop(1, '#070d1f');
+  g.fillStyle = water; g.fillRect(0, BASE, 1080, 1920 - BASE);
+  const row = levels(n);
+  for (let y = 4; y < 330; y += 9) {
+    for (let x = -20; x < 1100; x += 12) {
+      const sx = x + Math.sin(y * .09 - t * 3 + x * .013) * (3 + y * .06);
+      const i = clamp(Math.round((sx - LEFT) / WIDE * 239), 0, 239);
+      if (H(row[i]) * .6 + 8 < y) continue;
+      g.fillStyle = `rgba(240,138,93,${.34 * (1 - y / 340)})`; g.fillRect(x, BASE + y, 12, 4);
+    }
+  }
+  for (let i = 0; i < 70; i++) {
+    const y = BASE + 12 + rnd(i + 40) ** 1.5 * 600, x = (rnd(i) * 1200 + t * (10 + rnd(i + 3) * 25)) % 1200 - 60;
+    g.fillStyle = `rgba(244,236,216,${.05 + .1 * rnd(i + 5) * (1 + Math.sin(t * 2 + i))})`; g.fillRect(x, y, 30 + rnd(i + 2) * 70, 2);
+  }
+  g.fillStyle = 'rgba(244,236,216,.75)'; g.font = '34px "Archivo Black"';
+  g.textAlign = 'left'; g.fillText('low', 96, 1262); g.textAlign = 'right'; g.fillText('high', 944, 1262);
+  for (let i = 0; i < 26; i++) {
+    const left = i % 2 === 0, x = left ? rnd(i + 70) * 210 - 40 : 920 + rnd(i + 70) * 200, h = 170 + rnd(i + 80) * 330;
+    const sway = Math.sin(t * 1.3 + i) * (8 + h * .03);
+    g.strokeStyle = '#050a18'; g.lineWidth = 5 + rnd(i) * 7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, 1940); g.quadraticCurveTo(x, 1920 - h * .6, x + sway * 2 + (left ? 30 : -30), 1920 - h); g.stroke();
+  }
+}
+function needle(top, alpha, dashed) {
+  const x = X(data.whine);
+  g.save(); g.globalAlpha = alpha; g.lineCap = 'round';
+  if (dashed) {
+    g.setLineDash([14, 18]); g.strokeStyle = 'rgba(244,236,216,.55)'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(x, BASE - 8); g.lineTo(x, top); g.stroke();
+  } else {
+    g.shadowColor = '#ffd166'; g.shadowBlur = 36; g.fillStyle = '#fff3b0';
+    g.beginPath(); g.moveTo(x - 9, BASE - 6); g.lineTo(x - 2.5, top); g.lineTo(x + 2.5, top); g.lineTo(x + 9, BASE - 6); g.fill();
+    g.fill();
+  }
+  g.restore();
+}
+function leg(points, width) {
+  g.strokeStyle = '#1a1022'; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (let i = 0; i < points.length - 1; i++) {
+    g.lineWidth = width * (1 - i * .24); g.beginPath(); g.moveTo(...points[i]); g.lineTo(...points[i + 1]); g.stroke();
+  }
+  g.strokeStyle = 'rgba(190,190,240,.6)'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(points[0][0], points[0][1] - width * .3); g.lineTo(points[1][0], points[1][1] - width * .3); g.stroke();
+  g.fillStyle = '#f4ecd8';
+  for (const p of points.slice(1, -1)) { g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); }
+}
+function wing(angle, alpha) {
+  g.save(); g.translate(22, -48); g.rotate(angle); g.globalAlpha = alpha;
+  const f = g.createLinearGradient(0, 0, 230, -30);
+  f.addColorStop(0, 'rgba(200,220,255,.75)'); f.addColorStop(1, 'rgba(220,200,255,.28)');
+  g.fillStyle = f; g.strokeStyle = 'rgba(240,244,255,.9)'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(60, -55, 200, -70, 248, -34); g.bezierCurveTo(262, 2, 130, 26, 0, 0); g.fill(); g.stroke();
+  g.lineWidth = 1.6;
+  for (const [ex, ey] of [[232, -46], [238, -22], [190, 4], [130, 14]]) { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(ex * .5, ey - 10, ex, ey); g.stroke(); }
+  g.restore();
+}
+/* A mosquito facing left, standing at (0, 130) of its own frame. `o`: flap, shock, blink, look, and how its legs hang. */
+function mosquito(x, y, size, tilt, t, o) {
+  g.save(); g.translate(x, y); g.rotate(tilt); g.scale(size, size); g.translate(0, -130);
+  const flap = Math.sin(t * 61) * o.flap, hang = o.air;
+  const feet = (fx, fy) => [mix(fx, fx * .8 + 14, hang), mix(fy, fy + 14, hang)];
+  g.globalAlpha = 1;
+  leg([[-18, 4], [-96, -12], [-104, 72], feet(-30, 134)], 9);
+  leg([[6, 10], [-30, -2], [-52, 82], feet(-8, 132)], 9);
+  leg([[34, 8], [132, -74], [112, 40], feet(26, 136)], 9);
+  const rub = o.rub * Math.sin(t * 24) * 16;
+  wing(-.62 + flap * .5, .5); wing(-.28 + flap * .7, .3);
+  g.save(); g.translate(36, -6); g.rotate(.3 + Math.sin(t * 3.1) * .04);
+  const belly = g.createLinearGradient(0, -46, 0, 46);
+  belly.addColorStop(0, '#b9a2d8'); belly.addColorStop(.35, '#5a3f6e'); belly.addColorStop(1, '#24142c');
+  g.fillStyle = belly; g.beginPath(); g.moveTo(0, -22); g.bezierCurveTo(70, -52, 160, -34, 205, 6); g.bezierCurveTo(160, 40, 60, 52, 0, 22); g.fill();
+  g.save(); g.clip(); g.strokeStyle = 'rgba(244,236,216,.75)'; g.lineWidth = 9;
+  for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(i * 32 + 6, -60); g.quadraticCurveTo(i * 32 + 26, 0, i * 32, 60); g.stroke(); }
+  g.restore(); g.restore();
+  const chest = g.createRadialGradient(-14, -44, 6, 0, -12, 70);
+  chest.addColorStop(0, '#d9c4f0'); chest.addColorStop(.35, '#6b4b80'); chest.addColorStop(1, '#24142c');
+  g.fillStyle = chest; g.beginPath(); g.ellipse(8, -14, 56, 50, -.3, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(217,196,240,.8)'; g.lineWidth = 2;
+  for (let i = 0; i < 26; i++) {
+    const a = 3.3 + i * .11, px = 8 + Math.cos(a) * 54, py = -14 + Math.sin(a) * 50;
+    g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a - .25) * (10 + rnd(i) * 12), py + Math.sin(a - .25) * (10 + rnd(i) * 12)); g.stroke();
+  }
+  leg([[-22, 18], [-120, 30], [-116, 98], feet(-52, 130)], 10);
+  leg([[2, 26], [-40, 46], [-26, 100], feet(4, 134)], 10);
+  if (o.rub > .01) {
+    leg([[26, 24], [mix(104, 178, o.rub), mix(2, -30, o.rub)], [mix(92, 214 + rub, o.rub), mix(90, 16, o.rub)], o.rub > .5 ? [250 + rub, 34] : feet(46, 132)], 10);
+    leg([[34, 8], [186, -16], [222 - rub, 40], [252 - rub, 22]], 8);
+  } else leg([[26, 24], [104, 2], [92, 90], feet(46, 132)], 10);
+  wing(-.95 + flap, .8);
+  g.save(); g.translate(-62, -34); g.rotate(o.look);
+  g.strokeStyle = '#1a1022'; g.lineCap = 'round';
+  g.lineWidth = 8; g.beginPath(); g.moveTo(-30, 24); g.quadraticCurveTo(-88, 66, -102 + Math.sin(t * 2.3) * 4, 142); g.stroke();
+  for (const [ex, ey, k] of [[-110, -96, 0], [-40, -122, 1]]) {
+    const sway = Math.sin(t * 4 + k * 2) * 6 - o.shock * 18;
+    g.strokeStyle = '#1a1022'; g.lineWidth = 4; g.beginPath(); g.moveTo(-16 + k * 16, -34); g.quadraticCurveTo(ex * .4, ey * .9, ex + sway, ey); g.stroke();
+    g.strokeStyle = 'rgba(217,196,240,.85)'; g.lineWidth = 1.8;
+    for (let i = 2; i < 9; i++) {
+      const u = i / 9, px = mix(mix(-16 + k * 16, ex * .4, u), mix(ex * .4, ex + sway, u), u), py = mix(mix(-34, ey * .9, u), mix(ey * .9, ey, u), u);
+      g.beginPath(); g.moveTo(px - 13, py - 3); g.lineTo(px, py); g.lineTo(px + 8, py - 12); g.stroke();
+    }
+  }
+  const skull = g.createRadialGradient(-12, -22, 5, 0, 0, 52);
+  skull.addColorStop(0, '#c3addf'); skull.addColorStop(.45, '#553a68'); skull.addColorStop(1, '#24142c');
+  g.fillStyle = skull; g.beginPath(); g.arc(0, 0, 45, 0, 7); g.fill();
+  const r = 29 + o.shock * 7;
+  const iris = g.createRadialGradient(-20, -16, 3, -12, -6, r);
+  iris.addColorStop(0, '#ff8a8f'); iris.addColorStop(.45, '#e0334c'); iris.addColorStop(1, '#5c0c22');
+  g.fillStyle = iris; g.beginPath(); g.arc(-12, -6, r, 0, 7); g.fill();
+  g.save(); g.clip();
+  g.fillStyle = 'rgba(60,0,20,.35)';
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { g.beginPath(); g.arc(-12 + i * 9 + (j & 1) * 4.5, -6 + j * 8, 1.7, 0, 7); g.fill(); }
+  g.fillStyle = '#4a2f5c'; g.fillRect(-60, -6 - r - 2, 100, (2 * r + 4) * clamp(o.blink + .14 * (1 - o.shock)));
+  if (o.blink > .6) { g.strokeStyle = '#1a1022'; g.lineWidth = 5; g.beginPath(); g.arc(-12, -24, 30, .7, 2.45); g.stroke(); }
+  g.restore();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-22, -12, 7 * (1 - o.blink), 0, 7); g.fill(); g.beginPath(); g.arc(-4, 6, 3 * (1 - o.blink), 0, 7); g.fill();
+  g.strokeStyle = '#1a1022'; g.lineWidth = 7; g.beginPath(); g.moveTo(-42, -38 - o.shock * 14 - o.brow * 8); g.quadraticCurveTo(-16, -50 - o.shock * 18, 12, -40 + o.brow * 8 - o.shock * 8); g.stroke();
+  g.restore();
+  g.restore();
+}
+
+window.frame = (t) => {
+  const T = data.T, x = X(data.whine);
+  const peak = BASE - 14 - H(Math.max(...data.before[30].slice(146, 156)));
+  sky(t);
+  hillsAndLake(t);
+  const cut = t - T.cut;
+  // where the cut will fall
+  if (t > 8.4 && cut < .5) {
+    const k = ease((t - 8.4) / .9), half = mix(200, 34, ease((t - 9.6) / 1.2)), a = k * (1 - ease(cut / .5));
+    g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(125,240,200,.13)'; g.fillRect(x - half, 330, half * 2, BASE - 330);
+    g.strokeStyle = '#7df0c8'; g.lineWidth = 5; g.setLineDash([22, 14]); g.lineDashOffset = -t * 60;
+    for (const s of [-half, half]) { g.beginPath(); g.moveTo(x + s, 330); g.lineTo(x + s, BASE); g.stroke(); }
+    g.restore();
+  }
+  if (cut < 0) needle(peak, 1, false);
+  else {
+    needle(peak, ease(cut / .6), true);
+    if (cut < .7) {
+      needle(mix(peak, BASE, ease(cut / .55)), 1 - ease((cut - .4) / .3), false);
+      g.save(); g.strokeStyle = '#fff3b0'; g.lineCap = 'round';
+      for (let i = 0; i < 26; i++) {
+        const a = rnd(i) * 6.28, v = 120 + rnd(i + 2) * 420, px = x + Math.cos(a) * v * cut, py = mix(peak, BASE, rnd(i + 4)) + Math.sin(a) * v * cut + 420 * cut * cut;
+        g.globalAlpha = 1 - cut / .7; g.lineWidth = 3 + rnd(i + 5) * 4; g.beginPath(); g.moveTo(px, py); g.lineTo(px - Math.cos(a) * 16, py - Math.sin(a) * 16); g.stroke();
+      }
+      g.restore();
+    }
+  }
+  // SoundCraft's own EQ window
+  const show = back((t - T.window) / .6) * (1 - ease((t - T.cta + .25) / .45));
+  if (show > .002) {
+    g.save();
+    g.globalAlpha = clamp(show * 1.5) * .55; g.fillStyle = '#05081a'; g.fillRect(0, 0, 1080, 1920); g.globalAlpha = clamp(show * 1.5);
+    const w = 780, h = w * eq.height / eq.width, top = 440 + (1 - show) * 700;
+    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(eq, 130, top, w, h); g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(244,236,216,.6)'; g.lineWidth = 3; g.strokeRect(130, top, w, h);
+    g.fillStyle = '#f4ecd8'; g.font = '34px "Archivo Black"'; g.textAlign = 'center'; g.fillText("SoundCraft's own EQ window", 520, top + h + 62);
+    g.restore();
+  }
+  // the mosquito: on its needle, thrown off, over the window, and down on the highest hill
+  const blink = Math.max(0, 1 - Math.abs((t % 2.7) - 1.3) / .09);
+  const o = { flap: .1 + .05 * Math.sin(t * 9), shock: 0, blink, look: Math.sin(t * 1.7) * .08 - ease((t - .2) / .4) * (1 - ease((t - 2.2) / .5)) * .2, air: 0, rub: ease((t - 3.3) / .3) * (1 - ease((t - 4.7) / .3)), brow: ease((t - 1) / .3) * (1 - ease((t - 2.4) / .3)) };
+  let mx = x, my = peak + 8 + Math.sin(t * 7) * 2.5, size = 1.33, tilt = Math.sin(t * 2.2) * .025;
+  const slip = clamp((t - 6.1) / .9);
+  if (slip > 0 && slip < 1) {
+    const s = Math.sin(slip * Math.PI);
+    my += 62 * s; mx += 30 * s * Math.sin(slip * 9); tilt += .34 * s * Math.sin(slip * 11); o.flap = .8 * s + .1; o.shock = s; o.blink = 0;
+  }
+  if (t > 9.8) { o.brow = 1 - ease((t - 11) / .2); o.look = .3 * ease((t - 9.8) / .4); }
+  if (cut >= 0) {
+    const up = back(cut / .7);
+    mx = mix(x, 520, ease(cut / 1.3)) + Math.sin(t * 5.3) * 26 * ease(cut);
+    my = mix(peak + 8, 640, up) + Math.sin(t * 8.1) * 18 * ease(cut);
+    o.blink = 0; o.flap = .75; o.air = ease(cut / .3); o.shock = 1 - ease((cut - 1.6) / .5); o.look = Math.sin(t * 3) * .28; o.brow = -ease((cut - 1.8) / .4);
+    tilt = Math.sin(cut * 14) * .5 * Math.exp(-cut * 2.6);
+  }
+  const land = ease((t - T.window) / .9);
+  if (land > 0) {
+    const k = ease((t - T.cta) / .9);
+    mx = mix(mix(mx, 790, land), 560, k) + Math.sin(t * 3.1) * 22 * k;
+    my = mix(mix(my, 452, land), 640, k) + Math.sin(t * 4.7) * 16 * k;
+    size = mix(mix(size, .8, land), 1.3, k);
+    o.air = k; o.flap = mix(mix(.75, .12, land), .7, k); o.look = mix(.25, -.12 + Math.sin(t * 1.4) * .1, k); o.brow = 0;
+  }
+  mosquito(mx, my, size, tilt, t, o);
+  // the whine, seen: rings off the needle while it sounds
+  if (cut < 0) {
+    g.save(); g.strokeStyle = '#fff3b0'; g.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 1.6 + i / 3) % 1; g.globalAlpha = .55 * (1 - k); g.lineWidth = 6 * (1 - k) + 1;
+      for (const s of [0, Math.PI]) { g.beginPath(); g.arc(x, peak + 140, 34 + k * 120, s - .55, s + .55); g.stroke(); }
+    }
+    g.restore();
+  }
+};
+window.ready = true;
+</script>

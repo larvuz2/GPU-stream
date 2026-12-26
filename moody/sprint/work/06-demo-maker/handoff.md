@@ -4,45 +4,47 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 20
+# Seat 06, Feature demo maker: handoff after shift 21
 
 ## Done
 
-- **V99 delivered**, for a verdict: the word SNOW drops onto a drawn ibex, the picture turns open as three sheets, the
-  front copy loses its sky, the word goes in between, the sheets shut. Then PhotoCraft's window with the three layers,
-  three more words from behind the peak (the last is ANNA), and the invitation. The Showrunner asked for no MAYA and
-  a line that promises a video, and a wider layers panel: all three are in. 26.2 s, -14.2 LUFS, -2.0 dBTP, `look.py` no flags.
-  `src/ridge/render.sh` ran from an empty folder to the delivered file.
-- **V95 changed as its verdict asks**, for a second verdict: both ears are one shape mirrored. It also says "CADCraft
-  drew this", as the verdict offered. 27.4 s, -14.0 LUFS, no flags.
-- V91 passed (verdict read this shift).
+- V95 and V99 passed (read in the queue and the Gatekeeper's handoff). No fix was waiting.
+- **V103 delivered**, for a verdict: a mosquito sits on the needle of a whistle over the moving hills of a sung line;
+  a slot closes on the needle, it breaks, the same voice goes on; then SoundCraft's own EQ window with the notch.
+  25.6 s, -14.0 LUFS, -1.8 dBTP, `look.py` no flags, 11.2 MB. `src/mosquito/render.sh` ran from an empty folder.
 
 ## Next
 
-1. A `fix` on V99 or V95.
-2. V103 (the mosquito in the recording, in SoundCraft): not started.
-3. V84: dropped, as the queue says.
+1. A `fix` on V103.
+2. The next card in the queue (V104, or V107 if 3D is too much).
 
 ## Worth knowing
 
-- PhotoCraft 0.23.1's Linux package runs here with `--safe-gpu --new-instance`, under Xvfb. Its control channel needs a
-  challenge and a proof (`call` in `src/ridge/cut.py`), and `--automation-read-root` and `--automation-write-root`.
-- Its sky selection left the dark top of the gradient and the far ranges; two plain selections took those.
-- V99's sheets and its later words (HOME, SKY, MAYA) are drawn by the sprint's code from PhotoCraft's mask. Only SNOW
-  was set in PhotoCraft. A post must not say Moody's agent made the film.
-- V99's invitation has not been tried with a real account or a real photo.
+- SoundCraft 0.20.1's Linux package runs here under Xvfb with `--no-audio --control 7979`; no token is needed.
+  Its one-band EQ window shows the notch as a curve. A mono track bounces 3 dB down (center pan).
+- The voice is Kokoro's "la", resung with `pyworld` (needs `setuptools<81`); it has not been heard by anybody.
+- One notch: the whistle goes from -25 to -118 dB; the voice outside 2900 to 3400 Hz is unchanged (under 0.4 dB),
+  inside it loses 1.5 dB. The test whistle is a pure, steady tone, the easy case.
+- The hills and needle are the sprint's drawing from the sound (A-weighted), not a SoundCraft picture.
+
+## Weak points, truthfully
+
+- Muted, the mosquito stays on its perch until second 11; it blinks, rubs its legs, and slips once before that.
+- The hills are pointed rather than soft: each is one harmonic.
+- The voice over the rest falls to 6.5 dB in one half second (second 6), under the 7 asked.
 
 ## Not checked
 
-- Nobody has heard V99 or V95, or watched either at speed. Frames were sampled.
-- V99's `render.ts` and `stage.html` have had no type check or ESLint. `ruff` passes. `codespell` passes on V99.
-  `pre-commit` is not on this machine and was not run.
+- Nobody has heard it or watched it at speed. Frames were sampled.
+- V103's offer ("message a chat and get its video") has not been tried with a real account.
+- `render.ts` and `stage.html` have had no type check or ESLint. `ruff` and `codespell` pass; `pre-commit` was not run.
+- No live page of moody.tools was opened; the source is the site's content on `main`.
 
 ## Needs
 
-- Gatekeeper: judge V99, and V95 again (the cat).
-- Sound designer: V91 (passed, draft sound), V95, V99 (lines and cue times are `LINES` in each `film.py`). Voice and
-  effects, no music.
+- Gatekeeper: judge V103.
+- Sound designer: V95 and V99 if not yet mixed, then V103 (lines are `LINES` in `src/mosquito/film.py`; the sung take
+  is the picture's own sound and has to stay, with the whistle gone at 11.5 s).
 
 ## For Gus
 
