@@ -188,6 +188,8 @@ class ScriptedClient:
             options.resume or options.session_id or str(uuid.uuid4())
         )
         self.interrupted = False
+        # The effort asked for since the session began, where one was set
+        self.effort: str | None = None
         self.bridges = {
             name: SdkMcpBridge(name, config["instance"])
             for name, config in (options.mcp_servers or {}).items()
@@ -278,6 +280,9 @@ class ScriptedClient:
     async def interrupt(self) -> None:
         self.interrupted = True
 
+    async def lower_effort(self, effort: str) -> None:
+        self.effort = effort
+
     async def spent(self) -> tuple[float, dict[str, Any]]:
         """What the process has spent, as the program answers `get_usage`: every request asked so far, across its turns."""
         return self.cost, copy.deepcopy(self.usage)
@@ -324,6 +329,7 @@ class ScriptedClient:
                 "tools": self.offered(None),
             },
         )
+        self.interrupted = False
         stop_reason, terminal, subtype, text = "end_turn", "completed", "success", ""
         nudged = False
         failed = False
@@ -348,6 +354,9 @@ class ScriptedClient:
                 break
             async for message in self.spoken(reply, message_id, None):
                 yield message
+            if self.interrupted:
+                subtype, terminal, failed = "error_during_execution", "aborted_streaming", True
+                break
             await self.remember("assistant", reply.content)
             stop_reason = reply.stop_reason or (
                 "tool_use" if self.calls(reply) else "end_turn"
@@ -566,9 +575,19 @@ class ScriptedClient:
                         if kind == "text"
                         else {"type": "thinking_delta", "thinking": words}
                     )
-                    yield stream(
-                        {"type": "content_block_delta", "index": index, "delta": delta}
-                    )
+                    if reply.delay:
+                        key = "text" if kind == "text" else "thinking"
+                        for piece in words.split(" "):
+                            await anyio.sleep(reply.delay)
+                            if self.interrupted:
+                                return
+                            yield stream(
+                                {"type": "content_block_delta", "index": index, "delta": {**delta, key: piece + " "}}
+                            )
+                    else:
+                        yield stream(
+                            {"type": "content_block_delta", "index": index, "delta": delta}
+                        )
                 if words:
                     yield whole(
                         TextBlock(words)
@@ -578,6 +597,24 @@ class ScriptedClient:
                 if parent is None:
                     yield stream({"type": "content_block_stop", "index": index})
             elif kind == "tool_use":
+                if parent is None:
+                    yield stream(
+                        {"type": "content_block_start", "index": index, "content_block": {"type": "tool_use", "name": block["name"]}}
+                    )
+                    written = json.dumps(block["input"])
+                    for start in range(0, len(written), 200):
+                        if reply.delay:
+                            await anyio.sleep(reply.delay)
+                            if self.interrupted:
+                                return
+                        yield stream(
+                            {
+                                "type": "content_block_delta",
+                                "index": index,
+                                "delta": {"type": "input_json_delta", "partial_json": written[start : start + 200]},
+                            }
+                        )
+                    yield stream({"type": "content_block_stop", "index": index})
                 yield whole(ToolUseBlock(block["id"], block["name"], block["input"]))
         if parent is None:
             yield stream({"type": "message_stop"})

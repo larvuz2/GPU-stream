@@ -50,6 +50,8 @@ a generated picture becomes a finished one.
 
 ## The loop: propose, decide, execute
 
+In the first turn, show a rough version of your recommendation before you ask anything.
+
 1. **Propose.** Two to four options, your recommendation first, each
    with one line of why. For a layout, describe it in words the person can picture: what is
    biggest, where the eye lands, what the type does.
@@ -82,8 +84,9 @@ a generated picture becomes a finished one.
 
 ## The questions to ask first
 
-Ask only what is still open, one at a time, in this order. The first three decide the document;
-get them before you make it, because a canvas made at the wrong size is remade, not resized.
+Show first: from what they said, make a rough first version and show it, taking the use and size you judge likeliest
+and saying them. Then ask only what is still open, one at a time, with your recommendation as `recommended` and already
+under way, in this order. The first three decide the document: settle them before the final, since a wrong size is remade.
 
 1. **What is it for, and who must it stop?** "A festival poster for a short film", "a YouTube
    thumbnail", "a product ad". This sets the one thing the image has to say.

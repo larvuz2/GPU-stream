@@ -173,11 +173,11 @@ def test_a_plan_for_a_clip_whose_look_is_open_hands_the_style_card_and_then_its_
     studio.model.script(reply(call), reply(say("How should your harbor look?")))
     message(studio.client, project, HARBOR)
     plan = json.loads(tool_results(studio.model.requests[-1])[call["id"]]["content"])
-    assert (plan["next"], plan["then"], plan["route"]) == ("show_ui", "generate_video", "clip") and "model" not in plan
+    assert (plan["next"], plan["then"], plan["route"]) == ("show_ui", "show_take", "clip") and "model" not in plan
     assert plan["first"]["show_ui"] == video_look.card("place") and styles.looks_line() in plan["first"]["fit"]
     assert list(plan)[:4] == ["intent", "next", "first", "then"], "the card is what the answer opens with"
     (trace,) = [end["media_route"] for end in ended(studio.client, project)]
-    assert (trace["look"], trace["next"], trace["then"]) == ("open", "show_ui", "generate_video")
+    assert (trace["look"], trace["next"], trace["then"]) == ("open", "show_ui", "show_take")
 
 
 def test_a_take_is_never_shown_before_the_look_and_is_shown_once_a_style_is_picked(studio):
@@ -204,7 +204,7 @@ def test_a_take_is_never_shown_before_the_look_and_is_shown_once_a_style_is_pick
     studio.model.script(reply(plain), reply(say("Ready.")))
     message(studio.client, project, "And one more, of the lighthouse")
     plan = json.loads(tool_results(studio.model.requests[-1])[plain["id"]]["content"])
-    assert plan["next"] == "generate_video" and "first" not in plan
+    assert plan["next"] == "show_take" and "first" not in plan, "a video waits for an approved take, so its card is the next step"
 
 
 def test_a_take_after_a_style_card_nobody_answered_is_shown(studio):

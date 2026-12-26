@@ -5,7 +5,8 @@
  */
 
 /**
- * The third-person camera: it orbits the character at a distance and follows it, eased.
+ * The camera: it follows the character from behind (`third`), from over its right shoulder
+ * (`shoulder`), or from its eyes (`first`), eased.
  *
  * The player turns it (mouse or touch drag, a gamepad's right stick); it never turns on its own.
  * It looks at a point above the character's feet and sits behind that point on an arm, both
@@ -15,7 +16,9 @@
  * slower vertically so a jump does not jolt the view, and the drag's angles are eased a little so
  * the view never steps. The arm is shortened where it would pass into a block or under the floor,
  * found by sampling the world's height field, and the floating things above it, along it: it pulls in at once and lets out slowly,
- * so the character is never hidden and the camera never pumps. Nothing here allocates per frame.
+ * so the character is never hidden and the camera never pumps. From the eyes there is no arm: the
+ * camera stands at the head and looks along the angles. Zoom narrows the field of view. Nothing
+ * here allocates per frame.
  * @module
  */
 import { PerspectiveCamera } from 'three';
@@ -27,6 +30,15 @@ import { nearFloating, supportHeight, type World } from './world';
 const PITCH_MAX = 1.25;
 /** How far it may look up at the character, in radians below the horizontal. */
 const PITCH_MIN = -0.35;
+/** Where the camera sits. */
+export type Perspective = 'third' | 'shoulder' | 'first';
+/** How far the view tilts down and up, from the eyes. */
+const EYES_PITCH = 1.35;
+/** The height of the eyes, as a share of the character's. */
+const EYES = 0.93;
+/** The arm over the shoulder, and how far right of the character it looks, in meters for the default height. */
+const SHOULDER_ARM = 3.2;
+const SHOULDER_SIDE = 0.65;
 /** How close to a surface the arm stays, in meters. */
 const CLEARANCE = 0.3;
 /** How many points along the arm are checked against the world. */
@@ -64,6 +76,10 @@ export class OrbitCamera {
   private arm = 0;
   /** Whether the next update jumps straight to the character instead of easing. */
   private cut = true;
+  /** Where the camera sits. */
+  private seat: Perspective = 'third';
+  /** The field of view unzoomed. */
+  private baseFov: number;
 
   /**
    * Makes the camera.
@@ -71,7 +87,63 @@ export class OrbitCamera {
    * @param aspect The view's width over its height.
    */
   constructor(aspect: number) {
-    this.camera = new PerspectiveCamera(fieldOfView(aspect), aspect, 0.1, 600);
+    this.baseFov = fieldOfView(aspect);
+    this.camera = new PerspectiveCamera(this.baseFov, aspect, 0.08, 600);
+  }
+
+  /** Where the camera sits. */
+  get perspective(): Perspective {
+    return this.seat;
+  }
+
+  /**
+   * Moves the camera to another seat, level.
+   *
+   * @param seat The seat.
+   */
+  sit(seat: Perspective): void {
+    if (seat === this.seat) {
+      return;
+    }
+    this.seat = seat;
+    this.wantPitch = seat === 'third' ? 0.3 : seat === 'shoulder' ? 0.1 : 0.05;
+    this.pitch = this.wantPitch;
+    this.cut = true;
+  }
+
+  /** How far in front of the camera the player's own body ends, where an aim from it starts. */
+  get reach(): number {
+    return this.seat === 'first' ? 0.3 : this.arm + 0.4;
+  }
+
+  /**
+   * Narrows the view.
+   *
+   * @param zoom How far it looks in; 1 is unzoomed.
+   */
+  zoom(zoom: number): void {
+    const fov = (2 * Math.atan(Math.tan((this.baseFov * Math.PI) / 360) / Math.max(1, zoom)) * 180) / Math.PI;
+    if (Math.abs(fov - this.camera.fov) > 0.01) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
+  /**
+   * Turns at once to look at a point, as a playtest's aim does.
+   *
+   * @param x The point's x.
+   * @param y The point's y.
+   * @param z The point's z.
+   */
+  lookAt(x: number, y: number, z: number): void {
+    const from = this.camera.position;
+    const dx = x - from.x;
+    const dz = z - from.z;
+    this.wantYaw += wrapAngle(Math.atan2(dx, dz) - this.wantYaw);
+    this.wantPitch = Math.min(EYES_PITCH, Math.max(-EYES_PITCH, Math.atan2(from.y - y, Math.hypot(dx, dz))));
+    this.yaw = this.wantYaw;
+    this.pitch = this.wantPitch;
   }
 
   /**
@@ -82,7 +154,8 @@ export class OrbitCamera {
    */
   turn(yaw: number, pitch: number): void {
     this.wantYaw += yaw;
-    this.wantPitch = Math.min(PITCH_MAX, Math.max(PITCH_MIN, this.wantPitch + pitch));
+    const [low, high] = this.seat === 'first' ? [-EYES_PITCH, EYES_PITCH] : this.seat === 'shoulder' ? [-0.9, 1.15] : [PITCH_MIN, PITCH_MAX];
+    this.wantPitch = Math.min(high, Math.max(low, this.wantPitch + pitch));
   }
 
   /** Makes the next update cut to the character, after a respawn. */
@@ -103,8 +176,18 @@ export class OrbitCamera {
   update(dt: number, x: number, y: number, z: number, tuning: Tuning, world: World): void {
     const scale = Math.min(4, Math.max(0.4, tuning.height / DEFAULTS.height));
     // A player falling off the floor is watched from above rather than followed down into the void.
-    const targetY = Math.max(y, world.floorTop - 1.5) + tuning.cameraHeight * scale;
-    const distance = tuning.cameraDistance * scale;
+    if (this.seat === 'first') {
+      this.fromEyes(dt, x, Math.max(y, world.floorTop - 1.5) + tuning.height * EYES, z);
+      return;
+    }
+    const over = this.seat === 'shoulder';
+    const targetY = Math.max(y, world.floorTop - 1.5) + (tuning.cameraHeight + (over ? 0.25 : 0)) * scale;
+    const distance = over ? SHOULDER_ARM * scale : tuning.cameraDistance * scale;
+    if (over) {
+      // To the character's right, which looking along +z is -x.
+      x -= Math.cos(this.yaw) * SHOULDER_SIDE * scale;
+      z += Math.sin(this.yaw) * SHOULDER_SIDE * scale;
+    }
     if (this.cut) {
       this.lookX = x;
       this.lookY = targetY;
@@ -143,6 +226,26 @@ export class OrbitCamera {
   }
 
   /**
+   * Stands the camera at the character's eyes, looking along the angles asked.
+   *
+   * @param dt Seconds since the last frame.
+   * @param x The eyes' x.
+   * @param y The eyes' height.
+   * @param z The eyes' z.
+   */
+  private fromEyes(dt: number, x: number, y: number, z: number): void {
+    const turn = this.cut ? 1 : 1 - Math.exp(-dt * 30);
+    this.yaw += wrapAngle(this.wantYaw - this.yaw) * turn;
+    this.pitch += (this.wantPitch - this.pitch) * turn;
+    this.lookY = this.cut ? y : this.lookY + (y - this.lookY) * (1 - Math.exp(-dt * 18));
+    this.cut = false;
+    this.arm = 0;
+    this.camera.position.set(x, this.lookY, z);
+    const level = Math.cos(this.pitch);
+    this.camera.lookAt(x + Math.sin(this.yaw) * level, this.lookY - Math.sin(this.pitch), z + Math.cos(this.yaw) * level);
+  }
+
+  /**
    * How long the arm can be before it meets a surface.
    *
    * @param world The playground.
@@ -178,7 +281,8 @@ export class OrbitCamera {
    */
   resize(aspect: number): void {
     this.camera.aspect = aspect;
-    this.camera.fov = fieldOfView(aspect);
+    this.baseFov = fieldOfView(aspect);
+    this.camera.fov = this.baseFov;
     this.camera.updateProjectionMatrix();
   }
 }

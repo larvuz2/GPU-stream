@@ -22,9 +22,33 @@
  * A failure throws, so the run exits with an error.
  * @module
  */
+import { CanvasTexture, Scene } from 'three';
+import game from '../../../../game.json' with { type: 'json' };
 import type { GameProblem } from '../bridge';
+import { canStand, rayBox } from './aim';
+import { Life } from './life';
+import { Props, type Entry } from './props';
 import { Simulation, STEP } from './sim';
-import { BASE_WORLD, changedFields, readThing, readWorld, solidWorld, undrawnFields, type Thing } from './things';
+import {
+  ACTIONS,
+  AMBIENCES,
+  BASE_WORLD,
+  BEHAVIORS,
+  changedFields,
+  columnsOf,
+  GOALS,
+  KINDS,
+  nameOf,
+  readPlay,
+  readThing,
+  readWorld,
+  scatterOf,
+  solidWorld,
+  SPECIES,
+  undrawnFields,
+  VIEWS,
+  type Thing,
+} from './things';
 import { DEFAULTS } from './tuning';
 import type { Column, World } from './world';
 
@@ -236,6 +260,144 @@ check('a manifest world is read leniently, each refusal named', () => {
   const limited = readWorld({ look: {}, things: many });
   expect(limited.things.length === 250 && limited.things.filter((thing) => thing.light > 0).length === 8, 'limits');
   expect(problems([], {}).length === 0, 'an empty world reads cleanly');
+});
+
+check('the lists of choices the view tells apart are the ones game.json offers', () => {
+  const same = (mine: readonly string[], offered: readonly string[], name: string): void => {
+    expect(mine.join() === offered.join(), `${name}: ${mine.join()} against ${offered.join()}`);
+  };
+  same(SPECIES, game.world.thing.species.choices, 'species');
+  same(BEHAVIORS, game.world.thing.behavior.choices, 'behavior');
+  same(KINDS, game.world.thing.kind.choices, 'kind');
+  same(ACTIONS, game.world.play.action.choices, 'action');
+  same(VIEWS, game.world.play.view.choices, 'view');
+  same(GOALS, game.world.play.goal.choices, 'goal');
+  same(AMBIENCES, game.world.play.ambience.choices, 'ambience');
+  expect(Object.keys(game.world.natural.species).join() === SPECIES.join(), 'every species has its natural measures');
+  expect(Object.keys(game.world.natural.kind).join() === KINDS.join(), 'every kind has its natural measures');
+  expect(ACTIONS.slice(1).every((action) => action in game.world.weapons), 'every action has its settings');
+});
+
+check('a play setting left out takes its action\'s own, and a wrong one is named', () => {
+  const problems: GameProblem[] = [];
+  const bow = readPlay({ action: 'bow', damage: 5, nonsense: 1 }, problems);
+  expect(bow.damage === 5 && bow.speed === game.world.weapons.bow.speed && bow.ammo === 0 && bow.view === 'auto', JSON.stringify(bow));
+  expect(problems.length === 1 && problems[0]?.where === 'nonsense', JSON.stringify(problems));
+  expect(readPlay({}).action === 'none', 'a game with no play has no action');
+});
+
+check('the player is dressed by the action, the game\'s own settings over it, and words name no id', () => {
+  expect(readPlay({}).person.hat === 'cap', 'a game with no action is an explorer');
+  expect(readPlay({ action: 'rifle' }).person.hat === 'brim', 'a rifle brings a hunter');
+  const own = readPlay({ action: 'rifle', outfit: 'robot', top: '#ff0000' }).person;
+  expect(own.face === 'robot' && own.top === '#ff0000', JSON.stringify(own));
+  expect(readPlay({ action: 'camera' }).words.scoreText === 'Photos' && readPlay({ scoreText: 'Abatidos' }).words.scoreText === 'Abatidos', 'words');
+  const read = readWorld({ look: {}, things: [{ id: 'deer-2', shape: 'animal', species: 'deer' }, { id: 'x1', shape: 'animal', species: 'wolf', label: 'Lobo' }, { id: 'thing-9', shape: 'box', health: 1 }] });
+  expect(read.things.map(nameOf).join() === 'Deer,Lobo,Target', read.things.map(nameOf).join());
+});
+
+check('a creature takes its species\' size, health, and pace, and is walked through', () => {
+  const read = readWorld({ look: {}, things: [{ id: 'd', shape: 'animal', species: 'deer' }, { id: 'b', shape: 'animal', species: 'bear', health: 0 }] });
+  const [deer, bear] = read.things;
+  expect(deer?.health === 2 && deer.size[1] === 1.7 && deer.pace === 7 && !deer.solid && !deer.tinted, JSON.stringify(deer));
+  expect(bear?.health === 0, 'an asked health of 0 stands');
+});
+
+check('scattered scenery stands in the same places each time, clear of the start, and only its trunks are solid', () => {
+  const read = readWorld({ look: {}, things: [{ id: 'wood', shape: 'scenery', kind: 'tree', count: 50, spread: [40, 40] }] });
+  const [wood] = read.things;
+  expect(wood !== undefined, 'read');
+  if (wood === undefined) {
+    return;
+  }
+  const copies = scatterOf(wood, [0, 0]);
+  expect(copies.length === 50 && JSON.stringify(copies) === JSON.stringify(scatterOf(wood, [0, 0])), 'the same each time');
+  expect(copies.every((copy) => Math.hypot(copy.x, copy.z) >= 4.5), 'the start is clear');
+  const columns = columnsOf(wood, wood.at, [0, 0]);
+  expect(columns.length === 50 && columns.every((column) => column.x1 - column.x0 < 1.5), 'trunks');
+  expect(columnsOf({ ...wood, kind: 'bush' }, wood.at, [0, 0]).length === 0, 'bushes are walked through');
+});
+
+check('a ray meets a turned box on the face it enters, and a creature goes around what stands in its way', () => {
+  const met = rayBox([0, 1, 0], [0, 0, 1], [0, 0, 10], [4, 2, 2], Math.PI / 2, 100);
+  expect(met !== null && Math.abs(met.distance - 8) < 1e-9 && met.normal[2] < -0.99, JSON.stringify(met));
+  expect(rayBox([0, 1, 0], [0, 0, 1], [0, 0, 10], [4, 2, 2], 0, 5) === null, 'out of reach');
+  expect(rayBox([0, 5, 0], [0, 0, 1], [0, 0, 10], [4, 2, 2], 0, 100) === null, 'over it');
+  const walled = readWorld({ look: {}, things: [{ id: 'wall', shape: 'box', at: [0, 0, 5], size: [6, 3, 1] }] });
+  const world = solidWorld(walled.look, walled.things);
+  expect(!canStand(world, 0, 5, 0.3, 0) && canStand(world, 0, 2, 0.3, 0), 'the wall stops it');
+});
+
+/**
+ * Things drawn on a stage with no page behind it.
+ *
+ * @returns No things yet.
+ */
+function drawnThings(): Props {
+  const stage = {
+    scene: new Scene(),
+    materials: new Map(),
+    grid: new CanvasTexture(),
+    lines: null,
+    environment: null,
+    look: readWorld(null).look,
+    shadowsDirty: false,
+  };
+  return new Props(stage, false, 1);
+}
+
+/**
+ * What a new round has to bring back of the things, as one line.
+ *
+ * @param props The things.
+ * @returns Each thing's state, in order.
+ */
+function stateOf(props: Props): string {
+  const one = (entry: Entry): unknown => [
+    entry.thing,
+    entry.place,
+    entry.root.position.toArray(),
+    entry.root.visible,
+    entry.root.parent !== null,
+    entry.body !== null,
+    entry.health,
+    entry.down,
+    entry.seen,
+  ];
+  return JSON.stringify([...props.entries.values()].map(one));
+}
+
+check('a new round puts the world back as the manifest gave it, whatever was done to its things', () => {
+  const props = drawnThings();
+  const life = new Life(props);
+  const read = readWorld({
+    look: {},
+    things: [
+      { id: 'coin', shape: 'sphere', at: [3, 0, 3] },
+      { id: 'gem', shape: 'box', at: [1, 0, 1] },
+      { id: 'door', shape: 'box', at: [5, 0, 5] },
+      { id: 'jar', shape: 'cylinder', health: 1 },
+      { id: 'deer', shape: 'animal', species: 'deer', at: [0, 0, 8] },
+    ],
+  });
+  // With no model or picture among them, every thing is drawn before the first await.
+  void props.applyWorld(read.things);
+  const fresh = stateOf(props);
+  const [coin, gem, door, jar, deer] = read.things.map((thing) => props.entries.get(thing.id));
+  expect(coin !== undefined && gem !== undefined && door !== undefined && jar !== undefined && deer !== undefined, 'drawn');
+  if (coin === undefined || gem === undefined || door === undefined || jar === undefined || deer === undefined) {
+    return;
+  }
+  props.remove(coin);
+  props.hide(gem, true);
+  props.move(door, 9, 2, 9, 0);
+  props.change(door, { ...door.thing, color: '#ff0000', size: [3, 3, 3] });
+  life.hurt(jar, 5, [0, 0]);
+  life.hurt(deer, 50, [1, 1]);
+  deer.seen = true;
+  life.revive();
+  expect(stateOf(props) === fresh, `${stateOf(props)}\nagainst\n${fresh}`);
+  expect(props.takeProblems().length === 0, 'nothing is reported again');
 });
 
 console.log(`${passed.length} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);

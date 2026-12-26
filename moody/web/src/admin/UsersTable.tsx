@@ -11,16 +11,19 @@
  * to what they did; beneath it are their address and whether the invite list names them. Beneath
  * a user's credits is the action that grants them more by hand (`GrantDialog.tsx`). A cell
  * that stacks two figures sorts by the first: spend by the model's and generations' together,
- * engines by their number. The source column says how the user found the product: their answer to
+ * engines by their number. The first-visit column says, for an account new in the period, whether it
+ * got anything made, how soon, and how its last turn then ended. The source column says how the user found the product: their answer to
  * the studio's question, by the catalog's name, with what they wrote beside it, or that they
  * skipped it, and beneath it the site that linked their first visit and its `utm_source`; a
- * control plane that records none leaves it empty. Above the table, {@link SourcesTally} counts the
- * answers.
+ * control plane that records none leaves it empty. Beneath a user's name it says whether the
+ * account is paid for and, where not, whether its free video was made. Above the table,
+ * {@link SourcesTally} counts the answers and {@link TestersTally} sums the accounts that have not
+ * paid.
  * @module
  */
 import { catalog } from '../lib/catalog';
 import { creditCount, price, shortDate, shortDateTime, spanText, timestamp, tokenCount } from '../lib/format';
-import type { Person, SourceCount, UserRow, UserSource } from './api';
+import type { Person, SourceCount, Testers, UserRow, UserSource } from './api';
 import { Breakdown } from './OverviewTiles';
 import { loopName, modelName, personName } from './present';
 import { Table, type Column } from './Table';
@@ -51,6 +54,47 @@ function answerText(source: UserSource | null | undefined): string {
  */
 function arrivalText(source: UserSource | null | undefined): string {
   return [source?.referrer, source?.utm_source].filter((part) => typeof part === 'string' && part !== '').join(' · ');
+}
+
+/**
+ * Says whether an account is paid for.
+ *
+ * @param free What a free account's row says of its video, or `null` for one that is paid for.
+ * @returns "Paid", or "Free" with whether its video was made.
+ */
+function payingText(free: { video_made: boolean } | null): string {
+  if (free === null) {
+    return 'Paid';
+  }
+  return free.video_made ? 'Free · video made' : 'Free · video not made';
+}
+
+/** Props of {@link TestersTally}. */
+interface TestersTallyProps {
+  /** The accounts that are not paid for, summed. */
+  testers: Testers;
+}
+
+/**
+ * Renders what the accounts that are not paid for came to in the period.
+ *
+ * @param props The component's props.
+ * @returns The tally.
+ */
+export function TestersTally({ testers }: TestersTallyProps) {
+  return (
+    <div className="admin-breakdowns mb-3">
+      <Breakdown
+        title="Accounts that have not paid"
+        rows={[
+          { name: 'Accounts', figure: whole.format(testers.accounts) },
+          { name: 'Videos made', figure: whole.format(testers.videos_made) },
+          { name: 'Model and generation cost', figure: price(testers.cost_usd) },
+        ]}
+        empty="None."
+      />
+    </div>
+  );
 }
 
 /** Props of {@link SourcesTally}. */
@@ -114,6 +158,7 @@ export function UsersTable({ rows, onShowTurns, onGrant, empty }: UsersTableProp
           <span className="admin-person-name">{personName(row)}</span>
           {row.name !== '' && <span className="admin-person-email">{row.email}</span>}
           <span className="admin-person-email">{row.invited ? 'Invited' : 'Not invited'}</span>
+          {row.free === undefined ? null : <span className="admin-person-email">{payingText(row.free)}</span>}
         </button>
       ),
     },
@@ -151,6 +196,18 @@ export function UsersTable({ rows, onShowTurns, onGrant, empty }: UsersTableProp
           </button>
         </span>
       ),
+    },
+    {
+      id: 'first',
+      label: 'First visit',
+      sort: (row) => (row.first?.made === true ? (row.first.minutes ?? 0) : Number.MAX_SAFE_INTEGER),
+      render: (row) =>
+        row.first === undefined || row.first === null ? null : (
+          <span className="admin-stack">
+            <span>{row.first.made ? `Made in ${row.first.minutes ?? 0}\u00a0min` : 'Nothing\u00a0made'}</span>
+            <span className="admin-sub">{`Ended:\u00a0${row.first.ended}`}</span>
+          </span>
+        ),
     },
     { id: 'projects', label: 'Projects', sort: (row) => row.projects, numeric: true, render: (row) => whole.format(row.projects) },
     { id: 'turns', label: 'Turns', sort: (row) => row.turns, numeric: true, render: (row) => whole.format(row.turns) },

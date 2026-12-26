@@ -74,7 +74,7 @@ def test_nothing_set_leaves_the_agent_as_the_deployment_has_it():
     assert shipped.skills(SKILLS) == SKILLS and shipped.agents(AGENTS) == AGENTS
     assert shipped.guidance([skill.name for skill in SKILLS], CONFIG) == ""
     assert shipped.tuning(CONFIG) == approaches.AS_SHIPPED
-    assert all(shipped.holds(rule.key) for rule in RULES) and not shipped.on_demand(CONFIG)
+    assert all(shipped.holds(rule.key) for rule in RULES) and shipped.on_demand(CONFIG), "a conversation starts light as shipped"
     with pytest.raises(KeyError):
         shipped.holds("take_frist")
 
@@ -141,7 +141,7 @@ def test_a_tool_carries_the_operators_note_and_the_core_ones_stay_in_reach():
     assert controls.on_demand(CONFIG)
     assert controls.described("generate_video", "Makes a video.") == "Makes a video.\n\nFrom the studio: Use the fast model for drafts."
     assert {name for name in SPECS if controls.carried(name)} == (CORE_TOOLS - {"ask_user"}) | {"generate_video"}
-    assert "`ToolSearch`" in controls.guidance([], CONFIG)
+    assert "`ToolSearch`" in controls.guidance([], CONFIG, ["fal_run"]) and "\n- fal_run: " in controls.guidance([], CONFIG, ["fal_run"])
     assert CORE_TOOLS <= set(SPECS), "every core tool is one there is"
 
 

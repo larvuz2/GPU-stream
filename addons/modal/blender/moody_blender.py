@@ -28,6 +28,20 @@ renders to:
   while the next level still fits the budget, so what was rendered is always
   evenly spaced and a heavy scene gives a shorter flipbook instead of a long
   wait.
+- A **good** clip (`smoothed`) is the one to deliver and post while the full
+  render is not asked for: `GOOD_SIDE` pixels on its long side at most, every
+  frame of its length at the file's rate (`GOOD_RATE` at most), few samples
+  with the denoiser and its albedo and normal passes, in a time budget. It
+  renders as many evenly spaced frames as fit and makes the ones between from
+  them (`between`), from each pixel's depth, point, and object. Where
+  something changes shape (`bends`), which that cannot follow, the frames
+  rendered are held in place of the ones between.
+- What the camera cuts off is measured on every shot (`framing`) and said in
+  `cut_off`; with `whole` the frame is first widened, in memory, until the
+  subject stays inside on every shot.
+- A full render of a clip that would outlast `HELD_SECONDS` outside a job
+  stops after its first frame and says how to run it as one; what it rendered
+  is what the job goes on from.
 - A clip of a range that has every one of its frames carries the scene's
   sound (`heard`); a flipbook, a turntable, and an orbit are silent.
 - A simulation that is not baked is stepped through from its start before any
@@ -48,6 +62,14 @@ machine has one: Cycles is asked which devices are here now (`gpu`), because
 Blender's preferences are kept in the workspace and remember the GPU of a
 machine that ran there before.
 
+`run` and `convert` are the tools that do write: a script run and its scene
+saved (`script_kit`), and a model moved between formats (`convert_kit`).
+
+A machine with no GPU renders on its processors, at most as many threads as
+its share of them (`usable_threads`), and a glimpse there stops sampling at
+`GLIMPSE_SECONDS_CPU` whatever the scene. `--fit` brings, in memory, the
+camera and the light a file without them needs to be seen (`fit`).
+
 `looks` renders one frame to OpenEXR, which holds light, not a picture, and
 saves it again under each set of view settings, so any number of looks cost
 one render. `health` reads the file and reports what would spoil a render or
@@ -60,20 +82,27 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import NamedTuple
 
 import bpy
 import numpy as np
+import OpenImageIO as oiio
 from mathutils import Matrix, Vector
 
-# `render_kit.py` is one folder up, in the image and in the source tree alike
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# `render_kit.py` is one folder up, in the image and in the source tree alike, and the other parts beside this file
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 
+import between  # noqa: E402
+import framing  # noqa: E402
 from render_kit import RESULT_PREFIX, slug  # noqa: E402
 
 # The most samples a glimpse takes, and the most a full render takes unless told
@@ -81,8 +110,26 @@ GLIMPSE_SAMPLES = 16
 FINAL_SAMPLES = 128
 # The most shots a glimpse's first, coarsest pass renders: the pass that is rendered whatever the budget
 COARSEST = 4
+# The longest a glimpse samples on the processor, in seconds; loading and denoising come on top
+GLIMPSE_SECONDS_CPU = 15.0
 # How long a glimpse samples a frame of the full render's size for, to time its samples
 TIMED_SECONDS = 1.0
+# The frames of a first look's clip
+CLIP_LEAST, CLIP_MOST = 32, 96
+# A good clip's long side at most, the smaller ones it falls to where too few frames would fit its time, and the most frames a second it plays
+GOOD_SIDE, GOOD_SMALLER, GOOD_RATE = 960, (720, 640), 30.0
+# A good clip's samples, and the most a fast machine gets
+GOOD_SAMPLES, GOOD_SAMPLES_MOST = 4, 16
+# The frames from one rendered to the next a good clip aims within, and the most it takes however slow the machine
+GOOD_STEP, GOOD_STEP_MOST = 8, 16
+# The most degrees a turn goes on between two rendered frames where they fit: a side coming into view, such as a label, is seen by one of them alone
+GOOD_TURN = 9.0
+# Roughly what making one frame between takes at `GOOD_SIDE`, in seconds, until the run has timed its own
+BETWEEN_SECONDS = 0.15
+# The longest a full render of a clip may be expected to take, in seconds, outside a job
+HELD_SECONDS = 180.0
+# From how many meshes that never move a clip renders them as one
+MERGE_ABOVE = 300
 # What a camera sees of the scene: the kinds of object with a surface or a volume of their own
 SOLID = {"MESH", "CURVE", "SURFACE", "META", "FONT", "VOLUME", "CURVES", "POINTCLOUD"}
 # The view settings a look is made of, in the order they are set: a look belongs to its view transform
@@ -195,6 +242,150 @@ def gpu(scene: bpy.types.Scene) -> str:
     return "CPU"
 
 
+def usable_threads() -> int | None:
+    """The processors this machine's share allows, where that is fewer than the ones Blender would count and use.
+
+    A container can see its host's processors while it may only use a few, and
+    that many render threads cost memory and time for nothing.
+    """
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()
+        share = math.ceil(int(quota) / int(period))
+    except (OSError, ValueError):
+        return None
+    return max(1, share) if share < len(os.sched_getaffinity(0)) else None
+
+
+def fit(scene: bpy.types.Scene) -> str:
+    """Give a scene with no camera one for this render, and light one that has none of its own (`light_kit`); what was brought, in sentences."""
+
+    brought = []
+    if scene.camera is None:
+        cameras = [thing for thing in scene.objects if thing.type == "CAMERA"]
+        if cameras:
+            film_from(scene, cameras[0])
+        else:
+            circle, _ = turning(scene, {"orbit": True, "elevation": 22.0})
+            circle(0.0)
+            brought.append("The file has no camera, so this picture brought one fitted to everything.")
+    brought.append(lend(scene, {}))
+    return " ".join(filter(None, brought))
+
+
+def lend(scene: bpy.types.Scene, asked: dict) -> str:
+    """Light a file that has no light of its own for this render (`light_kit`), and say what was lent; nothing where it has light.
+
+    Every render does it, so a file looks in a good or a full render as it did in its glimpse. An exposure
+    that was asked for is kept.
+    """
+    import light_kit
+
+    lent = light_kit.present(scene)
+    if lent and asked.get("exposure") is None:
+        light_kit.expose(scene)
+    return lent
+
+
+def still(thing: bpy.types.Object) -> bool:
+    """Whether a mesh stands where it is through the whole animation and looks the same merged with others."""
+    if thing.type != "MESH" or thing.hide_render or thing.modifiers or thing.constraints or thing.children or thing.instance_type != "NONE":
+        return False
+    if thing.particle_systems or thing.rigid_body is not None and thing.rigid_body.type == "ACTIVE":
+        return False
+    holder = thing
+    while holder is not None:
+        if holder.animation_data is not None or holder.constraints:
+            return False
+        holder = holder.parent
+    mesh = thing.data
+    if mesh.shape_keys is not None or mesh.animation_data is not None or mesh.has_custom_normals or mesh.color_attributes:
+        return False
+    # A texture, or anything read from an object's own coordinates or data, would move or be lost with the
+    # merge, and what a node group reads is not looked into
+    placed = {"ShaderNodeTexImage", "ShaderNodeTexCoord", "ShaderNodeObjectInfo", "ShaderNodeAttribute", "ShaderNodeUVMap", "ShaderNodeVertexColor", "ShaderNodeGroup"}
+    return not any(
+        node.bl_idname in placed or node.bl_idname.startswith("ShaderNodeTex")
+        for slot in thing.material_slots if slot.material and slot.material.node_tree for node in slot.material.node_tree.nodes
+    )
+
+
+def merge_still(scene: bpy.types.Scene, above: int) -> int:
+    """Join the meshes that never move into one, in memory, where there are more than `above`; how many were joined.
+
+    Each object costs a draw and a sync of its own on every frame, so a scene of thousands of small ones
+    renders a clip several times slower than the same faces in one mesh. The arrays are read and written
+    in bulk: `bpy.ops.object.join` takes seconds where this takes a fraction of one.
+    """
+    # What another object aims at, follows, or focuses on has to stay what it is
+    holders = [*scene.objects, *(bone for thing in scene.objects if thing.pose is not None for bone in thing.pose.bones)]
+    aimed = {getattr(constraint, "target", None) for holder in holders for constraint in holder.constraints}
+    aimed |= {thing.data.dof.focus_object for thing in scene.objects if thing.type == "CAMERA"}
+    things = [thing for thing in rendered(scene) if still(thing) and thing not in aimed]
+    if len(things) <= above:
+        return 0
+    bpy.context.view_layer.update()
+    places, corners, starts, painted, smooth, materials = [], [], [], [], [], []
+    vertex_count = loop_count = 0
+    for thing in things:
+        mesh, matrix = thing.data, np.array(thing.matrix_world, np.float32)
+        place = np.empty(len(mesh.vertices) * 3, np.float32)
+        mesh.vertices.foreach_get("co", place)
+        places.append(place.reshape(-1, 3) @ matrix[:3, :3].T + matrix[:3, 3])
+        corner = np.empty(len(mesh.loops), np.int32)
+        mesh.loops.foreach_get("vertex_index", corner)
+        start = np.empty(len(mesh.polygons), np.int32)
+        mesh.polygons.foreach_get("loop_start", start)
+        flat = np.empty(len(mesh.polygons), bool)
+        mesh.polygons.foreach_get("use_smooth", flat)
+        index = np.empty(len(mesh.polygons), np.int32)
+        mesh.polygons.foreach_get("material_index", index)
+        own = [slot.material for slot in thing.material_slots] or [None]
+        for material in own:
+            if material not in materials:
+                materials.append(material)
+        table = np.array([materials.index(material) for material in own], np.int32)
+        corners.append(corner + vertex_count)
+        starts.append(start + loop_count)
+        painted.append(table[np.clip(index, 0, len(own) - 1)])
+        smooth.append(flat)
+        vertex_count += len(mesh.vertices)
+        loop_count += len(mesh.loops)
+    merged = bpy.data.meshes.new("Moody merged")
+    merged.vertices.add(vertex_count)
+    merged.loops.add(loop_count)
+    merged.polygons.add(sum(map(len, starts)))
+    merged.vertices.foreach_set("co", np.concatenate(places).ravel())
+    merged.loops.foreach_set("vertex_index", np.concatenate(corners))
+    merged.polygons.foreach_set("loop_start", np.concatenate(starts))
+    for material in materials:
+        merged.materials.append(material)
+    merged.polygons.foreach_set("material_index", np.concatenate(painted))
+    merged.polygons.foreach_set("use_smooth", np.concatenate(smooth))
+    merged.update(calc_edges=True)
+    bpy.data.batch_remove(things)
+    scene.collection.objects.link(bpy.data.objects.new("Moody merged", merged))
+    return len(things)
+
+
+def clip_frames(scene: bpy.types.Scene, budget: float, phases: Phases, folder: str) -> tuple[list[int], float]:
+    """The frames a first look's clip renders, evenly spaced over the scene's range, and the rate it plays at.
+
+    Two frames are timed (the first builds what rays are traced against), and as many are taken as fit
+    the budget, `CLIP_LEAST` to `CLIP_MOST`. The rate is the one at which the frames taken last as long as
+    the range does, so the clip is the length of the real one.
+    """
+    first, last = scene.frame_start, scene.frame_end
+    began, taken = time.monotonic(), 0.0
+    for frame in (first, (first + last) // 2):
+        scene.frame_set(frame)
+        taken = phases.shoot(scene, os.path.join(folder, "probe.png"))["seconds"]
+    os.remove(os.path.join(folder, "probe.png"))
+    length = last - first + 1
+    count = min(length, max(CLIP_LEAST, min(CLIP_MOST, int((budget - (time.monotonic() - began)) / max(taken, 0.05)))))
+    frames = sorted({round(first + (last - first) * step / max(1, count - 1)) for step in range(count)})
+    return frames, len(frames) * scene.render.fps / scene.render.fps_base / length
+
+
 def see_through(material: bpy.types.Material | None) -> bool:
     """Whether a material lets light through its surface, as glass does."""
     if material is None or material.node_tree is None:
@@ -232,17 +423,31 @@ def prepare(scene: bpy.types.Scene, asked: dict) -> dict:
             names = sorted(thing.name for thing in scene.objects if thing.type == "CAMERA")
             raise Refused(f"No camera is named {asked['camera']!r}. The file's cameras: {', '.join(names) or 'none'}.")
         film_from(scene, camera)
-    final = bool(asked.get("final"))
+    final, good = bool(asked.get("final")), bool(asked.get("good"))
     full, percentage, denoiser = size_of(scene), render.resolution_percentage, None
     if not final:
-        render.resolution_percentage = max(1, round(render.resolution_percentage * min(1.0, asked["side"] / max(full))))
+        side = GOOD_SIDE if good else asked["side"]
+        render.resolution_percentage = max(1, round(render.resolution_percentage * min(1.0, side / max(full))))
     if render.engine == "CYCLES":
         most = asked.get("samples") or min(scene.cycles.samples, FINAL_SAMPLES)
-        scene.cycles.samples = most if final else min(most, GLIMPSE_SAMPLES)
+        scene.cycles.samples = most if final else asked.get("samples") or GOOD_SAMPLES if good else min(most, GLIMPSE_SAMPLES)
         denoiser = scene.cycles.denoiser if scene.cycles.use_denoising else None
         if not final:
             scene.cycles.use_denoising, scene.cycles.denoiser = True, "OPENIMAGEDENOISE"
         device, samples = gpu(scene), scene.cycles.samples
+        if not final and not good and device == "CPU":
+            scene.cycles.time_limit = GLIMPSE_SECONDS_CPU
+        if asked.get("clip_budget") or good:
+            scene.cycles.denoising_quality, scene.cycles.denoising_prefilter = "FAST", "FAST"
+        if good:
+            scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+        threads = usable_threads()
+        if threads:
+            render.threads_mode, render.threads = "FIXED", threads
+    elif render.engine == "BLENDER_WORKBENCH":
+        scene.display.shading.color_type, scene.display.shading.light = "MATERIAL", "STUDIO"
+        most = samples = 8
+        device = "WORKBENCH"
     else:
         most = asked.get("samples") or scene.eevee.taa_render_samples
         scene.eevee.taa_render_samples = samples = most if final else min(most, GLIMPSE_SAMPLES)
@@ -343,7 +548,8 @@ def named(scene: bpy.types.Scene, names: list[str]) -> list[bpy.types.Object]:
         else:
             raise Refused(f"Nothing in the file is named {name!r}: name an object or a collection.")
     shown = rendered(scene)
-    solid = [thing for thing in (dict.fromkeys(found) if names else shown) if filmed(thing) and thing in shown]
+    # The floor lent to an unlit file is a backdrop, not something to circle
+    solid = [thing for thing in (dict.fromkeys(found) if names else shown) if filmed(thing) and thing in shown and thing.name != "Moody floor"]
     if not solid:
         raise Refused("There is nothing to film: no object with a surface was named, or none is left to render.")
     return solid
@@ -393,6 +599,8 @@ def turning(scene: bpy.types.Scene, asked: dict) -> tuple[Callable[[float], None
     """
     things = named(scene, asked.get("target") or [])
     bpy.context.view_layer.update()
+    if asked.get("count") and not asked.get("target"):
+        things = [thing for thing in things if thing.dimensions.z > 0.01 * max(thing.dimensions.x, thing.dimensions.y)] or things
     center, radius = sphere_around(things)
     fitted = {"fitted_to": [thing.name for thing in things[:8]], "center": [round(value, 3) for value in center], "radius": round(radius, 3)}
     if not asked.get("orbit"):
@@ -411,6 +619,7 @@ def turning(scene: bpy.types.Scene, asked: dict) -> tuple[Callable[[float], None
 
         def turn(share: float) -> None:
             pivot.rotation_euler = (0.0, 0.0, 2 * math.pi * share)
+            bpy.context.view_layer.update()
 
         return turn, fitted
 
@@ -420,7 +629,8 @@ def turning(scene: bpy.types.Scene, asked: dict) -> tuple[Callable[[float], None
     width, height = size_of(scene)
     wide = 2 * math.atan(camera.data.sensor_width / 2 / camera.data.lens)
     narrow = 2 * math.atan(math.tan(wide / 2) * min(width, height) / max(width, height))
-    distance = radius / math.sin(narrow / 2) * 1.08
+    # A few close looks frame by the wider side: the subject is inspected, and a sphere round it wastes most of the picture
+    distance = radius / math.sin(wide / 2) * 1.08 if asked.get("count") else radius / math.sin(narrow / 2) * 1.08
     camera.data.clip_start, camera.data.clip_end = max(0.001, (distance - radius) / 10), (distance + radius) * 10
     elevation = math.radians(asked.get("elevation", 15.0))
 
@@ -429,6 +639,7 @@ def turning(scene: bpy.types.Scene, asked: dict) -> tuple[Callable[[float], None
         offset = Vector((math.sin(bearing) * math.cos(elevation), -math.cos(bearing) * math.cos(elevation), math.sin(elevation)))
         camera.location = center + offset * distance
         camera.rotation_euler = (-offset).to_track_quat("-Z", "Y").to_euler()
+        bpy.context.view_layer.update()
 
     return circle, {**fitted, "camera_distance": round(distance, 3)}
 
@@ -487,6 +698,284 @@ def heard(scene: bpy.types.Scene, first: int, last: int, folder: str) -> dict:
     return {"sound": path}
 
 
+def bends(scene: bpy.types.Scene, shots: list) -> str:
+    """Why the frames between two rendered ones cannot be made from them, or nothing where they can.
+
+    A point moved with its object tells where a pixel goes while objects move whole. It tells nothing of a
+    surface that changes shape, of particles and smoke, of instances that move on their own, or through a
+    panoramic lens. Shape is asked of the meshes themselves: everything with a modifier, shape keys, or
+    animated data is evaluated at a few instants of the clip and its vertices compared. A material that
+    reads an object's index is left alone too, since that number is what marks the objects here.
+    """
+    things = rendered(scene)
+    if any(thing.particle_systems or any(modifier.type == "FLUID" for modifier in thing.modifiers) for thing in things):
+        return "particles or smoke"
+    if scene.camera.data.type not in ("PERSP", "ORTHO"):
+        return "a panoramic camera"
+    trees = [material.node_tree for material in bpy.data.materials if material.node_tree] + list(bpy.data.node_groups)
+    if any(node.bl_idname == "ShaderNodeObjectInfo" and node.outputs["Object Index"].is_linked for tree in trees for node in tree.nodes):
+        return "a material that reads object indices"
+    shaped = [
+        thing for thing in things
+        if thing.type in SOLID - {"VOLUME", "CURVES", "POINTCLOUD"} and (thing.modifiers or getattr(thing.data, "shape_keys", None) or thing.data.animation_data)
+    ]
+    first = None
+    for number in sorted({round((len(shots) - 1) * step / 4) for step in range(5)}):
+        shots[number][2]()
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        forms = []
+        for thing in shaped:
+            evaluated = thing.evaluated_get(depsgraph)
+            mesh = evaluated.to_mesh()
+            vertices = np.empty(0 if mesh is None else len(mesh.vertices) * 3, np.float32)
+            if mesh is not None:
+                mesh.vertices.foreach_get("co", vertices)
+                evaluated.to_mesh_clear()
+            forms.append(vertices)
+        forms.append(np.array([instance.matrix_world for instance in depsgraph.object_instances if instance.is_instance], np.float32))
+        if first is None:
+            first = forms
+        elif any(now.shape != then.shape or not np.allclose(now, then, atol=1e-5) for now, then in zip(forms, first)):
+            return "something in it changes shape"
+    return ""
+
+
+class Instant(NamedTuple):
+    """The scene as one output frame of a good clip has it: its camera, and where each numbered object is."""
+
+    camera: str
+    view: np.ndarray
+    eye: np.ndarray
+    places: np.ndarray
+    hidden: frozenset[int]
+
+
+def passes_of(scene: bpy.types.Scene, path: str) -> dict[str, np.ndarray]:
+    """The depth, point, and object index of the render just made, by way of a multilayer OpenEXR at `path`.
+
+    A pass the file's setup did not keep is missing from what is returned.
+    """
+    image = scene.render.image_settings
+    image.media_type = "MULTI_LAYER_IMAGE"
+    image.file_format, image.color_depth, image.exr_codec = "OPEN_EXR_MULTILAYER", "32", "NONE"
+    bpy.data.images["Render Result"].save_render(path, scene=scene)
+    image.media_type = "IMAGE"
+    image.file_format, image.color_depth = "PNG", "8"
+    source, found, part = oiio.ImageInput.open(path), {}, 0
+    while source.seek_subimage(part, 0):
+        spec = source.spec()
+        name = spec.channelnames[0].split(".")[-2]
+        if name in ("Depth", "Position", "Object Index"):
+            found[name] = source.read_image(part, 0, 0, spec.nchannels, "float")
+        part += 1
+    source.close()
+    os.remove(path)
+    return found
+
+
+def read_picture(path: str) -> np.ndarray:
+    """A picture's colors, as 8-bit RGB."""
+    source = oiio.ImageInput.open(path)
+    pixels = source.read_image(0, 0, 0, 3, "uint8")
+    source.close()
+    return pixels
+
+
+def write_picture(path: str, pixels: np.ndarray) -> None:
+    """Write 8-bit RGB as a PNG, lightly compressed: it is read once, by the encoder."""
+    spec = oiio.ImageSpec(pixels.shape[1], pixels.shape[0], 3, "uint8")
+    spec.attribute("png:compressionLevel", 1)
+    target = oiio.ImageOutput.create(path)
+    target.open(path, spec)
+    target.write_image(pixels)
+    target.close()
+
+
+def backdrop(scene: bpy.types.Scene, folder: str) -> between.Sky | None:
+    """The world alone in every direction, rendered once through the file's own color management (`between.Sky`).
+
+    It is a copy of the scene with nothing in it but a panoramic camera, which only Cycles has. `None`
+    where the camera sees no world (a transparent film, a world hidden from it) or the world moves.
+    """
+    world = scene.world
+    if scene.render.film_transparent or world is None or not world.cycles_visibility.camera:
+        return None
+    if world.animation_data or (world.node_tree and world.node_tree.animation_data):
+        return None
+    alone = scene.copy()
+    camera = bpy.data.cameras.new("Moody sky")
+    eye = bpy.data.objects.new("Moody sky", camera)
+    path = os.path.join(folder, "sky.png")
+    try:
+        alone.animation_data_clear()
+        alone.timeline_markers.clear()
+        for thing in list(alone.collection.objects):
+            alone.collection.objects.unlink(thing)
+        for child in list(alone.collection.children):
+            alone.collection.children.unlink(child)
+        alone.collection.objects.link(eye)
+        camera.type, camera.panorama_type = "PANO", "EQUIRECTANGULAR"
+        eye.rotation_euler = (math.pi / 2, 0, 0)
+        alone.camera = eye
+        render = alone.render
+        render.engine, render.filepath, render.use_border, render.use_motion_blur = "CYCLES", path, False, False
+        render.resolution_x, render.resolution_y, render.resolution_percentage = 4096, 2048, 100
+        render.image_settings.file_format, render.image_settings.color_mode = "PNG", "RGB"
+        alone.cycles.samples, alone.cycles.use_denoising, alone.cycles.time_limit = 1, False, 0
+        bpy.ops.render.render(write_still=True, scene=alone.name)
+        picture = between.Sky(read_picture(path))
+        os.remove(path)
+        return picture
+    finally:
+        bpy.data.scenes.remove(alone)
+        bpy.data.objects.remove(eye)
+        bpy.data.cameras.remove(camera)
+
+
+def smoothed(scene: bpy.types.Scene, shots: list, asked: dict, folder: str, phases: Phases, used: dict) -> dict:
+    """Render a good clip: every output frame of its length into `folder`, some rendered and the rest made between them.
+
+    The first and the last frame are rendered and timed. Where too few frames would fit the budget at
+    `GOOD_SIDE`, the picture shrinks (`GOOD_SMALLER`); where the machine is fast, it takes more samples.
+    Frames are then rendered in order, the step to the next one chosen from what the last cost and what is
+    left, so a machine that slows down takes longer steps and is not cut off, and each span between two is
+    filled as soon as both are there. A cut to another camera gets a rendered frame, and the frames before
+    it are made from the one side alone. Where `bends` says the frames between cannot be made, more frames
+    are rendered at the same cost and each is held in place of its neighbors.
+
+    Returns what the report says of it: `rendered`, `filled`, `samples`, `size`, and why nothing was made
+    between (`held`).
+    """
+    began, budget, length = time.monotonic(), asked["budget"], len(shots)
+    why = bends(scene, shots)
+    if asked["kind"] != "turn":
+        merge_still(scene, MERGE_ABOVE)
+    things = rendered(scene)
+    if not why:
+        layer = bpy.context.view_layer
+        layer.use_pass_z = layer.use_pass_position = layer.use_pass_object_index = True
+        for number, thing in enumerate(things, 1):
+            thing.pass_index = number
+    instants: dict[int, Instant] = {}
+    width, height = 0, 0
+    sky = None if why else backdrop(scene, folder)
+
+    def instant(number: int) -> Instant:
+        if number not in instants:
+            shots[number][2]()
+            camera = scene.camera
+            depsgraph = bpy.context.evaluated_depsgraph_get()
+            lens = camera.calc_matrix_camera(depsgraph, x=width, y=height, scale_x=scene.render.pixel_aspect_x, scale_y=scene.render.pixel_aspect_y)
+            places = np.array([Matrix.Identity(4)] + [thing.matrix_world for thing in things], np.float64)
+            hidden = frozenset(number for number, thing in enumerate(things, 1) if thing.hide_render)
+            instants[number] = Instant(camera.name, np.array(lens @ camera.matrix_world.normalized().inverted()), np.array(camera.matrix_world.translation), places, hidden)
+        return instants[number]
+
+    def path_of(number: int) -> str:
+        return os.path.join(folder, f"frame_{number + 1:04d}.png")
+
+    def shoot(number: int) -> tuple[between.Key | None, np.ndarray | None]:
+        """Render output frame `number`; the frame ready to be thrown onto others, with the places it saw."""
+        nonlocal why
+        shots[number][2]()
+        phases.shoot(scene, path_of(number))
+        if why:
+            return None, None
+        found = passes_of(scene, os.path.join(folder, "passes.exr"))
+        here = instant(number)
+        if len(found) < 3 or found["Depth"].shape[:2] != (height, width):
+            why = "the file's setup keeps no depth of its frames"
+            return None, None
+        ids = np.rint(found["Object Index"][..., 0]).astype(np.int32)
+        ids[ids > len(things)] = 0
+        return between.Key(read_picture(path_of(number)), found["Depth"][..., 0], found["Position"], ids, here.view, here.eye), np.linalg.inv(here.places)
+
+    def posed(places_then: np.ndarray, at: Instant) -> between.Pose:
+        moves = at.places @ places_then
+        moves[0] = np.eye(4)
+        moved = None if np.allclose(moves, np.eye(4), atol=1e-6) else moves.astype(np.float32)
+        return between.Pose(at.view, moved, tuple(at.hidden))
+
+    full, percentage = max(used["full"]["size"]), used["percentage"]
+    cycles = scene.cycles if used["engine"] == "CYCLES" else None
+    side, samples = min(GOOD_SIDE, full), used["samples"]
+
+    def probe() -> tuple[tuple, tuple, float]:
+        """Render the first and the last frame at the size and samples now set, and time the second."""
+        nonlocal width, height
+        scene.render.resolution_percentage = max(1, round(percentage * side / full))
+        if cycles:
+            cycles.samples = samples
+        width, height = size_of(scene)
+        instants.clear()
+        first = shoot(0)
+        start = time.monotonic()
+        last = shoot(length - 1) if length > 1 else first
+        return first, last, time.monotonic() - start
+
+    def affordable(cost: float, filling: float) -> float:
+        """How many frames can still be rendered at `cost` each, the rest of the clip made between them."""
+        left = budget - (time.monotonic() - began)
+        return max(0.0, (left - length * filling) / max(cost - filling, 0.05))
+
+    def wanted() -> float:
+        if why:
+            return length / 2
+        return max(length / GOOD_STEP, 360 / GOOD_TURN if asked["kind"] == "turn" else 0.0)
+
+    first, last, cost = probe()
+    guess = 0.0 if why else BETWEEN_SECONDS * (side / GOOD_SIDE) ** 2
+    for smaller in GOOD_SMALLER:
+        if smaller >= side or affordable(cost, guess) >= wanted():
+            break
+        side = smaller
+        first, last, cost = probe()
+        guess = 0.0 if why else BETWEEN_SECONDS * (side / GOOD_SIDE) ** 2
+    while cycles and not asked.get("samples") and samples < GOOD_SAMPLES_MOST and affordable(cost * 1.7, guess) >= length / 2:
+        samples *= 2
+        first, last, cost = probe()
+
+    def make(path: str, task: tuple) -> None:
+        write_picture(path, between.between(*task))
+
+    keys, filling, spent_filling, filled = 2 if length > 1 else 1, guess, 0.0, 0
+    number, here = 0, first
+    with ThreadPoolExecutor(max_workers=usable_threads() or min(4, os.cpu_count() or 1)) as pool:
+        while number < length - 1:
+            ahead = length - 1 - number
+            more = max(0.0, budget - (time.monotonic() - began) - filling * ahead) / max(cost - filling, 0.05)
+            step = max(1, min(GOOD_STEP_MOST, math.ceil(ahead / (more + 1))))
+            after = min(length - 1, number + step)
+            cut = next((at for at in range(number + 1, after + 1) if instant(at).camera != instant(number).camera), None)
+            after = cut or after
+            start = time.monotonic()
+            there = last if after == length - 1 else shoot(after)
+            if after != length - 1:
+                cost, keys = (cost + time.monotonic() - start) / 2, keys + 1
+            print(f"FRAME {keys} rendered, {after + 1} of {length} reached", flush=True)
+            start = time.monotonic()
+            jobs = []
+            for at in range(number + 1, after):
+                share = (at - number) / (after - number)
+                # A frame whose own passes are lacking holds the nearer of the two rendered ones
+                if why or here[0] is None or there[0] is None:
+                    shutil.copyfile(path_of(number if share < 0.5 and not cut or cut else after), path_of(at))
+                    continue
+                now = instant(at)
+                other = None if cut else there[0]
+                task = (here[0], other, posed(here[1], now), None if cut else posed(there[1], now), share, sky, now.view)
+                jobs.append(pool.submit(make, path_of(at), task))
+            for job in jobs:
+                job.result()
+            if jobs:
+                spent_filling += time.monotonic() - start
+                filled += len(jobs)
+                filling = spent_filling / filled
+            number, here = after, there
+    held = {"held": why} if why and length > keys else {}
+    return {"rendered": keys, "filled": length - keys, "samples": samples, "size": size_of(scene), **held}
+
+
 def render(asked: dict) -> dict:
     """Render the shots that were asked for into `folder` and report each with its time.
 
@@ -494,24 +983,45 @@ def render(asked: dict) -> dict:
     scene's own, `spread` frames evenly spaced over the scene's range, or the frame the file was saved on),
     `cameras` (one picture from every camera), or `turn` (a turntable or an orbit of `seconds`, `turning`). With a
     `budget` in seconds they are rendered in passes from coarse to fine, and a pass that would not fit is
-    not started. With `resume`, a shot whose file is already there is not rendered again.
+    not started. With `resume`, a shot whose file is already there is not rendered again. With `good`,
+    the shots are every output frame of the clip and `smoothed` renders them. With `whole`, the cameras
+    are widened before anything is rendered until the subject stays in on every shot. With `held`, the
+    command that would run this as a job, a clip expected to outlast `HELD_SECONDS` is refused after its
+    first frame.
 
     Raises:
-        Refused: where the file has no camera to render from, or `prepare` or `turning` refuses.
+        Refused: where the file has no camera to render from, `prepare` or `turning` refuses, or a full
+            clip is too long to wait for.
     """
     scene = bpy.context.scene
     used = prepare(scene, asked)
     folder, extension = asked["folder"], used["extension"]
+    fitted = fit(scene) if asked.get("fit") else lend(scene, asked)
     os.makedirs(folder, exist_ok=True)
     shots: list[tuple[str, object, Callable[[], None]]] = []
-    extra: dict = {}
+    extra: dict = {"fitted": fitted} if fitted else {}
     began, last = time.monotonic(), scene.frame_current
-    if asked["kind"] == "cameras":
+    phases, taken, played = Phases(), {}, None
+    good, turned = bool(asked.get("good")), asked["kind"] == "turn"
+    subject = None
+    if asked["kind"] != "cameras" and not asked.get("clip_budget") and not turned:
+        subject = framing.Subject([thing for thing in rendered(scene) if filmed(thing)], still, corners_of)
+    if asked.get("clip_budget"):
+        if scene.camera is None:
+            raise Refused("The file has no camera to render from: add one and save, or use orbit, which brings its own.")
+        extra.update(settle(scene, scene.frame_end))
+        subject = framing.Subject([thing for thing in rendered(scene) if filmed(thing)], still, corners_of)
+        merge_still(scene, MERGE_ABOVE)
+        frames, played = clip_frames(scene, asked["clip_budget"], phases, folder)
+        shots = [(f"frame_{frame:04d}", frame, lambda frame=frame: scene.frame_set(frame)) for frame in frames]
+        last = scene.frame_current
+    elif asked["kind"] == "cameras":
         cameras = sorted((thing for thing in scene.objects if thing.type == "CAMERA"), key=lambda thing: thing.name)
         shots = [(f"{number}-{slug(camera.name)}", camera.name, lambda camera=camera: film_from(scene, camera)) for number, camera in enumerate(cameras, 1)]
     elif asked["kind"] == "turn":
         turn_to, extra = turning(scene, asked)
-        count = max(2, round(asked["seconds"] * scene.render.fps / scene.render.fps_base))
+        subject = framing.Subject([thing for thing in rendered(scene) if filmed(thing)], lambda thing: False, corners_of)
+        count = asked.get("count") or max(2, round(asked["seconds"] * scene.render.fps / scene.render.fps_base))
         shots = [(f"frame_{step + 1:04d}", step + 1, lambda step=step: turn_to(step / count)) for step in range(count)]
     else:
         first, last = scene.frame_start, scene.frame_end
@@ -519,7 +1029,8 @@ def render(asked: dict) -> dict:
             first, last = (given if given is not None else own for given, own in zip(asked["range"], (first, last)))
             if first > last:
                 raise Refused(f"A clip from frame {first} to frame {last} has no frames: its first frame comes before its last.")
-            frames = list(range(first, last + 1))
+            every = math.ceil(scene.render.fps / scene.render.fps_base / GOOD_RATE - 0.01) if good else 1
+            frames = list(range(first, last + 1, every))
         elif asked.get("spread"):
             most = max(1, asked["spread"] - 1)
             frames = sorted({round(first + (last - first) * step / most) for step in range(asked["spread"])})
@@ -531,10 +1042,30 @@ def render(asked: dict) -> dict:
         raise Refused("The file has no camera to render from: add one and save, or use orbit, which brings its own.")
     extra.update(settle(scene, last))
 
-    phases, taken = Phases(), {}
+    cuts: dict[int, dict] = {}
+    if asked.get("whole") and subject is not None:
+        cameras = []
+        for index, (_, _, pose) in enumerate(shots):
+            pose()
+            cuts[index] = framing.outside(scene, subject)
+            cameras.append(scene.camera)
+        factor = framing.widening(cuts.values())
+        if factor > 1:
+            extra["widened"] = framing.widen(cameras, factor)
+        cuts.clear()
+
     watch = GpuWatch() if used["device"].startswith(("OPTIX", "CUDA")) else None
-    budget = asked.get("budget")
-    for level in in_levels(len(shots)) if budget else [list(range(len(shots)))]:
+    budget = None if good else asked.get("budget")
+    if good:
+        extra.update(smoothed(scene, shots, asked, folder, phases, used))
+        used = {**used, "samples": extra.pop("samples"), "size": extra.pop("size")}
+        for index, (_, label, pose) in enumerate(shots):
+            pose()
+            cuts[index] = framing.outside(scene, subject)
+            taken[index] = {"label": label, "camera": scene.camera.name}
+        if asked.get("range"):
+            extra.update(heard(scene, first, last, folder))
+    for level in [] if good else in_levels(len(shots)) if budget else [list(range(len(shots)))]:
         if taken:
             typical = sorted(shot["seconds"] for shot in taken.values())[len(taken) // 2]
             if time.monotonic() - began + typical * len(level) > budget:
@@ -545,13 +1076,17 @@ def render(asked: dict) -> dict:
             if asked.get("resume") and os.path.exists(path) and os.path.getsize(path) > 0:
                 continue
             pose()
+            if subject is not None:
+                cuts[index] = framing.outside(scene, subject)
             shot = phases.shoot(scene, path)
             taken[index] = {"label": label, "file": path, "camera": scene.camera.name, **shot}
             print(f"FRAME {len(taken)} of {len(shots)} rendered, {taken[index]['seconds']:.1f} s", flush=True)
+            if asked.get("held"):
+                hold(asked["held"], shots, index, folder, extension, shot, time.monotonic() - began)
     done = sorted(taken)
-    if asked.get("range") and (not budget or len(taken) == len(shots)):
+    if asked.get("range") and not good and (not budget or len(taken) == len(shots)):
         extra.update(heard(scene, first, last, folder))
-    if taken and used["engine"] == "CYCLES" and not asked.get("final") and asked["kind"] != "cameras" and not asked.get("spread"):
+    if taken and used["engine"] == "CYCLES" and not good and not asked.get("final") and asked["kind"] != "cameras" and not asked.get("spread") and asked.get("timed", True):
         extra["timed"] = timed_frame(scene, phases, used)
     if watch is not None:
         watch.done.set()
@@ -560,12 +1095,40 @@ def render(asked: dict) -> dict:
         import gpu as drawing
 
         used["device"] = f"{drawing.platform.backend_type_get()}: {drawing.platform.renderer_get()}"
+    if played:
+        extra["clip_fps"] = played
+    cut_off = framing.sentence(cuts.values(), subject.names) if cuts else ""
+    if cut_off:
+        extra["cut_off"] = cut_off
+    fps = scene.render.fps / scene.render.fps_base
+    if good and asked.get("range") and len(shots) > 1:
+        fps /= shots[1][1] - shots[0][1]
     return {
         **used, **extra, "camera": ", ".join(dict.fromkeys(taken[index]["camera"] for index in done)) or scene.camera.name,
-        "fps": scene.render.fps / scene.render.fps_base, "shots": [taken[index] for index in done], "of": len(shots),
+        "fps": fps, "shots": [] if good else [taken[index] for index in done], "of": len(shots),
         "every": done[1] - done[0] if budget and len(done) > 1 else 1,
         "view": {key: getattr(scene.view_settings, key) for key in VIEW_SETTINGS[:3]},
     }
+
+
+def hold(job: str, shots: list, index: int, folder: str, extension: str, shot: dict, spent: float) -> None:
+    """Stop a full clip that is too long to wait for, judged from the frame just rendered.
+
+    A frame is taken to cost what this one did after its first sample, which leaves out what is built once.
+
+    Raises:
+        Refused: where the frames still to render after shot `index` would take the run past `HELD_SECONDS`,
+            with the command that runs it as a job.
+    """
+    missing = sum(not os.path.exists(os.path.join(folder, stem + extension)) for stem, _, _ in shots[index + 1:])
+    frame = shot["seconds"] - (shot["before"] or 0.0)
+    if spent + missing * frame <= HELD_SECONDS:
+        return
+    minutes = math.ceil((spent + missing * frame) / 60)
+    raise Refused(
+        f"The full render would take about {minutes} minutes on this machine, too long to wait for: run it as a job with "
+        f"`{job}` and follow it with `selkies-modal-job wait`. What is rendered ({len(shots) - missing} of {len(shots)} frames) is kept, and the job goes on from it."
+    )
 
 
 def looks(asked: dict) -> dict:
@@ -578,6 +1141,7 @@ def looks(asked: dict) -> dict:
     used = prepare(scene, {**asked, "image_format": "exr"})
     if scene.camera is None:
         raise Refused("The file has no camera to render from: add one and save.")
+    lent = lend(scene, asked)
     frame = scene.frame_current if asked.get("frame") is None else asked["frame"]
     stepped = settle(scene, frame)
     scene.frame_set(frame)
@@ -602,7 +1166,7 @@ def looks(asked: dict) -> dict:
         path = os.path.join(folder, f"{number}-{slug(variant['label'])}.png")  # -1 stops and +1 stops read alike as a name
         light.save_render(path, scene=scene)
         made.append({"label": variant["label"], "picture": path, "set": variant["set"]})
-    return {**used, **stepped, "camera": scene.camera.name, "frame": frame, "shots": [shot], "looks": made, "own": own}
+    return {**used, **stepped, **({"fitted": lent} if lent else {}), "camera": scene.camera.name, "frame": frame, "shots": [shot], "looks": made, "own": own}
 
 
 def edge_counts(mesh: bpy.types.Mesh) -> tuple[int, int, int, int]:
@@ -731,7 +1295,28 @@ def health(_asked: dict) -> dict:
     return {"problems": problems, "notes": notes, "slow": slow, "triangles": triangles, "objects": len(things), "lines": lines}
 
 
-TOOLS = {"render": render, "looks": looks, "health": health}
+def run(asked: dict) -> dict:
+    """Run a script and save what it made (`script_kit`, loaded for this tool alone, as `convert_kit` is)."""
+    import script_kit
+
+    return script_kit.run(asked)
+
+
+def convert(asked: dict) -> dict:
+    """Move a model between formats (`convert_kit`)."""
+    import convert_kit
+
+    return convert_kit.convert(asked)
+
+
+def light(asked: dict) -> dict:
+    """Write the light a first look lends into the file (`light_kit.keep`)."""
+    import light_kit
+
+    return light_kit.keep(asked)
+
+
+TOOLS = {"render": render, "looks": looks, "health": health, "run": run, "convert": convert, "light": light}
 
 
 def main() -> None:

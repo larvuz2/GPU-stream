@@ -33,6 +33,7 @@ import { ApiError, type CheckoutOrder, type ControlPlane, type Me } from '../../
 import type { BillingInterval } from '../../lib/offers';
 import { OFFER_CHANGED } from '../messages';
 import { connected } from '../useAccount';
+import { PROJECT_PARAMETER } from '../useAccount';
 import { rememberBeforeCheckout } from './credits';
 
 /** What {@link useCheckout} gives its caller. */
@@ -118,7 +119,7 @@ export function useCheckout(client: ControlPlane | null, me: Me | null, onConfli
     try {
       const url = await page(connected(client));
       if (remember && me !== null) {
-        rememberBeforeCheckout(me);
+        rememberBeforeCheckout(me, new URLSearchParams(window.location.search).get(PROJECT_PARAMETER));
       }
       window.location.assign(url);
       return null;

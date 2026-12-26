@@ -17,6 +17,7 @@ from scripted_fal import ENDPOINTS, FILE, FILES, PROMPT, REFERENCE_URLS, Scripte
 from scripted_loop import ScriptedLoop
 from service import PLAN_NEEDED_CALL
 from test_api import (
+    all_at_once,
     FAL_KEY, ended, fal_catalog, media_entry, message, new_project, picture_entry, reply, say, studio, tool_results, use,
 )
 from test_own_loop import answered, moody, on, stand_in, text_of
@@ -497,6 +498,7 @@ def test_media_edit_schema_and_preflight_survive_each_tool_bridge(
     moody: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, loop: str,
 ) -> None:
     """Both loops apply the nested tool schema and pass valid roles to one mock FAL run."""
+    all_at_once(moody)
     catalog = ScriptedFal()
     install_edit_catalog(catalog, monkeypatch)
     moody.agent.generator = Fal(FAL_KEY, transport=catalog.transport)

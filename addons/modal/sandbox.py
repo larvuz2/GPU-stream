@@ -98,6 +98,12 @@ BASE_IMAGE = (
 )
 BLENDER_VERSION = "5.2.4"
 BLENDER_SHA256 = "2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86"
+# The parts of Moody's Blender tools that run inside Blender (`with_blender_tools`)
+BLENDER_PARTS = (
+    "moody_blender.py", "fast_ops.py", "script_kit.py", "convert_kit.py", "light_kit.py", "pose_math.py", "pose_kit.py", "between.py", "framing.py",
+)
+# Their commands, which run outside it, and what each is called
+BLENDER_COMMANDS = {"blender_tool.py": "selkies-modal-blender-tool", "pose_tool.py": "selkies-modal-pose-tool"}
 # FilmCraft's, PhotoCraft's, and SoundCraft's Debian packages from their GitHub releases, and the
 # hash each release's SHA256SUMS.txt lists for it
 FILMCRAFT_VERSION = "0.20.1"
@@ -507,9 +513,10 @@ def say(message: str) -> None:
 def blender_install() -> tuple[str, str]:
     """The Dockerfile steps that put Blender and the idle counter's reader on the base image.
 
-    One layer, which the Blender and Unreal sessions both start with, so the
-    Unreal desktop takes the one the Blender session already built from Modal's
-    cache.
+    One layer, which the Blender session, the Unreal session, and the Cut
+    Room's image (the agent's workspace) all start with, so each takes the one
+    already built from Modal's cache. The base image has every library Blender
+    links, with a window or without one.
     """
     series = BLENDER_VERSION.rsplit(".", 1)[0]
     archive = f"https://download.blender.org/release/Blender{series}/blender-{BLENDER_VERSION}-linux-x64.tar.xz"
@@ -614,12 +621,24 @@ def session_image(app: str = "blender") -> modal.Image:
             .add_local_file(HERE / "blender" / "autostart", "/etc/xdg/openbox/autostart", copy=True)
             .add_local_file(HERE / "blender" / "session.py", f"{SHARE}/blender-session.py", copy=True)
             .add_local_file(HERE / "blender" / "run-python.sh", "/usr/local/bin/selkies-modal-blender", copy=True)
-            # Moody's Blender tools: Blender's side, the command the agent runs, and the finish it shares with Unreal's
-            .add_local_file(HERE / "render_kit.py", f"{SHARE}/render_kit.py", copy=True)
-            .add_local_file(HERE / "blender" / "moody_blender.py", f"{SHARE}/blender/moody_blender.py", copy=True)
-            .add_local_file(HERE / "blender" / "blender_tool.py", "/usr/local/bin/selkies-modal-blender-tool", copy=True)
         )
+        image = with_blender_tools(image)
     return with_session(image, app)
+
+
+def with_blender_tools(image: modal.Image) -> modal.Image:
+    """`image`, which holds Blender, with Moody's Blender tools: the commands an agent runs and the parts that run in Blender.
+
+    The same files on every image that has them (the Blender app's, the Unreal
+    desktop's, and the Cut Room's), with the finish they share with Unreal's
+    tools (`render_kit.py`).
+    """
+    image = image.add_local_file(HERE / "render_kit.py", f"{SHARE}/render_kit.py", copy=True)
+    for name in BLENDER_PARTS:
+        image = image.add_local_file(HERE / "blender" / name, f"{SHARE}/blender/{name}", copy=True)
+    for name, command in BLENDER_COMMANDS.items():
+        image = image.add_local_file(HERE / "blender" / name, f"/usr/local/bin/{command}", copy=True)
+    return image
 
 
 def with_session(image: modal.Image, app: str) -> modal.Image:
@@ -739,6 +758,10 @@ def cutroom_image() -> modal.Image:
       programs and Node packages their recipes call; and, above the
       studio's Python, the walkable-worlds kit at `WORLD_KIT`
       (`with_world_kit`).
+    - **Blender** (`blender_install`, the Blender app's own download) under the
+      tools, and Moody's Blender tools over it (`with_blender_tools`), since
+      the agent makes, converts, and glimpses 3D work on its workspace, a
+      machine with no GPU and no display.
 
     The session's screen is a terminal on the log of those commands
     (`cutroom/autostart`), until the versions page is put over it. The layers
@@ -748,7 +771,7 @@ def cutroom_image() -> modal.Image:
     """
     cutroom = HERE / "cutroom"
     return (
-        with_skills(with_score_instruments(with_motion_assets(with_v2(cutroom_tools()))))
+        with_blender_tools(with_skills(with_score_instruments(with_motion_assets(with_v2(cutroom_tools())))))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(cutroom / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
@@ -800,6 +823,8 @@ def cutroom_tools() -> modal.Image:
     chrome = f"sh {SHARE}/hyperframes/install.sh"
     return (
         modal.Image.from_registry(BASE_IMAGE)
+        # First, so the layer is the one the Blender app already built
+        .dockerfile_commands(*blender_install())
         .add_local_file(cutroom / "install.sh", f"{SHARE}/cutroom/install.sh", copy=True)
         .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
         .add_local_file(cutroom / "python.lock", f"{SHARE}/cutroom/python.lock", copy=True)
@@ -1237,7 +1262,7 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
     far, sits under everything else and nothing above it fetches it again.
     """
     unreal = HERE / "unreal"
-    return (
+    desktop = (
         image.dockerfile_commands(*blender_install())
         .add_local_file(unreal / "install.sh", f"{SHARE}/unreal/install.sh", copy=True)
         .dockerfile_commands(
@@ -1317,10 +1342,6 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(HERE / "blender" / "session.py", f"{SHARE}/blender-session.py", copy=True)
         .add_local_file(HERE / "blender" / "run-python.sh", "/usr/local/bin/selkies-modal-blender", copy=True)
-        # What both sets of tools finish with (render_kit.py), and Moody's Blender tools, as the blender app has them
-        .add_local_file(HERE / "render_kit.py", f"{SHARE}/render_kit.py", copy=True)
-        .add_local_file(HERE / "blender" / "moody_blender.py", f"{SHARE}/blender/moody_blender.py", copy=True)
-        .add_local_file(HERE / "blender" / "blender_tool.py", "/usr/local/bin/selkies-modal-blender-tool", copy=True)
         .run_commands(
             # s6 runs as the session's user and writes its state into the services' folder and beside
             # each service, so both stay that user's, as the base image has them; adding the view's
@@ -1333,6 +1354,8 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
             f"ln -sfn ../../send_to_unreal.py {SHARE}/unreal/blender/addons/send_to_unreal.py",
         )
     )
+    # Moody's Blender tools, as the blender app has them, with what they and Unreal's tools finish with
+    return with_blender_tools(desktop)
 
 
 def unreal_editor_archive() -> str | None:

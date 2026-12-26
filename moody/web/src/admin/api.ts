@@ -207,6 +207,36 @@ export interface UserRow extends Person {
    * plane that records none.
    */
   source?: UserSource | null;
+  /**
+   * What an account new in the period got from its first visit, or `null` for an older account and
+   * one that never sent a message; absent from a control plane that does not say.
+   */
+  first?: FirstVisit | null;
+  /**
+   * `null` for an account that is paid for, else whether its free video was made; absent from a
+   * control plane that does not tell them apart.
+   */
+  free?: { video_made: boolean } | null;
+}
+
+/** The accounts of the users table that are not paid for, summed. */
+export interface Testers {
+  /** How many there are. */
+  accounts: number;
+  /** How many made their free video. */
+  videos_made: number;
+  /** What their models and generations cost in the period, in dollars. */
+  cost_usd: number;
+}
+
+/** What an account got from its first visit. */
+export interface FirstVisit {
+  /** Whether it showed or kept anything made. */
+  made: boolean;
+  /** Minutes from its first message to the first such thing, or `null` for none. */
+  minutes: number | null;
+  /** How its last turn ended, as a turn's outcome. */
+  ended: string;
 }
 
 /**
@@ -250,6 +280,8 @@ export interface UsersPage {
   users: UserRow[];
   /** How many found it each way, most first; `null` from a control plane that records none. */
   sources: SourceCount[] | null;
+  /** The accounts that are not paid for, summed; `null` from a control plane that does not tell them apart. */
+  testers: Testers | null;
 }
 
 /** A tool and how often a turn called it. */
@@ -470,7 +502,7 @@ export interface AgentModel {
   new: boolean;
 }
 
-/** What one of the two roles runs on. */
+/** What one of the roles runs on. */
 export interface ModelRole {
   /** The model's id now, or `inherit` for the builder that follows the default. */
   model: string;
@@ -480,8 +512,8 @@ export interface ModelRole {
   automatic: string;
 }
 
-/** A role a model is picked for: the default, or the builder (the `balanced` tier). */
-export type ModelRoleName = 'default' | 'balanced';
+/** A role a model is picked for: the default, the builder (the `balanced` tier), or an account that is not paid for. */
+export type ModelRoleName = 'default' | 'balanced' | 'free';
 
 /** The Claude models on offer, and what each role runs on. */
 export interface AgentModels {
@@ -491,6 +523,8 @@ export interface AgentModels {
   default: ModelRole;
   /** The builder's model. */
   balanced: ModelRole;
+  /** The model of an account that is not paid for; absent from a control plane that holds none to one. */
+  free?: ModelRole;
 }
 
 /** Credits granted to an account by hand, as the ledger recorded them. */
@@ -978,7 +1012,7 @@ export interface AdminClient {
    */
   setMargin(item: string, percent: number): Promise<MarginSaved>;
   /**
-   * Reads the Claude models on offer and what the default and builder roles run on.
+   * Reads the Claude models on offer and what each role runs on.
    *
    * @throws AdminError For a refusal or no answer.
    */
@@ -1375,6 +1409,10 @@ const isOverview: Guard<Overview> = (value): value is Overview => {
   );
 };
 
+/** Checks a value into a {@link FirstVisit}. */
+const isFirstVisit: Guard<FirstVisit> = (value): value is FirstVisit =>
+  isRecord(value) && isBoolean(value.made) && isNullableNumber(value.minutes) && isString(value.ended);
+
 /** Checks a value into a {@link UserRow}. */
 const isUserRow: Guard<UserRow> = (value): value is UserRow =>
   isPerson(value) &&
@@ -1397,7 +1435,16 @@ const isUserRow: Guard<UserRow> = (value): value is UserRow =>
   ].every((name) => isNumber(value[name])) &&
   isNullableString(value.loop) &&
   isNullableString(value.model) &&
-  (value.source === undefined || nullable(isUserSource)(value.source));
+  (value.source === undefined || nullable(isUserSource)(value.source)) &&
+  (value.first === undefined || nullable(isFirstVisit)(value.first)) &&
+  (value.free === undefined || nullable(isFreeUse)(value.free));
+
+/** Checks a value into what a free account's row says of its video. */
+const isFreeUse = (value: unknown): value is { video_made: boolean } => isRecord(value) && isBoolean(value.video_made);
+
+/** Checks a value into {@link Testers}. */
+const isTesters: Guard<Testers> = (value): value is Testers =>
+  isRecord(value) && isNumber(value.accounts) && isNumber(value.videos_made) && isNumber(value.cost_usd);
 
 /** Checks a value into a {@link TurnRow}. */
 const isTurnRow: Guard<TurnRow> = (value): value is TurnRow =>
@@ -1503,7 +1550,8 @@ const isModelRole = (value: unknown): value is ModelRole =>
 
 /** Checks a value into {@link AgentModels}. */
 const isAgentModels: Guard<AgentModels> = (value): value is AgentModels =>
-  isRecord(value) && arrayOf(isAgentModel)(value.models) && isModelRole(value.default) && isModelRole(value.balanced);
+  isRecord(value) && arrayOf(isAgentModel)(value.models) && isModelRole(value.default) && isModelRole(value.balanced) &&
+  (value.free === undefined || isModelRole(value.free));
 
 /** Checks a value into a {@link CreditGrant}. */
 const isCreditGrant: Guard<CreditGrant> = (value): value is CreditGrant =>
@@ -1792,12 +1840,13 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
       const page = await ask(
         'users',
         { days: String(days) },
-        (value: unknown): value is { users: UserRow[]; sources?: SourceCount[] } =>
+        (value: unknown): value is { users: UserRow[]; sources?: SourceCount[]; testers?: Testers } =>
           isRecord(value) &&
           arrayOf(isUserRow)(value.users) &&
-          (value.sources === undefined || arrayOf(isSourceCount)(value.sources)),
+          (value.sources === undefined || arrayOf(isSourceCount)(value.sources)) &&
+          (value.testers === undefined || isTesters(value.testers)),
       );
-      return { users: page.users, sources: page.sources ?? null };
+      return { users: page.users, sources: page.sources ?? null, testers: page.testers ?? null };
     },
     turns: (days, user) =>
       ask(

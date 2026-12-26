@@ -70,11 +70,11 @@ the look, and none when the turn's state names a video style or the person said 
 Show the story in a line and its beats with seconds in the message that starts the work, then
 make it through to the final without waiting.
 
-- **The look** is the one question, asked before any picture is made: the look card, a `look_picker`
+- **The look** is the one question, asked in the same message as a first picture of their strongest moment (in the
+  card's first style, `resolution="1K"`) and before any sheet or take: the look card, a `look_picker`
   with art styles, 3D animated (`mf-3d`) first and then three to five of the animated, painted, and
   handmade ones that suit the story (the `video` skill's "Which looks the card offers"), and the
-  lights and colors that suit it. In the look chosen, make one hero keyframe at `resolution="1K"`, its look line
-  word for word in the prompt, show it, and go on.
+  lights and colors that suit it. Where another look is chosen, redraw that one hero keyframe in it, its look line word for word in the prompt, and go on.
 - **The reference sheet and the draft** are your own checks: look at them (`look: true`), fix
   what is wrong, and go on to the final. Nothing moves before the sheet holds.
 - **After delivery** the person asks for changes: a new look, one take again, another length.
@@ -102,7 +102,7 @@ length.
 | Step | You do | The person sees | Stored |
 |---|---|---|---|
 | 1. The idea | The story in a line and its beats with seconds | The line and the beats, as the work starts | Plan items |
-| 2. The look | The look card; then one hero keyframe in the look picked | The card, the one question; the keyframe | `@hero` in Look |
+| 2. The look | A first keyframe beside the look card; redrawn where another look is picked | The card, the one question; the keyframe | `@hero` in Look |
 | 3. The sheet | Cutouts, turnarounds, a clean plate, as the piece needs; you look at it | The sheet | Look entries |
 | 4. The draft | Each take at 480p, from the approved stills; you look at the motion | The draft | Drafts |
 | 5. The final | The drafts they like made in 1080p with `finish_draft`, as soon as they say so (another model: the same takes again) | The finished piece; changes after | Finals |
