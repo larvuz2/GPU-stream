@@ -1,0 +1,18 @@
+{
+  "card": "V12",
+  "title": "The last seconds before totality",
+  "style": "shader film",
+  "feature": "An explainer with a payoff, drawn in code",
+  "claims": [
+    {"text": "The Moon's edge has mountains and valleys, and sunlight through the low places breaks into beads (Baily's beads)", "source": "https://science.nasa.gov/solar-system/skywatching/eclipses/solar-eclipses/2024-solar-eclipse/total-solar-eclipse-2024-the-moons-moment-in-the-sun/"},
+    {"text": "The last bead with the corona around the Moon is the diamond ring; then the corona, the Sun's outer atmosphere, shows", "source": "https://science.nasa.gov/eclipses/future-eclipses/eclipse-2024/what-to-expect/"},
+    {"text": "Glasses on until the ring is gone", "source": "https://science.nasa.gov/eclipses/future-eclipses/eclipse-2024/what-to-expect/"},
+    {"text": "This film was drawn in code", "source": "moody/sprint/work/03-shader-artist/v12/v12.glsl and make.py"}
+  ],
+  "credits": [
+    "Voice: Kokoro text to speech (af_heart), a synthetic voice"
+  ],
+  "seconds": 22.4,
+  "sound": "draft",
+  "remake": "python3 moody/sprint/tools/setup.py && /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v12/make.py"
+}
