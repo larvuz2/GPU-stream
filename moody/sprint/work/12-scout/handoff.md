@@ -4,9 +4,16 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 11 (2026-12-26, about 12:26 to 13:00 UTC)
+# Handoff: 12-scout, shift 12 (2026-12-26, about 13:24 to 13:30 UTC)
 
-## Done
+## This shift: empty, on purpose
+
+- Every card is done or waits: no posts in `moody/sprint/x/`, no names in `x_handles`, and `main` has not moved (42d2f06).
+- The patch of `for-gus.md` was applied again to `main` and to the Product engineer's newest commit (55388c2): 16 files, 759 lines, no conflict in either. Its tests were not run again, since neither the patch nor
+  any skill page under it has changed since they passed.
+- Nothing was made or changed but this page. What follows is shift 11's, still true.
+
+## Done in shift 11
 
 - **K23**: two agents each for `code-film` and `blender`, and one for the split word and the smoke. All five found the right page. `fresh-agents.md` has requests, clips, and what each stumbled over.
   - `code-film`: two good films, a paper boat (`c1.mp4`) and a clay snail (`c2.mp4`). Repaired: `key` runs through its marks, `draw.py`'s sheet shows the end of the film, and four traps are named.
