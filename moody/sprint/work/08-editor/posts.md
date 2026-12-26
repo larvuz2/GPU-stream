@@ -30,7 +30,7 @@ Headline: Watch this clock slow down / Mira cómo este reloj se frena
 **Español** (título de Shorts: Un reloj cae en un agujero negro)
 
 > Avienta un reloj a un agujero negro y no lo pierdas de vista.  
-> Desde lejos, cada tic tarda más en llegar y se ve más rojo. Nunca llega.  
+> Desde lejos, sus tics llegan cada vez más separados y el reloj se ve más rojo. Nunca termina de llegar.  
 > Dibujado con código, con las herramientas de Moody. moody.tools  
 
 Check: Read against the delivered file.
@@ -101,7 +101,7 @@ Headline: One drop. 100x slower. / Una gota. 100 veces más lenta.
 
 **Español** (título de Shorts: Una gota, 100 veces más lenta)
 
-> Nunca te ha dado tiempo de mirar esto. <!-- codespell:ignore te -->  
+> Esto pasa tan rápido que nunca lo has visto bien. <!-- codespell:ignore te -->  
 > La corona, el cráter, el chorro, las ondas, y otra vez.  
 > Un modelo simplificado, dibujado con código. moody.tools  
 
@@ -109,7 +109,7 @@ Check: Read against the delivered file. The Gatekeeper saw the loop close withou
 
 ## V02 · A storm on a giant planet
 
-Headline: Could Earth fit inside this? / ¿Cabe la Tierra aquí dentro?
+Headline: Could Earth fit inside this? / ¿Cabe la Tierra ahí adentro?
 
 **English** (Shorts title: A storm wider than Earth)
 
@@ -119,7 +119,7 @@ Headline: Could Earth fit inside this? / ¿Cabe la Tierra aquí dentro?
 
 **Español** (título de Shorts: Una tormenta más ancha que la Tierra)
 
-> Esta tormenta de Júpiter es más ancha que la Tierra. Baja por ella.  
+> Esta tormenta de Júpiter es más ancha que la Tierra. Métete hasta el fondo.  
 > Los colores y las nubes están dibujados con código, no son fotos.  
 > moody.tools  
 
@@ -171,9 +171,9 @@ Headline: Where does the last marble go? / ¿A dónde llega la última canica?
 > A physics run in Blender, driven by script.  
 > moody.tools  
 
-**Español** (título de Shorts: Un circuito de canicas en Blender)
+**Español** (título de Shorts: Una pista de canicas en Blender)
 
-> Sigue las canicas. La última tiene un destino.  
+> Sigue las canicas. La última ya sabe a dónde va.  
 > Una simulación física en Blender, hecha con código.  
 > moody.tools  
 
@@ -209,7 +209,7 @@ Headline: I asked for a table / Pedí una mesa
 
 **Español** (título de Shorts: Blender en el navegador)
 
-> Una mesa, luego redonda, luego luz de tarde.  
+> Primero una mesa. Después, redonda. Al final, con luz de tarde.  
 > Es una demostración ilustrada, no una grabación: el chat sigue un guion. La mesa sí se renderizó en Blender.  
 > moody.tools  
 
@@ -271,7 +271,7 @@ Check: The test only works in English; the Spanish post says the video is in Eng
 
 ## V26 · A room that builds itself
 
-Headline: Watch a room build itself / Mira un cuarto armarse solo
+Headline: Watch a room build itself / Mira cómo un cuarto se arma solo
 
 **English** (Shorts title: A room builds itself in Blender)
 
@@ -281,7 +281,7 @@ Headline: Watch a room build itself / Mira un cuarto armarse solo
 
 **Español** (título de Shorts: Un cuarto se arma solo en Blender)
 
-> De un plano a una lámpara encendida de noche.  
+> Empieza en un plano y termina con una lámpara prendida en la noche.  
 > Piso, paredes, muebles y cada libro: armado en Blender con un script.  
 > moody.tools  
 
@@ -299,7 +299,7 @@ Headline: What does a song look like? / ¿Qué forma tiene una canción?
 
 **Español** (título de Shorts: Tu canción tiene una forma)
 
-> Mira cómo una canción se dibuja sola, en una sola vuelta.  
+> Mira cómo una canción se va dibujando sola, en una vuelta, de principio a fin.  
 > El bajo la mueve, la batería la rompe. Dibujado con código.  
 > moody.tools  
 
@@ -317,7 +317,7 @@ Headline: One spin, longer than a year? / ¿Un giro más largo que un año?
 
 **Español** (título de Shorts: Un giro que dura más que el año)
 
-> ¿Qué planeta tarda más en girar una vez que en rodear al Sol?  
+> ¿En qué planeta un solo giro dura más que todo el año?  
 > Adivina antes de la respuesta. Fuente en pantalla. (El video está en inglés.)  
 > moody.tools  
 
@@ -354,7 +354,7 @@ Headline: Is this a picture or a drawing? / ¿Es una imagen o un plano?
 **Español** (título de Shorts: Un plano al que puedes acercarte)
 
 > Un plano al que te acercas y lo sigues leyendo. <!-- codespell:ignore te -->  
-> Cuartos y medidas a escala, salido de CADCraft. El chat es una ilustración. (El video está en inglés.)  
+> Cuartos y medidas a escala, hecho en CADCraft. El chat es una ilustración. (El video está en inglés.)  
 > moody.tools  
 
 Check: Passed, final sound. Never say it is a recording of the studio, a permit drawing, or that the file opens in a named program.
@@ -372,7 +372,7 @@ Headline: the video's own title; no plate
 **Español** (título de Shorts: El pueblo donde tu puerta elige tu país)
 
 > En Baarle, la puerta de tu casa decide en qué país está. <!-- codespell:ignore tu -->  
-> Por eso hay quien ha movido la puerta para cambiarse. (El video está en inglés.)  
+> Por eso hay quien ha movido su puerta para cambiar de país. (El video está en inglés.)  
 > El mapa está dibujado con código. moody.tools  
 
 Check: Passed, final sound. The facts were checked in search results only (`V43.json`); if a comment asks about the
@@ -388,17 +388,17 @@ Headline: You can see the drums coming / Puedes ver venir la batería
 > Every ring is a kick. Watch the tunnel right before the drums stop.  
 > This video was drawn in code. moody.tools  
 
-**Español** (título de Shorts: Ve el ritmo antes de oírlo)
+**Español** (título de Shorts: Mira el ritmo antes de oírlo)
 
 > Ves cada golpe de batería antes de escucharlo.  
-> Cada anillo es un bombo. Mira el túnel justo antes de que la batería pare.  
+> Cada anillo es un bombo. Mira el túnel justo antes de que la batería se calle.  
 > Este video está dibujado con código. moody.tools  
 
 Check: Read against the passed video; no voice.
 
 ## V12 · The last seconds before totality
 
-Headline: The Sun breaks into beads / El Sol se rompe en cuentas
+Headline: The Sun breaks into beads / El Sol se parte en perlas
 
 **English** (Shorts title: The last seconds of a total eclipse)
 
@@ -408,8 +408,8 @@ Headline: The Sun breaks into beads / El Sol se rompe en cuentas
 
 **Español** (título de Shorts: Los últimos segundos de un eclipse total)
 
-> Lo último del Sol se rompe en cuentas, porque la orilla de la Luna no es lisa.  
-> Luego queda una sola: el anillo de diamante. No te quites los lentes hasta que desaparezca. <!-- codespell:ignore te -->  
+> El último hilito de Sol se parte en perlas, porque la orilla de la Luna no es lisa.  
+> Luego queda una sola: el anillo de diamante. No te quites los lentes de eclipse hasta que el anillo desaparezca. <!-- codespell:ignore te -->  
 > Dibujado con código. moody.tools  
 
 Check: Read against the passed video. Keep the safety line.
@@ -535,9 +535,9 @@ Headline: the video's own words; no plate
 > Change the length and the price on the card changes. The prices in this video are examples from a demo.  
 > moody.tools  
 
-**Español** (título de Shorts: Ve el precio antes de que se haga el video)
+**Español** (título de Shorts: Mira el precio antes de hacer el video)
 
-> Ves el precio de un video antes de que se haga.  
+> Sabes cuánto cuesta un video antes de hacerlo.  
 > Cambia la duración y cambia el precio en la tarjeta. Los precios de este video son ejemplos de una demostración. (El video está en inglés.)  
 > moody.tools  
 
@@ -629,7 +629,7 @@ Headline: the video's own words; no plate
 **Español** (título de Shorts: Cuatro notas de una sola cuerda)
 
 > Toca una cuerda a la mitad, luego a un tercio, luego a un cuarto.  
-> Después púlsala y óyelas todas juntas.  
+> Después tócala al aire y escucha las cuatro juntas.  
 > Dibujado con código. (El video está en inglés.)  
 > moody.tools  
 
@@ -647,7 +647,7 @@ Headline: the video's own words; no plate
 
 **Español** (título de Shorts: Alguien toca desde adentro)
 
-> Ada encontró un huevo en la nieve. A medianoche, tocó.  
+> Ada encontró un huevo en la nieve. A medianoche, algo tocó desde adentro.  
 > Pon atención al segundo toquido. Un cuento inventado, dibujado con código.  
 > (El video está en inglés.)  
 > moody.tools  
@@ -727,3 +727,55 @@ Headline: the video's own words; no plate
 > moody.tools  
 
 Check: Read against the passed video.
+
+## V32 · The night train
+
+Headline: What is this fox waiting for? / ¿Qué espera este zorro?
+
+**English** (Shorts title: A fox and the night train)
+
+> Every night the train goes by, and nobody looks out.  
+> Stay for the last car.  
+> A film drawn in code. moody.tools  
+
+**Español** (título de Shorts: Un zorro y el tren de la noche)
+
+> Cada noche pasa el tren y nadie se asoma.  
+> Quédate hasta el último vagón.  
+> Una película dibujada con código. moody.tools  
+
+Check: Read against the final mix and its `.json`.
+
+## V53 · The church that drove across town
+
+Headline: This church is driving across town / Esta iglesia va cruzando la ciudad
+
+**English** (Shorts title: This church drove across town)
+
+> In 2025, a church in Sweden drove across town.  
+> An iron mine was opening cracks in the ground, so it left in one piece, slower than you walk.  
+> A map story drawn in code. moody.tools  
+
+**Español** (título de Shorts: Esta iglesia cruzó la ciudad)
+
+> En 2025, una iglesia en Suecia cruzó la ciudad sobre ruedas.  
+> Una mina de hierro estaba agrietando el suelo, así que se fue entera, más lento de lo que caminas.  
+> Una historia en mapas dibujada con código. moody.tools  
+
+Check: Read against the final mix and its `.json`.
+
+## V57 · One sheet, one table
+
+Headline: What do these shapes make? / ¿Qué se arma con estas piezas?
+
+**English** (Shorts title: One sheet of plywood, one table)
+
+> One sheet of plywood. No screws. One table.  
+> This film is a 3D illustration. In Moody you can ask for a drawing and a DXF cutting file. moody.tools  
+
+**Español** (título de Shorts: Una hoja de triplay, una mesa)
+
+> Una hoja de triplay. Sin tornillos. Una mesa.  
+> Este video es una ilustración en 3D. En Moody puedes pedir un plano y un archivo DXF para cortar. moody.tools  
+
+Check: Read against the final mix and its `.json`.

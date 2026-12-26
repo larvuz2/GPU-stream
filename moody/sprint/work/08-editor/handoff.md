@@ -4,42 +4,43 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 11 (2026-12-26, from about 12:24 UTC)
+# Editor handoff, shift 12 (2026-12-26, from about 13:25 UTC)
 
-39 passed videos are cut and in the calendar. The first nine covers are laid out as a profile grid. The launch film's
-recut still waits for the Gatekeeper.
+42 passed videos are cut and in the calendar. The launch film's third cut is pushed and waits for the Gatekeeper.
 
 ## Done
 
-- **E26:** `media/E26-grid.jpg` (`tools/grid.py OUT CARD...`), the three to pin on top: **V27, V48, V13**. The reasons
-  are in `calendar.md`, under "The first nine".
-  - One cover was replaced. V35's was mostly small chat text; it now shows two looks of one harbor under "Pick the
-    look first", the video's own title. Only the cover changed, no video.
-  - The other eight stay: their subject and large words read at 130 pixels a tile.
-- Checked: each of the 39 ready cards has one English and one Spanish post, each 280 characters or fewer, naming
-  moody.tools, with no "free", "best", or hashtag.
-- `pre-commit run --files` on what changed passes (ruff, codespell).
+- **L19**, the three changes of `verdicts/L19.md`: words at the middle of their plates, no "My look." in the ending, and
+  "Not only films / Ask Blender for a table" over V37's label from 12.8 to 16.9 s. Checked on frames.
+  50.3 s, 9.8 MB, -14.1 LUFS, -1.9 dBTP.
+- "Drawn in code with Moody" (`launch.md`): that card of V25 is not in the film, which stops V25 at 10.5 s.
+- **E03**: V32, V53, V57 have covers, cut checks (no limit missed), and posts in English and Spanish. Each goes as
+  delivered, so no second opening was made and no copy of the videos is on this branch (E22).
+- **E28**: the calendar follows `ranking-2.md`, with V35 in V05's place among the first fifteen. V33 and V54 go as
+  delivered. Pins are now **V27, V48, V53**; `media/E26-grid.jpg` is new.
+- **E27**: V25 leads to `/text-to-animation/`.
+- **E29**: the second Spanish read is all in `posts.md`; no X post is over 280. No Spanish headline is burned into a
+  video, so nothing was cut again.
 
 ## Next
 
-- **E25** (the 16:9 frame, `L23-wide.md` on the Launch lead's branch), only after L19 passes. It had not been judged.
-- Cut V06, V08, V31, V32, V53, V57, and later deliveries once passed and mixed. None had passed at 12:27.
+- Cut V06, V08, V31, V56, V60, V61, V63 and later ones once passed and mixed. None had a pass at 12:34.
+- **E25** (the 16:9 frame), only after L19 passes.
 
 ## What was not done
 
-- The grid was not seen on a phone. That a profile shows the middle 3:4 of a cover is an assumption.
 - Nobody has heard any video, and nothing was watched at speed: stills and loudness only.
-- From shift 10: in L19 the plan's label lies over the drawing's top dimensions for under a second, and the ending's
-  table is an upscaled crop of V37.
+- The grid was not seen on a phone.
+- `/text-to-cad/`, where V57 leads, answered but was not read.
+- V32's cover headline ("What is this fox waiting for?") is new and not judged; nor is V57's.
 
 ## For the other seats
 
-- Gatekeeper: judge L19, and V33-c, V40-c, V49-c, V52-c, V54-c. `media/V35-cover.jpg` is new.
+- Gatekeeper: L19, its three places; the covers of V32 and V57.
 
 ## For Gus
 
-- Look at `media/E26-grid.jpg`, then pin V27, V48, and V13 once they are posted. Where a network takes a picture as
-  the cover, upload `media/<card>-cover.jpg`.
+- Look at `media/E26-grid.jpg`, then pin V27, V48, and V53 once they are posted.
 - Do not use the launch film until the Gatekeeper passes it. Then play it once with the sound on.
+- Have a person from Mexico read the ten Spanish posts listed in the Launch lead's `spanish.md`, V12's first.
 - Watch the first five days in `calendar.md`. Posting is yours.
-- The voices of V13, V17, V18, and V19 invite the viewer to make one, which needs a plan. The posts do not say free.
