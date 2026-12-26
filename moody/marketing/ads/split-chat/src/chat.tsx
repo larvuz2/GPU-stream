@@ -154,7 +154,7 @@ function Item({ ad, item, t, media }: ItemProps) {
     <Entering p={item.fresh === true ? 1 : easeOut(progress(t, item.at, ENTER))} fade={item.kind === 'card' ? covered(ad, item, t) : 0} rise={item.kind === 'card'}>
       {item.kind === 'part' ? (
         <li>
-          <PartView item={item} t={t} />
+          <PartView item={item} t={t} media={media} />
         </li>
       ) : item.kind === 'user' ? (
         <UserMessage text={item.text} queue={null} attachments={[]} assets={null} onOpen={() => undefined} />
@@ -242,6 +242,8 @@ export function ChatPanel({ ad, t, panel, shake, media }: ChatPanelProps) {
     height: panel.height,
     transform: `translate(${String(shake.x * 0.6)}px, ${String(shake.y * 0.6)}px)`,
     visibility: panel.gone ? ('hidden' as const) : ('visible' as const),
+    // Going dark, its light goes first and the black panel it leaves fades from the black film last.
+    ...(panel.light < 1 ? { filter: `brightness(${String(panel.light ** 2)})`, opacity: clamp(panel.light * 3) } : {}),
   };
   // A fresh entry takes the panel to itself, so nothing above it is ever cut in half; what it replaces fades
   // out over it as it rises in.

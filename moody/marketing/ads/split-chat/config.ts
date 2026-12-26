@@ -78,6 +78,15 @@ export interface Tile {
   label: string;
   /** The picture's file name without extension, in the keys folder. */
   image: string;
+  /** Where this picture's square is cut, when its subject is not where the card's crop is. */
+  crop?: Crop;
+}
+
+/** A square cut out of a picture: its center as shares, and its side as a share of the width. */
+export interface Crop {
+  x: number;
+  y: number;
+  width: number;
 }
 
 /** An interactive card of the conversation. */
@@ -88,8 +97,8 @@ export type CardSpec =
       input: string;
       tiles: readonly Tile[];
       button: string;
-      /** The square cut out of each picture: its center as shares, and its side as a share of the width. */
-      crop: { x: number; y: number; width: number };
+      /** The square cut out of each picture, a tile's own winning over it. */
+      crop: Crop;
     }
   | {
       kind: 'slider';
@@ -228,6 +237,24 @@ export interface WallSpec {
   sale: { dark: number; first: number; arrive: number; until: number };
 }
 
+/** A later season's card, which stacks over the one before it at `at`, pushing that one back. */
+export interface Season {
+  at: number;
+  title: string;
+  /** Its episodes' thumbnails, as {@link Episode.image}. */
+  images: readonly string[];
+}
+
+/** A row of a season's list, which slams in at `at`. */
+export interface Episode {
+  at: number;
+  /** Its thumbnail's file name without extension, in the keys folder; a 9:16 picture. */
+  image: string;
+  title: string;
+  /** Whether it is made, comes next, or is still to come. */
+  state: 'Ready' | 'Next' | 'Locked';
+}
+
 /** A part of the panel that is not a studio card of the conversation's own kinds. */
 export type Part =
   | { type: 'goal'; title: string; goal: string; lanes: readonly string[]; button: string; press: number }
@@ -235,7 +262,11 @@ export type Part =
   | { type: 'theory'; claim: string; test: string; held: number }
   | { type: 'lanes'; lanes: readonly { name: string; from: number; to: number; posts: number; ratio: number }[]; moves: readonly [half: number, whole: number] }
   | { type: 'approval'; amount: string; title: string; detail: string; tool: string; allow: number }
-  | { type: 'sale'; text: string; from: string };
+  | { type: 'sale'; text: string; from: string }
+  | { type: 'season'; title: string; episodes: readonly Episode[]; later: readonly Season[] }
+  /** Nothing: a `fresh` one empties the panel. */
+  | { type: 'clear' }
+  | { type: 'post'; title: string; detail: string; tool: string; networks: readonly (readonly [id: string, name: string])[]; allow: number };
 
 /** A spoken word of the ad. */
 export interface Word {
@@ -324,9 +355,12 @@ export interface Effect {
   toward?: readonly [number, number];
 }
 
-/** How the panel leaves: burned away from its top, or drawn whole into a point of the film. */
+/**
+ * How the panel leaves: burned away from its top, drawn whole into a point of the film, or gone
+ * dark, its light drawn out as the film's is.
+ */
 export type Exit =
-  | { kind: 'burn'; at: number; duration: number }
+  | { kind: 'burn' | 'dark'; at: number; duration: number }
   | { kind: 'swallow'; at: number; duration: number; into: readonly [number, number] };
 
 /**
@@ -346,6 +380,8 @@ export interface Label {
   y: number;
   /** Whether it is a quiet credit, small and dim. */
   quiet?: boolean;
+  /** Whether it is a title card: a show's name, large, over its genre. */
+  title?: boolean;
   /** The point a leader line runs to. */
   leader?: readonly [number, number];
   /** The two ends of a dimension line. */
@@ -370,6 +406,8 @@ export interface AdConfig {
   note: string;
   /** The shots, in order; the first starts at 0. None where the film is a wall. */
   shots: readonly Shot[];
+  /** A stretch in which the film is pure black, with nothing captioned over it. */
+  blackout?: readonly [from: number, until: number];
   /** How long the last frames fade into the first, for a video that plays again. */
   loop?: number;
   /** The scene drawn in place of clips. */

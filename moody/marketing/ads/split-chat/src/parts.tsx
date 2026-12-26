@@ -8,17 +8,20 @@
  * The panel's parts of a channel's conversation, each the studio's own component where it has one:
  * the lanes and the theory of `studio/growth`, the approval card as an ads tool's call shows it,
  * and the networks' marks. The goal, the posted count, and the sale are lines of the studio's card
- * styles. A part's progress and its answer are given by the time, so nothing animates by itself.
+ * styles, as is a season's list of episodes, and a post's approval is the approval card with the
+ * networks' marks beside its title. A part's progress and its answer are given by the time, so nothing animates by itself.
  * @module
  */
 import type { CSSProperties } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Lock } from 'lucide-react';
 import { ApprovalCard } from '../../../../web/src/studio/ApprovalCard.tsx';
 import { LanesBar } from '../../../../web/src/studio/growth/LanesBar.tsx';
 import { TheoryRow } from '../../../../web/src/studio/growth/TheoryRow.tsx';
 import { SocialMark } from '../../../../web/src/studio/SocialMarks.tsx';
-import { progress, reach } from './math.ts';
+import { clamp, easeOut, progress, reach, spring } from './math.ts';
+import type { Media } from './media.ts';
 import type { ItemOf } from './state.ts';
+import type { Part } from '../config.ts';
 
 /** The approval's amount as the custom property the stylesheet draws it from. */
 function amountStyle(amount: string): CSSProperties & { '--amount': string } {
@@ -31,10 +34,71 @@ interface PartViewProps {
   item: ItemOf<'part'>;
   /** The time. */
   t: number;
+  /** The ad's media. */
+  media: Media;
+}
+
+/** Props of {@link Seasons}. */
+interface SeasonsProps {
+  part: Extract<Part, { type: 'season' }>;
+  /** The time. */
+  t: number;
+  /** The ad's media. */
+  media: Media;
+}
+
+/**
+ * Renders a season's list, its card growing with each row, and the later seasons' cards stacked
+ * over it, each leaving the titles of those under it in view.
+ */
+function Seasons({ part, t, media }: SeasonsProps) {
+  const later = part.later.filter((season) => t >= season.at);
+  /** How far the card at `index` of the stack is pushed back by those over it. */
+  const pushed = (index: number): CSSProperties => {
+    const back = part.later.slice(index).reduce((sum, season) => sum + easeOut(progress(t, season.at, 0.25)), 0);
+    return { transform: `scale(${String(1 - 0.04 * back)})`, filter: `brightness(${String(1 - 0.22 * back)})` };
+  };
+  return (
+    <div className="ad-seasons">
+      <div className="ai-card ad-season rounded-2xl p-3" style={pushed(0)}>
+        <p className="ad-season-title">{part.title}</p>
+        <ol>
+          {part.episodes.map((episode, index) => {
+            const p = spring(t - episode.at, 22, 0.55);
+            return t < episode.at ? null : (
+              <li key={episode.title} data-state={episode.state} style={{ opacity: clamp(p * 2), transform: `scale(${String(1.25 - 0.25 * p)})` }}>
+                <img src={media.still(episode.image)} alt="" />
+                <span className="ad-season-number">{index + 1}</span>
+                <span className="ad-season-name">{episode.title}</span>
+                <span className="ad-season-state">
+                  {episode.state === 'Ready' ? <Check className="size-3.5" aria-hidden="true" /> : null}
+                  {episode.state === 'Locked' ? <Lock className="size-3.5" aria-hidden="true" /> : null}
+                  {episode.state}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      {later.map((season, index) => {
+        const p = spring(t - season.at, 20, 0.6);
+        return (
+          <div key={season.title} className="ai-card ad-season ad-season-later rounded-2xl p-3" style={{ top: 34 * (index + 1), ...pushed(index + 1), translate: `0 ${String((1 - p) * 120)}px`, opacity: clamp(p * 2) }}>
+            <p className="ad-season-title">{season.title}</p>
+            <div className="ad-season-thumbs">
+              {season.images.map((image) => (
+                <img key={image} src={media.still(image)} alt="" />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /** Renders one part of the conversation at a time. */
-export function PartView({ item, t }: PartViewProps) {
+export function PartView({ item, t, media }: PartViewProps) {
   const part = item.part;
   switch (part.type) {
     case 'goal':
@@ -105,6 +169,24 @@ export function PartView({ item, t }: PartViewProps) {
         // The amount stands between the card's title and its line, drawn by the stylesheet from this value.
         <div data-ad-card={item.id} className="ad-card ad-ads" style={amountStyle(part.amount)}>
           <ApprovalCard title={part.title} detail={part.detail} tool={part.tool} lasting={false} outcome={t >= part.allow + 0.35 ? 'once' : null} live onDecide={() => Promise.resolve()} />
+        </div>
+      );
+    case 'season':
+      return <Seasons part={part} t={t} media={media} />;
+    case 'clear':
+      return null;
+    case 'post':
+      return (
+        <div data-ad-card={item.id} className="ad-card ad-post">
+          <ApprovalCard title={part.title} detail={part.detail} tool={part.tool} lasting={false} outcome={t >= part.allow + 0.35 ? 'once' : null} live onDecide={() => Promise.resolve()} />
+          <ul className="ad-post-marks">
+            {part.networks.map(([id, name], index) => (
+              // Each mark lights in turn once the post is allowed.
+              <li key={id} data-lit={t >= part.allow + 0.2 + index * 0.18 ? true : undefined}>
+                <SocialMark network={id} name={name} className="size-5" />
+              </li>
+            ))}
+          </ul>
         </div>
       );
     case 'sale':

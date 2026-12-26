@@ -159,6 +159,11 @@ async function boot(): Promise<void> {
       const since = Math.round((t - ad.wall.snap) * FRAME.fps);
       host.style.translate = since >= 0 && since < 3 ? `${String([2.4, -2.4, 1.2][since])}px ${String([-1.6, 1.6, -0.8][since])}px` : 'none';
     }
+    const { blackout } = ad;
+    if (blackout !== undefined && t >= blackout[0] && t < blackout[1]) {
+      film.fillStyle = '#000';
+      film.fillRect(0, 0, FRAME.width, FRAME.height);
+    }
     const embers = layer('embers');
     for (const effect of ad.embers) {
       const since = t - effect.at;
@@ -178,7 +183,7 @@ async function boot(): Promise<void> {
     if (leaving !== null && t >= leaving.at && t < ad.end.at) {
       if (leaving.kind === 'swallow') {
         drawSwallow(exit, sparks, texture, panelAt(ad, leaving.at).top, leaving, t);
-      } else {
+      } else if (leaving.kind === 'burn') {
         if (!panel.gone) {
           drawBurn(exit, film.canvas, panel.top, progress(t, leaving.at, leaving.duration), t);
         }

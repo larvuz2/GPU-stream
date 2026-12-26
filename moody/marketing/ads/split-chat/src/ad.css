@@ -651,18 +651,21 @@ body,
   line-height: 1.15;
 }
 
-.ad-panel .ad-ads .approval-card {
+.ad-panel .ad-ads .approval-card,
+.ad-panel .ad-post .approval-card {
   border: 0;
   border-radius: 0;
   background: none;
   padding: 10px 14px 12px;
 }
 
-.ad-panel .ad-ads .approval-card p {
+.ad-panel .ad-ads .approval-card p,
+.ad-panel .ad-post .approval-card p {
   margin-top: 2px;
 }
 
-.ad-panel .ad-ads .approval-card .flex-wrap {
+.ad-panel .ad-ads .approval-card .flex-wrap,
+.ad-panel .ad-post .approval-card .flex-wrap {
   margin-top: 6px;
 }
 
@@ -671,7 +674,8 @@ body,
   line-height: 1.35;
 }
 
-.ad-panel .ad-ads .approval-card .btn {
+.ad-panel .ad-ads .approval-card .btn,
+.ad-panel .ad-post .approval-card .btn {
   min-height: 34px;
   font-size: 15px;
 }
@@ -794,4 +798,162 @@ body,
 
 .ad-outgoing .ad-moment {
   top: 0;
+}
+
+/* The pick of three names stays on one line each. */
+.ad-panel [data-ad-card='who'] .ui-pick-label {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* A show's title card over its film. */
+.ad-label[data-title] > div {
+  width: 420px;
+}
+
+.ad-label[data-title] > div::before {
+  inset: -24px 0;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.45) 60%, transparent);
+}
+
+.ad-label[data-title] p {
+  font-size: 40px;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.ad-label[data-title] .ad-label-sub {
+  color: var(--color-lime);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  opacity: 1;
+}
+
+/* A season's list: a slot per episode, each row large enough for a phone. */
+.ad-season-title {
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.ad-season ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ad-season li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 58px;
+  margin-top: 6px;
+  padding: 0 10px 0 4px;
+  border-radius: 10px;
+  background: #1a1922;
+}
+
+.ad-season img {
+  width: 29px;
+  height: 52px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.ad-season-number {
+  color: var(--color-faint);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ad-season-name {
+  font-size: 18px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.ad-season-state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.ad-season [data-state='Ready'] .ad-season-state {
+  color: var(--color-lime);
+}
+
+.ad-season [data-state='Locked'] :is(img, .ad-season-name) {
+  opacity: 0.55;
+}
+
+.ad-season [data-state='Locked'] img {
+  filter: blur(1.5px);
+}
+
+.ad-seasons {
+  position: relative;
+}
+
+.ad-season {
+  transform-origin: top center;
+}
+
+.ad-season-later {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border: 1px solid #4a4660;
+  background: #16151d;
+  box-shadow: 0 -8px 20px rgb(0 0 0 / 0.6);
+}
+
+.ad-season-thumbs {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ad-season .ad-season-thumbs img {
+  flex: 1;
+  min-width: 0;
+  height: 106px;
+  object-position: 50% 38%;
+}
+
+/* A post's approval: the card, and the marks of where it goes beside its title. */
+.ad-post {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #4a4660;
+  border-radius: 1rem;
+  background: #121118;
+}
+
+.ad-post-marks {
+  position: absolute;
+  top: 34px;
+  right: 14px;
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+}
+
+.ad-post-marks li[data-lit] {
+  color: var(--color-lime);
+  filter: drop-shadow(0 0 6px rgb(214 250 114 / 0.7));
+}
+
+.ad-panel .ad-post .approval-card .font-medium {
+  font-size: 19px;
 }

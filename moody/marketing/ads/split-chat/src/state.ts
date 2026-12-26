@@ -6,7 +6,7 @@
 
 /**
  * What the ad shows at a time, derived from its config alone: the panel's height, the camera's
- * shake, a card's value, the composer's text, and whether the panel is gone.
+ * shake, a card's value, the composer's text, and whether the panel is gone or going dark.
  * @module
  */
 import { FRAME, type AdConfig, type ChatItem } from '../config.ts';
@@ -25,6 +25,8 @@ export interface Panel {
   composer: number;
   /** Whether the page's panel is off the frame: burned away, or handed to the canvas that swallows it. */
   gone: boolean;
+  /** How much of its light it still has, 0 to 1; less than 1 only while it goes dark. */
+  light: number;
 }
 
 /** Where the panel is at `t`: each move springs from where the ones before left it. */
@@ -38,8 +40,9 @@ export function panelAt(ad: AdConfig, t: number): Panel {
     composer += ((state.composer ? 1 : 0) - composer) * easeOut(progress(t, state.at, 0.16));
   }
   const px = height * FRAME.height;
-  const gone = ad.exit !== null && t >= ad.exit.at + (ad.exit.kind === 'burn' ? ad.exit.duration : 0);
-  return { height: px, top: FRAME.height - px, composer: clamp(composer), gone };
+  const gone = ad.exit !== null && t >= ad.exit.at + (ad.exit.kind === 'swallow' ? 0 : ad.exit.duration);
+  const light = ad.exit?.kind === 'dark' ? 1 - progress(t, ad.exit.at, ad.exit.duration) : 1;
+  return { height: px, top: FRAME.height - px, composer: clamp(composer), gone, light };
 }
 
 /** The camera's offset at `t`, in CSS pixels, each shake dying away over its length. */

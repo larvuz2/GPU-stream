@@ -75,7 +75,7 @@ export function Labels({ ad, t }: TimedProps) {
       const p = reach(progress(t, label.from, 0.5));
       const shown = clamp((t - label.from) / 0.22) * clamp((label.until - t) / 0.22);
       return (
-        <div key={label.text} className="ad-label" data-quiet={label.quiet === true ? true : undefined} style={{ opacity: shown }}>
+        <div key={label.text} className="ad-label" data-quiet={label.quiet === true ? true : undefined} data-title={label.title === true ? true : undefined} style={{ opacity: shown }}>
           <svg className="ad-layer" viewBox={`0 0 ${String(FRAME.width)} ${String(FRAME.height)}`} aria-hidden="true">
             {lines(label, p)}
           </svg>
@@ -96,8 +96,8 @@ interface CaptionsProps extends TimedProps {
 
 /** Renders the captions above the panel, or lower once it is gone. */
 export function Captions({ ad, t, words }: CaptionsProps) {
-  // The end card's own text carries what is said over it.
-  if (t >= ad.end.at) {
+  // The end card's own text carries what is said over it, and a blackout takes the last word with it.
+  if (t >= ad.end.at || (ad.blackout !== undefined && t >= ad.blackout[0] && t < ad.blackout[1])) {
     return null;
   }
   const group = groupsOf(words).find((one) => t >= one.from && t < one.to);

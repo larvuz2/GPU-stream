@@ -11,6 +11,7 @@ function of its time, so renders are repeatable. An ad is one file, `ads/<name>.
 | 01 `angrier` | A baby dragon who cannot breathe fire is made angrier until the chat burns. | `node render.ts --ad angrier --media <media>` |
 | 02 `closer` | Two black holes, drawn by shaders, are pushed together until one swallows the chat. | `node render.ts --ad closer --media <media>` |
 | 03 `channel` | One chat runs a whole channel: twenty videos posted, the second where viewers leave found and cut, the winning lane grown, an ad approved, and a first sale. | `node render.ts --ad channel --media <media>` |
+| 04 `episode` | A candle ad that is an episode of a micro show: its brand makes the candle a season, picks who lit it, posts it, and the film cuts to black on a second candle. | `node render.ts --ad episode --media <media>` |
 
 Ad 03 must not be posted until Growth is live and ads are open to everyone: it shows both. Its numbers are
 examples, and the frame says so.
@@ -28,6 +29,11 @@ examples, and the frame says so.
 
 Angrier's clips are `c01` to `c11`: the egg hatching and the sketch hero, the blush and puff, anime, clay, 3D,
 grumpy, furious, inhale, fire, the flight, the cliff.
+
+Episode's clips are `hall`, `ring`, `label`, `feed`, `street`, `bakery`, `sneaker`, `sauce`, `ex`, `neighbor`,
+`double`, `post`, `behind`, `hand`, and `match`. `feed` (dull ads flicked past until the hall stops the thumb) and
+`post` (the episode flying to the networks' marks) are pages drawn frame by frame outside this folder; `FEED` and
+`POST` in `ads/episode.ts` mirror the times inside them.
 
 ## Shader ads
 
@@ -57,15 +63,20 @@ WebGL on swiftshader, so any machine draws the same frame. `loop` fades an ad's 
 node render.ts --ad channel --media <media> --scale 0.5 --workers 2 --out <media>/../out/draft.mp4
 ```
 
-## The exit and the labels
+## The exit, the labels, and the panel's parts
 
-`exit` is how the panel leaves: `burn`, from the top down in flames, or `swallow`, drawn whole into the point
-`into` of the film (`src/swallow.ts`). For a swallow, each render page first pictures the panel and then bends that
-picture; `--serve` shows a plain panel in its place.
+`exit` is how the panel leaves: `burn`, from the top down in flames, `dark`, its light drawn out, or `swallow`,
+drawn whole into the point `into` of the film (`src/swallow.ts`). For a swallow, each render page first pictures the
+panel and then bends that picture; `--serve` shows a plain panel in its place. `blackout` holds the film pure
+black, uncaptioned.
 
 `labels` are facts set over the film, centered at `x` with their top at `y`, in CSS pixels of the 432x768 frame:
 `text`, a smaller `sub`, `from`, `until`, and a `leader` to a point or a dimension `span` between two, which draw
-on. `quiet` makes a small credit. Embers with `toward` are dust falling into a point.
+on. `quiet` makes a small credit and `title` a show's title card. Embers with `toward` are dust falling into a point.
+
+Besides cards, the conversation takes `part` entries (`src/parts.tsx`): among them `season`, a list of episodes
+that slam in, with later seasons stacking over it; `post`, the studio's approval card with the networks' marks; and
+`clear`, which as a `fresh` entry empties the panel.
 
 ## Making the next ad
 

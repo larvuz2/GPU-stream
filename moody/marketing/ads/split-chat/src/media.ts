@@ -74,6 +74,11 @@ export class Media {
     return `/m/key/${encodeURIComponent(name)}`;
   }
 
+  /** The address of a picture shown whole. */
+  still(name: string): string {
+    return `/m/still/${encodeURIComponent(name)}`;
+  }
+
   /**
    * The frame of a clip at a time of the clip, holding the last one past its end.
    *

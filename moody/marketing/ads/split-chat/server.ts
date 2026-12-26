@@ -157,7 +157,8 @@ export async function serve(ad: AdConfig, folders: Folders, port = 0): Promise<{
     return name;
   };
   const files = await pageFiles(folders.dist);
-  const shots = [...new Map(shotsOf(ad).map((shot) => [shot.clip, shot])).values()];
+  // One per clip, the first that shows it, which lists its stills.
+  const shots = [...new Map([...shotsOf(ad)].reverse().map((shot) => [shot.clip, shot])).values()];
   const clips: Record<string, number> = {};
   // Three decoders at a time leaves the machine usable and is as fast as more.
   for (let at = 0; at < shots.length; at += 3) {
@@ -193,7 +194,14 @@ export async function serve(ad: AdConfig, folders: Folders, port = 0): Promise<{
   for (const item of ad.chat) {
     if (item.kind === 'card' && item.card.kind === 'pick') {
       for (const tile of item.card.tiles) {
-        files.set(`/m/key/${encodeURIComponent(tile.image)}`, await tileOf(find(folders.keys, tile.image, PICTURES), item.card.crop, folders.cache));
+        files.set(`/m/key/${encodeURIComponent(tile.image)}`, await tileOf(find(folders.keys, tile.image, PICTURES), tile.crop ?? item.card.crop, folders.cache));
+      }
+    }
+  }
+  for (const item of ad.chat) {
+    if (item.kind === 'part' && item.part.type === 'season') {
+      for (const image of [...item.part.episodes.map((episode) => episode.image), ...item.part.later.flatMap((season) => season.images)]) {
+        files.set(`/m/still/${encodeURIComponent(image)}`, await stillOf(find(folders.keys, image, PICTURES), folders.cache));
       }
     }
   }
