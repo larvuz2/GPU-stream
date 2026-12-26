@@ -11,25 +11,28 @@
  *
  * This module stands in for the control plane, so it alone in the web package works out prices: it
  * follows the control plane's quote rules (the contract's section 2.1, with the reference price the
- * regular price charged after a promotion) over a fixed book: the catalog's three plans at a raised
+ * regular price charged after a promotion). The demo is public, so what it shows unless a scene asks
+ * for more is what the catalog sells: its plans at their monthly prices and nothing else. The scenes
+ * that show an offer read an invented book instead: the three plans at a raised
  * second version (Lite $30, Plus $140, Ultra $300 a month, credits a week unchanged), each sold annually at
  * 15% off twelve monthly payments, one promotion, and one perk, every figure inside the cost floor
  * the fal cost study sets. The pages read its answer exactly as they read the server's, so nothing
  * they show is worked out by them.
  *
  * A scene (the page's `demo` parameter) chooses the state:
- * - any scene not named below: a "Launch offer" of 20% off the first 3 months of monthly billing on
+ * - any scene not named below: the catalog's plans and prices, with no annual price, promotion, or perk;
+ * - `launch-offer`: a "Launch offer" of 20% off the first 3 months of monthly billing on
  *   every plan, for new subscribers, ending 14 days after the page opened, and the Seedream perk
  *   (unlimited Seedream 5.5 images for 30 days, 25 a day and 500 in total) on Plus and Ultra;
- * - `fixed-price`: the default with "Launch prices" in place of the launch offer: Lite $20, Plus
+ * - `fixed-price`: `launch-offer` with "Launch prices" in place of the launch offer: Lite $20, Plus
  *   $100, and Ultra $200 a month for the first 3 months of monthly billing, for new subscribers;
  * - `no-promotion`: annual prices, no promotion, no perk;
  * - `promotion-ending`: the launch offer ending three minutes after the page opened, so its
  *   countdown can be watched to zero, after which the answer has no promotion;
  * - `annual-perk`: annual prices and the perk, no promotion;
- * - `subscribed`: the default as a Plus subscriber on monthly billing sees it, which the
+ * - `subscribed`: `launch-offer` as a Plus subscriber on monthly billing sees it, which the
  *   new-subscriber promotion does not apply to;
- * - `offer-changed`: the default, whose first answer names an older version of each plan, so the
+ * - `offer-changed`: `launch-offer`, whose first answer names an older version of each plan, so the
  *   first checkout is refused as a changed offer (412);
  * - `offers-error`: no answer at all;
  * - `offline`: payments not switched on.
@@ -59,10 +62,21 @@ const DAY = 24 * HOUR;
 /** When this page opened, which every scene's times are set from, so they hold across reads. */
 const OPENED = Date.now();
 
-/** The monthly price of each plan's current version in the demo, in cents, by plan id. */
+/** The scenes that show the invented book: raised and annual prices, and the promotion and perk each says. */
+const OFFER_SCENES: ReadonlySet<string> = new Set([
+  'launch-offer',
+  'fixed-price',
+  'no-promotion',
+  'promotion-ending',
+  'annual-perk',
+  'subscribed',
+  'offer-changed',
+]);
+
+/** The monthly price of each plan's current version in the invented book, in cents, by plan id. */
 const MONTHLY_CENTS: Readonly<Record<string, number>> = { lite: 3_000, plus: 14_000, ultra: 30_000 };
 
-/** The annual price the demo sells each plan at, in cents, by plan id: 15% off twelve monthly payments. */
+/** The annual price the invented book sells each plan at, in cents, by plan id: 15% off twelve monthly payments. */
 const ANNUAL_CENTS: Readonly<Record<string, number>> = { lite: 30_600, plus: 142_800, ultra: 306_000 };
 
 /** The version a checkout buys in the demo. */
@@ -121,7 +135,7 @@ export interface DemoOfferOptions {
  * @returns The promotion, or `null`.
  */
 function promotionOf(scene: string, now: number): DemoPromotion | null {
-  if (scene === 'no-promotion' || scene === 'annual-perk') {
+  if (!OFFER_SCENES.has(scene) || scene === 'no-promotion' || scene === 'annual-perk') {
     return null;
   }
   const fixed = scene === 'fixed-price';
@@ -146,7 +160,7 @@ function promotionOf(scene: string, now: number): DemoPromotion | null {
  * @returns The perk, or `null`.
  */
 function perkOf(scene: string): OfferPerk | null {
-  if (scene === 'no-promotion') {
+  if (!OFFER_SCENES.has(scene) || scene === 'no-promotion') {
     return null;
   }
   return {
@@ -293,11 +307,12 @@ export function demoOffers(
   const promotion = promotionOf(name, now);
   const perk = perkOf(name);
   const eligible = !signedIn ? null : promotion?.newOnly === true ? newSubscriber : true;
+  const invented = OFFER_SCENES.has(name);
   const quoted = raw.plans.map((plan) => {
     const book: DemoPlan = {
       id: plan.id,
-      monthly: MONTHLY_CENTS[plan.id] ?? Math.round(plan.usd * 100),
-      annual: ANNUAL_CENTS[plan.id] ?? null,
+      monthly: (invented ? MONTHLY_CENTS[plan.id] : undefined) ?? Math.round(plan.usd * 100),
+      annual: invented ? (ANNUAL_CENTS[plan.id] ?? null) : null,
     };
     return {
       plan,

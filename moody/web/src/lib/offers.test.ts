@@ -14,7 +14,8 @@
  * price with the regular price that follows it; a promotion that sets a price on each plan charges
  * that price and shows each card's own saving, and a control plane that predates such prices still
  * passes the guard; the banner's sentence names a percent or each plan's price; a promotion the
- * caller is refused is neither charged nor named in the order; a plan picked before sign-up survives
+ * caller is refused is neither charged nor named in the order; a scene that does not ask for an
+ * offer, as the public demo's do not, shows the catalog's prices alone; a plan picked before sign-up survives
  * the trip through the address; and the countdown never reads zero early. The
  * package has no test runner, so the file runs as a bundle:
  *
@@ -26,6 +27,7 @@
  * A failure throws, so the run exits with an error.
  * @module
  */
+import { catalog } from './catalog';
 import { demoOffers } from './demoOffers';
 import { centsUsd, countdownParts, perMonthText, promotionSentence, unitText } from './format';
 import { arrayOf, isRecord } from './narrow';
@@ -45,6 +47,17 @@ function expect(condition: boolean, message: string): asserts condition {
 }
 
 /**
+ * Reads a plan's monthly price in the catalog.
+ *
+ * @param id The plan's id.
+ * @returns The price in cents, or `undefined` for no such plan.
+ */
+function catalogCents(id: string): number | undefined {
+  const plan = catalog.plans.find((entry) => entry.id === id);
+  return plan === undefined ? undefined : Math.round(plan.usd * 100);
+}
+
+/**
  * Sends offers through JSON, as the wire does, and reads them back as `unknown`.
  *
  * @param offers The offers.
@@ -54,23 +67,23 @@ function wire(offers: Offers): unknown {
   return JSON.parse(JSON.stringify(offers));
 }
 
-const SCENES = [null, '', 'fixed-price', 'no-promotion', 'promotion-ending', 'annual-perk', 'subscribed', 'offline'];
+const SCENES = [null, '', 'launch-offer', 'fixed-price', 'no-promotion', 'promotion-ending', 'annual-perk', 'subscribed', 'offline'];
 for (const scene of SCENES) {
   expect(isOffers(wire(demoOffers(scene))), `the ${String(scene)} scene passes the guard`);
 }
-expect(isOffers(wire(demoOffers('', { plan: 'lite', interval: 'year', version: 2 }))), 'a signed-in answer passes the guard');
+expect(isOffers(wire(demoOffers('launch-offer', { plan: 'lite', interval: 'year', version: 2 }))), 'a signed-in answer passes the guard');
 expect(isOffers(wire(demoOffers('offer-changed', undefined, { stale: true }))), 'a stale answer passes the guard');
 expect(
   isOffers(wire(catalogOffers([{ id: 'lite', name: 'Lite', blurb: 'b', usd: 16, week_credits: 346 }], '2026-12-15T00:00:00Z'))),
   'the build-time offers pass the guard',
 );
 
-const broken = wire(demoOffers(''));
+const broken = wire(demoOffers('launch-offer'));
 expect(typeof broken === 'object' && broken !== null, 'the wire answer is an object');
 expect(!isOffers({ ...broken, terms_url: 42 }), 'an answer without its terms link is refused');
 expect(!isOffers({ ...broken, default_interval: 'week' }), 'an answer with an unknown interval is refused');
 expect(!isOffers({ ...broken, plans: [{ id: 'lite' }] }), 'an answer with a partial plan is refused');
-const weekly = wire(demoOffers(''));
+const weekly = wire(demoOffers('launch-offer'));
 expect(
   isOffers(weekly) &&
     !isOffers({
@@ -100,7 +113,7 @@ function withPromotions(answer: unknown, change: (promotion: Record<string, unkn
   return copy;
 }
 
-const beforeFixedPrices = withPromotions(wire(demoOffers('')), (promotion) =>
+const beforeFixedPrices = withPromotions(wire(demoOffers('launch-offer')), (promotion) =>
   Object.fromEntries(Object.entries(promotion).filter(([key]) => key !== 'prices')),
 );
 expect(isOffers(beforeFixedPrices), 'a percent-off promotion from a control plane that predates fixed prices passes the guard');
@@ -110,7 +123,7 @@ expect(
   'a promotion with both a percent and prices is refused',
 );
 expect(
-  !isOffers(withPromotions(wire(demoOffers('')), (promotion) => ({ ...promotion, percent_off: null }))),
+  !isOffers(withPromotions(wire(demoOffers('launch-offer')), (promotion) => ({ ...promotion, percent_off: null }))),
   'a promotion with neither a percent nor prices is refused',
 );
 expect(
@@ -118,7 +131,7 @@ expect(
   'a promotion whose price is not a number is refused',
 );
 
-const sale = demoOffers('');
+const sale = demoOffers('launch-offer');
 expect(sale.banner !== null, 'the default scene runs a promotion');
 expect(sale.default_interval === 'month', 'the toggle opens on monthly billing');
 for (const plan of sale.plans) {
@@ -179,13 +192,22 @@ expect(
   'an account refused a set price still reads what it offers, and is told it is refused',
 );
 
-const returning = demoOffers('', { plan: 'plus', interval: 'month', version: 2 });
+const returning = demoOffers('launch-offer', { plan: 'plus', interval: 'month', version: 2 });
 for (const plan of returning.plans) {
   const month = priceOn(plan, 'month');
   expect(month.promotion?.eligible !== true, `${plan.id}: a subscriber is not offered a new-subscriber promotion`);
   expect(month.pay_now_cents === month.list_cents && month.then === null, `${plan.id}: a refused promotion is not charged`);
   expect(orderOf(plan, month).promotion === null, `${plan.id}: the order names no refused promotion`);
   expect(plan.current === (plan.id === 'plus'), `${plan.id}: only the held plan is current`);
+}
+
+for (const scene of [null, 'no-plan', 'movie']) {
+  const plain = demoOffers(scene);
+  expect(plain.banner === null && plain.perks.length === 0, `the public ${String(scene)} scene offers no promotion or perk`);
+  expect(
+    plain.plans.every((plan) => plan.prices.year === null && plan.prices.month.list_cents === catalogCents(plan.id)),
+    `the public ${String(scene)} scene shows the catalog's prices`,
+  );
 }
 
 const quiet = demoOffers('no-promotion');
