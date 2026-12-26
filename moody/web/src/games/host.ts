@@ -101,6 +101,8 @@ import {
   type GameScript,
   type GameState,
   type StudioMessage,
+  type PlayedAnswer,
+  type PlayStep,
 } from './bridge';
 import { loadProgram } from './program';
 
@@ -292,6 +294,8 @@ export class GameHost {
   private pausedPosted: boolean | null = null;
   /** The answers the frame owes, by request id. */
   private readonly waiters = new Map<string, Waiter>();
+  /** Those waiting for a playtest's answer. */
+  private readonly plays = new Map<string, (answer: PlayedAnswer | null) => void>();
   /** Those waiting for the game to be ready, told `null` once it is or why it never will be. */
   private readyWaiters: ((failure: string | null) => void)[] = [];
   /** Those waiting for a revision to be applied, told what the game answered. */
@@ -602,6 +606,22 @@ export class GameHost {
   }
 
   /**
+   * Has the game play itself through steps (`PlayRequest`). It plays in one go, so no probe asks
+   * after it meanwhile: the caller bounds the wait.
+   *
+   * @param steps The steps.
+   * @returns What it found, or `null` where the page let it go or the frame was replaced first.
+   */
+  play(steps: PlayStep[]): Promise<PlayedAnswer | null> {
+    const id = crypto.randomUUID();
+    const answer = new Promise<PlayedAnswer | null>((resolve) => {
+      this.plays.set(id, resolve);
+    });
+    this.post({ moodyGame: 'play', id, steps });
+    return answer;
+  }
+
+  /**
    * Changes what the page shows and tells those following.
    *
    * @param changes What changed.
@@ -879,6 +899,10 @@ export class GameHost {
 
   /** Tells those waiting on an answer of the frame that none will come from it. */
   private dropWaiters(): void {
+    for (const play of this.plays.values()) {
+      play(null);
+    }
+    this.plays.clear();
     const waiting = [...this.waiters.values()];
     this.waiters.clear();
     for (const waiter of waiting) {
@@ -1224,6 +1248,10 @@ export class GameHost {
         return;
       case 'state':
         this.answered(message.id, message.state);
+        return;
+      case 'played':
+        this.plays.get(message.id)?.(message);
+        this.plays.delete(message.id);
         return;
       case 'error':
         // The game keeps playing what it had; a failure of what was asked is in `applied`.

@@ -27,6 +27,7 @@ import { PART_HEADINGS } from './labels';
 import { pagePath } from './links';
 import { markdownText, plainText } from './prose';
 import { CLUSTERS, type ContentPage } from './types';
+import { BEYOND_FREE, FREE_COVER } from './content/free';
 
 /** A page with a template of its own rather than a record in the registry, such as the AI video maker page. */
 export interface StandalonePage {
@@ -146,7 +147,7 @@ function aboutMoody(): string {
     '',
     'Pricing:',
     '',
-    `- A new account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures, with no card. Engines and video come with a plan.`,
+    `- A new account starts with ${creditCount(catalog.signup_credits)} free credits, with no card. ${FREE_COVER} ${BEYOND_FREE}`,
     `- Plans: ${plans.join('; ')}. The weekly allowance resets each week and does not carry over.`,
     `- On a plan, extra credits can be topped up at any time, used after the week's allowance: ${or.format(packs)}.`,
     '- Credits pay for the agent, what it generates, and the cloud machines apps run on, by the hour; with your own Claude key, Anthropic bills you for Claude instead.',

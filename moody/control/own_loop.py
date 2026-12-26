@@ -22,12 +22,18 @@ reads a file under an offered skill's directory and nothing else: the path,
 under `/skills/<name>/` or relative to the base of the skill opened last, is
 mapped to the skill's own directory, made canonical, and has to stay under it
 (`located`, `turn.inside`), so a link or a `..` out of a skill reads nothing.
-`Agent` hands a job to a subagent. Where the operator has tools found on
-demand (`turn.ToolSpec.searched`), a request carries the others and
-`ToolSearch` (`tool_search.py`), and one found is in every request after; the
-ones the conversation already used are there from the turn's start. Each one
-brought changes what a request begins with, so the provider reads that one
-anew rather than from its cache. Web search and fetch, where the model's
+`Agent` hands a job to a subagent. Where tools are given on demand
+(`turn.ToolSpec.searched`), the ones not yet loaded wait on the shelf
+(`toolbox`): `ToolSearch` (`tool_search.py`) loads any, opening a skill or
+starting an app loads what it uses, a call of one loads it and runs, and what
+the conversation loaded before is there from the turn's start, in the order it
+was loaded. Where the provider holds definitions back itself
+(`Provider.defers`), every request names every tool with the shelved ones
+deferred, a search answers with references to what it found, and a skill's
+result writes its tools' definitions out, so no load changes what a request
+begins with. Elsewhere a loaded tool goes after those the request had, so only
+what follows it is read anew. A subagent has every tool of its definition.
+Web search and fetch, where the model's
 provider runs them (`can` holds `search` and `fetch`), are the provider's
 server tools (`Request.server_tools`): they run on the provider's machines,
 never this one, so no address the model names is fetched from here.
@@ -110,14 +116,15 @@ conversation the provider accepts.
 
 from __future__ import annotations
 
+import json
 import os
 import posixpath
 import time
 import traceback
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from contextlib import aclosing
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
 
@@ -125,13 +132,16 @@ import anyio
 import jsonschema
 
 import tool_search
+import toolbox
 from definitions import prose
 from history import UNFINISHED, History, calls_of, rendered, results, text_part, user, words
 from models import CHATGPT, MOODY, Model
 from providers import (
     SERVER_TOOLS,
     Began,
+    Called,
     Closed,
+    Drafting,
     Ended,
     Grew,
     ImagePart,
@@ -151,11 +161,15 @@ from providers import (
     priced,
 )
 from turn import (
+    ACT_NOTE,
     AT_ONCE,
     BUILT_INS,
     CALLS_AT_ONCE,
+    CHARACTERS_PER_TOKEN,
+    LOWERED_EFFORT,
     RESULT_CHARACTERS,
     BaseTurn,
+    Flight,
     Host,
     Job,
     Queued,
@@ -181,6 +195,9 @@ LONGEST_WAIT_SECONDS = 30.0
 RETRIED = frozenset({"rate_limit", "overloaded", "server", "network"})
 # The share of the model's context the last request's input may fill before the conversation is compacted
 COMPACT_SHARE = 0.7
+# About how many tokens a picture is read as, and the most a reply writes where nothing else bounds it
+PICTURE_TOKENS = 1600
+REPLY_TOKENS = 64_000
 # The most one read gives: lines, characters of one line, and characters in all
 READ_LINES = 2000
 READ_LINE_CHARACTERS = 2000
@@ -268,7 +285,10 @@ class Actor:
     messages: list[Message] = field(default_factory=list)
     requests: int = 0
     tokens: int = 0
-    last_input: int = 0
+    # What its last request read, in tokens, or nothing where another turn made it (`input_cost`)
+    last_input: int | None = 0
+    # Whether its last request's reply was bounded below the model's own most by what the turn may still spend
+    bounded: bool = False
     final: str = ""
     skill: str | None = None
     began: float = field(default_factory=time.monotonic)
@@ -292,11 +312,12 @@ class Unanswered(Exception):
 
 
 class Redirected(Exception):
-    """The agent's reply was cut short for a message the person wants read at once: `written` is what it had said."""
+    """A reply was cut short: `written` is what it had said, and `why` is `redirect`, `think`, or `cap` (`turn.Flight`)."""
 
-    def __init__(self, written: Message) -> None:
+    def __init__(self, written: Message, why: str) -> None:
         super().__init__("cut short")
         self.written = written
+        self.why = why
 
 
 def summary_of(text: str) -> str:
@@ -373,6 +394,33 @@ def seen_by(messages: list[Message], model: Model) -> list[Message]:
                 parts.append(part)
         seen.append({**kept, "parts": parts})
     return seen
+
+
+def request_tokens(request: Request) -> int:
+    """About how many tokens a request is to read: its words at `CHARACTERS_PER_TOKEN`, its pictures at `PICTURE_TOKENS` each."""
+    pictures = 0
+    characters = len(request.system) + sum(len(tool.description) + len(json.dumps(tool.input_schema)) for tool in request.tools)
+    for message in request.messages:
+        for part in message["parts"]:
+            for piece in part["content"] if part["type"] == "tool_result" else [part]:
+                if piece["type"] == "image":
+                    pictures += 1
+                elif piece["type"] != "provider":
+                    characters += len(str(piece.get("text", ""))) or len(json.dumps(piece.get("arguments", "")))
+    return int(characters / CHARACTERS_PER_TOKEN) + pictures * PICTURE_TOKENS
+
+
+def input_cost(request: Request, cached: int | None) -> float:
+    """About what reading a request costs, in dollars: what the last one read from the cache, the rest written to it.
+
+    Where the last one is not known (`cached` of `None`: the first request of a
+    turn that goes on a conversation), all of it is taken as read from the
+    cache, so a long conversation is not cut short for a cost it seldom has;
+    what it did cost is counted once the reply is over.
+    """
+    tokens = request_tokens(request)
+    read = tokens if cached is None else min(cached, tokens)
+    return priced(request.model, Usage(cache_read_tokens=read, cache_write_tokens=tokens - read))
 
 
 def located(path: str, skills: dict[str, Path], opened: str | None) -> Path | None:
@@ -503,10 +551,10 @@ def agent_tool(job: Job) -> ToolDefinition:
 
 
 def search_tool(job: Job) -> ToolDefinition:
-    """`ToolSearch`, which brings the tools a request leaves out, listed with what each does (`tool_search.described`)."""
+    """`ToolSearch`, which loads tools from the shelf the system prompt lists (`toolbox.listing`)."""
     return ToolDefinition(
         SEARCH_TOOL,
-        tool_search.described([spec for spec in job.tools if spec.searched]),
+        tool_search.described(next(spec.name for spec in job.tools if spec.searched)),
         {
             "type": "object",
             "properties": {
@@ -558,8 +606,11 @@ class OwnTurn(BaseTurn):
         self.tier = tier
         self.known = known
         self.specs = {spec.name: spec for spec in job.tools}
-        # The tools a request leaves out until the agent finds them (`search`)
+        # The tools on the shelf (`toolbox`), those of them loaded so far, and whether the provider holds their
+        # definitions back itself, so that every request names them all and nothing is added to it later
         self.searched = [spec.name for spec in job.tools if spec.searched]
+        self.had: set[str] = set()
+        self.defers = getattr(provider, "defers", False)
         self.unasked = frozenset(job.unasked)
         self.subagents = {subagent.name: subagent for subagent in job.subagents}
         # The skills offered by name, and the directory each one's files are read from
@@ -569,13 +620,24 @@ class OwnTurn(BaseTurn):
             agent_id=None,
             system=job.system,
             model=settings.model,
-            tools=definitions(job, [name for name in self.specs if name not in self.searched], self.skills, spawns=True),
+            tools=[
+                replace(tool, deferred=tool.name in self.searched)
+                for tool in definitions(
+                    job, [name for name in self.specs if self.defers or name not in self.searched], self.skills, spawns=True
+                )
+            ],
             server_tools=frozenset(SERVER_TOOLS),
             skills=self.skills,
             conversation=conversation,
             messages=list(messages),
+            last_input=None if messages else 0,
         )
-        self.bring(self.main, list(dict.fromkeys(call["name"] for message in messages for call in calls_of(message))))
+        # What the conversation loaded before is loaded again in the order it was, so its requests begin as they did
+        failed = {part["id"] for message in messages for part in message["parts"] if part["type"] == "tool_result" and part["is_error"]}
+        for call in (call for message in messages for call in calls_of(message)):
+            self.bring(self.main, [call["name"]])
+            if call["id"] not in failed:
+                self.bring(self.main, self.uses(call["name"], call["arguments"]))
         self.cost = 0.0
         self.uncached_tokens = 0
         self.cache_read_tokens = 0
@@ -603,16 +665,26 @@ class OwnTurn(BaseTurn):
         is made (`agent.Agent.developing`); a subagent's keeps the configured one.
         """
         opening = actor.agent_id is None and self.turn.developing
-        return Request(
+        effort = self.settings.helper_effort if actor.agent_id else self.settings.opening_effort if opening else self.settings.effort
+        request = Request(
             model=model,
             system=actor.system,
             messages=seen_by(actor.messages, model),
             tools=actor.tools,
             server_tools=frozenset(tool for tool in actor.server_tools if SERVER_CAN[tool] in model.can),
-            effort=self.settings.helper_effort if actor.agent_id else self.settings.opening_effort if opening else self.settings.effort,
+            effort=LOWERED_EFFORT if self.lowered else effort,
             thinking=self.settings.thinking and "thinking" in model.can,
             compact=self.settings.context_tokens if "compaction" in model.can else 0,
         )
+        most = min(model.max_output or REPLY_TOKENS, REPLY_TOKENS)
+        # A ChatGPT plan takes no bound on a reply's length, which the stream is watched for instead
+        allowed = None if model.provider == CHATGPT else self.affordable_tokens(
+            input_cost(request, actor.last_input), model.price.output / 1_000_000
+        )
+        actor.bounded = allowed is not None and allowed < most
+        if actor.bounded:
+            request.max_tokens = allowed
+        return request
 
     # The turn
 
@@ -721,9 +793,12 @@ class OwnTurn(BaseTurn):
                     actor.requests += 1
                     if cut.written["parts"]:
                         await self.keep(actor, [cut.written])
-                    queued = await self.read_queue(actor)
-                    if queued:
-                        await self.keep(actor, [user(queued)])
+                    if cut.why == "cap":
+                        return self.halt(actor, self.budget_reached())
+                    told = [text_part(ACT_NOTE)] if cut.why == "think" else []
+                    told += await self.read_queue(actor)
+                    if told:
+                        await self.keep(actor, [user(told)])
                     continue
                 reply = ended.message
                 await self.keep(actor, [reply])
@@ -736,6 +811,8 @@ class OwnTurn(BaseTurn):
                 if ended.stop == "refusal":
                     return self.halt(actor, self.declined())
                 notes = [text_part(CUT_OFF)] if ended.stop == "max_tokens" else []
+                # A reply that filled the most the turn's cap left it has spent the cap
+                self.capped = self.capped or ended.stop == "max_tokens" and actor.bounded
                 calls = calls_of(reply)
                 if calls:
                     owed = self.hold(actor.requests) if actor.agent_id is None else None
@@ -783,7 +860,7 @@ class OwnTurn(BaseTurn):
             return {
                 "message": f"The subagent took {self.turn_limit} steps, the most a turn may, and stopped before it was done."
             }
-        if self.cost >= self.budget_usd:
+        if self.capped or self.cost >= self.budget_usd:
             return self.budget_reached()
         return None
 
@@ -872,12 +949,32 @@ class OwnTurn(BaseTurn):
         ended: Ended | None = None
         message_id = ""
         written: dict[int, str] = {}
+        kinds: dict[int, str] = {}
+        rate = self.turn.config.agent_output_rate
         with anyio.CancelScope() as cut:
             if main:
                 self.streaming = cut
+            flight = self.flights[actor.agent_id] = Flight(
+                input_cost(request, actor.last_input),
+                request.model.price.output / 1_000_000,
+                cut.cancel,
+                request.effort,
+                time.monotonic(),
+            )
             try:
                 async with aclosing(self.provider.stream(request)) as steps:
                     async for step in steps:
+                        if isinstance(step, Opened):
+                            kinds[step.index] = step.kind
+                            if step.kind == "text":
+                                flight.acts("", time.monotonic(), rate)
+                        elif isinstance(step, Grew):
+                            if kinds.get(step.index) == "thinking":
+                                flight.thinks(step.text)
+                            else:
+                                flight.acts(step.text, time.monotonic(), rate)
+                        elif isinstance(step, (Drafting, Called, ServerCalled)):
+                            flight.acts(step.text if isinstance(step, Drafting) else "", time.monotonic(), rate)
                         if isinstance(step, Began):
                             message_id = step.message_id
                             if main:
@@ -901,6 +998,9 @@ class OwnTurn(BaseTurn):
                                 await self.blocks.close(step.index)
                             elif step.index in drafts:
                                 await self.spoke(actor, *drafts.pop(step.index))
+                        elif isinstance(step, Drafting):
+                            if main:
+                                await self.blocks.drafting(step.index, step.text)
                         elif isinstance(step, ServerCalled):
                             built = BUILT_INS.get(step.tool)
                             served.append(step.id)
@@ -920,15 +1020,18 @@ class OwnTurn(BaseTurn):
             finally:
                 if main:
                     self.streaming = None
+                self.flights.pop(actor.agent_id, None)
         if cut.cancelled_caught:
             await self.cut_short(actor)
+            self.estimated(actor, flight)
             raise Redirected(
                 {
                     "id": message_id or f"msg_{uuid.uuid4().hex}",
                     "role": "assistant",
                     "parts": [text_part(text) for _, text in sorted(written.items()) if text.strip()],
                     "model": request.model.id,
-                }
+                },
+                flight.why or "redirect",
             )
         if ended is None:
             raise ProviderError("network", "the reply stopped before it was over")
@@ -939,6 +1042,17 @@ class OwnTurn(BaseTurn):
         for call_id in served:
             await self.end_call(call_id, True, "Done")
         return ended
+
+    def estimated(self, actor: Actor, flight: Flight) -> None:
+        """Count a reply cut short, whose provider reports no usage, at the estimate it was watched by."""
+        now, rate = time.monotonic(), self.turn.config.agent_output_rate
+        tokens = int(flight.tokens(now, rate))
+        self.cost += flight.cost(now, rate)
+        self.output_tokens += tokens
+        actor.tokens += tokens
+
+    def spent_usd(self) -> float:
+        return self.cost
 
     async def spoke(self, actor: Actor, kind: str, text: str) -> None:
         """Show a block a subagent wrote, whole and marked as its own, and have its card say what it is at."""
@@ -1000,7 +1114,7 @@ class OwnTurn(BaseTurn):
         bound = self.settings.context_tokens
         if model.context > 0:
             bound = min(bound, COMPACT_SHARE * model.context)
-        return "compaction" not in model.can and actor.last_input > bound
+        return "compaction" not in model.can and (actor.last_input or 0) > bound
 
     async def compact(self, actor: Actor) -> None:
         """Summarize an actor's conversation with its own model, keep the summary, and go on from it.
@@ -1223,33 +1337,69 @@ class OwnTurn(BaseTurn):
             await self.cards.doing(agent_id, "confused", outcome.summary)
         if outcome.ends_turn and agent_id is None:
             actor.ending.add(call_id)
-        return {"type": "tool_result", "id": call_id, "content": result_parts(outcome.content), "is_error": not outcome.ok}
+        content = result_parts(outcome.content)
+        if outcome.ok and (loaded := self.load(actor, name, arguments)):
+            content = [*content, text_part(loaded)]
+        return {"type": "tool_result", "id": call_id, "content": content, "is_error": not outcome.ok}
 
     def bring(self, actor: Actor, names: list[str]) -> list[str]:
-        """Put tools the agent is to search for in its requests from the next on, and return those that are there now.
+        """Load tools of the shelf for the agent's requests from the next on, and return those of `names` that are on it.
 
-        They go after what it has, in the order found, so a request begins as
-        the one before it did as far as it can. A subagent has every tool of
-        its definition already.
+        Where the provider holds definitions back itself, its requests name
+        every tool already. Elsewhere the definitions go after those the
+        agent has, each loading after the ones before it, so a request begins
+        as the one before it did as far as it can. A subagent has every tool
+        of its definition already.
         """
         if actor.agent_id is not None:
             return []
         there = [name for name in names if name in self.searched]
-        actor.tools = actor.tools + definitions(self.job, [name for name in there if name not in actor.offered], (), spawns=False)
+        new = [name for name in dict.fromkeys(there) if name not in actor.offered]
+        if new:
+            late = 1 + max((tool.late for tool in actor.tools), default=0)
+            actor.tools = actor.tools + [replace(tool, late=late) for tool in definitions(self.job, new, (), spawns=False)]
+        self.had.update(there)
         return there
 
+    def uses(self, name: str, arguments: Mapping[str, Any]) -> list[str]:
+        """The tools a call loads: what a search finds, or what a skill or an app uses (`toolbox.brings`)."""
+        if name != SEARCH_TOOL:
+            return list(toolbox.brings(name, arguments))
+        shelf = [self.specs[tool] for tool in self.searched]
+        most = arguments.get("max_results")
+        found = tool_search.find(str(arguments.get("query", "")), shelf, most if isinstance(most, int) else tool_search.FOUND)
+        return [spec.name for spec in found]
+
+    def load(self, actor: Actor, name: str, arguments: Mapping[str, Any]) -> str:
+        """Load what a skill or an app uses as it is opened, and return what the call's result says of it.
+
+        Where the provider holds definitions back, they are written out in the
+        result (`toolbox.written`), since the model has not seen them.
+        """
+        if actor.agent_id is not None:
+            return ""
+        wanted = toolbox.loaded(self.searched, toolbox.brings(name, arguments), self.had)
+        if not wanted:
+            return ""
+        self.bring(actor, wanted)
+        if not self.defers:
+            return f"Loaded for you, to call from your next step: {', '.join(wanted)}."
+        return "\n\n".join(toolbox.written(
+            (tool, self.specs[tool].description, self.specs[tool].input_schema) for tool in wanted
+        ))
+
     async def search(self, actor: Actor, call_id: str, arguments: dict[str, Any]) -> ToolResultPart:
-        """Find tools by what they do or by name (`tool_search.find`) and bring them (`bring`)."""
-        found = tool_search.find(
-            str(arguments["query"]), [self.specs[name] for name in self.searched], int(arguments.get("max_results", tool_search.FOUND))
-        )
-        there = self.bring(actor, [spec.name for spec in found])
+        """Find tools by what they do or by name (`tool_search.find`) and load them (`bring`)."""
+        there = self.bring(actor, self.uses(SEARCH_TOOL, arguments))
         said = (
             f"Within reach from your next step: {', '.join(there)}." if there
             else "No tool of yours is near that. Search in other words, or by name."
         )
         await self.end_call(call_id, True, summary_of(said))
-        return {"type": "tool_result", "id": call_id, "content": [text_part(said)], "is_error": False}
+        result: ToolResultPart = {"type": "tool_result", "id": call_id, "content": [text_part(said)], "is_error": False}
+        if self.defers and there:
+            result["references"] = there
+        return result
 
     async def open_skill(self, actor: Actor, call_id: str, name: str) -> ToolResultPart:
         """Open a skill: its text and its base directory, which the actor's relative reads are taken from from now on.
@@ -1262,7 +1412,10 @@ class OwnTurn(BaseTurn):
         actor.skill = name
         said = f"Base directory for this skill: {SKILLS_ROOT}/{name}\n\n{body}"
         await self.end_call(call_id, True, summary_of(said))
-        return {"type": "tool_result", "id": call_id, "content": [text_part(said)], "is_error": False}
+        content = [text_part(said)]
+        if loaded := self.load(actor, SKILL_TOOL, {"skill": name}):
+            content.append(text_part(loaded))
+        return {"type": "tool_result", "id": call_id, "content": content, "is_error": False}
 
     async def read(self, actor: Actor, call_id: str, source: Path, arguments: dict[str, Any]) -> ToolResultPart:
         """Read a file of a skill that `located` found, a part at a time as the call asks."""

@@ -87,6 +87,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import anyio
 
 import approval
+import free
 import looks
 import media_models
 import memory
@@ -986,12 +987,17 @@ def run_away(
     run: Run | None = None
     try:
         projects = sessions.store.rows("projects", id=f"eq.{row['project_id']}")
-        lead = sessions.models.default()
+        held = sessions.held_model(row["user_id"])
+        lead = held or sessions.models.default()
         worker = sessions.models.tier(lead, TIER) if lead is not None else None
+        if held is not None and worker is not None and (worker.price.input > held.price.input or worker.price.output > held.price.output):
+            worker = held
         profile = sessions.profile_row(row["user_id"]) | {"id": row["user_id"]}
         on = sessions.config.away_work and sessions.settings(profile)[SETTING]
         seeing = lead is not None and worker is not None and "images" in lead.can and "images" in worker.can
-        if not projects or not seeing or not on:
+        # A free account's video is held: work nobody asked for spends nothing while it is still to be made
+        waiting = held is not None and free.clips_left(sessions, row["user_id"]) > 0
+        if not projects or not seeing or not on or waiting:
             finish(sessions, run_id, "passed", 0.0)
             return
         credit_usd = float(sessions.catalog.data["credit_usd"])

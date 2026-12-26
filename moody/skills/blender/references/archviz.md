@@ -13,12 +13,14 @@ and the sizes and times quoted are what came back.
 
 ## The order of work, and what the person sees
 
-Each stage ends with something shown and a decision. Do not run ahead: a material on a massing
-that is about to change is work thrown away.
+Show a clay glimpse of a first massing within a minute, built from assumed sizes on your
+`workspace`, before stage 1's questions. Each stage then ends with something shown; take your
+recommended answer on while they decide, and hold only materials and full renders until the form
+is approved.
 
 | Stage | You do | You show | They decide | Tier |
 |---|---|---|---|---|
-| 1. Sizes | collect what is fixed, ask for what a plan cannot say | the list of sizes, the assumed ones marked | the assumed sizes | no engine |
+| 1. Sizes | collect what is fixed, assume what a plan cannot say | the list of sizes, the assumed ones marked | the assumed sizes | no engine |
 | 2. Walls | import the plan, or build from dimensions; check the sizes | the Screen, and the sizes read back | nothing yet | `cpu` |
 | 3. Massing | openings, slabs, roof, site, block entourage | one or two clay views from eye height | the form: heights, roof, openings | `cpu` |
 | 4. Light | sun and sky for the place, date, and hour | the same clay view at two hours, side by side | the hour | `cpu` |
@@ -33,21 +35,23 @@ Keep the `.blend` saved after every stage, and say at each one what it took and 
 
 ## 1. What a plan cannot say
 
-A plan has no heights and no site. Before you build, have these, given or assumed out loud:
+A plan has no heights and no site. Build the first massing with these assumed, say which, and
+ask only for those the picture makes them care about:
 
-| Size | Common value | Ask when |
+| Size | Common value | Ask about it when |
 |---|---|---|
-| Ceiling height | 2.4 to 2.7 m; 2.7 here | always |
+| Ceiling height | 2.4 to 2.7 m; 2.7 here | the walls are drawn to be built from |
 | Outer wall thickness | 0.2 to 0.4 m; from the plan when there is one | there is no plan |
 | Door head | 2.1 m | it is not a standard door |
-| Window sill and head | 0.9 m and 2.1 m; a picture window 0.4 and 2.3 | always: they make the facade |
-| Roof | flat slab 0.25 m with a 0.5 m overhang, or the pitch | always |
+| Window sill and head | 0.9 m and 2.1 m; a picture window 0.4 and 2.3 | the facade is the point: they make it |
+| Roof | flat slab 0.25 m with a 0.5 m overhang, or the pitch | the brief names no style |
 | Floor above ground | 0.15 m, one step | the site slopes or the entry matters |
 | North | +Y on the plan | the plan has a north arrow that is not up |
 | Where on earth, which date and hour | 45° north, an equinox morning | the light matters to them, which it does |
 
-Also ask which side the building is entered and seen from: it places the first camera. For a
-room that exists, ask which wall has the windows and which hour the room matters most at.
+Which side the building is entered and seen from places the first camera: take the side the plan
+faces and say so. For a room that exists, ask which wall has the windows and which hour the room
+matters most at.
 
 ## 2. Walls
 

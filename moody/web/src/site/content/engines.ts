@@ -32,6 +32,7 @@ import { creditCount, usd } from '../../lib/format';
 import { MCP_TOOLS } from '../../lib/mcp';
 import { unrealFork } from '../../lib/unreal';
 import type { ContentPage } from '../types';
+import { AGENT_BLENDER, FREE_MACHINE } from './free';
 
 /** Joins names into prose with the serial comma: "A, B, and C". */
 const and = new Intl.ListFormat('en-US', { type: 'conjunction' });
@@ -212,7 +213,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Is Blender online free? What it costs',
         paragraphs: [
-          `Blender is free, and a new ${brand} account starts with ${START_CREDITS} free credits and no card, worth ${START_VALUE} at ${CREDIT_VALUE} a credit, for its first pictures; machines come with a [plan](/pricing/). A machine draws on credits by the minute while it runs, at its size’s rate: the menu that starts Blender shows each size’s credits an hour and about how long your balance lasts there, before anything starts. A GPU machine takes about two minutes to be ready, and nothing is billed until it runs.`,
+          `Blender is free, and a new ${brand} account starts with ${START_CREDITS} free credits and no card, worth ${START_VALUE} at ${CREDIT_VALUE} a credit, for its first work. ${AGENT_BLENDER} ${FREE_MACHINE} A machine draws on credits by the minute while it runs, at its size’s rate: the menu that starts Blender shows each size’s credits an hour and about how long your balance lasts there, before anything starts. A GPU machine takes about two minutes to be ready, and nothing is billed until it runs.`,
           `A machine that sees no keyboard or pointer input and runs no command for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops itself, so a forgotten tab does not spend all night. After the starting credits, a plan gives more every week: ${PLAN_LIST}. The [pricing page](/pricing/) has the rest.`,
         ],
       },
@@ -254,7 +255,7 @@ export const enginePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Can I use Blender online for free?',
-        answer: `Blender itself is free. Running it on a ${brand} machine comes with a plan and uses credits; the ${START_CREDITS} free credits a new account gets make its first pictures. How long they last depends on the machine size, which the studio shows before you start one.`,
+        answer: `Blender itself is free. ${AGENT_BLENDER} ${FREE_MACHINE} A live machine uses credits at the rate the studio shows before you start one.`,
       },
       {
         question: 'Is Blender online the same as the desktop version?',
@@ -359,7 +360,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'What Blender on iPad costs',
         paragraphs: [
-          `There is no app to buy. Cloud machines come with a [plan](/pricing/) and spend its credits by the minute while they run; the studio shows each machine size’s rate before you start it. A machine with no input for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops, so locking the iPad does not leave one running all night, unless a render is still going, which finishes first. A plan’s credits come back every week.`,
+          `There is no app to buy. ${FREE_MACHINE} A machine spends credits by the minute while it runs; the studio shows each machine size’s rate before you start it. A machine with no input for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops, so locking the iPad does not leave one running all night, unless a render is still going, which finishes first. A plan’s credits come back every week.`,
         ],
       },
     ],
@@ -412,7 +413,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'Is Blender on iPad free?',
-        answer: `Blender is free software. Running it on a ${brand} machine comes with a plan and uses credits by the minute.`,
+        answer: `Blender is free software. ${FREE_MACHINE} A live machine uses credits by the minute.`,
       },
       {
         question: 'Can I render on an iPad?',
@@ -510,7 +511,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'What Blender on a Chromebook costs',
         paragraphs: [
-          `Machines come with a plan, and a machine spends credits by the minute while it runs, at the rate the studio shows for its size. A machine idle for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops. Plans start at ${usd(catalog.plans[0]?.usd ?? 0)} a month, on the [pricing page](/pricing/).`,
+          `${FREE_MACHINE} A machine spends credits by the minute while it runs, at the rate the studio shows for its size. A machine idle for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops. Plans start at ${usd(catalog.plans[0]?.usd ?? 0)} a month, on the [pricing page](/pricing/).`,
         ],
       },
     ],
@@ -544,7 +545,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'Is Blender on Chromebook free?',
-        answer: `Blender is free. Running it on a ${brand} cloud machine comes with a plan, which gives credits every week.`,
+        answer: `Blender is free. ${AGENT_BLENDER} ${FREE_MACHINE}`,
       },
       {
         question: 'Will a cheap Chromebook be fast enough?',
@@ -1414,7 +1415,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'How much does a cloud workstation cost?',
-        answer: `Credits by the minute while a machine runs, at the rate shown for its size before it starts; nothing while it is stopped. Machines come with a plan, from ${usd(catalog.plans[0]?.usd ?? 0)} a month.`,
+        answer: `Credits by the minute while a machine runs, at the rate shown for its size before it starts; nothing while it is stopped. ${FREE_MACHINE} Plans start at ${usd(catalog.plans[0]?.usd ?? 0)} a month.`,
       },
       {
         question: 'Do I need a fast computer for a cloud workstation?',

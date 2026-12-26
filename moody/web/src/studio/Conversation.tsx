@@ -127,9 +127,10 @@ import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, Copy, Lock, Monitor
 import { MoodyFace } from '../components/Moody';
 import { ArtifactCard } from './ArtifactViewer';
 import { MoodyEyes } from '../components/MoodyEyes';
-import type { AgentModels, ApprovalDecision, Asset, Project, Session, TurnLimit, UiData } from '../lib/api';
+import type { AgentModels, ApprovalDecision, Asset, Me, Project, Session, TurnLimit, UiData } from '../lib/api';
+import { standingStop } from '../lib/stop';
 import type { MemoryWrites } from '../lib/memory';
-import { findApp, findTier, startersFor } from '../lib/catalog';
+import { catalog, findApp, findTier, startsFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { TOUCH } from '../lib/enterKey';
 import { chargeText, midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
@@ -155,12 +156,14 @@ import { DisciplineIcon } from '../components/DisciplineIcon';
 import { useMediaQuery, useNow } from './hooks';
 import { agoText, disciplineName, loopName, modelName, workedText } from './present';
 import { PlanCard, PlanLine } from './PlanCard';
+import { StopCard } from './StopCard';
+import { ContinueWork, Starts } from './Starts';
 import { PreviewCard } from './PreviewCard';
 import { Prose } from './Prose';
 import { useReveal } from './reveal';
 import { StyleOpening } from './StyleQuestion';
 import { ThinkingNote } from './ThinkingNote';
-import { StretchRow, ToolCard } from './ToolCard';
+import { StretchRow, ToolCard, Waited } from './ToolCard';
 import { useUnrealGate } from './unrealGate';
 import { useChosenStyle } from './useChosenStyle';
 import type { UploadFile } from './ui/context';
@@ -480,8 +483,16 @@ interface ConversationProps {
    * may add to and be sent with (a style of their own on a style picker, with its picture).
    */
   attachments: Attaching;
-  /** Puts a suggestion in the composer. */
-  onSuggest: (text: string) => void;
+  /** Sends a ready start of an empty project. */
+  onStart: (ask: string) => void;
+  /** Attaches the files a ready start takes, with its words in the composer. */
+  onStartFiles: (files: File[], ask: string) => void;
+  /** The session left unfinished elsewhere, which an empty project offers to go on with, or `null`. */
+  left: Project | null;
+  /** Goes on with it. */
+  onContinue: (project: Project) => void;
+  /** The account, or `null` while it loads, which says whether a stopped turn can go on. */
+  me: Me | null;
   /** Puts the project's game on screen to play, for a project that has one; else `null`. */
   onPlay: (() => void) | null;
   /** The loops and models the control plane offers, which name a turn's in its footer; `null` until read. */
@@ -694,6 +705,8 @@ export function Conversation(props: ConversationProps) {
   }
 
   const empty = items.length === 0 && data.pending === null;
+  // The stop the conversation ends on is told by one card under it, not by its line in the middle.
+  const stop = data.running || data.pending !== null ? null : standingStop(items);
   // The style's question, once asked in this empty conversation, stays above what the person answers it with.
   const [askedStyle, setAskedStyle] = useState(false);
   if (!askedStyle && empty && props.styleId !== undefined && data.eventsStatus === 'ready') {
@@ -728,11 +741,22 @@ export function Conversation(props: ConversationProps) {
               </Notice>
             </div>
           ) : empty && !askedStyle ? (
-            <Welcome project={project} canSend={canSend} onSuggest={props.onSuggest} onPlay={props.onPlay} />
+            <Welcome
+              project={project}
+              canSend={canSend}
+              onStart={props.onStart}
+              onStartFiles={props.onStartFiles}
+              left={props.left}
+              onContinue={props.onContinue}
+              onPlay={props.onPlay}
+            />
           ) : (
             <ol className="grid grid-cols-1 gap-y-3" aria-label="Conversation">
               {styleQuestion}
               {ordered.map((item) => {
+                if (item.key === stop?.key) {
+                  return null;
+                }
                 if (item.type === 'stretch') {
                   const newest = item.steps.at(-1);
                   return (
@@ -752,7 +776,7 @@ export function Conversation(props: ConversationProps) {
                         ) : undefined
                       }
                     >
-                      <StretchRow stretch={item} live={item === live} />
+                      <StretchRow stretch={item} live={item === live} since={item === live ? data.events.at(-1)?.created_at : undefined} />
                     </AgentRow>
                   );
                 }
@@ -804,7 +828,30 @@ export function Conversation(props: ConversationProps) {
                   pending
                 />
               )}
-              {activity === null ? null : <ActivityLine activity={activity} />}
+              {stop === null ? null : (
+                <StopCard
+                  key={stop.key}
+                  limit={stop.limit}
+                  left={stop.progress?.left}
+                  name={project.name}
+                  plan={project.plan}
+                  assets={data.library?.assets ?? null}
+                  me={props.me}
+                  canSend={canSend}
+                  onGoOn={props.onStart}
+                  onOpen={(asset) => {
+                    props.onOpenAsset(asset.id);
+                  }}
+                  onLimits={
+                    props.onLimits === null || (stop.limit !== 'budget' && stop.limit !== 'steps')
+                      ? null
+                      : () => {
+                          props.onLimits?.(stop.limit === 'budget' ? 'budget' : 'steps');
+                        }
+                  }
+                />
+              )}
+              {activity === null ? null : <ActivityLine activity={activity} since={data.events.at(-1)?.created_at} />}
             </ol>
           )}
           <CatchingUp active={data.catchingUp} />
@@ -862,6 +909,8 @@ function Answer({ text, tags, onTag, streaming }: AnswerProps) {
 interface ActivityLineProps {
   /** What the agent is doing. */
   activity: Activity;
+  /** When the last thing showed, as an ISO 8601 timestamp, where the line says how long ago. */
+  since?: string;
 }
 
 /**
@@ -870,7 +919,7 @@ interface ActivityLineProps {
  * @param props The component's props.
  * @returns The list item.
  */
-export function ActivityLine({ activity }: ActivityLineProps) {
+export function ActivityLine({ activity, since }: ActivityLineProps) {
   const shown = showActivity(activity.activity);
   return (
     <li className="activity-line mt-2" role="status">
@@ -879,6 +928,7 @@ export function ActivityLine({ activity }: ActivityLineProps) {
       </span>
       <span className="text-lavender">{shown.label}…</span>
       {activity.detail === null ? null : <span className="min-w-0 truncate text-faint">{activity.detail}</span>}
+      {since === undefined ? null : <Waited since={since} />}
     </li>
   );
 }
@@ -1145,34 +1195,40 @@ interface WelcomeProps {
   project: Project;
   /** Whether the agent can take a message now. */
   canSend: boolean;
-  /** Puts a suggestion in the composer. */
-  onSuggest: (text: string) => void;
+  /** Sends a ready start's words. */
+  onStart: (ask: string) => void;
+  /** Attaches the files a start takes, with its words in the composer to send. */
+  onStartFiles: (files: File[], ask: string) => void;
+  /** The session left unfinished elsewhere, or `null`. */
+  left: Project | null;
+  /** Goes on with it. */
+  onContinue: (project: Project) => void;
   /** Puts the project's game on screen to play, for a project that has one; else `null`. */
   onPlay: (() => void) | null;
 }
 
 /**
- * Renders the opening of a project with no conversation yet: for a game played in the tab, first
- * the way to play it, which on a narrow screen is the one way to the game from here.
+ * Renders the opening of a project with no conversation yet: the way back to the work left
+ * unfinished elsewhere, for a game played in the tab the way to play it (which on a narrow screen
+ * is the one way to the game from here), and the ready starts of the project's kind.
  *
  * @param props The component's props.
  * @returns The welcome.
  */
-function Welcome({ project, canSend, onSuggest, onPlay }: WelcomeProps) {
+function Welcome({ project, canSend, onStart, onStartFiles, left, onContinue, onPlay }: WelcomeProps) {
   return (
-    <div className="flex flex-col items-center pt-[12vh] text-center">
+    <div className="flex flex-col items-center pt-[8vh] text-center">
       <span className="icon-tile size-12 rounded-2xl">
         <DisciplineIcon id={project.discipline} className="size-6" />
       </span>
-      <h2 className="display mt-5 text-2xl sm:text-3xl">{project.name}</h2>
+      <h2 className="display mt-5 text-2xl sm:text-3xl">{project.name === catalog.untitled ? 'What shall we make?' : project.name}</h2>
       <p className="lede mt-2 max-w-md text-sm">
         {project.discipline === ''
           ? 'A new project.'
           : project.format === ''
           ? `A new project in ${disciplineName(project.discipline)}.`
           : `${/^[aeiou]/i.test(project.format) ? 'An' : 'A'} ${midSentence(project.format)} in ${disciplineName(project.discipline)}.`}{' '}
-        Bring what you have, or start from an
-        idea, and the agent builds it with you, asking at every decision that is yours.
+        Press one to start, or write your own.
       </p>
       {onPlay === null ? null : (
         <button type="button" className="btn btn-primary mt-6" onClick={onPlay}>
@@ -1180,23 +1236,15 @@ function Welcome({ project, canSend, onSuggest, onPlay }: WelcomeProps) {
           Play
         </button>
       )}
-      <ul className="mt-7 grid grid-cols-1 w-full max-w-md gap-2">
-        {startersFor(project.discipline).map((opening) => (
-          <li key={opening}>
-            <button
-              type="button"
-              className="ask-option justify-between"
-              disabled={!canSend}
-              onClick={() => {
-                onSuggest(opening);
-              }}
-            >
-              <span>{opening.trim().replace(/:$/, '')}</span>
-              <ChevronRight className="size-4 text-faint" aria-hidden="true" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-6 grid w-full max-w-md gap-2 text-left">
+        {left === null ? null : <ContinueWork project={left} onContinue={onContinue} />}
+        <Starts
+          starts={startsFor(project.discipline, project.format)}
+          disabled={!canSend}
+          onAsk={onStart}
+          onFiles={onStartFiles}
+        />
+      </div>
     </div>
   );
 }
@@ -1479,8 +1527,8 @@ function Entry({
       if (limit === 'chatgpt_plan') {
         return <ChatGPTPlanStop message={item.message} />;
       }
-      if (limit === 'time') {
-        // No setting moves the time a turn may run, so its notice offers no way to change it.
+      if (limit === 'time' || limit === 'video') {
+        // No setting moves the time a turn may run or what is kept for a free video, so its notice offers no way to.
         return (
           <li className="pl-10" data-limit={limit}>
             <Notice tone="warn">{item.message}</Notice>

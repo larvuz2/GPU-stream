@@ -25,6 +25,7 @@ from typing import NoReturn
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 ENCODE = {
     "glimpse": ["-preset", "veryfast", "-crf", "28"],
+    "good": ["-preset", "medium", "-crf", "20"],
     "final": ["-preset", "medium", "-crf", "18"],
 }
 # What the line starts with on which the part of Blender's tools that runs in Blender answers the part that runs outside

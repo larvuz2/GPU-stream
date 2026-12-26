@@ -22,6 +22,14 @@
  * every field resolved ({@link Thing}), so the view compares two of them field by field to know
  * what changed, and {@link solidWorld} turns the solid ones into the simulation's columns.
  *
+ * A creature or a piece of scenery left without a size, health, or pace takes its species' or
+ * kind's own (`world.natural`), and a creature is not solid unless asked. A `count` of scenery is
+ * scattered over its `spread` by {@link scatterOf}, the same places on every load, which the view
+ * draws and {@link solidWorld} collides with.
+ *
+ * A game's play settings (its action, view, goal, and ambient sound) are read the same way
+ * ({@link readPlay}), a setting left out taking the one its action comes with (`world.weapons`).
+ *
  * This module imports nothing from three and touches no page, so the simulation that reads it
  * runs under Node.
  * @module
@@ -47,6 +55,72 @@ export type Look = { -readonly [K in keyof typeof game.world.look]: (typeof game
 
 /** What a thing can be. */
 export type Shape = (typeof game.world.thing.shape.choices)[number];
+
+/**
+ * The choices of the fields and settings that the view tells apart. JSON reads as plain strings, so
+ * they are listed here for the types, and `world.test.ts` holds each list to `game.json`'s.
+ */
+export const SPECIES = ['deer', 'boar', 'wolf', 'fox', 'rabbit', 'bear', 'bird', 'zombie', 'person'] as const;
+export const BEHAVIORS = ['wander', 'stand', 'flee', 'chase'] as const;
+export const KINDS = ['tree', 'pine', 'rock', 'bush', 'grass', 'flowers', 'log', 'stump', 'fence', 'cabin', 'cactus', 'mountain', 'tent', 'crate', 'barrel'] as const;
+export const ACTIONS = ['none', 'rifle', 'shotgun', 'pistol', 'bow', 'blaster', 'water', 'wand', 'camera', 'ball'] as const;
+export const VIEWS = ['auto', 'first', 'shoulder', 'third'] as const;
+export const GOALS = ['none', 'clear'] as const;
+export const AMBIENCES = ['none', 'forest', 'night', 'wind', 'rain'] as const;
+export const OUTFITS = ['hunter', 'soldier', 'explorer', 'villager', 'zombie', 'robot'] as const;
+export const HATS = ['none', 'cap', 'brim', 'helmet', 'beret', 'hood'] as const;
+export const HAIRS = ['none', 'short', 'long', 'bun'] as const;
+export const BUILDS = ['slim', 'regular', 'sturdy'] as const;
+export const FACES = ['person', 'zombie', 'robot'] as const;
+export const GORES = ['none', 'little', 'moderate', 'much'] as const;
+
+/** How much a hit throws and leaves. */
+export type Gore = (typeof GORES)[number];
+
+/** How a person made by code looks. */
+export interface PersonLook {
+  /** The jacket's color. */
+  top: string;
+  trousers: string;
+  boots: string;
+  hat: (typeof HATS)[number];
+  hatColor: string;
+  hair: (typeof HAIRS)[number];
+  hairColor: string;
+  skin: string;
+  build: (typeof BUILDS)[number];
+  /** Whether it has a person's, a zombie's, or a robot's face. */
+  face: (typeof FACES)[number];
+}
+
+/** The words the game puts on screen, in the player's language. */
+export interface Words {
+  /** When something falls, with `{name}` for what. */
+  downText: string;
+  /** Before the goal's count. */
+  scoreText: string;
+  /** When the goal is reached, with `{count}` and `{time}`. */
+  winText: string;
+  /** How to start again; empty for the built-in line. */
+  againText: string;
+  reloadText: string;
+  /** The controls' line; empty for the built-in one. */
+  hintText: string;
+  /** The touch buttons' labels. */
+  fireText: string;
+  jumpText: string;
+  dashText: string;
+  zoomText: string;
+}
+
+/** Which creature an `animal` is. */
+export type Species = (typeof SPECIES)[number];
+/** What a creature does by itself. */
+export type Behavior = (typeof BEHAVIORS)[number];
+/** Which piece of scenery. */
+export type SceneryKind = (typeof KINDS)[number];
+/** What the player does with a click or the Fire button. */
+export type Action = (typeof ACTIONS)[number];
 
 /** A thing with every field resolved: what it is, where, and how it looks and moves. */
 export interface Thing {
@@ -75,6 +149,54 @@ export interface Thing {
   model: string | null;
   /** The name of its picture file, or `null`. */
   image: string | null;
+  /** Which creature an `animal` is. */
+  species: Species;
+  /** What a `person` wears. */
+  outfit: (typeof OUTFITS)[number];
+  /** What the game calls it on screen, or `null`. */
+  label: string | null;
+  /** What a creature does by itself. */
+  behavior: Behavior;
+  /** A creature's running speed in m/s. */
+  pace: number;
+  /** The damage it takes before it falls or bursts; 0 cannot be hurt. */
+  health: number;
+  /** Which piece of `scenery`. */
+  kind: SceneryKind;
+  /** How many copies of a piece of scenery are scattered. */
+  count: number;
+  /** The width and depth a `count` is scattered over. */
+  spread: [number, number];
+  /** Whether its color was given, which recolors a creature or a piece of scenery. */
+  tinted: boolean;
+}
+
+/** A game's play settings, every one resolved. */
+export interface Play {
+  action: Action;
+  view: (typeof VIEWS)[number];
+  goal: (typeof GOALS)[number];
+  ambience: (typeof AMBIENCES)[number];
+  /** Shots before reloading; 0 never runs out. */
+  ammo: number;
+  reload: number;
+  cooldown: number;
+  /** Meters a second; 0 hits at once. */
+  speed: number;
+  drop: number;
+  spread: number;
+  pellets: number;
+  range: number;
+  damage: number;
+  knockback: number;
+  zoom: number;
+  auto: boolean;
+  color: string;
+  blood: string;
+  gore: Gore;
+  /** How the player's figure looks until a character is built. */
+  person: PersonLook;
+  words: Words;
 }
 
 /** The fields of a thing the program draws from; the others in the table are the control plane's bookkeeping. */
@@ -98,6 +220,15 @@ const DRAWN: ReadonlySet<string> = new Set([
   'bob',
   'model',
   'image',
+  'species',
+  'outfit',
+  'label',
+  'behavior',
+  'pace',
+  'health',
+  'kind',
+  'count',
+  'spread',
 ]);
 
 /** The world's limits. */
@@ -110,6 +241,7 @@ export const SCRIPT_LIMITS = game.scripts.limits;
 export interface ReadWorld {
   look: Look;
   things: Thing[];
+  play: Play;
   problems: GameProblem[];
 }
 
@@ -309,7 +441,40 @@ export function readThing(given: Record<string, unknown>, problems: GameProblem[
       problems.push({ where, message: `Its "${name}" ${read.problem}.` });
     }
   }
+  for (const name of ['size', 'health', 'pace'] as const) {
+    const own = naturalOf(shape, values)?.[name];
+    if (own !== undefined && (given[name] === undefined || given[name] === null)) {
+      values[name] = own;
+    }
+  }
+  if (shape === 'animal' && typeof given.solid !== 'boolean') {
+    values.solid = false;
+  }
+  values.tinted = typeof given.color === 'string';
   return toThing(id, shape, values);
+}
+
+/** A species' or a kind's own measures. */
+interface Natural {
+  size: readonly number[];
+  health?: number;
+  pace?: number;
+}
+
+/**
+ * The measures a creature or a piece of scenery has of its own.
+ *
+ * @param shape The thing's shape.
+ * @param values Its fields, defaults filled in.
+ * @returns Them, or `undefined` for any other shape.
+ */
+function naturalOf(shape: Shape, values: Record<string, unknown>): Natural | undefined {
+  const species: Readonly<Record<string, Natural>> = game.world.natural.species;
+  const kinds: Readonly<Record<string, Natural>> = game.world.natural.kind;
+  if (shape === 'animal' && typeof values.species === 'string') {
+    return species[values.species];
+  }
+  return shape === 'scenery' && typeof values.kind === 'string' ? kinds[values.kind] : undefined;
 }
 
 /**
@@ -334,9 +499,22 @@ function toThing(id: string, shape: Shape, values: Record<string, unknown>): Thi
     const value = values[field];
     return typeof value === 'string' ? value : null;
   };
+  const choice = <T extends string>(field: string, choices: readonly T[], fallback: T): T =>
+    choices.find((one) => one === values[field]) ?? fallback;
+  const spread = values.spread;
   return {
     id,
     shape,
+    species: choice('species', SPECIES, 'deer'),
+    outfit: choice('outfit', OUTFITS, 'villager'),
+    label: name('label'),
+    behavior: choice('behavior', BEHAVIORS, 'wander'),
+    pace: number('pace'),
+    health: number('health'),
+    kind: choice('kind', KINDS, 'tree'),
+    count: Math.max(1, Math.round(number('count'))),
+    spread: isNumbers(spread) ? [spread[0] ?? 0, spread[1] ?? 0] : [0, 0],
+    tinted: flag('tinted'),
     at: triple('at'),
     size: triple('size'),
     turn: number('turn'),
@@ -415,7 +593,247 @@ export function readWorld(world: GameWorld | null): ReadWorld {
   const problems: GameProblem[] = [];
   const look = readLook(world?.look ?? {}, problems);
   const things = readThings(world?.things ?? game.world.base, problems);
-  return { look, things, problems };
+  const play = readPlay(world?.play ?? {}, problems);
+  return { look, things, play, problems };
+}
+
+/** The play table by setting. */
+const PLAY_TABLE: Readonly<Record<string, FieldSpec>> = game.world.play;
+
+/**
+ * Reads a world's play settings over the ones its action comes with and the table's defaults.
+ *
+ * @param given The settings the manifest names.
+ * @param problems Where what could not be read is named.
+ * @returns The play settings.
+ */
+export function readPlay(given: Record<string, unknown>, problems: GameProblem[] = []): Play {
+  const read: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(given)) {
+    const spec = PLAY_TABLE[name];
+    if (value === null) {
+      continue;
+    }
+    if (spec === undefined) {
+      problems.push({ where: name, message: `"${name}" is not a play setting; ignored.` });
+      continue;
+    }
+    const got = readValue(spec, value);
+    if (got.value !== undefined) {
+      read[name] = got.value;
+    }
+    if (got.problem !== null) {
+      problems.push({ where: name, message: `The play's "${name}" ${got.problem}.` });
+    }
+  }
+  const choice = <T extends string>(name: string, choices: readonly T[], fallback: T): T =>
+    choices.find((one) => one === read[name]) ?? fallback;
+  const action = choice('action', ACTIONS, 'none');
+  const weapons: Readonly<Record<string, Readonly<Record<string, unknown>>>> = game.world.weapons;
+  const values: Record<string, unknown> = { ...(weapons[action] ?? weapons.rifle), ...read };
+  const number = (name: string): number => {
+    const value = values[name];
+    return typeof value === 'number' ? value : 0;
+  };
+  const color = (name: string): string => {
+    const value = values[name];
+    return typeof value === 'string' ? value : '#ffffff';
+  };
+  return {
+    action,
+    view: choice('view', VIEWS, 'auto'),
+    goal: choice('goal', GOALS, 'none'),
+    ambience: choice('ambience', AMBIENCES, 'none'),
+    ammo: Math.round(number('ammo')),
+    reload: number('reload'),
+    cooldown: number('cooldown'),
+    speed: number('speed'),
+    drop: number('drop'),
+    spread: number('spread'),
+    pellets: Math.max(1, Math.round(number('pellets'))),
+    range: number('range'),
+    damage: number('damage'),
+    knockback: number('knockback'),
+    zoom: Math.max(1, number('zoom')),
+    auto: values.auto === true,
+    color: color('color'),
+    blood: color('blood'),
+    gore: GORES.find((one) => one === values.gore) ?? 'moderate',
+    person: personLook(read, { ...weapons[action], ...read }),
+    words: words(read, { ...weapons[action], ...read }),
+  };
+}
+
+/**
+ * What an outfit looks like, as `world.outfits` has it.
+ *
+ * @param outfit Its name.
+ * @returns The look, a fresh copy.
+ */
+export function outfitLook(outfit: (typeof OUTFITS)[number]): PersonLook {
+  const own = game.world.outfits[outfit];
+  return {
+    ...own,
+    hat: HATS.find((one) => one === own.hat) ?? 'none',
+    hair: HAIRS.find((one) => one === own.hair) ?? 'none',
+    build: BUILDS.find((one) => one === own.build) ?? 'regular',
+    face: FACES.find((one) => one === own.face) ?? 'person',
+  };
+}
+
+/**
+ * How the player's figure looks: the outfit the game or its action picks, with what the game changes of it.
+ *
+ * @param read The settings the game names.
+ * @param values Them over the ones its action comes with, a game with none having none.
+ * @returns The look.
+ */
+function personLook(read: Record<string, unknown>, values: Record<string, unknown>): PersonLook {
+  const outfit = OUTFITS.find((one) => one === (values.outfit ?? PLAY_TABLE.outfit?.default)) ?? 'explorer';
+  const own = outfitLook(outfit);
+  const color = (name: 'top' | 'trousers' | 'boots' | 'hatColor' | 'hairColor' | 'skin'): string => {
+    const value = read[name];
+    return typeof value === 'string' ? value : own[name];
+  };
+  return {
+    top: color('top'),
+    trousers: color('trousers'),
+    boots: color('boots'),
+    hat: HATS.find((one) => one === read.hat) ?? own.hat,
+    hatColor: color('hatColor'),
+    hair: HAIRS.find((one) => one === read.hair) ?? own.hair,
+    hairColor: color('hairColor'),
+    skin: color('skin'),
+    build: BUILDS.find((one) => one === read.build) ?? own.build,
+    face: own.face,
+  };
+}
+
+/**
+ * The words on screen: the game's, else its action's, else the table's.
+ *
+ * @param read The settings the game names.
+ * @param values Them over the ones its action comes with.
+ * @returns The words.
+ */
+function words(read: Record<string, unknown>, values: Record<string, unknown>): Words {
+  const word = (name: keyof Words): string => {
+    const value = read[name] ?? values[name] ?? PLAY_TABLE[name]?.default;
+    return typeof value === 'string' ? value : '';
+  };
+  return {
+    downText: word('downText'),
+    scoreText: word('scoreText'),
+    winText: word('winText'),
+    againText: word('againText'),
+    reloadText: word('reloadText'),
+    hintText: word('hintText'),
+    fireText: word('fireText'),
+    jumpText: word('jumpText'),
+    dashText: word('dashText'),
+    zoomText: word('zoomText'),
+  };
+}
+
+/**
+ * What the game calls a thing on screen: its `label`, else its species or kind, never its id.
+ *
+ * @param thing The thing.
+ * @returns A name such as `Deer`, `Pine`, or `Target`.
+ */
+export function nameOf(thing: Thing): string {
+  const own = thing.label ?? (thing.shape === 'animal' ? thing.species : thing.shape === 'scenery' ? thing.kind : 'target');
+  return own.charAt(0).toUpperCase() + own.slice(1);
+}
+
+/** The share of its width a kind of scenery blocks the way with, so a tree's trunk stops the player and its leaves do not. */
+const TRUNKS: Readonly<Partial<Record<SceneryKind, number>>> = { tree: 0.2, pine: 0.2, cactus: 0.35, fence: 1, mountain: 0.7 };
+/** The scenery walked through. */
+const SOFT: ReadonlySet<SceneryKind> = new Set(['bush', 'grass', 'flowers']);
+/** How far around the start a scattered copy keeps clear, in meters. */
+const CLEAR_START = 4.5;
+
+/** One scattered copy: where it stands, how it is turned (radians), and how it is scaled. */
+export interface Copy {
+  x: number;
+  z: number;
+  turn: number;
+  scale: number;
+}
+
+/**
+ * A seeded source of numbers from 0 to 1, so a thing's copies stand in the same places every time.
+ *
+ * @param text What seeds it.
+ * @returns The source.
+ */
+export function seeded(text: string): () => number {
+  let state = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    state = Math.imul(state ^ text.charCodeAt(i), 0x01000193);
+  }
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * The places of a thing's copies: the thing's own place for a `count` of 1, else scattered over its
+ * `spread` around it, the start kept clear.
+ *
+ * @param thing The thing.
+ * @param spawn Where the player starts, `[x, z]`.
+ * @returns The copies, their places relative to the thing's.
+ */
+export function scatterOf(thing: Thing, spawn: readonly [number, number]): Copy[] {
+  const count = Math.min(LIMITS.scattered, thing.count);
+  if (count <= 1) {
+    return [{ x: 0, z: 0, turn: 0, scale: 1 }];
+  }
+  const next = seeded(thing.id);
+  const [width, depth] = thing.spread;
+  const copies: Copy[] = [];
+  for (let tries = 0; copies.length < count && tries < count * 8; tries += 1) {
+    const x = (next() - 0.5) * width;
+    const z = (next() - 0.5) * depth;
+    if (Math.hypot(thing.at[0] + x - spawn[0], thing.at[2] + z - spawn[1]) < CLEAR_START) {
+      continue;
+    }
+    copies.push({ x, z, turn: next() * Math.PI * 2, scale: 0.75 + next() * 0.55 });
+  }
+  return copies;
+}
+
+/**
+ * The upright boxes a solid thing collides by: its own, or one a copy for scattered scenery, the
+ * trunk alone for a tree.
+ *
+ * @param thing The thing.
+ * @param place Where its bottom's middle is now.
+ * @param spawn Where the player starts.
+ * @returns The columns, none for what is walked through.
+ */
+export function columnsOf(thing: Thing, place: readonly [number, number, number], spawn: readonly [number, number]): Column[] {
+  const [x, y, z] = place;
+  if (thing.shape !== 'scenery') {
+    return [columnOf(thing, x, y, z, FLOOR_TOP)];
+  }
+  if (SOFT.has(thing.kind)) {
+    return [];
+  }
+  const share = TRUNKS[thing.kind] ?? 0.8;
+  const [width, height, depth] = thing.size;
+  return scatterOf(thing, spawn).map((copy) => {
+    const size: [number, number, number] = [
+      width * share * copy.scale,
+      height * copy.scale,
+      (thing.kind === 'fence' ? depth : depth * share) * copy.scale,
+    ];
+    return columnOf({ ...thing, size, turn: thing.turn + (copy.turn * 180) / Math.PI }, x + copy.x, y, z + copy.z, FLOOR_TOP);
+  });
 }
 
 /** The direction a ramp rises toward by its quarter turns, from none. */
@@ -496,8 +914,7 @@ export function solidWorld(
   const columns: Column[] = [];
   for (const thing of things) {
     if (isSolid(thing)) {
-      const [x, y, z] = place(thing);
-      columns.push(columnOf(thing, x, y, z, FLOOR_TOP));
+      columns.push(...columnsOf(thing, place(thing), [spawnX, spawnZ]));
     }
   }
   return {
@@ -541,6 +958,11 @@ export function changedFields(thing: Thing, change: Record<string, unknown>): Re
       kept[name] = value;
     }
   }
+  // A color never given stays the creature's or the scenery's own.
+  if (!thing.tinted) {
+    delete kept.color;
+  }
+  delete kept.tinted;
   return { ...kept, ...change, id: thing.id };
 }
 

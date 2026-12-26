@@ -321,8 +321,13 @@ class UiCatalog:
             for name, spec in properties.items()
         )
 
-    def reference(self) -> str:
-        """The catalog as the tool's definition carries it: a line per component, then the vocabulary they share."""
+    def reference(self, brief: bool = False) -> str:
+        """The catalog written out: a line per component, then the vocabulary they share.
+
+        The tool's definition carries the `brief` one, each component's
+        signature with its `brief` words where it has them, and the `cards`
+        skill's `references/components.md` holds the whole one.
+        """
         lines = [
             'A card is one component: {"type": name, ...properties}, with others in `children`. An input has an `id`, '
             'and the card\'s answer is {id: value}. Marks: * required, ~ also takes "$id" to follow that input live, '
@@ -337,13 +342,12 @@ class UiCatalog:
                 if entry["group"] == group:
                     answer = f" Answer: {entry['input']}." if "input" in entry else ""
                     lines.append(
-                        f"- {name}({self.signature(entry['props'])}): {entry['doc']}{answer}"
+                        f"- {name}({self.signature(entry['props'])}): {entry.get('brief', entry['doc']) if brief else entry['doc']}{answer}"
                     )
         lines.append("List items:")
         for name, shape in self.shapes.items():
-            lines.append(
-                f"- {name} {{{self.signature(shape['props'])}}}: {shape['doc']}"
-            )
+            words = shape.get("brief", shape["doc"]) if brief else shape["doc"]
+            lines.append(f"- {name} {{{self.signature(shape['props'])}}}: {words}")
         ranges = ", ".join(
             f"{name} {spec['min']}..{spec['max']}"
             for name, spec in self.adjustments.items()
@@ -1501,17 +1505,10 @@ DESCRIPTION = (
     "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."
 )
 HTML_REFERENCE = (
-    "The card's document, or a fragment of one, with its style and script inline; it runs in a sandboxed frame with no "
-    "network, no storage, and no access to the page. `window.moody` is there before your script runs: `moody.state` "
-    "(null at first; the value last set, or locked in, when the card is shown again), `moody.locked` (true once locked "
-    "in: show the value and change nothing), `moody.media.<name>` (an address for an img, audio, or video element), "
-    "`await moody.load(name)` (the file's bytes as an ArrayBuffer, for decoding sound or reading pixels), "
-    "`moody.setState(value)` (call it whenever the person changes something: the lock-in button sends the last value), "
-    "and `moody.submit(value)` (locks in at once, for a card whose own gesture is the answer). Values are JSON. The "
-    "frame's height follows the document. Use the theme's CSS variables so it looks like the conversation: "
-    "--moody-bg, --moody-surface, --moody-line, --moody-fg, --moody-muted, --moody-lime (the person's action or "
-    "selection), --moody-lavender (yours), --moody-font, --moody-mono; buttons, sliders, selects, and text inputs are "
-    "already styled."
+    "The card's document or a fragment, style and script inline, in a sandboxed frame with no network, storage, or "
+    "page access. It has `window.moody`: state, locked, media.<name>, `await moody.load(name)`, "
+    "`moody.setState(value)` on every change, and `moody.submit(value)` to lock in at once; values are JSON. Style it with --moody-bg, -surface, -line, -fg, -muted, "
+    "-lime (theirs), -lavender (yours), -font, -mono. The `cards` skill's Custom HTML says the rest."
 )
 
 
@@ -1528,7 +1525,7 @@ def properties(catalog: UiCatalog) -> dict[str, Any]:
             "type": "string",
             "description": "What the card is, in a few words; its heading.",
         },
-        "components": {"type": "object", "description": catalog.reference()},
+        "components": {"type": "object", "description": catalog.reference(brief=True)},
         "html": {"type": "string", "description": HTML_REFERENCE},
         "submit": {
             "type": "string",

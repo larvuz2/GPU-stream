@@ -42,7 +42,8 @@ take card; change what they say and show it again.
 
 ## The questions to ask first
 
-At most two, only where their words leave it open: what happens in the scene, and whether someone
+Show first: draft and show a first frame of the scene as you read it. At most two questions, asked with your answer
+recommended and only where their words leave it open: what happens in the scene, and whether someone
 speaks (and the exact words). Decide the length, the frame (16:9 unless they named a place it
 will play), the shots, and the lenses yourself, and say them in plain words.
 

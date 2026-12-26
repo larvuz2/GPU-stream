@@ -66,14 +66,16 @@ viewers know, the one thing in it they cannot predict, the question it opens, it
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise one line (a told story's brief card
-stands in for it) and the look card, a
-`look_picker` (the `cards` skill has its fields), before anything else is made; that is the one
-question. It offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first,
-then three to five more, with lights and colors, that suit the post, with `"scene": "person"`
-(a place only for a post with nobody in it). A post that explains something, drawn in code,
-offers four to eight drawn styles from `video_styles` on a `style_picker` instead. Length, frame,
-platform, and audience are decided from the ask and said, never asked.
+you are making and start, with the words shown. Otherwise show, then ask, in one message: one
+line (a told story's brief card stands in for it), one picture of their strongest moment in the
+card's first style (`generate_image`, `resolution="1K"`), and the look card, a `look_picker`
+(the `cards` skill has its fields). That is the one question, no video is made before the pick,
+and another pick redraws the picture. It offers art styles, hyper-realistic (`mf-hyperreal`)
+and 3D animated (`mf-3d`) first, then three to five more, with lights and colors, that suit the
+post, with `"scene": "person"` (a place only for a post with nobody in it). A post that
+explains something, drawn in code, offers four to eight drawn styles from `video_styles` on a
+`style_picker` instead. Length, frame, platform, and audience are decided from the ask and
+said, never asked.
 
 The platform is the one they named, or vertical for every feed; the goal is read from their
 words, as the table below says, and stated.

@@ -16,6 +16,10 @@
  * was typed waits in the message box. A kind not offered yet says "Soon", and shows what to expect
  * of it where the catalog has a preview (`ComingDialog.tsx`), as the sidebar does.
  *
+ * A person with a session left unfinished is first offered to go on with it (`unfinished`), and one
+ * with no session yet is offered the catalog's ready starts (`Starts.tsx`): each sends its message
+ * at once, or takes the file it works on first.
+ *
  * Writing a first message without a kind is as good a start: the project is made with no name and
  * no discipline, the message is sent, and the control plane names the project and finds its kind
  * from the words beside the agent's first turn (`moody/control/naming.py`). Files attached before
@@ -35,11 +39,13 @@
  */
 import { useId, useState, type DragEvent } from 'react';
 import { ShortcutIcon } from '../components/DisciplineIcon';
-import type { Idea } from '../lib/api';
+import type { Idea, Project } from '../lib/api';
 import { catalog, shortcutDiscipline, type Shortcut } from '../lib/catalog';
+import { askFor } from '../lib/starts';
 import { ComingDialog } from './ComingDialog';
 import { Composer } from './Composer';
 import { ErrorNotice } from './Notice';
+import { ContinueWork, Starts } from './Starts';
 import type { Attaching } from './useAttachments';
 import { SidebarButton } from './Workspace';
 
@@ -61,6 +67,10 @@ interface NewChatProps {
   ideas: readonly Idea[];
   /** The person's sessions, which name the ones an idea grows out of. */
   sessions: readonly { id: string; name: string }[];
+  /** The session left unfinished, or `null`. */
+  left: Project | null;
+  /** Goes on with it. */
+  onContinue: (project: Project) => void;
 }
 
 /** The most ideas shown. */
@@ -75,7 +85,7 @@ const NAMES = new Intl.ListFormat('en-US');
  * @param props The component's props.
  * @returns The center pane.
  */
-export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, onAttach, ideas, sessions }: NewChatProps) {
+export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, onAttach, ideas, sessions, left, onContinue }: NewChatProps) {
   const titleId = useId();
   const ideasId = useId();
   const [text, setText] = useState(initialText);
@@ -114,13 +124,23 @@ export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, o
     setFilled((count) => count + 1);
   }
 
+  /**
+   * Makes a project of files, with words beside them for the person to send.
+   *
+   * @param files The files.
+   * @param words What was typed, or what the files ask for.
+   */
+  function startFiles(files: File[], words: string): void {
+    void begin('files', () => onAttach(files, words));
+  }
+
   // Files are taken by making the project, whose own message box then holds them.
   const attaching: Attaching = {
     items: [],
     add: (files) => {
       const taken = Array.from(files);
       if (taken.length > 0 && idle) {
-        void begin('files', () => onAttach(taken, text));
+        startFiles(taken, text === '' ? askFor(taken, catalog.starts) : text);
       }
     },
     remove: () => undefined,
@@ -182,6 +202,25 @@ export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, o
           <h1 id={titleId} className="display text-center text-[1.75rem] sm:text-4xl">
             What are we building?
           </h1>
+          {left === null ? null : (
+            <div className="mt-6">
+              <ContinueWork project={left} onContinue={onContinue} />
+            </div>
+          )}
+          {sessions.length > 0 ? null : (
+            <div className="mt-7">
+              <Starts
+                starts={catalog.starts}
+                disabled={!idle}
+                onAsk={(ask) => {
+                  void begin('start', () => onSend(ask));
+                }}
+                onFiles={(files, ask) => {
+                  startFiles(files, text === '' ? ask : text);
+                }}
+              />
+            </div>
+          )}
           <ul className="new-kinds mt-7" aria-label="Kinds of work">
             {catalog.shortcuts.map((shortcut) => (
               <li key={shortcut.id}>

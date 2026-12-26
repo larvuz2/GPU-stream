@@ -237,8 +237,16 @@ def search(sessions: Sessions, user_id: str, here: str, query: str) -> tuple[str
 
 
 def facts(sessions: Sessions, other: dict[str, Any], folder: str) -> list[str]:
-    """What a session is beside its conversation: its plan, brand, looks, game link, library, and workspace folder."""
+    """What a session is beside its conversation: whether its last turn stopped, its plan, brand, looks, game link, library, and
+    workspace folder.
+    """
     lines = [described(sessions, other)]
+    ended = sessions.store.rows(
+        "project_events", project_id=f"eq.{other['id']}", kind="in.(user_message,text,error)", order="id.desc", limit="1",
+        select="kind",
+    )
+    if ended and ended[0]["kind"] == "error":
+        lines.append("Its last turn stopped before it was done: go on from the plan's first step that is not done.")
     if plan := other.get("plan"):
         lines += ["Plan:", *(f"- [{item['status']}] {said(item['title'])}" for item in plan[:PLAN_LISTED])]
     kit = other.get("brand")

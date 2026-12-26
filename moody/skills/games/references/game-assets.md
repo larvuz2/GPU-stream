@@ -11,7 +11,8 @@ so the opening asks that.
 
 ## The opening card
 
-One line ("Assets for your game. What do you need first?"), then:
+A message that names the asset gets its first picture in this reply, with no card. Where it names
+none, one line ("Assets for your game. What do you need first?"), then:
 
 ```json
 {

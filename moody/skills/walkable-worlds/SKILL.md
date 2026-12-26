@@ -59,7 +59,7 @@ question and its options. Recommend with `ask_user`'s `recommended`, never in an
    what they do (below); decide the rest from [direction.md](references/direction.md) and say it.
 2. **The route, in one paragraph, before any geometry.** Where they arrive and what they see
    first, what invites them on, the threshold, the reveal, the one thing they can set going, and
-   the way back, with the walk's length in meters and seconds. Ask once whether to build it.
+   the way back, with the walk's length in meters and seconds. Say it, and build the first look without waiting.
 3. **A first look early.** Build the plan in plain boxes, check, and show the opening and one
    waypoint, so a wrong scale or a blind first view is caught before any detail goes on.
 4. **Forms, light, and sound** (the `studio` skill's `references/sound.md`), checked after each, every
@@ -68,7 +68,7 @@ question and its options. Recommend with `ask_user`'s `recommended`, never in an
 6. **Changes** go into the world's files, are built and checked, and are published again with the
    same `name` and `path`, which updates the page in place.
 
-Checkpoints, always asked first: the route before it is built, and a concept frame from
+Checkpoint, asked after the first look is shown: the route, and a concept frame from
 `generate_image` when the person wants to agree on a look before you build it. Everything else,
 decide and say.
 
@@ -77,7 +77,8 @@ Check, Publish.
 
 ## The questions to ask first
 
-Skip what the person already said. Ask with `ask_user`, one question a turn:
+Show first: build the plain boxes from what they said, then ask. Skip what they already said, and ask with `ask_user`,
+one question a turn, your recommendation already built:
 
 1. **What should the visitor feel?** Options from their words, such as "Calm", "Wonder",
    "Unease", "Comfort". Recommend the one their words lean to.

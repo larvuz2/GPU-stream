@@ -50,7 +50,7 @@ say so in a line, name the setting, and do what was asked with this engine.
 ## The loop
 
 1. **Read upstream's skill for the job** on the machine (below), before the first line of HTML.
-2. **Propose** the piece in the person's words: its beats, its look, its length, and its voice,
+2. **Show and propose:** draft its first screen, look at it and show it, then say the piece in the person's words: its beats, its look, its length, and its voice,
    music, effects, and ambience, as the `studio` skill's `references/sound.md` plans them. Ask only what
    is theirs, with `ask_user(question, options, recommended)`.
 3. **Write, lint, check, look.** Write the composition, `lint` it, run `check`, and look at

@@ -28,15 +28,26 @@
  * policy are the boundary, and nothing here pretends to be one. The `game` object is the API a
  * script is written against, not a wall around it.
  *
+ * A game with an action also gives scripts what was fired, hit, and brought down
+ * (`onFire`, `onHit`, `onKill`), what the crosshair covers, the ammo, bursts and marks of any
+ * color, a banner, the game's own sounds, and a new round.
+ *
  * Hooks run once a frame, after the controls are read and before the player moves, in manifest
  * order: each script's frame hooks, its timers, then the touch hooks for every thing the player
  * began to touch. Time is game time, which stands still while the game is paused.
  * @module
  */
 import type { GameProblem, GameScript } from '../bridge';
+import type { Vector } from './aim';
+import type { Arms } from './action';
+import type { OrbitCamera } from './camera';
+import type { Effects } from './effects';
+import type { Life } from './life';
+import { UNLOCK_EVENTS, type Sounds, type Effect } from './sounds';
+import type { World } from './world';
 import type { Entry, Props } from './props';
 import { footprintRadius, type Simulation } from './sim';
-import { changedFields, columnOf, FLOOR_TOP, isLit, LIMITS, readThing, SCRIPT_LIMITS, type Thing } from './things';
+import { changedFields, columnOf, FLOOR_TOP, isLit, LIMITS, readThing, SCRIPT_LIMITS, type Thing, nameOf } from './things';
 
 /** The global name a running script's wrapper hands itself to, for the moment it runs. */
 export const SCRIPT_GATE = '__moodyGameScript';
@@ -47,6 +58,8 @@ const WRAPPER_LINES = 1;
 
 /** A handle to a thing, as a script holds it. */
 export interface ThingHandle {
+  /** What it is called on screen: its `label`, else its species or kind. */
+  readonly name: string;
   /** The thing's id. */
   readonly id: string;
   /** Where the middle of its bottom is, `[x, y, z]`; setting it moves the thing. */
@@ -55,6 +68,12 @@ export interface ThingHandle {
   visible: boolean;
   /** Whether it was taken out of the world. */
   readonly removed: boolean;
+  /** The damage it can still take. */
+  readonly health: number;
+  /** Whether it was brought down. */
+  readonly down: boolean;
+  /** Takes health from it, as a hit does; a trap or a fire does this. */
+  hurt(damage: number): void;
   /** One of its fields (`moody/game.json`, `world.thing`). */
   get(field: string): unknown;
   /** Changes some of its fields, checked as the world's are; a wrong one throws. */
@@ -87,6 +106,17 @@ export interface SoundHandle {
   stop(): void;
 }
 
+/** A hit a script hears of. */
+export interface Hit {
+  thing: ThingHandle;
+  /** Where it was met, `[x, y, z]`. */
+  at: [number, number, number];
+  /** How far from the player's eye, in meters. */
+  distance: number;
+  /** The health it took; 0 for a photograph. */
+  damage: number;
+}
+
 /** What a script's `game` offers. */
 export interface ScriptApi {
   /** A handle to a thing by id, or `null`. */
@@ -103,6 +133,26 @@ export interface ScriptApi {
   onFrame(hook: (dt: number, time: number) => void): void;
   /** Calls a function when the player begins to touch a thing. */
   onTouch(hook: (thing: ThingHandle) => void): void;
+  /** Calls a function each time the action is used. */
+  onFire(hook: () => void): void;
+  /** Calls a function when a shot reaches something with health, or the camera takes one. */
+  onHit(hook: (hit: Hit) => void): void;
+  /** Calls a function when something with health is brought down. */
+  onKill(hook: (thing: ThingHandle) => void): void;
+  /** What the crosshair covers now, or `null`. */
+  aim(): { thing: ThingHandle | null; at: [number, number, number]; distance: number } | null;
+  /** Shots left before a reload. */
+  readonly ammo: number;
+  /** Reloads. */
+  reload(): void;
+  /** Throws particles from a place: blood, sparks, dust, confetti, water, in any color. */
+  burst(at: readonly [number, number, number], options?: { color?: string; count?: number; speed?: number; size?: number }): void;
+  /** Leaves a splat on the ground at a place. */
+  mark(at: readonly [number, number, number], options?: { color?: string; size?: number }): void;
+  /** Shows large words in the middle of the screen. */
+  banner(text: unknown, seconds?: number): void;
+  /** Starts the game over. */
+  restart(): void;
   /** Calls a function once, some seconds from now; returns a function that cancels it. */
   after(seconds: number, hook: () => void): () => void;
   /** Calls a function every so many seconds; returns a function that cancels it. */
@@ -117,6 +167,8 @@ export interface ScriptApi {
     play(name: string, options?: { loop?: boolean; volume?: number }): SoundHandle;
     /** Plays a short tone. */
     tone(frequency: number, seconds: number, volume?: number): void;
+    /** Plays one of the game's own sounds: `hit`, `down`, `win`, `bite`, `reload`, or an action's. */
+    effect(name: Effect): void;
   };
 }
 
@@ -135,6 +187,9 @@ interface Running {
   started: number;
   frameHooks: ((dt: number, time: number) => void)[];
   touchHooks: ((thing: ThingHandle) => void)[];
+  fireHooks: (() => void)[];
+  hitHooks: ((hit: Hit) => void)[];
+  killHooks: ((thing: ThingHandle) => void)[];
   timers: Set<Timer>;
   hud: string;
   sounds: Set<{ stop: () => void }>;
@@ -154,6 +209,16 @@ export interface ScriptWorld {
   time(): number;
   /** The HUD's element. */
   hud: HTMLElement;
+  /** The action, what it leaves, the sounds, the creatures, and the view it aims through. */
+  arms: Arms;
+  effects: Effects;
+  sounds: Sounds;
+  life: Life;
+  camera: OrbitCamera;
+  /** The world's solid shape now. */
+  world(): World;
+  /** Starts the game over. */
+  restart(): void;
 }
 
 /**
@@ -305,6 +370,59 @@ export class ScriptHost {
   }
 
   /**
+   * Starts every script over, as a new round does.
+   *
+   * @param reset Puts the game back, called once every script and its things are gone and before any starts.
+   */
+  restart(reset: () => void): void {
+    const scripts = this.running.map((script) => ({ name: script.name, code: script.code }));
+    this.apply([]);
+    this.touching.clear();
+    reset();
+    this.apply(scripts);
+  }
+
+  /** Tells the scripts the action was used. */
+  emitFire(): void {
+    this.emit((script) => {
+      for (const hook of script.fireHooks) {
+        hook();
+      }
+    });
+  }
+
+  /** Tells the scripts of a hit. */
+  emitHit(entry: Entry, at: Vector, distance: number, damage: number): void {
+    this.emit((script) => {
+      for (const hook of script.hitHooks) {
+        hook({ thing: this.handle(entry), at: [...at], distance, damage });
+      }
+    });
+  }
+
+  /** Tells the scripts something was brought down. */
+  emitDown(entry: Entry): void {
+    this.emit((script) => {
+      for (const hook of script.killHooks) {
+        hook(this.handle(entry));
+      }
+    });
+  }
+
+  /** Calls hooks of every running script, one that throws being stopped. */
+  private emit(call: (script: Running) => void): void {
+    for (const script of this.running) {
+      if (!script.stopped) {
+        try {
+          call(script);
+        } catch (error) {
+          this.fail(script, error);
+        }
+      }
+    }
+  }
+
+  /**
    * Makes the record of a script about to start.
    *
    * @param script The script.
@@ -320,6 +438,9 @@ export class ScriptHost {
       started: this.world.time(),
       frameHooks: [],
       touchHooks: [],
+      fireHooks: [],
+      hitHooks: [],
+      killHooks: [],
       timers: new Set(),
       hud: '',
       sounds: new Set(),
@@ -426,6 +547,9 @@ export class ScriptHost {
     script.stopped = true;
     script.frameHooks = [];
     script.touchHooks = [];
+    script.fireHooks = [];
+    script.hitHooks = [];
+    script.killHooks = [];
     script.timers.clear();
     script.hud = '';
     for (const sound of script.sounds) {
@@ -529,8 +653,30 @@ export class ScriptHost {
     const { props } = this.world;
     const time = (): number => this.world.time();
     const read = (fields: Record<string, unknown>): Thing => this.read(fields, entry);
+    const hurt = (damage: number): void => {
+      if (this.world.life.hurt(entry, damage, [0, 0])) {
+        this.world.arms.fallen += 1;
+        this.world.sounds.play('down');
+        this.emitDown(entry);
+      }
+    };
     return {
       id: entry.thing.id,
+      name: nameOf(entry.thing),
+      get health(): number {
+        return entry.health;
+      },
+      get down(): boolean {
+        return entry.down;
+      },
+      hurt(damage: number): void {
+        if (!Number.isFinite(damage)) {
+          throw new Error('Damage is a number.');
+        }
+        if (!entry.removed) {
+          hurt(Math.max(0, damage));
+        }
+      },
       get at(): [number, number, number] {
         return [...entry.place];
       },
@@ -606,7 +752,27 @@ export class ScriptHost {
    * @returns Its API, every effect recorded on the script so stopping it takes them away.
    */
   private api(script: Running): ScriptApi {
-    const { props, sim } = this.world;
+    const { props, sim, arms, effects, sounds, camera } = this.world;
+    const world = (): World => this.world.world();
+    const restart = (): void => {
+      // After the frame that asked: restarting takes every script down, the one asking included.
+      queueMicrotask(() => {
+        this.world.restart();
+      });
+    };
+    const place = (at: readonly number[]): Vector => {
+      const [x, y, z] = at;
+      if (at.length !== 3 || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+        throw new Error('A place is three numbers: [x, y, z].');
+      }
+      return [x ?? 0, y ?? 0, z ?? 0];
+    };
+    const listen = <T>(list: T[], hook: T, name: string): void => {
+      if (typeof hook !== 'function') {
+        throw new Error(`${name} takes a function.`);
+      }
+      list.push(hook);
+    };
     const time = (): number => this.world.time();
     const height = (): number => this.world.height();
     const handle = (entry: Entry): ThingHandle => this.handle(entry);
@@ -698,6 +864,37 @@ export class ScriptHost {
         }
         script.touchHooks.push(hook);
       },
+      onFire(hook: () => void): void {
+        listen(script.fireHooks, hook, 'onFire');
+      },
+      onHit(hook: (hit: Hit) => void): void {
+        listen(script.hitHooks, hook, 'onHit');
+      },
+      onKill(hook: (thing: ThingHandle) => void): void {
+        listen(script.killHooks, hook, 'onKill');
+      },
+      aim(): { thing: ThingHandle | null; at: [number, number, number]; distance: number } | null {
+        const impact = arms.aimed(camera.camera, world(), camera.reach);
+        return impact === null ? null : { thing: impact.entry === null ? null : handle(impact.entry), at: impact.at, distance: impact.distance };
+      },
+      get ammo(): number {
+        return arms.ammo;
+      },
+      reload(): void {
+        arms.reload();
+      },
+      burst(at: readonly [number, number, number], options: { color?: string; count?: number; speed?: number; size?: number } = {}): void {
+        const { color = '#ffd35a', count = 20, speed = 4, size = 0.08 } = options;
+        effects.burst(place(at), { color, count, speed, size });
+      },
+      mark(at: readonly [number, number, number], options: { color?: string; size?: number } = {}): void {
+        const { color = '#a1060c', size = 1 } = options;
+        effects.mark(place(at), [0, 1, 0], Math.min(20, Math.max(0.05, size)), color);
+      },
+      banner(text: unknown, seconds = 3): void {
+        arms.banner(String(text).slice(0, 120), seconds);
+      },
+      restart,
       after(seconds: number, hook: () => void): () => void {
         return timer(seconds, hook, false);
       },
@@ -719,6 +916,9 @@ export class ScriptHost {
         tone(frequency: number, seconds: number, volume = 0.3): void {
           tone(frequency, seconds, volume);
         },
+        effect(name: Effect): void {
+          sounds.play(name);
+        },
       },
     };
   }
@@ -738,7 +938,7 @@ export class ScriptHost {
           void audio.resume();
         }
       };
-      for (const type of ['pointerdown', 'keydown', 'touchend']) {
+      for (const type of UNLOCK_EVENTS) {
         window.addEventListener(type, resume, { capture: true });
       }
     }
@@ -762,6 +962,9 @@ export class ScriptHost {
     const bytes = this.world.props.file(name);
     if (bytes === null) {
       throw new Error(`The game has no file "${name}".`);
+    }
+    if (this.world.sounds.muted) {
+      return { playing: false, stop: () => undefined };
     }
     const audio = this.context();
     const key = `${name}:${bytes.byteLength}`;
@@ -830,6 +1033,9 @@ export class ScriptHost {
   private tone(script: Running, frequency: number, seconds: number, volume: number): void {
     if (![frequency, seconds, volume].every(Number.isFinite)) {
       throw new Error('A tone takes a frequency, seconds, and a volume.');
+    }
+    if (this.world.sounds.muted) {
+      return;
     }
     const audio = this.context();
     const oscillator = audio.createOscillator();

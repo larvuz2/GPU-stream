@@ -4,10 +4,11 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Rendering: a glimpse, then the full picture
+# Rendering: a glimpse, a good clip, the full picture
 
 Every picture comes from the machine's toolbox, `selkies-modal-blender-tool`: a small, quick glimpse to
-show and judge, then the same command with `--final` for the full picture. Each tool, flag, output name,
+show and judge; for anything that moves, the same command with `--good` for a clip to deliver; and with
+`--final`, on a yes, for the full picture. Each tool, flag, output name,
 and JSON key here was run on Blender 5.2.4 with no window on a 4-core machine with no GPU. The times are
 from real machines and say which; the render the person watches in their window was not run here, since it
 needs the window.
@@ -30,7 +31,7 @@ saved**, in a Blender with no window, never writes the file, and puts what it ma
 | `looks house.blend` | one render under several view settings, side by side | `house-looks.png` |
 | `health house.blend` | what would spoil a render or an export | `house-health.md` |
 
-With `--final`, `glimpse` becomes `final` in each name. `--name NAME` stands in for the file's name and
+With `--good` or `--final`, `glimpse` becomes `good` or `final` in each name. `--name NAME` stands in for the file's name and
 the camera's: `--name exterior` writes `exterior-glimpse.png` (a turntable or an orbit,
 `exterior-glimpse.mp4`), and `cameras`, `sheet`, and `looks` keep their own ending
 (`exterior-cameras.png`). The name is made a file name, lowercase with hyphens; `health` takes none. The
@@ -126,7 +127,29 @@ test file a floor 40 m across put the camera 154 m away (`"radius": 28.302`), an
 speck. The JSON's `fitted_to` lists what it fitted. Neither turn is saved into the file. A product's turntable reads well
 at 3 to 6 seconds; a full turn in under 4 feels rushed.
 
-**A full clip** is the same command with `--final`, as a job. It carries the sound of the file's sound
+## The good clip
+
+`render FILE --good` (the whole range; or `--from F --to L`), `turntable … --good`, or `orbit … --good`:
+`renders/<name>-good.mp4`, up to 960 px on its long side, every frame of its length at the file's rate
+(30 at most), denoised, its frames in about 110 s (`--within`). It renders some frames and makes the
+ones between from their depth and motion. The report says `size`, `samples`, `rendered`, `filled`,
+`fps`, and `seconds_long`, and `held` where something changes shape (a rig, cloth, particles): then the
+rendered frames are held, choppier, and only a full render is smooth. Thin bars and wires can flicker
+where the camera moves fast: look at it before you show it.
+
+Sound goes under it in one command, from the ambience you asked for in the same step:
+
+```bash
+cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && ffmpeg -y -loglevel error -i renders/tower-good.mp4 -stream_loop -1 -i library/sounds/ambience.mp3 -map 0:v -map 1:a -c:v copy -c:a aac -shortest renders/tower-good-sound.mp4
+```
+
+**`cut_off`** (any render) is a sentence such as `the top of the subject is above the picture on 14 of
+15 frames`; the subject is everything but wide flat ground. `--whole` widens the lens just enough, for
+that render only; use it on the glimpse, the good clip, and the full render alike. A file with no light
+of its own is lent the same light in all three (`fitted`).
+
+**A full clip** is the same command with `--final`, as a job. Run outside a job, one expected to pass
+3 minutes stops after its first frame and prints the job command. It carries the sound of the file's sound
 strips (`sound` in the JSON; the mp4 held an `aac` stream beside the `h264`); a flipbook, a turntable,
 and an orbit are silent, so their sound is laid in the Cut Room where they are delivered. Its frames
 stay in `renders/<name>-final/` as `frame_0001.png` and on, for a hand-off. **A stopped full clip
@@ -161,7 +184,7 @@ import, and when a picture comes out wrong and the glimpse does not say why.
 
 ## The full render: a job
 
-`engine_exec` waits five minutes. Anything that could pass four runs as a job, which also keeps the
+`engine_exec` waits five minutes. A full clip, or anything that could pass four, runs as a job, which also keeps the
 engine from ending as unused while it works:
 
 ```bash

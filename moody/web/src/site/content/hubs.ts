@@ -27,6 +27,7 @@ import {
 } from '../../lib/catalog';
 import { contextText, creditCount, usd } from '../../lib/format';
 import type { ContentPage } from '../types';
+import { AGENT_BLENDER, BEYOND_FREE, FREE_COVER } from './free';
 
 /** Joins names into prose: "A, B, and C". */
 const allOf = new Intl.ListFormat('en-US', { type: 'conjunction' });
@@ -252,7 +253,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'What creative AI costs in Moody',
         paragraphs: [
-          `Moody runs on credits, and every new account starts with ${SIGNUP} free credits for its first pictures and no card; engines and video come with a plan. One credit is worth ${CREDIT_VALUE}. The same balance pays for the agent’s work, for what it generates, and for cloud machines by the minute while they run. A machine with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not keep spending, and apps that run inside your tab use no machine time.`,
+          `Moody runs on credits, and every new account starts with ${SIGNUP} free credits and no card. ${FREE_COVER} ${BEYOND_FREE} One credit is worth ${CREDIT_VALUE}. The same balance pays for the agent’s work, for what it generates, and for cloud machines by the minute while they run. A machine with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not keep spending, and apps that run inside your tab use no machine time.`,
           `When the starting credits run out, a plan gives credits every week: ${PLANS}. On a plan you can top up at any time with extra credits, used after the week’s allowance. The [Moody pricing](/pricing/) page has every figure, and the models page explains how a generation is charged.`,
         ],
       },
@@ -804,6 +805,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'What is free in Moody',
         paragraphs: [
+          `${FREE_COVER} ${AGENT_BLENDER}`,
           `Keeping projects, their libraries, and their versions uses no credits. Apps in your browser tab use no machine time: ${allOf.format([...TAB_APP_NAMES, 'the Three.js game'])}. The agent’s work in them still uses credits.`,
         ],
       },
@@ -904,7 +906,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Moody AI pricing in brief',
         paragraphs: [
-          `Every account starts with ${SIGNUP} free credits for its first pictures and no card. One credit is worth ${CREDIT_VALUE}. Engines and video come with a plan: ${PLANS}. On a plan, a credit pack adds extra credits, used after the week’s allowance: ${PACKS}. Credits pay for the agent, for generation, and for cloud machines by the minute, and a machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The [pricing page](/pricing/) has the rest.`,
+          `Every account starts with ${SIGNUP} free credits and no card. ${FREE_COVER} One credit is worth ${CREDIT_VALUE}. ${BEYOND_FREE} The plans are ${PLANS}. On a plan, a credit pack adds extra credits, used after the week’s allowance: ${PACKS}. Credits pay for the agent, for generation, and for cloud machines by the minute, and a machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The [pricing page](/pricing/) has the rest.`,
         ],
       },
       {

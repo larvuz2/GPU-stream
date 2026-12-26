@@ -80,7 +80,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1011,6 +1011,34 @@ def framed(page: str, media: dict[str, str]) -> str:
             f'</head><body><iframe sandbox="allow-scripts" allow="midi" srcdoc="{attribute(inner)}"></iframe></body></html>')
 
 
+def served(page: str | None, media: dict[str, str]) -> tuple[ThreadingHTTPServer, str, dict[str, str]]:
+    """A server of a page's frame (`framed`) and its library files, running, with its address and each file's."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Storage)
+    root = f"http://127.0.0.1:{server.server_port}"
+    addresses = {name: f"{root}/media/{name}" for name in media}
+    Storage.media = media
+    if page:
+        Storage.frame = framed(Path(page).read_text(encoding="utf-8", errors="replace"), addresses).encode()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, root, addresses
+
+
+def chrome(playwright: Any, note: Callable[[str, str], None]) -> Any:
+    """The image's Chrome, else Playwright's own, started; the script ends, saying why, where neither starts."""
+    from playwright.sync_api import Error
+
+    path = os.environ.get("CHROME") or (CHROME if Path(CHROME).exists() else None)
+    said = ""
+    # Chrome's own sandbox needs a user that is not root and a machine that lets it make namespaces
+    for sandbox in (True, False) if os.geteuid() else (False,):
+        try:
+            return playwright.chromium.launch(executable_path=path, args=FLAGS, chromium_sandbox=sandbox)
+        except Error as error:
+            said = str(error).strip().splitlines()[0]
+            note("launch", said)
+    raise SystemExit(f"Chrome did not start: {said}")
+
+
 def record_page(spec: dict[str, Any]) -> None:
     """Open the page in Chrome, press what starts it, and leave what it sent out in the folder `spec` names.
 
@@ -1036,25 +1064,9 @@ def record_page(spec: dict[str, Any]) -> None:
     def note(kind: str, text: str) -> None:
         events.append({"kind": kind, "wall": time.time() * 1000, "text": text})
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Storage)
-    root = f"http://127.0.0.1:{server.server_port}"
-    addresses = {name: f"{root}/media/{name}" for name in spec["media"]}
-    Storage.media = spec["media"]
-    if spec["page"]:
-        Storage.frame = framed(Path(spec["page"]).read_text(encoding="utf-8", errors="replace"), addresses).encode()
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    chrome = os.environ.get("CHROME") or (CHROME if Path(CHROME).exists() else None)
+    server, root, addresses = served(spec["page"], spec["media"])
     with sync_playwright() as p:
-        browser = None
-        # Chrome's own sandbox needs a user that is not root and a machine that lets it make namespaces
-        for sandbox in (True, False) if os.geteuid() else (False,):
-            try:
-                browser = p.chromium.launch(executable_path=chrome, args=FLAGS, chromium_sandbox=sandbox)
-                break
-            except Error as error:
-                note("launch", str(error).strip().splitlines()[0])
-        if browser is None:
-            raise SystemExit(f"Chrome did not start: {events[-1]['text']}")
+        browser = chrome(p, note)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
         page.expose_binding("__cutroomListen", heard)
         if not spec["page"]:
@@ -1229,19 +1241,24 @@ def causes(events: list[dict[str, Any]], pressed: bool, studio: bool) -> list[st
     return list(dict.fromkeys(said))
 
 
+def page_media(page: str, given: Sequence[tuple[str, str]]) -> dict[str, str]:
+    """The file of each library name a page file addresses, by its full path; the script ends, naming what is missing."""
+    if not Path(page).is_file():
+        sys.exit(f"ERROR: {page} is not there.")
+    media = {name: str(Path(file).resolve()) for name, file in given}
+    asked = set(MEDIA_REFERENCE.findall(Path(page).read_text(encoding="utf-8", errors="replace")))
+    if missing := sorted(asked - set(media)):
+        sys.exit("ERROR: the page addresses " + ", ".join(f"moody-media://{name}" for name in missing)
+                 + ", which --media does not give: add " + " ".join(f"--media {name}=FILE" for name in missing) + ".")
+    return media
+
+
 def check_page(args: argparse.Namespace, folder: Path) -> tuple[Path | None, dict[str, Any]]:
     """Record a page's sound, and say what the page did: the recording from the press on, and the page's facts."""
-    media = dict(args.media)
     url = args.page if is_url(args.page) else None
-    if not url:
-        if not Path(args.page).is_file():
-            sys.exit(f"cutroom listen: {args.page} is not there.")
-        asked = set(MEDIA_REFERENCE.findall(Path(args.page).read_text(encoding="utf-8", errors="replace")))
-        if missing := sorted(asked - set(media)):
-            sys.exit("ERROR: the page addresses " + ", ".join(f"moody-media://{name}" for name in missing)
-                     + ", which --media does not give: add " + " ".join(f"--media {name}=FILE" for name in missing) + ".")
+    media = {} if url else page_media(args.page, args.media)
     spec = {"folder": str(folder), "page": None if url else str(Path(args.page).resolve()), "url": url,
-            "media": {name: str(Path(file).resolve()) for name, file in media.items()},
+            "media": media,
             "click": args.click, "key": args.key, "seconds": args.seconds}
     try:
         done = subprocess.run([page_python(), str(Path(__file__).resolve()), "--record-page", json.dumps(spec)], capture_output=True, text=True,

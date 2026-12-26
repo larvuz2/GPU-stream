@@ -13,7 +13,11 @@
  * touched; one that only moved or changed its motion is moved; one whose look changed has only its
  * body, light, or halo rebuilt, whichever changed; a model whose file is the same keeps its loaded
  * model and is only fitted again. Things a script added (`scripts.ts`) live in the same list,
- * owned by the script, and a manifest never touches them.
+ * owned by the script, and a manifest never touches them. A new round puts the world back as the
+ * last manifest gave it ({@link Props.restore}): a thing a script removed is added again, and what a
+ * script or the game changed of one is undone. The parsed models and cut-out pictures the manifest
+ * names stay cached while nothing shows them, and a cached one is drawn as soon as its thing is, so
+ * a thing comes back without loading again and without a frame where it is missing.
  *
  * A box or a ramp is drawn with the stage's column geometry and grid (`scene.ts`), exactly as the
  * base world has always been drawn: its geometry is built in world space at its place when its
@@ -25,6 +29,11 @@
  * however many things show it, fitted inside the thing's size standing on its bottom, and casts
  * shadows; a thing with a picture and no model shows the picture cut out of its background
  * (`picture.ts`), standing and turned to the camera.
+ *
+ * An `animal` is a creature the game builds (`creatures.ts`), posed by {@link Props.pose} and
+ * moved by `life.ts`; with a `model` the file takes the body's place and moves as the creature
+ * does. `scenery` is the game's own geometry (`scenery.ts`), one instanced mesh however many
+ * copies a `count` scatters.
  *
  * Spin and bob are motion that needs no script, advanced by {@link Props.animate}, which also says
  * whether a solid thing moved so the loop rebuilds the simulation's world and redraws the
@@ -40,13 +49,16 @@ import {
   CylinderGeometry,
   DoubleSide,
   Group,
+  InstancedMesh,
   LinearMipmapLinearFilter,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   PointLight,
+  Quaternion,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -61,11 +73,14 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneModel } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { GameProblem } from '../bridge';
+import { Creature } from './creatures';
 import { disposeTree, isMesh } from './figure';
 import { prepareMeshes } from './model';
 import { cutOut } from './picture';
 import { columnGeometry, gridMaterial, rampCorners, type Stage } from './scene';
-import { sameThing, type Thing } from './things';
+import { sceneryGeometry } from './scenery';
+import { sameThing, scatterOf, type Thing } from './things';
+import game from '../../../../game.json' with { type: 'json' };
 
 /** Seconds of one bob, up and back down. */
 const BOB_PERIOD = 2;
@@ -73,6 +88,9 @@ const BOB_PERIOD = 2;
 const LIGHT_SCALE = 10;
 /** How far beyond a thing's largest side its glow halo reaches. */
 const HALO_SPREAD = 2.4;
+
+/** What the things need of the stage, which a stage with no page behind it can give. */
+export type PropStage = Pick<Stage, 'scene' | 'materials' | 'grid' | 'lines' | 'environment' | 'look' | 'shadowsDirty'>;
 
 /** A thing as drawn. */
 export interface Entry {
@@ -88,8 +106,8 @@ export interface Entry {
   body: Object3D | null;
   /** The key of what {@link Entry.body} was built from. */
   bodyKey: string;
-  /** The model file its body shows, which holds a use of that file's parsed model. */
-  modelFile: string | null;
+  /** The cache key of the parsed model its body shows, which holds a use of it. */
+  modelKey: string | null;
   /** The model under its body, once loaded, refitted when its size changes. */
   model: Object3D | null;
   /** The part of a picture that turns to the camera. */
@@ -106,13 +124,54 @@ export interface Entry {
   hidden: boolean;
   /** Whether it was taken out of the world, so a script's handle to it knows. */
   removed: boolean;
+  /** The creature drawn for an `animal` without a model of its own. */
+  creature: Creature | null;
+  /** The damage it can still take. */
+  health: number;
+  /** Whether its health ran out. */
+  down: boolean;
+  /** Whether the camera action has photographed it. */
+  seen: boolean;
+  /** Radians about y a creature faces, or `null` for the thing's own turn. */
+  heading: number | null;
 }
 
 /** A parsed model shared by every thing that shows its file. */
 interface ParsedModel {
   scene: Promise<Object3D>;
+  /** The parsed scene once it is there, to be shown without waiting a task. */
+  ready: Object3D | null;
   /** How many things show it. */
   uses: number;
+}
+
+/** A picture being cut out of its background, shared by every thing that shows it. */
+interface Picture {
+  cut: Promise<HTMLCanvasElement>;
+  /** The cut-out once it is there, to be shown without waiting a task. */
+  ready: HTMLCanvasElement | null;
+}
+
+/**
+ * The cache key of a file's parsed form; the size tells a new file of the same name.
+ *
+ * @param name The file's name.
+ * @param bytes Its bytes.
+ * @returns The key.
+ */
+function cacheKey(name: string, bytes: ArrayBuffer): string {
+  return `${name}:${bytes.byteLength}`;
+}
+
+/**
+ * Where a look starts the player.
+ *
+ * @param look The look.
+ * @returns `[x, z]`.
+ */
+function spawnOf(look: PropStage['look']): [number, number] {
+  const [x = 0, z = 0] = look.spawn;
+  return [x, z];
 }
 
 /**
@@ -123,11 +182,14 @@ interface ParsedModel {
  * @returns The key.
  */
 function bodyKey(thing: Thing, files: ReadonlyMap<string, ArrayBuffer>): string {
-  const { shape, color, glow, metal, rough, opacity, grid, facets, model, image } = thing;
+  const { shape, color, glow, metal, rough, opacity, grid, facets, model, image, species, outfit, kind, count, spread, tinted } = thing;
   const fileSize = (name: string | null): number => (name === null ? -1 : (files.get(name)?.byteLength ?? -1));
   const drawn = shape === 'model' || shape === 'picture' ? {} : { color, glow, metal, rough, opacity, grid, facets };
-  const shaped = shape === 'box' || shape === 'ramp' || shape === 'picture' ? thing.size : null;
-  return JSON.stringify([shape, drawn, shaped, model, fileSize(model), image, fileSize(image)]);
+  // A card is cut to the size it is built at, so scaling it to a new size would distort it.
+  const shaped = shape === 'box' || shape === 'ramp' || shape === 'picture' || (shape === 'model' && model === null) ? thing.size : null;
+  const made =
+    shape === 'animal' ? [species, species === 'person' ? outfit : null, tinted ? color : null] : shape === 'scenery' ? [kind, tinted ? color : null, count, spread, thing.turn] : null;
+  return JSON.stringify([shape, made ?? drawn, shaped, model, fileSize(model), image, fileSize(image)]);
 }
 
 /**
@@ -147,7 +209,7 @@ function isPlain(thing: Thing): boolean {
  * @param stage The stage, whose grid a gridded thing wears.
  * @returns A material of its own: Lambert where it is matte paint, else standard, so metal and polish show.
  */
-function ownMaterial(thing: Thing, stage: Stage): Material {
+function ownMaterial(thing: Thing, stage: PropStage): Material {
   const gridded = (thing.shape === 'box' || thing.shape === 'ramp') && thing.grid;
   const color = new Color(thing.color);
   const common = {
@@ -284,6 +346,9 @@ function disposeBody(body: Object3D, shared: ReadonlySet<Material>): void {
       return;
     }
     node.geometry.dispose();
+    if (node instanceof InstancedMesh) {
+      node.dispose();
+    }
     const materials: unknown[] = Array.isArray(node.material) ? node.material : [node.material];
     for (const material of materials) {
       if (material instanceof MeshBasicMaterial && material.map !== null) {
@@ -304,15 +369,17 @@ export class Props {
   readonly entries = new Map<string, Entry>();
   /** Whether a solid thing moved since the loop last asked. */
   solidMoved = false;
-  private readonly stage: Stage;
+  private readonly stage: PropStage;
   private readonly lite: boolean;
   private readonly anisotropy: number;
   /** The game's files by name, as the last `apply` handed them over. */
   private files: ReadonlyMap<string, ArrayBuffer> = new Map();
-  /** Parsed models by file name. */
+  /** The things of the last manifest, which a new round puts back. */
+  private manifest: readonly Thing[] = [];
+  /** Parsed models by {@link cacheKey}. */
   private readonly models = new Map<string, ParsedModel>();
-  /** Cut-out pictures by file name and size. */
-  private readonly pictures = new Map<string, Promise<HTMLCanvasElement>>();
+  /** Cut-out pictures by {@link cacheKey}. */
+  private readonly pictures = new Map<string, Picture>();
   /** The halo's texture, made when the first halo is. */
   private haloMap: Texture | null = null;
   /** Things that move with no script: they spin or bob. */
@@ -331,7 +398,7 @@ export class Props {
    * @param lite Whether the screen is a phone's.
    * @param anisotropy Texture filtering for models and pictures.
    */
-  constructor(stage: Stage, lite: boolean, anisotropy: number) {
+  constructor(stage: PropStage, lite: boolean, anisotropy: number) {
     this.stage = stage;
     this.lite = lite;
     this.anisotropy = anisotropy;
@@ -363,6 +430,7 @@ export class Props {
    * @returns What could not be drawn as given, once every model and picture has loaded or failed.
    */
   async applyWorld(things: readonly Thing[]): Promise<GameProblem[]> {
+    this.manifest = things;
     const wanted = new Set(things.map((thing) => thing.id));
     for (const entry of [...this.entries.values()]) {
       if (entry.owner === null && !wanted.has(entry.thing.id)) {
@@ -381,19 +449,64 @@ export class Props {
       }
     }
     await this.settle();
+    this.pruneModels();
     this.prunePictures();
     return this.takeProblems();
   }
 
-  /** Forgets the cut-out pictures no thing shows any more, so their canvases can be freed. */
-  private prunePictures(): void {
-    const used = new Set<string>();
-    for (const entry of this.entries.values()) {
-      const bytes = entry.thing.image === null ? undefined : this.files.get(entry.thing.image);
-      if (bytes !== undefined) {
-        used.add(`${entry.thing.image}:${bytes.byteLength}`);
+  /**
+   * Puts the manifest's things back as it gave them, as a new round starts: one that was removed is
+   * added again, and one that was hurt, hidden, moved, or changed is made whole and itself. The
+   * things keep the manifest's order, which scripts see. What this finds wrong with a thing was said
+   * when the manifest was applied, so it is not reported again.
+   */
+  restore(): void {
+    const reported = this.problems.length;
+    for (const thing of this.manifest) {
+      let entry = this.entries.get(thing.id);
+      if (entry === undefined) {
+        entry = this.add(thing, null);
+      } else if (entry.owner === null) {
+        this.reset(entry, thing);
+      }
+      this.entries.delete(thing.id);
+      this.entries.set(thing.id, entry);
+    }
+    this.problems.length = reported;
+  }
+
+  /**
+   * The cache keys of the files the manifest and the things name in one field.
+   *
+   * @param field `model` or `image`.
+   * @returns The keys.
+   */
+  private named(field: 'model' | 'image'): Set<string> {
+    const keys = new Set<string>();
+    for (const thing of [...this.manifest, ...[...this.entries.values()].map((entry) => entry.thing)]) {
+      const name = thing[field];
+      const bytes = name === null ? undefined : this.files.get(name);
+      if (name !== null && bytes !== undefined) {
+        keys.add(cacheKey(name, bytes));
       }
     }
+    return keys;
+  }
+
+  /** Frees the parsed models that no thing shows and the manifest no longer names. */
+  private pruneModels(): void {
+    const used = this.named('model');
+    for (const [key, parsed] of this.models) {
+      if (parsed.uses <= 0 && !used.has(key)) {
+        this.models.delete(key);
+        parsed.scene.then(disposeTree, () => undefined);
+      }
+    }
+  }
+
+  /** Forgets the cut-out pictures no thing or manifest names any more, so their canvases can be freed. */
+  private prunePictures(): void {
+    const used = this.named('image');
     for (const key of [...this.pictures.keys()]) {
       if (!used.has(key)) {
         this.pictures.delete(key);
@@ -435,7 +548,7 @@ export class Props {
       root,
       body: null,
       bodyKey: '',
-      modelFile: null,
+      modelKey: null,
       model: null,
       card: null,
       light: null,
@@ -444,6 +557,11 @@ export class Props {
       place: [...thing.at],
       hidden: false,
       removed: false,
+      creature: null,
+      health: thing.health,
+      down: false,
+      seen: false,
+      heading: null,
     };
     this.entries.set(thing.id, entry);
     this.stage.scene.add(root);
@@ -463,6 +581,13 @@ export class Props {
   change(entry: Entry, thing: Thing): void {
     const before = entry.thing;
     entry.thing = thing;
+    if (thing.health !== before.health) {
+      entry.health = thing.health;
+      entry.down = false;
+    }
+    if (thing.turn !== before.turn) {
+      entry.heading = null;
+    }
     const moved = before.at.some((value, index) => value !== thing.at[index]);
     if (moved) {
       entry.place = [...thing.at];
@@ -517,7 +642,11 @@ export class Props {
       this.buildBody(entry);
     } else if (entry.model !== null) {
       this.refit(entry);
-    } else if (entry.body !== null && (thing.shape !== 'box' && thing.shape !== 'ramp' && thing.shape !== 'picture')) {
+    } else if (entry.creature !== null) {
+      this.scaleCreature(entry);
+    } else if (entry.body !== null && thing.shape === 'scenery') {
+      this.scatter(entry, entry.body);
+    } else if (entry.body !== null && entry.card === null && thing.shape !== 'box' && thing.shape !== 'ramp' && thing.shape !== 'picture') {
       entry.body.scale.set(thing.size[0], thing.size[1], thing.size[2]);
     }
     this.buildLight(entry);
@@ -540,7 +669,9 @@ export class Props {
     const { thing, root } = entry;
     const lift = thing.bob === 0 ? 0 : (thing.bob * (1 - Math.cos((2 * Math.PI * time) / BOB_PERIOD))) / 2;
     root.position.set(entry.place[0], entry.place[1] + lift, entry.place[2]);
-    root.rotation.y = ((thing.turn + thing.spin * time) * Math.PI) / 180;
+    // Scattered copies are turned one by one, so that they stay where their columns are.
+    const turned = thing.shape === 'scenery' && thing.count > 1 ? 0 : thing.turn;
+    root.rotation.y = entry.heading ?? ((turned + thing.spin * time) * Math.PI) / 180;
   }
 
   /**
@@ -557,6 +688,25 @@ export class Props {
       case 'ramp':
         this.showBody(entry, this.columnMesh(entry));
         return;
+      case 'animal':
+        if (thing.model !== null) {
+          this.loadModel(entry, thing.model);
+        } else {
+          entry.creature = new Creature(thing.species, thing.tinted ? thing.color : null, thing.outfit);
+          this.scaleCreature(entry);
+          this.showBody(entry, entry.creature.object);
+        }
+        return;
+      case 'scenery': {
+        const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+        const copies = scatterOf(thing, spawnOf(this.stage.look)).length;
+        const mesh = new InstancedMesh(sceneryGeometry(thing.kind, thing.tinted ? thing.color : null), material, copies);
+        mesh.castShadow = thing.kind !== 'grass' && thing.kind !== 'flowers';
+        mesh.receiveShadow = true;
+        this.scatter(entry, mesh);
+        this.showBody(entry, mesh);
+        return;
+      }
       case 'model':
         if (thing.model !== null) {
           this.loadModel(entry, thing.model);
@@ -580,6 +730,90 @@ export class Props {
         mesh.receiveShadow = true;
         this.showBody(entry, mesh);
       }
+    }
+  }
+
+  /**
+   * Scales a creature from its species' natural size to its thing's.
+   *
+   * @param entry The creature's entry.
+   */
+  private scaleCreature(entry: Entry): void {
+    const [width = 1, height = 1, depth = 1] = game.world.natural.species[entry.thing.species].size;
+    const size = entry.thing.size;
+    entry.creature?.object.scale.set(size[0] / width, size[1] / height, size[2] / depth);
+  }
+
+  /**
+   * Places the copies of a piece of scenery.
+   *
+   * @param entry The thing's entry.
+   * @param mesh Its instanced mesh.
+   */
+  private scatter(entry: Entry, mesh: Object3D): void {
+    if (!(mesh instanceof InstancedMesh)) {
+      return;
+    }
+    const { thing } = entry;
+    const [width = 1, height = 1, depth = 1] = game.world.natural.kind[thing.kind].size;
+    const scale = new Vector3(thing.size[0] / width, thing.size[1] / height, thing.size[2] / depth);
+    const matrix = new Matrix4();
+    const turn = new Quaternion();
+    const up = new Vector3(0, 1, 0);
+    const at = new Vector3();
+    const grown = new Vector3();
+    scatterOf(thing, spawnOf(this.stage.look)).forEach((copy, index) => {
+      turn.setFromAxisAngle(up, copy.turn + (thing.count > 1 ? (thing.turn * Math.PI) / 180 : 0));
+      matrix.compose(at.set(copy.x, 0, copy.z), turn, grown.copy(scale).multiplyScalar(copy.scale));
+      mesh.setMatrixAt(index, matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }
+
+  /**
+   * Moves a creature's joints for a frame, or topples the model that stands for one.
+   *
+   * @param entry The creature's entry.
+   * @param dt Seconds since the last frame.
+   * @param speed Its ground speed.
+   * @param time Seconds of game time.
+   * @returns Whether it moved.
+   */
+  pose(entry: Entry, dt: number, speed: number, time: number): boolean {
+    if (entry.creature !== null) {
+      return entry.creature.update(dt, speed, entry.thing.pace, time, entry.down);
+    }
+    const body = entry.body;
+    const lean = entry.down ? Math.PI / 2 : 0;
+    if (body === null || Math.abs(body.rotation.z - lean) < 1e-3) {
+      return false;
+    }
+    body.rotation.z += (lean - body.rotation.z) * Math.min(1, dt * 7);
+    return true;
+  }
+
+  /**
+   * Makes a thing whole again, as it was given, as a new round starts.
+   *
+   * @param entry The thing's entry.
+   * @param given The thing as the manifest gives it.
+   */
+  private reset(entry: Entry, given: Thing): void {
+    entry.health = given.health;
+    entry.down = false;
+    entry.seen = false;
+    entry.heading = null;
+    if (entry.hidden) {
+      this.hide(entry, false);
+    }
+    this.change(entry, given);
+    entry.place = [...given.at];
+    this.placeRoot(entry, 0);
+    if (entry.creature !== null) {
+      entry.creature.update(0, 0, 1, 0, false);
+    } else if (entry.body !== null && given.shape === 'animal') {
+      entry.body.rotation.z = 0;
     }
   }
 
@@ -626,16 +860,22 @@ export class Props {
    * @param entry The thing's entry.
    */
   private dropBody(entry: Entry): void {
+    if (entry.creature !== null) {
+      entry.body?.removeFromParent();
+      entry.creature.dispose();
+      entry.creature = null;
+      entry.body = null;
+    }
     if (entry.body !== null) {
       entry.body.removeFromParent();
-      if (entry.modelFile === null) {
+      if (entry.modelKey === null) {
         disposeBody(entry.body, new Set(this.stage.materials.values()));
       }
       entry.body = null;
     }
-    if (entry.modelFile !== null) {
-      this.releaseModel(entry.modelFile);
-      entry.modelFile = null;
+    if (entry.modelKey !== null) {
+      this.releaseModel(entry.modelKey);
+      entry.modelKey = null;
     }
     entry.model = null;
     entry.card = null;
@@ -657,7 +897,8 @@ export class Props {
       }
       return;
     }
-    let parsed = this.models.get(name);
+    const cached = cacheKey(name, bytes);
+    let parsed = this.models.get(cached);
     if (parsed === undefined) {
       const loading = new GLTFLoader().parseAsync(bytes.slice(0), '').then((gltf) => {
         prepareMeshes(gltf.scene, this.lite, this.anisotropy);
@@ -669,30 +910,31 @@ export class Props {
         });
         return gltf.scene;
       });
-      parsed = { scene: loading, uses: 0 };
-      this.models.set(name, parsed);
+      parsed = { scene: loading, ready: null, uses: 0 };
+      this.models.set(cached, parsed);
     }
-    parsed.uses += 1;
-    entry.modelFile = name;
+    const model = parsed;
+    model.uses += 1;
+    entry.modelKey = cached;
+    if (model.ready !== null) {
+      this.showModel(entry, model.ready);
+      return;
+    }
     const key = entry.bodyKey;
     this.track(
-      parsed.scene.then(
+      model.scene.then(
         (scene) => {
-          if (entry.removed || entry.bodyKey !== key) {
-            return;
+          model.ready = scene;
+          if (!entry.removed && entry.bodyKey === key) {
+            this.showModel(entry, scene);
           }
-          // A skinned model's copy needs its own skeleton, which a plain clone would share with the original.
-          entry.model = cloneModel(scene);
-          entry.body = new Group();
-          this.refit(entry);
-          this.showBody(entry, entry.body);
         },
         (error: unknown) => {
-          this.models.delete(name);
+          this.models.delete(cached);
           if (entry.removed || entry.bodyKey !== key) {
             return;
           }
-          entry.modelFile = null;
+          entry.modelKey = null;
           this.problems.push({ where: entry.thing.id, message: `Its model "${name}" could not be read: ${describe(error)}` });
           if (entry.thing.image !== null) {
             this.loadPicture(entry, entry.thing.image);
@@ -700,6 +942,20 @@ export class Props {
         },
       ),
     );
+  }
+
+  /**
+   * Stands a copy of a parsed model up as a thing's body.
+   *
+   * @param entry The thing's entry.
+   * @param scene The parsed model.
+   */
+  private showModel(entry: Entry, scene: Object3D): void {
+    // A skinned model's copy needs its own skeleton, which a plain clone would share with the original.
+    entry.model = cloneModel(scene);
+    entry.body = new Group();
+    this.refit(entry);
+    this.showBody(entry, entry.body);
   }
 
   /**
@@ -724,19 +980,16 @@ export class Props {
   }
 
   /**
-   * Gives up a thing's use of a parsed model, freeing the model when no thing shows it.
+   * Gives up a thing's use of a parsed model, freeing the model when no thing shows it and the
+   * manifest does not name it.
    *
-   * @param name The model file's name.
+   * @param key The model's cache key.
    */
-  private releaseModel(name: string): void {
-    const parsed = this.models.get(name);
-    if (parsed === undefined) {
-      return;
-    }
-    parsed.uses -= 1;
-    if (parsed.uses <= 0) {
-      this.models.delete(name);
-      parsed.scene.then(disposeTree, () => undefined);
+  private releaseModel(key: string): void {
+    const parsed = this.models.get(key);
+    if (parsed !== undefined) {
+      parsed.uses -= 1;
+      this.pruneModels();
     }
   }
 
@@ -752,44 +1005,59 @@ export class Props {
       this.problems.push({ where: entry.thing.id, message: `Its picture "${name}" is not among the game's files.` });
       return;
     }
-    const cacheKey = `${name}:${bytes.byteLength}`;
-    let cut = this.pictures.get(cacheKey);
-    if (cut === undefined) {
-      cut = cutOut(bytes.slice(0));
-      this.pictures.set(cacheKey, cut);
+    const cached = cacheKey(name, bytes);
+    let picture = this.pictures.get(cached);
+    if (picture === undefined) {
+      picture = { cut: cutOut(bytes.slice(0)), ready: null };
+      this.pictures.set(cached, picture);
+    }
+    const shared = picture;
+    if (shared.ready !== null) {
+      this.showPicture(entry, shared.ready);
+      return;
     }
     const key = entry.bodyKey;
     this.track(
-      cut.then(
+      shared.cut.then(
         (canvas) => {
-          if (entry.removed || entry.bodyKey !== key || entry.body !== null) {
-            return;
+          shared.ready = canvas;
+          if (!entry.removed && entry.bodyKey === key && entry.body === null) {
+            this.showPicture(entry, canvas);
           }
-          const texture = new CanvasTexture(canvas);
-          texture.colorSpace = SRGBColorSpace;
-          texture.minFilter = LinearMipmapLinearFilter;
-          texture.anisotropy = this.anisotropy;
-          const aspect = canvas.width / canvas.height;
-          const [width, height, depth] = entry.thing.size;
-          const tall = Math.min(height, Math.max(width, depth) / aspect);
-          const geometry = new PlaneGeometry(aspect * tall, tall);
-          geometry.translate(0, tall / 2, 0);
-          const quad = new Mesh(geometry, new MeshBasicMaterial({ map: texture, alphaTest: 0.5, side: DoubleSide }));
-          quad.castShadow = true;
-          const card = new Group();
-          card.add(quad);
-          entry.card = card;
-          this.cards.add(entry);
-          this.showBody(entry, card);
         },
         (error: unknown) => {
-          this.pictures.delete(cacheKey);
+          this.pictures.delete(cached);
           if (!entry.removed) {
             this.problems.push({ where: entry.thing.id, message: `Its picture "${name}" could not be read: ${describe(error)}` });
           }
         },
       ),
     );
+  }
+
+  /**
+   * Stands a cut-out picture up as a thing's body, sized to fit the thing.
+   *
+   * @param entry The thing's entry.
+   * @param canvas The cut-out.
+   */
+  private showPicture(entry: Entry, canvas: HTMLCanvasElement): void {
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.anisotropy = this.anisotropy;
+    const aspect = canvas.width / canvas.height;
+    const [width, height, depth] = entry.thing.size;
+    const tall = Math.min(height, Math.max(width, depth) / aspect);
+    const geometry = new PlaneGeometry(aspect * tall, tall);
+    geometry.translate(0, tall / 2, 0);
+    const quad = new Mesh(geometry, new MeshBasicMaterial({ map: texture, alphaTest: 0.5, side: DoubleSide }));
+    quad.castShadow = true;
+    const card = new Group();
+    card.add(quad);
+    entry.card = card;
+    this.cards.add(entry);
+    this.showBody(entry, card);
   }
 
   /**
@@ -886,7 +1154,7 @@ export class Props {
     for (const entry of this.entries.values()) {
       this.buildHalo(entry);
       entry.root.traverse((node) => {
-        if (isMesh(node) && node.material instanceof MeshStandardMaterial && entry.modelFile === null) {
+        if (isMesh(node) && node.material instanceof MeshStandardMaterial && entry.modelKey === null) {
           node.material.envMap = this.stage.environment;
           node.material.needsUpdate = true;
         }
