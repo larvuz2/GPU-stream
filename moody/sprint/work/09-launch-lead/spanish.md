@@ -95,3 +95,23 @@ at one frame a second of V67 and watched none of the four.
   have it.
 - **V67** has no voice: the only English is its two end lines. The note does no harm; drop it from this one post if the
   Editor means it for voices only.
+
+# V71, V70, V65, V59, V80, V69, V72, and V73 (L40, 26 December, about 18:30 UTC)
+
+For the Editor. Read in `posts.md` (as of its 17:34 commit) against its English; no video was watched for this, and no
+native speaker has read it. These are next for Gus to post.
+
+| Card | Where | Now | Better | Why |
+|---|---|---|---|---|
+| V69 | headline | ¿Puede una hormiga llegar doblando a la Luna? | ¿Puede una hormiga llegar a la Luna doblando papel? | "Llegar doblando" reads as arriving round a corner. |
+| V69 | post line 2 | cada vez mediría el doble. | con cada doblez sería el doble de gruesa. | A folded sheet gets smaller across: what doubles is how thick it is. <!-- codespell:ignore doble --> |
+| V69 | post line 2 | Adivina cuántos dobleces. | Adivina cuántos dobleces hacen falta. | The sentence stops short. |
+| V72 | post line 1 | un cuarto grande para estar y cocinar. | un espacio grande con sala y cocina. | "Un cuarto para estar" is translated. |
+| V72 | post line 2 | cuando acuerdas las medidas. | cuando apruebas las medidas. | One person does not "acordar" sizes alone. <!-- codespell:ignore alone --> |
+| V73 | Shorts title | Una mesa que cambia como la pides | Una mesa que cambia cuando se lo pides | "Como la pides" reads as made to order. <!-- codespell:ignore como,la --> |
+
+- **V71**, **V70**, **V65**, **V59**, and **V80:** no change.
+- The six new lines say nothing the old ones did not. No headline above is cut into a plate.
+- **V72, both languages:** the Shorts title ("From a sentence to a floor plan", "De una frase a un plano") can read as
+  the video's sentence producing the drawing, which the post's own check says never to say. Safer: "A floor plan, drawn
+  from your sizes" and "Un plano con tus medidas".
