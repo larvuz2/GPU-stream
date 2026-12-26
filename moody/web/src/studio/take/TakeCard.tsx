@@ -13,9 +13,9 @@
  * about to be made (`madeLine` in `take.ts`: "A 43-second video in 9 shots, made with Kling 4.5
  * draft."), how long that takes, a row of small squares of the pictures the video is made from
  * (`madeFrom`; each opens in the studio's viewer, whose arrows move through the row), and two
- * controls: Generate and View details. Nothing else of a take shows folded, the price included, so
- * the card reads at a glance; the wait does, because the card is approved folded and the wait may
- * be most of an hour.
+ * controls: Generate, with its price, and View details. Nothing else of a take shows folded, so the
+ * card reads at a glance; the price and the wait do, because the card is approved folded, one press
+ * spends the credits, and the wait may be most of an hour.
  *
  * View details unfolds it in place. Each take then shows what it makes (length, model, frame, and
  * resolution, each model bringing its own, and no control where it leaves no choice), how long it
@@ -745,7 +745,7 @@ export function TakeCard({
                   <Check className="size-4" aria-hidden="true" />
                 )}
                 {ui.submit ?? "Generate"}
-                {unfolded && total > 0 ? (
+                {total > 0 ? (
                   <span className="take-price">{chargeText(total)}</span>
                 ) : null}
               </button>
