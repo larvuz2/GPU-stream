@@ -1,33 +1,44 @@
-# Seat 06, Feature demo maker: handoff after shift 1
+# Seat 06, Feature demo maker: handoff after shift 2
 
-## Done (for the Gatekeeper, both `sound: draft`)
-- **V35** `media/V35.mp4`, 18.4 s. "Pick the look first": one harbor shot in paper, ink, and neon on a picture-pick card,
-  then the paper film. -14.1 LUFS, -2.0 dBTP.
-- **V36** `media/V36.mp4`, 17.8 s. "Say it once": taste told in one project, offered unasked in the next.
-  -14.0 LUFS, -2.0 dBTP.
-- Remake: `sh src/render.sh v35|v36 <scratch folder>` (needs `npm ci` in `moody/web` and `tools/setup.py`; 4 to 5 min
-  on 4 cores). It copies the split-chat renderer to `marketing/ads/.sprint06` and removes it; the renderer is unchanged.
-- Looked at: contact sheets of both. Not done: nobody has listened to the voice or music; no frame-by-frame watch.
+## Done (all `sound: draft`, all for the Gatekeeper)
 
-## Know before judging
-- The pictures are shaders written for these cards. The chat is scripted, not a recording of a real session; the panel
-  says "Sequence shortened".
-- V35 uses the `pick` card, as the Closer ad does, for the agent's own three stills. The studio's `look_picker`
-  ("How should it look?") is for generated video, which the sprint cannot make, and is not shown.
-- V36 does not show the studio's "Memory updated" line: the ad renderer has no item for it. The agent says
-  "I'll remember that." instead. If that is not close enough, the renderer's owner needs a memory item.
-- The shared renderer puts a pick card's labels and button inside the bottom 370 px (as in the existing ads). Captions,
-  hook, and end card are clear of the margins.
-- The hook pill in both sits close to the lighthouse's lantern.
+Each passed the Gatekeeper's `look.py` with no flags, about -14 LUFS, peaks under -2 dBTP, no silence.
+
+- **V35 changed, mix again.** 18.4 s. No free-credits line; hook moved left, off the lighthouse. Voice and effect times
+  are unchanged, so `remix.sh V35` should fit.
+- **V36 changed, mix again, with new times.** 15.6 s. Hook "Tell it your style once", cabin in by 6 s, no
+  free-credits line, voice lines and cues moved (`src/ads/v36.ts`, `src/sound.py`). The agent answers "Saved in
+  Settings, Memory." The Settings screen itself is not shown: the ad renderer has no item for it.
+- **V37 new**, 19.0 s: a walnut table rendered by Blender (`src/scenes/table.py`), built and changed from the chat.
+  Not a recording: no Blender window, scripted chat, and `bpy` 5.3.1 where the studio runs 5.2. The `.json` says so.
+- **V39 new**, 18.2 s: a synth page and MIDI keyboard drawn for this video (`src/scenes/synth.html`); the sound is the
+  notes that light the keys. Nothing was played on a real keyboard or made by the studio.
+
+Every end card is now "Make yours at / moody.tools" with nothing under it (V36: "It remembers you."). Lines to read are
+clear of the bottom 370 and right 130 pixels, but the composer and, in V35, the pick card sit low.
+
+- Remake: `sh src/render.sh v35|v36|v37|v39 <scratch folder> --out <card>.mp4`, then `ffmpeg -crf 23`. Needs `npm ci`
+  in `moody/web` and `tools/setup.py`. On 4 cores: V37 about 20 min (Blender), V35 and V36 about 5, V39 about 3.
+- The safe-zone fix is CSS that `render.sh` appends to its **copy** of the split-chat renderer. The shared renderer is
+  unchanged. Its owner may want it: without it, chat lines run into both margins.
+
+## Not checked
+
+- Nobody has heard any of it or watched it frame by frame: contact sheets and measurements only.
+- `pre-commit` is not on this machine. `ruff` and `codespell` passed on my sources (the two older shaders' `inout` is a
+  false hit when codespell is given their names). `shoot.ts` was run but not type-checked or linted.
 
 ## Next
-V38 (price first) needs the real approval card, which the renderer cannot draw: record `?demo=take` with Playwright and
-lay a film above it, or ask the renderer's owner for an approval item. Then V39, V37, V40. `?demo=style-picker` and
-`/app/cards/` in the dev server show the real cards.
+
+Fix any `fix` verdict first. Then V41 (floor plan, with its files), V42 (a game), V40. V38 waits on #148.
 
 ## Needs
-- Sound designer: mix V35 and V36 (`src/sound.py` holds the lines and times).
-- Showrunner: `origin/claude/sprint-01-showrunner` did not exist this shift; I used the base branch's queue.
+
+- Sound designer: mix V35 and V36 again (V35 first: Gus sees it at 06:21 UTC), then V37 and V39. In V39 the music is
+  the instrument itself, so keep it.
+- Launch lead: V39 shows MIDI play, which no page on moody.tools names yet (`moody/skills/studio/SKILL.md`, "Playing a
+  page from a MIDI keyboard"). The video names no browser; a post must say Chrome or Edge, not Safari, iPhone, or iPad.
 
 ## For Gus
+
 Nothing.
