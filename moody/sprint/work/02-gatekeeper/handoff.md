@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 17 (2026-12-26, 18:22 to 18:30 UTC)
+# Handoff: Gatekeeper, shift 17 (2026-12-26, 18:22 to 18:33 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
 `56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one. It holds 65: 64 cards and the launch film.
@@ -30,7 +30,7 @@ G37, G38, and G39 are done. The order of the first fifteen is at the end of `ver
 
 1. V81 and V20 as they come back (the changes asked for only), then new deliveries. V72's cover and V72-c from the Editor.
 2. When V74, V68, V78, and V83 are mixed: compare the picture with the maker's (`ffmpeg -i X -map 0:v -c copy -f md5 -`), change "Draft" to "Final" on the page, and replace the copy.
-3. Films begun after 18:00 UTC must also have an invitation of their own before "moody.tools", a `cta` in the `.json`, and recorded instruments (`answers.md`). The six of this shift were begun before.
+3. **G40**: V75, V79, V82, and V84 to V90 must also have an invitation of their own, a kept `takeaway`, designed people and places, and recorded instruments; each "no" is a `fix`. None had come at 18:29. The six of this shift were begun before.
 4. To update the page: `publish_files` with `page/index.html` and the new media only, its slug, and the live `base_version`. The copies are 720x1280, made with
    `ffmpeg -i V.mp4 -vf scale=720:1280 -c:v libx264 -preset fast -crf 24 -maxrate 1700k -bufsize 3400k -c:a copy -movflags +faststart out.mp4`
 

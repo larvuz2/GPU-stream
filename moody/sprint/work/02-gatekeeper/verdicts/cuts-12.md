@@ -28,3 +28,10 @@ measured all of them: no flags.
 **V71, V73, V77, and V05 are final.** Each has the picture that passed, bit for bit. -14.1 to -14.2 LUFS, peaks at -1.2 dBTP or lower, no silence: V77's gap at 24.9 s is filled. V05's new low notes are on the page. Nobody has heard any of them.
 
 The calendar was not read row by row.
+
+## Added at 18:32 UTC, from `48c2589d` of `claude/sprint-08-editor`
+
+- **V77's cover:** pass. **V77-b** ("About 600 people are inside"): pass, but post `a` first. The black box covers the film's own first line, "This building is turning, with people working inside", and that is the better one.
+- **V05-c:** pass. The new sound measures well: -14.1 LUFS, -2.5 dBTP. The file is 11.67 MB, close to the limit.
+- **`post-next.md`, the nine posts Gus posts from: pass as a text.** I read the English against the verdicts of each film: nothing on the never-say list, no promise that a film does not keep, and the films with unopened sources say so.
+  The Spanish wants the Launch lead's eye, not mine. The links were not opened.
