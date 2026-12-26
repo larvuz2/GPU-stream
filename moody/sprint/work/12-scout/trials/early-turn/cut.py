@@ -5,7 +5,8 @@
 
 `python3 cut.py FROM TO ROUND`: FROM holds the Sound designer's three films, TO gets the cuts that the round shows and, for
 each reader, a folder with a film's parts of four seconds, two frames a second. A folder's name does not say which version
-it holds. Round 1 compares each film with its short version; round 2 shows `V29-shorter` beside two whole films.
+it holds. Round 1 compares each film with its short version; round 2 shows `V29-shorter` beside two whole films;
+round 3 compares V30 with `V30-fewer`, each beside the same two films.
 """
 
 import pathlib
@@ -21,6 +22,7 @@ KEEP = {
     "V29-short": [(0, 42), (150, 186), (210, None)],
     "V30-short": [(0, 42), (255, None)],
     "V29-shorter": [(0, 42), (150, 186), (210, 300), (390, None)],
+    "V30-fewer": [(0, 42), (120, None)],
 }
 # For each round, what each reader sees, in the order shown.
 ROUNDS = {
@@ -39,6 +41,16 @@ ROUNDS = {
         ["V29-shorter", "V30", "V55"],
         ["V30", "V55", "V29-shorter"],
         ["V30", "V29-shorter", "V55"],
+    ],
+    "3": [
+        ["V30", "V55", "V29-shorter"],
+        ["V30-fewer", "V55", "V29-shorter"],
+        ["V55", "V30-fewer", "V29-shorter"],
+        ["V55", "V30", "V29-shorter"],
+        ["V29-shorter", "V55", "V30"],
+        ["V29-shorter", "V55", "V30-fewer"],
+        ["V29-shorter", "V30-fewer", "V55"],
+        ["V29-shorter", "V30", "V55"],
     ],
 }
 

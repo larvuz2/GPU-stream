@@ -60,6 +60,20 @@ All four stayed for the other birds, named them, and left at the end card, again
 V30 whole lost two of these four at 4 s, for "the same flip over and over". Over both rounds six of eight reached its mouse, and all four of its short cut did. That was not the question of round 2, but it is a reason to try
 a V30 that loses only the second and third flip, 1.4 to 4.3 s, and keeps the stack and the syrup.
 
+## Round 3 (K26): V30 without its second flip, its rule written before any reader was asked
+
+`V30-fewer` leaves out 1.4 to 4.0 s: the flip at 2.0 s and the wait after it. The toss to the plate at 4.3 s stays, with the tilt of the pan before it, for without it the stack would come from nowhere; the queue's cut ended at
+4.3 s, when the pancake is already leaving. The stack and the syrup stay whole. It is 15.4 s long; the pancake lands on the mouse at 11.6 s, before at 14.2.
+
+Eight fresh agents (`sonnet`), four for each version, each see one V30 with V55 whole and `V29-shorter`, as stills in parts of four seconds. The words they get are in `trials/early-turn/reader.md`. V30 stands first, second, and last
+equally often in both versions. The payoff is the landing on the mouse.
+
+- **The cut wins** if more of its readers than of the whole film's reach the payoff, and at least three of its four can tell the story. Then it goes to the Editor as a second opening.
+- **The whole film wins** if more of its readers reach the payoff. Then it stays as it is.
+- **A tie says nothing**, and the film stays as it is, whatever the readers say they liked. What they say of the flips is written down, and decides nothing.
+
+Four against four is small: only three or four readers of difference would be hard to get by luck.
+
 ## What I would write in the makers' queues instead
 
 "A first turn before second 4" is not shown, and V55 is the counterexample: its turn comes at 7 s, and eight of eight stayed, because its caption asks a question they want answered. Better, and closer to what the readers said:
