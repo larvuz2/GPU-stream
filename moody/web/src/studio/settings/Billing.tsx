@@ -32,10 +32,10 @@
 import { useState } from 'react';
 import { Coins, ExternalLink } from 'lucide-react';
 import { ApiError, type AccountPerk, type AccountPlan, type ControlPlane, type Health, type Me } from '../../lib/api';
-import { catalog, findPlan, gpuLabel, minutesOn } from '../../lib/catalog';
-import { creditCount, dayText, minutesText, perMonthText, unitText } from '../../lib/format';
+import { catalog, findPlan, gpuLabel } from '../../lib/catalog';
+import { creditCount, dayText, perMonthText, unitText } from '../../lib/format';
 import type { Offers } from '../../lib/offers';
-import { canTopUp, spendable } from '../billing/credits';
+import { canTopUp, machineTime } from '../billing/credits';
 import { useCountedCredits } from '../billing/countUp';
 import { PackCards, PlanOffers } from '../billing/PlanCards';
 import { useStudioOffers } from '../billing/useStudioOffers';
@@ -209,7 +209,7 @@ export function BillingTab({ me, health, client, onStale }: BillingTabProps) {
               ? 'The agent’s work on each of your messages.'
               : 'The agent’s work runs on your own Claude key, billed by Anthropic.'}
           </li>
-          <li>The images, videos, and sound it makes for you.</li>
+          <li>{mediaText(me)}</li>
           <li>Machines, by the hour while they run.</li>
         </ul>
         <MachineRates me={me} health={health} />
@@ -308,13 +308,21 @@ function PerkUse({ perk }: PerkUseProps) {
 }
 
 /**
- * Writes how long a balance lasts, to the minute while that is short and in whole hours past ten.
+ * Writes what the credits pay for of images, video, and sound: an account held to its free credits
+ * makes the free videos and no other.
  *
- * @param minutes Whole minutes.
- * @returns Text such as `45 min`, `3 hr 20 min`, or `214 hr`.
+ * @param me The account, or `null` until it has loaded.
+ * @returns The sentence.
  */
-function lastsText(minutes: number): string {
-  return minutes >= 600 ? `${Math.floor(minutes / 60)} hr` : minutesText(minutes);
+function mediaText(me: Me | null): string {
+  const free = me?.free ?? null;
+  if (free === null) {
+    return 'The images, videos, and sound it makes for you.';
+  }
+  const clips = free.clips_left === 1 ? 'one short video' : `${free.clips_left} short videos`;
+  return free.clips_left > 0
+    ? `The images and sound it makes for you, and ${clips}. More video needs a plan.`
+    : 'The images and sound it makes for you. More video needs a plan.';
 }
 
 /** Props of {@link MachineRates}. */
@@ -327,7 +335,7 @@ interface MachineRatesProps {
 
 /**
  * Renders the machines on offer, what each costs an hour, and how long what the account can spend
- * (the week's allowance left and the extra credits, {@link spendable}) lasts on it.
+ * lasts on it ({@link machineTime}).
  *
  * @param props The component's props.
  * @returns The table.
@@ -354,7 +362,7 @@ function MachineRates({ me, health }: MachineRatesProps) {
                   <span className="block text-xs font-normal text-faint">{gpuLabel(tier)}</span>
                 </th>
                 <td>{rate === undefined ? '—' : `${creditCount(rate)} credits`}</td>
-                <td>{rate === undefined || me === null ? '—' : lastsText(minutesOn(spendable(me), rate))}</td>
+                <td>{rate === undefined || me === null ? '—' : machineTime(me, tier.id, rate)}</td>
               </tr>
             );
           })}

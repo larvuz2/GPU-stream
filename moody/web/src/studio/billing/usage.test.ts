@@ -13,7 +13,8 @@
  * busy first hour as a week's pace, and says so plainly once the allowance is spent; the reset is
  * written as today, tomorrow, or a weekday in the time zone given, not the machine's; and what an
  * account can spend counts the allowance left beside its credits, so a spent balance with
- * allowance left is not low. The package has no test runner, so the file runs as a bundle:
+ * allowance left is not low; and an account on its free credits is told its free minutes on the one
+ * machine it can start. The package has no test runner, so the file runs as a bundle:
  *
  * ```sh
  * node_modules/.bin/rolldown src/studio/billing/usage.test.ts --file /tmp/usage-test.mjs --platform node
@@ -24,7 +25,7 @@
  * @module
  */
 import type { Me, UsageWeek } from '../../lib/api';
-import { isLow, spendable } from './credits';
+import { isLow, machineTime, spendable } from './credits';
 import { paceText, resetText, toneFor, weekPlace, type TimeOptions } from './usage';
 
 /** The checks that ran, by name. */
@@ -144,6 +145,20 @@ check('what an account can spend counts the allowance left beside its credits', 
   expect(isLow(spent, null), 'spent credits with no allowance are low');
   const older: Me = { id: 'b', email: 'b@example.com', credits: 12, max_sessions: null };
   expect(spendable(older) === older.credits, 'an account without usage has its credits alone');
+});
+
+check('an account on its free credits reads its free minutes, not hours of machines it cannot start', () => {
+  const paid: Me = { id: 'c', email: 'c@example.com', credits: 300, max_sessions: null, free: null };
+  const free = (minutes: number, credits = 300): Me => ({
+    ...paid,
+    credits,
+    free: { clips_left: 1, engine_minutes: { blender: minutes }, throwaway_mail: false },
+  });
+  expect(machineTime(paid, 't4', 100) === '3 hr', machineTime(paid, 't4', 100));
+  expect(machineTime(free(15), 't4', 100) === '15 min of Blender', machineTime(free(15), 't4', 100));
+  expect(machineTime(free(15), 'cpu', 100) === 'Needs a plan', 'another tier is not open');
+  expect(machineTime(free(0), 't4', 100) === 'Needs a plan', 'nor is it once the minutes are used');
+  expect(machineTime(free(15, 10), 't4', 100) === '6 min of Blender', 'credits that end first are the limit');
 });
 
 console.log(`${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);

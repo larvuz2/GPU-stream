@@ -505,6 +505,8 @@ export interface FreeTaste {
   clip_resolution: string;
   /** Minutes of each app's live machine, by app. */
   engine_minutes: Record<string, number | undefined>;
+  /** The one tier those machines run on. */
+  engine_tier: string;
 }
 
 /** The shape of `catalog.json`. */

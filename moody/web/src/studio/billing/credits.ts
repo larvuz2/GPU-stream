@@ -27,6 +27,8 @@
  */
 import { createContext, useContext } from 'react';
 import type { Health, Me } from '../../lib/api';
+import { catalog, findApp, minutesOn } from '../../lib/catalog';
+import { minutesText } from '../../lib/format';
 import { isNumber, isRecord, isString } from '../../lib/narrow';
 
 /** Which dialog opens: the plans, or the top-ups. */
@@ -118,6 +120,40 @@ export function isLow(me: Me | null, health: Health | null): boolean {
  */
 export function isOut(me: Me | null): boolean {
   return me !== null && spendable(me) < 1;
+}
+
+/**
+ * Writes how long a balance lasts, to the minute while that is short and in whole hours past ten.
+ *
+ * @param minutes Whole minutes.
+ * @returns Text such as `45 min`, `3 hr 20 min`, or `214 hr`.
+ */
+function lastsText(minutes: number): string {
+  return minutes >= 600 ? `${Math.floor(minutes / 60)} hr` : minutesText(minutes);
+}
+
+/**
+ * How long what an account can spend ({@link spendable}) lasts on a machine.
+ *
+ * An account held to its free credits starts only the apps with free minutes, on the one tier they
+ * run on, so there it reads those minutes, or fewer where the credits end first, and that every
+ * other machine needs a plan.
+ *
+ * @param me The account.
+ * @param tier The machine's tier.
+ * @param hourCredits What the machine costs an hour, in credits.
+ * @returns Text such as `3 hr 20 min`, `15 min of Blender`, or `Needs a plan`.
+ */
+export function machineTime(me: Me, tier: string, hourCredits: number): string {
+  const minutes = minutesOn(spendable(me), hourCredits);
+  if ((me.free ?? null) === null) {
+    return lastsText(minutes);
+  }
+  const open =
+    tier === catalog.free.engine_tier ? Object.entries(me.free?.engine_minutes ?? {}).filter(([, left]) => left > 0) : [];
+  return open.length === 0
+    ? 'Needs a plan'
+    : open.map(([app, left]) => `${minutesText(Math.min(left, minutes))} of ${findApp(app)?.name ?? app}`).join(', ');
 }
 
 /** What the account was as the browser left for a checkout, as remembered in this tab. */
