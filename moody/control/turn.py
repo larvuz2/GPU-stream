@@ -258,7 +258,7 @@ VIDEO_KEPT = {"message": "The rest of your free credits is kept for your video. 
 # the same answers (`service.PLAN_NEEDED`)
 CREDITS_NEEDED = {"message": "This step needs more credits.", "limit": "credits"}
 PLAN_STOPPED = {
-    "message": "This step opens with a plan or with credits added to your account. What you have made is kept.",
+    "message": "This step opens with a plan. What you have made is kept.",
     "limit": "plan",
 }
 # What the person is told of a turn that ran as long as its worker may (`agent.Turn.out_of_time`), named in `limit` as

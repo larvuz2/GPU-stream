@@ -810,9 +810,8 @@ ANY    /v1/relay/{connector}/{path}        a machine's request to a connected se
                                            credits. A call treg names a cost for is charged it under what it
                                            made, as the agent's calls are
 POST   /v1/sessions                        a start by an account without a plan or credits bought or granted is
-                                           refused 402, "Cloud engines and video open with a plan or with
-                                           credits added to your account; free sign-up credits don't cover
-                                           them."; at no credits 402, "You are out of credits. Top up to
+                                           refused 402, "This step opens with a plan. What you have made is
+                                           kept."; at no credits 402, "You are out of credits. Top up to
                                            start a session."
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named;
                                            404 for `Unreal` on an Unreal engine without the editor's picture
