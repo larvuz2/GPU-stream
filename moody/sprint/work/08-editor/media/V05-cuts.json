@@ -3,18 +3,18 @@
     "opening": "a",
     "file": "V05-a.mp4",
     "seconds": 23.0,
-    "bytes": 11177175,
-    "lufs": -14.0,
-    "peak_dbtp": -2.1,
+    "bytes": 11178170,
+    "lufs": -14.1,
+    "peak_dbtp": -2.4,
     "misses": []
   },
   {
     "opening": "c",
     "file": "V05-c.mp4",
     "seconds": 25.02,
-    "bytes": 11667823,
+    "bytes": 11670574,
     "lufs": -14.1,
-    "peak_dbtp": -2.1,
+    "peak_dbtp": -2.5,
     "misses": []
   }
 ]

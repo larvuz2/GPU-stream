@@ -1125,7 +1125,7 @@ Check: Read against the final mix's `.json` and contact sheets. Never say that M
 
 ## V69 · Fold it forty-two times
 
-Headline (opening `b`): Can an ant fold its way to the Moon? / ¿Puede una hormiga llegar doblando a la Luna? (only the English plate is cut)
+Headline (opening `b`): Can an ant fold its way to the Moon? / ¿Puede una hormiga llegar a la Luna doblando papel? (only the English plate is cut)
 
 **English** (Shorts title: Fold paper 42 times)
 
@@ -1136,7 +1136,7 @@ Headline (opening `b`): Can an ant fold its way to the Moon? / ¿Puede una hormi
 **Español** (título de Shorts: Dobla un papel 42 veces)
 
 > Esta hormiga quiere llegar a la Luna con una hoja de papel.  
-> Si pudieras seguir doblándola, cada vez mediría el doble. Adivina cuántos dobleces. Dibujado con código. <!-- codespell:ignore doble -->  
+> Si pudieras seguir doblándola, con cada doblez sería el doble de gruesa. Adivina cuántos dobleces hacen falta. Dibujado con código. <!-- codespell:ignore doble -->  
 > (El video está en inglés.)  
 > moody.tools  
 
@@ -1146,16 +1146,16 @@ Check: Read against the final mix's `.json` and contact sheets. Real paper canno
 
 Headline: the video's own words; no plate
 
-**English** (Shorts title: From a sentence to a floor plan)
+**English** (Shorts title: A floor plan, drawn from your sizes)
 
 > Two bedrooms, one bathroom, one big room to live and cook in.  
 > Moody draws the plan once you agree the sizes. This is an illustration of a plan drawn in CADCraft.  
 > moody.tools  
 
-**Español** (título de Shorts: De una frase a un plano)
+**Español** (título de Shorts: Un plano con tus medidas)
 
-> Dos recámaras, un baño y un cuarto grande para estar y cocinar.  
-> Moody dibuja el plano cuando acuerdas las medidas. Esto es una ilustración de un plano hecho en CADCraft.  
+> Dos recámaras, un baño y un espacio grande con sala y cocina.  
+> Moody dibuja el plano cuando apruebas las medidas. Esto es una ilustración de un plano hecho en CADCraft.  
 > (El video está en inglés.)  
 > moody.tools  
 
@@ -1171,7 +1171,7 @@ Headline: the video's own words; no plate
 > An animation rendered in Blender. Moody runs real Blender in a browser tab.  
 > moody.tools  
 
-**Español** (título de Shorts: Una mesa que cambia como la pides)
+**Español** (título de Shorts: Una mesa que cambia cuando se lo pides)
 
 > Una mesita de nogal. Cubierta redonda. Luz de tarde. Un florero. Ahora gírala.  
 > Una animación renderizada en Blender. Moody usa Blender de verdad en una pestaña del navegador.  
@@ -1179,3 +1179,22 @@ Headline: the video's own words; no plate
 > moody.tools  
 
 Check: Read against the final mix's `.json`. It is not a recording of Moody, and Moody did not make this scene.
+
+## V77 · The building that turned around
+
+Headline (opening `b`): About 600 people are inside / Adentro hay unas 600 personas (only the English plate is cut)
+
+**English** (Shorts title: They turned a building with people inside)
+
+> In 1930, Indianapolis turned a telephone building ninety degrees while people worked inside.  
+> Why did nobody hang up? A map story drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Giraron un edificio con gente adentro)
+
+> En 1930, en Indianápolis, giraron noventa grados un edificio de teléfonos con la gente trabajando adentro.  
+> ¿Por qué nadie colgó? Una historia en mapas dibujada con código.  
+> (El video está en inglés.)  
+> moody.tools  
+
+Check: Read against the final mix's `.json` and contact sheets. The operator and both views from the window are drawn, not a record. No source page has been opened.

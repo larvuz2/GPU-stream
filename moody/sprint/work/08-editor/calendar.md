@@ -6,7 +6,7 @@
 
 # Calendar: two weeks, three posts a day
 
-59 videos are ready for Gus to watch and post (checked 2026-12-26, about 17:45 UTC): every card that has passed and has final
+60 videos are ready for Gus to watch and post (checked 2026-12-26, about 18:35 UTC): every card that has passed and has final
 sound, but V37, V38, V39, and V41, which left the Gatekeeper's page. The one row marked waiting has no passed video yet. Nobody in
 the sprint can hear, so listen before posting.
 
@@ -87,6 +87,7 @@ the sprint can hear, so listen before posting.
 | 20 | 1 | demo | V57 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V57.mp4` | V57 | TikTok, Reels, Shorts, X | ready | `/text-to-cad/` |
 | 20 | 2 | shader | V02 | c | `V02-c.mp4` | V02 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 20 | 3 | demo | V58 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V58.mp4` | V58 | TikTok, Reels, Shorts, X | ready | `/` |
+| 21 | 1 | story | V77 | b | `V77-b.mp4` | V77 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 
 ## Why these fifteen first
 
@@ -99,7 +100,7 @@ V35 is early for whoever opens the profile after a story. V55, with the same rob
 row on day 7, and V12 moved to day 18. V59 has V38's row. V70 is quiet and takes an evening slot on day 14, days away
 from V48 and V61, the other shadow plays. V58, which the tester's readers held worst, is last, and V39 is not posted.
 V80 stands where the first demo stood, on day 4, and V57 moved to day 20. V73 has V37's row and V72 has V41's. V69 is on
-day 6 and V02 moved to day 20. V77 has passed and waits for its sound: give it a row from day 15, two weeks after V53.
+day 6 and V02 moved to day 20. V77, the other map story of a building on the move, is on day 21, twenty days after V53.
 
 **Days 1 to 3 do not move** until Gus has said something: the page of videos is written from them.
 
@@ -120,7 +121,7 @@ Read on 2026-12-26, from the HTML, except where a row says otherwise; none was l
 
 | Page | Videos | Does it show or name what the video shows? |
 |---|---|---|
-| `/text-to-animation/` | V80, V69, V65, V70, V71, V64, V62, V67, V06, V08, V25, V32, V53, V61, V63, V66, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
+| `/text-to-animation/` | V77, V80, V69, V65, V70, V71, V64, V62, V67, V06, V08, V25, V32, V53, V61, V63, V66, V60, V01, V02, V03, V04, V05, V07, V12, V14, V17, V21, V27, V29, V30, V24, V33, V43, V45, V46, V49, V51, V52, V55 | It names motion graphics drawn in code. It does not show these subjects or styles of film |
 | `/ai-video-maker/` | V13, V16, V18, V19, V23, V48 | Yes: Map Story, Whiteboard Sketch, Paper Theater, and Shadow Play, with the sky question. It says videos need a plan |
 | `/ai-film-maker/` | V59, V35 | Yes for V35 (two or three style frames) and V59 (a price on each video's card) |
 | `/ai-creative-agent/` | V36, V42 | Yes for V42 (a game in the browser you jump in). No for V36: it does not mention memory |
