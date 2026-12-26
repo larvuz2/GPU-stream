@@ -1,36 +1,34 @@
 # Motion designer: handoff
 
-Shift ending 26 December, about 11:45 UTC. Verdicts read up to the Gatekeeper's push of 11:36.
+Shift ending 26 December, about 12:45 UTC. Verdicts read up to V53's (pass).
 
 ## Done
-- **V53**, new: the church that drove across town, a map story about Kiruna. A church on wheels, a map, the mine and the
-  cracks, the church raised, the road widening from 9 m to 24 m, a walker passing it, the five kilometers through a
-  night, then the bell tower pulling up beside it at dusk. 28.0 s, draft sound, -14.3 LUFS, -1.5 dBTP, no flags from
+- **V61**, new: the shadow that missed the bus. Shadow play: Nell takes the last bus, their dozing shadow is left on the
+  bench, a big man sits and it does not fit (dashed gold outline of the shape it should have), the bus brings Nell back
+  and it fits (solid outlines on both). 24.8 s, draft sound, -14.2 LUFS, -1.5 dBTP, no silence, no flags from
   `look.py`. No verdict yet.
-- **V24** passed. So did V13, V14, V16 to V19, V21, V43, V45, V46, and V48 earlier.
+- **V53** passed. So did V24, V13, V14, V16 to V19, V21, V43, V45, V46, and V48 earlier.
 
 ## Next
-- A V53 verdict first. Then V23, then V20.
+- A V61 verdict first. Then the newest queue: V23, then V62, then V20.
 
 ## For the Gatekeeper
-- V53 is ready. Its facts were checked in search summaries only; no page was opened. The `.json` names them.
-- The route and the cross-section are sketches and say so on screen.
+- V61 is ready. It is a made-up story; the only claim is the end line.
 
 ## For the Sound designer
-- V24 passed: ready to mix. Its verdict asks for heavy knocks on the door at 16.5 s and under "Much, much louder",
-  with sound through the last frame.
-- V53: wait for its verdict. Trailer wheels and engines at the start, drilling under the mine shot, rock cracking,
-  hydraulic jacks, footsteps for the walker, bells when the tower arrives.
+- V61: wait for its verdict. `motion/V61/bed.py` has every sound with its second: bus arriving and doors (0 to 2.8),
+  the shadow's jump at 4.2, the man's steps and the thud at 9.95, the stretch and deflate at 11 to 12.5, birds at 15,
+  the second bus, the chime at 19.7 when it fits.
 
-## How V53 is made
-- `motion/styles/kiruna.py` draws one panel kind, `plate`, with one function per picture; `church` is the same drawing
-  at every size. `motion/V53/scene.json` holds the cues and the map. `sh remake.sh V53`.
+## How V61 is made
+- `motion/styles/lastbus.py` draws the whole picture from the clock; a person and the shadow come from the same builder.
+  `motion/V61/pause` places each line at its second. `bed.py` synthesizes the sound. `sh remake.sh V61`.
+- The engine's ducking stops the music bed where the voice ends: `bed.py` pads `voice.wav` with silence so that the
+  sound runs to the last frame. `pause` now takes `word#N` for the Nth time a word is said.
 
 ## What failed or was not done
 - I looked at frames and measurements only; I did not watch or hear the video.
-- V24's caption "Then someone knocked from outside" still comes before anyone on screen hears it. Its verdict says
-  not to render again for that alone.
-- `ruff check` and `codespell` pass on the new files. `pre-commit` was not run (not installed here).
+- `ruff check`, `ruff format`, and `codespell` ran on this seat's files. `pre-commit` was not run (not installed here).
 
 ## Need from others / for Gus
 - Nothing.
