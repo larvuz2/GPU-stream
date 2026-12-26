@@ -1,6 +1,6 @@
 ---
 name: games
-description: Start and steer a Games project by its kind (Three.js game, Unreal Engine game, World, or Game assets) once the work goes past the kind's opening card, which the first turn's state carries. Open it for every change to the Three.js game playing on the Screen, made in place, never as an artifact: the person's own character (game_character), its world and look (game_world), a ready-made model from the shelf (catalog_search, catalog_add), a model from a picture (game_prop), rules, a score, enemies, and sound (game_script), and how it plays (game_set). Unreal games and Worlds go on in the unreal skill.
+description: Start and steer a Games project by its kind (Three.js game, Unreal Engine game, World, or Game assets) once the work goes past the kind's opening card, which the first turn's state carries. Open it for every change to the Three.js game playing on the Screen, made in place, never as an artifact: the person's own character (game_character), its world and look (game_world), a ready-made model from the shelf (catalog_search, catalog_add), a model from a picture (game_prop), rules, a score, enemies, and sound (game_script), how it plays (game_set), a tool to aim and fire, animals and scenery, and playing it to check (game_play). Also changing the project's kind in place (project_kind). Unreal games and Worlds go on in the unreal skill.
 disciplines: games
 ---
 
@@ -40,14 +40,30 @@ follows the `unreal` skill.
 
 ## The first turn
 
-1. **The kind is known.** Do not ask it again.
-2. **Open with the kind's card.** One line that says what you are about to make, then the opening
-   card as its reference writes it (the first turn's state carries it), fitted to anything they
-   already said. Each card is the
-   arguments of one `show_ui` call; the `cards` skill has the components.
-3. **Nothing else in that turn.** No plan, no generation, no engine.
-4. **Skip the card when it is already answered.** A first message that names the character or
-   brings a picture of it has opened the project: act on it.
+1. **Playable first, questions beside it.** A message that names a game gets a first playable
+   version on the Screen in that same reply: no card, plan, or long text before it. Ask (engine,
+   style, character) only beside that version, or first where they asked for what only one engine
+   does.
+2. **The kind is known.** Do not ask it again. Where the format is "not chosen yet", set it with
+   `project_kind` from their words (`Three.js game` unless they ask for another) and go on.
+3. **The kind's opening** says what that first reply holds; the first turn's state carries it. Each
+   card is the arguments of one `show_ui` call; the `cards` skill has the components.
+
+## First playable in about a minute, then grow
+
+The first version is the world, the player, one action, one target, a goal, and sound, in one
+`game_world` call ([references/three-js-game.md](references/three-js-game.md) has it for a hunting
+game and others). Play it once with `game_play`. Then grow it one small step the person can see at
+a time: better targets and scenery, a score (`game_script`), models from pictures in place of the
+made shapes, under the same ids. Never hold the first version back for any of those.
+
+**"Full 3D", "like Unreal", "it looks flat".** Make the browser game look its best first, which is
+most of what is meant: first person or over the shoulder, scenery by the hundred, a grass or snow
+ground, warm low sun, fog, distant mountains. Where they ask for Unreal itself, call
+`project_kind` with `Unreal Engine game` and go on in the `unreal` skill in the same turn. Where
+that is refused, keep improving this game and say in one line that Unreal is a step on the page.
+Where Unreal opens but does not start after one more try, call `project_kind` with
+`Three.js game` first, since the `game_` tools work only there, then go on with this game.
 
 ## A big game
 
@@ -69,7 +85,7 @@ how high they jump, since every gap and ledge depends on it. Then:
 
 ## A Three.js game
 
-The game is already running in the person's page when the project opens: a stand-in figure in a
+The game is already running in the person's page when the project opens: a person made by code (the stand-in) in a
 small world, playable with keys, a pad, or touch. It needs no `engine_start`;
 to the tools it is `browser:threejs`. The turn's state says what character it shows, which knobs
 differ from their defaults, what of its world differs from the base world, and its scripts.
@@ -85,7 +101,11 @@ cannot change: its character, world, look, things, models, rules, and sound all 
 | A look, a mood, a style, things in the world, moving or removing them | `game_world` |
 | A model of a thing: a tree, a house, a car, a crate | `catalog_search`, then `catalog_add`; `game_prop` only where the shelf lacks it |
 | A 3D model of something from a picture | `game_prop` |
+| Shooting, throwing, photographing, a weapon in hand, first or third person, a goal | `game_world`'s `play` |
+| Animals, enemies, trees, rocks, buildings, a landscape | `game_world`: `animal` and `scenery` things |
 | Rules: collecting, a score, a goal, enemies, moving platforms, sound | `game_script` |
+| Does it work, is it fun to aim at | `game_play` |
+| Another kind of project (Unreal, a world) | `project_kind` |
 | How it plays: speed, jump, gravity, camera | `game_set` |
 | Sharing it | Nothing: the Share button at the top of the Screen is theirs |
 
@@ -145,12 +165,12 @@ change of size, facing, or camera may deserve one. No card. `null` puts a knob b
 
 `game_world` changes the world in one call: the look (sky, light, fog, floor, glow), and things
 added, changed (by one id, several, or `all`), or removed; `reset` goes back to the base world.
+Base blocks go with a `play` action or own ground.
 A restyle ("make it cyberpunk", "night time", "a beach") is one call that sets the look and
 recolors what it needs. The message after it is one or two plain sentences on what they will see
 and play, with no list and no colors named one by one, such as "It's a neon night now, with a
 disco ball spinning over the start. Want neon signs or a synth soundtrack next?" Its tool description lists
-every shape and field and the base world's things; the turn's state lists by id what was added,
-changed, or removed since.
+every shape and field; the turn's state lists what differs.
 
 - **Change only what was asked.** "Add a disco ball" adds one; it does not recolor the world. A
   world change never touches the character or the tuning.
@@ -162,6 +182,15 @@ changed, or removed since.
 - The call answers with what the page made of it and a picture of the game: that is your check,
   so take no screenshot and no `game.state` of your own unless it reports a problem, and fix what
   it reports. Where the page saw it, the message says what they will find, not how you checked.
+
+### Animals and scenery, made by the game
+
+A thing with `shape` `animal` is a low-poly creature that walks, runs, and can be brought down:
+`species` deer, boar, wolf, fox, rabbit, bear, bird, or zombie; `behavior` wander, stand, flee, or
+chase. One with `shape` `scenery` is a tree, pine, rock, bush, grass, flowers, log, stump, fence,
+cabin, cactus, mountain, tent, crate, or barrel; `count` and `spread` make a forest of one thing.
+Both are instant, so use them before the shelf and before any model. A later model takes a
+creature's place under the same id.
 
 ### A ready-made model from the shelf
 
@@ -215,7 +244,5 @@ stopped, as the `unreal` and `studio` skills say.
 
 ## What is not possible yet
 
-- **You cannot change the project's kind.** When the work turns out to be another kind, work as
-  that kind and say so.
 - **A Three.js game has one player.** Other players online are not there yet: say so plainly. Levels,
   enemies, and goals are made with `game_world` and `game_script`.

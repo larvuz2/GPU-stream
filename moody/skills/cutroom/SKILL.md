@@ -122,7 +122,7 @@ HyperFrames' (`hyperframes`), where the person has switched it on.
 
 1. **Map before you cut.** Never cut footage you have not read: sheets, scene cuts, level,
    transcript.
-2. **Propose** what you would keep and why, in the person's words, with the times and what will be
+2. **Show and propose:** glimpse a first cut of your recommendation at once, and say what you would keep and why, in the person's words, with the times and what will be
    heard: the voice, the music, the effects, the ambience.
 3. **Ask** only what is theirs: which moment, which hook, which voice, whether it posts.
    `ask_user(question, options, recommended)`, one decision a question.

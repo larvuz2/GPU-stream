@@ -189,8 +189,21 @@ credits are given once per address, which holds only while a sign-up has to
 prove it. Under Attack Protection, turn on captcha with Cloudflare Turnstile
 and the same site's secret.
 
+[`20270109000000_free_taste.sql`](supabase/migrations/20270109000000_free_taste.sql)
+adds what an account on its free credits is given: the free videos claimed
+(`free_clips`), the disposable mail domains the operator adds
+(`blocked_mail_domains`), and the `free` model role. Until it runs, no free
+video is opened and everything else works.
+
 **Sign-up is open.** Anyone who signs in gets an account, with the catalog's
-`signup_credits` once per person (`STUDIO.md`). An invite still sets what an
+`signup_credits` once per person (`STUDIO.md`), none for an address at a
+disposable mail domain. To refuse one more domain, subdomains with it, add it
+in lowercase to `blocked_mail_domains` in the table editor. The vendored list
+(`control/disposable_domains.txt`) is
+[disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)'
+blocklist, under CC0 1.0 (`third-party/disposable-email-domains/LICENSE.txt`);
+replace the file with a newer copy of `disposable_email_blocklist.conf` to
+update it. An invite still sets what an
 account starts with where that is not the sign-up credits; leave `credits`
 null for those:
 
@@ -200,7 +213,8 @@ insert into invites (email, credits, note) values ('mara@example.com', 1000, 'fi
 
 It is read once, when the person first signs in. An account opens cloud
 engines and video with a plan, or once credits are granted to it (the admin
-page's grant) or bought; the free sign-up credits do not open them, and the
+page's grant) or bought; the free sign-up credits open only what `catalog.json`'s
+`free` names (below, `STUDIO.md`), and the
 agent's own workspace needs only credits. To let an account open them with
 none of these (a tester, a partner), set its `profiles.plan_free` in the table
 editor. Until Stripe's keys are in the

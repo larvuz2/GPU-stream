@@ -1472,8 +1472,7 @@ function planNeeded(at: number): Scheduled[] {
         turn_id: turn,
         kind: 'error',
         data: {
-          message:
-            "Cloud engines and video open with a plan or with credits added to your account; free sign-up credits don't cover them.",
+          message: 'This step opens with a plan or with credits added to your account. What you have made is kept.',
           limit: 'plan',
         },
       },

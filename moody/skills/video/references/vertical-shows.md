@@ -14,8 +14,7 @@ episode by episode in long takes is the `cinematic` skill's.
 ## The opening card
 
 A show asked for as a cinematic story, one episode, or a short drama of up to three minutes is
-the `cinematic` skill's movie in long takes, which opens as every production does: the brief card
-and the look card below in one message, or the style read from the picture the person posted; then the
+the `cinematic` skill's movie in long takes, which opens as every production does: the brief card, the key picture, and the look card below in one message, or the style read from the picture the person posted; then the
 episode's story, its key picture, and a face for each lead on one card they lock. The character
 sheets, the places, the voices, and the storyboard follow without a stop, each take is written from
 its storyboard sheet, and each next episode begins from the last frame of the one before.
@@ -27,11 +26,13 @@ written to the beat map in the `storytelling` skill's
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise one line and the look card, a
-`look_picker` (the `cards` skill has its fields), before anything else is made; that is the one
-question. It offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first,
-then three to five more, with lights and colors, that suit the show, with `"scene": "person"`.
-Length, frame, platform, and audience are decided from the ask and said, never asked.
+you are making and start, with the words shown. Otherwise show, then ask, in one message: one
+line, one picture of their strongest moment in the card's first style (`generate_image`,
+`resolution="1K"`), and the look card, a `look_picker` (the `cards` skill has its fields). That
+is the one question, no video is made before the pick, and another pick redraws the picture. It
+offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three
+to five more, with lights and colors, that suit the show, with `"scene": "person"`. Length,
+frame, platform, and audience are decided from the ask and said, never asked.
 
 A season planned as a whole is longer work, made by the `movie` skill; after the style its first
 question is where the show comes from, below.

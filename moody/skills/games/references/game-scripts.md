@@ -37,6 +37,12 @@ A script is for what reacts or changes.
 | `game.thing(id)` | The thing with that id (the world's or a script's) as a handle, or `null`. |
 | `game.things(prefix)` | Handles to every thing whose id starts with `prefix` (all of them without one). |
 | `game.add(fields)` | Adds a thing with the world's fields (`shape`, `at`, `size`, `color`, `glow`, `spin`, `solid`, ...; `shape` defaults to `box`, `id` to the script's name and a number) and returns its handle. A wrong field throws. |
+| `game.onFire(fn)` / `game.onHit(fn)` / `game.onKill(fn)` | Calls the function when the player fires, when a shot hits (`{ thing, at, distance, damage }`), and when a target falls (its handle). |
+| `game.aim()` / `game.ammo` / `game.reload()` | What the player aims at now (`{ thing, at, distance }` or `null`; `thing` a handle or `null`), the shots left before a reload, and a reload. |
+| `game.burst(at, options)` / `game.mark(at, options)` | A burst of particles, or a flat stain on a surface, at a place; `options` takes `color` and `count` or `size`. |
+| `handle.name` | What the game calls a thing on screen (its `label`, else its species or kind): use it in words the player reads, never its id. |
+| `game.banner(text)` / `game.restart()` | Words across the middle of the screen; the game started over. |
+| `game.sound.effect(name, volume)` | A built-in sound, with no file: an action's name (`rifle`, `bow`, `water`, `camera`, ...), `hit`, `down`, `reload`, `empty`, `win`, or `bite`. |
 | `game.player` | The player: `at` (`[x, y, z]` of its feet), `speed`, `grounded`, `place(x, y, z)`, `launch(speed)` (throws it up, in m/s), `distanceTo(thing or [x, y, z])` (meters, middle to middle). |
 | `game.onFrame((dt, time) => ...)` | Calls the function every frame with the seconds since the last frame and since the script started. |
 | `game.onTouch((thing) => ...)` | Calls the function when the player begins to touch a thing (once per touch; walking through a thing with `solid: false` touches it too). |
@@ -47,6 +53,7 @@ A script is for what reacts or changes.
 | `game.sound.play(name, { loop, volume })` | Plays an audio file of the game's (`.mp3`, `.ogg`, `.wav`); returns `{ playing, stop() }`, `playing` false again once a sound that does not loop has ended. Sound starts at the player's first key or touch. |
 | `game.sound.tone(frequency, seconds, volume)` | Plays a short beep (hertz, seconds, 0 to 1). |
 
+A creature or a thing with `health` also has `health`, `down`, and `hurt(damage)` on its handle.
 A thing's handle has `id`, `at` (read it, or set it to move the thing), `visible` (set `false` to
 hide it; hidden things are not solid), `removed`, `get(field)`, `set({ field: value, ... })`, and
 `remove()`. `set` takes only the fields to change (`thing.set({ color: '#3ddc84' })`,
@@ -91,6 +98,18 @@ game.onTouch((thing) => {
   score += 1;
   game.sound.tone(660 + score * 60, 0.12);
   game.hud(score === total ? `All ${total} coins!` : `Coins ${score} / ${total}`);
+});
+```
+
+## A score for a hunt
+
+```js
+// A point for every animal brought down, and a word when the last one falls.
+let score = 0;
+game.hud('Score 0');
+game.onKill((thing) => {
+  score += thing.id.startsWith('bear') ? 5 : 1;
+  game.hud(`Score ${score}`);
 });
 ```
 

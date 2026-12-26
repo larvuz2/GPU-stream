@@ -12,7 +12,8 @@
  * controls, a one-line hint of the controls that fades at the first input, and the scripts' line
  * of text at the top), draws the base world and the stand-in at once, and says `ready`. From then
  * on it answers the studio's messages, read through `toStudioMessage` and taken only from the
- * frame's parent: `apply` (the character, the tuning knobs, the world, and the scripts; one at a
+ * frame's parent: `play` (the game starts over, plays itself through given steps at once, and
+ * starts over again, `playtest` below), `apply` (the character, the tuning knobs, the world, and the scripts; one at a
  * time, in order, each answered by `applied` once every model and picture it names has loaded or
  * failed and its new scripts have run a frame, so a script that fails at once is in its
  * `problems`), `screenshot` (a PNG of the frame as it is drawn now), `state`, and `pause`. A failure nobody asked about is posted as
@@ -22,6 +23,16 @@
  * A new world is applied in place (`props.ts`, `scene.ts`): the player keeps its place and only
  * what changed is rebuilt. The simulation's world is made again from the things whenever a solid
  * thing changed or moved, and a player standing on a thing that moved is carried with it.
+ *
+ * A game whose play names an action (`action.ts`) is aimed and fired with the camera in the
+ * player's eyes or over its shoulder, and its creatures live by `life.ts`. A new round (after a
+ * win) puts the world back as the last manifest gave it and the player back at the start, then
+ * restarts the scripts.
+ *
+ * A playtest runs the same step the loop runs, at a fixed rate and without waiting for frames, so
+ * it works while the game is paused or its tab is behind: the steps hold the stick, the buttons,
+ * and the aim; sound is off; the picture handed back is the last hit's, or the end's. Aiming at a target, it leads one that runs from a
+ * shot that flies and steps aside from scenery that covers it, as a player would.
  *
  * The loop keeps the simulation (`sim.ts`) apart from drawing. Each frame it reads the controls
  * once, runs the scripts' hooks and the things' motion, turns the stick into a world direction by
@@ -39,8 +50,20 @@
  */
 import { STARTED } from './clock';
 import { WebGLRenderer } from 'three';
-import { toStudioMessage, type ApplyMessage, type GameMessage, type GameProblem, type GameState } from '../bridge';
+import {
+  toStudioMessage,
+  type ApplyMessage,
+  type GameMessage,
+  type GameProblem,
+  type GameState,
+  type PlayFacts,
+  type PlayStep,
+} from '../bridge';
+import { Arms, type Trigger } from './action';
 import { OrbitCamera } from './camera';
+import { Effects } from './effects';
+import { Life } from './life';
+import { Sounds, UNLOCK_EVENTS } from './sounds';
 import { Cast, type Settled } from './cast';
 import type { Motion } from './figure';
 import { Controls } from './input';
@@ -48,7 +71,8 @@ import { Props, type Entry } from './props';
 import { addBlob, applyLook, buildStage, placeBlob, reflectSky } from './scene';
 import { ScriptHost } from './scripts';
 import { footprintRadius, Simulation, STEP } from './sim';
-import { columnOf, FLOOR_TOP, readWorld, solidWorld } from './things';
+import { supportHeight } from './world';
+import { columnOf, FLOOR_TOP, readPlay, readWorld, solidWorld } from './things';
 import { DEFAULTS, resolveTuning } from './tuning';
 
 /** The most time the loop catches up in one frame, in seconds; more is dropped rather than raced through. */
@@ -91,6 +115,36 @@ canvas.game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
   background: rgba(24, 28, 34, 0.55); color: #fff; font: 600 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
   text-align: right; white-space: pre-line; pointer-events: none; font-variant-numeric: tabular-nums; }
 .hud.on { display: block; }
+.pad[hidden] { display: none; }
+.pad.fire { width: 92px; height: 92px; right: calc(env(safe-area-inset-right) + 18px); bottom: calc(env(safe-area-inset-bottom) + 24px);
+  background: rgba(190, 40, 30, 0.55); font-size: 15px; }
+.pad.zoom { width: 58px; height: 58px; right: calc(env(safe-area-inset-right) + 22px); bottom: calc(env(safe-area-inset-bottom) + 128px); }
+.armed .pad.jump { width: 62px; height: 62px; right: calc(env(safe-area-inset-right) + 122px); bottom: calc(env(safe-area-inset-bottom) + 22px); }
+.armed .pad.dash { width: 52px; height: 52px; right: calc(env(safe-area-inset-right) + 112px); bottom: calc(env(safe-area-inset-bottom) + 96px); }
+.crosshair { position: fixed; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; display: none; pointer-events: none;
+  background:
+    linear-gradient(#fff, #fff) 50% 0 / 3px 10px no-repeat, linear-gradient(#fff, #fff) 50% 100% / 3px 10px no-repeat,
+    linear-gradient(#fff, #fff) 0 50% / 10px 3px no-repeat, linear-gradient(#fff, #fff) 100% 50% / 10px 3px no-repeat,
+    radial-gradient(circle, #fff 0 2px, transparent 2.5px);
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); }
+.crosshair.on { display: block; }
+.crosshair.over { filter: brightness(0.6) sepia(1) saturate(30) hue-rotate(-50deg) drop-shadow(0 0 2px #000); }
+.crosshair.hit { transform: rotate(45deg) scale(1.35); }
+.crosshair.frame { width: 44vmin; height: 30vmin; margin: -15vmin 0 0 -22vmin; background: none; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 8px; }
+.ammo, .score { position: fixed; color: #fff; pointer-events: none; font: 700 18px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); font-variant-numeric: tabular-nums; }
+.ammo { right: calc(env(safe-area-inset-right) + 18px); bottom: calc(env(safe-area-inset-bottom) + 18px); font-size: 24px; }
+.touch.on.armed ~ .ammo { bottom: calc(env(safe-area-inset-bottom) + 200px); }
+.score { left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translateX(-50%); white-space: nowrap; }
+@media (max-width: 600px) { .score { left: 12px; transform: none; } }
+@media (max-height: 280px) { .hint { display: none; } }
+.banner { position: fixed; left: 50%; top: 26%; transform: translate(-50%, -50%); width: max-content; max-width: 88%; display: none; color: #fff;
+  text-align: center; white-space: pre-line; pointer-events: none; font: 800 30px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9); }
+.banner.on { display: block; }
+.veil { position: fixed; inset: 0; pointer-events: none; }
+.veil.shot { animation: shot 0.3s ease-out; }
+@keyframes shot { 0% { background: rgba(255, 255, 255, 0.9); } 100% { background: rgba(255, 255, 255, 0); } }
 `;
 
 /**
@@ -198,6 +252,9 @@ function runWithoutGraphics(canvas: HTMLCanvasElement): void {
       case 'screenshot':
         post({ moodyGame: 'screenshot', id: request.id, png: null });
         break;
+      case 'play':
+        post({ moodyGame: 'played', id: request.id, facts: null, png: null });
+        break;
       case 'state':
         post({
           moodyGame: 'state',
@@ -225,25 +282,39 @@ function runWithoutGraphics(canvas: HTMLCanvasElement): void {
   });
 }
 
+/** The rate a playtest steps at, in steps a second. */
+const PLAY_RATE = 30;
+/** The longest a playtest runs, in seconds of game time. */
+const PLAY_SECONDS = 90;
+/** How near a playtest walks to what it aims at, in meters. */
+const PLAY_NEAR = 12;
+
 /**
  * Shows the controls' hint until the first input.
  *
  * @param touch Whether the screen is a touch screen.
  * @returns A function that fades the hint away.
  */
-function showHint(touch: boolean): () => void {
+function showHint(touch: boolean): { fade: () => void; arm: (armed: boolean, own?: string) => void } {
   const hint = document.createElement('div');
   hint.className = touch ? 'hint corner' : 'hint';
-  hint.textContent = touch
-    ? 'Left side to move · Right side to look'
-    : 'W A S D to move · Space to jump · Shift to dash · Drag to look around';
+  const arm = (armed: boolean, own = ''): void => {
+    const built = touch
+      ? `Left side to move · Right side to ${armed ? 'aim' : 'look'}`
+      : armed
+        ? 'Click to aim and shoot · W A S D to move · Right mouse to zoom · R to reload'
+        : 'W A S D to move · Space to jump · Shift to dash · Drag to look around';
+    hint.textContent = own || built;
+  };
+  arm(false);
   document.body.append(hint);
-  return () => {
+  const fade = (): void => {
     hint.classList.add('gone');
     window.setTimeout(() => {
       hint.remove();
     }, 1000);
   };
+  return { fade, arm };
 }
 
 /**
@@ -299,19 +370,62 @@ function start(): void {
   const base = readWorld(null);
   const stage = buildStage(base.look, lite, anisotropy);
   const props = new Props(stage, lite, anisotropy);
-  for (const thing of base.things) {
-    props.add(thing, null);
-  }
+  // Its boxes are drawn before the first await, so what follows finds them.
+  void props.applyWorld(base.things);
   addBlob(stage);
   let world = solidWorld(stage.look, base.things);
   const view = new OrbitCamera(1);
   const sim = new Simulation(world, tuning);
   const cast = new Cast(renderer, stage.scene, view.camera, lite, anisotropy);
-  const hideHint = showHint(lite);
-  const controls = new Controls(canvas, hideHint);
+  const hint = showHint(lite);
+  const controls = new Controls(canvas, hint.fade);
+  const sounds = new Sounds();
+  const effects = new Effects(stage.scene, lite);
+  const life = new Life(props);
+  stage.scene.add(view.camera);
+  for (const type of UNLOCK_EVENTS) {
+    window.addEventListener(type, () => {
+      sounds.unlock();
+    }, { capture: true });
+  }
   /** Seconds of game time, which stands still while the game is paused. */
   let time = 0;
-  const scripts = new ScriptHost({ props, sim, height: () => tuning.height, time: () => time, hud: buildHud() });
+  /** How many hits there have been, which tells a playtest when to take its picture. */
+  let strikes = 0;
+  /** How far the last hit was, so a playtest's picture is of the nearest one. */
+  let struckAt = 0;
+  const arms = new Arms(stage.scene, props, effects, sounds, life, {
+    fired: () => {
+      scripts.emitFire();
+    },
+    hit: (entry, at, distance, damage) => {
+      strikes += 1;
+      struckAt = distance;
+      scripts.emitHit(entry, at, distance, damage);
+    },
+    down: (entry) => {
+      scripts.emitDown(entry);
+    },
+    again: () => {
+      restart();
+    },
+  });
+  const scripts = new ScriptHost({
+    props,
+    sim,
+    height: () => tuning.height,
+    time: () => time,
+    hud: buildHud(),
+    arms,
+    effects,
+    sounds,
+    life,
+    camera: view,
+    world: () => world,
+    restart: () => {
+      restart();
+    },
+  });
   setClaim((error, message, file, line) => scripts.claim(error, message, file, line));
   /** The lights the reflected sky was last made with. */
   let reflected = '';
@@ -362,6 +476,44 @@ function start(): void {
     }
   };
 
+  /** Takes the world's play settings: the camera's seat, what is in hand, and the controls. */
+  const takePlay = (given: Record<string, unknown>): void => {
+    arms.setPlay(readPlay(given));
+    const { play } = arms;
+    view.sit(play.view === 'auto' ? (arms.armed ? 'shoulder' : 'third') : play.view);
+    controls.arm(arms.armed, play.zoom > 1);
+    controls.label(play.words);
+    hint.arm(arms.armed, play.words.hintText);
+    cast.dress(play.person);
+    holdModel();
+  };
+
+  /** Puts what is held in the camera's frame from the eyes, else on the character. */
+  const holdModel = (): void => {
+    const holder = view.perspective === 'first' ? view.camera : cast.body;
+    if (arms.model.parent !== holder) {
+      holder.add(arms.model);
+    }
+  };
+
+  /**
+   * Starts a new round: the world stands as the last manifest gave it and the player is back at the
+   * start before the scripts start over, so what a script does as it loads holds in every round.
+   */
+  const restart = (): void => {
+    effects.clear();
+    arms.reset();
+    arms.banner('');
+    scripts.restart(() => {
+      life.revive();
+      rebuildWorld();
+      sim.restart();
+    });
+    life.prune();
+    rebuildWorld();
+    controls.clear();
+  };
+
   canvas.addEventListener('webglcontextrestored', () => {
     renderer.shadowMap.needsUpdate = true;
   });
@@ -410,7 +562,10 @@ function start(): void {
       seenRespawns = sim.respawns;
       view.snap();
     }
+    view.zoom(arms.zoomed);
     view.update(dt, x, y, z, tuning, world);
+    const first = view.perspective === 'first';
+    const aiming = arms.armed && !first;
     props.faceCamera(view.camera.position.x, view.camera.position.z);
     if (stage.shadowsDirty) {
       stage.shadowsDirty = false;
@@ -428,17 +583,61 @@ function start(): void {
     motion.walkSpeed = tuning.walkSpeed;
     motion.runSpeed = tuning.runSpeed;
     motion.height = tuning.height;
-    motion.yaw = yaw;
+    motion.yaw = aiming ? view.yaw : yaw;
     motion.cameraYaw = view.yaw;
     motion.sideways = -sim.vx * Math.cos(view.yaw) + sim.vz * Math.sin(view.yaw);
     seenJumps = sim.jumps;
     seenLandings = sim.landings;
     cast.body.position.set(x, y, z);
-    cast.body.rotation.y = yaw;
+    // With an action over the shoulder, the character faces where the player aims.
+    cast.body.rotation.y = aiming ? view.yaw : yaw;
     cast.body.scale.setScalar(tuning.height);
+    const held = !first && arms.armed && cast.holds;
+    arms.poseModel(view.camera, first, time, sim.speed, cast.holds);
+    const [right, left] = held ? arms.grips() : [null, null];
+    cast.hold(right, left);
     cast.update(motion);
+    cast.body.visible = !first;
+    stage.blob.visible = !first;
     placeBlob(stage, world, x, y, z, tuning.height);
     renderer.render(stage.scene, view.camera);
+  };
+
+  /**
+   * Moves the game on by a frame's time, with the stick and the buttons as they are.
+   *
+   * @param dt Seconds.
+   * @param moveX The stick, right.
+   * @param moveY The stick, forward.
+   * @param trigger The action's buttons.
+   * @param zoom Whether zoom is held.
+   */
+  const advance = (dt: number, moveX: number, moveY: number, trigger: Trigger, zoom: boolean): void => {
+    time += dt;
+    scripts.frame(dt);
+    props.animate(time);
+    const player = { x: sim.x, y: sim.y, z: sim.z };
+    if (life.update(dt, time, player, world, () => {
+        arms.bitten();
+      })) {
+      stage.shadowsDirty = true;
+    }
+    if (props.solidMoved) {
+      props.solidMoved = false;
+      carryPlayer();
+      rebuildWorld();
+    }
+    arms.update(dt, trigger, view.camera, world, view.reach, zoom, lite);
+    controls.sensitivity = 1 / arms.zoomed;
+    effects.update(dt, (px, pz, below) => supportHeight(world, px, pz, 0, below));
+    const sin = Math.sin(view.yaw);
+    const cos = Math.cos(view.yaw);
+    sim.setMove(sin * moveY - cos * moveX, cos * moveY + sin * moveX);
+    accumulator += dt;
+    while (accumulator >= STEP) {
+      sim.step();
+      accumulator -= STEP;
+    }
   };
 
   /**
@@ -454,19 +653,8 @@ function start(): void {
     const dt = Math.min(MAX_CATCH_UP, Math.max(0, (now - last) / 1000));
     last = now;
     controls.poll(dt);
-    time += dt;
-    scripts.frame(dt);
-    props.animate(time);
-    if (props.solidMoved) {
-      props.solidMoved = false;
-      carryPlayer();
-      rebuildWorld();
-    }
     controls.takeTurn(turn);
     view.turn(turn[0], turn[1]);
-    const sin = Math.sin(view.yaw);
-    const cos = Math.cos(view.yaw);
-    sim.setMove(sin * controls.moveY - cos * controls.moveX, cos * controls.moveY + sin * controls.moveX);
     if (controls.takeJump()) {
       sim.pressJump();
     }
@@ -476,11 +664,8 @@ function start(): void {
     if (controls.takeDash()) {
       sim.pressDash();
     }
-    accumulator += dt;
-    while (accumulator >= STEP) {
-      sim.step();
-      accumulator -= STEP;
-    }
+    const trigger = { pressed: controls.takeFire(), held: controls.fireHeld, reload: controls.takeReload() };
+    advance(dt, controls.moveX, controls.moveY, trigger, controls.zoomHeld);
     draw(dt);
     frames += 1;
     if (now - fpsSince >= 1000) {
@@ -488,6 +673,179 @@ function start(): void {
       frames = 0;
       fpsSince = now;
     }
+  };
+
+  /**
+   * What a playtest aims at: a thing by id, or the nearest target still standing.
+   *
+   * @param aim The step's aim.
+   * @returns The thing, or `null`.
+   */
+  const aimedAt = (aim: string): Entry | null => {
+    if (aim !== 'nearest') {
+      return props.entries.get(aim) ?? null;
+    }
+    let best: Entry | null = null;
+    let near = Infinity;
+    for (const entry of arms.targets()) {
+      const done = arms.play.action === 'camera' ? entry.seen : entry.down;
+      const distance = Math.hypot(entry.place[0] - sim.x, entry.place[2] - sim.z);
+      if (!done && distance < near) {
+        best = entry;
+        near = distance;
+      }
+    }
+    return best;
+  };
+
+  /**
+   * Plays the game through steps at once, and starts it over before and after.
+   *
+   * @param id The request's id.
+   * @param steps The steps.
+   */
+  const playtest = (id: string, steps: readonly PlayStep[]): void => {
+    sounds.muted = true;
+    const problems: GameProblem[] = [];
+    restart();
+    accumulator = 0;
+    draw(0);
+    const taking: { picture: Promise<Blob | null> } = { picture: Promise.resolve(null) };
+    const snap = (): void => {
+      draw(0);
+      taking.picture = new Promise((resolve) => {
+        canvas.toBlob(resolve, 'image/png');
+      });
+    };
+    const dt = 1 / PLAY_RATE;
+    let played = 0;
+    let spent = 0;
+    let timed = 0;
+    let hits = 0;
+    let wasHeld = false;
+    let after = 0;
+    let nearest = Infinity;
+    let led: { target: Entry; x: number; z: number } | null = null;
+    try {
+      for (const step of steps) {
+        const count = Math.round(Math.min(step.seconds, PLAY_SECONDS - played) * PLAY_RATE);
+        if (step.jump === true) {
+          sim.pressJump();
+        }
+        if (step.aim !== undefined && step.aim !== 'nearest' && !props.entries.has(step.aim)) {
+          problems.push({ where: step.aim, message: `Nothing has the id "${step.aim}" to aim at.` });
+        }
+        for (let i = 0; i < count; i += 1) {
+          const [stickX, stickY] = step.move ?? [0, 0];
+          let moveX = stickX;
+          let moveY = stickY;
+          const target = step.aim === undefined ? null : aimedAt(step.aim);
+          if (step.turn !== undefined) {
+            view.turn((-step.turn * Math.PI) / 180 / count, 0);
+          }
+          let aimed = true;
+          if (target !== null) {
+            const [x, y, z] = props.placeOf(target);
+            // A shot that flies is led by where the target will be when it arrives.
+            const flight = arms.play.speed > 0 ? Math.hypot(x - sim.x, z - sim.z) / arms.play.speed : 0;
+            const lead = led?.target === target ? flight / dt : 0;
+            const aheadX = led === null ? x : x + (x - led.x) * lead;
+            const aheadZ = led === null ? z : z + (z - led.z) * lead;
+            led = { target, x, z };
+            view.update(dt, sim.x, sim.y, sim.z, tuning, world);
+            view.lookAt(aheadX, y + target.thing.size[1] * 0.6, aheadZ);
+            view.update(dt, sim.x, sim.y, sim.z, tuning, world);
+            view.lookAt(aheadX, y + target.thing.size[1] * 0.6, aheadZ);
+            const distance = Math.hypot(x - sim.x, z - sim.z);
+            if (step.move === undefined && distance > Math.min(PLAY_NEAR, arms.play.range * 0.8)) {
+              moveY = 1;
+              aimed = distance < arms.play.range * 0.8;
+            }
+            // Something that is no target stands in the line, as a tree does: step around it as a player would.
+            const covering = arms.aimed(view.camera, world, view.reach)?.entry;
+            if (step.move === undefined && covering?.thing.shape === 'scenery') {
+              moveX = 1;
+              aimed = false;
+            }
+          } else {
+            view.update(dt, sim.x, sim.y, sim.z, tuning, world);
+          }
+          const held = step.fire === true && aimed && (step.aim !== 'nearest' || target !== null);
+          // A press each time the action is ready, so one that is not automatic keeps firing.
+          const trigger = { pressed: held && (!wasHeld || i % Math.max(1, Math.ceil(arms.play.cooldown * PLAY_RATE)) === 0), held, reload: false };
+          wasHeld = held;
+          const measured = i % 10 === 0;
+          const started = performance.now();
+          const before = strikes;
+          advance(dt, moveX, moveY, trigger, step.zoom === true);
+          if (measured) {
+            draw(dt);
+            renderer.getContext().finish();
+            spent += performance.now() - started;
+            timed += 1;
+          }
+          if (strikes !== before) {
+            hits += 1;
+            if (struckAt < nearest) {
+              nearest = struckAt;
+              after = 4;
+            }
+          } else if (after > 0) {
+            after -= 1;
+            if (after === 0) {
+              // A few frames on, while the burst is still in the air.
+              snap();
+            }
+          }
+          played += dt;
+          if (arms.won) {
+            break;
+          }
+        }
+        if (arms.won || played >= PLAY_SECONDS) {
+          break;
+        }
+      }
+      if (hits === 0 || after > 0) {
+        // Nothing was hit, so the picture is of where it ended, or the goal was reached before the
+        // last hit's picture was taken.
+        const frames = hits === 0 ? 18 : after;
+        for (let i = 0; i < frames; i += 1) {
+          advance(dt, 0, 0, { pressed: false, held: false, reload: false }, steps.at(-1)?.zoom === true);
+          view.update(dt, sim.x, sim.y, sim.z, tuning, world);
+        }
+        snap();
+      }
+    } catch (error) {
+      problems.push({ where: 'playtest', message: describe(error) });
+    }
+    const facts: PlayFacts = {
+      seconds: Math.round(played * 10) / 10,
+      shots: arms.shots,
+      hits: arms.hits,
+      down: arms.fallen,
+      left: arms.left(),
+      ammo: arms.armed && arms.play.ammo > 0 ? arms.ammo : null,
+      won: arms.won,
+      position: [sim.x, sim.y, sim.z],
+      hud: [...scripts.hudLines, ...(arms.bannerText === '' ? [] : [arms.bannerText])],
+      problems: [...problems, ...worldProblems, ...scripts.reported],
+      frameMs: timed === 0 ? 0 : Math.round((spent / timed) * 10) / 10,
+    };
+    const answer = (png: ArrayBuffer | null): void => {
+      post({ moodyGame: 'played', id, facts, png }, png === null ? [] : [png]);
+    };
+    // The picture is taken already; the round starts over for the person at once.
+    restart();
+    sounds.muted = false;
+    accumulator = 0;
+    last = performance.now();
+    draw(0);
+    taking.picture
+      .then((blob) => (blob === null ? null : blob.arrayBuffer()))
+      .then(answer, () => {
+        answer(null);
+      });
   };
 
   /**
@@ -518,6 +876,7 @@ function start(): void {
       return;
     }
     paused = stop;
+    sounds.hold(stop);
     if (stop) {
       cancelAnimationFrame(frameRequest);
       controls.clear();
@@ -595,8 +954,10 @@ function start(): void {
       applyLook(stage, read.look);
     }
     const loaded = await props.applyWorld(read.things);
+    life.prune();
+    takePlay(message.world?.play ?? {});
     const entries = [...props.entries.values()];
-    const reflective = entries.some((entry) => entry.modelFile === null && (entry.thing.metal > 0 || entry.thing.rough < 1));
+    const reflective = entries.some((entry) => entry.modelKey === null && (entry.thing.metal > 0 || entry.thing.rough < 1));
     const glints = entries.filter((entry) => entry.thing.light > 0).map((entry) => ({ color: entry.thing.color, at: entry.thing.at }));
     const glintKey = JSON.stringify(glints);
     if (reflective && (stage.environment === null || lookChanged || glintKey !== reflected)) {
@@ -652,6 +1013,11 @@ function start(): void {
         break;
       case 'pause':
         pause(request.paused);
+        break;
+      case 'play':
+        void applying.then(() => {
+          playtest(request.id, request.steps);
+        });
         break;
     }
   });

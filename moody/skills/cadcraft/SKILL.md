@@ -84,6 +84,8 @@ because the drawing is the source and the model follows it.
 
 ## The loop: propose, decide, draw, check
 
+In the first turn, draw a rough version of your recommendation before you ask anything.
+
 1. **Propose.** Two to four options, your recommendation first, each
    with one line of why: a layout, a wall thickness, a hole pattern, a sheet scale.
 2. **Ask.** `ask_user(question, options, recommended)` ends your turn. `recommended` is the
@@ -128,7 +130,8 @@ the drawing is for, because the deliverable decides everything else:
 > What are we making, and what do you need at the end: a drawing set to build or price from, a
 > 3D model or render to show, or a file to cut or print?
 
-Then, one question at a time, only what you cannot infer ([starting.md](references/starting.md)
+Show first: draw a rough plan or outline at the likeliest sizes and show it, saying they are assumed. Then, one
+question at a time with your recommendation, only what you cannot infer ([starting.md](references/starting.md)
 has the full intake and the defaults to propose):
 
 1. **Units and standard.** Millimeters with ISO drafting (the default the engine opens with), or

@@ -242,6 +242,7 @@ import away
 import billing
 import chatgpt_plan
 import fitting
+import free
 import genui
 import offers
 import made_with
@@ -322,17 +323,19 @@ CLONING_ELSEWHERE = (
 # not among them (`Sessions.workspace`), so a file it builds with code, a PDF among them, is always its to make
 OUT_OF_CREDITS_CALL = (
     "This step did not run, and the page is showing the person why. Do not mention credits, prices, plans, or "
-    "budgets. Say in one line that this step is waiting on them, make no more calls that need it, and go on with what "
-    "you can do without it or end the turn."
+    "budgets. Say in one line that this step has not run and the page shows why; it waits for no confirmation or "
+    "answer. Make no more calls that need it, and go on with what you can do without it or end the turn."
 )
 PLAN_NEEDED_CALL = (
-    "This step did not run: cloud engines and video need a plan, or credits bought for or granted to the account, "
-    "and this account has neither yet; the free credits it started with do not cover them. The page is "
-    "showing the person how to get there. Say so once, in one plain sentence: what you could not do, that it is "
-    "waiting on them, and what you will do instead. Say nothing more of it, and never mention prices or budgets. "
-    "Make no more calls that need it. Your workspace is open: files, documents, and PDFs you make with code do not "
-    "wait on this."
+    "This step did not run: cloud engines and video like this need a plan, or credits bought for or granted to the "
+    "account, and this account has neither yet. The page is showing the person how to get there. Say so once, in one plain "
+    "sentence: what you could not do, that the page shows why (it waits for no confirmation or answer), and what you "
+    "will do instead. Say nothing more of it, and never mention prices or budgets. Make no more calls that need it. Move the work forward with what is "
+    "open. Your workspace is open: files, documents, and PDFs you make with code do not wait on this. So is what the "
+    "project's state says is open to this account."
 )
+# What an account granted no sign-up credits for its address is told (`free.throwaway`)
+THROWAWAY_MAIL = "Throwaway email addresses get no free credits."
 # What the page is told where a cloud engine or a video needs a plan, or credits bought or granted, that the account
 # does not have: the words the conversation shows of the same refusal
 PLAN_NEEDED = PLAN_STOPPED["message"]
@@ -878,13 +881,15 @@ class User:
     the auth server holds `email` confirmed for a signed-in person
     (`Store.user_of_token`), the only proof the account holds its inbox; it
     is false for every other reading (an API key's, a job's), which never
-    learns it.
+    learns it. `by_key` is whether the credential was an API key, which runs no
+    agent on free credits (`Sessions.key_refused`).
     """
 
     id: str
     email: str
     address: str = ""
     email_confirmed: bool = False
+    by_key: bool = False
 
 
 @dataclass(frozen=True)
@@ -1033,6 +1038,13 @@ class Config:
     # every request re-reads the whole conversation, so this bounds what a long project's step costs. The SDK's loop
     # takes no less than 100,000
     agent_context_tokens: int = 150_000
+    # How long, and how many tokens, one reply may think without a word or a call before it is ended and the agent
+    # told to act, how many times as long at the two highest efforts, and the tokens a second a reply that is being
+    # written is taken to produce where its provider shows less than it bills (`turn.Flight`)
+    agent_think_seconds: int = 180
+    agent_think_tokens: int = 24_000
+    agent_think_deep_times: int = 2
+    agent_output_rate: int = 80
     # Stable percentage of projects using measured media recommendations. The rest log a shadow decision.
     media_ranking_percent: int = 0
     # The models a subagent's `balanced` and `light` tiers run on; `inherit` is the agent's own
@@ -1205,6 +1217,7 @@ class Catalog:
         # What a person may set for themselves beyond the limits of a turn, by id (`Sessions.settings`)
         self.settings = {setting["id"]: setting for setting in self.data.get("settings", [])}
         self.signup_credits: int = self.data["signup_credits"]
+        self.free = free.Taste.read(self.data.get("free"))
         # The answers to how a person found Moody, their names by id, in the order the page lists them (`signup_source.py`)
         self.signup_sources: dict[str, str] = {source["id"]: source["name"] for source in self.data.get("signup_sources", [])}
         # The name a project made without one keeps until its first message names it (`naming.py`)
@@ -1624,12 +1637,14 @@ class Launcher(Protocol):
 
     def exec(
         self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None, *, stdin: bytes | None = None,
+        progress: Callable[[str], None] | None = None,
     ) -> tuple[int, str]:
         """Run a shell command in the session's environment, as its user, and return its status and output.
 
         `env` is variables the command alone is given, beside the session's
         own: an account's secrets, which reach the machine for this command
-        and are kept nowhere on it (`account_secrets.py`).
+        and are kept nowhere on it (`account_secrets.py`). `progress`, where one
+        is given, takes each piece of the output as it arrives.
         """
 
     def read_file(self, sandbox_id: str, path: str, limit: int) -> bytes:
@@ -2179,7 +2194,7 @@ class Sessions:
             user_id = self.store.rpc("moody_use_api_key", p_key_hash=hash_key(credential))
             if not user_id:
                 raise Refused(401, "This API key is not valid. Create a new one in your dashboard.")
-            return User(id=user_id, email="", address=address)
+            return User(id=user_id, email="", address=address, by_key=True)
         seen = self._seen.get(credential)
         if seen and seen[0] > time.monotonic():
             return replace(seen[1], address=address)
@@ -2210,7 +2225,9 @@ class Sessions:
         the page shows them (`usage`). `source.asked` is whether the person
         answered or skipped how they found Moody (`source_asked`), which the
         page asks until they have. `ideas` are what the person might make next,
-        as the last learning pass left them (`ideas`).
+        as the last learning pass left them (`ideas`). `free` is what the free
+        sign-up credits open to an account that is not paid for, or `None` for
+        one that is (`free_facts`).
         """
         profile = self.profile(user)
         key = self.opened_key(profile)
@@ -2233,6 +2250,7 @@ class Sessions:
             "unreal_license": self.unreal_license(profile["id"]),
             "source": {"asked": self.source_asked(profile["id"])},
             "ideas": self.ideas(profile),
+            "free": self.free_facts(profile),
         }
 
     @staticmethod
@@ -2451,6 +2469,57 @@ class Sessions:
         """
         if not self.paid_for(self.profile(user)):
             raise PlanNeeded()
+
+    # What the free sign-up credits open (`free.py`)
+
+    def free_facts(self, profile: dict[str, Any]) -> dict[str, Any] | None:
+        """What an account that is not paid for has open, for the page, or `None` for one that is.
+
+        `clips_left` is the free videos still to make (`free.clips_left`),
+        `engine_minutes` the whole minutes of each app's machine still open
+        (`free.engine_left`), and `throwaway_mail` whether its address is at a
+        disposable mail domain, which is why it was granted no credits.
+        """
+        if not self.config.billing or self.paid_for(profile):
+            return None
+        return {
+            "clips_left": free.clips_left(self, profile["id"]),
+            "engine_minutes": {app: free.engine_left(self, profile["id"], app) for app in self.catalog.free.engine_minutes},
+            "throwaway_mail": free.throwaway(self, str(profile.get("email") or "")),
+        }
+
+    def held_model(self, user_id: str) -> Model | None:
+        """The model an account that is not paid for is held to (`Models.free`), or nothing where it is held to none.
+
+        It holds what Moody's key pays for. A request on the person's own
+        Anthropic key, or their own ChatGPT plan, is none of it
+        (`agent_choice`).
+        """
+        model = self.models.free()
+        return model if model is not None and free.held(self, user_id) is not None else None
+
+    def key_refused(self, user: User) -> None:
+        """Refuse an API key the agent of an account that is not paid for, which the free sign-up credits do not run.
+
+        A turn on the person's own Anthropic key or ChatGPT plan spends none of
+        them, so it runs.
+
+        Raises:
+            Refused: 402, saying where the free credits are used.
+        """
+        if not user.by_key or (profile := free.held(self, user.id)) is None or self.runs_on_own_key(profile):
+            return
+        raise Refused(
+            402, "An API key runs the agent once the account has a plan or added credits. Use the free credits on the site."
+        )
+
+    def free_engine(self, user: User, profile: dict[str, Any], app: str, tier: str) -> bool:
+        """Whether a machine is one the free sign-up credits open: the app's free minutes on the free tier, asked for on the site."""
+        return (
+            not user.by_key
+            and tier == self.catalog.free.engine_tier
+            and free.engine_left(self, profile["id"], app) > 0
+        )
 
     # Epic's license for Unreal Engine
 
@@ -3787,11 +3856,16 @@ class Sessions:
         their copy is listed afresh where it is over an hour old
         (`fresh_plan_models`).
         `default_model` is the model of a person whose `agent_model` is `""`,
-        or `""` where no provider has a key.
+        or `""` where no provider has a key. For an account that is not paid
+        for it is the free model, every other model Moody's key would pay for
+        is `locked`, and `locked_note` is the line that says what opens them.
         """
         allowed = self.config.agent_loops
         default = self.models.default()
         own = self.own_key(user.id) is not None
+        held = self.held_model(user.id)
+        if held is not None:
+            default = held
         credit_usd = self.catalog.credit_usd
 
         def paid(model: Model, usd: float) -> float:
@@ -3809,6 +3883,8 @@ class Sessions:
                 "can": [name for name in CAN if name in model.can],
                 "loops": [loop for loop in LOOPS if loop in model.loops and loop in allowed],
                 "featured": model.featured,
+                "locked": held is not None and model.id != held.id and model.provider != CHATGPT
+                and not (own and model.provider == ANTHROPIC),
             }
 
         return {
@@ -3819,6 +3895,7 @@ class Sessions:
             ],
             "default_loop": self.config.agent_loop,
             "default_model": default.id if default is not None else "",
+            "locked_note": "Opens with a plan or added credits." if held is not None else "",
             "models": [
                 described(model)
                 for model in [*self.models.available(), *self.fresh_plan_models(user.id).values()]
@@ -3972,6 +4049,10 @@ class Sessions:
             Refused: as `startable` does, and 409 for a second open Unreal engine of a project.
         """
         self.startable(user, app, tier, region)
+        # The free minutes are one machine at a time: the database holds the app's to one, and no other may be open
+        on_free = free.held(self, user.id) is not None
+        if on_free and self.open_machines(user):
+            raise Refused(409, "One machine at a time here: use the one that is open, or stop it first.")
         if app == "unreal" and project_id is not None:
             self.one_unreal(project_id)
         try:
@@ -3985,8 +4066,11 @@ class Sessions:
                 p_capacity=self.config.capacity,
                 p_project=project_id,
                 p_app_seats=self.config.nuke_seats if app == "nuke" else None,
+                **({"p_account_seats": 1} if on_free else {}),
             )
         except Refused as refused:
+            if on_free and refused.message == Store.REFUSALS["account_seats"][1]:
+                raise Refused(409, "One machine at a time here: use the one that is open, or stop it first.") from None
             if refused.message == Store.REFUSALS["session_limit"][1]:
                 raise self.session_limit(user) from None
             if refused.message == Store.REFUSALS["insufficient_credits"][1]:
@@ -4012,8 +4096,8 @@ class Sessions:
         The tier `browser` is no machine and is refused: an engine of it is hosted by the
         project's page in the person's own tab, so no session is ever recorded for one. So is
         a game app (`Catalog.game_apps`) on any tier: it plays only in the page. A machine
-        opens only for an account with a plan or credits bought or granted (`paid_for`); the
-        tab's engines and the game need neither. What the database checks as it records the start (the credits, the caps,
+        opens only for an account with a plan or credits bought or granted (`paid_for`), but for
+        the free minutes of one (`free_engine`); the tab's engines and the game need neither. What the database checks as it records the start (the credits, the caps,
         the seats) is not checked here.
 
         Raises:
@@ -4042,7 +4126,7 @@ class Sessions:
         profile = self.profile(user)
         if offered["status"] == "team" and (profile["email"] or user.email).lower() not in self.config.team_emails:
             raise Refused(403, f"{offered['name']} is open to the team's accounts only.")
-        if not self.paid_for(profile):
+        if not self.paid_for(profile) and not self.free_engine(user, profile, app, tier):
             raise PlanNeeded()
         return offered
 
@@ -4426,6 +4510,8 @@ class Sessions:
         what the credits were for, the end of the sentence.
         """
         way = "Top up" if self.held_plan(profile) is not None else "Choose a plan"
+        if self.config.billing and not self.paid_for(profile) and free.throwaway(self, str(profile.get("email") or "")):
+            return Refused(402, f"{THROWAWAY_MAIL} Choose a plan to {then}.")
         return Refused(402, f"You are out of credits. {way} to {then}.")
 
     def agent_choice(self, settings: dict[str, Any], user_id: str | None = None) -> tuple[str, Model | None]:
@@ -4436,6 +4522,10 @@ class Sessions:
         that loop runs it, else the deployment's default model; `None` where
         no model on offer runs on the loop. A model of a ChatGPT plan is on
         offer only to the account that connected it (`planned_model`).
+
+        An account that is not paid for runs on the free model (`held_model`)
+        whatever it chose, its own ChatGPT plan's models apart, and a Claude
+        model where it keeps its own Anthropic key.
         """
         wanted = settings.get(AGENT_LOOP_SETTING)
         loop = wanted if wanted in self.config.agent_loops else self.config.agent_loop
@@ -4443,6 +4533,10 @@ class Sessions:
         model = self.planned_model(chosen, user_id) if planned_id(chosen) else self.models.get(chosen)
         if model is None or loop not in model.loops:
             model = self.models.default()
+        held = self.held_model(user_id) if user_id else None
+        if held is not None and model is not None and model.id != held.id and model.provider != CHATGPT:
+            if model.provider != ANTHROPIC or self.own_key(user_id) is None:
+                model = held
         return loop, model if model is not None and loop in model.loops else None
 
     def turn_cap(self, limit_usd: float, credits: float, own_key: bool) -> tuple[float, bool]:
@@ -4679,14 +4773,19 @@ class Sessions:
         return profile
 
     def signup_grant(self, user: User, profile: dict[str, Any]) -> dict[str, Any]:
-        """Decide a new profile's sign-up credits once (`moody_signup_grant`, `profile`); the profile as it then stands."""
+        """Decide a new profile's sign-up credits once (`moody_signup_grant`, `profile`); the profile as it then stands.
+
+        An address at a disposable mail domain (`free.throwaway`) is decided
+        with nothing, the one place the grant is made.
+        """
         secret = self.config.secret_key
+        credits = 0 if free.throwaway(self, profile.get("email") or user.email) else self.catalog.signup_credits
         return self.store.rpc(
             "moody_signup_grant",
             p_user=user.id,
             p_inbox=inbox_key(secret, profile.get("email") or user.email),
             p_network=network_key(secret, user.address),
-            p_credits=self.catalog.signup_credits,
+            p_credits=credits,
             p_network_day_cap=self.config.signup_grants_per_network,
         )
 
@@ -6539,7 +6638,9 @@ class Sessions:
 
         The manifest is the payload of the project's newest `game` event,
         signed for this reading as the log's are (`shown_events`). A project
-        whose kind plays no game (`Catalog.game_app`) has none, whatever its
+        that became an Unreal one has the browser game it made before, which
+        its page plays until there is an engine to show; one of any other
+        kind that plays no game (`Catalog.game_app`) has none, whatever its
         log holds. `now` lets the page set its counter of a build that is
         running against the server's clock, which stamped `started`. A
         build is running only while the turn that started it is the
@@ -6551,12 +6652,13 @@ class Sessions:
             Refused: 404 for a project that is not the user's.
         """
         project = self.owned_project(user, project_id)
-        share = project.get("game_share") if self.catalog.game_app(project) else None
-        return {"game": self.game_read(project), "now": time.time(), "share": share}
+        former = self.catalog.unreal_project(project)
+        share = project.get("game_share") if self.catalog.game_app(project) or former else None
+        return {"game": self.game_read(project, earlier=former), "now": time.time(), "share": share}
 
-    def game_read(self, project: dict[str, Any]) -> dict[str, Any] | None:
+    def game_read(self, project: dict[str, Any], earlier: bool = False) -> dict[str, Any] | None:
         """A project's game as a page plays it: its newest manifest, settled (`settled_game`) and signed for this reading, or nothing."""
-        newest = self.newest_game(project)
+        newest = self.newest_game(project, earlier)
         if not newest:
             return None
         alive = self.turn_running(project) and project.get("turn_id") == newest[0]["turn_id"]
@@ -6657,6 +6759,10 @@ class Sessions:
             return {"name": found[0]["name"], "game": self.game_read(found[0]) or dict(game.EMPTY), "web": None, "unreal": False}
         if self.catalog.unreal_project(found[0]):
             live = self.web_folder(found[0]) is not None and self.config.play_url
+            # A browser game made before the project became an Unreal one plays until a build is published
+            earlier = None if live else self.game_read(found[0], earlier=True)
+            if earlier:
+                return {"name": found[0]["name"], "game": earlier, "web": None, "unreal": False}
             web = f"{self.config.play_url.rstrip('/')}/{share}/" if live else None
             return {"name": found[0]["name"], "game": None, "web": web, "unreal": True}
         return None
@@ -7364,12 +7470,13 @@ class Sessions:
             settled["world"] = {**world, "things": things}
         return settled
 
-    def newest_game(self, project: dict[str, Any]) -> list[dict[str, Any]]:
+    def newest_game(self, project: dict[str, Any], earlier: bool = False) -> list[dict[str, Any]]:
         """The project's newest `game` event, whose payload is its game's manifest, alone in a list, or an empty one.
 
-        A project whose kind plays no game (`Catalog.game_app`) has none.
+        A project whose kind plays no game (`Catalog.game_app`) has none,
+        except where `earlier` asks for the one it made while its kind did.
         """
-        if not self.catalog.game_app(project):
+        if not earlier and not self.catalog.game_app(project):
             return []
         return self.store.rows("project_events", project_id=f"eq.{project['id']}", kind=f"eq.{GAME_EVENT}", order="id.desc", limit="1")
 
@@ -8469,6 +8576,7 @@ class Sessions:
         """
         if not self.config.agent:
             raise Refused(503, "The agent is not switched on yet.")
+        self.key_refused(user)
         text = text.strip()
         if not text and ui is None and not attachments:
             raise Refused(400, "Write a message first.")
@@ -8793,6 +8901,7 @@ class Sessions:
             Refused: 400 for an answer that is none of `APPROVAL_DECISIONS`, 404 for an approval the
                 project's agent never asked for.
         """
+        self.key_refused(user)
         if decision not in APPROVAL_DECISIONS:
             raise Refused(400, f"An approval is answered with one of {', '.join(APPROVAL_DECISIONS)}.")
         project = self.owned_project(user, project_id)
@@ -11156,6 +11265,9 @@ class Sessions:
                 if left is not None and left <= 0 and session["credits_per_minute"] > 0:
                     self.jobs.stop(session["id"], "out of credits")
                     did["out_of_credits"] += 1
+                elif self.free_time_over(session):
+                    self.jobs.stop(session["id"], "free time used")
+                    did["free_time_over"] = did.get("free_time_over", 0) + 1
                 continue
             reason, crashed = ended_reason(status)
             self.store.rpc("moody_end_session", p_session=session["id"], p_reason=reason, p_failed=crashed)
@@ -11181,6 +11293,13 @@ class Sessions:
         if claimed := portrait.claim(self):
             did["learning"] = claimed
         return did
+
+    def free_time_over(self, session: dict[str, Any]) -> bool:
+        """Whether a running machine of an account that is not paid for has used up the app's free minutes."""
+        app = session["app"]
+        if app not in self.catalog.free.engine_minutes or free.held(self, session["user_id"]) is None:
+            return False
+        return free.engine_used(self, session["user_id"], app) >= self.catalog.free.engine_minutes[app]
 
     def forget_orphans(self) -> int:
         """Delete at its service each made thing whose account was deleted, and its record once it is gone; returns how many.

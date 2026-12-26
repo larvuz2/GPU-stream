@@ -66,6 +66,7 @@ from providers import (
     Began,
     Called,
     Closed,
+    Drafting,
     Ended,
     Grew,
     ImagePart,
@@ -296,6 +297,7 @@ class Reply:
                 call.name = call.name or str(function.get("name") or "")
                 if isinstance(function.get("arguments"), str):
                     call.arguments += function["arguments"]
+                    steps.append(Drafting(int(piece.get("index") or 0), function["arguments"]))
         return steps
 
     def counted(self) -> Usage:
@@ -565,7 +567,7 @@ class OpenRouterProvider:
                     "parameters": tool.input_schema,
                 },
             }
-            for tool in sorted(request.tools, key=lambda tool: tool.name)
+            for tool in sorted(request.tools, key=lambda tool: (tool.late, tool.name))
         ]
         tools.extend(
             {"type": wire}

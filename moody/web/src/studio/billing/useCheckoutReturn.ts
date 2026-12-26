@@ -52,7 +52,7 @@ export interface CheckoutOutcome {
 }
 
 /** The query parameter a payment page comes back with. */
-const BILLING_PARAMETER = 'billing';
+export const BILLING_PARAMETER = 'billing';
 /** The query parameter that names the checkout. */
 const SESSION_PARAMETER = 'session_id';
 /** How long to wait before each further settling of a payment that has not arrived, in milliseconds. */

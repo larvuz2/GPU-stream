@@ -26,8 +26,8 @@ about the kind is a question.
 ## First decide what changes
 
 Keep a prompt, critique or library request to the requested result. A clip whose look is
-settled is one take ([One clip](#one-clip)); one whose look is open starts on the look card
-([The opening](#the-opening)), before a library entry, a picture, or a take. A supplied photograph might define a product, cast member
+settled is one take ([One clip](#one-clip)); one whose look is open shows a picture of its moment beside the look card ([The opening](#the-opening)), before a library
+entry or a take. A supplied photograph might define a product, cast member
 or opening frame. Infer its purpose from the request. Ask only if getting it wrong would
 materially change the result.
 
@@ -122,9 +122,10 @@ comes to this. The person says what they want, and your first reply does one of 
    named even where you chose them, so the person knows what they are about to see, and the video
    is made in the frame named: vertical, 9:16, unless they ask for 16:9 or 21:9 or the material
    is plainly made for a wide screen.
-2. **Otherwise: one question, the look.** It is the first thing you ask, before a
-   library entry, a picture, or a take (`media_route` hands you the same card where you plan first):
-   one line, then the look card (the `cards` skill has its fields), holding the looks this video can take ([Which looks](#which-looks-the-card-offers)):
+2. **Otherwise: show, then ask one question, the look.** In one message: one line, one picture of their strongest moment in
+   the card's first style (`generate_image`, `resolution="1K"`; none for a video drawn in code), then the look card
+   (`media_route` hands you the same card where you plan first). No library entry or take comes before the pick, and another
+   pick redraws the picture. The card is the one (the `cards` skill has its fields), holding the looks this video can take ([Which looks](#which-looks-the-card-offers)):
    a `look_picker` with a style, a light, and a palette for filmed or animated scenes, a
    `style_picker` for a video drawn in code. The person takes what is picked already, changes any
    of it, or gives their own (a picture or a description). Their pick is the start.
@@ -141,7 +142,7 @@ one question, first option "Use your own voice", asked with the script as the `s
 Where the message names no subject at all, that is the one question, asked in a line in place of
 the card, and you choose the look from the answer.
 
-A cinematic production's first reply is its brief on a card to read, in place of the line, then the
+A cinematic production's first reply is its brief on a card to read, in place of the line, then its key picture and the
 same look card in the same message, and it waits for the pick (the `cinematic` skill's opening),
 unless they brought the style or asked for it made without stopping.
 

@@ -1169,7 +1169,7 @@ def test_show_ui_is_a_tool_whose_definition_carries_the_catalog():
     assert (
         "segmented, pick, style_picker, or showcase, not many" in schema["properties"]["instant"]["description"]
     )
-    assert schema["properties"]["components"]["description"] == CATALOG.reference()
+    assert schema["properties"]["components"]["description"] == CATALOG.reference(brief=True)
     assert "moody.setState" in schema["properties"]["html"]["description"]
     assert str(CATALOG.limits["media"]) in schema["properties"]["media"]["description"]
 

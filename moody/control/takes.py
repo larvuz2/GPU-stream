@@ -1084,6 +1084,8 @@ def assemble(take: Take, names: dict[str, str]) -> str:
 # The words a shot is at least written in over its camera, frame, action, and world: so many a second of it, never
 # under the least and never needing more than the most. A full shot comes to 140 to 220 words
 SHOT_WORDS_A_SECOND, LEAST_SHOT_WORDS, MOST_SHOT_WORDS = 24, 60, 160
+# The share of a floor from which a text is near enough to it: a few words short is not worth a rewrite the person waits for
+NEAR_ENOUGH = 0.85
 # The words the whole prompt of a staged take is at least written in: so many besides so many a second, which at 43
 # seconds is about 12,000 characters of English, where a full one comes to 18,000 to 22,000
 PROMPT_WORDS, PROMPT_WORDS_A_SECOND = 400, 37
@@ -1155,7 +1157,7 @@ def _general_lacking(take: Take) -> list[str]:
     if brief:
         lacking.append(f"the note of {', '.join(brief)} does not say who or what it is in full (at least {NOTE_WORDS} words)")
     written, needed = _words(assemble(take, {})), PROMPT_WORDS + PROMPT_WORDS_A_SECOND * take.duration_seconds
-    if written < needed:
+    if written < NEAR_ENOUGH * needed:
         lacking.append(f"the whole prompt is {written} words, {needed - written} short of the {needed} it needs at least")
     return lacking
 
@@ -1170,7 +1172,7 @@ def thin(take: Take, said: Sequence[str] = ()) -> str | None:
 
     Only a model that follows a shot list (`TIMED`) is judged. A shot needs
     its camera, frame, action, and world, and words for its seconds
-    (`SHOT_WORDS_A_SECOND`); one whose camera and action alone come to
+    (`SHOT_WORDS_A_SECOND`, or `NEAR_ENOUGH` to it); one whose camera and action alone come to
     `SPELLED_OUT` times that says its frame and world in them. The take needs
     shots no longer than `LONGEST_AVERAGE_SHOT` on average unless it is one
     continuous shot, and at most a third of them locked off. A staged take (a
@@ -1208,7 +1210,7 @@ def thin(take: Take, said: Sequence[str] = ()) -> str | None:
             continue
         short = [f"no {field}" for field in ("camera", "frame", "action", "world") if not getattr(beat, field)]
         written = sum(_words(getattr(beat, field)) for field in ("camera", "frame", "action", "world"))
-        if written < floor:
+        if written < NEAR_ENOUGH * floor:
             short.append(f"{written} words over camera, frame, action, and world where it needs at least {floor}")
         if short:
             lacking.append(f"shot {number} ({seconds_said(beat.start)}-{seconds_said(beat.end)}s) has {', '.join(short)}")
@@ -1522,7 +1524,8 @@ def answer_line(title: str, answer: Answer) -> str:
             )
         return (
             f"[The person approved the takes {approved} on the card {title}, as they edited them: call generate_video with "
-            f"take set to each, all in one step, and nothing else beside it.{rest} The takes as they stand: {edited}]"
+            f"take set to each, all in one step, with one line to them that says how long it takes, and make nothing else beside "
+            f"it.{rest} The takes as they stand: {edited}]"
         )
     return (
         f"[The person asks for changes to the takes on the card {title}: {json.dumps(answer.note)}. Revise them from how "

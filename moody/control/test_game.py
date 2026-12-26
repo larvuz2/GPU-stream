@@ -21,7 +21,7 @@ from typing import Any
 
 import game
 from agent import TOOL_NAMES, system_prompt
-from definitions import read_skills, skills_directory
+from definitions import opening_card, read_skills, skills_directory
 from generation import GenerationStopped
 from genui import GAME_FRAME, GAME_FRAME_POLICY
 from scripted_fal import FILES, IDOL, idol_answer
@@ -709,3 +709,12 @@ def test_only_a_project_whose_kind_plays_the_game_is_told_of_it():
     assert (
         "engine_screenshot" in lines[0] and "engine_call method game.state" in lines[0]
     )
+
+
+def test_a_three_js_games_opening_builds_a_playable_version_before_it_asks_anything():
+    games = next(skill for skill in read_skills(skills_directory()) if skill.name == "games")
+    card = opening_card(games, "Three.js game")
+    assert card.index("build it now, ask nothing") < card.index('"waits": true'), "the card comes beside the game, not before it"
+    first = json.loads(card.split("```json")[1].split("```")[0])
+    made, _ = game.world_changed(None, [], look=first["look"], add=first["add"], remove=first["remove"], play=first["play"])
+    assert made["play"]["action"] == "rifle" and any(thing["shape"] == "animal" for thing in made["things"]), "the call is one the tool takes"

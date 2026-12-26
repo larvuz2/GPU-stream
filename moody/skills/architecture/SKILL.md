@@ -48,8 +48,9 @@ an Interior.
    words fitted to anything they already said. The card asks the one thing that decides how the work starts. Every card in a
    reference is written as the arguments of one `show_ui` call; the `cards` skill has the
    components and what comes back from each.
-3. **Nothing else in that turn.** No list of questions, no plan, no generation, no engine. The
-   person should be one click away from the work moving.
+3. **Show before you ask.** Where their words hold anything to picture, make one first picture of it
+   (`generate_image`, `resolution="1K"`) in the same message, ahead of the card. No list of questions, no plan, no
+   engine: the person sees their idea and is one click from the work moving.
 4. **Skip the card when it is already answered.** Someone whose first message is their plot,
    their drawing, their photos, or their dimensions has opened the project themselves: act on
    what they brought.
