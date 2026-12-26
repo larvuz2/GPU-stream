@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# Renders V35, V36, V37, V38, V39, V41, or V42: sh render.sh <v35|v36|v37|v38|v39|v41|v42> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
+# Renders V35, V36, V37, V38, V39, V40, V41, or V42: sh render.sh <v35|v36|v37|v38|v39|v40|v41|v42> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
 # beside itself with this folder's ad and shaders, since it loads an ad from its own folder; the copy
 # is removed afterwards. Needs `npm ci` in moody/web and moody/sprint/tools/setup.py.
 set -eu
@@ -45,12 +45,16 @@ mkdir -p "$copy/ads" "$copy/shaders" "$media/keys" "$media/clips"
 cp -r "$ads"/split-chat/*.ts "$ads"/split-chat/*.json "$ads"/split-chat/*.html "$ads"/split-chat/src "$copy/"
 cp "$here"/ads/*.ts "$copy/ads/"
 cp "$here"/shaders/*.glsl "$copy/shaders/"
+# V40's cards are a kind of their own, added to the copy alone.
+[ "$card" != v40 ] || patch -s -d "$copy" -p1 <"$here/v40.patch"
 # Lines to read stay out of the bottom 370 and right 130 pixels; V35 and V36's hook stays clear of the lighthouse.
 printf '.ad-composer .composer { margin-bottom: 62px; }\n.ad-panel .message-user { margin-right: 26px; }\n' >>"$copy/src/ad.css"
 case $card in v35 | v36) printf '.ad-hook { justify-content: flex-start; left: 36px; }\n' >>"$copy/src/ad.css" ;; esac
 # V39's panel is short, so its composer sits lower and the asked line stays whole.
+# V40's cover stands small enough to leave the song's card above it.
+[ "$card" != v40 ] || printf '.ad-card .ui-card img { max-height: 150px; width: auto; margin-inline: auto; }\n' >>"$copy/src/ad.css"
 [ "$card" != v39 ] || printf '.ad-composer .composer { margin-bottom: 0; }\n' >>"$copy/src/ad.css"
-if [ "$card" = v42 ]; then
+if [ "$card" = v40 ] || [ "$card" = v42 ]; then
   # Word times come from the Scout's reader, which lives on that seat's branch.
   mkdir -p "$work/scout"
   git -C "$here" show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py >"$work/scout/read_aloud.py"
@@ -66,6 +70,18 @@ if [ "$card" = v35 ]; then
   clip paper 18.5
   clip ink 6
   clip neon 7.5
+elif [ "$card" = v40 ]; then
+  # V04's shader and the Sound designer's track "Weight", each read from its seat's branch. The shader's
+  # center is raised so that the film stands above the chat; its clip starts at the track's 9.8 s, on a drum hit.
+  scene=origin/claude/sprint-03-shader-artist:moody/sprint/work/03-shader-artist/v04
+  git -C "$here" show "$scene/v04.glsl" | sed 's/vec2 CENTER = vec2(512.0, 840.0);/vec2 CENTER = vec2(512.0, 600.0);/' >shaders/v04.glsl
+  git -C "$here" show "$scene/track.glsl" >shaders/track.glsl
+  git -C "$here" show origin/claude/sprint-07-sound-designer:moody/sprint/work/07-sound-designer/media/V04-track.flac >"$work/audio/song.flac"
+  cp "$work/audio/song.flac" "$media/keys/song.flac"
+  [ -f "$media/clips/song.mp4" ] || node shade.ts shaders/v04.glsl --from 9.8 --seconds 19 --out "$media/clips/song.mp4" --scale 1
+  # The cover is a square of the same shader's last shape, with the piece's name.
+  node shade.ts shaders/v04.glsl --still 27.5 --out "$work/shape.png" --scale 1
+  /opt/moody-tools/bin/python -I "$here/cover.py" "$work/shape.png" "$media/keys/cover.jpg"
 elif [ "$card" = v36 ]; then
   clip paper 9
   clip snow 17.5

@@ -1,0 +1,34 @@
+{
+  "card": "V40",
+  "title": "A song, a cover, and a video in one project",
+  "style": "split chat over V04's visualizer",
+  "feature": "one project holds a song, its cover, and a video that moves to the song",
+  "claims": [
+    {
+      "text": "A song, a cover, and a video. / All in one project.",
+      "source": "https://moody.tools/ (moody/web/src/landing/Faq.tsx, \"Where do my files live?\": \"In the project. Every engine of a project opens the same project folder\")"
+    },
+    {
+      "text": "Write a slow instrumental. (the track card)",
+      "source": "moody/STUDIO.md, generate_audio: \"makes a song, an instrumental\"; the card is the studio's own track component (moody/web/src/studio/ui/track/Track.tsx). No page on moody.tools says \"instrumental\"; the home page says \"Describe a film, game, song, or 3D world.\""
+    },
+    {
+      "text": "Make it a cover. / A cover for it.",
+      "source": "https://moody.tools/ (moody/web/src/landing/Faq.tsx, \"How is it billed?\": the free credits make a new account's first pictures); the card is the studio's own image component"
+    },
+    {
+      "text": "Then a video that moves to it. / On it. It reads the track's beats. / Watch it follow the drums.",
+      "source": "moody/skills/shaders/SKILL.md (a shader that moves to a sound). The film is V04's: it reads the track's levels and drum onsets (work/03-shader-artist/v04/track.glsl). No page on moody.tools says this"
+    }
+  ],
+  "drawn_and_recorded": "Not a recording of a studio session. The chat is drawn with the studio's components and scripted, marked \"Sequence shortened\". The song was not made by Moody: it is the Sound designer's track \"Weight\", synthesized in code. The cover is not from an image model: it is a square of V04's shader with the name set on it (src/cover.py). The video is V04's shader with its center raised, drawn in code on the sprint's machine. The track card is told where the mix is, so that it draws as playing (src/v40.patch).",
+  "credits": [
+    "Picture: V04's shader, Shader artist (claude/sprint-03-shader-artist)",
+    "Track \"Weight\": Sound designer (claude/sprint-07-sound-designer)",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Effects: synthesized by src/sound.py"
+  ],
+  "seconds": 18.6,
+  "sound": "draft",
+  "remake": "git fetch origin claude/sprint-03-shader-artist claude/sprint-07-sound-designer claude/sprint-12-scout, then sh moody/sprint/work/06-demo-maker/src/render.sh v40 <scratch folder> --out V40.mp4, then ffmpeg -crf 23 to stay under 12 MB. The shader is slow on one core; it took about 5 minutes in four parts at once with shade.ts --from, joined, and put at <scratch>/media/clips/song.mp4"
+}

@@ -1,0 +1,99 @@
+diff -ru a/config.ts b/config.ts
+--- a/config.ts	2026-12-26 08:27:15.048839482 +0000
++++ b/config.ts	2026-12-26 08:27:15.075913447 +0000
+@@ -83,6 +83,16 @@
+ /** An interactive card of the conversation. */
+ export type CardSpec =
+   | {
++      /** A card of the studio's own components, given as the `ui` event would give it. */
++      kind: 'ui';
++      title: string;
++      spec: Readonly<Record<string, unknown>>;
++      /** The files the spec names, each `file` in the keys folder. */
++      media: readonly { name: string; kind: 'image' | 'audio'; file: string }[];
++      /** Where a sounding track is at `t`, so that it draws as playing: `offset + t` seconds. */
++      clock?: { offset: number };
++    }
++  | {
+       kind: 'pick';
+       title: string;
+       input: string;
+diff -ru a/server.ts b/server.ts
+--- a/server.ts	2026-12-26 08:27:15.048867382 +0000
++++ b/server.ts	2026-12-26 08:27:15.076862906 +0000
+@@ -43,6 +43,7 @@
+ /** The content types served, by extension. */
+ const TYPES: Readonly<Record<string, string>> = {
+   '.css': 'text/css',
++  '.flac': 'audio/flac',
+   '.html': 'text/html; charset=utf-8',
+   '.jpg': 'image/jpeg',
+   '.js': 'text/javascript',
+@@ -162,6 +163,13 @@
+       }
+     }
+   }
++  for (const item of ad.chat) {
++    if (item.kind === 'card' && item.card.kind === 'ui') {
++      for (const { file } of item.card.media) {
++        files.set(`/m/key/${encodeURIComponent(file)}`, path.join(folders.keys, file));
++      }
++    }
++  }
+   const manifest = JSON.stringify({ clips, words: JSON.parse(await readFile(folders.words, 'utf8')) as unknown });
+   const server = createServer((request, response) => {
+     const address = new URL(request.url ?? '/', 'http://localhost').pathname;
+diff -ru a/src/chat.tsx b/src/chat.tsx
+--- a/src/chat.tsx	2026-12-26 08:27:15.049660855 +0000
++++ b/src/chat.tsx	2026-12-26 08:27:15.077352899 +0000
+@@ -63,6 +63,10 @@
+ 
+ /** The `ui` event a card of the config stands for. */
+ function uiData(id: string, card: CardSpec, media: Media): UiData {
++  if (card.kind === 'ui') {
++    const files = card.media.map(({ name, kind, file }) => ({ name, kind, url: media.key(file) }));
++    return { ui_id: id, kind: 'components', title: card.title, waits: false, spec: card.spec, media: files } as UiData;
++  }
+   const spec =
+     card.kind === 'pick'
+       ? { type: 'pick', id: card.input, columns: 3, options: card.tiles.map(({ value, label, image }) => ({ value, label, image })) }
+@@ -92,8 +96,19 @@
+   const value = cardValue(item, t);
+   const locked = item.lockAt !== undefined && t >= item.lockAt;
+   const draft = value === null ? {} : { [item.card.input]: value };
++  const host = useRef<HTMLDivElement>(null);
++  useLayoutEffect(() => {
++    const audio = host.current?.querySelector('audio');
++    if (audio === null || audio === undefined || item.card.kind !== 'ui' || item.card.clock === undefined) {
++      return;
++    }
++    // The page is silent: the element is told where the ad's mix is, and that it plays.
++    const at = item.card.clock.offset + t;
++    Object.defineProperty(audio, 'currentTime', { configurable: true, get: () => at, set: () => undefined });
++    audio.dispatchEvent(new Event('play'));
++  });
+   return (
+-    <div data-ad-card={item.id} className={`ad-card ad-card-${item.card.kind}`}>
++    <div ref={host} data-ad-card={item.id} className={`ad-card ad-card-${item.card.kind}`}>
+       <UiCard
+         key={`${String(value)} ${String(locked)}`}
+         ui={uiData(item.id, item.card, media)}
+diff -ru a/src/main.tsx b/src/main.tsx
+--- a/src/main.tsx	2026-12-26 08:27:15.050743267 +0000
++++ b/src/main.tsx	2026-12-26 08:27:15.077453512 +0000
+@@ -135,6 +135,15 @@
+       });
+     };
+     draw(null);
++    // A track reads its waveform from the file after it is first drawn.
++    const flat = (): boolean => {
++      const bars = document.querySelector('.track-bars')?.getAttribute('d');
++      return bars !== undefined && bars !== null && new Set([...bars.matchAll(/v([\d.]+)/g)].map((bar) => bar[1])).size < 8;
++    };
++    for (let tries = 0; flat() && tries < 200; tries += 1) {
++      await new Promise((resolve) => setTimeout(resolve, 25));
++    }
++    await painted();
+     await Promise.all(
+       [...document.images].map(async (image) => {
+         image.loading = 'eager';
