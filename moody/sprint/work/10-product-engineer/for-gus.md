@@ -6,7 +6,7 @@
 
 # For Gus
 
-Four lists, then three answers for the launch. None of the lists has been tried by an agent: no agent here can reach fal, Stripe, Resend, Modal, or the database.
+Five lists, and three answers for the launch after the fourth. None of the lists has been tried by an agent: no agent here can reach fal, Stripe, Resend, Modal, or the database.
 Do 1 first: while the fal account is locked, nobody gets a picture or a video.
 
 ## 1. The fal account
@@ -103,3 +103,13 @@ unsubscribe, and only people who agreed to hear from you.
 `https://gus-65846--moody-control-api.us-east.modal.run/mcp`; it was not opened from here. The exact one is in Moody, in
 Settings, Connections, in the command for Claude Code. It needs a key from Settings, API keys. For a directory listing you
 may prefer an address on moody.tools: that one names your Modal account and changes if the service moves.
+
+## 5. What #155 needs before its promises hold
+
+The live pages now offer a free account one short video. By #155's own notes none opens until its database step has run.
+
+1. **Database.** In Supabase's SQL editor, run `moody/supabase/migrations/20270109000000_free_taste.sql`, if it was not run with the merge.
+   *You should see* an empty table `free_clips` in the table editor.
+2. **Images.** Rebuild the workspace and Blender images as `addons/modal/README.md` describes. Blender without a machine needs them.
+3. **Check.** Sign up with an address Moody has never seen and ask for a five-second video.
+   *You should see* a video with sound, and no word of a plan. If a plan is asked for, step 1 is not done.

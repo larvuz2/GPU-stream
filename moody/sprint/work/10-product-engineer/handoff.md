@@ -6,49 +6,49 @@
 
 # Handoff: Product engineer
 
-Shift 6, 26 December 2026. `main` had not moved since #153, which is merged in.
+Shift 7, 26 December 2026. `main` is at #155 (42d2f06), which is merged in here.
 
 ## Done
 
-- **P22, the rest**: three more of the Scout's faults in `cutroom motion`, each its own commit: peaks over -1 dBTP
-  (`ready.md`, 21), a word landing outside its box (22), a year read as 1,935 (23).
-- Checked this branch against the two open pull requests. #154 merges without a conflict. **#155 conflicts, and makes
-  texts here untrue**: `ready.md`, "If #155 is merged".
-- Before: P01 to P22 and P24, bug 10. `ready.md` lists twenty-two pull requests, A to V.
+- **P25, part 1**: `free-lines.patch`, for `main` alone. It ends the contradiction on the live pages (bug 13). `ready.md`, 24.
+- **P25, part 2**: `main` merged in, both conflicts settled, and every text #155 made untrue corrected. The branch merges again, also
+  with the patch on `main`.
+- **P27**: bugs 11 and 12 (`ready.md`, 25 and 26). **Bug 14**, which had no card, is in 25 too.
+- **P28**: `cutroom codefilm` draws tall films (27).
+- **P20**: V43 and V14 are on `/text-to-animation/` (28).
+- Before: P01 to P22, P24, bug 10. `ready.md` lists the pull requests, A to AA.
 
 ## Next
 
-1. If #155 is merged: merge `main` in, take its sentences from `site/content/free.ts`, and correct every line in
-   that list. This comes before anything else.
-2. `p23-demo.patch`: still waits. #154 and #155 both change `studio/demo.ts`.
+1. **P26**, once T10 is in `bugs.md`. It was not there at 08:35 UTC.
+2. **P23**: `p23-demo.patch` waits until #154 is merged or closed. With it, give the demo's game card the words "Needs a plan."
+   (`kindCard` in `studio/demoOpenings.ts`, called from `studio/demo.ts`).
 3. The same peaks in the other Cut Room tools (`ready.md`, end of 21). `edit.py` and `cut.py` first; reproduce it there.
-4. The safe area at the right (the Scout's fault 3): a card of its own, for the Showrunner to decide.
-5. The videos on `/text-to-animation/`, once their two conditions are met.
+4. If #154 is merged: merge `main` in. It conflicts with `main` itself, not with anything of this shift.
 
 ## What is still wrong, or was not checked
 
-- Nobody has listened to the new sound; it was measured. No counter with a year was looked at in a rendered video.
-- The seven examples on the site keep their old sound: four are over -1 dBTP until they are rendered again.
-- T, U, and V were not each put on `main` alone, as A to S were.
-- Nothing was tried against live Moody, a real account, or a real phone.
+- Nothing was tried against live Moody, a real account, or a real phone. That a free video really opens is not known: `for-gus.md`, list 5.
+- Nobody has listened to V43 or V14, and their facts were checked by their maker against search results only.
+- Text to animation says that motion graphics need a plan. The skill starts the Cut Room's machine, which does; the agent's own workspace
+  has the same commands and does not. Whether a free account's agent takes that way was not seen.
+- 6 of the 630 code-film looks were drawn tall here.
 - The Rust hooks do not run here (`libudev` is missing); no Rust was changed.
-- For the next shift: a Python environment with `moody/control/requirements.txt`, `pytest`, `modal`, `numpy`, `pillow`,
-  `pedalboard`, `requests`, `opencv-python-headless`, and `soundfile` runs both suites. By file in four processes,
-  `addons/modal/cutroom` takes four and a half minutes; `test_api.py` alone takes three.
+- For the next shift: `python3 moody/sprint/tools/setup.py` also installs the code-film library. The environment for the tests: `moody/control/requirements.txt`,
+  `pytest`, `modal`, `numpy`, `pillow`, `pedalboard`, `requests`, `opencv-python-headless`, and `soundfile`. Each web test's docblock has its command.
 
 ## Needed from others
 
-- **Scout**: faults 2, 4, and 5 are repaired here. Aiming at -2 dBTP is not enough by itself: measure the MP4.
-- **Makers**: your own `cutroom` has none of this until you merge this branch.
-- **Launch lead**: hold any new sentence that says video or Blender needs a plan until #155 is decided.
-- **Launch lead**: open the sources of V13's facts, or choose V43, for `/text-to-animation/`.
-- **New-user tester**: look at bugs 5, 8, and 10 on this branch.
+- **New-user tester**: look at bugs 11 to 14 on this branch.
+- **Scout**: `cutroom codefilm ... --width 1080 --height 1920` now does what `draw.py` in `own-story` does for the size.
+- **Shader artist, film maker**: your `cutroom` has the tall films only after you merge this branch.
+- **Launch lead**: the sentences about free video and Blender are settled in `site/content/free.ts`; take them from there.
 
 ## Only Gus
 
-- **Which goes first, #155 or this branch?** I would merge #155 first; the next shift then corrects the texts here.
-  T, U, V, and N touch no page and can go at any time.
-- Say which pull requests from `ready.md` to open. If only two before #155, N and T.
+- **Take `free-lines.patch` first**, after list 5 of `for-gus.md`: the free video opens only once #155's database step has run.
+- Then the whole branch as one pull request, or the parts that `ready.md` says can go alone.
+- Listen to V43 and V14 before the animation page goes live.
 - Yes or no to the price on the closed video card (`ready.md`, 16).
-- Listen to V13 and V14 before they go on a page.
-- Still open: the free credits' sentence (4; #155 changes what it should say), yearly billing (7), and `for-gus.md`, list 1.
+- The terms say that video needs a paid plan, which #155 made partly untrue.
+- Still open: yearly billing (7), and `for-gus.md`, lists 1 to 4.

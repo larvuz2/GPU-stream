@@ -6,9 +6,14 @@
 
 # Ready for Gus to decide
 
-Twenty-five commits on `claude/sprint-10-product-engineer`. `main` up to #153 is merged in, and nothing here conflicts
-with it. A to M are in the order I would take them; of the later ones, N to V, take N and T first. **Pull request #155 makes
-some of the texts here untrue: read "If #155 is merged" before opening A, B, C, E, K, P, Q, or R.** Then write-ups that change no file. Pictures are in `shots/`.
+**Take this first: `free-lines.patch`.** Since #155 the live pages disagree: some offer a free account one short video, while the
+home page, its answers, the video page, and the guest sign-in say that video needs a plan. The patch corrects only those lines, on
+`main` alone (24). Then the whole branch.
+
+The branch has `main` up to #155 in it, merges with the patch cleanly, and every text now agrees with #155. Pull requests that
+change pages (A, B, C, E, H, K, P, Q, and R) can no longer be opened one by one: W corrects all of them together. **The simplest choice is
+one pull request of the whole branch without `moody/sprint/`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, and AA.
+Below them are write-ups that change no file. Pictures are in `shots/`.
 
 | Pull request | Commits | Needs first |
 | --- | --- | --- |
@@ -34,9 +39,13 @@ some of the texts here untrue: read "If #155 is merged" before opening A, B, C, 
 | T. A motion video's peaks (21) | `5743902` | N |
 | U. A word stays in its box (22) | `61de3f3` | |
 | V. A year without a comma (23) | `0c9b307` | |
+| W. What the free credits cover (24) | `a928a5d`, `4597110`, `4d91561` | A, B, C, E, H, K, P, Q, and R |
+| X. Machines and games say what needs a plan (25) | `0a6da73`, `e866cb3` | W |
+| Y. A new game's card says what needs a plan (26) | `7cf94c3` | |
+| Z. A tall code film (27) | `8a1bca7` | |
+| AA. Two videos on the animation page (28) | `aa32a2a` | you have listened |
 
-Each of A to S was put on `main` by itself, after what it needs, and compiled there; T to V were not. The tests and pictures are of all of them
-together. The simplest choice is one pull request of the whole branch without `moody/sprint/`.
+A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
 ## 2. P02: when the fal account is out of money
 
@@ -417,21 +426,75 @@ third-party pages gave TikTok 120 at each side and 180 to 300 at the right below
 [TikTok's help](https://ads.tiktok.com/help/article/video-ads-specifications?lang=en) says that it depends on the caption.
 The figure is shared by all seven styles, so changing it moves every vertical video's layout. It is a card of its own.
 
-## If #155 is merged
+## 24. P25, bug 13: the pages agree on what is free
 
-Pull request #155 (open, not mine) gives a free account one short video with sound and some minutes in a live Blender window,
-and gives the agent Blender in every project. This branch says that both need a plan. So once #155 is in:
+`free-lines.patch` (also what `4597110` and `4d91561` carry) and commit `Moody site: the pages say what the free credits cover since
+#155`. The words come from #155's `site/content/free.ts`, so a number changed in the catalog changes them all. Picture: `shots/p25-home.jpg`.
 
-- Merging this branch **conflicts** in `site/content/engines.ts` and `site/content/hubs.ts`. #154 does not conflict.
-- These lines become untrue **without** a conflict: `lib/startFree.ts` (the line under every prompt box);
-  `landing/Faq.tsx` and `landing/Pricing.tsx`; `video-landing/page.ts` and `VideoLanding.tsx`; `engines.ts`
-  (`BLENDER_START`, and the iPad, Chromebook, MCP, and Blender AI pages); `film.ts` (film maker, movie, and text to
-  animation); `design.ts` (the STL). `generate.ts` (music, voice, sound) speaks of mixing in SoundCraft, which still needs one.
-- The remedy: #155 has the sentences in `site/content/free.ts` (`FREE_VIDEO`, `FREE_MACHINE`, `FREE_COVER`, `BEYOND_FREE`), read
-  from the catalog. Use those in place of ours.
+| Where | Before | Now |
+| --- | --- | --- |
+| Under the prompt box, on the home page and most others | "Video and engines come with a plan." (on this branch) | "They cover your first pictures and one short video with sound; more video comes with a plan." |
+| Home page: prices and answers | "Engines and video come with a plan" (live) | The free video and Blender minutes, then what a plan adds |
+| Blender on iPad, Chromebook, Blender AI | "Starting Blender needs a plan." (on this branch) | 15 free minutes, then a plan |
+| Blender MCP | On `main`, the 15 free minutes | A plan: the control plane opens no free minutes to an API key |
 
-The `landing/`, `video-landing/`, and home page lines are wrong on `main` too once #155 is in; its own changes do not reach them.
-If this branch goes first, #155 has to do the same.
+1. **Reproduced before?** Yes: read in the built pages of `main` and of this branch, against `control/free.py`.
+2. **Gone now?** Yes: every sentence about free credits, plans, and cards in the 58 built pages was listed and read, for this branch; for the
+   patch, the old sentences were searched for and are gone.
+3. **What else could it affect?** Text only. 14 pages at 390 and 1366 wide: no sideways scroll, no script error. In the guest sign-in a longer sentence
+   had pushed "Create account" out of view on a laptop; the shorter one leaves the button where it was at
+   four sizes, and at 320x568 24 pixels lower, still in view.
+4. **Stripped?** The patch is six files and 30 lines.
+
+**The free video opens only once #155's database step has run** (`for-gus.md`, list 5). Do that before the patch goes live.
+
+**Your call:** the terms still say that "cloud apps and video generation" need a paid plan. I leave a legal text alone.
+
+## 25. Bugs 11 and 14: which games and machines need a plan
+
+Commits `... the game pages say that a Three.js game needs no plan` and `... a page that names a cloud machine says that it needs a plan`. Three
+game pages have a line of their own under the box. Thirteen pages (the game maker, Unreal, cloud Blender, the render farm, the video editor, CAD, 3D models, rigging,
+textures, pixel art, architecture, interiors, and product photography) and the pricing page now say it where they name a machine.
+
+1. **Reproduced before?** From the tester's table (`promises.md`), read again in the source.
+2. **Gone now?** Yes, in the built pages; the three game pages also at 390 and 1366 wide.
+3. **What else could it affect?** Those pages' text.
+4. **Stripped?** Yes.
+
+## 26. Bug 12: the card that asks a game's kind
+
+Commit `Moody: a new game's card says which kinds need a plan, to an account without one`. "Unreal Engine game" and "World" end in "Needs a
+plan." for an account that cloud engines are not open to. #155 lets a project change its kind later, so the choice is no dead end, but nothing said
+what it needs. The catalog marks the two kinds (`needs_plan`).
+
+1. **Reproduced before?** Yes: the new test failed on the old code.
+2. **Gone now?** Yes, in the test, through the route the page uses. The longer line fits its tile at 390 and 1366 wide (`shots/bug12-kinds.jpg`,
+   where I typed the words into the demo, which does not have them: its half is in `studio/demo.ts`, which #154 changes).
+3. **What else could it affect?** An account with a plan or added credits sees the card as before; the same test holds it.
+4. **Stripped?** Yes.
+
+## 27. P28: a tall code film
+
+Commit `Moody Cut Room: a code film can be drawn tall`. `cutroom codefilm proof` and `render` take `--height`, so `--width 1080 --height
+1920` works. Some studies draw only widths divisible by 32, so the study draws 1088 and the film is its middle. The skill now says that the camera has to be
+moved as well: most studies keep their subject small in a tall frame. Six real studies: `shots/p28-tall.jpg`.
+
+1. **Reproduced before?** Yes: two new tests failed on the old code, which had no such option.
+2. **Gone now?** Yes: in the tests, in six studies of the library drawn at 270x480, one of them also at 1080x1920 and as a short film.
+3. **What else could it affect?** Without `--height`, sizes are as before. 624 of the 630 looks were not tried here.
+4. **Stripped?** Yes. It reaches people when the Cut Room's image is built again.
+
+## 28. P20, the rest: two videos on `/text-to-animation/`
+
+Commit `Moody site: the text to animation page shows two motion videos`: V43 and V14, at 3.1 and 1.3 MB. Only the pictures (93 KB) load until a visitor
+presses play. Picture: `shots/p20-films.jpg`.
+
+1. **Reproduced before?** Yes: the page had no example of what it sells.
+2. **Gone now?** Yes, at 390 and 1366 wide: the video is asked for only after play, no sideways scroll, no script error.
+3. **What else could it affect?** Any page's section can now hold videos; no other does.
+4. **Stripped?** Yes.
+
+**Before it ships:** listen to both. Nobody has. The facts of both were checked by their maker against search results only.
 
 ## Not a commit: P23, the demo asks before a machine
 
@@ -441,6 +504,13 @@ is needed with it: without it, a person who stops the turn early and comes back 
 a machine that nobody started. Seen, then gone with the patch. Apply it with `git apply` once that file is free.
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
+
+## Checks for 24 to 28, shift 7
+
+On the merged tree: all of `moody/control`, 3,544 passed, 196 skipped. After the later commits, the tests they touch again: 604 passed. All of
+`addons/modal/cutroom`: still running when this was written. All 37 of the web's tests, types, lint, and the build of 58 pages. `free-lines.patch` on `main` alone: 36 web
+tests, types, lint, and the build. `ruff`, `codespell`, and the vendored-skills hook passed on the whole tree; the Rust hooks, the two that build with Rust, and
+`web-lint`, which does not read Moody's web, were left out. Only Chromium was used.
 
 ## Checks for 21 to 23, shift 6
 
