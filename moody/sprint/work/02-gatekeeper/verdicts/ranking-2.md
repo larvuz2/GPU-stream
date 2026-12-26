@@ -60,3 +60,12 @@ Three enter, V67, V62, and V64, so V24, V61, and V52 leave. The order now: V27, 
 - **Next in line:** V23, V24, V61, V08, V13, V52, V63.
 - V61, V24, and V52 are as good as before. Two of the three that enter are facts, and the list was short of those: ten of the fifteen are still small stories.
 - V65 may enter once its great flash is great. V59 will not.
+
+## Changed at 16:30 UTC
+
+Three enter, V71, V70, and V65, so V64, V49, and V51 leave. The order now: V27, V32, **V71** (the portrait and the cake), V48, V60, V67, V66, **V70** (the sheep), V55, V30, V01, V53, V62, **V65** (the fireflies), V29.
+
+- **Next in line:** V64, V51, V49, V23, V24, V61, V08.
+- Ten of these fifteen are small stories again. For the first two weeks keep V64, V51, and V08 in the calendar all the same: one fact or spectacle between any two stories.
+- V70 is quiet and is about falling asleep: post it in the evening.
+- V69 may enter once we see the ant arrive. V59, V72, and V73 will not: they are demos, and V57 or V35 is the one to post early.
