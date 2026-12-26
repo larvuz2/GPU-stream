@@ -1,25 +1,24 @@
 {
   "card": "V36",
-  "title": "Say it once",
+  "title": "Tell it your style once",
   "style": "split chat over a shader film",
   "feature": "account memory: a later project already knows the person's taste",
   "claims": [
     {
-      "text": "Say it once / It remembers you. / In cut paper, the way you like it.",
+      "text": "Tell it your style once / It remembers you. / In cut paper, the way you like it.",
       "source": "https://moody.tools/privacy/ (\"Moody also learns how you like to work from what you write in your projects\"; moody/web/src/site/content/legal.ts); mechanism in moody/STUDIO.md, Account memory"
     },
     {
-      "text": "Start with free credits.",
-      "source": "moody/catalog.json signup_credits (300); https://moody.tools/pricing/"
+      "text": "Saved in Settings, Memory.",
+      "source": "moody/STUDIO.md, Account memory: the person reads and deletes what was learned in Settings, Memory"
     }
   ],
   "credits": [
     "Pictures: shaders written for this sprint (src/shaders/harbor.glsl, cabin.glsl)",
     "Voice: Kokoro (Apache-2.0), voice af_heart",
-    "Effects: synthesized by the maker's src/sound.py",
     "Music: synthesized for this video by the Sound designer"
   ],
-  "seconds": 17.8,
+  "seconds": 15.6,
   "sound": "final",
   "remake": "python3 moody/sprint/tools/setup.py && git fetch origin claude/sprint-06-demo-maker && sh moody/sprint/work/07-sound-designer/tools/remix.sh V36"
 }

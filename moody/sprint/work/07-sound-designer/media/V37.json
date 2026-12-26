@@ -1,0 +1,25 @@
+{
+  "card": "V37",
+  "title": "Blender in a tab",
+  "style": "split chat over a Blender render",
+  "feature": "Blender online: ask in the chat, the scene changes",
+  "claims": [
+    {
+      "text": "Real Blender, in a browser tab.",
+      "source": "https://moody.tools/blender-online/ (moody/web/src/site/content/engines.ts)"
+    },
+    {
+      "text": "A table built and changed by asking: round top, evening light and a vase, turntable.",
+      "source": "https://moody.tools/blender-online/ (\"the agent ... builds it by running Python inside the Blender you are watching\")"
+    }
+  ],
+  "drawn_and_recorded": "Nothing is a recording of a studio session. The film is rendered by Blender (bpy 5.3.1, Cycles; the studio runs Blender 5.2) from src/scenes/table.py, without Blender's window. The chat is drawn with the studio's components and scripted.",
+  "credits": [
+    "Picture: Blender scene written for this sprint (src/scenes/table.py)",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music: synthesized for this video by the Sound designer"
+  ],
+  "seconds": 19.0,
+  "sound": "final",
+  "remake": "python3 moody/sprint/tools/setup.py && git fetch origin claude/sprint-06-demo-maker && sh moody/sprint/work/07-sound-designer/tools/remix.sh V37"
+}

@@ -1,15 +1,16 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The final sound of a split-chat card, V35 or V36: the draft's voice and effects on their times, over a fuller bed.
+"""The final sound of a split-chat card, V35, V36, V37, or V39: the draft's voice and effects on their times, over a bed.
 
-    /opt/moody-tools/bin/python split.py V35|V36 SOUND.py DRAFT.mp4 OUT.mp4
+    /opt/moody-tools/bin/python split.py CARD SOUND.py DRAFT.mp4 OUT.mp4
 
 `SOUND.py` is the demo maker's script, read from their branch: it speaks the card's lines and makes the effects,
-which are placed here at the times and levels of its ad, `src/ads/v35.ts` or `v36.ts`. The bed is new: a plucked
+which are placed here at the times and levels of the card's ad, `src/ads/<card>.ts`. The bed is new: a plucked
 figure at 96 beats a minute with a bass and a kick, loud enough to carry the stretches where nobody speaks, and
-landing on a held chord with three bells on the end card. V35 goes round in A minor; V36 starts there for the
-first project and turns to C where the second one opens.
+landing on a held chord with three bells on the end card. V35 and V37 go round in A minor; V36 starts there for
+the first project and turns to C where the second one opens. V39 is the exception: its music is the synth the film
+shows being played, note for note with the keys that light, so the maker's track is kept and only given a room.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ class Card:
     """What differs between the two cards.
 
     `effects` are (effect, seconds, gain in dB[, seconds it is cut at]) as the card's ad lists them, `chords`
-    one a bar, and `end` the second the end card lands.
+    one a bar, and `end` the second the end card lands. A card with no chords keeps the maker's music.
     """
 
     length: float
@@ -48,10 +49,18 @@ CARDS = {
         ("hover_tick", 3.45, -10), ("flip", 3.4, -13), ("hover_tick", 4.65, -10), ("flip", 4.6, -13),
         ("hover_tick", 5.95, -10), ("flip", 5.9, -13), ("click", 7.6, -9), ("flip", 7.4, -13), ("click", 8.6, -8),
         ("burn", 10.3, -11), ("boom_logo", 14.6, -10), ("click", 16.7, -11))),
-    "V36": Card(17.8, 14.2, (AM, F, C, G, F), (
-        ("typing", 0.1, -24, 1.7), ("send", 1.85, -14), ("hover_tick", 2.25, -12), ("flip", 3.3, -10),
-        ("card_up", 3.6, -12), ("typing", 5.2, -24, 1.4), ("send", 6.65, -14), ("card_up", 7.6, -11),
-        ("burn", 10.1, -11), ("boom_logo", 14.2, -10), ("click", 16.3, -11))),
+    "V36": Card(15.6, 12.0, (AM, C, F, G, C), (
+        ("typing", 0.1, -24, 1.05), ("send", 1.2, -14), ("hover_tick", 1.6, -12), ("flip", 2.8, -10),
+        ("card_up", 3.1, -12), ("typing", 3.4, -24, 1.7), ("send", 5.15, -14), ("card_up", 5.9, -11),
+        ("burn", 8.7, -11), ("boom_logo", 12.0, -10), ("click", 14.1, -11))),
+    "V37": Card(19.0, 15.3, (AM, F, C, G), (
+        ("flip", 0.15, -15), ("flip", 0.43, -15), ("flip", 0.71, -15), ("flip", 0.99, -15), ("click", 2.05, -9),
+        ("typing", 5.4, -24, 1.2), ("send", 6.65, -14), ("card_up", 6.85, -11), ("typing", 8.3, -24, 1.0),
+        ("send", 9.35, -14), ("burn", 9.55, -18), ("typing", 11.0, -24, 0.9), ("send", 11.95, -14),
+        ("flip", 12.2, -10), ("boom_logo", 15.3, -10), ("click", 17.6, -11))),
+    "V39": Card(18.2, 14.6, (), (
+        ("typing", 5.4, -26, 1.4), ("send", 6.85, -18), ("typing", 8.5, -26, 1.2), ("send", 9.75, -18),
+        ("boom_logo", 14.6, -14), ("click", 16.8, -11))),
 }
 
 
@@ -60,10 +69,8 @@ def bed(card: Card) -> np.ndarray:
     music = np.zeros((round(card.length * RATE), 2))
     beat = 60 / 96
     stop = card.end - 0.1
-    for bar in range(6):
+    for bar in range(int(stop / (4 * beat)) + 1):
         start = bar * 4 * beat
-        if start >= stop:
-            break
         root, *notes = card.chords[bar % len(card.chords)]
         for step in range(8):
             if start + step * beat / 2 < stop:
@@ -103,7 +110,13 @@ def main() -> None:
             synth.place(effects, sound, at, level * 10 ** (gain / 20))
         key = work / "key.wav"
         synth.write(key, spoken)
-        rest = under(duck(bed(card), key, work, 0.025, 4), spoken, 13) + duck(effects, key, work, 0.05, 1.8)
+        if card.chords:
+            music = under(duck(bed(card), key, work, 0.025, 4), spoken, 13)
+        else:
+            played = synth.room(load(work / "music" / "bed.wav")[: len(spoken)], 0.5, 0.15)
+            played = np.pad(played, ((0, len(spoken) - len(played)), (0, 0)))
+            music = under(duck(played * level * 10 ** (-8 / 20), key, work, 0.03, 2), spoken, 10)
+        rest = music + duck(effects, key, work, 0.05, 1.8)
     finish(video, out, spoken, rest)
 
 
