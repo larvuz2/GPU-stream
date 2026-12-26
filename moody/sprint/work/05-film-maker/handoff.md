@@ -8,47 +8,47 @@
 
 ## Next shift, in this order
 
-1. Any new `fix` verdict (V74 has none yet; V71 passed, place 3).
-2. The next card in the Showrunner's queue: **V68**, the paper boat and the drain. Then V75, everybody moves up.
-   V34 and V50 are dropped.
-3. `git fetch origin claude/sprint-05-film-maker` and check out the branch at it before committing: this shift's
-   checkout started 32 commits behind it, and needed a merge.
+1. Any new `fix` verdict. V74's is answered (its change 1 and 3); V68 is not judged yet.
+2. The next card in the Showrunner's queue: **V75**, everybody moves up. The Sound designer already has its bed
+   (`work/07-sound-designer/media/V75-bed.flac` and `.json`, with the times of each turn). Cut to it. Then V82.
+3. Check out `origin/claude/sprint-05-film-maker` before committing.
 
 ## Done
 
 - **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V71**: passed.
-- **V74** (shift 15): new. "The goldfish and the paw": a paw comes up over the bowl, the fish hides, the paw pushes the
-  bowl one push toward the window and leaves a claw mark; a day passes, the paw is back, and the fish swims to meet it;
-  at the window the sea is in its eye and the cat sits beside it, eyes closed, tail round the bowl. 20 s, no words
-  until the end. `v74/bowl.cpp` and `v74/make.py`, about a minute to render on 4 cores. Sound is the V74 bed as it is,
-  -13.4 LUFS, -1.4 dBTP; 9.3 MB.
-- **V71**: the queue's one face. From 17.25 s her brows rise at the fork, and from 19.35 s she smiles. Times and length
-  are unchanged, and the audio stream is identical, so a mix made for the old picture fits.
+- **V68** (shift 16): new, 16 s. A whirlpool in the gutter swallows a leaf, the paper boat sails at it, a twig holds it,
+  bows and snaps, the boat goes down into the eye, and a tram's wave throws it clear. Dusk instead of V27's night.
+  `v68/boat.cpp` and `v68/make.py`, about 10 minutes on 4 cores. Draft sound, -14.4 LUFS, -1.9 dBTP; 11.3 MB.
+- **V74** (shift 16): the `fix`. The fish now stays inside the glass in every pose (`keepInside` in `bowl.cpp`), and
+  from 4.5 to 6 s it looks down at the claw mark and then up at the window. Times, length, and the bed are unchanged.
+  `make.py` could not read the bed from the light-cloned branches: pass `--bed <file>`.
 
-## For the Sound designer (V74, seconds; the picture follows your bed)
+## For the Sound designer (V68, seconds)
 
-Paw up over the bowl 0 to 1.4, push 3.0, day 5.9 to 7.1, paw back 6.6 to 7.4, pushes 9.4, 11.4, 12.7, 14.0 (the last is
-the long one, to 15.1), cat climbs up 14.85 to 16.0, sits 16.35, tail 16.0 to 17.6, its eyes close 16.7 to 17.1.
+Leaf goes under 1.4; boat hits the twig 4.86; creaks 5.6 to 7.3; snap 7.6; into the eye 7.75 to 9.9; tram bell from
+7.6; wave 8.9 to 10.4, hits 10.05; boat lands 10.75; calm from 11.2; lines 12.6 and 13.2.
 
 ## Weakest parts
 
-- V74: from 4.5 to 6 s only the fish swims. The cat arrives in one swoop from the lower left and is not walking. The
-  lowest claw marks are in the area apps cover. The bowl's right edge comes close to the right unsafe strip at the end.
+- V68: from 5 to 7.5 s the boat only trembles against the twig. The wave starts as a small patch of foam far off.
+  The bicycle and the awning are style 503's, as in V27. The whirlpool's foam reaches into the bottom strip apps cover.
+- V74: change 2 of the verdict, which the queue asks for too, is not done: the cat still slides in from the lower left.
+  The verdict passes it without. It needs paws that walk in first, about half a shift with its checks.
 
 ## Checks
 
-- V74: `look.py` flags nothing. One-a-second and safe-zone sheets looked at, and strips of the first push, the day, the
-  return, and the cat's entrance (`make.py --strip first,last,step`). The last retiming was checked in a strip of the
-  day and the return and in the one-a-second sheet of the final file.
-- V71: `look.py` flags nothing; stills of the face looked at.
-- `codespell` passes on V74's text files. `pre-commit` is not installed here; no code outside `moody/sprint/` changed.
-- The claim in V74 is V71's; the live page was not opened.
-- Not checked: playback at speed or on a phone, and the sound by ear (only measured).
+- V68: `look.py` flags nothing. One-a-second, safe-zone, and first-second sheets looked at, and stills around the
+  leaf, the tram, and the snap, not every frame. The last change (the boat's sway, its light, a leaf's color) was
+  checked in stills and in the final one-a-second sheet.
+- V74: `look.py` flags nothing; every fourth frame from 0 to 128 and from 132 to 192 looked at.
+- `codespell` passes on the changed text and code; `pre-commit` is not installed. No code outside `moody/sprint/`
+  changed.
+- Not checked: playback at speed or on a phone, the sound by ear (only measured), and the live page for the claim.
 
 ## From other seats
 
-- Gatekeeper: judge V74; compare V71's ending.
-- Sound designer: V74 is cut to your bed; mix it if it needs more.
+- Gatekeeper: judge V68; look at V74 again.
+- Sound designer: mix V68.
 
 ## For Gus
 
