@@ -1,0 +1,53 @@
+{
+ "id": "moody-factory-bow-that-quits",
+ "title": "Does your bow point at your toes?",
+ "about": "Two shoes walk home with two knots. One bow points at the toes and gives up first; one turned cross fixes it for good.",
+ "kind": "film",
+ "cta": {
+  "angle": "question",
+  "words": "Who taught you to tie shoes? Start chatting, and make that film.",
+  "at": 22.7
+ },
+ "takeaway": "After this, you can look at your own shoes, tell the bad knot from the good one, and fix it for life by turning one cross around.",
+ "sources": [
+  {
+   "claim": "Each step hits the knot at about seven times gravity.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5415684",
+   "says": "Opened. Daily-Diamond, Gregg, and O'Reilly, Proceedings of the Royal Society A, 2017: for the walking tests, the measured acceleration at the base of the knot was typically on the order of 6 to 8 g, with similar magnitudes for all shoe types; the controlled tests used approximately 7 g."
+  },
+  {
+   "claim": "The ends whip. Once it slips, two strides finish it.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5415684",
+   "says": "Opened. Full failure occurred within one to two strides of failure initiation, with a free end pulling through the knot. The loosening before that takes many strides, so the line says 'once it slips', and the picture must not claim that a fresh knot opens in two steps."
+  },
+  {
+   "claim": "The same mechanism, told by the university.",
+   "url": "https://news.berkeley.edu/?p=61875",
+   "says": "Opened. UC Berkeley: 'a double whammy of stomping and whipping forces'; the knot can fail in as few as two strides after inertia acts on the laces; the weak version twists instead of lying flat."
+  },
+  {
+   "claim": "It is the knot that quits first, and the other one holds better.",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5415684",
+   "says": "Opened. The weak (granny) knot failed in 100% of runs in both mountings; the strong knot failed in 8 of 15 rear-impact runs with 3 g weights on the ends. The strong knot can fail too, so the line says 'holds better' and never that it cannot open."
+  },
+  {
+   "claim": "A bow that points at the toes is a granny knot; reversing the first cross fixes it, and the bow then lies across the shoe.",
+   "url": "https://www.fieggen.com/shoelace/grannyknot.htm",
+   "says": "Opened. Ian's Shoelace Site: it can be spotted by the tendency of the bow to sit crooked (heel to toe); it is fixed by reversing one stage, most easily the starting knot; two stages tied in opposite directions give a balanced knot with the bows lying across the shoe from left to right. Left over right and right over left are exactly the two directions named there."
+  }
+ ],
+ "caption": {
+  "en": {
+   "title": "Does your bow point at your toes?",
+   "text": "Then it's the knot that gives up first. Turn the first cross around, tie as always, and the bow lies across your shoe and holds better. If it already lies across, change nothing. Drawn in code. moody.tools"
+  },
+  "es": {
+   "title": "¿Tu lazo apunta a los dedos del pie?",
+   "text": "Entonces es el nudo que se rinde primero. Invierte el primer cruce, ata como siempre, y el lazo quedará atravesado y aguantará mejor. Si ya queda atravesado, no cambies nada. Dibujado con código. moody.tools"
+  }
+ },
+ "note": "If a bow already lies across the shoe, nothing needs changing, as the post says.",
+ "gate": {
+  "verdict": "pass"
+ }
+}

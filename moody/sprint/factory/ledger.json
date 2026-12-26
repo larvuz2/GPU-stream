@@ -77,6 +77,19 @@
    },
    "players": "felt piano, cello, clarinet, plucked viola, music box",
    "made": "2026-12-26"
+  },
+  {
+   "id": "moody-factory-bow-that-quits",
+   "title": "Does your bow point at your toes?",
+   "premise": "A race between a left shoe and a right shoe on one walk home: the same person, the same lace, two knots. Seen from two places only: from above (what the viewer sees when they look down) and from lace height, where every footfall is an earthquake. The laces act by themselves; there are no hands and no faces in the film.",
+   "hook": "Look down. Does your bow point at your toes?",
+   "cta": {
+    "angle": "question",
+    "words": "Who taught you to tie shoes? Start chatting, and make that film.",
+    "at": 22.7
+   },
+   "players": "upright bass, brushes, two nylon guitars",
+   "made": "2026-12-26"
   }
  ]
 }
