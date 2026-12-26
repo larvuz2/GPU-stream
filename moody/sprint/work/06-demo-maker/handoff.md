@@ -25,6 +25,8 @@
 ## Not checked
 
 - Nobody has heard or watched V57 at speed. Not every frame was stepped through.
+- The delivered file was re-encoded from `post.py`'s output to get under 12 MB and to -14 LUFS; the encode settings then put
+  into `post.py` were not run. `look.py` on the delivered file: no flags, 8.4 MB, -14.0 LUFS, -2.0 dBTP.
 - `render.sh` in `src/table` was not run from an empty folder. `pre-commit` and `codespell` are not installed here.
 
 ## Needs
