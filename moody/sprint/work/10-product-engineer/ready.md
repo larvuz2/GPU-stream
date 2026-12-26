@@ -51,6 +51,7 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | AC. The peaks of the other Cut Room tools (30) | `c197abf`, `83230ba` | T |
 | AD. The free credits' line on a laptop (31) | `6419e7b` | goes with A |
 | AE. The home page's pictures on a phone (32) | `3bbf54d` | AB |
+| AF. The sign-up button with GitHub sign-in on (33) | `04f6aad` | F and M |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
@@ -577,6 +578,38 @@ whole to be shown 90 to 350 wide. Each now has copies of 480 and 1200 pixels, an
 Pictures of the first screen and of the product section, before and after, differ by at most 1.03% at the four sizes above, and look the same side by side. The page's height did not change.
 4. **Stripped?** Yes. The three wide stills, 1 MB together, load only when scrolled to and were left.
 
+## 33. P38: "Create account" with GitHub sign-in on
+
+GitHub sign-in is off on the live site, so this shows only once you turn it on. Google and GitHub then share one row. Picture: `shots/p38-github.jpg`.
+
+| Window | Button's bottom edge, before | Now | The sheet ends at |
+| --- | --- | --- | --- |
+| 375x548 | 576, cut | 518 | 548 |
+| 320x568 | 620, cut | 562 | 568 |
+| 390x664 | 692, cut | 634 | 664 |
+| 1366x650 | 646, cut | 588 | 605 |
+| 1280x640 | 647, cut | 589 | 595 |
+
+1. **Reproduced before?** Yes: the table, in the demo with GitHub switched on in the source for the measurement. It was cut on laptops too.
+2. **Gone now?** Yes, measured the same way, in Chromium. Not tried against a real sign-in service.
+3. **What else could it affect?** The site's own dialog gets the same row when both are on. With Google alone the button sits at the same height at
+   six sizes. A screen reader still hears "Continue with Google"; the eye reads "Google". Whether Google's rules for its button allow the name alone was not
+   checked: look before you turn GitHub on. An error where email is off spans the whole row; that was seen at 320 wide.
+4. **Stripped?** Yes, one file.
+
+## P37: four control-plane tests that failed on `main`
+
+**The environment, not a fault.** The four import `control/app.py`, which imports the `modal` package, and the README's test command does not install it.
+With the version `addons/modal/requirements.txt` pins, all four pass; without it, the same four fail. `test-command.patch` corrects the
+README's command. It is not a commit, since #154 changes the README; it applies to `main`, to #154's branch, and here.
+
+## Not a commit: the terms' sentence on video
+
+`terms.patch`, **yours to decide**, since it is a legal text. "Some features, such as cloud apps and video generation, need a paid plan" becomes "Some features,
+such as video generation and apps on cloud machines, need a paid plan or added credits beyond what a free account includes", which is what the code does
+(`Sessions.paid_for`, `control/free.py`). It also sets the page's date to 26 December: change it to the day you publish. The words on annual billing stay
+as they are, since they are right again if you sell it. It applies to `main` and here. Built with it: the page shows the new sentence and the old one is gone.
+
 ## Not a commit: P31, the prompt box on a phone's first screen
 
 **Yours to decide.** `p31-box.patch` puts the opening paragraph under the box on `/ai-film-maker/`, on narrow screens alone. It is one word a page
@@ -619,6 +652,11 @@ is needed with it: without it, a person who stops the turn early and comes back 
 a machine that nobody started. Seen, then gone with the patch. Apply it with `git apply` once that file is free.
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
+
+## Checks for 33, P37, and the terms, shift 10
+
+All 37 of the web's tests, types, lint, and the build of 58 pages, on the branch. The control plane's whole suite without `modal`: 3,541 passed, 196 skipped, and the four of
+P37 failed; those four were then run with `modal` and passed. No Python changed. `clippy` and the other Rust hooks were not run; no Rust changed.
 
 ## Checks for 31, 32, and P34, shift 9
 

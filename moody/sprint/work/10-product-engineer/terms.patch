@@ -1,0 +1,26 @@
+diff --git a/moody/web/src/site/content/legal.ts b/moody/web/src/site/content/legal.ts
+index 9ece1fd..bbf90b0 100644
+--- a/moody/web/src/site/content/legal.ts
++++ b/moody/web/src/site/content/legal.ts
+@@ -178,7 +178,7 @@ export const termsOfService: LegalDocument = {
+     {
+       heading: 'Plans, credits, and billing',
+       paragraphs: [
+-        `${brand} runs on credits. Using the agent, generating media, and running apps on cloud machines uses credits, and the studio shows what a task costs or has cost. Free credits may be granted once per person when you sign up. Some features, such as cloud apps and video generation, need a paid plan.`,
++        `${brand} runs on credits. Using the agent, generating media, and running apps on cloud machines uses credits, and the studio shows what a task costs or has cost. Free credits may be granted once per person when you sign up. Some features, such as video generation and apps on cloud machines, need a paid plan or added credits beyond what a free account includes.`,
+         'Plans are billed monthly or annually in advance through Stripe and renew automatically, at the regular price of the plan you are on, until you cancel. The price you pay stays the same until you change plan: a new list price applies to new subscriptions, and to yours only if you switch plan or after we tell you about it in advance.',
+         'Each plan includes a stated number of credits a week, the same on monthly and annual billing:',
+       ],
+diff --git a/moody/web/src/site/legal.ts b/moody/web/src/site/legal.ts
+index c1c7ce4..6b1633e 100644
+--- a/moody/web/src/site/legal.ts
++++ b/moody/web/src/site/legal.ts
+@@ -48,7 +48,7 @@ export interface LegalDocument {
+ }
+ 
+ /** When the legal pages last changed in substance, as `YYYY-MM-DD`: both pages show it and the sitemap's `lastmod` names it. */
+-export const LEGAL_UPDATED = '2026-12-25';
++export const LEGAL_UPDATED = '2026-12-26';
+ 
+ /**
+  * The address the legal pages give for questions, requests, and notices.

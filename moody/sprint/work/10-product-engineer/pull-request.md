@@ -33,6 +33,7 @@ gh pr create --base main --title "Moody: what the site promises is what a new ac
 1. Do list 5 of `for-gus.md`: the pages will say everywhere that a new account makes one short video, and that opens only once #155's database step has run.
 2. Listen to the two videos on `/text-to-animation/`. Nobody has. To leave them out, revert that commit first (`aa32a2a`).
 3. Say yes or no to the price on the closed video card (`ready.md`, 16).
+4. Say yes or no to the corrected sentence in the terms (`for-gus.md`, 6).
 
 If you took `free-lines.patch` already, nothing changes: the two merge.
 

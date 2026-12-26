@@ -6,7 +6,7 @@
 
 # For Gus
 
-Five lists, and three answers for the launch after the fourth. None of the lists has been tried by an agent: no agent here can reach fal, Stripe, Resend, Modal, or the database.
+Six lists, and three answers for the launch after the fourth. None of the lists has been tried by an agent: no agent here can reach fal, Stripe, Resend, Modal, or the database.
 Do 1 first: while the fal account is locked, nobody gets a picture or a video.
 
 ## 1. The fal account
@@ -85,7 +85,7 @@ About ten minutes of work, plus the wait for DNS. The steps in the README's Mail
 
 Doing this before list 2 lets one purchase check both.
 
-## 5. Three answers for the launch
+## Three answers for the launch
 
 **Stopping the free credits in a hurry.** In Modal, Secrets, `moody`, set `MOODY_SIGNUP_GRANTS_PER_NETWORK` to `0`, and
 deploy `main` (`addons/modal/selkies-modal modal deploy moody/control/app.py`) so that running servers read it. New accounts
@@ -113,3 +113,8 @@ The live pages now offer a free account one short video. By #155's own notes non
 2. **Images.** Rebuild the workspace and Blender images as `addons/modal/README.md` describes. Blender without a machine needs them.
 3. **Check.** Sign up with an address Moody has never seen and ask for a five-second video.
    *You should see* a video with sound, and no word of a plan. If a plan is asked for, step 1 is not done.
+
+## 6. The terms page
+
+It still says that video needs a paid plan. `terms.patch` corrects that one sentence and the page's date; read it, change the date to the day you
+publish, and apply it with `git apply`. Best together with the pull request.
