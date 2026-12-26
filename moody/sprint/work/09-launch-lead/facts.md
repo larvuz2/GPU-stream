@@ -190,3 +190,53 @@ source is for the first half only (blue scattered out of the direct beam).
 - That dust or smoke is what makes a sunset red. Clean air does it; particles change how it looks.
 - That the blue is destroyed or gone, or a distance to the other person's sky.
 - One exact ratio of blue to red without the two wavelengths.
+
+# L38, L39, and L41 · Starlings (V85), the coast (V86), and Cleopatra (V89)
+
+**No page was opened** (tried 26 December, about 18:40 UTC: the hosts are not reachable from this machine). Everything
+here is a search summary, which can blur which page said what. The arithmetic is mine.
+
+## L38 · V85, the starlings
+
+| Line | How sure | Sources |
+| --- | --- | --- |
+| "Each starling goes by about its nearest six or seven neighbors, more than by how far away they are." | A field study of compact flocks, 3D positions from photographs (Ballerini and others, PNAS 2008). | https://pmc.ncbi.nlm.nih.gov/articles/PMC2234121 and https://www.allaboutbirds.org/news/how-do-starling-flocks-create-those-mesmerizing-murmurations/ |
+| "No bird leads." | The accounts of how a flock moves need no leader. | https://www.nationalgeographic.com/photography/article/starling-birds-flock-cloud and https://arxiv.org/pdf/0911.4393 (Cavagna and others, on how a change spreads through a flock) |
+| "Why they do it is still being studied. Safety from hunters is the best-supported answer." | Over 3,000 reports: flocks were bigger and lasted longer where hawks or falcons were about; no link with temperature was found. It is a correlation. | https://pmc.ncbi.nlm.nih.gov/articles/PMC5476259 and https://eprints.glos.ac.uk/4726/ (the same study, two copies: **one source in truth**) |
+| "When a falcon strikes, a dark wave runs away from it through the flock." | Video of peregrine attacks (Procaccini and others, Animal Behaviour 2011). More waves went with fewer catches. | https://iris.uniroma1.it/handle/11573/434038 and https://blogs.nature.com/blog/starling_waves_help_flocks_fox/ |
+
+Do not say: "exactly seven"; "however far away they are" without limit (it was measured inside compact flocks); that
+the wave is proven to confuse the falcon (that is the authors' explanation); that they flock to keep warm, as a fact;
+that the question is closed.
+
+## L39 · V86, the coast
+
+| Line | How sure | Sources |
+| --- | --- | --- |
+| "The shorter your ruler, the longer the coast." | Standard. | https://en.wikipedia.org/wiki/Coastline_paradox and https://mathworld.wolfram.com/CoastlineParadox.html |
+| "Britain's coast: about 2,800 km with a 100 km ruler, about 3,400 km with a 50 km one." | The usual textbook pair. It depends on the map and the method: keep "about". | https://en.wikipedia.org/wiki/Coastline_paradox and https://www.sketchplanations.com/the-coastline-paradox |
+| "Lewis Fry Richardson noticed it; Benoit Mandelbrot made it famous in 1967." | Mandelbrot, "How Long Is the Coast of Britain?", Science, 1967, building on Richardson. | https://ui.adsabs.harvard.edu/abs/1967Sci...156..636M/abstract and https://en.wikipedia.org/wiki/Coastline_paradox |
+
+**Infinite: do not say it of a real coast.** The endless length belongs to the mathematical curve; a real coast is made
+of grains and atoms, and its edge moves with the tide. Say: "There is no one length. It depends on your ruler."
+
+Do not say: that Mandelbrot discovered it; that a coast "is a fractal", flatly (it behaves like one over a range of
+sizes); that nobody can measure a coast (they can, at a stated scale).
+
+## L41 · V89, Cleopatra
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| Great Pyramid: finished about 2560 BC. | The least sure: sources run from about 2600 to 2540 BC. Say "about". | https://www.history.com/news/how-long-did-it-take-to-build-the-great-pyramid and https://www.worldhistory.org/Great_Pyramid_of_Giza/ (Khufu reigned 2589 to 2566 BC) |
+| Cleopatra VII: about 69 BC to 30 BC. | Good; one page allows 70. | https://www.worldhistory.org/Cleopatra_VII/ and https://www.history.com/articles/cleopatra |
+| First Moon landing: 20 July 1969. | Certain. | https://airandspace.si.edu/explore/stories/apollo-11-moon-landing and https://www.nasa.gov/history/55-years-ago-apollo-11s-one-small-step-one-giant-leap/ |
+
+Distances (there is no year zero): the pyramid to her birth, about 2,490 years; her birth to the landing, 2,037; her
+death to the landing, 1,998. Even with the pyramid as late as 2500 BC the first gap is over 2,400 years, so the answer
+holds for every day of her life and every date above.
+
+**Wording:** "Cleopatra lived closer in time to the first Moon landing than to the building of the Great Pyramid."
+On screen: "about 2,500 years" back to the pyramid, "about 2,000 years" on to the Moon.
+
+Do not say: an exact year for the pyramid; "the pyramids" as a whole (others are far later: say "the Great Pyramid");
+that she saw it being built or was Egyptian "like its builders"; "closer to today" (that is a different sum).
