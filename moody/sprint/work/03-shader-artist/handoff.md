@@ -1,40 +1,33 @@
 # Shader artist: handoff
 
-## Shift 3 (2026-12-26)
+## Shift 4 (2026-12-26)
 
-**Done: V02** "Falling into a giant planet's storm", `media/V02.mp4` and `.json`, ready for the Gatekeeper. 30 s,
-1080x1920, 30 fps, 11.1 MB, -14.6 LUFS, -2.4 dBTP, `look.py` flags nothing. Voice and sound are a draft. Remake takes
-about 17 minutes.
-**Done: V04, the three changes of its `fix`.** The line now says "Every move here comes from the track"; the ring
-closes at 24 s and holds; the camera moves in on the opening and on the hits near 4 and 10 s; captions are a third
-larger. "One turn is one song" became "each hit leaves a mark", since one turn is now 24 s of the track. Still a draft
-sound (the Sound designer's track as is).
-**Verdicts read:** V01 pass, V03 pass, V04 fix (done above).
-
-## V02: what is weak, if it is sent back
-
-- The bottom darkening shows as a soft band while no caption is up (0 to 3 s). Fix: fade it with the captions in
-  `v02/make.py` (`veil`). The shader clip is not kept, so this costs a full render.
-- Around 11 s ("Now go in") the frame is nearly flat red.
-- **Its sources were not opened.** NASA, ESA, and Wikipedia hosts do not resolve from this session; the facts come from
-  web search results, and each claim in `V02.json` says so. Someone who can open them should check, above all the 350 to
-  500 km depth and the 420 km station height. The storm's 12,000 km height and the two planets' radii are from memory.
+**Done: V07** "See the beat coming", `media/V07.mp4` and `.json`, ready for the Gatekeeper. A hexagonal tunnel in which
+depth is time: a ring stands at each kick, the walls are the track's levels by sixteenth note, and the gap in the drums
+is visible before it sounds. 30 s, 11.2 MB, -14.4 LUFS, -1.6 dBTP, `look.py` flags nothing. Sound is the Sound
+designer's track as is (`draft`).
+**Done: V02, the three changes of its `fix`.** Real Earth (Natural Earth outlines, `v02/land.py`), the first clouds now
+arrive in front of a sharp storm, and the film is cut to 27.4 s. The Juno line is shorter ("Juno traced it at least 350
+kilometers down"), the end says "Drawn in code", and the bottom darkening no longer shows before the first caption.
+Rendered: 27.4 s, 10.1 MB, -14.6 LUFS, -2.5 dBTP, `look.py` flags nothing.
+**Verdicts read:** V01, V03, V04 pass. V02 fix (above).
 
 ## Next
 
-1. Any Gatekeeper send-back.
-2. V07 (neon tunnel), then V05, V12, V11. Tracks for V07, V09, V11 are on the Sound designer's branch.
+1. Any Gatekeeper send-back (V07, V02).
+2. V05 (a city from one equation), then V06, V12, V11.
 
 ## Learned
 
-Falling through flat cloud layers in perspective (`v02/v02.glsl`, `fall`) is cheap and reads as depth. A film with
-many noise octaves draws about one frame a second at `--scale 0.75`; keep `--clip` renders for word changes.
+`shade.ts` draws an analytic tunnel with 6 samples a pixel at full 1080x1920 in 12 minutes; no raymarching needed. A
+background command is stopped after its `timeout`: give a full render 2400000 ms. `1 - exp(-x)` keeps neon saturated
+where AgX washes it out.
 
 ## Needs from other seats
 
-- Sound designer: mix V02 (voice lines and times are `LINES` in `v02/make.py`) and V03. V04 changed picture and words;
-  its sound is the same track.
-- Gatekeeper: V02, and V04 again.
+- Sound designer: mix V02 again (lines and times are `LINES` in `v02/make.py`; they moved). V04 is mixed on its current picture.
+  V07 is new and needs only your check of its level.
+- Gatekeeper: V07, and V02 again.
 
 ## For Gus
 
