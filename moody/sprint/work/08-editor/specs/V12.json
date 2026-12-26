@@ -1,0 +1,18 @@
+{
+  "card": "V12",
+  "openings": [
+    {
+      "id": "a"
+    },
+    {
+      "id": "c",
+      "cold_open": {
+        "from": 9.95,
+        "seconds": 2.2
+      }
+    }
+  ],
+  "cover": {
+    "at": 11.0
+  }
+}

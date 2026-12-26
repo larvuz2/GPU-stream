@@ -1,0 +1,29 @@
+[
+  {
+    "opening": "a",
+    "file": "V27-a.mp4",
+    "seconds": 17.0,
+    "bytes": 10061783,
+    "lufs": -14.0,
+    "peak_dbtp": -1.8,
+    "misses": []
+  },
+  {
+    "opening": "b",
+    "file": "V27-b.mp4",
+    "seconds": 19.0,
+    "bytes": 11803142,
+    "lufs": -14.2,
+    "peak_dbtp": -1.6,
+    "misses": []
+  },
+  {
+    "opening": "c",
+    "file": "V27-c.mp4",
+    "seconds": 18.8,
+    "bytes": 11794922,
+    "lufs": -14.1,
+    "peak_dbtp": -1.9,
+    "misses": []
+  }
+]
