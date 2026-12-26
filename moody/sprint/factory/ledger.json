@@ -103,6 +103,32 @@
    },
    "players": "felt piano, cello, low clarinet, contrabass, vibraphone, music box",
    "made": "2026-12-26"
+  },
+  {
+   "id": "moody-factory-jam-is-a-ghost",
+   "title": "This traffic jam is a ghost",
+   "premise": "A ghost hunt on one circular road seen from the sky: we meet the ghost, rewind to its birth, see how it moves, starve it, and find the last one alive. One set, one ring, one dive to bumper height.",
+   "hook": "This traffic jam is a ghost. Nobody crashed.",
+   "cta": {
+    "angle": "dare",
+    "words": "I bet your printer's ghost is meaner. Make its film in a chat.",
+    "at": 24.4
+   },
+   "players": "plucked strings, rubbed glass, bassoon and clarinet, woodblock, brush, triangle",
+   "made": "2026-12-26"
+  },
+  {
+   "id": "moody-factory-starlight-your-age",
+   "title": "This starlight is as old as you",
+   "premise": "Two journeys in one tall frame that end at the same point: a grain of light falls from the top while a person grows up at one window at the bottom. The grain never cuts and never pauses; the years below do.",
+   "hook": "This light left its star the year you were born.",
+   "cta": {
+    "angle": "swap",
+    "words": "Chat your own kid into that window, and make it their film.",
+    "at": 23.85
+   },
+   "players": "music box, piano, celesta, cello, rubbed glass, violin, low strings",
+   "made": "2026-12-26"
   }
  ]
 }

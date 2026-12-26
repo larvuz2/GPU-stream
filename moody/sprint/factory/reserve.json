@@ -1,0 +1,676 @@
+{
+ "premises": [
+  {
+   "reviewer": "Not made this round, but worth keeping. Hook: the navy hearing that its oaks are ready is a good oddity, though the first line needs its second half to land. Value: a lovely story to retell, but you leave with a feeling and nothing to use, and I found no honest rewriting that lifts it to 4. Picture: the one-shot time-lapse is strong; the office and the forest could be filmed. Holds: 'Ready for what?' at 5 s, the seedling growing at 12 s, the shade at 20 s. Truth: checked, the visitor guide gives 1975, the refusal, and 300,000 oaks; the municipality confirms the timber was never used for ships, and Populär Historia confirms seedlings in 1831. I found no primary Swedish source for the 1975 message, and search results differ on whether the navy chief or the armed forces got it. Ending: the pear tree line is warm but reads like an instruction and is confusing by ear. Can be drawn well: 2, with an office, two eras of ships, a planter who ages, a forest with cyclists, and a child, which is too much for one maker in 25 minutes. It is also close in kind to the published true oddities such as the church that drove across town.",
+   "premise": {
+    "id": "moody-factory-oaks-for-the-navy",
+    "title": "Your oaks are ready",
+    "takeaway": "After this, you know the true story of the forest Sweden planted for warships that were never built, and that a good thing can turn out to be for somebody you never thought of.",
+    "audience": "People who like a true story with a smile and a lump in the throat; anyone who plants, builds, or raises something slowly.",
+    "hook": {
+     "seen": "A gray steel navy office at sea, gray waves in the porthole. A stern officer slits open an envelope, and an oak branch shoots out of it, unfolds its leaves over the desk, and pushes the officer's cap off. An acorn drops into the coffee.",
+     "said": "Nineteen seventy-five. Sweden's navy gets a message: your oaks are ready."
+    },
+    "form": "A true story told as a letter that arrives almost a century and a half late, with one long time-lapse in the middle",
+    "look": "Storybook watercolor with ink lines. Two worlds that fight: cold steel gray and signal white for 1975, and sap green, moss, and low gold light for the island. Rare color: the brick red of the planter's knitted cap, which returns at the end on a child. The planter is an invented, unnamed figure with no words: about sixty, four heads high, broad back, gray braid, earth on the hands, weight on one knee. Officer: also invented, no real insignia. Learn from code-film #115 Watercolour storybook animation; shaders studies/growth/01_bean_seed_breaking_ground.glsl (the seedling), studies/memory/07_tree_rings_around_an_old_wound.glsl (the rings), and studies/print/07_watercolor_pigment_gathering_at_a_drying_edge.glsl (the paint).",
+    "beats": [
+     {
+      "from": 0,
+      "to": 5,
+      "picture": "In the first frame the letter is already being torn open; the branch bursts out, leaves unfurl over the steel desk, the cap flies, the acorn plops into the coffee. The date 1975 is on the wall calendar."
+     },
+     {
+      "from": 5,
+      "to": 6.2,
+      "picture": "Close on the officer: one eyebrow up, a leaf stuck to the cheek. The eyes go to the porthole: a steel ship slides by, all gray, not one board of wood."
+     },
+     {
+      "from": 6.2,
+      "to": 12.4,
+      "picture": "The camera falls into the coffee cup and comes out of a lake beside an island in the 1830s. A wooden warship under full sail crosses the back. In front the planter in the red cap kneels, sets a knee-high oak seedling into the soil, and pats it twice. The view lifts: rows and rows of seedlings run to the shore. Small text: about 300,000 oaks."
+     },
+     {
+      "from": 12.4,
+      "to": 16.2,
+      "picture": "The heart of the film, one fixed shot: the seedling becomes a tree while seasons flicker over it. On the lake behind it sail turns into a steamer's smoke, then into gray steel. The planter comes back each few beats, slower, with a stick, leans a hand on the trunk, and then one autumn only the red cap hangs on a twig."
+     },
+     {
+      "from": 16.2,
+      "to": 20.2,
+      "picture": "1975 again: the officer looks from the letter to the steel ship, to the branch on the desk, puts the cap back on, and stamps NO, THANK YOU. The stamp's thud shakes acorns from the branch."
+     },
+     {
+      "from": 20.2,
+      "to": 23.6,
+      "picture": "The letter's back turns into green light: we are under the grown oaks now. High straight trunks, gold light falling in, and people in the shade: a couple on bicycles, someone asleep on a bench, a dog chasing a leaf."
+     },
+     {
+      "from": 23.6,
+      "to": 28.3,
+      "picture": "A child in a brick-red cap kneels in the same pose as the planter, sets something small into the soil, and pats it twice. The branches above sway like an answer."
+     },
+     {
+      "from": 28.3,
+      "to": 30.8,
+      "picture": "Last picture: the child leans back against the giant trunk, hand flat on the bark at the very spot where the planter's hand was. The crown, seen from below, closes for a moment into the shape of a great ship's hull made of leaves, then the wind opens it again."
+     }
+    ],
+    "lines": [
+     {
+      "at": 0.2,
+      "say": "Nineteen seventy-five. Sweden's navy gets a message: your oaks are ready."
+     },
+     {
+      "at": 5.2,
+      "say": "Ready for what?"
+     },
+     {
+      "at": 6.4,
+      "say": "For warships. In the eighteen thirties, those were made of oak, so Sweden planted a forest."
+     },
+     {
+      "at": 12.6,
+      "say": "But an oak is slow, and the world isn't."
+     },
+     {
+      "at": 16.4,
+      "say": "By now, ships were steel. The navy said no thanks."
+     },
+     {
+      "at": 20.4,
+      "say": "Nobody got a ship. Everybody got the shade."
+     },
+     {
+      "at": 23.8,
+      "say": "Type: my grandfather planted a pear tree. That's how you start a video like this."
+     },
+     {
+      "at": 28.5,
+      "say": "moody dot tools."
+     }
+    ],
+    "cta": {
+     "angle": "first-line",
+     "words": "Type: my grandfather planted a pear tree. That's how you start a video like this."
+    },
+    "sources": [
+     {
+      "claim": "In 1975 the navy was told that the oaks were ready, and it said no thanks because warships were no longer built of oak.",
+      "url": "https://jkpg.com/en/visingso/the-oak-forest-on-visingso",
+      "says": "Official visitor guide of the Jönköping region: 'In 1975, Sweden's Chief of Navy was informed that the first oaks were ready. As the navy had stopped building warships from oak several years previously, they turned down the offer of timber.'"
+     },
+     {
+      "claim": "The forest was planted from the 1830s on for ships; about 300,000 oaks; it still stands.",
+      "url": "https://jkpg.com/en/visingso/the-oak-forest-on-visingso",
+      "says": "The Crown had the plantation established on Visingsö in the 1830s; 'By the mid-19th century, some 300,000 oak trees had been planted, many of which still exist today'; 'Oak timber is perfect for shipbuilding'."
+     },
+     {
+      "claim": "Nobody got a ship out of it, and people walk and cycle there today.",
+      "url": "https://www.jonkoping.se/download/18.74fef9ab15548f0b800241cc/1465889811425/03%20Visings%C3%B6%20ekskog.pdf",
+      "says": "Municipality of Jönköping, hiking guide: planted in the 1830s 'to ensure access to timber for the Swedish fleet'; the timber 'was never used for its original purpose', it became interiors, floors, and whisky barrels; the island is 'perfect for cycling and walking'. Some oaks are still felled, so the film must not say that all were spared."
+     },
+     {
+      "claim": "Second page for the year 1975 and the refusal.",
+      "url": "https://en.wikipedia.org/wiki/Visings%C3%B6",
+      "says": "'The Swedish Navy declined to harvest the trees when offered them in 1975', in a passage that cites a 2005 press text of Sweden's National Property Board. Honest note: a 2008 blog without sources says 1980; the visitor guide's 1975 is the better supported. The page of the Swedish Armed Forces that also tells the story answered 404 today, so it is not used."
+     },
+     {
+      "claim": "Seedlings were set, not acorns sown, and planting began in the winter of 1831.",
+      "url": "https://popularhistoria.se/politik/kampen-om-ekarna",
+      "says": "Populär Historia: the first oak seedlings were planted on Visingsö shortly before Christmas 1831. The picture therefore shows a seedling."
+     }
+    ],
+    "music": "A small Nordic folk waltz, about 92 bpm in three: one nyckelharpa or fiddle over a pump organ. The navy office gets a dry snare and a pompous muted trumpet that is cut off by the branch. In the time-lapse the waltz starts with the fiddle alone and gains one instrument for every season (cello, guitar, low flute), then holds its breath when the cap hangs on the twig. Under the oaks the full tune returns, warm and unhurried, with real wind in leaves, a woodpecker, and a bicycle bell.",
+    "caption": {
+     "en": {
+      "title": "Your oaks are ready",
+      "text": "In the 1830s Sweden began planting an oak forest on the island of Visingsö to build warships. In 1975 the navy was told that the first oaks were ready. By then its ships were made of steel. The forest is still there, and you can cycle through it. What did somebody plant for you? moody.tools"
+     },
+     "es": {
+      "title": "Sus robles están listos",
+      "text": "En la década de 1830, Suecia empezó a plantar un bosque de robles en la isla de Visingsö para construir barcos de guerra. En 1975 avisaron a la marina de que los primeros ya estaban listos, pero sus barcos ya eran de acero. El bosque sigue ahí y se puede recorrer en bicicleta. ¿Qué plantó alguien para ti? moody.tools"
+     }
+    }
+   }
+  },
+  {
+   "reviewer": "Not made this round. Hook: a woman chased by a wheel of cheese stops the eye, though 'something she said' needs the picture to land. Value: 'they liked you more than you think' is a comfort I would pass on tonight. Picture: strong as an idea, but it stands on two running people with faces, a split screen, a freeze, two crowded flashbacks, eight tumbling letters, and a seated ending; in 25 minutes on shared cores that comes out as stiff puppets, which the gate drops. Holds: at 5 seconds what is in the holes, at 12 what is in his head, at 20 whether they meet. Truth: the abstract and the release both say it, for the average person, and the script says 'tend to'. Ending: swapping the cheese is this film's own, but 'whatever you blurted out' takes a moment to follow. It is also too near 'Tomorrow is sitting on your bed', another worry turned into a thing that bothers somebody. Keep it for a round with only one film: one street, one runner, the man seen first at the corner.",
+   "premise": {
+    "id": "moody-factory-chased-by-cheese",
+    "title": "Chased by something she said",
+    "takeaway": "After this, you know that the stranger you just talked to probably likes you more than you think, so you can stop replaying what you said.",
+    "audience": "Everybody who has walked home replaying a conversation",
+    "hook": {
+     "seen": "A woman in a red coat sprints straight down a snowy street toward us, looking back over her shoulder at a wheel of cheese three times her height that rolls after her.",
+     "said": "Nina is being chased by something she said."
+    },
+    "form": "A chase comedy told in two streets at once, one above the other, which turn out to lead to the same corner",
+    "look": "A flat painted cartoon with a dry-brush edge. A steep little hill town in lilac dusk snow, warm windows, crooked stairs, breath in the air. Two leads, about four and a half heads tall: Nina, 30, black curly hair, long red coat, a runner's lean; and a tall man with a gray beard, green scarf, and round glasses, who runs with his elbows out. The cheese is the one glowing yolk yellow in the film, with holes that flash past like portholes. His pursuer is the word THURSDAY, in heavy wooden shop-sign letters that tumble after him end over end. Keep running figures at half the frame's height or less, and build them once as jointed puppets. Learn from code-film style #519 (ink contour, two tones of paint), #64 (Faceted gouache), and studies/print/10_dry_brush_bristle_skips.glsl. Both characters are invented; no likeness of anybody.",
+    "beats": [
+     {
+      "from": 0,
+      "to": 2.8,
+      "picture": "Nina runs at us down the street, snow kicking up, coat flying. The giant cheese bounces off a lamp post behind her and gains on her. The lamp swings and sheds its snow."
+     },
+     {
+      "from": 2.8,
+      "to": 5.7,
+      "picture": "She skids around a corner. The holes of the cheese roll past close to us, and in each hole plays the same small moment: Nina at a party, waving her hands, talking and talking to a man with a glass. His face is out of sight."
+     },
+     {
+      "from": 5.7,
+      "to": 9.6,
+      "picture": "The frame splits across the middle. In the lower street, the man runs the other way with eight giant wooden letters tumbling after him. On 'Thursday' they slam down one by one and spell it, and he dives through the U."
+     },
+     {
+      "from": 9.6,
+      "to": 13.8,
+      "picture": "The turn. Both freeze in mid-stride, one foot in the air, snowflakes hanging. The camera goes in at his temple: there she is, lit gold, laughing about cheese, and he is leaning in, delighted. Then in at hers: there he is, blushing in his scarf, and she is charmed. No monsters in either."
+     },
+     {
+      "from": 13.8,
+      "to": 18.7,
+      "picture": "Time starts again, but slower. Above, the cheese shrinks a little with every turn it makes, and below, so do the letters. The line between the two streets thins and is gone: it was one staircase all along, and both are coming to the same corner."
+     },
+     {
+      "from": 18.7,
+      "to": 21,
+      "picture": "They come around the corner and stop, nose to nose, out of breath. Cheese and letters crash softly together behind them in a puff of snow, and everything holds still for one beat."
+     },
+     {
+      "from": 21,
+      "to": 28,
+      "picture": "The snow settles. The cheese has fallen flat and is a table, and THURSDAY is a bench beside it. They sit, she cuts a slice with great seriousness and starts to explain it, he laughs, and their breath mixes in the lamplight. Windows go gold up the hill while 'moody.tools' is said, and snow keeps falling."
+     }
+    ],
+    "lines": [
+     {
+      "at": 0.1,
+      "say": "Nina is being chased by something she said."
+     },
+     {
+      "at": 2.9,
+      "say": "Nine minutes of cheese, to a total stranger."
+     },
+     {
+      "at": 5.9,
+      "say": "He's running too. She said, how are you? He said, Thursday."
+     },
+     {
+      "at": 9.9,
+      "say": "But in his head, she's wonderful. In hers, so is he."
+     },
+     {
+      "at": 14,
+      "say": "The liking gap: after a first chat, people tend to like you more than you think."
+     },
+     {
+      "at": 18.9,
+      "say": "You can stop running."
+     },
+     {
+      "at": 21.2,
+      "say": "Swap her cheese for whatever you blurted out. The chat films the chase."
+     },
+     {
+      "at": 25.6,
+      "say": "moody dot tools."
+     }
+    ],
+    "cta": {
+     "angle": "swap",
+     "words": "Swap her cheese for whatever you blurted out. The chat films the chase."
+    },
+    "sources": [
+     {
+      "claim": "After people meet and talk, they tend to underestimate how much the other person liked them. It is called the liking gap.",
+      "url": "https://repository.essex.ac.uk/23025/",
+      "says": "The abstract of Boothby and others, Psychological Science, 2018: 'following interactions, people systematically underestimated how much their conversation partners liked them and enjoyed their company, an illusion we call the liking gap.' It was seen among strangers in a laboratory, first-year dorm mates, and members of the public."
+     },
+     {
+      "claim": "It goes both ways, and worry about our own words hides the signs that we are liked",
+      "url": "https://www.psychologicalscience.org/news/releases/you-probably-made-a-better-first-impression-than-you-think.html",
+      "says": "On average, participants liked their partner more than they thought their partner liked them. 'They seem to be too wrapped up in their own worries about what they should say or did say to see signals of others' liking for them.' This is an average over people, so the script says 'tend to'. Nina and the man are invented."
+     }
+    ],
+    "music": "A slapstick chase by a small room band: clarinet, pizzicato strings, and brushes, with felt piano for the turn. About 150 beats a minute in a light two, and a tune of five notes that trips over its own last one. The band stops dead on the freeze, and the piano plays the same five notes slowly and warmly. It comes back at half speed with clarinet and piano together for the table in the snow, and ends on a soft sixth chord. Sounds: boots on snow, a deep wooden roll, eight wooden knocks for the letters, one soft thump. No place recording unless a quiet winter street fits.",
+    "caption": {
+     "en": {
+      "title": "Chased by something she said",
+      "text": "You replay every word on the way home. So do they. In studies, people tended to underestimate how much a new acquaintance liked them. What's rolling after you? Film the chase at moody.tools"
+     },
+     "es": {
+      "title": "La persigue algo que dijo",
+      "text": "De camino a casa repasas cada palabra. La otra persona también. En varios estudios, la gente tendió a subestimar cuánto le había caído bien a quien acababa de conocer. ¿Qué viene rodando detrás de ti? Filma la persecución en moody.tools"
+     }
+    }
+   }
+  },
+  {
+   "reviewer": "Not chosen this round, but good enough to keep for a later one. Hook 5: a six-word contradiction with a falling crystal. Value 4: useful before any party, though the salt trick is widely known. Picture 4: heat as stolen sparks is strong. Holds 4: the race, the turn at 10, the result at 15. Truth 4: every page opens and supports its line, with two corrections for later: after two and a half minutes of an hour in the freezer the red can must still be almost full of sparks, not three quarters, and 'Salty ice can burn skin' is what the health page supports, not 'brine'. Ending 3: 'chat a sock race into film' is hard to say, the socks come from nowhere, and a dare was already used in this batch. It also stays behind because the loaded onion is already a comic contest in a kitchen, and because clear cracking ice, two cans, pouring salt, a hand, a finger, a spoon, and two socks are too many subjects with contact for one maker in 25 minutes.",
+   "premise": {
+    "id": "moody-factory-melt-it-colder",
+    "title": "Want this ice colder? Melt it.",
+    "takeaway": "After this, you can chill a warm can in minutes instead of an hour: put it in ice, water, and a lot of salt, and stir with a spoon, never your hand.",
+    "audience": "Anybody with guests at the door and warm drinks, and anybody who likes a kitchen trick with a reason behind it. It fits the last week of December and every hot day.",
+    "hook": {
+     "seen": "Already moving in frame 1: a salt crystal as big as a house tumbles through dark blue air and slams into a plain of clear ice. The ice cracks, turns wet, and begins to sink around it. Two more crystals are falling behind it.",
+     "said": "Want this ice colder? Melt it."
+    },
+    "form": "A race between two cans, called like a sports final, with heat drawn as something you can see being stolen",
+    "look": "Night kitchen before a party. The heat is the star: a warm can is packed with thousands of tiny ember-gold sparks, and the colder it gets, the fewer are left. Everything cold is deep cobalt, bottle green, and clear ice with white cracks; blurred amber party lights hang far behind. The rare color is that ember gold, only for heat. ONLY THREE SETS: (A) the ice plain up close, where salt cubes land and meltwater channels run; (B) the steel bucket cut open, with one can in ice and water; (C) the freezer shelf, still, dim, one small lamp, with the other can between a bag of peas and a frosted wall. B and C can stand one above the other as two lanes, with the same can in both. The cans are plain, one with a red band and one with a yellow band, no brand, no faces: character comes from a tilt, a shiver, and a drop of sweat. Learn from studies/ice/11_meltwater_channels_incised_into_ice.glsl (channels cut by melt), studies/ice/13_frozen_methane_bubble_stacks.glsl (clear ice with depth), studies/everyday/10_an_ice_cube_cracking_in_warm_water.glsl (crack planes and refraction, only 53 ms a frame), and code-film #154 (seeing the contents through a shell) for the sparks inside the can.",
+    "beats": [
+     {
+      "from": 0,
+      "to": 2.4,
+      "picture": "Set A. The giant salt cube falls and hits on 'colder'. Cracks race toward the camera, and on 'Melt it' the ice under the cube goes glossy and blue channels run out from it like rivers."
+     },
+     {
+      "from": 2.4,
+      "to": 5.3,
+      "picture": "The starting line. Two identical cans, full of golden sparks, stand at 21 °C / 70 °F. The red one is dropped into set C and the freezer door shuts with a puff of frost; the yellow one splashes into set B among ice cubes. The two lanes now stand one above the other. A small clock starts."
+     },
+     {
+      "from": 5.3,
+      "to": 7.7,
+      "picture": "Both lanes. Sparks leave the yellow can quicker than the red one, because water touches all of it, but the cold of the bath will not go down any further: a frosty needle leans on a peg marked 0 °C / 32 °F and trembles. The red can only loses a spark now and then into still air."
+     },
+     {
+      "from": 7.7,
+      "to": 10.1,
+      "picture": "A hand tips a whole mug: an avalanche of salt cubes pours into the bucket in slow motion. Small text: '1 liter of water : 250 g of salt, and ice'. One breath of quiet before it lands."
+     },
+     {
+      "from": 10.1,
+      "to": 14.6,
+      "picture": "The turn, the best picture of the middle. We dive to the ice beside the can. Wherever salt touches, the ice melts, and every melting edge pulls sparks to itself: gold streams tear out of the can's wall, cross the water, and go dark in the ice. On 'robs' the whole can empties like a city in a power cut, from the outside in. The needle breaks its peg and drops to -16 °C / 3 °F."
+     },
+     {
+      "from": 14.6,
+      "to": 17.6,
+      "picture": "The yellow can bursts up out of the bucket and stands in the party light, dark blue inside, frost climbing its wall. The clock stops at 2:30. Small text: '0.33 l can, 21 to 5 °C, one engineer's kitchen test'."
+     },
+     {
+      "from": 17.6,
+      "to": 19.8,
+      "picture": "Cut to the freezer: silence, a hum. The red can is still three quarters full of sparks, beside the peas. Its clock says 2:30 of 1:00:00. A drop slides down it. The little lamp clicks off."
+     },
+     {
+      "from": 19.8,
+      "to": 23,
+      "picture": "Set B. A finger comes down toward the brine; the water goes sharp and blue below it, and a wooden spoon slides in and nudges the finger away, then stirs, and the last cubes swirl. Small text: 'Take the can out as soon as it is cold.'"
+     },
+     {
+      "from": 23,
+      "to": 27.1,
+      "picture": "On the kitchen floor beside the bucket, the yellow can's puddle has become a finish line. Behind it two socks, one striped and one with a hole, inch up like caterpillars, look at each other, and crouch. The party lights glow behind them."
+     },
+     {
+      "from": 27.1,
+      "to": 29.2,
+      "picture": "Last picture: the can opens with a fizz, a plume of white mist and droplets, and at that shot the two socks leap past the camera. The mist keeps rising to the last frame."
+     }
+    ],
+    "lines": [
+     {
+      "at": 0.1,
+      "say": "Want this ice colder? Melt it."
+     },
+     {
+      "at": 2.5,
+      "say": "Two warm cans. Freezer, or ice water?"
+     },
+     {
+      "at": 5.4,
+      "say": "Plain ice water gets stuck at zero."
+     },
+     {
+      "at": 7.8,
+      "say": "Now add salt. A lot."
+     },
+     {
+      "at": 10.2,
+      "say": "Salt melts ice. Melting needs heat, so it robs the can."
+     },
+     {
+      "at": 14.8,
+      "say": "One test: cold in two and a half minutes."
+     },
+     {
+      "at": 17.8,
+      "say": "The freezer? An hour."
+     },
+     {
+      "at": 20,
+      "say": "Stir with a spoon. That brine can burn skin."
+     },
+     {
+      "at": 23.3,
+      "say": "You cheered for a can. Bet you could chat a sock race into film."
+     },
+     {
+      "at": 27.2,
+      "say": "moody dot tools."
+     }
+    ],
+    "cta": {
+     "angle": "dare",
+     "words": "You cheered for a can. Bet you could chat a sock race into film."
+    },
+    "sources": [
+     {
+      "claim": "A can went from warm to cold in two and a half minutes in salted ice water, against an hour in the freezer.",
+      "url": "https://blog.sintef.com/energy/efficient-way-to-cool-a-drink/",
+      "says": "Opened. A SINTEF research scientist's own kitchen test with a thermocouple in a 0.33-liter can full of water, starting at 21 °C, to 5 °C: 'Ice bath with salt 2.5 minutes', 'Ice bath 10 minutes', 'Freezer 1 hour'. Freezer at -20 °C, plain ice bath at 0 °C, ice bath with salt at -16 °C; '5 liters of water and 1.25 kg of salt were used'. So the script says 'one test', the picture says a can and names the temperatures, and plain ice water must also be shown ahead of the freezer."
+     },
+     {
+      "claim": "The order holds in a second kitchen test with bigger bottles: salted ice is quicker than the freezer.",
+      "url": "https://www.americastestkitchen.com/how-tos/5749-quick-chilling-wine",
+      "says": "Opened. Wine from 75 to 38 °F: 'The wine in the ice brine took 34 minutes, compared with 67 minutes in the freezer and 105 minutes in the plain ice water.' A whole bottle takes far longer than a can, and here the freezer beat plain ice water, so 'two and a half minutes' may be said of a can only."
+     },
+     {
+      "claim": "Ice water stays near zero. Salt lowers the melting point, some ice melts, and melting takes in heat, which makes the mix colder.",
+      "url": "https://van.physics.illinois.edu/ask/listing/1617",
+      "says": "Opened. University of Illinois physics department: 'Normally, the water stays near 0 deg C.' With salt the ice 'starts to melt. As it melts, it soaks up energy', and that cooling goes on until 'around the new, lower melting point'."
+     },
+     {
+      "claim": "The heat for the melting also comes out of the drink.",
+      "url": "https://van.physics.illinois.edu/ask/listing/19685",
+      "says": "Opened. Asked about a six-pack in salted ice water: the energy 'comes from all the thermal jiggling energy of the water, ice, and beer'."
+     },
+     {
+      "claim": "Salted ice can burn the skin (first source).",
+      "url": "https://primarycare.northeastlondon.icb.nhs.uk/?p=15673",
+      "says": "Opened. NHS North East London on salt with ice pressed on the skin: it 'causes serious cold burns (like frostbite)'. The script says 'can'."
+     },
+     {
+      "claim": "Salted ice can burn the skin (second source).",
+      "url": "https://www.noaa.gov/jetstream/ocean/ll_scream",
+      "says": "Opened. NOAA's ice cream lesson with salt and ice: 'Students should wear gloves or wrap the baggy in a towel to protect their hands', and get medical help if symptoms of frostbite appear."
+     }
+    ],
+    "music": "A sports final played by a tiny kitchen band: brushed snare, walking upright bass, muted trumpet, and spoons, about 132 beats a minute. The snare rolls up at the start and stops dead for the falling salt; on 'robs the can' a glissando on glass harp and vibraphone runs down as the sparks go out. The freezer gets one lonely hum and a triangle. The socks get the trumpet back with a grin. Sounds: ice cracking, salt pouring, a splash, a door seal, a can opening on the last beat.",
+    "caption": {
+     "en": {
+      "title": "Want this ice colder? Melt it.",
+      "text": "Salt melts ice, and melting takes heat out of your drink. In one engineer's kitchen test, a can got cold in two and a half minutes in salted ice water, and in an hour in the freezer. Keep your hands out of the brine, and race your own socks by chatting: moody.tools"
+     },
+     "es": {
+      "title": "¿Quieres este hielo más frío? Derrítelo.",
+      "text": "La sal derrite el hielo, y al derretirse le roba calor a tu bebida. En la prueba de un ingeniero en su cocina, una lata se enfrió en dos minutos y medio en agua con hielo y sal, y en una hora en el congelador. No metas la mano en la salmuera, y haz tu propia carrera de calcetines conversando: moody.tools"
+     }
+    }
+   }
+  },
+  {
+   "reviewer": "A good story that I would keep for a later round, not a failure. Hook: a small bubble knocking from inside the phone is strong and new, but the sentence alone sounds like a horror clip. Value: a message you could send tonight. Picture: every line has an event. Holds: at second 5 you ask who he is, at 12 whether he gets out, at 20 whether she answers. Truth: the APA release and Sussex support 'means more than we guess', but the yellow hello that was waiting too is only story and must not sound like a finding. Ending: turning a private, unsent message to a real person into a film, in a chat, feels a little like using the feeling, so it needs another call. Not chosen because it is the hardest to draw in 25 minutes: two acting characters, a crowd of sleepers, two rooms, a flight over a city, a paper hug, and human faces behind glass. It is also closest in tone and shape to two films already taken, the letter to the rainforest and Grandpa's thread.",
+   "premise": {
+    "id": "moody-factory-unsent-hello",
+    "title": "Somebody's been stuck in your phone for years",
+    "takeaway": "After this, you know that the hello you never sent will probably mean more to your old friend than you think, and you can send it tonight.",
+    "audience": "Everybody with an old friend they still think about and a message they typed and did not send.",
+    "hook": {
+     "seen": "From inside a dark phone, looking out: a huge glass wall with a warm bedroom behind it. A small paper speech bubble on two thin legs, with a suitcase, knocks on the glass with both fists and leaves little breath marks.",
+     "said": "Somebody's been stuck in your phone for years."
+    },
+    "form": "A tiny love story between two unsent messages: a waiting room, a door, a flight over the roofs, and a second waiting room. The hero never speaks; the voice tells it to you, because you left him there.",
+    "look": "A handmade miniature world: the inside of the phone is a small night railway station, with a bench, a clock without hands, dust in the light, and one exit door. The hero is a cream paper speech bubble with a slightly bent corner, handwritten 'hey, it's been ages' on his chest, dot eyes with lids, thin ink legs in tangerine socks, and a brown suitcase. The second bubble, at the end, is butter yellow with green boots and says 'hey, stranger'. Shadows are blue-violet, the light of the world outside is lamp amber; tangerine is the rare color and belongs to him. Paper has thickness, a lit edge, and grain; dust and wear show how long he has waited. No real phone brand, no app screen, no known chat colors. People appear only as large soft shapes behind the glass: a thumb, a chin, a smile. Learn from: studies/wear/09_rain_cleaned_tracks_through_dust.glsl (wiping a dusty pane), studies/construction/11_lead_strips_joining_stained_glass.glsl (light through a pane), and the paper chapters printing.md and motion.md of the code-film skill.",
+    "beats": [
+     {
+      "from": 0,
+      "to": 3.2,
+      "picture": "He knocks on the inside of the glass. Behind it, out of focus, a bedroom lamp and somebody asleep. He wipes a clear circle in the dust with his sock and presses his face to it."
+     },
+     {
+      "from": 3.2,
+      "to": 6.4,
+      "picture": "The camera pulls back: the waiting room. The words on his chest come into the light: 'hey, it's been ages'. Other bubbles sleep on the bench under a coat of dust, one of them a birthday greeting with a drooping paper hat."
+     },
+     {
+      "from": 6.4,
+      "to": 9,
+      "picture": "A memory, seen through the glass: a giant thumb comes toward the exit door, he jumps up, grabs his suitcase, stands straight. The thumb stops, trembles, and goes away. The door light goes out. He sits down again."
+     },
+     {
+      "from": 9,
+      "to": 11.8,
+      "picture": "Seasons pass on the other side of the glass in three quick changes of light: rain, sun, snow. He moves closer to the door each time, asleep on his suitcase, always with one eye half open."
+     },
+     {
+      "from": 11.8,
+      "to": 14.2,
+      "picture": "THE TURN. Lamp light. The thumb is back. It comes all the way. The door opens and wind and gold light throw his hat of dust off. He looks back once at the others, and jumps."
+     },
+     {
+      "from": 14.2,
+      "to": 16.2,
+      "picture": "No words. He flies as a small paper lantern over a sleeping city, suitcase in hand, over washing lines and chimneys, toward one dark window that is far away."
+     },
+     {
+      "from": 16.2,
+      "to": 19.7,
+      "picture": "He lands in another waiting room, just like his, just as dusty. On the bench sits the yellow bubble with her boots on and her bag packed: 'hey, stranger'. She stands up. They stare at each other's words."
+     },
+     {
+      "from": 19.7,
+      "to": 24,
+      "picture": "The longest, clumsiest hug two paper bubbles can manage; both crumple. Light goes on behind the glass: a face lit from below, a hand over the mouth, then a laugh. Dust falls from the whole room, and the sleepers on the bench begin to stir."
+     },
+     {
+      "from": 24,
+      "to": 29.1,
+      "picture": "Back in the first waiting room, the door has stayed open. A blank bubble without any words steps into the light and holds out a pencil toward the viewer. The others line up behind it with their suitcases."
+     },
+     {
+      "from": 29.1,
+      "to": 31.5,
+      "picture": "From high above the city: a second small lantern leaves a window, then a third, then lights over all the roofs. 'moody.tools' small on a paper sign over the open door."
+     }
+    ],
+    "lines": [
+     {
+      "at": 0.2,
+      "say": "Somebody's been stuck in your phone for years."
+     },
+     {
+      "at": 3.4,
+      "say": "He's a hello you wrote, and never sent."
+     },
+     {
+      "at": 6.6,
+      "say": "Too late, you thought. Too weird."
+     },
+     {
+      "at": 9.2,
+      "say": "So he waits by the way out."
+     },
+     {
+      "at": 12,
+      "say": "But tonight, you let him go."
+     },
+     {
+      "at": 16.3,
+      "say": "And over there, another hello was waiting for you."
+     },
+     {
+      "at": 20,
+      "say": "Researchers checked: a surprise hello means more than we guess."
+     },
+     {
+      "at": 24.3,
+      "say": "Your unsent hello could star in a film. Tell the chat who it's for."
+     },
+     {
+      "at": 29.4,
+      "say": "Moody dot tools."
+     }
+    ],
+    "cta": {
+     "angle": "swap",
+     "words": "Your unsent hello could star in a film. Tell the chat who it's for."
+    },
+    "sources": [
+     {
+      "claim": "A surprise hello means more than we guess.",
+      "url": "https://www.eurekalert.org/news-releases/958120",
+      "says": "American Psychological Association on Liu and colleagues, Journal of Personality and Social Psychology, 2022, more than 5,900 participants: people significantly underestimate how much others will appreciate being reached out to. In some experiments they sent a short note to somebody they had not been in touch with for a while."
+     },
+     {
+      "claim": "It is the surprise that does it.",
+      "url": "https://www.sciencedaily.com/releases/2022/07/220711095206.htm",
+      "says": "Those who received the message focused more on the surprise than the senders did, and that went with higher appreciation; the gap was larger when the contact was more surprising."
+     },
+     {
+      "claim": "Many hellos stay unsent because it seems too late or too weird.",
+      "url": "https://www.sussex.ac.uk/broadcast/read/64381",
+      "says": "University of Sussex on Aknin and Sandstrom, Communications Psychology, 2024: 90% in the first study had lost touch with someone they still care about; given time to draft and send a message, only about a third sent it (28% and 37%); among the top barriers were that the friend might not want to hear from them and that it would be 'too awkward after all this time'."
+     }
+    ],
+    "music": "Kalimba, pizzicato, and a soft clarinet, about 84 beats a minute, small and hopeful like a wind-up toy that is short of breath. A three-note 'hel-lo-o' figure on the kalimba that never gets its last note in the waiting room; the clarinet plays that missing note when the second hello stands up. Only air and one held note during the flight. Recorded objects: knuckles on glass, a suitcase latch, paper that crumples in the hug. Room tone at night underneath. Last chord rings over the roofs.",
+    "caption": {
+     "en": {
+      "title": "Somebody's been stuck in your phone for years",
+      "text": "He's the hello you wrote and never sent. In studies with thousands of people, a message out of the blue was appreciated more than its sender expected. Who is yours for? Drawn in code on moody.tools"
+     },
+     "es": {
+      "title": "Alguien lleva años atrapado en tu teléfono",
+      "text": "Es el hola que escribiste y nunca enviaste. En estudios con miles de personas, un mensaje inesperado se agradeció más de lo que creía quien lo enviaba. ¿Para quién es el tuyo? Dibujado con código en moody.tools"
+     }
+    }
+   }
+  },
+  {
+   "reviewer": "NOT CHOSEN. Hook: shrinking your own guts is a jolt, and the wing as a suitcase lid is a fine picture. Value: a wonder to retell, but nothing to use, and the packing joke carries no advice; I found no honest rewrite that lifts it to 4. Picture and holds: good, with a real clock and a real arrival. Truth: USGS, Alaska Public Media, and BirdLife pages opened and the 2021 paper read in full; they support it, and 'scientists think' is right for the regrowth, though the shrinking was measured in other young godwits and a viewer will take it for B6's own, since the same bird is shown. Ending: 'your film takes off' sounds like an advertisement, and the first-line form repeats the desert letter's. Drawing: 2 of 5, a correct wader that stands, runs, takes off, flies for eleven days, lands, and feeds, plus a cutaway, atolls, night rain, and two shores, is too much for one maker in 25 minutes. Worth keeping for a round with more time.",
+   "premise": {
+    "id": "moody-factory-bird-packs-light",
+    "title": "This bird shrinks its own guts to fly",
+    "takeaway": "After this, you know that a four-month-old bird flew from Alaska to Tasmania in eleven days without landing, on its first migration, and that its kind gets ready by shrinking the guts it will not need.",
+    "audience": "Everybody facing something big for the first time, and everybody who overpacks.",
+    "hook": {
+     "seen": "A long-legged, long-billed young bird stands on a shining gold mudflat and lifts one wing like the lid of a suitcase. Inside, a neat painted cutaway: pink coils of gut reel themselves in like a garden hose and tuck away small, with a tug and a snap. The bird looks down at its own belly, then at us.",
+     "said": "Before the big flight, this bird shrinks its own guts."
+    },
+    "form": "A true travel story told as packing, flying, and unpacking, with one small traveler. The bird's cutaway belly is the suitcase, and the day number in the corner of the sky is the clock.",
+    "look": "Bold gouache and cut-edge shapes in daylight, like a mid-century travel poster: ochre and rust tundra, silver mud, a sea that runs from cold teal to warm jade, large cream clouds. The rare color is the coral pink of the gut, seen only in the first and last scenes. The bird is a juvenile bar-tailed godwit: long legs, a very long, slightly upturned bill, pink at the base and dark at the tip, a buff breast, a spangled brown back, a pale line over the eye. It carries a tiny solar tag low on its back and a small leg flag. In flight the legs trail behind the tail and the wings are long and pointed, with steady shallow beats and never a glide on stiff wings like a gull. The cutaway is clean and friendly like a good textbook: coils, liver, and a layer of butter-colored fat that fills the free room. No blood. Few subjects: one bird model (standing and flying), one sea that changes color and light, clouds, one island group, two shores. Learn from: studies/locomotion/08_hummingbird_braking_at_a_flower.glsl (wing and feather fields, not the wingbeat), studies/terrain/14_reef_pass.glsl (an atoll from the air), studies/liquids/08_shoreline_swash_and_retreat.glsl (the shore at both ends).",
+    "beats": [
+     {
+      "from": 0,
+      "to": 3,
+      "picture": "The wing lifts like a lid, and the pink coils reel in and tuck themselves away with a snap. The bird checks, pleased."
+     },
+     {
+      "from": 3,
+      "to": 5.1,
+      "picture": "Into the room that is left, butter-colored fat is packed in soft layers like folded sweaters, until the belly is round. The bird sits on it to close it, and the wing shuts with a click."
+     },
+     {
+      "from": 5.1,
+      "to": 11.3,
+      "picture": "The mudflat, wide. High up, a last long line of grown birds goes over the horizon while young ones stand about below. A small leg flag reads 'B6'. The bird leans after the grown-ups, looks back once at the land, faces the wind, takes three running steps, and is up. From 10 seconds on there are no words: the shore slides out of the bottom of the frame, and there is only sea. 'Day 1' is painted on a cloud."
+     },
+     {
+      "from": 11.3,
+      "to": 14.2,
+      "picture": "Emerald atolls rise ahead, with palms, a white beach, and a smell of lunch. The bird looks down, its shadow crosses the lagoon, its head turns to follow the island, and the wings do not miss a beat. The island slides away behind it. Then a night with rain in one breath, wings still going, and a thin moon."
+     },
+     {
+      "from": 14.2,
+      "to": 19.4,
+      "picture": "THE ARRIVAL. The day number flips from 10 to 11. Through a slot in the clouds come a white beach and granite boulders with orange lichen. The camera drops with the bird; its legs swing down like a landing gear that has not been used for eleven days. It touches, runs, wobbles, and stands. Behind it the whole route is drawn as one unbroken line across the ocean, with '8,425 miles' along it."
+     },
+     {
+      "from": 19.4,
+      "to": 23.4,
+      "picture": "The wing lifts again like a lid. The case is empty and flat. One pink coil peeps out, stretches, yawns, and unrolls loop by loop, like a hose when the tap is turned on. The long bill goes into the wet sand and comes up with a small worm. The coil perks up."
+     },
+     {
+      "from": 23.4,
+      "to": 27.6,
+      "picture": "Low evening light on the beach. The bird tucks the lid shut, walks to the edge of the water, and eats with quick deep stitches of its bill while small waves run around its legs. Its footprints write one long line behind it, all the way out of the frame."
+     },
+     {
+      "from": 27.6,
+      "to": 30.1,
+      "picture": "The bird tucks up one leg, turns its head, and lays the long bill along its back to rest. One eye closes, then the other. The tide smooths the footprints. 'moody.tools' stands in the wet sand, inside the safe area."
+     }
+    ],
+    "lines": [
+     {
+      "at": 0.1,
+      "say": "Before the big flight, this bird shrinks its own guts."
+     },
+     {
+      "at": 3.1,
+      "say": "Less baggage, more room for fat."
+     },
+     {
+      "at": 5.3,
+      "say": "This one's called B6. It's four months old, and most of the grown-ups have already left."
+     },
+     {
+      "at": 11.5,
+      "say": "Islands! But it doesn't stop."
+     },
+     {
+      "at": 14.4,
+      "say": "Day eleven. Tasmania. Over eight thousand miles, no landing, first try."
+     },
+     {
+      "at": 19.7,
+      "say": "Scientists think the guts grow back. Just in time for lunch."
+     },
+     {
+      "at": 23.7,
+      "say": "Tell the chat, my bird packs one suitcase, and your film takes off."
+     },
+     {
+      "at": 27.8,
+      "say": "moody dot tools."
+     }
+    ],
+    "cta": {
+     "angle": "first-line",
+     "words": "Tell the chat, my bird packs one suitcase, and your film takes off."
+    },
+    "sources": [
+     {
+      "claim": "B6, four months old, flew 11 days from Alaska to Tasmania without a stop, over eight thousand miles",
+      "url": "https://www.usgs.gov/centers/alaska-science-center/news/juvenile-bar-tailed-godwit-b6-sets-world-record",
+      "says": "A four-month-old bar-tailed godwit known as B6 flew 8,425 miles from Alaska to Tasmania in a non-stop 11-day migration, October 13 to 24, 2022, with a 5-gram solar satellite tag. BirdLife Australia calls the bird five months old; the film follows the USGS, which tagged it."
+     },
+     {
+      "claim": "Godwits shrink their guts before the flight and put on fat",
+      "url": "https://www.frontiersin.org/articles/10.3389/fevo.2021.685764/pdf",
+      "says": "Piersma, Gill, and Ruthrauff 2021, read in full text: in young godwits taken just after departure, liver, kidneys, stomach, and intestine weighed less than in birds still feeding, and fat was over half the body. The change took a month or less. The authors conclude that the inference of 1998 was correct. This was measured in other young godwits, not in B6 itself, so line one speaks of the kind and only line three introduces B6."
+     },
+     {
+      "claim": "Scientists think the guts grow back",
+      "url": "https://www.usgs.gov/publications/guts-dont-fly-small-digestive-organs-obese-bar-tailed-godwits",
+      "says": "Abstract of 'Guts don't fly' (Piersma and Gill 1998): the authors suggest that such migrants give up organs they do not need in flight and rebuild them on arrival. A suggestion, hence 'think'."
+     },
+     {
+      "claim": "Most of the grown-ups had already left, and it was the bird's first migration",
+      "url": "https://alaskapublic.org/2022/11/08/this-alaska-born-bird-flew-8500-miles-to-tasmania-and-were-still-not-totally-sure-how-it-did-it",
+      "says": "A USGS biologist: adults tend to precede the juveniles, and soon only juveniles remain in Alaska. The bird hatched that same summer. Nobody knows whether it flew alone, so the film never says so."
+     },
+     {
+      "claim": "It passed islands and did not stop",
+      "url": "https://birdlife.org.au/media/move-over-e7/",
+      "says": "The bird passed several tropical Pacific islands where it could have fed and rested, but kept flying; 13,560 km over 11 days without stopping once, to Ansons Bay in Tasmania."
+     }
+    ],
+    "music": "Starts as a neat little packing song: plucked ukulele, muted trumpet, and a snare played with brushes, about 112 bpm. At takeoff it opens into wide strings and French horn, while the snare keeps the wingbeat under everything without a single gap until the feet touch the sand; there it stops, and the silence is the landing. A lazy ukulele with a contented bassoon for lunch. Places: wind over mudflats, wingbeats, rain on open sea, small surf.",
+    "caption": {
+     "en": {
+      "title": "Four months old. Eleven days. No landing.",
+      "text": "Before the big flight, bar-tailed godwits shrink their own guts to make room for fat. In 2022 a young one called B6 flew 8,425 miles from Alaska to Tasmania without a stop, on its first migration. Drawn in code: moody.tools"
+     },
+     "es": {
+      "title": "Cuatro meses de vida. Once días. Sin aterrizar.",
+      "text": "Antes del gran vuelo, las agujas colipintas encogen sus propias tripas para hacer sitio a la grasa. En 2022, una joven llamada B6 voló 13.560 km de Alaska a Tasmania sin parar, en su primera migración. Dibujado con código: moody.tools"
+     }
+    }
+   }
+  }
+ ]
+}

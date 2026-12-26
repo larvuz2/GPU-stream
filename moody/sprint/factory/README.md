@@ -40,6 +40,8 @@ own subject, and `tools/ledger.py` refuses one that shares four words in a row w
 `ledger.json` holds each film's premise, hook, angle, exact words, and the second at which they are said; the public feed
 carries the same under `cta`, with a `link` whose `utm_campaign` is the film's id. Moody keeps that tag with a sign-up.
 
+`reserve.json` keeps premises that the reviewer liked but did not choose, each with what to change; a planner may bring one back.
+
 ## Run it
 
     bash moody/sprint/factory/tools/setup.sh      # once per machine: renderers, voice, instruments, places
