@@ -89,7 +89,7 @@ the sprint can hear, so listen before posting.
 | 20 | 1 | demo | V57 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V57.mp4` | V57 | TikTok, Reels, Shorts, X | ready | `/text-to-cad/` |
 | 20 | 2 | shader | V02 | c | `V02-c.mp4` | V02 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 20 | 3 | demo | V58 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V58.mp4` | V58 | TikTok, Reels, Shorts, X | ready | `/` |
-| 21 | 1 | story | V77 | a | `V77-a.mp4` | V77 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 21 | 1 | story | V77 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V77.mp4` | V77 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 21 | 2 | shader | V78 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V78.mp4` | V78 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 21 | 3 | demo | V83 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V83.mp4` | V83 | TikTok, Reels, Shorts, X | ready | `/ai-photo-editor/` |
 | 22 | 1 | film or 3D | V28 | b | `V28-b.mp4` | V28 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
