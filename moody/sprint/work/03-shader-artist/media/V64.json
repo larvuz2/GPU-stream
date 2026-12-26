@@ -1,0 +1,19 @@
+{
+  "card": "V64",
+  "title": "Your rainbow is not my rainbow",
+  "style": "GLSL story: one shower seen from two places, then from behind with every drop",
+  "feature": "shaders and video made from code",
+  "claims": [
+    {"text": "A rainbow is the drops about 42 degrees from the point opposite the sun, which is where the shadow of your own head lies.", "source": "https://www.weather.gov/fgz/Rainbow and https://www.asu.edu/courses/phs208/patternsbb/PiN/rdg/rainbow/rainbow3.shtml (seen as search results, pages not opened)"},
+    {"text": "No two people see the same rainbow: each has their own point opposite the sun and their own drops.", "source": "https://education.nationalgeographic.org/resource/rainbow/ (seen as search results, page not opened)"},
+    {"text": "The drops that made her bow a few seconds ago have fallen.", "source": "Follows from the drops falling; no page."},
+    {"text": "In the picture: sun 12 degrees up, a thin curtain of rain 30 m ahead, the two 8 m apart (about ten steps), lit drops from 40.5 to 42.6 degrees. A real shower has depth, so a real bow has no single spot on the ground.", "source": "moody/sprint/work/03-shader-artist/v64/v64.glsl; the tree and haystack are placed where each computed bow meets the curtain's foot."}
+  ],
+  "credits": [
+    "Descartes' rainbow angle. The shader is our own.",
+    "Voice: Kokoro (af_heart), spoken by the Scout's read_aloud.py."
+  ],
+  "seconds": 26.6,
+  "sound": "draft",
+  "remake": "python3 moody/sprint/tools/setup.py && /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v64/make.py --scale 1.0"
+}
