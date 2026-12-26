@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Draft sound of V35, V36, V37, V38, V39, and V41, synthesized here: the voice lines at their times, the effects, and the music.
+"""Draft sound of V35, V36, V37, V38, V39, V41, and V42, synthesized here: the voice lines at their times, the effects, and the music.
 
-    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37|v38|v39|v41]
+    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37|v38|v39|v41|v42]
 
 V38 has no split-chat ad to mix it, so its soundtrack is also written whole, as `mix.wav`.
 """
@@ -70,6 +70,16 @@ LINES = {
         (15.5, "It's on Moody."),
         (16.8, "Go make yours."),
     ],
+    "v42": [
+        (0.1, "This game runs in a tab."),
+        (2.3, "I asked for coins."),
+        (5.9, "Then, a neon night."),
+        (7.9, "That star? Too high."),
+        (10.3, "So I asked to jump higher."),
+        (12.8, "Got it."),
+        (14.7, "It's on Moody."),
+        (16.0, "Go make yours."),
+    ],
     "v39": [
         (0.6, "I play this one."),
         (3.0, "On my own keyboard."),
@@ -83,17 +93,39 @@ LINES = {
 
 
 def voice(folder: Path, card: str) -> None:
-    """Speaks each line and lays it at its time, with the words' times beside it."""
-    kokoro = Kokoro(str(MODEL / "kokoro-v1.0.onnx"), str(MODEL / "voices-v1.0.bin"))
+    """Speaks each line and lays it at its time, with the words' times beside it.
+
+    V42's words are timed by the voice model, through the Scout's `read_aloud.py`, which `render.sh`
+    puts beside the audio folder; the other cards' times are `say.py`'s guesses.
+    """
+    scout = folder.parents[1] / "scout"
+    timed = None
+    if card == "v42":
+        sys.path.insert(0, str(scout))
+        import read_aloud
+
+        timed = read_aloud.speak
+        kokoro = Kokoro(str(read_aloud.timed_model()), str(MODEL / "voices-v1.0.bin"))
+    else:
+        kokoro = Kokoro(str(MODEL / "kokoro-v1.0.onnx"), str(MODEL / "voices-v1.0.bin"))
     track = np.zeros(24_000 * 20, dtype=np.float32)
     words = []
     for at, line in LINES[card]:
-        audio, rate = kokoro.create(line, voice="af_heart", speed=1.05, lang="en-us")
+        if timed is None:
+            audio, rate = kokoro.create(line, voice="af_heart", speed=1.05, lang="en-us")
+        else:
+            audio, said = timed(kokoro, [line], "af_heart", 1.05, 0.0, "en-us", 1)
+            rate = 24_000
         loud = np.nonzero(np.abs(audio) > 0.01)[0]
         audio = audio[loud[0] : loud[-1] + 1]
         start = round(at * rate)
         track[start : start + len(audio)] += audio
-        words += [{"text": w, "start": round(a, 3), "end": round(b, 3), "type": "word"} for w, a, b in spread(line, at, len(audio) / rate)]
+        if timed is None:
+            placed = spread(line, at, len(audio) / rate)
+        else:
+            cut = loud[0] / rate
+            placed = [(w, max(a - cut, 0) + at, b - cut + at) for w, a, b in said]
+        words += [{"text": w, "start": round(a, 3), "end": round(b, 3), "type": "word"} for w, a, b in placed]
         print(f"{at:5.2f} {len(audio) / rate:4.2f} s  {line}")
     soundfile.write(folder / "voice.wav", track, 24_000)
     (folder / "voice.words.json").write_text(json.dumps({"words": words}), encoding="utf-8")

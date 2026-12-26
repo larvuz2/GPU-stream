@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# Renders V35, V36, V37, V38, V39, or V41: sh render.sh <v35|v36|v37|v38|v39|v41> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
+# Renders V35, V36, V37, V38, V39, V41, or V42: sh render.sh <v35|v36|v37|v38|v39|v41|v42> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
 # beside itself with this folder's ad and shaders, since it loads an ad from its own folder; the copy
 # is removed afterwards. Needs `npm ci` in moody/web and moody/sprint/tools/setup.py.
 set -eu
@@ -48,6 +48,11 @@ printf '.ad-composer .composer { margin-bottom: 62px; }\n.ad-panel .message-user
 case $card in v35 | v36) printf '.ad-hook { justify-content: flex-start; left: 36px; }\n' >>"$copy/src/ad.css" ;; esac
 # V39's panel is short, so its composer sits lower and the asked line stays whole.
 [ "$card" != v39 ] || printf '.ad-composer .composer { margin-bottom: 0; }\n' >>"$copy/src/ad.css"
+if [ "$card" = v42 ]; then
+  # Word times come from the Scout's reader, which lives on that seat's branch.
+  mkdir -p "$work/scout"
+  git -C "$here" show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py >"$work/scout/read_aloud.py"
+fi
 /opt/moody-tools/bin/python -I "$here/sound.py" "$work/audio" "$card"
 cd "$copy"
 # clip <name> <seconds>: renders a shader's clip once.
@@ -65,6 +70,16 @@ elif [ "$card" = v36 ]; then
 elif [ "$card" = v39 ]; then
   NODE_PATH=$(npm root -g) node "$here/scenes/shoot.ts" "$work/frames" 18.4
   ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/synth.mp4"
+elif [ "$card" = v42 ]; then
+  # The studio's own game program, played on a stopped clock; needs `npm ci` in moody/web. The film is
+  # recorded once per scratch folder.
+  if [ ! -f "$media/clips/hero.mp4" ]; then
+    node "$here/game/build.ts" "$work/game"
+    NODE_PATH=$(npm root -g) node "$here/game/shoot.ts" "$work/game/program.js" "$work/frames" 14.9
+    pad='pad=1080:1920:0:0:color=0x15131f'
+    ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -vf "$pad" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/game.mp4"
+    ffmpeg -v error -y -loop 1 -framerate 30 -i "$work/frames/f0369.png" -t 4 -vf "$pad" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/hero.mp4"
+  fi
 elif [ "$card" = v41 ]; then
   # CADCraft 0.20.1, the release the studio installs (addons/modal/sandbox.py), checked against its hash.
   cad="$work/cadcraft"
