@@ -6,6 +6,7 @@
 Every drawing is made at twice the size it is saved at, so its edges come out smooth.
 """
 
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -218,8 +219,30 @@ def sea():
             d.arc((x, y, x + 150, y + 40), 200, 340, fill=(120, 190, 205), width=8)
     d.polygon([(40, 1040), (210, 820), (330, 930), (430, 870), (640, 1040)], fill=(36, 44, 70))
     d.rectangle((24, 24, 1576, 1976), outline=CREAM, width=48)
-    save(im.crop((0, WATERLINE, 1600, 2000)), "water", shadow=False)
+    front_water(im)
     save(im, "sea")
+
+
+def front_water(behind):
+    """The sea in front of the whale: a row of crests along the waterline and a ring of foam where the flukes break through.
+
+    It keeps the sea's own size, margin included, so both are placed with the same numbers.
+    """
+    edge = [(x, WATERLINE - 34 * abs(math.sin((x - 48) * math.pi / 188))) for x in range(48, 1553, 4)]
+    mask = Image.new("L", (1600, 2000))
+    m = ImageDraw.Draw(mask)
+    m.polygon([(0, WATERLINE), *edge, (1600, WATERLINE), (1600, 2000), (0, 2000)], fill=255)
+    front = Image.new("RGBA", behind.size)
+    front.paste(behind, (0, 0), mask)
+    d = ImageDraw.Draw(front)
+    d.line(edge, fill=(150, 205, 215), width=14)
+    d.arc((600, WATERLINE - 60, 1000, WATERLINE + 70), 0, 180, fill=(235, 248, 250), width=26)
+    d.arc((520, WATERLINE - 60, 1080, WATERLINE + 140), 25, 155, fill=(235, 248, 250), width=14)
+    for x, y, r in ((620, 1340, 22), (668, 1300, 14), (940, 1298, 16), (990, 1345, 24), (1040, 1310, 10), (560, 1310, 10)):
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(235, 248, 250))
+    out = Image.new("RGBA", (880, 1080))
+    out.alpha_composite(front.resize((800, 1000), Image.LANCZOS), (40, 40))
+    out.save(HERE / "water.png")
 
 
 def tail():
@@ -230,7 +253,7 @@ def tail():
                (840, 250), (1070, 170), (1360, 120), (1140, 340), (900, 420), (760, 560), (750, 760), (830, 1180)], fill=body, outline=(150, 190, 210), width=12)
     for x, y in ((90, 190), (200, 330), (320, 400), (1100, 390), (1220, 300), (1310, 200), (600, 800), (820, 900)):
         d.ellipse((x, y, x + 24, y + 70), fill=(210, 240, 250))
-    save(im, "tail")
+    save(im, "tail", shadow=False)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
  "voice": "voice.wav",
  "timing": "timing.json",
  "voice_start": 0,
- "tail": 1.0,
+ "tail": 0.6,
  "music": null,
  "sounds": "synth",
  "world": {},
@@ -56,9 +56,9 @@
   },
   {
    "at": {
-    "word": "key",
+    "word": "a",
     "off": -10,
-    "nth": 0
+    "nth": 1
    },
    "view": {
     "box": [
@@ -82,8 +82,8 @@
   },
   {
    "at": {
-    "word": "map",
-    "off": -10,
+    "word": "and",
+    "off": -8,
     "nth": 0
    },
    "view": {
@@ -161,7 +161,7 @@
      2720
     ]
    },
-   "dur": 16
+   "dur": 1
   },
   {
    "at": {
@@ -363,9 +363,9 @@
     "frame": 20
    },
    "until": {
-    "word": "key",
-    "off": -4,
-    "nth": 0
+    "word": "a",
+    "off": -8,
+    "nth": 1
    },
    "ease": "out",
    "arrive": "cut",
@@ -391,7 +391,7 @@
     "frame": 24
    },
    "until": {
-    "word": "map",
+    "word": "and",
     "off": -4,
     "nth": 0
    },
@@ -461,9 +461,9 @@
    ],
    "size": 880,
    "at": {
-    "word": "key",
-    "off": -4,
-    "nth": 0
+    "word": "a",
+    "off": -8,
+    "nth": 1
    },
    "until": "end",
    "angle": 5
@@ -478,7 +478,7 @@
    ],
    "size": 960,
    "at": {
-    "word": "map",
+    "word": "and",
     "off": -4,
     "nth": 0
    },
@@ -670,22 +670,22 @@
    "path": [
     [
      4200,
-     910
+     950
     ],
     [
      4200,
-     580
+     620
     ]
    ],
-   "size": 820,
+   "size": 736,
    "at": {
     "word": "train",
-    "off": 12,
+    "off": 8,
     "nth": 1
    },
    "end": {
-    "word": "made",
-    "off": 6,
+    "word": "this",
+    "off": -40,
     "nth": 0
    },
    "until": "end",
@@ -699,9 +699,9 @@
    "file": "water.png",
    "place": [
     4200,
-    1067
+    620
    ],
-   "size": 1037,
+   "size": 1400,
    "at": {
     "word": "train",
     "off": 2,
@@ -969,7 +969,7 @@
    },
    "until": {
     "word": "this",
-    "off": -3,
+    "off": -38,
     "nth": 0
    },
    "screen": [
