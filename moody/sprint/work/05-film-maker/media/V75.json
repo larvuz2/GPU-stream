@@ -1,0 +1,27 @@
+{
+ "card": "V75",
+ "title": "Everybody moves up",
+ "style": "C++ clay: style 4, thumbprint clay, of C++ 3D Styles, with a beach, seven hermit crabs, and a story of its own",
+ "feature": "Films drawn in code",
+ "claims": [
+  {
+   "text": "Real hermit crabs do this too. They line up by size, and trade up.",
+   "source": "Rotjan, Chabot, and Lewis, 'Social context of shell acquisition in Coenobita clypeatus hermit crabs', Behavioral Ecology 21(3), 2010; as told at https://tuftsjournal.tufts.edu/2010/05_2/features/02/ and https://now.tufts.edu/2010/04/26/social-networking-helps-hermit-crabs-find-homes (read as search results, not opened)."
+  },
+  {
+   "text": "Name who needs a bigger home, and chat it into a film.",
+   "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat."
+  },
+  {
+   "text": "Open moody.tools",
+   "source": "The sprint's one line at the end."
+  }
+ ],
+ "cta": {"angle": "swap", "words": "Name who needs a bigger home, and chat it into a film.", "at": 21.4},
+ "credits": [
+  "C++ 3D Styles by petergpt and contributors (MIT); MuseScore General soundfont (MIT, parts CC0 and public domain); Sonic Pi samples (CC0); Kokoro voice (Apache-2.0); Archivo Black (OFL)."
+ ],
+ "seconds": 27.0,
+ "sound": "draft",
+ "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v75/make.py --factory <moody/sprint/factory/tools of claude/epic-wozniak-o4tvfa>"
+}
