@@ -17,11 +17,12 @@ bracketed span, and the seconds written inside a shot's line or its sound count
 from that shot's start, so they stay. The music and lighting paragraphs of the
 timed family have no spans: they name moments of the whole take in words ("At
 29 s:", "from 14 to 21 seconds"), which move too (`moment_later`), in those two
-sections and no other. A moment is a number or a range with its unit that opens
-a clause ending in a colon or a comma, or that follows a word such as "at",
-"from", or "between"; after "at", "from", "by", or "until" the unit may be left
-out before punctuation. A length ("for 2 s", "2 s later", "90 bpm") names no
-moment, and neither does a number past the take's length.
+sections and no other. A moment is a range with its unit that opens a clause,
+a single number with its unit that opens one ending in a colon or a comma, or
+either following a word such as "at", "from", or "between"; after "at", "from",
+"by", or "until" the unit may be left out before punctuation. A length ("for 2
+s", "2 s later", "2 to 3 s of silence", "90 bpm") names no moment, and neither
+does a number past the take's length.
 
 `led` rewrites a submission only (`generation.Fal.submit` is its one caller),
 so every prompt, record, length, and card elsewhere stays in the film's own
@@ -92,6 +93,8 @@ BY_THE_SECOND = re.compile(r"^((?:MUSIC|LIGHTING)\n)(.*?)(?=\n\n[A-Z]{4,}\n|\Z)"
 NUMBER = r"\d+(?:\.\d+)?(?![.:]?\d)"
 # A dash after the unit ties it to a word ("a 2 s-long hold"), unless a number follows ("3s-10s")
 UNIT = r"\s?(?:seconds?|secs?|s)\b(?!-(?!\d))"
+# What follows a range that opens a clause and says how long rather than when
+HOW_LONG = re.compile(r"[^\S\n]*(?:[.\n]|\Z|(?:of|long|later|earlier|after|before|each|apart|per|in|at)\b)", re.IGNORECASE)
 # A number or a range that may name a moment, with what leads to it: "between", another such word, or a clause's start.
 # A "to" that is the middle of a range ("every 2 to 3 seconds") or of "up to" leads to nothing. The space after a clause's
 # start stays on its line, so that a text of empty lines is read in linear time
@@ -129,7 +132,12 @@ def later(text: str, seconds: int) -> str:
 
 
 def moment_later(found: re.Match[str], seconds: int, length: float) -> str:
-    """What `MOMENT` found, moved `seconds` later where it names a moment of a take of `length` seconds, else as it was."""
+    """What `MOMENT` found, moved `seconds` later where it names a moment of a take of `length` seconds, else as it was.
+
+    A range that opens a clause, other than in parentheses, needs no colon or
+    comma after it: it is a moment unless what follows says it is a length
+    (`HOW_LONG`).
+    """
     numbers = [found[name] for name in ("first", "second") if found[name]]
     unit = found["last"] if found["second"] else found["unit"]
     after = found.string[found.end():]
@@ -139,7 +147,8 @@ def moment_later(found: re.Match[str], seconds: int, length: float) -> str:
             word in ("at", "from", "by", "until") and (not after or after[0] in ".,;:!?)")
         )
     else:
-        named = unit is not None and (found["between"] is not None or after.startswith((":", ",")))
+        opening = found["second"] is not None and not found["lead"].startswith("(") and not HOW_LONG.match(after)
+        named = unit is not None and (found["between"] is not None or after.startswith((":", ",")) or opening)
     if not named or any(float(number) > length for number in numbers):
         return found[0]
     moved = [said(float(number) + seconds) for number in numbers]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
@@ -211,4 +212,29 @@ def test_a_shots_own_seconds_and_lengths_stay_where_they_are():
 
 def test_a_paragraph_of_empty_lines_is_given_back_as_it_was():
     empty = "Hush." + "\n" * 20_000 + "Hush."
-    assert paragraph(board.prompted(timed(10, "Dim.", empty), 2), "MUSIC").strip() == empty.split("\n\n", 1)[0]
+    started = time.perf_counter()
+    sent = board.prompted(timed(10, "Dim.", empty), 2)
+    assert time.perf_counter() - started < 1, "read in linear time"
+    assert paragraph(sent, "MUSIC").strip() == empty.split("\n\n", 1)[0]
+
+
+@pytest.mark.parametrize("seconds", [1, 2])
+def test_a_range_that_opens_a_clause_names_a_moment_whatever_follows_it(seconds: int):
+    def score(move: int) -> str:
+        at = lambda value: f"{value + move:g}"
+        return (
+            f"Thin and close, behind the voices. {at(0)} to {at(4)} s nothing, only the tide. {at(4)} to {at(9)} s a low accordion "
+            f"drone. {at(9)} to {at(15)} s a plucked fiddle keeps time with the oars; it halts with them at {at(14.5)} s. "
+            f"{at(15)} to {at(22)} s a toy piano asks a question, {at(22)} to {at(26)} s one held viola note: {at(26)}-{at(30)} s wind "
+            f"alone.\n{at(30)} to {at(33)} s nothing."
+        )
+
+    assert paragraph(board.prompted(timed(40, "Dim.", score(0)), seconds), "MUSIC") == score(seconds)
+
+
+def test_a_range_that_says_how_long_stays_where_it_is():
+    lengths = (
+        "2 to 3 s of silence, soft hits, 1 to 2 s apart. 1 to 2 s later the bass answers; 2 to 3 s long, 1 to 2 s each, "
+        "3 to 4 s per phrase. A slow swell, 2 to 3 s. Then a hush (2 to 3 s fade)."
+    )
+    assert paragraph(board.prompted(timed(10, "Dim.", lengths), 2), "MUSIC") == lengths

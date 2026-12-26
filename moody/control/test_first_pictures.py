@@ -65,7 +65,7 @@ def test_a_picture_of_a_story_film_being_developed_is_part_of_showing_the_story_
     assert sorted(endpoint for endpoint, _ in studio.fal.calls) == sorted([OWN[0], QUICK[0], BEST[0]])
 
 
-def test_past_development_only_a_quick_picture_goes_ahead_of_the_story(studio):
+def test_past_development_only_a_quick_or_1k_picture_goes_ahead_of_the_story(studio):
     film = new_project(studio.client, style="mf-photoreal")["id"]
     plan = use("media_route", intent="film", seconds=90, direct=True)
     quick = [use("generate_image", prompt="Mara at the lamp", model=model) for model in ("quick", QUICK[0])]
@@ -76,6 +76,20 @@ def test_past_development_only_a_quick_picture_goes_ahead_of_the_story(studio):
     assert agent_module.STORY_UNSHOWN not in "".join(str(told[call["id"]]["content"]) for call in quick)
     assert agent_module.STORY_UNSHOWN in told[own["id"]]["content"]
     assert [endpoint for endpoint, _ in studio.fal.calls] == [QUICK[0]], "named by its endpoint it is not held, and it reads the catalog"
+
+
+def test_a_first_picture_at_1k_is_never_held_where_no_route_was_asked_for(studio):
+    film = new_project(studio.client, style="mf-photoreal")["id"]
+    small = [use("generate_image", prompt=prompt, resolution="1K") for prompt in ("Mara at the lamp", "Mara's face")]
+    unsized = use("generate_image", prompt="The lamp room")
+    large = use("generate_image", prompt="The lamp room, large", resolution="2K")
+    video = use("generate_video", prompt="Mara climbs the stairs")
+    studio.model.script(reply(*small, unsized, large, video), reply(say("The first pictures.")))
+    message(studio.client, film, "A short drama about a lighthouse keeper")
+    told = tool_results(studio.model.requests[-1])
+    assert [bool(told[call["id"]].get("is_error")) for call in small] == [False, False], told
+    assert all(agent_module.STORY_UNSHOWN in told[call["id"]]["content"] for call in (unsized, large, video))
+    assert [endpoint for endpoint, _ in studio.fal.calls] == [OWN[0], OWN[0]], "on the person's own model"
 
 
 def test_a_workspace_command_with_no_words_of_its_own_runs_and_is_titled_by_the_file_it_works_on(studio):

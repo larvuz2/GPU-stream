@@ -28,12 +28,12 @@ sees it; a message that says what the next one will make.
 One message with two calls and no picture. `media_route` answers `development` with the look card
 ready in `first`, and every art style, with how to fit the card, beside it.
 
-**The brief card** is a card to read, with no `submit`, in the person's language, short enough for a
-phone: the story in two or three lines (who and where, with a question already open; the one want; what
-goes wrong and then worse; the twist or cliffhanger), each character as a name and a handful of keywords,
-and the length (43 seconds where they name none) and the frame over three to five numbered parts, each a
-`text` of its own, the closing line last. It describes the film alone: no tool, model, or limit is named on any
-card of the opening. A limit is met by a choice of the story: a child who does not speak says it with looks.
+**The brief card** is a card to read, with no `submit`, in the person's language, short enough for a phone: the story in
+two or three lines (who and where, with a question already open; the one want; what goes wrong and then worse; the twist
+or cliffhanger), each character as a name and a handful of keywords, and the length (43 seconds where they name none, or
+44 or 45: then the message says "43 seconds, the longest one take runs") and the frame over three to five numbered
+parts, each a `text` of its own, the closing line last. It describes the film alone: no tool, model, or limit is named
+on any card of the opening. A limit is met by a choice of the story: a child who does not speak says it with looks.
 
 ```json
 {

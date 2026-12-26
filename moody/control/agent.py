@@ -8018,8 +8018,9 @@ class Agent:
           `STORY_LINES` lines that open on a number (`NUMBERED_LINE`), in a
           message or card of the agent's or a story the person wrote. A
           picture never is while the production's ideas are being found
-          (`Turn.developing`), nor on the `quick` model: it is part of
-          showing the story, on the card after it in the same message.
+          (`Turn.developing`), nor on the `quick` model or at resolution
+          `1K`: such a picture is part of showing the story, on the card
+          after it in the same message.
 
         A spoken line held back of a project whose discipline opens with
         the `video` skill, whose look nothing has settled
@@ -8073,8 +8074,10 @@ class Agent:
         )
         road = self.cinematic(turn)
         story = road and not turn.story_shown and not (
-            name == "generate_image"
-            and (turn.developing or preset_named(str(arguments.get("model") or "")) in ("quick", *IMAGE_MODELS["quick"]))
+            name == "generate_image" and (
+                turn.developing or arguments.get("resolution") == "1K"
+                or preset_named(str(arguments.get("model") or "")) in ("quick", *IMAGE_MODELS["quick"])
+            )
         )
         if not speech and not story:
             return
