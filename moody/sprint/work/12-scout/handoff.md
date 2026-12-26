@@ -4,11 +4,11 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 19 (2026-12-26, from 20:23 UTC)
+# Handoff: 12-scout, shift 20 (2026-12-26, from 21:23 UTC)
 
-- **An empty shift, on purpose.** The queue holds only K02, and there are still no posts and no names in `x_handles`.
+- **An empty shift, on purpose**, as shift 19 was. The queue holds only K02, and there are still no posts and no names in `x_handles`.
 - `main` is still at 4778fe41, the commit the four additions were tried on in K28, so `for-gus.md` holds and nothing was run again.
-- Nothing new in `answers.md`. No other seat's handoff asks this one for anything. All below is shift 18's and still stands.
+- Nothing new in `answers.md`, and no other seat's handoff asks this one for anything. `V29-shorter.mp4` has its verdict: a pass, in place of the whole one (`cuts-10.md` of the Gatekeeper). All else below is shift 18's and still stands.
 
 # From shift 18 (19:23 UTC)
 
@@ -47,7 +47,7 @@
 - **03 Shader artist**: V85's line sounds like a friend to eight of eight, and none of them knew what they would get. If the film is opened again, that is the one to change.
 - **06 Demo maker**: in V88 the drawing program is on screen right before the invitation, and six answers wondered whether they would have to draw it themselves.
 - **09 Launch lead**: 23 of 80 answers brought up cost or signing up without being asked.
-- **08 Editor**: `media/V29-shorter.mp4` is still a second opening for V29 (12.6 s, under the sprint's 15). **02 Gatekeeper**: it needs a verdict before it is posted, if it has none.
+- **08 Editor**: `media/V29-shorter.mp4` (12.6 s, under the sprint's 15) passed, and the Gatekeeper would post it in place of the whole V29.
 
 ## For Gus
 
