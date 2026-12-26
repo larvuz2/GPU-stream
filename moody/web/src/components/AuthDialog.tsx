@@ -38,7 +38,7 @@ import { brand, catalog } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { supabaseConfig } from '../lib/env';
 import { planChoiceIn, withPlanChoice } from '../lib/offers';
-import { START_FREE } from '../lib/startFree';
+import { signUpLine } from '../lib/startFree';
 import { DASHBOARD_PATH, dashboardUrl, loadSupabase, signInWays, type SignInWays } from '../lib/supabase';
 import { LEGAL_LINKS } from '../site/legal';
 import { pagePath } from '../site/links';
@@ -257,12 +257,13 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
   const waited = useRef(ways === null);
   const signingUp = mode === 'sign-up';
   // A plan picked on the pricing page rides along, so the studio offers its checkout once they are in.
-  const returnTo = guest?.returnTo ?? withPlanChoice(dashboardUrl(), planChoiceIn(window.location.search));
+  const choice = planChoiceIn(window.location.search);
+  const returnTo = guest?.returnTo ?? withPlanChoice(dashboardUrl(), choice);
 
   /** Finishes a sign-in made on this page: back to the studio's conversation, or on to the dashboard. */
   function signedIn(): Outcome {
     if (guest === undefined) {
-      window.location.assign(withPlanChoice(DASHBOARD_PATH, planChoiceIn(window.location.search)));
+      window.location.assign(withPlanChoice(DASHBOARD_PATH, choice));
     } else {
       guest.onSignedIn();
     }
@@ -435,7 +436,7 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
             {signingUp ? `Create your ${brand} account` : 'Welcome back'}
           </h2>
           <p id={ledeId} className="lede mt-2 text-[0.9375rem]">
-            {signingUp ? START_FREE : 'Sign in to open your studio.'}
+            {signingUp ? signUpLine(choice) : 'Sign in to open your studio.'}
           </p>
         </>
       ) : (

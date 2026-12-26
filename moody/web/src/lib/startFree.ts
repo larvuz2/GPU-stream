@@ -13,8 +13,26 @@
  *
  * @module
  */
-import { catalog } from './catalog';
+import { catalog, findPlan } from './catalog';
 import { creditCount } from './format';
+import type { PlanChoice } from './offers';
 
 /** The free credits, what they make, and what needs a plan, in two short sentences. */
 export const START_FREE = `Start with ${creditCount(catalog.signup_credits)} free credits for your first pictures, no card needed. Video and engines come with a plan.`;
+
+/**
+ * What the sign-up form says under its title.
+ *
+ * A visitor who pressed a plan's button reads that the choice was kept and that payment follows,
+ * not the free start's line. It names no price: a promotion can change what the plan costs, and the
+ * studio shows the price on sale with the checkout.
+ *
+ * @param choice The plan the visitor picked, or `null`.
+ * @returns The line; {@link START_FREE} without a choice, or for a plan the build does not know.
+ */
+export function signUpLine(choice: PlanChoice | null): string {
+  const plan = choice === null ? undefined : findPlan(choice.plan);
+  return choice === null || plan === undefined
+    ? START_FREE
+    : `You picked ${plan.name}, billed ${choice.interval === 'year' ? 'yearly' : 'monthly'}. Create your account first, then pay in the studio.`;
+}

@@ -16,7 +16,7 @@
  * passes the guard; the banner's sentence names a percent or each plan's price; a promotion the
  * caller is refused is neither charged nor named in the order; a scene that does not ask for an
  * offer, as the public demo's do not, shows the catalog's prices alone; a plan picked before sign-up survives
- * the trip through the address; and the countdown never reads zero early. The
+ * the trip through the address and is named by the sign-up form; and the countdown never reads zero early. The
  * package has no test runner, so the file runs as a bundle:
  *
  * ```sh
@@ -32,6 +32,7 @@ import { demoOffers } from './demoOffers';
 import { centsUsd, countdownParts, perMonthText, promotionSentence, unitText } from './format';
 import { arrayOf, isRecord } from './narrow';
 import { catalogOffers, isOffers, orderOf, planChoiceIn, priceOn, withoutPlanChoice, withPlanChoice, type Offers } from './offers';
+import { signUpLine, START_FREE } from './startFree';
 
 /**
  * Fails unless a condition holds.
@@ -224,6 +225,9 @@ expect(read?.plan === 'plus' && read.interval === 'year', 'a plan choice reads b
 expect(planChoiceIn('?plan=plus')?.interval === 'month', 'a plan choice without an interval is monthly');
 expect(planChoiceIn('?plan=plus&interval=week') === null, 'a plan choice with an unknown interval is ignored');
 expect(withPlanChoice('/app/', null) === '/app/', 'no choice leaves the address alone');
+expect(signUpLine(planChoiceIn('?plan=plus&interval=year')).startsWith('You picked Plus, billed yearly.'), 'the sign-up form names the plan picked');
+expect(signUpLine(planChoiceIn('?plan=gone')) === START_FREE, 'a plan the build does not know leaves the free line');
+expect(signUpLine(null) === START_FREE, 'no choice leaves the free line');
 expect(
   withoutPlanChoice(new URL('https://moody.test/app/?plan=plus&interval=month&x=1#a')).href === 'https://moody.test/app/?x=1#a',
   'the choice is taken back out of the address',
