@@ -20,6 +20,14 @@
     }
   ],
   "cover": {
-    "at": 8.5
+    "at": 1.417,
+    "headline": "Pick the look first",
+    "y": 300,
+    "box": [
+      90,
+      270,
+      990,
+      420
+    ]
   }
 }

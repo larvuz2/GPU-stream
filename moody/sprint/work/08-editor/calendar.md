@@ -103,6 +103,19 @@ Styles take turns, so a few days hold two films or stories. The five weakest (V3
 | V49 | The Gatekeeper puts it among the five best |
 | V41 | The most convincing demo, because the plan shown is real |
 
+## The first nine, as a profile shows them
+
+`media/E26-grid.jpg` (`tools/grid.py`): the covers of days 1 to 3, the three to pin on the top row, then the newest
+first. A tile is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
+
+- **Pin V27, V48, and V13:** a 3D film, a shadow story, and a map. V27 and V48 are the two the Gatekeeper ranks
+  strongest, and V13's words are the easiest to read small. V29, ranked third, would put two 3D films side by side.
+- Every tile's subject and large words read at 130 pixels across. The small figures on V01, and V35's chat, do not,
+  and are not needed.
+- V35 has a new cover: its chat said nothing at that size. It now shows two looks of one harbor under its own title.
+- Upload each cover where the network takes a picture. Where it only takes a frame of the video, the headline on
+  V01's and V35's covers is not there.
+
 ## The linked pages
 
 Each was read on 2026-12-26, from its HTML; none was looked at in a browser.
