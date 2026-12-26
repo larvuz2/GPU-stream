@@ -35,3 +35,12 @@ Judged on 2026-12-26 from eight frames of each of the forty-two passed films sid
 - V14, V35, V37, V18, and V41 leave the first fifteen. They are good, and a demo is still useful in the first week for whoever opens the profile after a story: V35 or V37, once, is enough.
 - **V25 and V43**, days 15 and 17: right for V43, which tells the same kind of fact as V13 and V53, only slower. V25 is too late: it is next in line here, and nothing else shows six looks in one film. Second week.
 - V32 and V55 both happen in falling snow. Keep some days between them.
+
+## Changed at 13:35 UTC
+
+Two films passed since that belong here, so two leave: **V57** and **V05** are now next in line, before V28.
+
+- **V60**, the robot and the umbrella: 4. V55, V30, V01, V29, V49, V53, V24, V51, and V52 each move down one place, to 5 through 13.
+- **V08**, how deep the ocean goes: 14, and V13 is 15.
+- V55 and V60 have the same robot: at least a week between them, and V60 first.
+- V06, V31, and V56 passed and are not among the fifteen. V61 may be, once it is changed.
