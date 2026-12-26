@@ -1,0 +1,35 @@
+{
+  "card": "V07",
+  "title": "See the beat coming",
+  "style": "GLSL music visualizer: a hexagonal neon tunnel in which depth is time",
+  "feature": "shader videos: a music visualizer for a song",
+  "claims": [
+    {
+      "text": "every ring is a kick drum",
+      "source": "v07/v07.glsl stands a gate at each kick in V07-track.json; on claps the gate carries a second frame"
+    },
+    {
+      "text": "the walls are the track itself",
+      "source": "v07/table.py: each cell of wall is one sixteenth note of the track's low (floor), mid (sides), and high (ceiling) levels; the colors and the camera moves are fixed artwork"
+    },
+    {
+      "text": "what you see ahead you hear next",
+      "source": "v07/v07.glsl: the camera reaches depth 7t at second t, so a farther cell or gate is a later moment"
+    },
+    {
+      "text": "up ahead, the drums stop / they come back at that light",
+      "source": "V07-track.json: no kick from 22.5 to 26.25 s"
+    },
+    {
+      "text": "This video was drawn in code.",
+      "source": "v07/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"
+    }
+  ],
+  "credits": [
+    "Music: \"Neon\", synthesized in code by the Sound designer",
+    "Blur along the motion from the Scout's fast-motion key; hash, dither, and color functions from moody/skills/shaders"
+  ],
+  "seconds": 30,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V07"
+}

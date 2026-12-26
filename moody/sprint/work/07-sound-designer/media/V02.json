@@ -10,7 +10,7 @@
     },
     {
       "text": "Earth beside the storm is at the same scale.",
-      "source": "v02/v02.glsl draws the spot 0.228 by 0.168 and Earth 0.182 Jupiter radii across (16,000 by 12,000 km and 12,700 km on 69,900 km), Earth at the spot's distance from the camera. The 12,000 km height and the radii are standard figures not checked in this shift."
+      "source": "v02/v02.glsl draws the spot 0.228 by 0.168 and Earth 0.182 Jupiter radii across (16,000 by 12,000 km and 12,700 km on 69,900 km); Earth's land is Natural Earth's 1:110m outlines, Earth at the spot's distance from the camera. The 12,000 km height and the radii are standard figures not checked in this shift."
     },
     {
       "text": "Its outer winds pass 600 kilometers an hour.",
@@ -21,7 +21,7 @@
       "source": "https://arxiv.org/pdf/1506.01608 and https://en.wikipedia.org/wiki/Atmosphere_of_Jupiter (seen in web search results; the page itself could not be opened from this session). The gauge's kilometers between 0 and 90 are approximate and eased between those layers."
     },
     {
-      "text": "The Juno probe traced this storm at least 350 kilometers down; maybe up to about 500.",
+      "text": "Juno traced it at least 350 kilometers down; maybe up to about 500.",
       "source": "https://www.nasa.gov/news-release/nasas-juno-science-results-offer-first-3d-view-of-jupiter-atmosphere/ (seen in web search results; the page itself could not be opened from this session)"
     },
     {
@@ -29,7 +29,7 @@
       "source": "https://www.nasa.gov/wp-content/uploads/2023/06/lg-2023-05-010-jsc-iss-litho-updates.pdf (seen in web search results; the page itself could not be opened from this session)"
     },
     {
-      "text": "This film was drawn in code.",
+      "text": "Drawn in code.",
       "source": "v02/v02.glsl and v02/make.py; https://moody.tools/text-to-animation/"
     }
   ],
@@ -37,9 +37,9 @@
     "Voice: Kokoro (Apache-2.0 weights), af_heart",
     "Fonts: Archivo Black, IBM Plex Mono (OFL)",
     "Noise functions: Moody shaders skill library (moody/skills/shaders)",
-    "Music and wind: Sound designer (tools/v02.py), synthesized"
+    "Land outlines: Natural Earth (public domain), github.com/nvkelso/natural-earth-vector"
   ],
-  "seconds": 30,
+  "seconds": 27.4,
   "sound": "final",
   "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V02"
 }

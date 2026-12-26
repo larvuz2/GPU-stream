@@ -26,8 +26,8 @@ from synth import RATE, hz
 # Start, end, bass, and chord of each stretch of the film.
 SECTIONS = ((0.0, 3.2, "D2", ("A3", "D4", "F4")), (3.2, 6.7, "A#1", ("A#3", "D4", "F4")),
             (6.7, 11.0, "G1", ("A#3", "D4", "G4")), (11.0, 15.1, "F1", ("A3", "C4", "F4")),
-            (15.1, 18.4, "D1", ("A3", "D4", "E4")), (18.4, 23.2, "A#0", ("F3", "A#3", "D4")),
-            (23.2, 26.4, "A1", ("A3", "C#4", "E4")), (26.4, 30.0, "D2", ("A3", "D4", "F#4", "A4")))
+            (15.1, 18.4, "D1", ("A3", "D4", "E4")), (18.4, 22.1, "A#0", ("F3", "A#3", "D4")),
+            (22.1, 24.6, "A1", ("A3", "C#4", "E4")), (24.6, 27.4, "D2", ("A3", "D4", "F#4", "A4")))
 
 
 def bed(maker: object, length: int) -> np.ndarray:
@@ -49,10 +49,10 @@ def bed(maker: object, length: int) -> np.ndarray:
     synth.place(music, synth.whoosh(1.8, 21), 10.2, 0.5)
     for at in (12.0, 15.1, 18.4):
         synth.place(music, synth.boom(46, 2.0, int(at)), at, 0.4)
-    synth.place(music, synth.bell(hz("E5"), 2.4, -0.4), 23.3, 0.25)
-    synth.place(music, synth.bell(hz("A5"), 2.4, 0.4), 24.5, 0.25)
+    synth.place(music, synth.bell(hz("E5"), 2.4, -0.4), 20.4, 0.25)
+    synth.place(music, synth.bell(hz("A5"), 2.4, 0.4), 22.2, 0.25)
     for i, note in enumerate(("D5", "F#5", "A5")):
-        synth.place(music, synth.bell(hz(note), 2.6), 26.4 + i * 0.3, 0.3)
+        synth.place(music, synth.bell(hz(note), 2.6), 24.6 + i * 0.3, 0.3)
     return synth.room(music, 0.6, 0.18)
 
 
@@ -69,7 +69,7 @@ def main() -> None:
         spoken *= 0.6 / np.abs(spoken).max()
         synth.write(work / "key.wav", spoken)
         rest = under(duck(bed(maker, len(spoken)), work / "key.wav", work, 0.025, 4), spoken, 14)
-    finish(video, out, spoken, rest)
+    finish(video, out, spoken, rest, fade=0.15)
 
 
 if __name__ == "__main__":

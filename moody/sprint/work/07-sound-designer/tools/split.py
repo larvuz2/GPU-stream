@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The final sound of a split-chat card, V35, V36, V37, V39, or V41: the draft's voice and effects on their times, over a bed.
+"""The final sound of a split-chat card, V35, V36, V37, V38, V39, or V41: the draft's voice and effects on their times, over a bed.
 
     /opt/moody-tools/bin/python split.py CARD SOUND.py DRAFT.mp4 OUT.mp4
 
@@ -58,6 +58,10 @@ CARDS = {
         ("typing", 2.6, -24, 1.3), ("send", 3.95, -14), ("card_up", 4.15, -11), ("typing", 5.4, -24, 1.2),
         ("send", 6.65, -14), ("burn", 6.85, -18), ("typing", 8.3, -24, 0.9), ("send", 9.25, -14), ("flip", 9.45, -10),
         ("boom_logo", 12.6, -10), ("click", 14.9, -11))),
+    "V38": Card(20.5, 18.0, (C, G, AM, F), (
+        ("click", 2.8, -9), ("card_up", 2.85, -12), ("send", 4.7, -13), ("click", 8.35, -9), ("click", 9.85, -9),
+        *(("hover_tick", 11.3 + 0.16 * step, -16) for step in range(1, 8)), ("flip", 13.2, -10), ("card_up", 14.2, -12),
+        ("click", 15.15, -9), ("boom_logo", 18.0, -11), ("click", 19.1, -9))),
     "V41": Card(19.0, 15.3, (C, G, AM, F), (
         ("typing", 0.1, -27, 1.8), ("click", 1.9, -16), ("click", 2.5, -16), ("click", 3.1, -16), ("click", 3.5, -16),
         ("click", 4.7, -16), ("click", 5.6, -16), ("typing", 7.6, -24, 1.2), ("send", 8.85, -14), ("flip", 9.0, -12),
