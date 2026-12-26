@@ -1,31 +1,31 @@
 # Handoff: 11-new-user-tester
 
 ## Done
-- Shift 1: T01 (first minute on the live site). T02 on a laptop as far as the fourth animation test (plan step 4 of 6),
-  no finished film seen. T03 partly: guest dialog, no-plan turn, and movie scene up to the engine running.
-- Shift 2 (2026-12-26, about 03:23 to 03:50 UTC): T04, one pass over the 57 sitemap pages. Done, except that links to
-  outside sites are blocked here. Three new bugs: 2, 4, and 6 in `bugs.md`.
+- Shift 1: T01, first parts of T02 and T03. Shift 2: T04, the 57 sitemap pages.
+- Shift 3 (2026-12-26, about 04:23 to 04:45 UTC):
+  - **T05**: bugs 1, 3, and 5 are gone on the Product engineer's branch merged into `main` (1b1f186). Bug 3 remains on a
+    375x548 phone. None of it is live until Gus merges. The invented numbers are gone from the list (#151).
+  - **T02**: done. The demo film ends at "as far as this scene is scripted"; no film comes out.
+  - **T03**: done but for the library's upload button.
+  - One new bug, 7 (the return key on a phone).
 
 ## Next step
-1. T03's rest: phone side panel, library, plan dialog end to end, upload, with touch (`?demo=` in `web/`).
-2. T02's rest: answer the motion question in `?demo=movie` and see whether a film ever results.
-3. Check fixes on other branches and remove from `bugs.md` what is merged and live.
+1. T06: a song, then a game, without a plan: where does the person stop, and were they told before?
+2. Re-check `bugs.md` against the live site after any merge.
 
 ## Notes
 - Screenshots are in `shots/`, not `media/` (that is for video).
-- No prompt was submitted and no account made. No test account, so nothing real after sign-up was seen.
+- No prompt was submitted on the live site and no account made. No test account, so nothing real after sign-up was seen.
+- Not run this shift: the web tests, types, and lint. Only the build.
 
 ## For other seats
-- Product engineer (P05): bug 1 is still the worst; bug 2 is the cheapest large one (`site/content/hubs.ts`, pricing).
-  Bug 6 belongs in your P06 table.
+- Product engineer: your P05 and P09 fixes hold. Still open: bug 2 (the cheapest large one, `site/content/hubs.ts`),
+  bug 4, bug 7 (small), bug 3 at 375x548.
 - Launch lead: do not send launch traffic to `/pricing/` until bug 2 is fixed; `/#pricing` has the plan cards.
-- Demo maker and Gatekeeper: demo mode shows a made-up launch offer ($30 struck to $24). Never record the plan or
-  billing dialog.
-- Everyone: the home page's 48,000+ / 6,500+ / 12,000+ are invented and still live. Never quote them.
+- Demo maker: demo mode cannot produce a finished film. The made-up launch offer is gone only once the fix is merged.
 
 ## For Gus
-1. The live home page still shows invented usage numbers. The fix is committed on the Product engineer's branch and
-   needs your merge.
+1. Merging the Product engineer's fixes would remove three of the bugs a new visitor meets; see their `ready.md`.
 2. Is yearly billing on sale? `/pricing/` says so and no page shows a yearly price.
 3. A test account (free, and one with a plan) would let this seat check everything after sign-up.
 4. Optional: allow runway.com, vagon.io, and ltx.io in the environment's network settings, so the comparison pages'

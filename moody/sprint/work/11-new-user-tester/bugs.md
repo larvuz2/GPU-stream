@@ -1,19 +1,15 @@
 # Bugs, ranked by how many people each would lose
 
-Shifts 1 and 2, 2026-12-26. Live site moody.tools signed out, and the demo studio from this checkout (`npm run dev`,
-`/app/?demo=<scene>`). Chromium at 1366x768, 1366x650, and as a phone (390x844, 390x664 with browser bars).
+Shifts 1 to 3, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
+`/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
+the ranking: 1, 2, 3, 4, 7, 5, 6.
 
-## Tell Gus now: the home page shows invented numbers
-
-Not a usability bug, but still live on moody.tools in shift 2 (`/` and `/ai-video-maker/`). The Product engineer has
-a fix committed on `claude/sprint-10-product-engineer` (90a4588e), not merged. The home page says "48,000+ images, clips, and songs made",
-"6,500+ projects started", and "12,000+ hours of cloud GPU time" (`shots/0-proof-numbers-live.jpg`).
-`moody/web/src/landing/proof.ts` says every figure but the model count is "invented for the page's layout, not
-measured", to be replaced before the page is promoted. A visitor is being told things nobody measured, and this
-sprint is about to send people there. Fix: real figures, or remove the band (`landing/Proof.tsx`). No seat may
-repeat these numbers in a video or a post.
+**Fixed, waiting for Gus to merge** means seen working at about 04:30 UTC on `claude/sprint-10-product-engineer`
+(9bb2cf3) merged locally into `main` (1b1f186). It merges cleanly and builds (58 pages). The web tests were not run.
 
 ## 1. The home page invites a film, and a free account cannot make one
+
+**Fixed, waiting for Gus to merge.** The home page, `/ai-video-generator/`, and `/ai-video-maker/` now say video comes with a plan, at 320 to 1366 wide. The old line is still on the live home page.
 
 - Did: opened the home page. It reads "Describe a film, game, song, or 3D world", the picker is on "Film & TV", and
   under the box "Start free with 300 credits. No card needed." The sign-up dialog says the same.
@@ -29,6 +25,8 @@ repeat these numbers in a video or a post.
 
 ## 2. The pricing page has nothing to buy, and "See pricing" reloads it
 
+**Open.** Still so on the live site at about 04:35 UTC.
+
 - Did: opened `/pricing/`, where "Pricing" in the header of every other page leads (the home page's own "Pricing"
   scrolls to the plan cards instead).
 - Happens: the plans are three bullets in a 17,000 px page on a phone. No plan has a button and nothing links to the
@@ -41,6 +39,8 @@ repeat these numbers in a video or a post.
 - Shot: `shots/5-pricing-no-buttons.jpg`.
 
 ## 3. "Create account" is cut off in the dialog shown after the first prompt
+
+**Fixed, waiting for Gus to merge, except on the smallest phones.** The button is in view at 390x664, 1366x650, and 1280x640. At 375x548 it is still cut off; Google sign-in is in view there.
 
 - Did: `?demo=guest`, the dialog "Sign in to see the rest".
 - Happens: at 390x664 (a phone with browser bars) the button starts at y=644 of 664, its label half off the screen.
@@ -55,6 +55,8 @@ repeat these numbers in a video or a post.
 
 ## 4. "Get Lite", "Get Plus", "Get Ultra" open a dialog that never names the plan
 
+**Open.** Not looked at again this shift: a local build has no sign-up.
+
 - Did: opened the address the home page's "Get Lite" button links to, `/?plan=lite&interval=month#signup`.
 - Happens: "Create your Moody account. Start with 300 free credits. No card needed." Nothing says Lite, $20, or that
   payment comes next. It is word for word the free dialog, so the person cannot tell whether the choice was kept.
@@ -64,7 +66,22 @@ repeat these numbers in a video or a post.
   `planChoiceIn`); whether it survives sign-up was not checked, since no account may be made.
 - Shot: `shots/6-get-lite-dialog.jpg`.
 
+## 7. On a phone, the return key sends the message, and the hint talks about Enter
+
+- Did: `?demo=movie` and `?demo=no-plan` at 390x664 with touch; typed in the home box and in the chat and pressed Enter.
+- Happens: Enter sends at once. A phone keyboard has no Shift+Enter, so a person cannot start a new line, and one who
+  tries sends half a story. Under each question the chat says "Press Enter in the empty message box to go with the
+  recommendation" and the box says "Enter to agree", while the send arrow is dimmed. Tapping the option works.
+- Expected: on touch, return adds a line and the arrow sends. The hint says "Tap an answer".
+- Who: phone users who write more than one line. They lose a turn, not the account.
+- Code: `web/src/studio/Composer.tsx:278`, `web/src/landing/PromptBox.tsx:149`; the words in `Composer.tsx` (the
+  placeholder) and `studio/Conversation.tsx` (`ask-hint`). No check for a touch screen in any of them.
+- Not checked: a real phone keyboard. Enter was pressed in Chromium's phone emulation, and the rest is from the code.
+- Shot: `shots/7-phone-enter.jpg`.
+
 ## 5. On a phone, a running cloud machine is out of sight
+
+**Fixed, waiting for Gus to merge.** The header says "1 machine on" at 320 and 390. At 320 the project's name shrinks to about one letter. "Show on screen" is still 16 px tall (not measured again).
 
 - Did: `?demo=movie` at 390x844, approved "Start FilmCraft" (171 credits an hour).
 - Happens: the header shows only the project's name. "Agent working" is hidden under 640 px, and the running
@@ -75,6 +92,8 @@ repeat these numbers in a video or a post.
 - Shot (the approval, before the start): `shots/4-phone-approve.jpg`.
 
 ## 6. The pricing page offers yearly billing that no page prices
+
+**Open.** Still so on the live site at about 04:35 UTC.
 
 - Did: read all 57 pages, and the home page's plan cards.
 - Happens: `/pricing/` says plans are "billed monthly or yearly" and "once a year for less", its search description
@@ -108,14 +127,24 @@ Home page load: about 2 s from this data center. At 1.6 Mbit/s with 150 ms delay
 loading finished at 31 s. No console errors and no failed requests on the home page. No sideways scroll on the pages
 visited. Times are machine load times and scroll distance, not a person's reading time.
 
-# What demo mode cannot show (card T02)
+# The first film, in demo mode (card T02)
 
-Real sign-up and the claim of the first reply, the balance of a fresh free account, real waits, costs, and failures,
-a live engine stream (the Screen is a still), and a finished film: the `movie` scene reached four animation tests
-(plan step 4 of 6) and asked for a pick on the motion, which this shift did not answer.
+`?demo=movie` on a phone, all by touch: story, characters, style card, approval to start FilmCraft, pre-production by
+five helpers, four animation tests, and my answer on the motion. Then the agent says "That is as far as this scene is
+scripted". **No film comes out of demo mode**, so nobody can see the end of a first film without a real account.
+
+Demo mode also cannot show real sign-up, the balance of a fresh free account, real waits, costs, and failures, a live
+engine stream (the Screen is a still), or payment at Stripe.
+
+# The rest of the phone (card T03)
+
+With touch at 390x664: the sidebar, the panels, the library, attaching a picture to a message, and the plan dialog
+through "Choose Lite" to "Welcome to Lite" all worked. Not checked: the library's own upload button.
 
 # Ideas (not bugs)
 
+- After "Welcome to Lite", the video the person had asked for stays unmade until they ask again. Offer "Make the teaser
+  now". Seen in the demo only, where the plan is bought at once; real payment leaves the page for Stripe.
 - On a phone, most task pages open on a long paragraph and the "Start creating" button of the prompt box is below the
   first screen (the header has one). Shorten the lede or put the box above it.
 
