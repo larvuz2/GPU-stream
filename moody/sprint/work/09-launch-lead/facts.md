@@ -381,3 +381,62 @@ Read from each film's `.json` on 26 December, 19:20 UTC. `ledger.py check` says 
 - **In the picture:** the back half must visibly turn the opposite way, a little, not the same way.
 - Do not say: that the chair turns far in one round; that this is all a cat does. Nothing on heights, and nothing that
   sends anybody to drop a cat.
+
+# L52 · V92, V94, and V97: the words beside `facts.md`
+
+Read on 26 December, about 21:30 UTC: each film's `.json` and spoken lines. V96 was not delivered.
+
+## V94: two sentences say more than the source
+
+| Line | What is wrong | Say instead |
+| --- | --- | --- |
+| "No camera fits in a lock." (22.1 s, and `cta`) | **Untrue.** A locksmiths' trade article describes a camera with a tip made to slide into a keyway (a search summary; the page did not open): https://www.locksmithledger.com/locks/article/21147771/kwikset-smartkey-decoder-opens-new-doors | "Your lock never shows you this." |
+| "A wrong key lifts them all wrong." (10.1 s) | One wrong pin is enough to stop the turn, and a wrong key can lift some pins right. | "A wrong key lifts them wrong." |
+
+- One softer point: "Inside your lock stand five little pins" speaks of the viewer's lock. Many have five or six, some
+  have none. "Inside this lock" is safe.
+- The rest of the spoken lines agree with L46.
+
+## V92 and V97: nothing to change for the facts
+
+- **V92** says what L45 has, and names no number.
+- **V97**: right eye, cat at the left, mouse at the right. The mouse is about 180 pixels wide, within L47. By arithmetic
+  it goes at about 15 cm on a 7 cm phone; **nobody tried it on a phone**.
+
+# L51 · V100, the Moon and the pea
+
+From search summaries; no page was opened.
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| The Moon looks about half a degree wide (0.52). | Good. | https://en.wikipedia.org/wiki/Moon_illusion and https://learninglink.oup.com/public/files/cdn/wolfe4e/essay06.03.html |
+| It is no wider low down than high up. Low down it is about 1.5 percent farther, so a trace smaller, and the air squashes it a little from top to bottom. | Good. | The Wikipedia page above, and https://science.nasa.gov/earth/moon/the-moon-illusion-why-does-the-moon-look-so-big-sometimes/ |
+| Why it looks larger low down is not settled. | Good. | The NASA page above |
+
+**The arithmetic.** At the end of an arm the Moon is as wide as this: 4.1 mm at 45 cm (a child), 5.4 mm at 60 cm,
+6.4 mm at 70 cm. A pea of 7 or 8 mm covers it at all three. A 6 mm pea at 70 cm is a hair too small.
+
+- **Say:** "Low or high, one pea covers it." One eye must be shut: show it.
+- **One radius in the picture is fair**: the true difference is too small to see. "No bigger" is safer than "exactly
+  the same".
+- A bright Moon has a glow that the pea will not hide. The disk is what it covers.
+- If the film speaks of why: "Why it looks so big, nobody has settled."
+
+# L51 · V102, butter side down
+
+From search summaries; no page was opened. **The card holds, with one change: the giraffe's table must be about 3 m.**
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| Toast slipping off a table of common height has time for about half a turn, so it usually lands butter down. | Good for a slow slide. | R. Matthews, European Journal of Physics 16 (1995) 172, and https://en.wikipedia.org/wiki/Buttered_toast_phenomenon |
+| In Matthews's test with schoolchildren (2001), 6,101 of 9,821 drops landed butter down: 62 percent. | Fair: one popular telling gives another count. | The Wikipedia page above; the other count: https://gizmodo.com/an-experiment-that-solves-the-worlds-most-important-que-5867322 |
+| It takes a table of about 3 m for a full turn. | Fair: a model and arithmetic, nobody dropped it. | The Wikipedia page above |
+
+- **Tests that disagree launch it another way.** Tossed in the air, about half and half (BBC, 1991). Knocked off a
+  table, a dairy's test got 69 percent butter up: https://www.thecourier.co.uk/?p=254612. A fast push gives it less
+  time to turn. So the toast in the film **slides slowly**, and nobody knocks it.
+- **A table as high as a house door (2 m) is too low.** At the spin that gives half a turn from 75 cm, a 2 m fall gives
+  about 0.8 of a turn. A full turn needs four times the height, about 3 m, higher than most ceilings. A giraffe reaches
+  that easily.
+- **Say:** "From your table it usually has time for half a turn." "From a table about three meters high, it comes all
+  the way round." Always "usually"; 62 in 100 is not every time.
