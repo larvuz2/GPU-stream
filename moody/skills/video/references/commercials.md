@@ -16,7 +16,10 @@ where it differs.
 What is advertised is read from their words: a product, a brand or a service, or an event. A
 short ad (6 to 60 seconds) is made on the road its look takes, drawn in code, `cinematic`, or
 `animated-short`; an ad that teaches one idea before it sells is a Parable ([parable.md](parable.md)). The
-product's photo and logo, where they attach them, become its library entries.
+product's photo and logo, where they attach them, become its library entries. An ad of a minute
+or less that tells a story is written to the beat map in the `storytelling` skill's
+[packed stories](../../storytelling/references/packed-stories.md), at the length they asked, with
+the product arriving as the turn by the halfway point.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
 is its look, material they brought, or "just make it"), there is no card: say in one line what

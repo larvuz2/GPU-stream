@@ -125,10 +125,15 @@ It goes in the post's words, and `"title": true` on the last shot sets it on scr
 2. **The premise in a line**, offered: their idea, written back sharper, or one of your own. A
    vertical drama's premise names the hook (what the first three seconds show) and the last
    image. An episode of a show is a movie of its own; one of up to 45 seconds is one take.
+   A story of up to about a minute is planned to the beat map of the `storytelling` skill's
+   [packed stories](../../storytelling/references/packed-stories.md): a question in the first 2
+   seconds, one want, a "but", a worse "but", a climax, a breath, a twist, and a last image.
 3. **The cast**, two to four people, each a name and a handful of keywords: age, role, a few
    traits of look and manner, what they want.
 4. **The takes.** A story of up to 45 seconds is one take, its shots as beats: one generation,
-   never several stitched. A longer one is cut into the fewest takes that hold it, each break
+   never several stitched. Its list is the beat map filled in, 10 to 15 shots for 45 seconds,
+   each joined to the one before by "but" or "therefore", with three or more plants and where
+   each pays off. A longer one is cut into the fewest takes that hold it, each break
    where a scene changes, each take with a beginning, a turn, and an end that pulls into the
    next one, and the seconds adding up to the length asked (at most 180). Write the list
    plainly, one line a take: where, who, what changes, how many seconds, its lines of dialogue,

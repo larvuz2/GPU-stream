@@ -32,6 +32,8 @@ from typing import Any, Mapping, Sequence
 from guide_plan import FPS, validate
 
 Vector = tuple[float, float, float]
+# What a written camera says of itself, and what tells a take that carries it (`takes.thin`)
+WRITTEN_CAMERA = "Only the camera moves written"
 # The film back on the frame's long edge, in millimeters (`guide_engine/cpu.cpp`)
 FILM_BACK = 36.0
 # What is nearer the camera than this is not drawn (`guide_engine/cpu.cpp`, `nearPlane`)
@@ -828,7 +830,7 @@ def said(written: Sequence[Shot], *, actions: bool = False) -> str:
     """
     count = len(written)
     cuts = "one continuous shot, no cuts" if count == 1 else f"{count} shots, hard cuts at exactly these times"
-    lines = [f"CAMERA AND BLOCKING: {cuts}. Left and right are the viewer's. Only the camera moves written; percentages are of the frame's height."]
+    lines = [f"CAMERA AND BLOCKING: {cuts}. Left and right are the viewer's. {WRITTEN_CAMERA}; percentages are of the frame's height."]
     for number, shot in enumerate(written, 1):
         lines.append("")
         lines.append(f"SHOT {number} | {_times(shot.start, shot.end)} | {shot.opening}.")

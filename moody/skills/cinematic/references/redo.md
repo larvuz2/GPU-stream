@@ -31,15 +31,17 @@ over the old file in the run folder under the same name.
   it again; if it repeats, give the motion to the hands or the eyes.
 - **A face melts or changes** partway through. Make it again with a smaller motion.
 - **Writing appears**, or something the still did not have walks in. Make it again.
-- **Nothing moves, or too much does.** One motion with a start and an end inside the clip's
-  seconds; "slowly" where it rushed.
+- **Nothing moves.** Give motion to every plane: the main motion with a start and an end inside
+  the clip's seconds, a second one behind or before it, and things moving by themselves, each with
+  its direction and pace (shot-writing.md, "The living world").
+- **Too much moves at once.** Keep the main motion single and clear, and make the rest smaller and
+  slower, each on its own rhythm; "slowly" where it rushed.
 - **The camera does its own move** that fights the edit's drift. Say "the camera holds still".
 - **Someone looks into the lens**, or winks at it. Say where the look goes ("she lifts her eyes
   to the window; she never looks into the camera").
 
-A clip that keeps failing is made again with the least motion that is still motion: "only her
-breathing moves; the camera holds still", or the motion moved off the face to the rain, the
-steam, or the light. It never becomes a still: the film moves in every shot. Make every failed
+A clip that keeps failing is made again with the motion moved off the face: "she only breathes;
+rain runs down the glass, steam curls, the lamplight stirs; the camera holds still". It never becomes a still: the film moves in every shot. Make every failed
 clip again in one message.
 
 ## A line is made again when

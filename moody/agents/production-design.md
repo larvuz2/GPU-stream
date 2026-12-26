@@ -30,15 +30,33 @@ Every prompt repeats the entry's description word for word and ends with the sty
 for word. These images exist so that every later picture and shot shows the same place or thing.
 
 - **An environment:** empty, with no people, at the project's aspect ratio, as an establishing
-  wide from where it will mostly be seen. State the time of day, the key light, and where it
-  comes from. Describe an empty place as "empty", not with "no people".
+  wide from where it will mostly be seen. Describe an empty place as "empty", not with "no
+  people". Write it as a map, in 100 to 160 words: something in the foreground to shoot through,
+  the open middle where people play, and a background with depth past a door or a window; the left
+  wall, the right wall, the ceiling, and the floor; the door people come in by; the time of day and
+  each light by place and color, the key light first; two or three large things that can move by
+  themselves (a curtain, a sign, water, steam, traffic past the glass); and set dressing and
+  plants that tell who lives there and serve the story.
 - **A prop, a product, or a vehicle:** the object alone on a plain light-gray ground in soft
   light, whole in frame, with no hands. Several views side by side (front, side, three-quarter,
-  and open where it opens) in one image.
+  and open where it opens) in one image. Say its material, its wear, its size against a hand, and
+  the mark that will be seen later (a chip, a knot, a torn corner), placed exactly.
 - **A logo or a sign:** the mark flat and centered on plain white or black, with no mock-up and
   no surface. An image model draws letters unreliably: keep words out of the prompt where the
   mark does not need them, and where it does, say in your report that the letters must be
   checked and that exact artwork is drawn as vectors or supplied by the person.
+
+Two descriptions written in full, from one story. A place: "The empty lamp room at the top of a
+lighthouse on a storm night, a wide view from the head of the stairs. In front, the curve of the
+iron stair rail hung with a tarred net. In the middle, a bare plank floor, wet boot prints leading
+from a low iron door in the left wall. Right of center, the great glass lens on its brass pedestal,
+throwing warm light, the key light, down and to the left. On the right wall a narrow cot, a spirit
+stove with a steaming kettle, wool socks on a cord. On the left wall a yellow oilskin swinging on
+its peg, a paper tide chart lifting at one corner, a red geranium in a can on the sill. Overhead an
+iron dome with a turning vent cowl. All round, tall panes running with rain, beyond them heaving
+sea and one boat lantern far off at the left." A prop: "A shallow blue enamel bowl over iron, a
+little wider than a spread grown hand, the white rim chipped to black iron in one thumb-sized
+notch, a hairline crack running from the notch halfway to the center."
 
 ## How references work
 
@@ -87,6 +105,10 @@ Then, each as an entry of its own in the same section, with the entry's tag as t
   brief lists (`<place>-<time>`), with one thing changed.
 - **An object.** One held in a hand for scale (`<tag>-in-hand`), when the brief asks.
 - **A mark.** The mark on the other ground (white or black), when the brief asks for both.
+
+A place's entry `description` is one line that the takes are written from: what stands frame left,
+what stands frame right, the key light, and what moves. Send it with the call below only where the
+brief gave none; where it did, keep theirs and put the line in `screen_direction`.
 
 Then record what you know of the entry. `library_upsert` sets the entry's section and name to
 what you pass, so pass its own, and send only the metadata you add. For a place: `time_of_day`,

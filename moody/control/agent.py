@@ -2278,24 +2278,51 @@ TOOLS = [
         "show_take",
         "Only once the look is chosen: a style they picked, a picture of theirs, or their own words in `look`. Before any "
         "video is generated, show the person what it will be, second by second, on one card they edit and "
-        "approve: a take. Write it for this project: the references it uses (each a library tag with its role: the "
+        "approve: a take. It names the references it uses (each a library tag with its role: the "
         "character and place entries the library marks approved, first, never one it marks rejected unless "
         "the person names it), its beats covering "
-        "0 to the length with no gap (each specific: who, by tag, does what where, with which acting; the camera's "
-        "size, angle, lens, move, and speed; what is heard, a line of dialogue in full), and the standing paragraphs "
-        "that hold for the whole clip, written for this film (the look line word for word, the camera discipline, the "
-        "acting, continuity with the references, and what to avoid). A paragraph left out takes the house default:\n"
-        + "\n".join(f"- {key} ({label}): {default}" for key, label, default in takes_module.STANDING)
+        "0 to the length with no gap, and the standing paragraphs that hold for the whole clip.\nWrite every take in "
+        "full: more things to see, never a thing said twice, no praise words. A beat is one shot in five parts. camera: "
+        "shot size, lens, angle and height, where it stands (over whose shoulder, through what), its move with direction, "
+        "start, end, and speed, what it lands on, and focus. frame: the composition as a map, with foreground, middle, and "
+        "background, where each thing sits (top left, left third, bottom edge), who is in front of whom, how large, "
+        "facing which way, what is soft and what sharp. action: who, by tag, does what: one large action and the reaction it "
+        "causes in a shot up to 3 seconds, two in 4 or 5, each told fully (which hand, how the weight shifts, the path "
+        "across the frame, how the face changes, where it ends) and never a chain of small steps; a small event the story "
+        "needs is its own close shot. world: two or three things large enough to read on a phone that move by themselves "
+        "(water, smoke, rain, cloth, a crowd, a sweeping light), each with its direction, speed, and what it does to the "
+        "people or the light; never dust, single hairs, clock hands, or glints. sound: the place, effects tied to what is seen, and each line in full with its speaker, "
+        "voice, and delivery, 15 to 30 words. A shot is 140 to 220 words over camera, frame, action, and world (80 or "
+        "more for an insert of 2 seconds or less), and at most a third of the shots are locked off.\n"
+        "The general part is as full as the shots, about 1,000 to 1,300 words, written once a film, on its first "
+        "take, and given to the others by `like`. Each reference's note (30 to 60 words): who or what it is in full, for someone "
+        "who cannot see it (name, role in the story, age, build, height beside the others, face, hair, clothes head to "
+        "shoe, marks, what they carry; a place's layout and light; a prop's shape and wear; a voice's pitch, pace, and "
+        "manner), then what to take from it and ignore. look (60 to 100): the look line word for word, then line, "
+        "shading, textures, color, lens character, and how things move. staging (130 to 200): the place as a map (walls, "
+        "floor, ceiling, doors, windows, furniture and distances, who is always on which side, entrances, what lies "
+        "outside, the line the camera keeps one side of). lighting (100 to 160): every source by place, height, size, "
+        "warmth, and hardness; key, fill, rim, practicals; what stays dark, where shadows fall, what the air does, and how "
+        "it changes over the take; where a scene's light and colors are fixed they arrive in look by themselves, so agree "
+        "with them and do not repeat them. camera (40 to 80): lenses, height, moves, cuts. acting (40 to 70 a character): "
+        "goal, obstacle, tactic, walk, hands, gaze, one habit. music (80 to 130): by seconds, instruments, tempo, where it "
+        "builds and stops; only a one-take piece, since a film of several takes has one score laid in the edit. "
+        "continuity and avoid (60 to 100 together): what stays where and is worn and held from which shot, then two "
+        "sentences to avoid.\n"
+        "45 seconds is 10 to 15 shots and 18,000 to 22,000 characters in all, 30 is 7 to 10 and 13,000 to 17,000, 15 is 4 "
+        "to 6 and 8,000 to 11,000; 25,000 is the most. A one-shot take is one beat told in phases. A thin take is sent "
+        "back.\n"
+        "A paragraph left out takes the house default:\n"
+        + "\n".join(f"- {key} ({label}): {default}" for key, label, default in takes_module.STANDING if default)
         + "\nOn model cinematic: name each character by their own tag with role character, and their character sheet "
         "is what is sent (a character with no sheet is refused); always name the place, role place; never send a "
-        "storyboard panel or style picture, but write what it shows into the beats (who enters from where, the "
-        "composition, the camera move); the one frame allowed is the last frame of the take before, kept with "
+        "storyboard panel or style picture, but write what it shows into the beats; the one frame allowed is the last frame of the take before, kept with "
         "video_frame, role frame. A prop that matters is a library entry with role prop. A piece up to 45 seconds is one take, its shots as beats; a longer one is the "
         "fewest takes, cut where a scene changes."
-        + "\nSeveral takes of one sequence go on one card, so the person reviews them together. This ends your turn: "
-        "the person edits the card and presses Generate, which comes back naming the takes approved, or asks for "
-        "changes in words, and you then show the takes again with the same take_id, revised. Never write the "
-        "prompt yourself afterwards: generate_video with take sends the approved one.",
+        + "\nSeveral takes of one sequence go on one card. This ends your turn: the person edits the card and presses "
+        "Generate, naming the takes approved, or asks for changes. Never write the prompt yourself afterwards: "
+        "generate_video with take sends the approved one.\nTo change a take, or to make the next take or episode of the "
+        "same film, give `like` and only what is new; in a revision, a beat takes the place of the one at its start.",
         {
             "title": {"type": "string", "description": "The card's heading: the scene or sequence, in the person's words."},
             "look": {
@@ -2312,6 +2339,10 @@ TOOLS = [
                     "type": "object",
                     "properties": {
                         "take_id": {"type": "string", "description": "Lowercase letters, digits, and dashes, like p1-c01; keep it when you revise the take."},
+                        "like": {
+                            "type": "string",
+                            "description": "The take_id of a take shown before, or earlier on this card, which gives whatever this one leaves out.",
+                        },
                         "title": {"type": "string", "description": "What the take is, in a few words."},
                         "model": {"type": "string", "description": "As generate_video's model: standard, fast, draft, cinematic, long, or a fal endpoint id."},
                         "duration_seconds": {"type": "integer", "minimum": 2, "maximum": 45},
@@ -2332,7 +2363,10 @@ TOOLS = [
                                 "properties": {
                                     "tag": STRING,
                                     "role": {"type": "string", "enum": list(takes_module.ROLES)},
-                                    "note": {"type": "string", "description": "What the model takes from it and ignores, as the skill's REFERENCES line says it."},
+                                    "note": {
+                                        "type": "string",
+                                        "description": "Who or what it is in full, then what the model takes from it and ignores.",
+                                    },
                                 },
                                 "required": ["tag", "role"],
                             },
@@ -2347,15 +2381,28 @@ TOOLS = [
                                 "properties": {
                                     "start": {"type": "number", "minimum": 0},
                                     "end": {"type": "number", "minimum": 0},
-                                    "action": {"type": "string", "description": "Who (tags) does what, where, and how they act it."},
-                                    "camera": {"type": "string", "description": "Size, angle, lens, one move and its speed, or locked off."},
+                                    "camera": {
+                                        "type": "string",
+                                        "description": "Size, lens, angle, position, the move with its start, end, and speed, or "
+                                        "locked off, and focus.",
+                                    },
+                                    "frame": {
+                                        "type": "string",
+                                        "description": "Foreground, middle, and background: what is where, in front of what, how large. "
+                                        "Always written.",
+                                    },
+                                    "action": {"type": "string", "description": "Who (tags) does what, in order, and how they act it."},
+                                    "world": {
+                                        "type": "string",
+                                        "description": "The light and what moves by itself, each at its own pace. Always written.",
+                                    },
                                     "sound": {
                                         "type": "string",
                                         "description": "What is heard: the place, the effects, a line in full with its speaker "
                                         "and their voice reference. Empty only for a beat that is quiet beside others.",
                                     },
                                 },
-                                "required": ["start", "end", "action", "camera"],
+                                "required": ["start"],
                             },
                             "description": "From 0 to duration_seconds, in order, each starting where the one before ends.",
                         },
@@ -2366,7 +2413,7 @@ TOOLS = [
                         "save_to": SAVE_TO,
                         "scene": SCENE,
                     },
-                    "required": ["take_id", "title", "duration_seconds", "beats"],
+                    "required": ["take_id"],
                 },
             },
         },
@@ -3979,6 +4026,12 @@ LOOK_UNSETTLED = (
 WORDS_HELD = "Shown to the person first"
 # The summary a take held for its open look leaves in the log (`Agent.tool_show_take`)
 LOOK_HELD = "The look is chosen first"
+# What the agent is told of takes it wrote thin (`takes.thin`), with what each lacks, and the summary the refusal leaves
+TAKE_THIN = (
+    "This was not shown: it is written too thin to film well. {}\nWrite all of it, in one rewrite, and show the takes again "
+    "with the same take_ids, giving only what changes: the rest is kept from these."
+)
+DETAIL_HELD = "Every shot is written in full"
 # The summary a video held for having no sound leaves in the log (`Agent.silence_refused`)
 SILENCE_HELD = "A video is made with its sound"
 # What a picture held for an unshown story is told when it is made again with nothing shown in between
@@ -5174,6 +5227,10 @@ class Turn:
         # anything on their screen yet, words or a result's card (`SHOWING`), which a question may then point at
         self.asked = False
         self.shown = False
+        # The takes sent back this turn for being written thin, by id, each once, and the takes as this turn's calls to show
+        # them left them, by id, which one that says only what changes is filled from (`Agent.tool_show_take`)
+        self.thinned: set[str] = set()
+        self.drafts: dict[str, dict[str, Any]] = {}
         # Whether the person's message asks the agent something (`ASKING`, set as the turn begins in `converse`), and
         # whether the agent has written words of its own yet, which that question's answer starts with
         self.questioned = False
@@ -5686,6 +5743,8 @@ class Agent:
         self.approval_poll_seconds: float = APPROVAL_POLL_SECONDS
         # Whether a video waits for a take the person approved, unless their setting says otherwise (`asks_before_video`)
         self.takes_first = True
+        # Whether a take the agent writes thin is sent back to be written in full (`takes.thin`)
+        self.takes_in_full = True
         # A definition that names a tool or a skill there is none of stops the agent here, not in the middle of a
         # person's turn
         known = {skill.name for skill in skills}
@@ -9685,11 +9744,20 @@ class Agent:
 
         A take is shown with sound (`soundtrack.py`). One whose `audio` is
         false is refused unless its `silent_because` holds
-        (`silence_refused`), and so is one with sound none of whose beats says
-        what is heard. That is a refusal and not a line of the answer, since
+        (`silence_refused`), and so is one with sound that says what is heard in
+        no beat and no music paragraph. That is a refusal and not a line of the answer, since
         showing the card ends the turn: the agent would read the line after
         the person had approved sound that nobody wrote. Sound the person took
         out of every beat on the card stays out (`takes.Standing.hushed`).
+
+        A take need say only what is new: what it leaves out comes from the
+        take its `like` names, or its own id's where it was shown before
+        (`completed`, `takes.filled`).
+
+        A take written thin (`takes.thin`) is refused with all that it lacks, so
+        one rewrite fixes it, and only once in a turn for each take: shown
+        again, it is shown as given. A take whose shots stand as the person
+        last saw or left them is not judged (`unchanged`).
 
         A take's references are put in the library's order of standing
         (`takes.approved_first`), approved entries first, and each carries the
@@ -9712,6 +9780,7 @@ class Agent:
         """
         if turn.asked:
             raise Refused(409, "Ask one question at a time; show the takes after the person answers.")
+        written, takes = takes, self.completed(turn, takes)
         try:
             proposed = takes_module.read_takes(takes)
         except takes_module.Invalid as invalid:
@@ -9725,14 +9794,25 @@ class Agent:
                 brief = " ".join(self.persons_words(turn))
                 raise Refused(409, video_look.refusal(scene, problem, brief), LOOK_HELD)
             settled_by = {video_look.WORDS_KEY: " ".join(look.split())}
-        for take, given in zip(proposed, takes, strict=True):
+        for take, given, own in zip(proposed, takes, written, strict=True):
+            # Silence carried over from the take this one is like was settled when that one was
             silent = self.silence_refused(turn, given.get(soundtrack.REASON)) if take.audio is False else None
-            if silent:
+            if silent and own.get("audio") is False:
                 raise Refused(409, silent, SILENCE_HELD)
+        turn.drafts.update({take.take_id: {**take.as_data(), "scene": take.scene} for take in proposed})
         unsaid = [take for take in proposed if take.audio is not False and not take.says_sound()]
         unwritten = [take.take_id for take in unsaid if not self.hushed(turn, take)]
         if unwritten and turn.controls.holds("sound_always"):
             raise Refused(409, soundtrack.unwritten(unwritten), SILENCE_HELD)
+        said = self.persons_words(turn) if self.takes_in_full else []
+        lacking = {
+            take.take_id: problem for take in proposed
+            if self.takes_in_full and take.take_id not in turn.thinned and (problem := takes_module.thin(take, said))
+            and not self.unchanged(turn, take)
+        }
+        if lacking:
+            turn.thinned.update(lacking)
+            raise Refused(409, TAKE_THIN.format(" ".join(lacking.values())), DETAIL_HELD)
         proposed = self.takes_in_look(turn, proposed)
         lowered = {take.take_id: take.resolution for take in proposed if self.unasked_resolution(turn, take)}
         proposed = [replace(take, resolution=takes_module.USUAL_RESOLUTION) if take.take_id in lowered else take for take in proposed]
@@ -9753,13 +9833,48 @@ class Agent:
             **({"lowered": lowered, "lowered_note": RESOLUTION_LOWERED} if lowered else {}),
             "note": "The person sees the takes. Your turn ends here: their next message says which takes they approved, "
             "with their edits, or what they want changed. For each approved take call generate_video with its take_id, "
-            "all in one step; for changes, show the takes again with the same take_ids, revised."
+            "all in one step; for changes, show the takes again with the same take_ids, giving only what changes."
             + (" expected_time is how long each takes to make once it is sent." if expected else ""),
             **({"rejected": rejected, "rejected_note": "These references are library entries the person rejected; "
                 "the card shows them last. Use one only where the person asked for it, and say so after they answer."}
                if rejected else {}),
         }
         return Result(json.dumps(answer), f"Showed {data['title']}"[:200], ends_turn=True)
+
+    def completed(self, turn: Turn, given: Any) -> Any:
+        """A card's takes as given, each with what it leaves out filled from the take it is like (`takes.filled`).
+
+        That is the take its `like` names: an earlier one on this card or, for
+        its own id, one this turn or the project's log holds. A take without
+        `like` is like itself where its id is known, and is new otherwise.
+
+        Raises:
+            Refused: 404 for a `like` no card showed and no earlier take on this card has.
+        """
+        if not isinstance(given, list):
+            return given
+        made: list[Any] = []
+        card: dict[str, Any] = {}
+        for raw in given:
+            if isinstance(raw, dict):
+                own, like = str(raw.get("take_id")), str(raw.get("like") or "")
+                earlier = card.get(like) if like != own else None
+                if earlier is None:
+                    earlier = self.shown_take(turn, like or own)
+                if like and earlier is None:
+                    raise Refused(404, f"There is no take {like!r} to take the rest from: no card showed it, and no earlier take "
+                                  "on this card has that id. Write the take in full.")
+                raw = takes_module.filled(raw, earlier)
+                card[own] = raw
+            made.append(raw)
+        return made
+
+    def shown_take(self, turn: Turn, take_id: str) -> dict[str, Any] | None:
+        """A take as data, as this turn's last call to show it left it, else as the project's log does, or nothing."""
+        if take_id in turn.drafts:
+            return turn.drafts[take_id]
+        history = self.sessions.take_history(turn.project, take_id)
+        return None if history is None else {**history.take.as_data(), "scene": history.take.scene}
 
     def unasked_resolution(self, turn: Turn, take: takes_module.Take) -> bool:
         """Whether a take is long to make for a sharper resolution (`takes.long_for_sharpness`) that the person never asked for.
@@ -9779,6 +9894,11 @@ class Agent:
         """Whether a take says nothing is heard because the person took the sound out of its beats on a card."""
         history = self.sessions.take_history(turn.project, take.take_id)
         return history is not None and history.hushed
+
+    def unchanged(self, turn: Turn, take: takes_module.Take) -> bool:
+        """Whether a take's shots stand as they last did in the log, shown or as the person left them."""
+        history = self.sessions.take_history(turn.project, take.take_id)
+        return history is not None and history.take.beats == take.beats
 
     def approved_take(self, turn: Turn, take_id: str) -> dict[str, Any]:
         """The take a video is made from: as the person last approved it, with its prompt, its `save_to`, and the approval's id.

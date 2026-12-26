@@ -2104,7 +2104,7 @@ every step re-reads the whole session; the next turn resumes from the summary.
   for no sound, copied from a message they sent, or the library tag of the
   recording the video is cut to in the edit. Any other reason, or none, is a
   409 that says how to give the video its sound, and a take with sound whose
-  beats say nothing of what is heard is refused the same way. A take the
+  beats and music say nothing of what is heard is refused the same way. A take the
   person approved is made as they approved it. What makes, keeps, previews,
   or looks at a video answers its `sound`: the track's codec, `none`, or
   `silent` for a track with nothing in it. A turn whose last finished video
@@ -3697,8 +3697,9 @@ for every model, and for subagents.
               "aspect_ratio": "9:16", "resolution": "720p", "audio": null,
               "references": [{"tag": "@mara", "role": "character", "note": "Facial features only.",
                               "name": "Mara", "section": "Characters", "status": "approved", "sends": "@mara-sheet"}],
-              "beats": [{"start": 0, "end": 3, "action": "...", "camera": "...", "sound": "..."}],
-              "standing": {"look": "...", "camera": "...", "acting": "...", "continuity": "...", "avoid": "..."},
+              "beats": [{"start": 0, "end": 3, "camera": "...", "frame": "...", "action": "...", "world": "...", "sound": "..."}],
+              "standing": {"look": "...", "staging": "...", "lighting": "...", "camera": "...", "acting": "...", "continuity": "...", "music": "...",
+                           "avoid": "..."},
               "headline": "A 10-second video on Seedance 2.5, 9:16 at 720p", "model_label": "Seedance 2.5",
               "models": [{"id": "standard", "label": "Seedance 2.5", "seconds": [4, 30], "resolutions": ["480p", "..."]}],
               "prompt": "<the exact prompt>", "family": "timed", "credits": 92.0, "save_to": {}}],
@@ -3709,7 +3710,17 @@ for every model, and for subagents.
   ```
 
   A take's beats run from 0 to its length with no gap or overlap, each at
-  least half a second (at most 16 beats); every tag a beat names is one of its
+  least half a second (at most 16 beats). A beat is one shot in five written
+  parts, which the prompt says in this order: `camera`, `frame` (the
+  composition: foreground, middle, and background), `action`, `world` (the
+  light and what moves by itself), and `sound`; `frame` and `world` may be
+  empty. Three standing paragraphs have no house default and are left out of the
+  prompt where empty: `staging` (the whole place as a map), `lighting` (every
+  source of light; a scene's fixed light and colors arrive in `look` by
+  themselves, and any copy of them here is dropped), and `music` (the
+  score by seconds, for a piece that is one take; a take that has one counts as
+  saying what is heard, its `avoid` default drops "No music.", and an `avoid`
+  or a beat's `sound` saying there is none is refused). Every tag a beat names is one of its
   references, and each reference is a library entry (`media` carries its
   picture under its tag). References are put in the library's order of
   standing (`takes.approved_first`): entries whose `metadata.status` is
@@ -3722,6 +3733,31 @@ for every model, and for subagents.
   `timed` (Seedance and Happy Wan, the cinematic skill's shot list) and
   `paragraph` (any other endpoint). `credits` is the price `generate_video`
   charges for it (`Sessions.take_credits`, the same quote the charge uses).
+- **Only what is new.** A take may give `like`: the id of a take already shown
+  in the project, its own where it is a revision (which a take shown again under
+  its id is without saying), or of an earlier take on the same card. Whatever it
+  leaves out comes from that one, as the person last left it (`takes.filled`):
+  the model, length, frame, resolution, sound, scene, title, each standing
+  paragraph, the references when none are given, and a reference's `note`. A
+  paragraph or note given empty is emptied. Beats left out are that take's; in a
+  revision a beat takes the place of the one at its start, keeping what it
+  leaves out, unless the beats given cover the take alone; for any other `like`
+  they are the take's own. A `like` that names nothing is refused. A take
+  `show_take` refused after reading it is kept for the turn, so its rewrite
+  gives only what changes too.
+- **Written in full.** `show_take` sends back a take on a `timed` model that is
+  thin (`takes.thin`), in one message naming all it lacks: in a shot, a camera,
+  frame, action, or world, or words for its seconds (24 a second, at least 60,
+  never needing more than 160); in the take, enough shots for the length, no
+  more than a third of them locked off, and, where it is long or cinematic, the
+  general part: staging, lighting, acting of its own where it has characters, a
+  note of at least 20 words on each character and place, and a whole prompt of
+  at least 400 words and 37 a second (about 12,000 characters at 45 seconds).
+  Each take is sent back at most once in a turn and then shown as given. A take
+  made of the person's own words, one whose camera paragraph is a written
+  camera's (`previs-film`), one whose shots stand as the person last saw them,
+  what the person edits or approves, and what is made while the person is away
+  are not judged.
 - **The wait.** A take also carries `expected_minutes`, how long it is expected to take, from
   the paces measured in `generation.py` (`CatalogPreset.pace`: Happy Wan and Muse
   Video 2), rounded up; it is absent for a model nobody measured, and the card then
@@ -3763,8 +3799,8 @@ for every model, and for subagents.
   made with Happy Wan (cinematic).") and how long that takes ("About 26 minutes
   to make."), with Generate and View details. The
   details show the settings, each reference as a small picture with its tag,
-  and the beats as one text (each shot's time, what happens, and its
-  `Camera:` and `Sound:` lines), read back into the same beats; a reference's
+  and the beats as a list of shots, each with its time and five parts (Camera,
+  In the frame, What happens, The world around it, Sound); a reference's
   role is sent back as the card received it. As the person edits, the page asks
   `POST /v1/projects/{pid}/takes/preview {ui_id, take} -> {prompt, family, headline, model_label, credits,
   expected_minutes?, fast?}` (`Sessions.take_said`, which the card is written from too),

@@ -11,15 +11,16 @@
  * The card opens folded on one sentence of what is about to be made ({@link madeLine}): the length,
  * the number of shots (a take's beats), and the model, or for a card of several takes their total.
  *
- * Unfolded, a take's beats are one text the person edits as a page ({@link shotsText}): each shot
- * opens on its time, such as `0–3s`, then says what happens, and lines that open on `Camera:` or
- * `Sound:` say what the camera does and what is heard. {@link readShots} reads the text back into
- * beats, the fields the control plane's answer format (`takes.read_answer`) carries, so the format
- * does not change with the way the card shows it. A tag the text writes (`@mara`) stays as typed;
+ * Unfolded, a take's beats are a list of shots, each with its five written parts
+ * ({@link BEAT_PARTS}): the camera, what is in the frame, what happens, the world around it, and
+ * the sound, which the person may also edit as one text ({@link shotsText}, {@link readShots}), the fields the control plane's answer format (`takes.read_answer`) carries. A take
+ * with no `frame` or `world` reads them as empty. A tag the words write (`@mara`) stays as typed;
  * the control plane refuses one the take does not name.
  *
  * A take's time is a timeline from 0 to its length with no gap or overlap, the rule the control
- * plane holds it to (`takes.check_timeline`). Changing the length ({@link setDuration}) lets the
+ * plane holds it to (`takes.check_timeline`). Moving a cut ({@link setCut}), adding a shot
+ * ({@link addShot}), removing one ({@link removeShot}), and moving one ({@link moveShot}) keep it
+ * so. Changing the length ({@link setDuration}) lets the
  * last beat take the difference, or shares it in proportion where the last beat would be too
  * short. Times are tenths of a second, as the control plane reads them. {@link timelineProblem}
  * says what is wrong where a take, as the person typed it or as it arrived, breaks the rule.
@@ -35,6 +36,7 @@ import type {
   TakeFields,
   TakeModel,
   TakeReference,
+  TakeStanding,
 } from "../../lib/api";
 import {
   arrayOf,
@@ -191,20 +193,43 @@ export function timelineProblem(
   return null;
 }
 
-/**
- * A line that opens a shot in a take's text: its time, such as `0–3s`, `0-3s`, or `0 to 3 s`, and
- * what happens, where the line goes on past the time.
- */
+/** A part of a shot that is written in words: its field of a {@link TakeBeat} and what the card calls it. */
+export interface BeatPart {
+  /** Its field. */
+  key: "camera" | "frame" | "action" | "world" | "sound";
+  /** Its label on the card, in everyday words. */
+  label: string;
+}
+
+/** A shot's written parts, in the order the card shows them and the prompt writes them. */
+export const BEAT_PARTS: readonly BeatPart[] = [
+  { key: "camera", label: "Camera" },
+  { key: "frame", label: "In the frame" },
+  { key: "action", label: "What happens" },
+  { key: "world", label: "The world around it" },
+  { key: "sound", label: "Sound" },
+];
+
+/** A line that opens a shot in a take's text: its time, such as `0–3s`, `0-3s`, or `0 to 3 s`, and any words after it. */
 const SHOT_TIME =
   /^\s*(\d+(?:\.\d+)?)\s*s?\s*(?:[-–—]|to)\s*(\d+(?:\.\d+)?)\s*s(?![a-z])[\s:.,–—-]*(.*)$/i;
 
-/** A line of a shot that says what the camera does or what is heard. */
-const SHOT_LINE = /^\s*(camera|sound)\s*:\s*(.*)$/i;
+/** The words that open a line of each part: its label, or the short name of its field. */
+const PART_NAMES: ReadonlyMap<string, BeatPart["key"]> = new Map(
+  BEAT_PARTS.flatMap((part): [string, BeatPart["key"]][] => [
+    [part.label.toLowerCase(), part.key],
+    [part.key, part.key],
+  ]),
+);
+
+/** A line that opens on a word or a few and a colon, which names a part where {@link PART_NAMES} has them. */
+const PART_LINE = /^([a-z][a-z ]*?)\s*:\s*(.*)$/i;
 
 /**
- * A take's beats as the one text the card edits them in: each shot its time on a line of its own,
- * what happens under it, then a `Camera:` and a `Sound:` line where it has them, a blank line
- * between shots. {@link readShots} reads it back.
+ * A take's beats as one text, which the card's "As text" view edits: each shot its time on a line of
+ * its own, then a line for each part it has, opening on the part's label ({@link BEAT_PARTS}), a
+ * blank line between shots. A part's own line breaks are written as spaces, so no part of it can
+ * read as another shot or part. {@link readShots} reads the text back.
  *
  * @param beats The beats.
  * @returns The text.
@@ -214,9 +239,10 @@ export function shotsText(beats: readonly TakeBeat[]): string {
     .map((beat) =>
       [
         `${secondsSaid(beat.start)}–${secondsSaid(beat.end)}s`,
-        ...(beat.action === "" ? [] : [beat.action]),
-        ...(beat.camera === "" ? [] : [`Camera: ${beat.camera}`]),
-        ...(beat.sound === "" ? [] : [`Sound: ${beat.sound}`]),
+        ...BEAT_PARTS.flatMap((part) => {
+          const words = (beat[part.key] ?? "").replace(/\s*\n\s*/g, " ");
+          return words === "" ? [] : [`${part.label}: ${words}`];
+        }),
       ].join("\n"),
     )
     .join("\n\n");
@@ -234,17 +260,19 @@ export interface ShotsRead {
  * Reads a take's text ({@link shotsText}) back into beats.
  *
  * A line that opens on a time starts a shot, and words after the time on that line are what
- * happens; a `Camera:` or `Sound:` line sets that field of the shot it is under, and every other
- * line goes on with what happens, joined by a space, as a beat's field is one line. Blank lines
- * only part shots. Whether the times make a timeline is {@link timelineProblem}'s to say.
+ * happens; a line that opens on a part's label (`In the frame:`, or `Frame:`) starts that part, and
+ * every other line goes on with the part above it, joined by a space, so a pasted paragraph may
+ * wrap. A part the shot leaves out is empty, and blank lines only part shots. Whether the times make
+ * a timeline is {@link timelineProblem}'s to say.
  *
  * @param text The text.
  * @returns The beats, or what keeps the text from reading as them.
  */
 export function readShots(text: string): ShotsRead {
-  const beats: TakeBeat[] = [];
+  const beats: Required<TakeBeat>[] = [];
+  let part: BeatPart["key"] = "action";
   for (const line of text.split("\n")) {
-    const words = line.trim();
+    let words = line.trim();
     if (words === "") {
       continue;
     }
@@ -253,11 +281,17 @@ export function readShots(text: string): ShotsRead {
       beats.push({
         start: tenth(Number(time[1])),
         end: tenth(Number(time[2])),
-        action: (time[3] ?? "").trim(),
         camera: "",
+        frame: "",
+        action: "",
+        world: "",
         sound: "",
       });
-      continue;
+      part = "action";
+      words = (time[3] ?? "").trim();
+      if (words === "") {
+        continue;
+      }
     }
     const beat = beats.at(-1);
     if (beat === undefined) {
@@ -266,15 +300,13 @@ export function readShots(text: string): ShotsRead {
         problem: "Start each shot with its time, like 0–3s.",
       };
     }
-    const labeled = SHOT_LINE.exec(words);
-    const field =
-      labeled === null
-        ? "action"
-        : labeled[1]?.toLowerCase() === "camera"
-          ? "camera"
-          : "sound";
-    const said = labeled === null ? words : (labeled[2] ?? "").trim();
-    beat[field] = beat[field] === "" ? said : `${beat[field]} ${said}`;
+    const labeled = PART_LINE.exec(words);
+    const named = PART_NAMES.get((labeled?.[1] ?? "").toLowerCase());
+    if (named !== undefined) {
+      part = named;
+      words = (labeled?.[2] ?? "").trim();
+    }
+    beat[part] = beat[part] === "" ? words : `${beat[part]} ${words}`.trim();
   }
   if (beats.length === 0) {
     return {
@@ -289,6 +321,200 @@ export function readShots(text: string): ShotsRead {
     };
   }
   return { beats, problem: null };
+}
+
+/**
+ * Sets one written part of one shot.
+ *
+ * @param take The take.
+ * @param index The shot, from 0.
+ * @param part The part's field.
+ * @param words What it says now.
+ * @returns The take.
+ */
+export function setPart(
+  take: TakeFields,
+  index: number,
+  part: BeatPart["key"],
+  words: string,
+): TakeFields {
+  return {
+    ...take,
+    beats: take.beats.map((beat, at) =>
+      at === index ? { ...beat, [part]: words } : beat,
+    ),
+  };
+}
+
+/**
+ * Moves the cut between a shot and the next one, so the timeline keeps no gap or overlap: the one
+ * ends and the other starts at the new time. The time is held so that both shots run at least
+ * {@link SHORTEST_BEAT}.
+ *
+ * @param take The take.
+ * @param index The shot before the cut, from 0.
+ * @param seconds Where the cut goes.
+ * @returns The take; unchanged where there is no next shot or the time is not a number.
+ */
+export function setCut(
+  take: TakeFields,
+  index: number,
+  seconds: number,
+): TakeFields {
+  const before = take.beats[index];
+  const after = take.beats[index + 1];
+  if (before === undefined || after === undefined || Number.isNaN(seconds)) {
+    return take;
+  }
+  const cut = tenth(
+    Math.max(
+      before.start + SHORTEST_BEAT,
+      Math.min(seconds, after.end - SHORTEST_BEAT),
+    ),
+  );
+  if (cut === before.end && cut === after.start) {
+    return take;
+  }
+  return {
+    ...take,
+    beats: take.beats.map((beat, at) =>
+      at === index
+        ? { ...beat, end: cut }
+        : at === index + 1
+          ? { ...beat, start: cut }
+          : beat,
+    ),
+  };
+}
+
+/**
+ * Moves a shot one place earlier or later. It keeps its words and how long it runs, and the two
+ * shots that changed places are laid end to end where they stood.
+ *
+ * @param take The take.
+ * @param index The shot, from 0.
+ * @param by -1 for earlier, 1 for later.
+ * @returns The take; unchanged where there is no place that way.
+ */
+export function moveShot(
+  take: TakeFields,
+  index: number,
+  by: -1 | 1,
+): TakeFields {
+  const moved = take.beats[index];
+  const other = take.beats[index + by];
+  if (moved === undefined || other === undefined) {
+    return take;
+  }
+  const beats = take.beats
+    .toSpliced(index, 1, other)
+    .toSpliced(index + by, 1, moved);
+  return { ...take, beats: laid(beats, lengthsOf(beats)) };
+}
+
+/**
+ * Whether a shot can be split for a new one after it: the take has room for one more, and the shot
+ * is long enough to give each half {@link SHORTEST_BEAT}.
+ *
+ * @param take The take.
+ * @param index The shot, from 0.
+ * @returns Whether it can.
+ */
+export function canAddShot(take: TakeFields, index: number): boolean {
+  const beat = take.beats[index];
+  return (
+    beat !== undefined &&
+    take.beats.length < MOST_BEATS &&
+    tenth(beat.end - beat.start) >= 2 * SHORTEST_BEAT
+  );
+}
+
+/**
+ * Adds an empty shot after one, in the second half of its time.
+ *
+ * @param take The take.
+ * @param index The shot it follows, from 0.
+ * @returns The take; unchanged where {@link canAddShot} says it cannot.
+ */
+export function addShot(take: TakeFields, index: number): TakeFields {
+  const beat = take.beats[index];
+  if (beat === undefined || !canAddShot(take, index)) {
+    return take;
+  }
+  const half = tenth((beat.start + beat.end) / 2);
+  const added: TakeBeat = {
+    start: half,
+    end: beat.end,
+    camera: "",
+    frame: "",
+    action: "",
+    world: "",
+    sound: "",
+  };
+  return {
+    ...take,
+    beats: take.beats.toSpliced(index, 1, { ...beat, end: half }, added),
+  };
+}
+
+/**
+ * Removes a shot, giving its time to the one before it, or to the next where it is the first.
+ *
+ * @param take The take.
+ * @param index The shot, from 0.
+ * @returns The take; unchanged where it is the only shot.
+ */
+export function removeShot(take: TakeFields, index: number): TakeFields {
+  const gone = take.beats[index];
+  if (gone === undefined || take.beats.length < 2) {
+    return take;
+  }
+  const beats = take.beats.toSpliced(index, 1);
+  const at = Math.max(0, index - 1);
+  return {
+    ...take,
+    beats: beats.map((beat, each) =>
+      each !== at
+        ? beat
+        : index === 0
+          ? { ...beat, start: gone.start }
+          : { ...beat, end: gone.end },
+    ),
+  };
+}
+
+/** What opens the Avoid paragraph's house words for a take with no music paragraph (`takes.AVOID_QUIET`). */
+const NO_MUSIC = "No music. ";
+
+/**
+ * A standing paragraph of a take as the card shows it, with the house's words for it. A key the take
+ * leaves out reads as the house's words. The house's words for Avoid say there is no music only where
+ * the take has no music paragraph, as `takes.read_take` reads them, so music written on the card is
+ * not contradicted by the words it was shown with.
+ *
+ * @param take The take.
+ * @param paragraph The paragraph.
+ * @returns What it says, and what "Reset this section" puts back.
+ */
+export function paragraphOf(
+  take: TakeFields,
+  paragraph: TakeStanding,
+): { value: string; house: string } {
+  const written = take.standing[paragraph.key];
+  if (paragraph.key !== "avoid") {
+    return { value: written ?? paragraph.default, house: paragraph.default };
+  }
+  const scored = paragraph.default.startsWith(NO_MUSIC)
+    ? paragraph.default.slice(NO_MUSIC.length)
+    : paragraph.default;
+  const house =
+    (take.standing.music ?? "").trim() === "" ? paragraph.default : scored;
+  const untouched =
+    written === undefined ||
+    written === "" ||
+    written === scored ||
+    written === paragraph.default;
+  return { value: untouched ? house : written, house };
 }
 
 /**
@@ -523,6 +749,8 @@ const isBeat = (value: unknown): value is TakeBeat =>
   isNumber(value.end) &&
   isString(value.action) &&
   isString(value.camera) &&
+  (value.frame === undefined || isString(value.frame)) &&
+  (value.world === undefined || isString(value.world)) &&
   isString(value.sound);
 
 /** Checks a value into a {@link TakeReference}. */
@@ -576,12 +804,14 @@ export function fieldsOf(take: TakeFields): TakeFields {
       role,
       note: note ?? "",
     })),
-    beats: take.beats.map(({ start, end, action, camera, sound }) => ({
-      start,
-      end,
-      action,
-      camera,
-      sound,
+    beats: take.beats.map((beat) => ({
+      start: beat.start,
+      end: beat.end,
+      camera: beat.camera,
+      frame: beat.frame ?? "",
+      action: beat.action,
+      world: beat.world ?? "",
+      sound: beat.sound,
     })),
     standing: { ...take.standing },
   };

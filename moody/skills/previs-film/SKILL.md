@@ -80,8 +80,9 @@ will play), the shots, and the lenses yourself, and say them in plain words.
 
 6. **Show the take, then make it.** `show_take` with `model="long"`, `duration_seconds` 4 to 30,
    `resolution="720p"`, the references (the person's face and body, the props, the places), and one
-   beat a shot: `camera` is that shot's camera and blocking lines as written, `action` what happens,
-   `sound` what is heard with a line in full. Set the `camera` paragraph to "Only the camera moves
+   beat a shot: `camera` is that shot's camera and blocking lines as written, `frame` the near, middle,
+   and far of it, `action` what happens, `world` the light and what moves by itself, `sound` what is
+   heard with a line in full (the `cinematic` skill's `references/shot-writing.md`). Set the `camera` paragraph to "Only the camera moves
    written. Left and right are the viewer's." After they press Generate,
    `generate_video(take="...")`. A film over 30 seconds is several parts (the handoff's `drafts`),
    each its own take, joined afterwards.
@@ -90,7 +91,9 @@ will play), the shots, and the lenses yourself, and say them in plain words.
 
 ## Taste
 
-- One idea a shot, and one camera move. Two moves at once come out as one.
+- One idea a shot, its main action single and clear, with the frame full around it: near and far,
+  and things moving by themselves (the `cinematic` skill's `references/shot-writing.md`).
+- One camera move at a time; two at once come out as one, so two phases are said in order.
 - Cut on a change of size or side; three seconds a shot reads, under two does not.
 - Say a move as what it does to the picture, through the whole shot, and how it ends, as the handoff
   writes it. A distance alone, or "slowly", often leaves the camera standing.
