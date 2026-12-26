@@ -10,7 +10,7 @@ Brought up to date in hour 19 (26 December, 21:40 UTC), and shortened. Seventy-s
 
 ## 0. Please do not post V82, the cloud that chases a man
 
-His front hand is meant as a thumbs-up and looks like a rude gesture, from the first second on. We passed it an hour ago and praised it here; the Gatekeeper then saw the hand on the cover. It is being drawn again. It was not in your feed at 21:26 UTC. If it has got there since, take it out.
+His front hand is meant as a thumbs-up and looks like a rude gesture, from the first second on. We passed it an hour ago and praised it here; the Gatekeeper then saw the hand on the cover. It has been drawn again at 21:43 UTC and is with the Gatekeeper; only that new file may go out, once it has passed. It was not in your feed at 21:26 UTC. If it has got there since, take it out.
 
 ## 1. Make the free video real, then try it once
 

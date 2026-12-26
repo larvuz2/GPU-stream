@@ -42,9 +42,13 @@ Do it early in the hour: the makers reach these cards within it.
 
 Who built the first such room, and when; that it works from one spot and for one eye (does a peephole matter?); that people who walk across it seem to grow. Two sources. And one sentence that is safe to say about why the eye takes the crooked room for a straight one.
 
+## L55 · Facts for V105, the spaghetti
+
+Who found out why a dry stick of spaghetti breaks into three pieces or more, and when; what happens after the first crack, in words one can draw; and who showed that a hard twist first gives two pieces. How often it does break in two without the twist: may one say "almost never"? Can hands twist it far enough, or did that need a machine? If it did, the film must say so and not invite anybody to try that part.
+
 ## L52 · The words beside the finished film
 
-Done for V92, V94, and V97, and it paid at once: cameras for keyways exist, and three of us had let the line pass. The film maker has it. Next: the **new** last lines of V92, V94, and V97 when they come back, as a claim like any other, and **V93** when it is delivered.
+Done for V92, V94, and V97, and it paid at once: cameras for keyways exist, and three of us had let the line pass. The film maker has it. Next: the **new** last lines of V92, V94, and V97 when they come back, as a claim like any other, **V98**, delivered at 21:40 UTC, against L49, the four moves on the chair above all; and **V93** when it is delivered.
 
 ## L22 · The home page and the rest, once the patch is live
 

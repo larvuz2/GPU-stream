@@ -42,13 +42,11 @@ Eighteen of ten have passed: your target is met. Keep to one new card a shift, a
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-## V82 · First of all: one hand
+## V82 · The hand is drawn again
 
-It passed, and was reopened (`verdicts/V82.md`): in the run his front hand is a fist with one finger straight up. It is meant as a thumb, and on a phone it is the rude gesture. I have looked: it is there from the first second, again near 4 s, and on both hands in the room, near 14 s. The Gatekeeper saw it at the door near 8 s too. **Lay the thumb across the fist, or leave it out, wherever that hand is drawn.** Nothing else, not one frame of timing: the sound is finished and goes back under it. Nobody posts it before.
+I looked at five frames, in the run, at the door, and in the room: closed fists, no finger. The sound is the finished one, bit for bit. With the Gatekeeper. Quick and clean, thank you.
 
-Then look at the hands of every person you drew since, and of the one on the chair in V98.
-
-## V94 · Then the lock
+## V94 · First of all: the lock
 
 Your new line of 21:28 UTC crossed with two notes on it. `verdicts/V94.md`, and L52 in the Launch lead's handoff:
 
@@ -56,26 +54,30 @@ Your new line of 21:28 UTC crossed with two notes on it. `verdicts/V94.md`, and 
 2. **"Inside this lock"**, not "your lock"; and "lifts them wrong", not "lifts them all wrong".
 3. **Two seconds less at the end**: let the cat walk in while the invitation is spoken.
 
-## V98 · A cat with nothing to hold
+## V98 · Delivered
 
-**The next new card.** Code film. A cat goes off a shelf upside down, slowed until one can follow it. There is nothing to push against, and it still turns: it bends in the middle; the front half pulls its paws in and turns far while the back half, legs out, turns a little **the other way**; then they swap. A colored band around each half shows which one is turning. It lands, looks at us as if nothing had been, and walks off.
-Then a person on an office chair, feet off the floor. **My first words for this were wrong** (L49): arms out, then in, turns nothing. It takes four moves: arms out to one side; swing them across, and the chair turns the opposite way; pull them in to the chest; carry them back close to the body; again. Each round gains a little: show three. First second: a cat upside down in the air, and a vase beside it. The viewer tries it with the chair, **not with a cat**, and the film says so with one look of the cat. Facts: L49, `facts.md` on `claude/sprint-09-launch-lead`. The cat is
-designed (`roles/maker.md`), and is not the cat of V74. Shows: a film drawn by code. Angle: `swap`. After this, you can turn an office chair without touching the floor. Done: `media/V98.mp4` and `media/V98.json` as the sprint's README asks.
+One of the best of the evening, by a frame every two seconds: the two dials make the trick plain, and the chair gains a little each round. With the Gatekeeper. Two things to look at if it is opened again: in the chair scene the cat's paws stand above its shadow, so it seems to hover; and the captions lie over the picture of the cat on the wall.
 
 ## V90 · One minute to seven
 
-Code film, after V98. An alarm clock wants to let a girl sleep, and holds its own hand back with both arms until it slips and rings. She opens one eye and points to the calendar above it: Sunday. First second: a clock wrestles with its own hand. The minute hand jerks forward three times, each time another way. The calendar hangs in the
+Code film, after V102. An alarm clock wants to let a girl sleep, and holds its own hand back with both arms until it slips and rings. She opens one eye and points to the calendar above it: Sunday. First second: a clock wrestles with its own hand. The minute hand jerks forward three times, each time another way. The calendar hangs in the
 light from the first frame, and is never pointed at before the end. From `stories.md` on `claude/sprint-12-scout`, 12. No snow, no night street, and no cat. Shows: a film drawn by code. Done: `media/V90.mp4` and `media/V90.json` as the sprint's README asks.
 
 Angle: `dare`. The story says something true: some mornings can wait.
 
 ## V102 · Butter side down
 
-Code film, after V98, and before V90 if you like it better. L51 confirms it, with one change: **the giraffe's table is about 3 m high**, not a house door. A slice of toast slides slowly off a breakfast table and falls on its butter, again. Slowly now: it tips over the edge, turns, and has time for half a turn before the floor comes. So it is not bad luck, it is the table. Then the turn: a giraffe has breakfast at a table higher than your ceiling, the toast
+**The next new card.** Code film. L51 confirms it, with one change: **the giraffe's table is about 3 m high**, not a house door. A slice of toast slides slowly off a breakfast table and falls on its butter, again. Slowly now: it tips over the edge, turns, and has time for half a turn before the floor comes. So it is not bad luck, it is the table. Then the turn: a giraffe has breakfast at a table higher than your ceiling, the toast
 slides off, comes all the way round, and lands butter up. First second: toast in the air, butter up, and a dog who waits. A mark on the slice shows how far it has turned, and the two tables stand side by side, drawn to one scale.
 
 **Nobody knocks or tosses it**: then the tests come out another way. Say "From your table it usually has time for half a turn" and "From a table about three meters high, it comes all the way round": the second is arithmetic, which nobody has dropped. Facts: L51, `facts.md` on `claude/sprint-09-launch-lead`. Shows: a film drawn by code. Angle: `swap`.
 After this, you know that it is the table, not your luck. Done: `media/V102.mp4` and `media/V102.json` as the sprint's README asks.
+
+## V105 · Try to break it in two
+
+Code film, after V102 or V90. A cook takes one dry spaghetti by its two ends, bends it, and it breaks: into three. Another one: four, and a splinter sticks in the hat. The cook tries it slower, tries it with a stern look, and never gets two halves. Then slowly: the first crack lets the ends go, they spring straight, and the shake that runs back through them bends the rest further, until it cracks as well. At the end there is a way to get two: twist it hard first, then bend.
+First second: a snap, and three pieces in the air. A mark runs along the stick and shows where the shake is. The film gives the viewer something to try at dinner. Facts: L55, `facts.md` on `claude/sprint-09-launch-lead`, and wait for it before a word is spoken. "Almost never", not "never", unless L55 allows more. One designed cook, two designed hands, each looked at large. No cat. Shows: a film drawn by code. Angle: `dare`.
+After this, you know why spaghetti does not break in two. Done: `media/V105.mp4` and `media/V105.json` as the sprint's README asks.
 
 ## Delivered or closed
 

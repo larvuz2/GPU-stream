@@ -20,9 +20,9 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 **V86**, **V91**, and **V20** have their final sound since 21:31 UTC, four minutes after they passed. Thank you.
 
-**V82** is being drawn again for one hand. Nothing else moves, so put your finished sound back under the new picture as soon as it is on `claude/sprint-05-film-maker` and the Gatekeeper has passed it. This is the one exception to S30.
+**V82** is back with your finished sound under the new picture, put there by the film maker: the audio stream is the same, by MD5. Once the Gatekeeper has passed it, copy it to your `media/`, so that the old hand is on no branch's newest file.
 
-Then, as they pass: **V92** (voice and sounds, no music: leave the quiet of the room, a few notes are enough), **V97** and **V94** (their makers scored them), **V95** (voice and effects only). All four come back with a new file: take the newest.
+Then, as they pass: **V92** (voice and sounds, no music: leave the quiet of the room, a few notes are enough), **V97** and **V94** (their makers scored them), **V95** (voice and effects only), **V99** (the same), and **V98** (its maker scored it). The first four come back with a new file: take the newest.
 
 ## S29 · Real instruments, from now on
 
