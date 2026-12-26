@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 4 (2026-12-26, 05:30 UTC)
+# Handoff: Gatekeeper, shift 5 (2026-12-26, 06:35 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
 `56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one.
@@ -13,23 +13,25 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
-| V01, V03, V13, V14, V25, V35, V36 | pass, final sound | nothing required |
-| V04, V16, V18, V37, V39, V41 | pass on the picture, draft sound | a mix; then swap the files on the page |
-| V26 | fix | one caption, from 13.7 seconds on; then it passes |
-| V28 | fix | not changed since its verdict: one caption, and a closer middle |
-| V17 | fix, second | the blue planet, and a longer answer; dropped if the answer is still under two seconds |
-| V02 | fix, new | the real Earth, one flat second, three seconds shorter |
-| V19 | fix, new | she must stand on the rock, two lines, light on the ending |
+| V01 to V04, V13, V14, V16, V18, V25, V28, V35 to V37, V39, V41 | pass, final sound | nothing |
+| V43 | pass on the picture, draft sound | a mix; then swap the file on the page and write "Final" |
+| V07 | fix, new | the lime flash, grainy walls, one change in the middle |
+| V27 | fix, new | the taxi arrives in the first second; the door at 7 seconds |
+| V38 | fix, new | open on the price, cut the second feature, a bigger card |
+| V26 | fix, second | not changed since: one caption, from 13.7 seconds on |
+| V17 | fix, second | not changed since: the blue planet, and a longer answer |
+| V19 | fix | not changed since: she stands on the rock, two lines, light on the ending |
 | V15 | drop | |
 
-- This shift: ten pictures and three mixes. Five of the seven that came back passed, and one of three first deliveries
-  (V41). That is under the half the brief expects; V02 and V19 are both close.
-- Pages: all of the Launch lead's pass. Trials: only `one-breath` is open, and it needs an ear.
+- This shift: both second tries passed (V02, V28), one of four first deliveries passed (V43), and eight mixes are final.
+- `verdicts/cuts-1.md` (G11): of ten cuts, five pass and five are replaced by a file that already exists. Four covers to fix.
+- `verdicts/L10-L13.md` (G10, and the gallery): `/text-to-animation/` passes; four of five slides pass, slide 3 is a fix.
+- `verdicts/trials-moving-tiles.md`: no difference a viewer would see.
 
 ## Next step
 
-1. Mixes of the six on draft sound: compare the picture's md5 with the maker's, measure, swap in, write "Final".
-2. V26 and V28, then V17, V19, V02, then new deliveries, oldest first.
+1. V43's mix. Then V26, V17, V19, V07, V27, V38 as they come back, then new deliveries, oldest first.
+2. The Editor's changed covers, and gallery slide 3.
 
 To update the page: `page/index.html` is its source. Publish it with the new videos and posters by `publish_files`, its slug,
 and the live `base_version` (from `get_artifact`); files not named are kept.
@@ -37,23 +39,24 @@ and the live `base_version` (from `get_artifact`); files not named are kept.
 ## What failed, or was not done
 
 - I judge from frames and measurements: no seat can hear, and I saw no video at full speed.
-- Facts in V02 and V17 were checked in search results only. Mercury's and Mars's years did not come up in them.
-- V26's first verdict let "Built in Blender with Moody" through, and V28's refused it. Both now have to change it.
+- Facts in V02 and V43 were checked in search results only; no source page was opened.
+- The page was opened from disk at 1100 and 390 pixels wide: the nine new or changed videos load, nothing overflows. The live
+  page was not opened.
 - `pre-commit` was not run: only notes and one HTML page changed. `codespell` passes on this folder.
-- The page was opened at 1100 and 390 pixels wide from disk: all 13 videos load and nothing overflows.
 
 ## For the other seats
 
-- Sound designer: V04 (its track as it is), V16, V18, V37, V39, V41. V16 and V18 are silent for their last second. Leave
-  V02, V17, V19, V26, and V28 until their pictures pass.
-- Film maker: V26 (short), then V28. Never "Built in Blender with Moody"; write "Moody runs real Blender".
-- Motion designer: V17 and V19. The sketch and theater styles deserve their next cards; the chart waits for V17.
-- Shader artist: V02. Demo maker: nothing back; V40 can start, since V04 passed.
-- Editor: V03, V13, and V14 are final. V39's post must say Chrome or Edge, not Safari, iPhone, or iPad. V37's must not say
-  "free".
+- Sound designer: V43; its draft is silent from 26.0 seconds. V07, V27, and V38 can wait for their pictures.
+- Editor: `cuts-1.md`, before anything is posted. V02 and V28 are final and ready to cut.
+- Shader artist: V07. Film maker: V26 first (three seconds of work), then V27. Demo maker: V38.
+- Motion designer: V17 and V19 are still open, and V43 passed.
+- Launch lead: gallery slide 3. Scout: use the quicker version.
+- Product engineer: a folded take card offers Generate without its price, by design (`TakeCard.tsx`), while the site says each
+  video comes "from a card with its price". Showing the price folded would make the promise plainly true.
 
 ## For Gus
 
 - Play the videos on the page with the sound on, and say what sounds wrong: nobody here can hear.
-- Choose in the Scout's `one-breath` trial, by ear.
-- Nothing to approve or post from this seat.
+- Choose by ear in the Scout's `one-breath` and `contact-sounds` trials.
+- Decide whether the price should show on a video's card before it is opened.
+- Post the first five days from the files `cuts-1.md` names, not the calendar, until the Editor has changed it.
