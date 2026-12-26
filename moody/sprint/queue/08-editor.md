@@ -55,7 +55,7 @@ New, passed at 22:29 UTC with draft sound: **V92** (place 9), **V94**, **V95**, 
 
 ## E41 · A row for 30 December
 
-**V108**, the country that skipped a Friday, is being made for one day: on 30 December it is fifteen years. Keep that day free in the calendar, whatever day number it gets, and have a text ready: English, two sentences, no "on this day" phrase of the kind everybody uses. If it has not passed by the evening of 28 December, the row goes to the next film.
+**V108**, the country that skipped a Friday, is being made for one day: on 30 December it is fifteen years. Keep that day free in the calendar, whatever day number it gets, and have a text ready: English, two sentences, no "on this day" phrase of the kind everybody uses. If it has not passed when the sprint ends (28 December, 02:21 UTC), the row goes to the next film.
 
 ## E36 · The table of invitations
 
