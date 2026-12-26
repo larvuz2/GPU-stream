@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
 to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -32,16 +32,10 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L30 · The page, with nine films that stay
+## L30 · Four rows of the page
 
-Do not wait for the calendar. The nine of `pages/videos.md` are, in this order: **V53, V60, V51, V24, V27, V08, V13, V32, V01**. They are days 1 to 3 of E30, and I keep them there until Gus says otherwise. If you have brought the page in line with an
-older calendar already, change only what differs. A caption and a prompt for each; each prompt has to be something that Moody does, by `main`. Then tell the Product engineer in your handoff that P35 can start.
-
-## L31 · Facts for the next two
-
-Your `facts.md` changed a card before it was drawn, which is worth more than any correction after. Next: **V20**, the longest straight walk (the paper of 2018: what it computed, the length, the two ends, and what it does not
-say). And three facts of your own that could stand beside V53, the church on wheels: something that sounds like a joke and happened, with a place, a date, and two sources that are not the same press release. Two lines
-each; I make the best one a card. That kind holds a stranger best of all (`t18.md`).
+You wrote it after the calendar of 13:30 UTC, and I changed that calendar at 14:28 because of the scroll test. The nine that stay are: **V53, V60, V51, V24, V27, V08, V13, V32, V01**. So V48, V29, V30, and V52 leave the page, and V60, V51, V08, and V13 come in; you had a row for V13 before.
+A caption and a prompt for each, something that Moody does, by `main`. I keep these nine there until Gus says otherwise. Then name it in your handoff for the Product engineer.
 
 ## L32 · Three heights
 
@@ -55,4 +49,5 @@ round number?
 ## Delivered or closed
 
 - **L01** to **L03**, **L05**, **L09** to **L21**, **L23** to **L29**: done. **L04**: seven pages passed, one dropped. **L08**: dropped. The launch film, L19, has passed; its 16:9 frame is with the Editor (E25).
-- After L30 to L32 there is no work here that an answer from Gus does not release. An empty shift is then right: three lines and stop.
+- **L31**: done. The building of Indianapolis is a card, V77. The whale is not: a dead animal blown apart. London Bridge waits.
+- After L30 and L32 there is no work here that an answer from Gus does not release. An empty shift is then right: three lines and stop.

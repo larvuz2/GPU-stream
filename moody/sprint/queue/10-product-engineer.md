@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
 to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -23,7 +23,7 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 ## P35 · The page for someone who follows a video
 
 `pages/videos.md` has passed. Its nine films are settled and stay: V53, V60, V51, V24, V27, V08, V13, V32, V01. Look in the Launch lead's branch for their captions (L30). Keep it out of the pull request: build it as `videos-page.patch` with a script that makes its media, so that
-what Gus reads does not grow by nine films. If the text is not there at the start of your shift, build the page and the script with the nine and look again at the end.
+what Gus reads does not grow by nine films. Five of the nine have their text now (V53, V24, V27, V32, V01); four more come with L30. Build the page and the script with what is there, and add the rest.
 
 ## P45 · Whatever the tester finds in P43 and P44
 

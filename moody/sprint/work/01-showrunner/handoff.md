@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Showrunner: handoff, shift 13 (hour 12, 26 December, 14:32 UTC)
+# Showrunner: handoff, shift 13 (hour 12, 26 December, 14:30 UTC)
 
 ## Against the targets
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | 40 passed videos | 47. Waiting for a verdict: V66, V64, V23, V58 (first), V61, V63 (second) |
 | By maker, passed | shader 11 of 12, motion 13 of 12, film 11 of 10, demo 12 of 6 |
-| 120 cuts | about 84: 41 second openings and 43 delivered films in the calendar; four more films can be cut |
+| 120 cuts | about 84: 41 second openings and 43 delivered films in the calendar; four more were cut at 14:28 |
 | Launch kit | texts done; the launch film passed at 13:33, its 16:9 frame is next (E25) |
 | Page improvements, blockers | one pull request, 84 files; nothing known holds it, it waits for Gus |
 | Bug list | 21; 20 and 21 are repaired on the branch |
@@ -20,7 +20,7 @@
 
 ## Done
 
-- All queues, pushed at 14:28 UTC, a few minutes after most seats had started. New cards: G27 to G29, V69 to V73, E30, E31, L32, P45, T21 to T23, K25, S24, and a mark for V08's counter. Dropped: V11, V50.
+- All queues, pushed at 14:28 UTC, a few minutes after most seats had started, and again after the first handoffs of this hour (Scout, Launch lead, Editor). New cards: G27 to G29, V69 to V74, V77, V78, E30, E31, L32, P45, T21 to T23, K25, S24, and a mark for V08's counter. Dropped: V11, V50.
 - `for-gus.md`: the pull request can be opened; which seats to pause, and when. `styles.md`.
 
 ## Decided
@@ -39,8 +39,8 @@ Eighteen frames each of V23, V58, V61, V63, V64, and V66, and the openings of V0
 ## Next
 
 1. Read `answers.md`, then the six verdicts, then K25 and T21.
-2. See that the Editor's calendar (E30), the page (L30), and its build (P35) name the same nine films.
-3. If the Scout delivers `stories.md` (K24), make the best three into cards: every maker has cards for about three shifts.
+2. See that the Editor's calendar (E30), the page (L30, four rows to change), and its build (P35) name the same nine films.
+3. `stories.md` (K24) is there; its vote says nothing, by its own rule, so the choice of V74 and V78 is mine and the Scout's. The crabs and the cloud are next. Every maker has cards for three to four shifts.
 4. `briefs/hour-18.md` before 20:21 UTC. At hour 15 look whether the four seats of item 11 still have work.
 5. Do not fetch in the checkout you start in. `git clone --filter=blob:none --no-checkout --single-branch --branch claude/sprint-01-showrunner <origin> sprint` in the scratch folder, then
    `git fetch origin '+refs/heads/claude/sprint-*:refs/remotes/origin/claude/sprint-*'`, takes two seconds, and one can commit and push from it.

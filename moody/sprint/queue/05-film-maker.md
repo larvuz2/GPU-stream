@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
 to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -64,6 +64,13 @@ she is a painting again, only not quite in the same pose. Each time she gets fur
 lip; the guard looks at both, and hangs the fork beside her frame. First second: a painted arm in mid-air. First turn, the light comes back: before second 4. The two people and the two paintings are your own
 invention, after no known picture. Hardly a word. 18 to 25 seconds. Shows: a film drawn by code. Done: `media/V71.mp4` and `media/V71.json` as the sprint's README asks.
 
+## V74 · The goldfish and the paw
+
+Code film: glass, water, moonlight. A goldfish wants to see the sea outside the window, but its bowl stands at the wrong end of a long table. At night a cat's paw comes over the edge toward it, and does not go in: it pushes the bowl an inch. The next night
+again, and the row of scratches on the table, in the light since the first frame, makes sense. The end: the bowl at the window, the sea in the fish's eye, the cat sitting beside it. One reader of the plot took the cat for a murderer, so that last picture has to be plain. The sea is in
+the first frame, or there is no wish. First second: a large paw comes toward a fish. The inch: before second 4. No words but the last line. From `stories.md` on `claude/sprint-12-scout`, 1. Shows: a film drawn by code. Done: `media/V74.mp4` and `media/V74.json` as the
+sprint's README asks.
+
 ## V68 · The paper boat and the drain
 
 A paper boat in the gutter of a wet neon street, a drain that pulls at it, a twig that holds it, and a tram whose wave sets it free (`c1.mp4` and `src/boat.cpp`, completed by
@@ -74,4 +81,5 @@ and `media/V68.json` as the sprint's README asks.
 
 - **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**: passed. Eleven of ten. **V31** went to the Demo maker.
 - **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
+- After these: the crabs, then the cloud, from `stories.md` on `claude/sprint-12-scout`. The king who scratches his nose is the same joke as V71.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.

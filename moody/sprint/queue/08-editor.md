@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
 to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -48,7 +48,7 @@ V08 waits for a mark beside its counter (S24); if that is not there, V01 takes i
 
 ## E03 · Cut what passed
 
-**V06**, **V08**, **V31**, and **V56** have their final sound on the new picture since 13:33 UTC; **V46** has a new ending, so its file is swapped. V08 has no post yet. Then what passes this hour, V66 first. A second opening only where it does not give the ending away; do not cut to
+**V06**, **V08**, **V31**, and **V56** were cut at 14:28 UTC. **V46** has a new ending: see that its file is the new one. Then what passes this hour, V66 first. A second opening only where it does not give the ending away; do not cut to
 reach a number.
 
 ## E31 · The words of the posts

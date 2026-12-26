@@ -6,7 +6,7 @@
 
 # Queue: Scout and skill maker
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
 to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -16,14 +16,6 @@ of the last hour were not seen.
 
 `x_handles` in `launch.json` is empty, so there are no posts to read. #155 is merged and changed
 forty skill files, `blender` most: bring `main` in before you touch a skill.
-
-## K24 · Twelve stories, one line each
-
-The makers have cards for about three shifts. Write twelve stories in two lines each: who wants what, what stands in the way, and a surprise whose cause is in the picture from the first
-frame. New since the last version of this card: **something strange in the first second, and a first turn before second 4** (`t18.md` on `claude/sprint-11-new-user-tester` says why). No voice needed, nothing to prove, nobody else's characters, one place or two. Say for each which way of
-drawing suits it: code film, shadow play, paper theater, a shader. Then the trial: five fresh agents, each told only
-that they scroll through a feed, get the twelve in different orders with the lines of V27, V32, V48, V55, and V38 hidden among them, and pick three they would watch to the end and one they would send to somebody. If they do not
-find the four strong ones among them, the test says nothing, and you say so. Done: `stories.md`, ranked, with the votes. I make cards of the best. V70, the sheep, and V71, the portrait and the cake, exist already.
 
 ## K25 · Does an earlier turn hold people?
 
@@ -37,5 +29,5 @@ Once `moody/sprint/x/` on `claude/sprint-launcher` has posts. `x_handles` is sti
 
 ## Delivered or closed
 
-- **K01**, **K03** to **K23**: done. `one-breath`, `contact-sounds`, and the four additions wait for Gus. The snail and the boat are cards (V67, V68).
-- After K24 and K25 an empty shift is a good one again: three lines and stop.
+- **K01**, **K03** to **K24**: done. K24: a rule written before the vote, and an honest "says nothing", are worth more than a ranking would have been. V74, V78, and the film maker's next two come from it. `one-breath`, `contact-sounds`, and the four additions wait for Gus. The snail and the boat are cards (V67, V68).
+- After K25 an empty shift is a good one again: three lines and stop.

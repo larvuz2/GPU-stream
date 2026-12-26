@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
 to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -58,6 +58,12 @@ screen hangs at "three". The others pile up behind it, the pile grows, and the c
 since the first frame. All of them stroll through, the count runs too fast to read, and the child is asleep. First second: a sheep in the air. First turn, the one that sits down: before second 4. Hardly a word but the
 counting. 15 to 22 seconds. Shows: a shadow-play story. Done: `media/V70.mp4` and `media/V70.json` as the sprint's README asks.
 
+## V77 · The building that turned around with everybody inside
+
+Map story, a neighbor for V53, the kind of film that holds a stranger best. Indianapolis, 1930: a telephone company moved its building and turned it by 90 degrees while about 600 people went on working in it. The wording, two sources, and what not to say are in `facts.md` on
+`claude/sprint-09-launch-lead`, last section, 1. First second: the building is already turning, and somebody at a window goes on with a telephone call. First turn, before second 4: why nobody hangs up. Give it an eye for one person at one desk, whose view out of the
+window changes from the first picture to the last. Say nothing about whether it still stands. Shows: a map story. Done: `media/V77.mp4` and `media/V77.json` as the sprint's README asks.
+
 ## V62 · Aesop was right about the crow
 
 The thirsty crow drops stones into a jar until the water rises: a fable, and then a test. In 2009 rooks, birds of the crow family, did it in a laboratory for a
@@ -68,13 +74,13 @@ as the sprint's README asks.
 ## V20 · The longest straight walk on Earth
 
 Map story, with the claim checked against its paper. The 2018 paper is about a straight path over land without
-crossing water, not a route anyone has walked: say only what it shows. Look for it in `facts.md` first (L31). V13 and V53 hold a stranger better than most films here, and this is of their kind: open on the line that is already being drawn.
+crossing water, not a route anyone has walked: say only what it shows. The wording is in `facts.md` now: draw the line on a globe, and say whose result it is. V13 and V53 hold a stranger better than most films here, and this is of their kind: open on the line that is already being drawn.
 Shows: a map story. Done: `media/V20.mp4` and `media/V20.json` as the sprint's README asks.
 
 ## Delivered or closed
 
 - **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**: passed. Thirteen of twelve.
 - **V47**, the second chart story, **V15**, and **V22**: dropped.
-- V70 comes before V62: stories first, and it was written for the four seconds.
+- V70 and V77 come before V62 and V20: both were written for the four seconds.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.

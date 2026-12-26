@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+Checked at hour 12 (26 December, 14:28 UTC) against `main` (42d2f06), the handoffs up to 14:29, and every verdict up
 to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -72,6 +72,12 @@ A sheet of paper, 0.1 mm thin, is folded in half, and again. A counter of folds 
 after 27 folds 13.4 km, after 30 folds 107 km, after 42 folds about 440,000 km, and the Moon is about 384,400 km away. Say "if you could fold it": nobody can. The height of each thing it passes (a tower, Everest, the Moon)
 needs two sources; the Launch lead looks them up (L32). First second: the paper is already folding itself. The turn: for a long time nothing much happens, then everything does; let the camera lose the race. Keep it apart from V63,
 which also ends with a sheet of paper. Shows: an explainer. Done: `media/V69.mp4` and `media/V69.json` as the sprint's README asks.
+
+## V78 · The race on the window
+
+Rain on a car window, and a child behind it who wants the smallest drop to win. A fat one is far ahead; it leaves a wet track, grows thin, and stops, and the small one slides down that track and past it. Compute the
+drops: they run faster on wet glass, lose water to their track, and swallow what they meet. First second: a drop as large as a face, with a child's eye behind it. First turn, before second 4: a neighbor swallows the small one, and it comes out larger. From `stories.md`
+on `claude/sprint-12-scout`, 7. No claim about physics on screen. Shows: a film drawn by a shader. Done: `media/V78.mp4` and `media/V78.json` as the sprint's README asks.
 
 ## Delivered or closed
 
