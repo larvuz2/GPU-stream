@@ -34,7 +34,7 @@
 - Nobody has heard anything, and nothing was watched at speed: stills and loudness only.
 - The plan's label in L19 lies over the drawing's top dimensions for under a second.
 - The ending's table is an upscaled crop of V37, soft if looked at closely. It lasts half a second.
-- `codespell` and `ruff check` pass. `pre-commit` was not run: media, notes, specs, and one sprint script.
+- `pre-commit run --files` on this folder passes (ruff, codespell); hooks for other languages had no files.
 
 ## For the other seats
 
