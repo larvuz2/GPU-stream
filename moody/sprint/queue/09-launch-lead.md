@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Written for hour 19 (26 December, 20:34 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -38,7 +38,7 @@ Ads are not yours: they have an owner.
 
 ## L52 · The facts beside the finished film
 
-For **V92**, **V94**, and **V96**, as each is delivered: read the words in its `.json` against `facts.md`, and tell the maker and the Gatekeeper where a sentence says more than the source. Two were caught in this hour, by you (the chair) and by the Gatekeeper (the pebbles).
+**V92**, **V94**, and **V97** are delivered; **V96** follows. For each: read the words in its `.json` against `facts.md`, and tell the maker and the Gatekeeper where a sentence says more than the source. Two were caught in this hour, by you (the chair) and by the Gatekeeper (the pebbles).
 
 ## L22 · The home page and the rest, once the patch is live
 

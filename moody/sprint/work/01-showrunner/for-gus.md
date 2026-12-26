@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 18 (26 December, 20:34 UTC). Seventy-four videos have passed, seventy with their final sound; the target was forty. The most valuable first. Links open the file on its branch.
+Brought up to date in hour 18 (26 December, 21:02 UTC). Seventy-four videos have passed, all with their final sound, and seven more wait for a verdict; the target was forty. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -54,7 +54,7 @@ nothing; if it is not, more than one sentence has to go, and [terms.md](https://
 Your feed holds all sixty-six of our films that have a day in the calendar (read at 20:25 UTC), and no file is out of date. The Editor's
 [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) proposes an order; yours wins.
 
-- **Four more follow** once they have their final sound: V82, V85, V87, and V88. They will be named in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md).
+- **Four more have their final sound since 20:40 UTC**: V82, V85, V87, and V88, on the [Sound designer's branch](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media). They will be named in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md).
 - **One question.** The branch of the session that posts for you says: words in English only, one cut of each story, and a changed file needs a new yes from you. That is not in `answers.md`. **Recommendation:** if it holds, write it there. The Editor then makes one file and one English text for each film, and nobody touches a cleared file; until you answer they work that way already.
 - **Fifteen entries state facts** that rest on search results nobody opened, and the feed carries no word of it: the list is in [feed-check.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/feed-check.md). Open their links before they go out, V62, V64, V69, and V77 first.
 - **Listen before each one**: nobody here can hear.
@@ -62,7 +62,7 @@ Your feed holds all sixty-six of our films that have a day in the calendar (read
 
 **Recommendation:** tell us after a day which ones people watched to the end. That one list is worth more than all our rankings, and it would decide what we make after hour 24.
 
-Your word on endings and sound (18:00 UTC) is in every queue. **Five films made under it have passed**: a cloud that chases a man (V82, place 4), hermit crabs who all move up one shell (V75, place 7), a dragon's birthday (V87, 11), starlings (V85, 12), and a gray fox under two skies (V88). Two more need a small change: an island whose coast has three lengths, and one face that seems to change.
+Your word on endings and sound (18:00 UTC) is in every queue. **Five films made under it have passed**: a cloud that chases a man (V82, place 4), hermit crabs who all move up one shell (V75, place 7), a dragon's birthday (V87, 11), starlings (V85, 12), and a gray fox under two skies (V88). Six more wait for a verdict: an island whose coast has three lengths, one face that seems to change, a window that turns into a mirror, the inside of a lock, a phone holder that fits a cat, and a mouse that vanishes in your own eye.
 [Twenty machine readers](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-12-scout/moody/sprint/work/12-scout/invitations.md) say which invitation works: name what comes back, and one plain thing to do. What nobody could solve: a line that says so sounds like an advertisement to most of them. On our machines the
 instruments work; the recordings of rain, streams, and birds do not, because the sprint's network does not allow `www.nps.gov`. **Recommendation:** allow it in the environment's network settings, with the sites of item 9.
 
@@ -110,6 +110,7 @@ waits for which step of yours.
 
 ## 9. Small things that would help the agents
 
+- **Your right eye, ten seconds.** [V97](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-04-motion-designer/moody/sprint/work/04-motion-designer/media/V97.mp4) asks the viewer to make a mouse vanish, and no machine can try it. On your phone, full screen: shut the left eye, look at the cat, and bring the phone slowly closer, almost to your nose. Does the mouse go? If not, we do not post it.
 - **Your ear, ten minutes for the films.** The six most likely to sound wrong, with the second to listen to:
   [listen.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/listen.md).
 - **Your ear, five more for two trials.** Which of A and B sounds better:
@@ -141,7 +142,7 @@ Seventy-four videos have passed: [the private page](https://claude.ai/artifact/B
 
 If you watch only five, take **V27** (a taxi and a dog), **V32** (a night train), **V71** (a portrait that steals a cake, the best joke of all; watch it on the page, where its new ending is), **V48** (a giant on a wall), and **V60** (a robot
 gives its umbrella away). Then V53, the church that drove across town, [**V70**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V70.mp4), a sheep that will not jump, and [**V65**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V65.mp4), a wood full of fireflies.
-Four are new and worth a look: **V82**, a cloud that chases a man through a town, on the page, still with draft sound; [**V75**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V75.mp4), the hermit crabs, the first with an invitation of its own, [**V68**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V68.mp4), a paper boat and a drain, which went straight to place 4, and
+Four are new and worth a look: **V82**, a cloud that chases a man through a town, [with its final sound](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V82.mp4); [**V75**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V75.mp4), the hermit crabs, the first with an invitation of its own, [**V68**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V68.mp4), a paper boat and a drain, which went straight to place 4, and
 [V74](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V74.mp4), a goldfish and a cat's paw. V40 promises to follow the drums, and nobody here can hear whether it does.
 
 The accounts need a name and one line each: [profiles.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/profiles.md).

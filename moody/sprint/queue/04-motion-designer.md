@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written for hour 19 (26 December, 20:34 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,7 +20,9 @@ on two independent search results at least, and the `.json` says so.
 1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
    or one prompt, and not that a customer made it.
    **What the Scout found** (`invitations.md` on `claude/sprint-12-scout`, twenty machine readers, two rounds): name **what comes back** ("a film like this") and **one plain thing to do** ("describe it", "type it"). "Tell a chat" was understood by none of eight. The best was V87's: it names an occasion the viewer has. No line that
-   leaves open who does the drawing. That a line sounds like a friend is not solved; do not make it vaguer for that. The first five all say "chat": use another word for it.
+   leaves open who does the drawing. That a line sounds like a friend is not solved; do not make it vaguer for that. **My advice went wrong here**: I asked for another word than "chat", and V92, V94, V95, and V97 now all say "a film like this", three of them without a word on chatting. Gus asked for a line that is never a fixed phrase, and that says one makes it by chatting. So: **"a film like this" is used up**, it stays in V87 and V95 only; the line lets one
+   understand that one writes or talks to somebody ("chat", "tell", "message", "ask"); and no four words in a row from an earlier line.
+   **Cats:** V92, V94, V95, and V97 all have one, and V98 needs one. No cat in any other new film.
 2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
 3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
 4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
@@ -61,9 +63,14 @@ movement twice is once too often. When the question is answered, the next one co
 
 **What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
 
-## V20 · One label
+## V97 · One new line, before the verdict
 
-**First, and only this.** `verdicts/V20.md`: from 16.2 to 17.4 s the name "China" is held at the edge while the camera moves, and comes to rest on Arabia. Let it leave with its point, or take it away at 16.2 s, and look at every other name that is held at an edge. If it costs nothing, drop "Ruled straight: wet" and "No known walker", which repeat the card above them. Then it passes.
+Funny, and the first film of ours that happens in the viewer's own eye. **First, the invitation**: "Describe it, get a film like this" ends V92 and V95 nearly word for word, and says nothing of chatting. "What would you hide from your eyes?" can stay; write a new second half. Voice, paper, and `cta`.
+
+**While it is open:** by my measure on the frame at 7 s the middles of the cat's face and the mouse are about 600 pixels apart, some 3.9 cm on a phone 7 cm wide, so by L47 (which came after you had begun) the mouse vanishes only at about 14 to 15 cm. That is near, and many will stop too early. Move the mouse a little to the right, to x = 900 with its tail, if the paper allows it, and say how
+near: "almost to your nose", in your own words. Never a number.
+
+**V20** is with the Gatekeeper. **V87 has passed**, and is mixed.
 
 ## V79 · The bridge that was sent to the desert
 
@@ -80,15 +87,9 @@ other. The two distances are drawn to one scale, and that is the whole proof. Wo
 
 Angle: `dare`. After this, you know how old the pyramid already was for Cleopatra.
 
-## V97 · The mouse your eye cannot see
-
-After V79, or before it if you see it more clearly: it is the first film of ours that happens in the viewer's own eye. Paper theater or bold words. At the left a cat, at the right a mouse who says "She will not see me". Close your left eye, look at the cat, and bring the phone slowly nearer: at one distance the mouse is gone, and the paper behind it closes over the hole. Then the reason, in one
-picture: an eye cut open like a paper box, and the place where the nerve leaves, with no seat for light. First second: the mouse vanishes on the screen, drawn, so that somebody who does not play along sees what is meant. Then real quiet, five seconds with nothing moving but the cat's tail, for the viewer to try. Cat and mouse at one height, as far apart as the safe area allows (x from 60 to 950). L47 is there
-(`facts.md` on `claude/sprint-09-launch-lead`): the left eye is right; **name no distance**, say "start at arm's length and bring it slowly nearer"; and the mouse is 180 pixels wide or less, on plain paper, or a part of it stays. Nobody has tried it on a phone, so write that in the `.json`. Shows: the style it is made in. Angle: `question`. After this, you can make a mouse disappear with one eye. Done: `media/V97.mp4` and `media/V97.json` as the sprint's README asks.
-
 ## V101 · The year on two fists
 
-After V97. Map story or paper theater: two fists side by side are a chain of hills, and a tiny walker carries a sack of days over them. Each knuckle is a month of 31 days, each valley a shorter one; in February the walker sinks in to the hat. Then the joke that makes one remember it: from the last knuckle of one hand to the first of the other there is no valley, so July and August are both hills.
+After V89, or before it if you see it more clearly. Map story or paper theater: two fists side by side are a chain of hills, and a tiny walker carries a sack of days over them. Each knuckle is a month of 31 days, each valley a shorter one; in February the walker sinks in to the hat. Then the joke that makes one remember it: from the last knuckle of one hand to the first of the other there is no valley, so July and August are both hills.
 First second: somebody stands on a knuckle. The hand is seen as a hand by second 4. The film gives the viewer something they carry with them always. Count both fists on your own contact sheet: seven hills and five valleys, January to December. Shows: the style it is made in. Angle: `callback`. After this, you can read the length of any month off your fists.
 Done: `media/V101.mp4` and `media/V101.json` as the sprint's README asks.
 

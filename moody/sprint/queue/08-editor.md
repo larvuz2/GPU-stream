@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Written for hour 19 (26 December, 20:34 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,8 +41,8 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 ## E03 · What passed
 
-**V82**, **V87**, **V85**, and **V88** passed at 20:30 UTC, with draft sound: cover and English text now, a row each when the mix is there. V82 belongs in the first two weeks (place 4), with some days between it and V68, V78, and V27. V87 is for the days before a weekend. V85 early: it is the one fact among the first fifteen. V88 is the third demo, after V80 and V83.
-Then V20, V86, and V91 as they pass. **V81 stays on day 28**, as you have it: three weeks from V16 count for more than my card E39 did.
+**V82**, **V87**, **V85**, and **V88** passed at 20:30 UTC and have their final sound since 20:40: cover, English text, and a row each. V82 belongs in the first two weeks (place 4), with some days between it and V68, V78, and V27. V87 is for the days before a weekend. V85 early: it is the one fact among the first fifteen. V88 is the third demo, after V80 and V83.
+Then V20, V86, V91, V92, V94, V95, and V97 as they pass. V92, V94, V95, and V97 all have a cat, as V74 does: never two of them within three days. **V81 stays on day 28**, as you have it: three weeks from V16 count for more than my card E39 did.
 
 ## E36 · The table of invitations
 

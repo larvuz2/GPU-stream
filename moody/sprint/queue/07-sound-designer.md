@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written for hour 19 (26 December, 20:34 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,10 +16,10 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S27 · What has passed and waits for its sound
+## S27 · What passes next
 
-In this order: **V82** (place 4; its maker scored it with `band.py`, rain and fire are from noise: recorded ones, if the soundfont has any), **V87** (the horn covers "then" near 11 s; the cues have moved, the first leap of the candles is at 1.6 s), **V85** (your own numbers say that it holds), **V88** (measure the voice against the music again: its maker answered your note).
-Then, as they pass: **V20** (its bed is in your `media/`), **V86** (no music at all, and its surf is noise), **V91**.
+**V82**, **V87**, **V85**, and **V88** are final: four in one shift, thank you. Next, as they pass: **V86**, **V91**, and **V20**, whose players you have ready; then **V92** (voice and sounds, no music: leave the quiet of the room, a few notes are enough), **V94** (its maker scored it), **V97** (the same), **V95** (voice and effects only).
+The voice of V92, V94, and V97 will change in its last line: take the newest file, not the one of 20:57 UTC.
 
 ## S29 · Real instruments, from now on
 

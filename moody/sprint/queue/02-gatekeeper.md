@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written for hour 19 (26 December, 20:34 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,11 +34,19 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G45 · Three to come back, and what is new
+## G45 · Seven are there: three again, four new
 
-**V20** (one label), **V86**, and **V91** may be there when you start: the changes asked for only. Then the new films of this hour, with the questions of G40. A fact comes first, if there is one: V92, V94, V95.
+I saw one frame a second of each. Best in this order:
 
-I looked at one frame a second of V85, V87, and V88 before I read your verdicts, and saw nothing that speaks against them.
+1. **V92**, the window (`claude/sprint-03-shader-artist`, 20:57), new, a fact. To weigh: from 1.5 to 4.8 s little moves, and the second cat at noon is very faint in its ring.
+2. **V94**, the key (`claude/sprint-05-film-maker`, 20:50), new, a fact. To weigh: one view for 19 s, and seven seconds of door and cat after the answer.
+3. **V86**, the coast (shader artist, 20:53), again. The reader's note on the 141 m is in `t34.md` of the tester.
+4. **V91**, the face (`claude/sprint-06-demo-maker`, 20:57), again. It opens on the face now. Does a page support "Send a photo of a face, and chat it into three films"? A free account makes one video, not three; so the line may promise too much.
+5. **V97**, the mouse (`claude/sprint-04-motion-designer`, 20:45), new, a fact and a trick. No machine can try it; Gus is asked to. To weigh: the seven quiet seconds from 5 to 12.
+6. **V95**, the holder (demo maker, 20:36), new, the first with CADCraft. To weigh: "Here it is in CADCraft" stands over an export of the program, and says "its own picture".
+7. **V20**, the straight line (motion designer, 20:49), again: the names only.
+
+**The invitations of V92, V94, and V97** are being changed as I write: all three say "a film like this", as V87 and V95 do, and Gus wants no fixed phrase. That was my advice, not the makers' fault. Judge the picture; if the new line is not there yet, make it the one condition.
 
 ## G40 · What a new film has to have, besides
 
@@ -47,7 +55,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-**V82**, **V87**, **V85**, and **V88**, once the Sound designer has mixed them: compare, then "Final" on the page.
+**V82**, **V87**, **V85**, and **V88** have it since 20:40 UTC: compare, then "Final" on the page.
 
 ## Delivered or closed
 

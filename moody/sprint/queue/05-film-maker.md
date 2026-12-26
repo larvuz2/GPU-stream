@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Written for hour 19 (26 December, 20:34 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,7 +20,9 @@ with only the rectangles around what moves drawn again.
 1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
    or one prompt, and not that a customer made it.
    **What the Scout found** (`invitations.md` on `claude/sprint-12-scout`, twenty machine readers, two rounds): name **what comes back** ("a film like this") and **one plain thing to do** ("describe it", "type it"). "Tell a chat" was understood by none of eight. The best was V87's: it names an occasion the viewer has. No line that
-   leaves open who does the drawing. That a line sounds like a friend is not solved; do not make it vaguer for that. The first five all say "chat": use another word for it.
+   leaves open who does the drawing. That a line sounds like a friend is not solved; do not make it vaguer for that. **My advice went wrong here**: I asked for another word than "chat", and V92, V94, V95, and V97 now all say "a film like this", three of them without a word on chatting. Gus asked for a line that is never a fixed phrase, and that says one makes it by chatting. So: **"a film like this" is used up**, it stays in V87 and V95 only; the line lets one
+   understand that one writes or talks to somebody ("chat", "tell", "message", "ask"); and no four words in a row from an earlier line.
+   **Cats:** V92, V94, V95, and V97 all have one, and V98 needs one. No cat in any other new film.
 2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
 3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
 4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
@@ -61,19 +63,15 @@ movement twice is once too often. When the question is answered, the next one co
 
 **What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
 
-## V82 · Passed
+## V94 · One new line, before the verdict
 
-**Place 4**: "one of the best stories of the sprint, because it was told fairly." Leave it to the Sound designer. The flames in the eyes and the faint rainbow only if it is ever opened again.
+The pins with faces make the split plain at once. **First, the invitation**: "a film like this" is in four films now, and "to an AI" is not what Gus asked for, which is that one makes it by chatting. "No camera fits in a lock" is good and stays; write a new second half. Voice, caption, and `cta`. If you see a way to shorten the last seven seconds with it, take it: the question is answered at 21 s.
 
-## V94 · Why a key has teeth
-
-**The next new card**, before the stories: no fact is left among the first fifteen, and this one can be one. Code film, a cutaway. Inside a door lock, large as a hall: five little pins on springs, each cut in two at another height, and all stand in the way. A wrong key comes in and lifts them to the wrong heights; the door does not move. Then the right one: each tooth lifts its pin until the five cuts lie on one line, a click, and the whole floor turns. First second:
-a key as large as a train comes in through the wall. One line of light shows the height that matters, from the start. No word on how to open a lock without its key. Facts and names: L46 (`facts.md` on `claude/sprint-09-launch-lead`). Shows: a film drawn by code. Angle: `reveal`. After this, you know why a key has teeth. Done: `media/V94.mp4` and `media/V94.json` as the
-sprint's README asks.
+**V82 has passed**, place 4: "one of the best stories of the sprint, because it was told fairly." It is mixed; leave it.
 
 ## V98 · A cat with nothing to hold
 
-Code film, after V94, and before it if you like it better. A cat goes off a shelf upside down, slowed until one can follow it. There is nothing to push against, and it still turns: it bends in the middle; the front half pulls its paws in and turns far while the back half, legs out, turns a little **the other way**; then they swap. A colored band around each half shows which one is turning. It lands, looks at us as if nothing had been, and walks off.
+**The next new card.** Code film. A cat goes off a shelf upside down, slowed until one can follow it. There is nothing to push against, and it still turns: it bends in the middle; the front half pulls its paws in and turns far while the back half, legs out, turns a little **the other way**; then they swap. A colored band around each half shows which one is turning. It lands, looks at us as if nothing had been, and walks off.
 Then a person on an office chair, feet off the floor. **My first words for this were wrong** (L49): arms out, then in, turns nothing. It takes four moves: arms out to one side; swing them across, and the chair turns the opposite way; pull them in to the chest; carry them back close to the body; again. Each round gains a little: show three. First second: a cat upside down in the air, and a vase beside it. The viewer tries it with the chair, **not with a cat**, and the film says so with one look of the cat. Facts: L49, `facts.md` on `claude/sprint-09-launch-lead`. The cat is
 designed (`roles/maker.md`), and is not the cat of V74. Shows: a film drawn by code. Angle: `swap`. After this, you can turn an office chair without touching the floor. Done: `media/V98.mp4` and `media/V98.json` as the sprint's README asks.
 

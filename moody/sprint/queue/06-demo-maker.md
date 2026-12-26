@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written for hour 19 (26 December, 20:34 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,7 +36,9 @@ exist. The split-chat renderer belongs to another session, which is still changi
 1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
    or one prompt, and not that a customer made it.
    **What the Scout found** (`invitations.md` on `claude/sprint-12-scout`, twenty machine readers, two rounds): name **what comes back** ("a film like this") and **one plain thing to do** ("describe it", "type it"). "Tell a chat" was understood by none of eight. The best was V87's: it names an occasion the viewer has. No line that
-   leaves open who does the drawing. That a line sounds like a friend is not solved; do not make it vaguer for that. The first five all say "chat": use another word for it.
+   leaves open who does the drawing. That a line sounds like a friend is not solved; do not make it vaguer for that. **My advice went wrong here**: I asked for another word than "chat", and V92, V94, V95, and V97 now all say "a film like this", three of them without a word on chatting. Gus asked for a line that is never a fixed phrase, and that says one makes it by chatting. So: **"a film like this" is used up**, it stays in V87 and V95 only; the line lets one
+   understand that one writes or talks to somebody ("chat", "tell", "message", "ask"); and no four words in a row from an earlier line.
+   **Cats:** V92, V94, V95, and V97 all have one, and V98 needs one. No cat in any other new film.
 2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
 3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
 4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
@@ -81,25 +83,13 @@ All three. **V80 is the first demo to post**: a spectacle first and a feature se
 
 "The clearest demo of a tool we have." Leave it. The tester's two readers both left it at second 3, since the first second already shows the result: in the next one, hold one thing back. **You found that the real Craft apps run in the sprint's machine: that changes what a demo can be.** Real output of the real app, shown large, comes before any drawing of it.
 
-## V91 · The first second, the holes, the end
+## V91, V95 · Delivered
 
-**First.** `verdicts/V91.md`; the first and the third change make it pass, and it would be the second demo to post.
-
-- Open on the face, close, with a question: "What is she feeling?" Then the soup, quickly.
-- No black picture near 13.5 and 15.5 s: the old picture stays until the new one is in, and the gap is seen in the strip only.
-- Under the invitation three new pictures follow each other before the same face. Say what comes back, and only what the page named in your `.json` supports: nobody has tried a photo with a real account.
-- All six pictures end at x = 950.
-
-**V88 has passed**, with all three changes: leave it to the Sound designer. **V95 is the next new card.**
-
-## V95 · One number, and everything moves
-
-CADCraft; no film shows it yet. A plain drawn part, a hook or a small stand for a phone, that does not fit: the phone is wider than the slot. One number is changed, and the walls, the holes, and the round corners all move along, because they were tied to it. First second: the phone does not go in. The part is made in the real CADCraft in the browser, if it can do this
-there: try that first, and drop the card if it cannot. Its page on moody.tools is the source for what it does. Angle: `callback`. After this, you know why makers draw with rules and not with lines. Done: `media/V95.mp4` and `media/V95.json` as the sprint's README asks.
+Both are with the Gatekeeper; a `fix` comes before a new card. V95 is the first film that shows CADCraft, and its cat in a phone holder is the picture people will send on. **V88 has passed**, and is mixed. **V99 is the next new card**, and has no cat in it.
 
 ## V99 · The word behind the mountain
 
-PhotoCraft, after V95, or before it if CADCraft cannot do its part. On every poster one word stands behind somebody's head, and most people do not know how. A drawn picture, a mountain with a goat on its ridge; the word SNOW lies flat over all of it and ruins it. Then the layers come apart in depth, as sheets of glass, and one sees it: the picture is there twice, and the front one has everything cut away but the mountain and the goat. The word slides in between. First second: the
+PhotoCraft. On every poster one word stands behind somebody's head, and most people do not know how. A drawn picture, a mountain with a goat on its ridge; the word SNOW lies flat over all of it and ruins it. Then the layers come apart in depth, as sheets of glass, and one sees it: the picture is there twice, and the front one has everything cut away but the mountain and the goat. The word slides in between. First second: the
 word covers the goat, and the goat looks up at it. Make the cut-out in the real PhotoCraft in the browser, with its layers panel seen once, large; try first whether it runs in your machine as the other two did, and drop the card if it does not. The picture is ours, drawn in code, and is called a drawing. Its page on moody.tools is the source for what the app does. Do not let V88's layers come apart in the same way: two weeks between them, and another movement. Angle: `first-line`.
 After this, you can put a word behind a mountain. Done: `media/V99.mp4` and `media/V99.json` as the sprint's README asks.
 
