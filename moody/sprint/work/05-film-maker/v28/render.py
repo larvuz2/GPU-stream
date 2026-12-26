@@ -12,7 +12,8 @@ moves that camera across the result.
     /opt/moody-tools/bin/python render.py OUT [--from N] [--to N] [--test N]
 
 OUT receives `plate.png`, `tiles/`, and `run.json` (marble positions per frame
-and the tiles' places).
+and the tiles' places). A tile already in OUT is not drawn again, so a stopped
+render resumes; delete the newest of them first, which may be half written.
 """
 
 import argparse
@@ -325,7 +326,9 @@ def main() -> None:
                 if box[0] - 60 < x < box[2] + 60 and box[1] - 60 < y < box[3] + 60:
                     inside.append((number, tuple(round(v, 3) for v in track[frame - 1].translation)))
             key = (tuple(box), tuple(inside), round(heights[frame - 1], 3))
-            if key in drawn:
+            if target.exists():
+                drawn[key] = target
+            elif key in drawn:
                 os.link(drawn[key], target)
             else:
                 draw(target, box)

@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "media" / "V27.mp4"
 W, H, FPS, SECONDS, RATE = 1080, 1920, 30, 18, 48000
 CAPTIONS = [(0.0, 3.6, "Who called a taxi", 290, 76), (0.0, 3.6, "at 3 a.m.?", 430, 92), (10.5, 12.2, "Oh.", 290, 96),
-            (13.3, 14.8, "Step on it.", 290, 84), (15.4, 18.0, "Drawn in code", 280, 84), (15.8, 18.0, "with Moody", 430, 84),
+            (13.3, 14.8, "Step on it.", 290, 84), (15.4, 18.0, "Moody draws films", 280, 84), (15.8, 18.0, "in code", 430, 84),
             (16.2, 18.0, "Open moody.tools", 1390, 70)]
 
 _spec = importlib.util.spec_from_file_location("v25", HERE.parent / "v25" / "make.py")
@@ -114,7 +114,7 @@ def main() -> None:
         encoder = subprocess.Popen(
             ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
              "-i", str(track), "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-af", "loudnorm=I=-14:TP=-2:LRA=11",
-             "-ar", str(RATE), "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-maxrate", "4800k", "-bufsize", "9600k",
+             "-ar", str(RATE), "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-maxrate", "4400k", "-bufsize", "8800k",
              "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
              "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(OUT)],
             stdin=subprocess.PIPE)

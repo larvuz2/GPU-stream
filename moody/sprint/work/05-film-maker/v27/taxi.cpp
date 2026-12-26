@@ -146,7 +146,7 @@ static void frame(int n, int W, std::vector<uint8_t>& out) {
     Scene s = set(t);
     const float ts[] = {0, 4.5f, 7.6f, 9.6f, 11.6f, 13.4f, 15.2f};
     const float ox[] = {-1.6f, -.6f, .3f, 1.1f, -.2f, -.6f, .1f}, oy[] = {2.3f, 2.9f, 3.4f, 2.4f, 2.1f, 2.3f, 3.2f};
-    const float oz[] = {4.4f, 6.3f, 7.4f, 3.6f, 3.6f, 4.0f, 7.2f};
+    const float oz[] = {4.4f, 4.9f, 5.3f, 3.3f, 3.4f, 4.0f, 7.2f};
     const float ax[] = {-1.5f, -.6f, .2f, 1.4f, -.25f, -.8f, -.2f}, ay[] = {1.6f, 2.8f, 3.5f, 1.7f, 1.1f, 1.3f, 2.8f};
     const float az[] = {-5, -6, -7, -8, -4.5f, -4.5f, -6};
     Cam c;
@@ -175,7 +175,7 @@ static void frame(int n, int W, std::vector<uint8_t>& out) {
         if (q.mat == SKY) return sky;
         int id = q.id;
         V base = id == BRICK ? rgb(0x8d5a78) : id == BRICK + 1 ? rgb(0x4a5a8a) : id == LEAFDOOR ? rgb(0x1f7a72)
-               : id == RAINCOAT ? rgb(0xf0303a) : id == FUR ? rgb(0xdda066) : q.mat == BOOT ? rgb(0x8a5638)
+               : id == RAINCOAT ? rgb(0xf0303a) : id == FUR ? rgb(0xd08c4c) : q.mat == BOOT ? rgb(0x8a5638)
                : q.mat == WALK ? rgb(0x8d8791) : q.mat == ROAD ? rgb(0x55506a) : q.mat == TAXI ? rgb(0xffc300)
                : q.mat == TYRE ? rgb(0x15151a) : rgb(0x3d405b);
         V col = base * V{.7f, .8f, 1.3f} * (.14f + .1f * std::max(0.f, q.n.z) + .08f * std::max(0.f, q.n.y));
@@ -211,7 +211,7 @@ static void frame(int n, int W, std::vector<uint8_t>& out) {
             col = (id == NEON ? pink : teal) * (1.25f * bar * flick);
         }
         if (id == RAINCOAT) col = col + base * .42f;
-        if (id == FUR || q.mat == BOOT) col = col + base * .3f;
+        if (id == FUR || q.mat == BOOT) col = col * .85f + base * .26f;
         if (id == KNOB) col = rgb(0xffc56e);
         if (id == NOSE) col = rgb(0x08080c) + V{.5f, .55f, .7f} * std::pow(clamp01(q.n.y), 6.f);
         if (q.mat == LAMP) col = rgb(0xffe2a8) * 1.6f;
