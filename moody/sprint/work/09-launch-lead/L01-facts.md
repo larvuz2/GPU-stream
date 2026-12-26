@@ -18,7 +18,7 @@ makers, designers, Blender users without a strong GPU, hobby game makers. (This 
 ## Works today
 | Fact | Source |
 | --- | --- |
-| 11 apps open to every account: FilmCraft, Cut Room, HyperFrames, Blender, PhotoCraft, Unreal Engine, Three.js, SoundCraft, LightCraft, VectorCraft, CADCraft | site/about/, catalog.json |
+| 11 apps are available: FilmCraft, Cut Room, HyperFrames, Blender, PhotoCraft, Unreal Engine, Three.js, SoundCraft, LightCraft, VectorCraft, CADCraft. Not all of them free: see below | site/about/, catalog.json |
 | FilmCraft, LightCraft, VectorCraft, CADCraft can run inside the browser tab with no machine; the Three.js game always does | site/about/ |
 | Other apps run on cloud machines (no-GPU, NVIDIA T4, L4, A10) streamed to the tab | site/about/, catalog.json `tiers` |
 | Video: Kling 4.5 by default, 3–43 s per clip, 480p draft first, then 1080p; other models in Settings | site/models/ |
@@ -35,7 +35,7 @@ makers, designers, Blender users without a strong GPU, hobby game makers. (This 
 
 ## Money
 - 300 free credits, no card. 1 credit = $0.01. (site/pricing/)
-- Plans, billed monthly (yearly also offered): Lite $20 (462 credits a week), Plus $100 (2,423), Ultra $200 (5,077).
+- Plans, billed monthly (do not say yearly: see `launch.md`): Lite $20 (462 credits a week), Plus $100 (2,423), Ultra $200 (5,077).
   Top-ups need a plan: 1,000 for $10, 2,500 for $25, 10,000 for $100. (site/pricing/, catalog.json)
 - Machines are billed by the minute and stop after 10 idle minutes. (site/pricing/)
 
@@ -53,5 +53,4 @@ makers, designers, Blender users without a strong GPU, hobby game makers. (This 
 - Whether the repository or any part of Moody is public and may be linked. Until then no text says "open source" of Moody
   itself. (Several of its apps are open-source software: site/about/.)
 - Whether any free credit or discount is wanted for launch. Recommendation: none, the 300 credits are the offer.
-- The date. Recommendation: a Tuesday or Wednesday, not before the pull requests for the free-credit line and the pricing page are live and the
-  gallery is taken, so not before 2027-01-12.
+- The date. Recommendation: a Tuesday or Wednesday, not before 2027-01-12, and only once the list in `L05-launch-day.md` is done.

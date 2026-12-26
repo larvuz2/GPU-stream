@@ -20,7 +20,7 @@ A Show HN must be something people can try: confirm that a reader can try someth
 - There is an MCP endpoint: Claude or another client can open a session, run Python in its Blender, and take
   screenshots, with a key from the studio.
 - Honest limits: the free 300 credits cover one video of up to 10 seconds at 480p and 15 minutes of live Blender, and
-  no other cloud app; an MCP client with an API key needs a plan; a video clip is under a minute, and models
+  no other cloud app; an MCP client with an API key needs a plan or added credits to open a machine; a video clip is under a minute, and models
   drift between shots, which reference sheets reduce but do not remove; streamed apps feel the distance to the machine,
   and we publish no latency number; the models are other companies'.
 - Ask for: where the agent fails in an app you know well.

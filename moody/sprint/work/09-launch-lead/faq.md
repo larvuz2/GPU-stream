@@ -33,5 +33,5 @@ checked in a signed-in account. The "Open" column is not for the page.
 | Question | Answer | Proof | Open |
 |---|---|---|---|
 | Is the free account enough for a video? | It covers one short video with sound, up to 10 seconds at 480p. More video comes with a plan or added credits. | `site/content/free.ts`, `FREE_VIDEO` (use the constant) | Needs #155's database step. The home line "Engines and video come with a plan" must change with it (`free-lines.patch`). |
-| Can I pay yearly? | No. Plans are billed monthly. | The home cards say "billed each month" and show no yearly switch (New-user tester, bug 6) | True only if no yearly price is active in Stripe. |
+| Can I pay yearly? | No. Plans are billed monthly. | The home cards say "billed each month" and show no yearly switch (New-user tester, bug 6) | **Do not publish yet.** The live pricing page says "billed monthly or once a year for less" (26 December, 13:26 UTC). True only if no yearly price is active in Stripe. |
 | What happens to my files if I cancel my plan? | Your account and your work are kept for as long as the account is open. Canceling a plan does not close the account. | `site/content/legal.ts`, the privacy policy's retention paragraph | Confirm that nothing removes a canceled account's storage. |

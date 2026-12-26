@@ -11,9 +11,9 @@ search results on 2026-12-26; this session could not open producthunt.com, so ch
 **Link:** https://moody.tools
 **Topics (suggested):** Artificial Intelligence, Design Tools, Video
 
-**Description** (under 260, this is 227):
+**Description** (under 260, this is 229):
 Say what you want to make. Moody's agent plans it, makes pictures and sound, and works in creative apps, some right in
-your tab. Take over any time. 300 free credits, with one short video; more video and cloud apps need a plan.
+your tab. Take over any time. 300 free credits, with one short video; more video and machine time need a plan.
 
 ## First comment (Gus rewrites it in their own voice)
 Hi, I'm [name], and I make Moody.
@@ -22,8 +22,8 @@ Most AI tools hand you a finished clip. When one thing is wrong, you generate ag
 apps, where the files stay yours to open and fix.
 
 So you describe what you want. The agent plans it, tells you what it chose, and works in Blender, a video editor, a
-layer editor, and more, on a cloud machine or in your tab. A video from a video model waits on a card that has its
-price, and nothing is made until you press Generate, unless you turn that off. You watch, and you can take over.
+layer editor, and more, on a cloud machine or in your tab. A video from a video model waits on a card; open it to see
+the price in credits. By default nothing is made until you press Generate. You watch, and you can take over.
 
 What to know first: new accounts get 300 free credits and no card. They cover the conversation, pictures, sound, one
 short video with sound (up to 10 seconds at 480p), and 15 minutes in a live Blender window. More video and machine time
@@ -43,8 +43,8 @@ a made-up offer (New-user tester).
    10 seconds at 480p, and 15 minutes in a live Blender window. Apps that run in your tab (FilmCraft, LightCraft,
    VectorCraft, CADCraft) use no machine time. Free accounts run Claude Sonnet. If you spend the credits on other
    things first, the video is shorter.
-3. **How much does a video cost?** It depends on the model, length, and resolution. Each video shows its price on a
-   card, and nothing is made until you press Generate, unless you turn that question off in Settings. One credit is one
+3. **How much does a video cost?** It depends on the model, length, and resolution. Each video waits on a card that
+   shows its price in credits once opened, and by default nothing is made until you press Generate. One credit is one
    cent. The default video model makes a 480p draft first.
 4. **Can I use what I make commercially?** You keep whatever rights you have in what you put in and what Moody makes for
    you (terms). Each model and app also has its own terms, which I can't answer for. Read them for your case.

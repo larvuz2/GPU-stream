@@ -37,5 +37,5 @@ tools, reported wait of months).
 
 ## MCP entry (rows 3 and 4)
 - **Name:** `io.github.<account>/moody` (GitHub sign-in sets the prefix)
-- **Description (under 100):** Open a cloud Blender session, run Python in it, and take screenshots. Needs a Moody key.
+- **Description (under 100):** Run Python in a cloud Blender session and take screenshots. Needs a Moody key and a plan.
 - **Need from the Product engineer:** the public MCP URL and whether an unauthenticated health check succeeds.

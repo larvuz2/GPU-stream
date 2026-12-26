@@ -21,7 +21,7 @@ Letters are pull requests in the Product engineer's `ready.md`; lists are in the
       at most, less than that in real cost).
 - [ ] Decide the two limits a crowd will meet: free-credit accounts per network per day (3 by default), and the daily
       spend on replies to visitors not signed in ($25 by default). Past the second, a visitor is told to sign in.
-- [ ] Gallery recaptured (L02). Show HN text written by Gus. MCP and directory entries ready.
+- [ ] Gallery slides rendered and uploaded in order (`L10-gallery.md`). Show HN text written by Gus. MCP and directory entries ready.
 - [ ] Who answers hello@moody.tools that day.
 
 ## The day
