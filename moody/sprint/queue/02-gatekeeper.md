@@ -40,11 +40,12 @@ G46 is done: five passed and four sent back in seven minutes, and your three han
 
 1. **V97**, 12 to 16 s. **V93**, the two labels and the invitation; the Launch lead found, too, that a question typed alone gets words back and no film, so the new line asks for a film. **V98**, the blink and the shadow. **V79**, the invitation and the number.
 2. **V108**, the country that skipped a Friday, before any other new film: it has a date, 30 December.
-3. Then **V96** (thunder), **V102** or **V90**, and **V103** (the whistle), as they come.
+3. **V103** (the whistle, `claude/sprint-06-demo-maker`), delivered at 22:40 UTC. The maker is asked to let the mosquito fall when its needle breaks, and for a new last line: so judge it **last, from the 15th minute of the hour on**, in its newest version.
+4. Then **V96** (thunder) and **V102** or **V90**, as they come. The new covers of V95 and V99.
 
 **The address belongs to the invitation.** The tester's readers understood all six offers, and none knew what "a chat" is or that moody.tools is the place (`t37.md`). From V108 on, "moody.tools" comes on while the invitation still stands. Films already with you are not sent back for that.
 
-**Your handoff** on the branch at 22:29 UTC was still that of shift 20: the verdicts are right, only the table is old.
+The page near its limit: do not spend a shift on it. If it is full again, leave out copies of films that are in Gus's feed, oldest first, and link the feed's `url` in their place.
 
 ## G40 · What a new film has to have, besides
 
@@ -53,7 +54,7 @@ synthesized does not.
 
 ## G42 · Final sound
 
-**V82** has it. **V92**, **V94**, **V95**, and **V99** wait for a mix: then compare, and "Final" on the page.
+**V82**, **V92**, **V94**, **V95**, and **V99** have it since 22:35 UTC: compare, then "Final" on the page. The feed holds the repaired V82; I compared the SHA-256.
 
 ## Delivered or closed
 

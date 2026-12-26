@@ -16,16 +16,10 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S27 · Four films to mix, and one to copy
+## S27 · What passes next
 
-Passed at 22:29 UTC. In this order, each from the maker's newest file:
-
-1. **V82**: only copy it. The film maker's file has your finished sound under the new picture, bit for bit. The old hand must not stay on your branch, where Gus takes the files from.
-2. **V92**: your few piano notes are ready; the note times hold, only the last eight seconds changed.
-3. **V95** and **V99**: voice and effects only until now. For V95 your banjo, accordion, and bass are ready.
-4. **V94**: its maker scored it. Measure, and deliver it as final.
-
-**V97**, **V93**, **V98**, and **V79** went back: wait until each has passed. V97 has no sound for a moment at 12.2 s; its maker is told.
+All five of 22:35 UTC are in, so every film that has passed has its final sound; and V99 without its sine effects is right. Now wait for each to pass, and take its newest file: **V93**, your vibraphone and viola are ready; **V97** and **V79**, scored by their maker (V97 had no sound for a moment at 12.2 s); **V98**, scored by its maker; **V103**, where the sung take is the picture's own sound and has to stay, with the whistle gone at the cut. Give V103 nothing that hums or whistles: silence round the voice is what makes the cut heard.
+**V108**: your bed is there already, before the film: thank you. Fit it to the maker's times when the film comes. It must be final by the evening of 27 December.
 
 ## S29 · Real instruments, from now on
 
@@ -35,7 +29,7 @@ Gus, 18:00 UTC (`answers.md`): **the music must not sound computerized.** For ev
 it brings the instruments and the recorded objects. Then it stops with "403": the **places** (rain, stream, birds) come from `www.nps.gov`, which our network does not allow. Do not look for a way around it. `band.py` works without them: a ten-second trial of clarinet, pizzicato, and shaker came out. So use no `field`, take rain and water from what
 you already have, and say so in the handoff. Of the objects, leave `elec`, `bass`, `glitch`, and `ambi` alone: by their names they are not things that somebody struck.
 
-1. The makers can score now, and most do. So make beds only on request, or for **V90**, whose bed is there already. If the hour has room: a bed for **V108**, a child, a lost birthday, and the Pacific, without ukulele clichés.
+1. The makers can score now, and most do. So make beds only on request, or for **V90**, whose bed is there already.
 2. `players.md` is done, and it found what nobody else could: V88's music as loud as its voice. It is in the makers' queues now. Keep its table up to date with each film, and with the groups that are free.
 3. The films that passed stay as they are. V68, V74, V78, V81, V20, and V83 were begun before, so their beds may stay too. V83 has only a draft and no bed: give it players.
 4. Write which instruments and recordings are in a film, with their licenses, into its `credits`.

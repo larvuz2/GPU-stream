@@ -6,11 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 20 (26 December, DATE UTC). Eighty-one videos have passed; the target was forty. Seventy-seven have their final sound, four wait for it. Four more go back to their makers for small things. The most valuable first. Links open the file on its branch.
-
-## 0. V82, the cloud: only the new file
-
-V82 has passed again: the man's hand, which looked like a rude gesture, is drawn anew. Take only [this file](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V82.mp4), and not the older one or its old cover. It was not in your feed at 22:28 UTC.
+Brought up to date in hour 20 (26 December, DATE UTC). Eighty-one videos have passed; the target was forty. All have their final sound. Four more go back to their makers for small things. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -35,10 +31,10 @@ The Scout has had three empty shifts in a row, and the engineer had nothing to c
 
 ## 4. While you post
 
-The Editor's [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) proposes an order; yours wins. All rows are in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Your feed holds seventy-two of our films; six came in at 22:00 UTC.
+The Editor's [page of the next nine](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/post-next.md) proposes an order; yours wins. All rows are in the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Your feed holds seventy-three of our films. V82, the cloud, is among them since 22:35 UTC: that is the repaired file, without the rude hand, and may be posted.
 
 - **Keep 30 December free for one film, V108.** Fifteen years ago that day, a Friday, did not exist in Samoa: people went to bed on Thursday and woke up on Saturday. The film is on its way, and should be here before the sprint ends, 28 December, 02:21 UTC. **Recommendation:** look at it that day; if it is not good by then, post any other.
-- **Finished and not in your feed**: V82, see item 0. V92 (why a window turns into a mirror at night), V94 (why a key has teeth), V95 (one number moves a whole drawing), and V99 (a word behind a mountain) have passed and get their final sound next.
+- **Finished and not in your feed**, on the [Sound designer's branch](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media): V92 (why a window turns into a mirror at night), V94 (why a key has teeth), V95 (one number moves a whole drawing), and V99 (a word behind a mountain).
 - **V99 makes a promise nobody has tried**: "Send a chat your photo, get a video: your name behind the hill." **Recommendation:** while you try the free video of item 1, use exactly this. If it comes out, the film may go; if not, its last line changes.
 - **One question.** The branch of the session that posts for you says: words in English only, one cut of each story, and a changed file needs a new yes from you. That is not in `answers.md`. **Recommendation:** if it holds, write it there. We work that way already.
 - **Films that state facts** rest on search results nobody opened. Open their links before they go out, V62, V64, V69, and V77 first; the list is in [feed-check.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/feed-check.md). V85 is on it; V20 and V86 belong there too.
