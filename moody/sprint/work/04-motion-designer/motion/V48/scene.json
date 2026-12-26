@@ -1,0 +1,925 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.0,
+ "music": null,
+ "sounds": "synth",
+ "style": "giant",
+ "world": {},
+ "cast": {
+  "o": {
+   "kind": "person",
+   "age": "child",
+   "height": 1.12,
+   "hair": {
+    "style": "short"
+   },
+   "outfit": {
+    "top": "shirt",
+    "colors": [
+     "cream",
+     "stone"
+    ]
+   }
+  }
+ },
+ "beats": [
+  {
+   "at": "start",
+   "title": "Giant"
+  },
+  {
+   "at": {
+    "word": "but",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "The light"
+  },
+  {
+   "at": {
+    "word": "smaller",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Shrinking"
+  },
+  {
+   "at": {
+    "word": "there",
+    "off": 0,
+    "nth": 1
+   },
+   "title": "Mouse"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center+0.06",
+    "zoom": 1.06
+   }
+  },
+  {
+   "at": {
+    "word": "it",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.1",
+    "zoom": 1.1
+   },
+   "dur": 50,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "otto",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center-0.3",
+    "zoom": 1.28
+   },
+   "dur": 30,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "the",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   },
+   "dur": 30,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center-0.1",
+    "zoom": 1.08
+   },
+   "dur": 40,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "and",
+    "off": 0,
+    "nth": 1
+   },
+   "view": {
+    "at": "center",
+    "zoom": 1.0
+   },
+   "dur": 40,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "there",
+    "off": -6,
+    "nth": 1
+   },
+   "view": {
+    "at": "center+0.34",
+    "zoom": 1.75
+   },
+   "dur": 24,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "goodnight",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.24",
+    "zoom": 1.55
+   },
+   "dur": 30,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "open",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.06",
+    "zoom": 1.18
+   },
+   "dur": 40,
+   "ease": "smoother"
+  }
+ ],
+ "elements": [
+  {
+   "id": "sky",
+   "kind": "scene",
+   "at": "start",
+   "until": "end",
+   "setting": "space",
+   "time": "night",
+   "seed": 1,
+   "transition": "cut"
+  },
+  {
+   "id": "room",
+   "kind": "room",
+   "at": "start",
+   "until": "end",
+   "shadow": [
+    [
+     "start",
+     [
+      260,
+      0,
+      520,
+      0.1,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "giant",
+      "off": 10,
+      "nth": 0
+     },
+     [
+      140,
+      0,
+      830,
+      0.5,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "ears",
+      "off": -4,
+      "nth": 0
+     },
+     [
+      140,
+      0,
+      850,
+      0.45,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "sails",
+      "off": 6,
+      "nth": 0
+     },
+     [
+      120,
+      0,
+      940,
+      0.35,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "raised",
+      "off": -2,
+      "nth": 0
+     },
+     [
+      130,
+      0,
+      900,
+      0.1,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "raised",
+      "off": 14,
+      "nth": 0
+     },
+     [
+      130,
+      0,
+      900,
+      1.0,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "only",
+      "off": -3,
+      "nth": 0
+     },
+     [
+      130,
+      0,
+      900,
+      0.7,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "grew",
+      "off": 16,
+      "nth": 0
+     },
+     [
+      40,
+      0,
+      1100,
+      1.0,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "shrink",
+      "off": -6,
+      "nth": 0
+     },
+     [
+      40,
+      0,
+      1090,
+      0.9,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "door",
+      "off": -8,
+      "nth": 0
+     },
+     [
+      140,
+      -10,
+      790,
+      0.75,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "door",
+      "off": 8,
+      "nth": 0
+     },
+     [
+      140,
+      -10,
+      700,
+      0.65,
+      0
+     ]
+    ],
+    [
+     {
+      "word": "bed",
+      "off": -8,
+      "nth": 0
+     },
+     [
+      170,
+      -60,
+      560,
+      0.5,
+      0.15
+     ]
+    ],
+    [
+     {
+      "word": "bed",
+      "off": 8,
+      "nth": 0
+     },
+     [
+      180,
+      -80,
+      500,
+      0.45,
+      0.35
+     ]
+    ],
+    [
+     {
+      "word": "smaller",
+      "off": -6,
+      "nth": 2
+     },
+     [
+      215,
+      -120,
+      420,
+      0.35,
+      0.55
+     ]
+    ],
+    [
+     {
+      "word": "otto",
+      "off": 10,
+      "nth": 2
+     },
+     [
+      250,
+      -195,
+      330,
+      0.2,
+      1
+     ]
+    ],
+    [
+     {
+      "word": "there",
+      "off": -4,
+      "nth": 1
+     },
+     [
+      270,
+      -205,
+      300,
+      0,
+      1
+     ]
+    ]
+   ],
+   "light": [
+    [
+     "start",
+     [
+      330,
+      -185
+     ]
+    ],
+    [
+     {
+      "word": "lifted",
+      "off": -3,
+      "nth": 0
+     },
+     [
+      330,
+      -185
+     ]
+    ],
+    [
+     {
+      "word": "lifted",
+      "off": 14,
+      "nth": 0
+     },
+     [
+      55,
+      -325
+     ]
+    ],
+    [
+     {
+      "word": "shrink",
+      "off": -10,
+      "nth": 0
+     },
+     [
+      55,
+      -325
+     ]
+    ],
+    [
+     {
+      "word": "shrink",
+      "off": 30,
+      "nth": 0
+     },
+     [
+      65,
+      -350
+     ]
+    ]
+   ],
+   "mouse": {
+    "word": "there",
+    "off": -2,
+    "nth": 1
+   },
+   "wash": {
+    "word": "washing",
+    "off": -6,
+    "nth": 0
+   }
+  },
+  {
+   "id": "otto",
+   "kind": "actor",
+   "at": "start",
+   "until": {
+    "word": "so",
+    "off": -2,
+    "nth": 0
+   },
+   "who": "o",
+   "place": "center-0.46",
+   "dy": 0.55,
+   "glow": true,
+   "actions": [
+    {
+     "at": "start",
+     "do": "sit",
+     "seat": false
+    },
+    {
+     "at": {
+      "word": "giant",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "surprised"
+    },
+    {
+     "at": {
+      "word": "pulled",
+      "off": -4,
+      "nth": 0
+     },
+     "expression": "scared"
+    },
+    {
+     "at": {
+      "word": "every",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "surprised"
+    }
+   ]
+  },
+  {
+   "id": "blanket",
+   "kind": "blanket",
+   "at": "start",
+   "until": "end",
+   "pull": [
+    [
+     "start",
+     [
+      50
+     ]
+    ],
+    [
+     {
+      "word": "pulled",
+      "off": -2,
+      "nth": 0
+     },
+     [
+      50
+     ]
+    ],
+    [
+     {
+      "word": "pulled",
+      "off": 9,
+      "nth": 0
+     },
+     [
+      125
+     ]
+    ],
+    [
+     {
+      "word": "grew",
+      "off": 0,
+      "nth": 0
+     },
+     [
+      150
+     ]
+    ],
+    [
+     {
+      "word": "every",
+      "off": 0,
+      "nth": 0
+     },
+     [
+      110
+     ]
+    ],
+    [
+     {
+      "word": "so",
+      "off": -8,
+      "nth": 0
+     },
+     [
+      110
+     ]
+    ],
+    [
+     {
+      "word": "so",
+      "off": 2,
+      "nth": 0
+     },
+     [
+      30
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "otto2",
+   "kind": "actor",
+   "at": {
+    "word": "so",
+    "off": -2,
+    "nth": 0
+   },
+   "until": "end",
+   "who": "o",
+   "place": "center-0.40",
+   "glow": true,
+   "actions": [
+    {
+     "at": {
+      "word": "so",
+      "off": -2,
+      "nth": 0
+     },
+     "do": "walk",
+     "to": "center-0.05"
+    },
+    {
+     "at": {
+      "word": "lifted",
+      "off": -4,
+      "nth": 0
+     },
+     "do": "point",
+     "aim": 8
+    },
+    {
+     "at": {
+      "word": "there",
+      "off": 0,
+      "nth": 1
+     },
+     "expression": "surprised"
+    },
+    {
+     "at": {
+      "word": "goodnight",
+      "off": -4,
+      "nth": 0
+     },
+     "expression": "happy"
+    }
+   ]
+  },
+  {
+   "id": "candle",
+   "kind": "candle",
+   "at": "start",
+   "until": "end",
+   "light": [
+    [
+     "start",
+     [
+      330,
+      -185
+     ]
+    ],
+    [
+     {
+      "word": "lifted",
+      "off": -3,
+      "nth": 0
+     },
+     [
+      330,
+      -185
+     ]
+    ],
+    [
+     {
+      "word": "lifted",
+      "off": 14,
+      "nth": 0
+     },
+     [
+      55,
+      -325
+     ]
+    ],
+    [
+     {
+      "word": "shrink",
+      "off": -10,
+      "nth": 0
+     },
+     [
+      55,
+      -325
+     ]
+    ],
+    [
+     {
+      "word": "shrink",
+      "off": 30,
+      "nth": 0
+     },
+     [
+      65,
+      -350
+     ]
+    ]
+   ],
+   "seen": {
+    "word": "lifted",
+    "off": -3,
+    "nth": 0
+   }
+  },
+  {
+   "id": "t1",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "it",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "There was a giant\non Otto's wall.",
+   "size": 78,
+   "arrive": "cut"
+  },
+  {
+   "id": "t2",
+   "kind": "caption",
+   "at": {
+    "word": "it",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "it",
+    "off": -4,
+    "nth": 1
+   },
+   "text": "It had ears\nlike sails.",
+   "size": 78
+  },
+  {
+   "id": "t3",
+   "kind": "caption",
+   "at": {
+    "word": "it",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "otto",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "It raised two\nenormous hands.",
+   "size": 78
+  },
+  {
+   "id": "t4",
+   "kind": "caption",
+   "at": {
+    "word": "otto",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "the",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "Otto pulled up\nhis blanket.",
+   "size": 78
+  },
+  {
+   "id": "t5",
+   "kind": "caption",
+   "at": {
+    "word": "the",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "but",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "The giant\nonly grew.",
+   "size": 78
+  },
+  {
+   "id": "t6",
+   "kind": "caption",
+   "at": {
+    "word": "but",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "so",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "But every shadow\nneeds a light.",
+   "size": 78
+  },
+  {
+   "id": "t7",
+   "kind": "caption",
+   "at": {
+    "word": "so",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "and",
+    "off": -4,
+    "nth": 1
+   },
+   "text": "So Otto crept out\nand lifted the candle.",
+   "size": 78
+  },
+  {
+   "id": "t8",
+   "kind": "caption",
+   "at": {
+    "word": "and",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "smaller",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "And the giant\nbegan to shrink.",
+   "size": 78
+  },
+  {
+   "id": "t9",
+   "kind": "caption",
+   "at": {
+    "word": "smaller",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "smaller",
+    "off": -4,
+    "nth": 1
+   },
+   "text": "Smaller than\nthe door.",
+   "size": 78
+  },
+  {
+   "id": "t10",
+   "kind": "caption",
+   "at": {
+    "word": "smaller",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "smaller",
+    "off": -4,
+    "nth": 2
+   },
+   "text": "Smaller than\nthe bed.",
+   "size": 78
+  },
+  {
+   "id": "t11",
+   "kind": "caption",
+   "at": {
+    "word": "smaller",
+    "off": -1,
+    "nth": 2
+   },
+   "until": {
+    "word": "there",
+    "off": -4,
+    "nth": 1
+   },
+   "text": "Smaller than\nOtto.",
+   "size": 78
+  },
+  {
+   "id": "t12",
+   "kind": "caption",
+   "at": {
+    "word": "there",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "goodnight",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "There sat a mouse,\nwashing its face.",
+   "size": 78
+  },
+  {
+   "id": "t13",
+   "kind": "caption",
+   "at": {
+    "word": "goodnight",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "open",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "\u201cGoodnight,\ngiant.\u201d",
+   "size": 78,
+   "italic": true
+  },
+  {
+   "id": "t14",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "off": -1,
+    "nth": 0
+   },
+   "until": "end",
+   "text": "Open moody.tools\nand tell your own.",
+   "size": 78
+  }
+ ]
+}
