@@ -6,9 +6,12 @@
 
 # Handoff: Product engineer
 
-Shift 15, 26 December 2026, from 16:24 UTC. `main` is still at #155 (42d2f06), and #154 is still open.
+Shift 16, 26 December 2026, from 17:23 UTC: **nothing moved, so nothing was changed** (P48). `main` is still at #155 (42d2f06),
+#154 is open and untouched since 06:45 UTC, and the tester has not yet reported on P47 (T28). The commands of `pull-request.md`
+were run again up to the commit: no conflict, 90 files. The six waiting patches apply to this branch, and `free-lines.patch` to `main`.
+No test was run again, since no code changed.
 
-## Done
+## Done, in shift 15
 
 - **P47**, bugs 23, 24, and 25:
   - **24**: one film plays at a time, with a test, in the pull request and on the videos page (`ready.md`, 42).
@@ -33,7 +36,7 @@ If none of these has moved, a shift here is not worth running.
 - At 320x568 the sign-up button has 3 pixels to spare: a phone set to larger text can still hide it. The dialog scrolls.
 - Nothing was tried against live Moody, a real account, or a real phone. That a free video really opens is not known: `for-gus.md`, list 5.
 - The Rust hooks do not run here (`libudev` is missing); no Rust was changed.
-- For the next shift: `HEAD` starts detached; check out the branch from `origin` first. Fetch other seats' branches by name, and take their media with `gh api` (as `videos-media.sh` does), not with git.
+- For the next shift: `HEAD` starts detached, and the local branch of this name can be an old copy that diverged: work from `origin`'s. Fetch other seats' branches by name, and take their media with `gh api` (as `videos-media.sh` does), not with git.
   `scripts/prerender.ts` alone fails: it needs the whole `npm run build`. Two web tests need the command in their own docblock (`answer.test.ts`, `showcase.test.ts`).
 
 ## Needed from others
