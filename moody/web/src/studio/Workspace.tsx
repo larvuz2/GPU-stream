@@ -778,6 +778,14 @@ export function Workspace(props: WorkspaceProps) {
                   ) : null}
                 </a>
               )}
+              {props.paneCollapsed && !covered ? (
+                <MachinesOn
+                  engines={data.engines}
+                  onShow={() => {
+                    props.onPaneCollapsed(false);
+                  }}
+                />
+              ) : null}
               <button
                 type="button"
                 className="icon-btn flex-none"
@@ -1178,6 +1186,44 @@ function pickScreen(
     engines.find((engine) => engine.id === picked && lingers(engine, pickedAt)) ??
     engines.find((engine) => engine.id === asked && lingers(engine)) ??
     null
+  );
+}
+
+/** Props of {@link MachinesOn}. */
+interface MachinesOnProps {
+  /** The project's engines on cloud machines, without those of the person's own browser. */
+  engines: Session[];
+  /** Shows the panels, where the machines are listed and stopped. */
+  onShow: () => void;
+}
+
+/**
+ * Renders the header's mark that cloud machines are running, which shows the panels when pressed.
+ *
+ * A running machine spends credits by the minute, and the panels are all that says one is on, so
+ * the header says it while they are out of sight: folded away, or on a phone, where the
+ * conversation is in their place.
+ *
+ * @param props The component's props.
+ * @returns The mark, or `null` while no machine is running.
+ */
+function MachinesOn({ engines, onShow }: MachinesOnProps) {
+  const count = engines.filter((engine) => engine.status === 'running').length;
+  if (count === 0) {
+    return null;
+  }
+  const words = `${count} ${count === 1 ? 'machine' : 'machines'} on`;
+  return (
+    <button
+      type="button"
+      className="btn btn-ghost btn-sm flex-none px-2.5"
+      aria-label={`${words}, using credits. Show the panels`}
+      title="Uses credits while it runs"
+      onClick={onShow}
+    >
+      <span className="dot dot-live" aria-hidden="true" />
+      {words}
+    </button>
   );
 }
 
