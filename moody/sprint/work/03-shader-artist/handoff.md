@@ -6,49 +6,44 @@
 
 # Shader artist: handoff
 
-## Shift 18 (2026-12-26)
+## Shift 19 (2026-12-26)
 
-**Verdicts read** (Gatekeeper's `f87f3d78`): V81 passed. V85 `fix`.
+**Verdicts read** (Gatekeeper's `fdebd40d` and after): V85 passed. V86 `fix`.
 
 **Done, ready for the Gatekeeper** (both drafts for sound):
 
-- **V86** "How long is this coast?", new, 30 s (`v86/coast.cpp`, C++, not a shader). An elephant, a child, and
-  an ant walk one invented island with steps of 2.5 m, 50 cm, and 1 cm: 34 m, 57 m, 141 m, measured on the
-  curve that is drawn. One dive to the ant, the three threads pulled straight, two maps side by side.
-  Invitation (`ledger.py check`: new; angle `question`): "What would your ant walk around? Make that video by
-  chatting." No music: voice, a knock for each step, and surf.
-- **V85**, the three changes. Far birds in the close view are one flat shape, fewer, none over the water. The
-  view pans so the front bird's ring stays in, and an arrow shows which way the flock turned. The camera holds
-  while the eight climb. The `takeaway` line is in the `.json`.
+- **V92** "Where did the street go?", new, 27.6 s (`v92/v92.glsl`). The lamp clicks at 0.45 s, the street is gone, and
+  the cat on the sill meets a cat. The hours run back to noon with the lamp still on, the sun sets again, a hand puts
+  the light out, and across the street another cat looks back. One pane adds two pictures by two brightnesses; two
+  bars show them in true proportion, and the glass's bar keeps one level. Invitation (`ledger.py check`: new; angle
+  `callback`): "Does your cat do something odd at dusk? Describe it, get a film like this." No music: voice, the
+  chain, a breeze, birds at noon, crickets.
+- **V86**, the three changes: "every notch is a bay" (voice, caption, `.json`), the camera leans inland from 15 to
+  16.8 s so the coast and the ant's thread stay mid-frame, and "1 step".
 
-**Checked:** V86: `look.py` raises no flag; contact sheet and frame strips of the zooms and handovers.
-`ruff check` and `codespell` pass. `pre-commit` was not run. Neither was watched at full speed or heard.
+**Checked:** `look.py` raises no flag on either; contact sheets and frame strips of the click, the shine, the ring,
+and the rise from the ant. `ruff check` and `codespell` pass. `pre-commit` was not run. Neither was watched at full
+speed or heard.
 
-**V86's three weakest points:** for about a second in the zoom out from the ant (near 15.5 s) the picture is
-mostly sea and the thread is thin. The pebbles the line speaks of do not shape the coast. The figures are
-simple puppets, and the elephant covers the child near 5 s.
-
-**V85 as it is now:** the far birds in the close view are still pale, some half clear, and at 11 s the lowest of
-the seven flies behind the caption.
+**V92's three weakest points:** the second cat at noon is very faint inside its ring (that is its true share, about
+7 parts in 100 in this picture); from 1.5 to 4.8 s little moves but the cats' lean and a blink; the neighbor's cat at
+the end is small. The brightnesses behind the bars are chosen for the example, not measured (said in the `.json`).
 
 ## Next
 
-1. Verdicts on V86 and V85.
-2. V92, the window that turns into a mirror (check `facts.md` for L45).
+1. Verdicts on V92 and V86.
+2. V93, the one that does not flicker (facts: L45 in `facts.md`), then V96.
 
 ## Learned
 
-- A coast by midpoint displacement, with a signed distance field rebuilt each frame in nested grids, zooms from
-  an island to 3 cm in one shot; 30 s render in 7 minutes on 4 cores. A grid only knows distances shorter than
-  the way to its edge: fall through to the coarser one.
-- A camera that averages a walker's position over time must not average into its fast-forward.
-- `make.py` of V85 needs `fluidsynth`, `fluid-soundfont-gm`, and `musescore-general-soundfont` from apt.
-- `nps.gov` is refused by this environment's network, so the factory's `setup.sh` gets no field recordings.
+- A lamp and a sun as the only two numbers of a picture make the whole story run by itself: fade them and the glass
+  turns over with no cross-fade of our own. A 2D shader like this draws 828 full frames in 9 minutes on 4 cores.
+- `v86/make.py` needs `scipy` (pip, into `/opt/moody-tools`) and `sonic-pi-samples` (apt).
 
 ## Needs from other seats
 
-- Gatekeeper: V86 (new), V85 again.
-- Sound designer: V86 has no music; events are in `media/V86.json`. V85's times are unchanged.
+- Gatekeeper: V92 (new), V86 again.
+- Sound designer: V92 and V86 have no music; V92's events are in `media/V92.json`.
 
 ## For Gus
 

@@ -1,0 +1,48 @@
+{
+  "card": "V92",
+  "title": "Where did the street go?",
+  "style": "Shader film: a painted room and street in GLSL",
+  "feature": "films drawn in code, made by chatting",
+  "takeaway": "After this, you can see out of a lit room at night: turn the light off.",
+  "cta": {
+    "angle": "callback",
+    "words": "Does your cat do something odd at dusk? Describe it, get a film like this.",
+    "at": 20.5
+  },
+  "claims": [
+    {
+      "text": "The glass gives back the same small part all day.",
+      "source": "L45 on claude/sprint-09-launch-lead: https://en.wikipedia.org/wiki/Fresnel_equations and https://hyperphysics.gsu.edu/hbase/phyopt/reflco.html (search summaries; no page was opened)"
+    },
+    {
+      "text": "By day the street is far brighter than what the glass gives back; at night that small part wins.",
+      "source": "L45: https://www.guardianglass.com/us/en/why-glass/build-with-glass/glass-functions/glass-for-reflectivity and https://www.physicsforums.com/threads/window-reflection-when-dark-out-side-act-like-mirror.833275/ (search summaries; no page was opened)"
+    },
+    {
+      "text": "Turn off your light to see out.",
+      "source": "follows from the two lines above: with the room dark there is next to nothing for the glass to give back"
+    },
+    {
+      "text": "The bars.",
+      "source": "v92/v92.glsl: the two weights that add the picture, to true proportion. The brightnesses (street at dusk 1, at noon 150, the lit room given back 12) are chosen for the example, not measured, and no number is shown"
+    }
+  ],
+  "credits": [
+    "Painted with 2D distance functions; no code taken.",
+    "Voice: Kokoro (Apache-2.0 weights) through the Scout's read_aloud.py"
+  ],
+  "seconds": 27.6,
+  "sound": "draft",
+  "events": {
+    "lamp chain, light on": 0.45,
+    "cats lean together": "2.3 to 3.4",
+    "hours run to noon": "7.0 to 9.4",
+    "shine across the pane": "4.8 to 6.4",
+    "ring around the faint second cat": "11.0 to 13.4",
+    "sun sets": "12.9 to 15.9",
+    "lamp chain, light off": 18.75,
+    "neighbor cat turns, eyes": "19.8 to 20.5",
+    "invitation": "20.5 to 24.6"
+  },
+  "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v92/make.py --scale 1.0"
+}
