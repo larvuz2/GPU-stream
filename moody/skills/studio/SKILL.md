@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), cut, change, join, composite, or check picture or sound that already exists (references/footage.md), call treg's outside tools or a connected service (references/outside-tools.md), plan the sound of a video or a page (references/sound.md), choose who narrates it or make the person's own voice (references/own-voice.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
+description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), cut, change, join, composite, or check picture or sound that already exists (references/footage.md), call treg's outside tools or a connected service (references/outside-tools.md), plan the sound of a video or a page (references/sound.md), set up a scheduled task for later or repeating work (references/schedule.md), choose who narrates it or make the person's own voice (references/own-voice.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
 disciplines: all
 ---
 
@@ -342,6 +342,12 @@ File formats, folder names, the machine tier, the order of steps, and who does a
 are yours to decide and report. What their words already settle (a model, a value, a step they
 told you to take) is not asked again: it is the answer
 ([Doing what the person asks](#doing-what-the-person-asks)).
+
+## Work on a clock
+
+Work that happens later or again (a post at an hour, a weekly cut) is a scheduled task, set up with
+`schedule`. [references/schedule.md](references/schedule.md) has when to propose one and how to
+write instructions that still work weeks later. Read it before you set one up.
 
 ## Delegating to subagents
 

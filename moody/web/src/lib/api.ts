@@ -556,6 +556,8 @@ export interface Health {
   generation: boolean | null;
   /** Whether it can sell credits. */
   billing: boolean | null;
+  /** Whether it runs scheduled tasks; `null` from a control plane that does not say, which shows none. */
+  schedule: boolean | null;
   /**
    * What each machine costs an hour, in whole credits by tier identifier, at the margin that
    * applies now; `null` from a control plane that does not report it.
@@ -1287,6 +1289,207 @@ export const MESSAGE_PRIORITIES = ['next', 'now'] as const;
 /** How soon a message sent while a turn runs is read. */
 export type MessagePriority = (typeof MESSAGE_PRIORITIES)[number];
 
+/** The states of a scheduled task; `done` is a one-off whose time has passed. */
+export const TASK_STATUSES = ['active', 'paused', 'done'] as const;
+
+/** Where a scheduled task stands. */
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+/** Why a scheduled task is paused. */
+export const PAUSE_REASONS = ['person', 'agent', 'failing', 'unseen'] as const;
+
+/** Why a scheduled task is paused. */
+export type PauseReason = (typeof PAUSE_REASONS)[number];
+
+/** The days of a week, Monday first, as a weekly task names them. */
+export const WEEK_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+
+/** A day of the week. */
+export type WeekDay = (typeof WEEK_DAYS)[number];
+
+/** How a scheduled task repeats. Every `at` is a wall clock time, `HH:MM`, in the task's time zone. */
+export type Repeats =
+  | { every: 'hour'; interval: number }
+  | { every: 'day'; at: string }
+  | { every: 'week'; days: WeekDay[]; at: string }
+  /** A day the month lacks is its last. */
+  | { every: 'month'; day: number; at: string };
+
+/** A social a task may post to without asking. */
+export interface TaskSocial {
+  /** The social's identifier. */
+  id: string;
+  /** Its network, by the catalog's identifier. */
+  network: string;
+  /** Its name. */
+  name: string;
+  /** The account it posts as, or `null`. */
+  handle: string | null;
+  /** Its page on the network, or `null`. */
+  url: string | null;
+  /** Whether it has to be connected again before it takes a post. */
+  needs_reconnect: boolean;
+}
+
+/** What a run made: a post on a network, or a file in the library. */
+export type RunLink =
+  | { kind: 'post'; label: string; url: string; network: string }
+  | { kind: 'asset'; label: string; asset_id: string; tag: string | null };
+
+/** What became of a time a task was due. */
+export const RUN_STATUSES = ['running', 'done', 'needs_you', 'failed', 'missed'] as const;
+
+/** What became of a run. */
+export type RunStatus = (typeof RUN_STATUSES)[number];
+
+/** One time a task was due. */
+export interface Run {
+  /** The run. */
+  id: string;
+  /** The task it ran. */
+  task_id: string;
+  /** The task's title. */
+  task_title: string;
+  /** The project. */
+  project_id: string;
+  /** The project's name. */
+  project_name: string;
+  /** When it was due, as an ISO 8601 timestamp. */
+  due_at: string;
+  /** What became of it. */
+  status: RunStatus;
+  /** When its turn began, or `null`. */
+  started_at: string | null;
+  /** When its turn ended, or `null`. */
+  finished_at: string | null;
+  /** The turn of the project's conversation that ran it, or `null` where none did. */
+  turn_id: string | null;
+  /** The first words of the agent's last message, or `null`. */
+  said: string | null;
+  /** Why it did not finish, a sentence for the person, or `null`. */
+  reason: string | null;
+  /** What it made. */
+  links: RunLink[];
+  /** The credits it cost, or `null`. */
+  credits: number | null;
+}
+
+/** What to do, and when. */
+export interface Task {
+  /** The task. */
+  id: string;
+  /** The project it runs in. */
+  project_id: string;
+  /** The project's name. */
+  project_name: string;
+  /** Its short title. */
+  title: string;
+  /** What the turn is told. */
+  instructions: string;
+  /** Where it stands. */
+  status: TaskStatus;
+  /** Why it is paused, or `null`. */
+  paused_reason: PauseReason | null;
+  /** How it repeats, or `null` for a one-off. */
+  repeats: Repeats | null;
+  /** The repeats in words, or `null`. */
+  repeats_text: string | null;
+  /** The IANA time zone its wall clock times are in. */
+  timezone: string;
+  /** When it runs next, or `null`. */
+  next_run_at: string | null;
+  /** The socials a run may post to without asking. */
+  may_post: TaskSocial[];
+  /** Whether a run may generate video with no take approved first. */
+  may_make_video: boolean;
+  /** Who made it. */
+  made_by: 'agent' | 'person';
+  /** When it was made, as an ISO 8601 timestamp. */
+  created_at: string;
+  /** Whether a run of it is under way. */
+  running: boolean;
+  /** Its newest run, or `null`. */
+  last_run: Run | null;
+}
+
+/** The scheduled tasks of an account, or of one project, and the newest runs. */
+export interface Schedule {
+  /** The tasks: by next run, then paused, then done. */
+  tasks: Task[];
+  /** The newest runs. */
+  runs: Run[];
+  /** How many tasks of the account are active. */
+  active: number;
+  /** How many may be. */
+  most: number;
+}
+
+/** A page of one task's runs, newest first. */
+export interface RunPage {
+  /** The runs. */
+  runs: Run[];
+  /** Whether older ones follow. */
+  more: boolean;
+}
+
+/** What a task is made or changed with. A change names only the fields it changes. */
+export interface TaskFields {
+  /** Its title; the control plane names it where left out. */
+  title?: string;
+  /** What the turn is told. */
+  instructions?: string;
+  /** When a one-off runs, as an ISO 8601 timestamp; `repeats` is `null` or absent then. */
+  run_at?: string;
+  /** How it repeats, `null` to make it a one-off. */
+  repeats?: Repeats | null;
+  /** The IANA time zone of its wall clock times. */
+  timezone?: string;
+  /** The socials it may post to without asking, by identifier. */
+  may_post?: string[];
+  /** Whether it may make video without a take approved first. */
+  may_make_video?: boolean;
+  /** Pauses or resumes it. */
+  status?: 'active' | 'paused';
+}
+
+/** The scheduled task a message was opened by, in the data of its `user_message`. */
+export interface ScheduledData {
+  /** The task. */
+  task_id: string;
+  /** The run. */
+  run_id: string;
+  /** The task's title. */
+  title: string;
+  /** When it was due. */
+  due_at: string;
+  /** The task's time zone. */
+  timezone?: string;
+  /** The socials it may post to, by identifier. */
+  may_post: string[];
+  /** Whether it may make video unasked. */
+  may_make_video: boolean;
+}
+
+/** What a `schedule` event reports. */
+export const SCHEDULE_ACTIONS = ['created', 'changed', 'paused', 'resumed', 'removed', 'started', 'finished'] as const;
+
+/** A change of a project's scheduled tasks. */
+export interface ScheduleData {
+  /** What happened. */
+  action: (typeof SCHEDULE_ACTIONS)[number];
+  /** The task as it then stood. */
+  task: {
+    id: string;
+    title: string;
+    status: TaskStatus;
+    next_run_at: string | null;
+    repeats_text: string | null;
+    timezone: string;
+  };
+  /** The run it concerns, or `null`. */
+  run: { id: string; status: RunStatus } | null;
+}
+
 /** A message the person sent. */
 export interface UserMessageData {
   /** The message. */
@@ -1309,6 +1512,11 @@ export interface UserMessageData {
    * agent says what it is: its text is the note to the agent, not the person's words.
    */
   linked?: string;
+  /**
+   * The scheduled task whose run opened the turn: the text is the task's instructions, not words the
+   * person typed.
+   */
+  scheduled?: ScheduledData;
 }
 
 /** That the agent was handed a message the person queued. */
@@ -2349,6 +2557,7 @@ export type StudioEvent = EventEnvelope &
     | { kind: 'game'; data: GameManifest }
     | { kind: 'memory'; data: MemoryEventData }
     | { kind: 'away'; data: AwayData }
+    | { kind: 'schedule'; data: ScheduleData }
     | { kind: 'turn_end'; data: Record<string, unknown> }
     | { kind: 'error'; data: ErrorData }
   );
@@ -3160,6 +3369,22 @@ export interface ControlPlane {
   saveAdsPlan(projectId: string, plan: AdsPlanFields): Promise<AdsPlan>;
   /** Reads a project's ads at a glance: the plan, the figures last read, and the newest decisions. */
   adsOverview(projectId: string): Promise<AdsOverview>;
+  /**
+   * Reads the scheduled tasks and newest runs of one project, or of the whole account for `null`.
+   * Rejects with status 404 from a control plane from before them, and 503 where the database is not
+   * ready for them.
+   */
+  schedule(projectId: string | null): Promise<Schedule>;
+  /** Reads a task's runs, newest first and 30 at a time, those due before `before` where it is given. */
+  scheduleRuns(taskId: string, before?: string): Promise<RunPage>;
+  /** Makes a task in a project; rejects with 400 naming what is wrong, and 409 at the cap. */
+  createScheduled(projectId: string, fields: TaskFields): Promise<Task>;
+  /** Changes a task, or pauses or resumes it. */
+  updateScheduled(taskId: string, changes: TaskFields): Promise<Task>;
+  /** Makes a task due now. */
+  runScheduled(taskId: string): Promise<Task>;
+  /** Removes a task and its runs. */
+  deleteScheduled(taskId: string): Promise<void>;
   /** Reads at most `limit` (up to 50) of a project's ads decisions, newest first, those older than the one named `before`. */
   adsDecisions(projectId: string, before: string | undefined, limit: number): Promise<AdsDecisionPage>;
   /** Tells the control plane, and through it the agent, what became of an app in the person's tab. */
@@ -3661,6 +3886,8 @@ interface HealthReport {
   generation?: boolean | null;
   /** Whether it can sell credits. */
   billing?: boolean | null;
+  /** Whether it runs scheduled tasks. */
+  schedule?: boolean | null;
   /** The largest file the library takes, in bytes. */
   media_limit_bytes?: number | null;
   /** The identifiers of the tiers that can be started right now. */
@@ -3706,6 +3933,7 @@ export const isHealthReport: Guard<HealthReport> = (value): value is HealthRepor
   optional(isNullableBoolean)(value.epic) &&
   optional(isNullableBoolean)(value.generation) &&
   optional(isNullableBoolean)(value.billing) &&
+  optional(isNullableBoolean)(value.schedule) &&
   optional(isNullableStrings)(value.tiers) &&
   optional(nullable(isRates))(value.rates) &&
   optional(isNullableNumber)(value.media_limit_bytes) &&
@@ -3732,6 +3960,7 @@ export function toHealth(report: HealthReport): Health {
     epic: report.epic ?? null,
     generation: report.generation ?? null,
     billing: report.billing ?? null,
+    schedule: report.schedule ?? null,
     tiers: report.tiers ?? null,
     rates: report.rates ?? null,
     media_limit_bytes: report.media_limit_bytes ?? null,
@@ -4443,6 +4672,150 @@ const isEnvelope: Guard<EventEnvelope & { kind: string; data: Record<string, unk
 /** Checks a value into a {@link UiLock}; its `value` is whatever the card kept, and is left unchecked. */
 const isUiLock: Guard<UiLock> = (value): value is UiLock => isRecord(value) && isString(value.ui_id);
 
+/** Checks a value into a {@link ScheduledData}. */
+const isScheduled: Guard<ScheduledData> = (value): value is ScheduledData =>
+  isRecord(value) &&
+  isString(value.task_id) &&
+  isString(value.run_id) &&
+  isString(value.title) &&
+  isString(value.due_at) &&
+  optional(isString)(value.timezone) &&
+  isStrings(value.may_post) &&
+  isBoolean(value.may_make_video);
+
+/** Checks a value into a {@link ScheduleData}. */
+const isScheduleData: Guard<ScheduleData> = (value): value is ScheduleData =>
+  isRecord(value) &&
+  oneOf(SCHEDULE_ACTIONS)(value.action) &&
+  isRecord(value.task) &&
+  isString(value.task.id) &&
+  isString(value.task.title) &&
+  oneOf(TASK_STATUSES)(value.task.status) &&
+  isNullableString(value.task.next_run_at) &&
+  isNullableString(value.task.repeats_text) &&
+  isString(value.task.timezone) &&
+  (value.run === null ||
+    (isRecord(value.run) && isString(value.run.id) && oneOf(RUN_STATUSES)(value.run.status)));
+
+/** Checks a value into a {@link Repeats}. */
+const isRepeats: Guard<Repeats> = (value): value is Repeats => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  switch (value.every) {
+    case 'hour':
+      return isNumber(value.interval);
+    case 'day':
+      return isString(value.at);
+    case 'week':
+      return isString(value.at) && arrayOf(oneOf(WEEK_DAYS))(value.days);
+    case 'month':
+      return isString(value.at) && isNumber(value.day);
+    default:
+      return false;
+  }
+};
+
+/** Checks a value into a {@link TaskSocial}. */
+const isTaskSocial: Guard<TaskSocial> = (value): value is TaskSocial =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.network) &&
+  isString(value.name) &&
+  isNullableString(value.handle) &&
+  (value.url === null || isWebUrl(value.url)) &&
+  isBoolean(value.needs_reconnect);
+
+/** Checks a value into a {@link RunLink}; a post's address must be a web address, since it is opened. */
+const isRunLink: Guard<RunLink> = (value): value is RunLink =>
+  isRecord(value) &&
+  isString(value.label) &&
+  (value.kind === 'post'
+    ? isWebUrl(value.url) && isString(value.network)
+    : value.kind === 'asset' && isString(value.asset_id) && isNullableString(value.tag));
+
+/** Checks a value into a {@link Run} whose links are still unchecked. */
+const isRunShape: Guard<Omit<Run, 'links'> & { links: unknown[] }> = (
+  value,
+): value is Omit<Run, 'links'> & { links: unknown[] } =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.task_id) &&
+  isString(value.task_title) &&
+  isString(value.project_id) &&
+  isString(value.project_name) &&
+  isString(value.due_at) &&
+  oneOf(RUN_STATUSES)(value.status) &&
+  isNullableString(value.started_at) &&
+  isNullableString(value.finished_at) &&
+  isNullableString(value.turn_id) &&
+  isNullableString(value.said) &&
+  isNullableString(value.reason) &&
+  Array.isArray(value.links) &&
+  isNullableNumber(value.credits);
+
+/**
+ * Reads a run, leaving out a link of a kind this page does not know.
+ *
+ * @param value The run as it was sent.
+ * @returns The run.
+ * @throws ApiError With status 502 when it is not a run.
+ */
+function toRun(value: unknown): Run {
+  const run = expect(value, isRunShape);
+  return { ...run, links: run.links.filter(isRunLink) };
+}
+
+/** Checks a value into a {@link Task} whose last run is still unchecked. */
+const isTaskShape: Guard<Omit<Task, 'last_run'> & { last_run: unknown }> = (
+  value,
+): value is Omit<Task, 'last_run'> & { last_run: unknown } =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.project_id) &&
+  isString(value.project_name) &&
+  isString(value.title) &&
+  isString(value.instructions) &&
+  oneOf(TASK_STATUSES)(value.status) &&
+  nullable(oneOf(PAUSE_REASONS))(value.paused_reason) &&
+  nullable(isRepeats)(value.repeats) &&
+  isNullableString(value.repeats_text) &&
+  isString(value.timezone) &&
+  isNullableString(value.next_run_at) &&
+  arrayOf(isTaskSocial)(value.may_post) &&
+  isBoolean(value.may_make_video) &&
+  (value.made_by === 'agent' || value.made_by === 'person') &&
+  isString(value.created_at) &&
+  isBoolean(value.running);
+
+/**
+ * Reads a scheduled task.
+ *
+ * @param value The task as it was sent.
+ * @returns The task.
+ * @throws ApiError With status 502 when it is not a task.
+ */
+function toTask(value: unknown): Task {
+  const task = expect(value, isTaskShape);
+  return { ...task, last_run: task.last_run === null ? null : toRun(task.last_run) };
+}
+
+/**
+ * Reads the answer of a schedule's list.
+ *
+ * @param body The response body.
+ * @returns The schedule.
+ * @throws ApiError With status 502 when it is not one.
+ */
+function parseSchedule(body: unknown): Schedule {
+  return {
+    tasks: field(body, 'tasks', isList).map(toTask),
+    runs: field(body, 'runs', isList).map(toRun),
+    active: field(body, 'active', isNumber),
+    most: field(body, 'most', isNumber),
+  };
+}
+
 /** Checks a value into a {@link UserMessageData}. */
 const isUserMessage: Guard<UserMessageData> = (value): value is UserMessageData =>
   isRecord(value) &&
@@ -4452,7 +4825,8 @@ const isUserMessage: Guard<UserMessageData> = (value): value is UserMessageData 
   optional(oneOf(MESSAGE_PRIORITIES))(value.priority) &&
   optional(arrayOf(isNumber))(value.messages) &&
   optional(isStrings)(value.attachments) &&
-  optional(isString)(value.linked);
+  optional(isString)(value.linked) &&
+  optional(isScheduled)(value.scheduled);
 
 /** Checks a value into a {@link MessageReadData}. */
 const isMessageRead: Guard<MessageReadData> = (value): value is MessageReadData =>
@@ -4798,6 +5172,8 @@ export function parseEvent(value: unknown): StudioEvent | null {
       const away = toAway(data);
       return away === null ? null : { ...envelope, kind: 'away', data: away };
     }
+    case 'schedule':
+      return isScheduleData(data) ? { ...envelope, kind: 'schedule', data } : null;
     case 'turn_end':
       return { ...envelope, kind: 'turn_end', data };
     case 'error':
@@ -5690,6 +6066,22 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     adsDecisions: async (projectId, before, limit) => {
       const query = new URLSearchParams({ ...(before === undefined ? {} : { before }), limit: String(limit) });
       return expect(await request('GET', adsPath(projectId, `/decisions?${query.toString()}`)), isAdsDecisionPage);
+    },
+    schedule: async (projectId) => {
+      const query = projectId === null ? '' : `?${new URLSearchParams({ project: projectId }).toString()}`;
+      return parseSchedule(await request('GET', `/v1/schedule${query}`));
+    },
+    scheduleRuns: async (taskId, before) => {
+      const query = before === undefined ? '' : `?${new URLSearchParams({ before }).toString()}`;
+      const body = await request('GET', `/v1/schedule/${encodeURIComponent(taskId)}/runs${query}`);
+      return { runs: field(body, 'runs', isList).map(toRun), more: field(body, 'more', isBoolean) };
+    },
+    createScheduled: async (projectId, fields) => toTask(await request('POST', projectPath(projectId, '/schedule'), fields)),
+    updateScheduled: async (taskId, changes) =>
+      toTask(await request('PATCH', `/v1/schedule/${encodeURIComponent(taskId)}`, changes)),
+    runScheduled: async (taskId) => toTask(await request('POST', `/v1/schedule/${encodeURIComponent(taskId)}/run`)),
+    deleteScheduled: async (taskId) => {
+      await request('DELETE', `/v1/schedule/${encodeURIComponent(taskId)}`);
     },
     browserState: async (projectId, app, state, error) => {
       await request(

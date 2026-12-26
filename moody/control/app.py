@@ -157,6 +157,7 @@ MODULES = (
     "correcting.py",
     "away.py",
     "rhythm.py",
+    "schedule.py",
     "replying.py",
     "scoring.py",
     "proving.py",
@@ -389,7 +390,8 @@ def config() -> Any:
             signup_grants_per_network="MOODY_SIGNUP_GRANTS_PER_NETWORK",
         ),
         **given(
-            switch, agent_thinking="MOODY_AGENT_THINKING", checkout_terms="MOODY_CHECKOUT_TERMS", away_work="MOODY_AWAY_WORK"
+            switch, agent_thinking="MOODY_AGENT_THINKING", checkout_terms="MOODY_CHECKOUT_TERMS", away_work="MOODY_AWAY_WORK",
+            schedule="MOODY_SCHEDULE",
         ),
         **given(listed, loop_env="MOODY_LOOP_ENV", agent_loops="MOODY_AGENT_LOOPS"),
         supabase_url=os.environ.get("SUPABASE_URL", ""),

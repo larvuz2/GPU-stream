@@ -110,8 +110,10 @@ The takeaway's shot holds the whole column in both, and the last key pulls back 
 
 ## The shape of a video
 
-1. **The hook**: the question, handwritten big ("New habit?").
-2. **The wrong answer**: what most people try, written, struck out in red, and wiped away.
+1. **The hook** (first 3 seconds): the wrong answer most people believe, in two or three big words
+   ("Just try harder"), struck out in red as the voice says it fails. Handwriting takes time, so
+   start it at `"start"` and keep it under about 20 letters.
+2. **The question** it leaves ("So what works?"), handwritten under it, then both wiped away.
 3. **The title**: the right answer in marker, underlined in blue.
 4. **The steps**: one row each, the camera moving down a row at a time: a numbered circle, an
    icon, a short line in black, and a smaller line under it in blue. An arrow joins each step
