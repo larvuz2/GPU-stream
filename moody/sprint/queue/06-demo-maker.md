@@ -82,19 +82,9 @@ All three. **V80 is place 11, the first demo among the fifteen**: a spectacle fi
 
 "The clearest demo of a tool we have." Leave it. The tester's two readers both left it at second 3, since the first second already shows the result: in the next one, hold one thing back. **You found that the real Craft apps run in the sprint's machine: that changes what a demo can be.** Real output of the real app, shown large, comes before any drawing of it.
 
-## V88 · One line, and the start
+## V88, V91 · Delivered
 
-**First.** `verdicts/V88.md`; the first two changes make it pass.
-
-- "Drawn as layers in VectorCraft, one of Moody's apps.", on screen, in the voice, and in the `.json`. Not "inside Moody".
-- The night sky begins to slide as soon as the sheets are apart, by second 3. The film gets shorter, which it can use.
-- From 9 to 12 s the fox so large that the edge between day and night runs down its coat.
-- **Your music is as loud as your voice** (1 dB between them): `makeroom.room(bed, voice)` from the Sound designer's `tools/`, in `film.py sound`.
-- `takeaway` in the `.json`. With the drawing program on screen right before the invitation, six readers wondered whether they would have to draw. If you speak that line again anyway, say what comes back.
-
-## V91 · Delivered
-
-With the Gatekeeper. The first film that shows FilmCraft, and what one takes away is worth having. If V88 is not repaired yet, that comes first in this hour.
+Both are with the Gatekeeper; a `fix` comes before a new card. **V95 is the next new card.**
 
 ## V95 · One number, and everything moves
 

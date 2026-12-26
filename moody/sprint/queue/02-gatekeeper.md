@@ -35,7 +35,7 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G44 · Six delivered since your last verdict
+## G44 · Seven delivered since your last verdict
 
 I saw one frame a second of all but V87 and V85.
 
@@ -47,7 +47,7 @@ I saw one frame a second of all but V87 and V85.
 
 6. **V85**, the starlings (`claude/sprint-03-shader-artist`, 20:00), second try.
 
-Then **V88** as it comes back: the changes asked for only.
+7. **V88**, one gray and two skies (`claude/sprint-06-demo-maker`, 20:04), second try: "one of Moody's apps", the sky by second 3, and the coat close.
 
 ## G40 · What a new film has to have, besides
 
