@@ -1,0 +1,47 @@
+{
+ "card": "V79",
+ "title": "The bridge that was sent to the desert",
+ "style": "map story, told in cut paper",
+ "feature": "motion videos made in a chat",
+ "takeaway": "After this, you know why a London bridge stands in a desert.",
+ "claims": [
+  {
+   "text": "The old London Bridge had become too weak for its traffic, and London sold it in April 1968 to the American Robert McCulloch.",
+   "source": "search results for https://en.wikipedia.org/wiki/London_Bridge_(Lake_Havasu_City) and https://www.history.com/articles/how-london-bridge-ended-up-in-arizona (pages not opened from here)"
+  },
+  {
+   "text": "McCulloch bought it to draw people, visitors and land buyers, to his new town, Lake Havasu City.",
+   "source": "search results for https://en.wikipedia.org/wiki/London_Bridge_(Lake_Havasu_City) and https://www.history.com/articles/how-london-bridge-ended-up-in-arizona (pages not opened from here)"
+  },
+  {
+   "text": "The stones were numbered before the bridge was taken down. Only its granite facing traveled; the film shows one stone and does not say the bridge was rebuilt stone for stone.",
+   "source": "search results for https://en.wikipedia.org/wiki/London_Bridge_(Lake_Havasu_City) and https://www.history.com/articles/how-london-bridge-ended-up-in-arizona (pages not opened from here)"
+  },
+  {
+   "text": "The granite went by sea through the Panama Canal to Long Beach, and by truck into Arizona.",
+   "source": "search results for https://en.wikipedia.org/wiki/London_Bridge_(Lake_Havasu_City) and https://www.history.com/articles/how-london-bridge-ended-up-in-arizona (pages not opened from here); also https://www.loc.gov/pictures/item/az0474/"
+  },
+  {
+   "text": "The bridge opened again on 10 October 1971, on a new concrete frame, over water at Lake Havasu City.",
+   "source": "search results for https://en.wikipedia.org/wiki/London_Bridge_(Lake_Havasu_City) and https://www.history.com/articles/how-london-bridge-ended-up-in-arizona (pages not opened from here)"
+  },
+  {
+   "text": "Illustration, not claims: the face, the number 417 and its neighbors, the five arches, the buses, the crane, and the man's likeness (none intended).",
+   "source": "drawn"
+  }
+ ],
+ "cta": {
+  "angle": "reveal",
+  "words": "No camera rode that truck. Chat with an AI, get your own journey drawn.",
+  "at": 22.54
+ },
+ "credits": [
+  "Voice: Kokoro (bm_george)",
+  "Instruments: MuseScore General (MIT)",
+  "Objects: Sonic Pi samples (CC0)",
+  "Coasts: Natural Earth (public domain)"
+ ],
+ "seconds": 29.43,
+ "sound": "draft",
+ "remake": "sh moody/sprint/work/04-motion-designer/remake.sh V79"
+}
