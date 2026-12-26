@@ -1,0 +1,672 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.6,
+ "music": null,
+ "sounds": "synth",
+ "style": "windseller",
+ "world": {},
+ "cast": {
+  "f": {
+   "kind": "fox",
+   "color": "terracotta",
+   "size": 1.2
+  },
+  "g": {
+   "kind": "person",
+   "age": "child",
+   "height": 1.05,
+   "skin": 3,
+   "hair": {
+    "style": "ponytail",
+    "color": "charcoal"
+   },
+   "outfit": {
+    "top": "dress",
+    "colors": [
+     "deep-blue",
+     "cream"
+    ]
+   }
+  }
+ },
+ "beats": [
+  {
+   "at": "start",
+   "title": "Sale"
+  },
+  {
+   "at": {
+    "word": "opened",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Puff"
+  },
+  {
+   "at": {
+    "word": "then",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Wind"
+  },
+  {
+   "at": {
+    "word": "wind",
+    "off": 0,
+    "nth": 2
+   },
+   "title": "Moral"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "center+0.41",
+    "zoom": 1.62
+   }
+  },
+  {
+   "at": {
+    "word": "one",
+    "off": -8,
+    "nth": 0
+   },
+   "view": {
+    "at": "center-0.02",
+    "zoom": 1.35
+   },
+   "dur": 26,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "opened",
+    "off": -6,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.05",
+    "zoom": 1.5
+   },
+   "dur": 24,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "ran",
+    "off": -10,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.15",
+    "zoom": 1.06
+   },
+   "dur": 24,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "then",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.1",
+    "zoom": 1.08
+   },
+   "dur": 30,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "back",
+    "off": 2,
+    "nth": 0
+   },
+   "view": {
+    "at": "center-0.27",
+    "zoom": 1.85
+   },
+   "dur": 20,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "never",
+    "off": -6,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.08",
+    "zoom": 1.12
+   },
+   "dur": 30,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "open",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": "center+0.08",
+    "zoom": 1.18
+   },
+   "dur": 70,
+   "ease": "smoother"
+  }
+ ],
+ "elements": [
+  {
+   "id": "meadow",
+   "kind": "scene",
+   "at": "start",
+   "until": "end",
+   "setting": "field",
+   "time": "day",
+   "transition": "cut"
+  },
+  {
+   "id": "bag",
+   "kind": "sack",
+   "at": "start",
+   "until": "end",
+   "at_x": 0,
+   "open": {
+    "word": "opened",
+    "off": 4,
+    "nth": 0
+   }
+  },
+  {
+   "id": "fox",
+   "kind": "actor",
+   "at": "start",
+   "until": "end",
+   "who": "f",
+   "place": "center+0.62",
+   "face": "left",
+   "actions": [
+    {
+     "at": "start",
+     "do": "jump",
+     "to": "center+0.62"
+    },
+    {
+     "at": "start",
+     "expression": "happy"
+    },
+    {
+     "at": {
+      "word": "sold",
+      "off": 0,
+      "nth": 0
+     },
+     "do": "jump",
+     "to": "center+0.62"
+    },
+    {
+     "at": {
+      "word": "opened",
+      "off": -6,
+      "nth": 0
+     },
+     "do": "jump",
+     "to": "center+0.46"
+    },
+    {
+     "at": {
+      "word": "ran",
+      "off": -8,
+      "nth": 0
+     },
+     "do": "run",
+     "to": "center+0.9"
+    },
+    {
+     "at": {
+      "word": "came",
+      "off": 0,
+      "nth": 0
+     },
+     "face": "left"
+    },
+    {
+     "at": {
+      "word": "came",
+      "off": 2,
+      "nth": 0
+     },
+     "expression": "surprised"
+    },
+    {
+     "at": {
+      "word": "back",
+      "off": 0,
+      "nth": 0
+     },
+     "do": "sit",
+     "seat": false
+    },
+    {
+     "at": {
+      "word": "never",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "sad"
+    }
+   ]
+  },
+  {
+   "id": "girl",
+   "kind": "actor",
+   "at": "start",
+   "until": "end",
+   "who": "g",
+   "place": "center-0.38",
+   "actions": [
+    {
+     "at": "start",
+     "expression": "neutral"
+    },
+    {
+     "at": {
+      "word": "paid",
+      "off": -4,
+      "nth": 0
+     },
+     "do": "point",
+     "aim": 5
+    },
+    {
+     "at": {
+      "word": "opened",
+      "off": -8,
+      "nth": 0
+     },
+     "do": "stand"
+    },
+    {
+     "at": {
+      "word": "opened",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "happy"
+    },
+    {
+     "at": {
+      "word": "all",
+      "off": 0,
+      "nth": 0
+     },
+     "expression": "surprised"
+    },
+    {
+     "at": {
+      "word": "fell",
+      "off": 4,
+      "nth": 0
+     },
+     "expression": "sad"
+    },
+    {
+     "at": {
+      "word": "came",
+      "off": 4,
+      "nth": 0
+     },
+     "expression": "surprised"
+    },
+    {
+     "at": {
+      "word": "lifted",
+      "off": 0,
+      "nth": 0
+     },
+     "do": "point",
+     "aim": 55
+    },
+    {
+     "at": {
+      "word": "lifted",
+      "off": 4,
+      "nth": 0
+     },
+     "expression": "happy"
+    },
+    {
+     "at": {
+      "word": "back",
+      "off": 0,
+      "nth": 0
+     },
+     "do": "jump",
+     "to": "center-0.38"
+    }
+   ]
+  },
+  {
+   "id": "kite",
+   "kind": "kite",
+   "at": "start",
+   "until": "end",
+   "start": [
+    -350,
+    -170,
+    -28
+   ],
+   "hand": [
+    -135,
+    -240
+   ],
+   "aloft": {
+    "word": "lifted",
+    "off": -6,
+    "nth": 0
+   },
+   "moves": [
+    [
+     {
+      "word": "fly",
+      "off": -4,
+      "nth": 0
+     },
+     10,
+     -370,
+     -500,
+     -12,
+     0
+    ],
+    [
+     {
+      "word": "fly",
+      "off": 10,
+      "nth": 0
+     },
+     14,
+     -350,
+     -170,
+     -34,
+     0
+    ],
+    [
+     {
+      "word": "puff",
+      "off": 0,
+      "nth": 0
+     },
+     12,
+     -350,
+     -540,
+     8,
+     0
+    ],
+    [
+     {
+      "word": "all",
+      "off": 4,
+      "nth": 0
+     },
+     14,
+     -350,
+     -130,
+     -75,
+     0
+    ],
+    [
+     {
+      "word": "lifted",
+      "off": -6,
+      "nth": 0
+     },
+     34,
+     -200,
+     -640,
+     16,
+     0
+    ],
+    [
+     {
+      "word": "hills",
+      "off": -4,
+      "nth": 0
+     },
+     30,
+     -60,
+     -670,
+     20,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "little",
+   "kind": "puff",
+   "at": {
+    "word": "puff",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "puff",
+    "off": 36,
+    "nth": 0
+   },
+   "at_x": 0
+  },
+  {
+   "id": "wind",
+   "kind": "gusts",
+   "at": {
+    "word": "came",
+    "off": -18,
+    "nth": 0
+   },
+   "until": {
+    "word": "never",
+    "off": 0,
+    "nth": 0
+   }
+  },
+  {
+   "id": "leaves",
+   "kind": "weather",
+   "at": {
+    "word": "came",
+    "off": -18,
+    "nth": 0
+   },
+   "until": "end",
+   "type": "leaves",
+   "density": 0.7
+  },
+  {
+   "id": "money",
+   "kind": "coin",
+   "at": "start",
+   "until": "end",
+   "follow": "fox",
+   "taken": {
+    "word": "opened",
+    "off": -12,
+    "nth": 0
+   },
+   "lost": {
+    "word": "blew",
+    "off": -2,
+    "nth": 0
+   },
+   "flight": 34,
+   "arc": 520,
+   "home": [
+    -95,
+    -330
+   ],
+   "start": [
+    -118,
+    -218
+   ],
+   "moves": [
+    [
+     {
+      "word": "coin",
+      "off": -8,
+      "nth": 0
+     },
+     16,
+     285,
+     -270,
+     0,
+     200
+    ]
+   ]
+  },
+  {
+   "id": "t1",
+   "kind": "caption",
+   "at": "start",
+   "until": {
+    "word": "one",
+    "off": -3,
+    "nth": 0
+   },
+   "text": "A fox sold\nthe wind.",
+   "size": 104,
+   "arrive": "cut"
+  },
+  {
+   "id": "t2",
+   "kind": "caption",
+   "at": {
+    "word": "one",
+    "off": 0,
+    "nth": 0
+   },
+   "until": {
+    "word": "opened",
+    "off": -6,
+    "nth": 0
+   },
+   "text": "One girl paid a coin\nto fly her kite.",
+   "size": 76
+  },
+  {
+   "id": "t3",
+   "kind": "caption",
+   "at": {
+    "word": "opened",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "her",
+    "off": -5,
+    "nth": 1
+   },
+   "text": "He opened the bag.\nPuff. That was all.",
+   "size": 76
+  },
+  {
+   "id": "t4",
+   "kind": "caption",
+   "at": {
+    "word": "her",
+    "off": -2,
+    "nth": 1
+   },
+   "until": {
+    "word": "then",
+    "off": -5,
+    "nth": 0
+   },
+   "text": "Her kite fell,\nand the fox ran off.",
+   "size": 76
+  },
+  {
+   "id": "t5",
+   "kind": "caption",
+   "at": {
+    "word": "then",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "it",
+    "off": -5,
+    "nth": 0
+   },
+   "text": "Then the real\nwind came.",
+   "size": 96
+  },
+  {
+   "id": "t6",
+   "kind": "caption",
+   "at": {
+    "word": "it",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "blew",
+    "off": -8,
+    "nth": 0
+   },
+   "text": "It lifted her kite\nover the hills,",
+   "size": 76
+  },
+  {
+   "id": "t7",
+   "kind": "caption",
+   "at": {
+    "word": "blew",
+    "off": -5,
+    "nth": 0
+   },
+   "until": {
+    "word": "wind",
+    "off": -8,
+    "nth": 2
+   },
+   "text": "and blew her coin\nright back.",
+   "size": 76
+  },
+  {
+   "id": "t8",
+   "kind": "caption",
+   "at": {
+    "word": "wind",
+    "off": -5,
+    "nth": 2
+   },
+   "until": {
+    "word": "open",
+    "off": -5,
+    "nth": 0
+   },
+   "text": "The wind was never\nhis to sell.",
+   "size": 76,
+   "italic": true
+  },
+  {
+   "id": "t9",
+   "kind": "caption",
+   "at": {
+    "word": "open",
+    "off": -2,
+    "nth": 0
+   },
+   "until": "end",
+   "text": "Open\nmoody.tools",
+   "size": 112
+  }
+ ]
+}
