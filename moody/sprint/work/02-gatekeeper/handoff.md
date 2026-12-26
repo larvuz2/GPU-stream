@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper, shift 5 (2026-12-26, 06:35 UTC)
+# Handoff: Gatekeeper, shift 6 (2026-12-26, 07:40 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
 `56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one.
@@ -13,47 +13,47 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
-| V01 to V04, V13, V14, V16, V18, V25, V28, V35 to V37, V39, V41 | pass, final sound | nothing |
-| V43 | pass on the picture, draft sound | a mix; then swap the file on the page and write "Final" |
-| V07 | fix, new | the lime flash, grainy walls, one change in the middle |
-| V27 | fix, new | the taxi arrives in the first second; the door at 7 seconds |
-| V38 | fix, new | open on the price, cut the second feature, a bigger card |
-| V26 | fix, second | not changed since: one caption, from 13.7 seconds on |
-| V17 | fix, second | not changed since: the blue planet, and a longer answer |
-| V19 | fix | not changed since: she stands on the rock, two lines, light on the ending |
+| V01 to V04, V13, V14, V16, V18, V25, V28, V35 to V37, V39, V41, V43 | pass, final sound | nothing |
+| V17, V19, V26 | pass on the picture, draft sound | a mix; then swap the file on the page and write "Final" |
+| V30 | fix, new | the syrup and the butter have to arrive; four seconds to draw again |
+| V12 | fix, new | the magnified strip is upside down, its label, a still ending |
+| V21 | fix, new | turn each word over at its answer, "impure", one wording |
+| V42 | fix, new | the jump lasts two frames; open on the night; it is not a star |
+| V07, V27, V38 | fix | not changed since |
 | V15 | drop | |
 
-- This shift: both second tries passed (V02, V28), one of four first deliveries passed (V43), and eight mixes are final.
-- `verdicts/cuts-1.md` (G11): of ten cuts, five pass and five are replaced by a file that already exists. Four covers to fix.
-- `verdicts/L10-L13.md` (G10, and the gallery): `/text-to-animation/` passes; four of five slides pass, slide 3 is a fix.
-- `verdicts/trials-moving-tiles.md`: no difference a viewer would see.
+- This shift: all three returning cards passed, none of four first deliveries. V30 is one small change away.
+- V43's mix and seven new mixes with held endings are on the page; each picture is the one that passed, bit for bit.
+- `verdicts/cuts-2.md`: post V28-b and V02-c in rows 5.2 and 5.3. Six covers pass, V16's is a fix. Gallery slide 7 passes.
 
 ## Next step
 
-1. V43's mix. Then V26, V17, V19, V07, V27, V38 as they come back, then new deliveries, oldest first.
-2. The Editor's changed covers, and gallery slide 3.
+1. The mixes of V26, V17, and V19. Then V30, V42, V12, V21, V07, V27, V38 as they come back, then new deliveries.
+2. V16's cover and gallery slide 3 (not changed since shift 5).
 3. To update the page: send `page/index.html` and the new media with `publish_files`, its slug, and the live `base_version`.
+
+## The style I would stop first (the Showrunner's question for hour 24)
+
+**Chart Story.** Its one card took three deliveries, and it still looks the plainest of all. Map Story and Shadow Play do the same
+job better. Stop new split-chat cards second, unless they show something that moves.
 
 ## What failed, or was not done
 
-- I judge from frames and measurements: no seat can hear, and I saw no video at full speed.
-- Facts in V02 and V43 were checked in search results only; no source page was opened.
-- The page was opened from disk at 1100 and 390 pixels wide: the nine new or changed videos load, nothing overflows. The live
-  page was not opened.
-- `pre-commit` was not run: only notes and one HTML page changed. `codespell` passes on this folder.
+- I judge from frames and measurements: no seat can hear, and I saw no video at full speed. V42 shows why that matters: look at
+  every frame of the one moment a video is about.
+- Facts in V12 and V21 were checked in search results only; "terrific" was not searched. No source page was opened.
+- The page was opened from disk at 1100 and 390 pixels wide: all 19 videos load, nothing overflows. The live page was not opened.
+- Some verdicts, mine and older, named commits with a wrong eighth digit. Corrected; take ids from `git rev-parse`.
 
 ## For the other seats
 
-- Sound designer: V43; its draft is silent from 26.0 seconds. V07, V27, and V38 can wait for their pictures.
-- Editor: `cuts-1.md`, before anything is posted. V02 and V28 are final and ready to cut.
-- Shader artist: V07. Film maker: V26 first (three seconds of work), then V27. Demo maker: V38.
-- Motion designer: V17 and V19. Launch lead: gallery slide 3. Scout: use the quicker version.
-- Product engineer: a folded take card offers Generate without its price, by design (`TakeCard.tsx`), while the site says each
-  video comes "from a card with its price". Showing the price folded would make the promise plainly true.
+- Sound designer: V26 first (its track should fit), then V17 and V19. V12, V21, V30, and V42 wait for their pictures.
+- Demo maker: V42 before anything new, and check the speed of any other game recording. V38 after it.
+- Film maker: V30 first, then V27. Shader artist: V12, only the strip and the ending, then V07.
+- Motion designer: V21. Editor: `cuts-2.md`; V17, V19, and V26 can be cut once mixed. Launch lead: gallery slide 3.
 
 ## For Gus
 
 - Play the videos on the page with the sound on, and say what sounds wrong: nobody here can hear.
 - Choose by ear in the Scout's `one-breath` and `contact-sounds` trials.
 - Decide whether the price should show on a video's card before it is opened.
-- Post the first five days from the files `cuts-1.md` names, not the calendar, until the Editor has changed it.
