@@ -240,3 +240,94 @@ On screen: "about 2,500 years" back to the pyramid, "about 2,000 years" on to th
 
 Do not say: an exact year for the pyramid; "the pyramids" as a whole (others are far later: say "the Great Pyramid");
 that she saw it being built or was Egyptian "like its builders"; "closer to today" (that is a different sum).
+
+# L45, L46, and L43 · The flickering star, the window, the lock, the crabs, and one face
+
+**No source page was opened** (tried 26 December, about 19:25 UTC: the network settings refuse the hosts). Everything
+here is a search summary, which can blur which page said what. The arithmetic is mine.
+
+## L45 · V93, the one that does not flicker
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| A star is so far that it is a point, and the moving air throws its light about: it flickers. A planet is a small disk; the flickers of its parts even out, so it mostly holds still. | Good. | https://math.ucr.edu/home/baez/physics/General/twinkle.html and https://earthsky.org/astronomy-essentials/why-dont-planets-twinkle-as-stars-do/ |
+| Lights low in the sky flicker more: their light crosses more air. | Good. | https://en.wikipedia.org/wiki/Twinkling and https://record.umich.edu/articles/mystery-of-twinkling-stars-explained |
+| A planet can flicker too: low down, in very unsteady air. | Fair: popular science, not primary. | https://en.wikipedia.org/wiki/Twinkling and https://www.astroleague.org/wp-content/uploads/2024/12/Twinkle-Planet.pdf |
+
+**Say:** "Most nights, a planet holds still while the stars flicker." "Low stars flicker most." "Find the one high up that
+does not flicker. It is probably a planet." Do not say: that planets never flicker; that every steady light is a planet;
+that stars flicker in themselves (the air does it: from space they do not).
+
+## L45 · V92, the window that turns into a mirror
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| Looked at straight on, each face of plain glass gives back about 4 percent of the light; a single pane, about 8. | Standard physics. | https://en.wikipedia.org/wiki/Fresnel_equations and https://hyperphysics.gsu.edu/hbase/phyopt/reflco.html |
+| The share does not depend on the hour. By day the light from outside drowns the reflection; at night there is little outside to drown it. | Good. | https://www.physicsforums.com/threads/window-reflection-when-dark-out-side-act-like-mirror.833275/ and https://www.guardianglass.com/us/en/why-glass/build-with-glass/glass-functions/glass-for-reflectivity |
+
+**Say:** "The glass gives back the same small part all day." With a number: "about 8 parts in 100, for one plain pane
+seen straight on." **No number is the safer line:** double glazing has four faces and gives back more, and coatings
+change it. Seen at a slant, every pane gives back more. Do not say "every window gives back 8 percent", or that the
+glass turns into a mirror at night (nothing in it changes).
+
+## L46 · V94, why a key has teeth
+
+| Fact or name | How sure | Sources |
+| --- | --- | --- |
+| Names: the **cylinder** (the housing) holds the **plug** (the part that turns). Each chamber has a **spring**, a **driver pin** under it, and a **key pin** that rides on the key. | Good; some write "top and bottom pins". | https://lockwiki.com/index.php/Pin-tumbler and https://home.howstuffworks.com/home-improvement/household-safety/lock-picking1.htm |
+| The **shear line** is where the plug meets the cylinder. With the right key, every meeting point of driver and key pin sits on it, and the plug turns. | Good. | The HowStuffWorks page above, and https://lockwiki.com/index.php/Pin-tumbler |
+| Age: ancient Egypt had wooden locks with falling pins, thousands of years ago. | Fair: the dates given differ. | https://webhelper.brown.edu/joukowsky/courses/13things/7641.html and https://www.spurlock.illinois.edu/pdf/educators/borrow-objects/aas-intro/introduction-to-locks-and-keys.pdf |
+
+**The sentence on age:** "The idea of pins that fall and hold is thousands of years old." The picture's "five pins cut
+in two" is fair: each is a pair, and the cut is where the two meet. Do not say: that Yale invented the pin lock (the
+Yales made the modern one, in the 1800s); an exact age; that a lock like the Egyptian one is the one in a door today.
+Nothing on opening a lock without its key.
+
+## L46 · V75, the hermit crabs
+
+The film as delivered says "Real hermit crabs line up like this, too." The queue quotes an older line. The delivered
+one can stand:
+
+- **They do line up by size and pass shells down.** A crab finds an empty shell, others queue behind from largest to
+  smallest, and each takes the shell ahead within seconds. Studied in the Caribbean land hermit crab, *Coenobita
+  clypeatus* (Rotjan, Chabot, and Lewis, Behavioral Ecology 2010):
+  https://academic.oup.com/beheco/article/21/3/639/220022 and https://tuftsjournal.tufts.edu/2010/05_2/features/02/
+  (**one study, two tellings**).
+- **How many kinds:** I can name only that one for the line by size. Trading shells in a chain is reported in more
+  kinds, marine ones too: https://www.scientificamerican.com/article/life-shell-game-hermit-crabs-exchange-shells and
+  https://en.wikipedia.org/wiki/Vacancy_chain. So "real hermit crabs" is fair, and "all hermit crabs" is not.
+- Do not say: that they always queue (often one crab moves alone); that it is kindness (each gets a better fit).
+
+## L43 · V91, one face and three pictures
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| In Soviet Russia about a century ago, Lev Kuleshov's workshop cut one shot of the actor Ivan Mozzhukhin's face against other pictures, and viewers were said to read a different feeling each time. | The story is standard; its details are not. | https://en.wikipedia.org/wiki/Kuleshov_effect and https://www.davidbordwell.net/blog/?p=1861 |
+| The film is lost, and the accounts of what was in it differ. The soup, the woman in a coffin, and the girl with a toy bear are Pudovkin's telling, of 1929. | Good. | https://en.wikipedia.org/wiki/Kuleshov_effect and https://journals.ed.ac.uk/forum/article/download/547/832 |
+| Later tries are mixed: one of 1992 did not find it; studies of 2006 and 2016 found some of it. | Good for "mixed". | https://pubmed.ncbi.nlm.nih.gov/27056181/ (Barratt and others, 2016) and https://www.frontiersin.org/articles/10.3389/fpsyg.2017.01684/full |
+
+- **Without the name:** "The same face can seem to say something else, depending on the shot beside it."
+- **With it:** "It is called the Kuleshov effect. His film is lost, and later tests found some of it, not always."
+
+Do not say: that it is proven, or a myth; that the film shown is his experiment (ours has a chair and a dog); "the
+oldest trick in editing" (the queue says "an editor's oldest trick": nothing shows it is the oldest).
+
+# L44 · The four invitations, read beside each other
+
+Read from each film's `.json` on 26 December, 19:20 UTC. `ledger.py check` says "new" for all four, but the
+`ledger.json` it read holds no film yet, so that shows nothing. These are notes, not lines to copy.
+
+| Film | Line | Note |
+| --- | --- | --- |
+| V75 | "Name who needs a bigger home, and chat it into a film." | **Belongs best**: it could end no other film. "It" is unclear: the name, or the home? |
+| V85 | "What would you fill a sky with? Tell a chat." | Its own question, and it promises least. "Tell a chat" never says that a video comes back, and could mean any chat program. |
+| V87 | "Who has a birthday coming? Chat their party into a film like this." | **Promises the most.** "Like this" points at a 29-second puppet film with art drawn for it (`motion/styles/dragon.py`). |
+| V88 | "No camera ever met this fox. Chat one into a video of your own." | **Sounds most like an advertisement**: the second sentence could follow any film with a creature in it. |
+
+- **What the page says** (https://moody.tools/text-to-animation/, opened 19:25 UTC): "You describe it in words, the
+  agent recommends the route that fits, and asks before it makes a video." So chatting toward a video is true. It does
+  not promise that one line gives a finished film like these, and nor should a film.
+- **Not in the free account:** a motion-graphics film such as V87 costs machine minutes; the free video is one short
+  clip, up to 10 seconds. No line says "free", which is right.
+- **Sameness:** V75, V87, and V88 all say "chat ... into". In one feed that reads as a slogan. The next films could ask
+  in another shape.
