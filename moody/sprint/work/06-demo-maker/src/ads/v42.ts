@@ -6,7 +6,8 @@
 
 /**
  * V42, "A game you can play in the tab": the game every Three.js project starts with is played, and
- * changed three times from the chat while it is played: coins, a neon night, a higher jump.
+ * changed three times from the chat while it is played: coins, a neon night, a higher jump. It opens
+ * on the jump that falls short, before the changes are shown.
  *
  * The film is `game/shoot.ts`, the studio's own game program, whose changes follow each message's
  * send here (`v42.beats.ts`). The chat is scripted.
@@ -20,14 +21,13 @@ export const words = '../audio/voice/voice.words.json';
 
 /** What is said, a caption line each; `sound.py` speaks the same lines. */
 const SCRIPT = [
+  'That coin? Too high.',
   'This game runs in a tab.',
   'I asked for coins.',
   'Then, a neon night.',
-  'That star? Too high.',
   'So I asked to jump higher.',
   'Got it.',
-  "It's on Moody.",
-  'Go make yours.',
+  'Open moody.tools.',
 ];
 
 /** An effect by the name of its file. */
@@ -39,21 +39,21 @@ function sfx(name: string, at: number, gain: number, more: Partial<SoundEffect> 
 const ASKS = [
   { ...BEATS.coins, text: 'Add coins and a score.', reply: 'Coins are in. Score on top.' },
   { ...BEATS.night, text: 'Make it a neon night.', reply: 'Night, neon, and a disco ball.' },
-  { ...BEATS.jump, text: 'Let me jump higher.', reply: 'Higher now. Try the star.' },
+  { ...BEATS.jump, text: 'Let me jump higher.', reply: 'Higher now. Try the coin.' },
 ] as const;
 
 /** The ad, timed to the voice. */
 export default function v42(timings: Timings): AdConfig {
   const captions = align(timings, SCRIPT);
   const { end } = BEATS;
-  const press = 16.9;
+  const press = 15.6;
   const follow = ASKS.flatMap((ask): ChatItem[] => [
     { kind: 'user', at: ask.sent, text: ask.text, typing: [ask.from, ask.sent - 0.1] },
     { kind: 'agent', at: ask.sent + LANDS + 0.1, text: ask.reply },
   ]);
   return {
     name: 'v42',
-    duration: 18.2,
+    duration: 16.4,
     media: { clips: 'clips', keys: 'keys' },
     captions,
     sound: {
@@ -69,9 +69,9 @@ export default function v42(timings: Timings): AdConfig {
         sfx('boom_logo', end, -10),
         sfx('click', press, -11),
       ],
-      music: [{ at: 0, file: '../audio/music/bed.wav', until: 18.2, gain: -15, fadeOut: 0.3 }],
+      music: [{ at: 0, file: '../audio/music/bed.wav', until: 16.4, gain: -15, fadeOut: 0.3 }],
     },
-    hook: { text: 'Play it.\nThen change it.', until: 1.9 },
+    hook: { text: '', until: 0 },
     note: 'Sequence shortened',
     shots: [{ at: 0, clip: 'game' }],
     panel: [{ at: 0, height: 0.44, composer: true }],
@@ -89,7 +89,7 @@ export default function v42(timings: Timings): AdConfig {
     shouts: [],
     end: {
       at: end,
-      above: 'Make yours at',
+      above: 'Open',
       address: 'moody.tools',
       below: '',
       addressAt: end + 0.3,

@@ -10,12 +10,15 @@
  * @module
  */
 export const BEATS = {
-  coins: { from: 0.4, sent: 1.7 },
-  night: { from: 3.9, sent: 5.3 },
-  jump: { from: 8.4, sent: 9.9 },
+  coins: { from: 2.5, sent: 3.3 },
+  night: { from: 5.1, sent: 6.2 },
+  jump: { from: 8.3, sent: 9.5 },
   /** When the end card takes over. */
-  end: 14.6,
+  end: 13.7,
 } as const;
+
+/** When the jump button goes down for the big coin, in seconds. */
+export const BIG = 10.7;
 
 /** How long after a send the game changes. */
 export const LANDS = 0.3;

@@ -12,14 +12,17 @@
  * The page is the program alone, sent the same `apply` messages the studio sends: a coin script
  * written to `moody/skills/games/references/game-scripts.md`, the neon night the demo studio's agent
  * restyles a game to (`studio/demoOpenings.ts`), and a `jumpHeight` knob. A lamp script lights the figure at night. The player is a stand-in
- * gamepad steered toward one place after another from the game's own `state` answers. The page's
+ * gamepad: pressed for the jumps, and while the coins are collected steered toward one place after
+ * another from the game's own `state` answers. The film is cut together in the recording itself: it
+ * opens on the neon night with the player under the big coin and jumping short of it, goes back to the
+ * plain world, and ends under the coin again with the higher jump, the player placed there by a script. The page's
  * styles move the score inside the safe area, enlarge it, and hide the controls' hint.
  * @module
  */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { BEATS, LANDS } from '../ads/v42.beats.ts';
+import { BEATS, BIG, LANDS } from '../ads/v42.beats.ts';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [program = '', folder = '', seconds = '19'] = process.argv.slice(2);
@@ -50,15 +53,16 @@ const COINS: [number, number, number][] = [
   [-1.6, 0.3, 2.6], [-0.4, 0.3, 4], [1.4, 0.3, 4.4], [2.2, 0.3, 6], [0.8, 0.3, 7.4],
   [-0.4, 0.3, 9], [-0.6, 0.9, 12], [-1.2, 1.5, 15.6],
 ];
-const coinScript = `
+/** The coin script with the first `had` small coins already collected, so a change keeps the score. */
+const coinScript = (had: number): string => `
 const places = ${JSON.stringify(COINS)};
 const total = places.length + 1;
-let score = 0;
-places.forEach((at, i) => game.add({ id: 'coin-' + (i + 1), shape: 'torus', at, size: [0.8, 0.8, 0.18],
+let score = ${had};
+places.slice(${had}).forEach((at, i) => game.add({ id: 'coin-' + (i + ${had} + 1), shape: 'torus', at, size: [0.8, 0.8, 0.18],
   color: '#ffc83d', glow: 0.5, metal: 0.6, rough: 0.3, spin: 160, bob: 0.15, solid: false }));
-game.add({ id: 'coin-star', shape: 'torus', at: [2.2, 5.4, 17.4], size: [1.7, 1.7, 0.35],
+game.add({ id: 'coin-big', shape: 'torus', at: [2.2, 5.4, 17.4], size: [1.7, 1.7, 0.35],
   color: '#ffd54a', glow: 1.6, metal: 0.6, rough: 0.25, spin: 90, bob: 0.2, solid: false });
-game.hud('Coins 0 / ' + total);
+game.hud('Coins ' + score + ' / ' + total);
 game.onTouch((thing) => {
   if (!thing.id.startsWith('coin-')) return;
   thing.remove();
@@ -67,30 +71,16 @@ game.onTouch((thing) => {
 });
 `;
 
-/** Where to head, in order: `x`, `z`, how hard the stick is pushed, and whether to jump on the way. */
-interface Leg {
-  at: [number, number];
-  push: number;
-  jump?: boolean;
-  /** Not set off for before this second. */
-  after?: number;
-}
-const LEGS: Leg[] = [
-  { at: [2.2, 1.4], push: 0.75 },
-  { at: [-1.6, 2.6], push: 0.75 },
-  { at: [-0.4, 4], push: 0.36, after: BEATS.coins.sent + LANDS },
-  { at: [1.4, 4.4], push: 0.34 },
-  { at: [2.2, 6], push: 0.34 },
-  { at: [0.8, 7.4], push: 0.36 },
-  { at: [-0.4, 9], push: 0.4 },
-  { at: [-0.6, 12], push: 0.55, jump: true, after: BEATS.night.sent + LANDS },
-  { at: [-1.2, 15.6], push: 0.55, jump: true },
-  { at: [2.2, 17.4], push: 0.55, jump: true },
+/** Where the player heads while the coins are collected, in order: `x`, `z`, and how hard the stick is pushed. */
+const LEGS: [number, number, number][] = [
+  [-1.6, 2.6, 0.8], [-0.4, 4, 0.65], [1.4, 4.4, 0.65], [2.2, 6, 0.65], [0.8, 7.4, 0.65], [-0.4, 9, 0.65], [-0.6, 12, 0.7], [-1.2, 15.6, 0.7],
 ];
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 540, height: 540 }, deviceScaleFactor: Number(process.env.DSF ?? 2) });
 await page.clock.install({ time: 0 });
+// Installed alone, the clock keeps running through each slow screenshot and the game races; paused, only runFor moves it.
+await page.clock.pauseAt(1000);
 await page.addInitScript(() => {
   const pad = { connected: true, axes: [0, 0, 0, 0], buttons: [{ pressed: false }, { pressed: false }, { pressed: false }] };
   const seen: unknown[] = [];
@@ -127,60 +117,79 @@ game.onFrame(() => {
   lamp.at = [x, y + 2, z - 1.4];
 });
 `;
-const coins = [{ name: 'coins', code: coinScript }];
+/** Stands the player on the block under the big coin. */
+const underScript = `game.player.place(2.2, 1.8, 17.4);`;
+const camera = { cameraDistance: 8.5, cameraHeight: 2.2 };
+const high = { ...camera, jumpHeight: 3.6, gravity: 18 };
+const coinsAt = BEATS.coins.sent + LANDS;
+const nightAt = BEATS.night.sent + LANDS;
+const jumpAt = BEATS.jump.sent + LANDS;
+/** How long the film stays on its opening, the jump that falls short, in seconds. */
+const OPENING = 2.4;
+/** The frames at which the jump button goes down, each held long enough to rise the whole way. */
+const JUMPS = [4, 40, ...[BIG, BIG + 1.45].map((at) => Math.round(at * 30))];
+const HELD = 22;
+
+// The opening stands before the first frame, so the camera is already at the player.
+await apply(night, camera, [{ name: 'coins', code: coinScript(COINS.length) }, { name: 'lamp', code: lampScript }, { name: 'under', code: underScript }]);
+await page.clock.runFor(2000);
+
 let leg = 0;
 let shown = 0;
+let had = 0;
 const frames = Math.round(Number(seconds) * 30);
 for (let n = 0; n < frames; n += 1) {
   const t = n / 30;
-  const stage = t >= BEATS.jump.sent + LANDS ? 3 : t >= BEATS.night.sent + LANDS ? 2 : t >= BEATS.coins.sent + LANDS ? 1 : 0;
+  const stage = t < OPENING ? 0 : t < coinsAt ? 1 : t < nightAt ? 2 : t < jumpAt ? 3 : 4;
   if (stage !== shown) {
     shown = stage;
-    const camera = { cameraDistance: 7.5, cameraHeight: 2.4 };
-    await apply(stage >= 2 ? night : null, stage === 3 ? { ...camera, jumpHeight: 3.6, gravity: 18 } : camera, stage >= 2 ? [...coins, { name: 'lamp', code: lampScript }] : coins);
+    const lamp = { name: 'lamp', code: lampScript };
+    const under = { name: 'under', code: underScript };
+    if (stage === 1) {
+      await apply(null, camera, [{ name: 'start', code: 'game.player.place(0, 0, 0);' }]);
+    } else if (stage === 2) {
+      await apply(null, camera, [{ name: 'coins', code: coinScript(0) }]);
+    } else if (stage === 3) {
+      await apply(night, camera, [{ name: 'coins', code: coinScript(had) }, lamp]);
+    } else {
+      await apply(night, high, [{ name: 'coins', code: coinScript(COINS.length) }, lamp, under]);
+    }
   }
   await page.evaluate(() => window.postMessage({ moodyGame: 'state', id: 'at' }, '*'));
   await page.clock.runFor(n % 3 === 2 ? 34 : 33);
-  const state: { position: [number, number, number]; grounded: boolean; problems?: unknown[] } | undefined =
-    await page.evaluate(() => {
-      const { seen } = window as unknown as { seen: { moodyGame?: string; state?: never }[] };
-      const answer = seen.filter((m) => m.moodyGame === 'state').pop();
-      seen.length = 0;
-      return (answer as { state?: never } | undefined)?.state ?? (answer as never);
-    });
-  if (n % 15 === 0 && state === undefined) console.log("no state at", t);
-  if (state !== undefined) {
+  const state: { position: [number, number, number] } | undefined = await page.evaluate(() => {
+    const { seen } = window as unknown as { seen: { moodyGame?: string; state?: never }[] };
+    const answer = seen.filter((m) => m.moodyGame === 'state').pop();
+    seen.length = 0;
+    return (answer as { state?: never } | undefined)?.state ?? (answer as never);
+  });
+  let stick: [number, number] = [0, 0];
+  if (state !== undefined && (stage === 2 || stage === 3)) {
     const [x, y, z] = state.position;
-    let next = LEGS[leg];
-    if (next !== undefined && Math.hypot(next.at[0] - x, next.at[1] - z) < 0.45 && state.grounded) {
-      leg += 1;
-      next = LEGS[leg];
+    const next = LEGS[leg];
+    if (next !== undefined) {
+      const far = Math.hypot(next[0] - x, next[1] - z);
+      // The camera looks along +z, so the stick's right is -x and its up, a negative axis, is +z.
+      stick = [(-(next[0] - x) / far) * next[2], (-(next[1] - z) / far) * next[2]];
+      if (far < 0.45) {
+        leg += 1;
+        had = Math.min(COINS.length, Math.max(had, leg));
+      }
     }
-    const go = next !== undefined && t >= (next.after ?? 0);
-    const dx = go && next !== undefined ? next.at[0] - x : 0;
-    const dz = go && next !== undefined ? next.at[1] - z : 0;
-    const far = Math.hypot(dx, dz);
-    const push = go && next !== undefined ? next.push * Math.min(1, far / 0.8 + 0.35) : 0;
-    // A press counts on its way down, so the button is let go between tries.
-    // Under the star, the player keeps jumping for it: short of it first, then over it.
-    // Two hops open the film.
-    const jump =
-      t < 1.6 ? n % 24 >= 3 && n % 24 < 15
-      : next === undefined ? n % 36 < 24
-      : go && next.jump === true && far < 3 && far > 0.7 && n % 12 < 8;
-    // The camera looks along +z, so the stick's right is -x and its up, a negative axis, is +z.
-    await page.evaluate(
-      ([ax, ay, hop]: [number, number, boolean]) => {
-        const { pad } = window as unknown as { pad: { axes: number[]; buttons: { pressed: boolean }[] } };
-        pad.axes[0] = ax;
-        pad.axes[1] = ay;
-        const button = pad.buttons[0];
-        if (button !== undefined) button.pressed = hop;
-      },
-      [far > 0 ? (-dx / far) * push : 0, far > 0 ? (-dz / far) * push : 0, jump] as [number, number, boolean],
-    );
     if (n % 15 === 0) console.log(t.toFixed(1), x.toFixed(1), y.toFixed(1), z.toFixed(1), 'leg', leg);
   }
+  // The stones are a step up, hopped onto on the way; a press counts on its way down.
+  const hop = stage === 1 ? n % 30 < 14 : stage === 2 || stage === 3 ? leg >= 6 && n % 24 < 14 : JUMPS.some((from) => n >= from && n < from + HELD);
+  await page.evaluate(
+    ([ax, ay, pressed]: [number, number, boolean]) => {
+      const { pad } = window as unknown as { pad: { axes: number[]; buttons: { pressed: boolean }[] } };
+      pad.axes[0] = ax;
+      pad.axes[1] = ay;
+      const button = pad.buttons[0];
+      if (button !== undefined) button.pressed = pressed;
+    },
+    [stick[0], stick[1], hop] as [number, number, boolean],
+  );
   await page.screenshot({ path: join(folder, `f${String(n).padStart(4, '0')}.png`) });
 }
 await browser.close();

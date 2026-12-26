@@ -7,7 +7,9 @@
   come back part is gone. The card is captured at a phone's width, so its text is much larger.
 - **D01 done**: four stills in `media/stills/`, with a note (`README.md`) on how to name each. `filmcraft.png` is the
   real FilmCraft with its own demo project: the studio's demo only draws a stand-in for it.
-- **V42 redone** for its `fix`: see below.
+- **V42 redone** for its `fix`, 16.4 s, `sound: draft`, -14.1 LUFS, -2.1 dBTP, `look.py` with no flags. Opens on
+  the neon night with a jump that falls short; the big jump now lasts about 36 frames and takes the prize, called a
+  coin; the end card says "Open moody.tools". The hook title is gone.
 
 ## Worth knowing
 

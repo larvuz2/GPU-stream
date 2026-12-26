@@ -69,14 +69,13 @@ LINES = {
         (16.8, "Go make yours."),
     ],
     "v42": [
-        (0.1, "This game runs in a tab."),
-        (2.3, "I asked for coins."),
-        (5.9, "Then, a neon night."),
-        (7.9, "That star? Too high."),
-        (10.3, "So I asked to jump higher."),
-        (12.8, "Got it."),
-        (14.7, "It's on Moody."),
-        (16.0, "Go make yours."),
+        (0.1, "That coin? Too high."),
+        (2.5, "This game runs in a tab."),
+        (4.4, "I asked for coins."),
+        (6.5, "Then, a neon night."),
+        (8.4, "So I asked to jump higher."),
+        (11.2, "Got it."),
+        (14.0, "Open moody dot tools."),
     ],
     "v39": [
         (0.6, "I play this one."),
@@ -125,6 +124,11 @@ def voice(folder: Path, card: str) -> None:
             placed = [(w, max(a - cut, 0) + at, b - cut + at) for w, a, b in said]
         words += [{"text": w, "start": round(a, 3), "end": round(b, 3), "type": "word"} for w, a, b in placed]
         print(f"{at:5.2f} {len(audio) / rate:4.2f} s  {line}")
+    # The address is spoken "moody dot tools" and captioned as one word.
+    for n in range(len(words) - 2, 0, -1):
+        if words[n]["text"] == "dot":
+            words[n - 1] |= {"text": f"{words[n - 1]['text']}.{words[n + 1]['text']}", "end": words[n + 1]["end"]}
+            del words[n : n + 2]
     soundfile.write(folder / "voice.wav", track, 24_000)
     (folder / "voice.words.json").write_text(json.dumps({"words": words}), encoding="utf-8")
 

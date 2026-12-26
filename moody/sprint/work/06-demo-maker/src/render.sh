@@ -77,10 +77,10 @@ elif [ "$card" = v42 ]; then
   # recorded once per scratch folder.
   if [ ! -f "$media/clips/hero.mp4" ]; then
     node "$here/game/build.ts" "$work/game"
-    NODE_PATH=$(npm root -g) node "$here/game/shoot.ts" "$work/game/program.js" "$work/frames" 14.9
+    NODE_PATH=$(npm root -g) node "$here/game/shoot.ts" "$work/game/program.js" "$work/frames" 14.2
     pad='pad=1080:1920:0:0:color=0x15131f'
     ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -vf "$pad" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/game.mp4"
-    ffmpeg -v error -y -loop 1 -framerate 30 -i "$work/frames/f0369.png" -t 4 -vf "$pad" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/hero.mp4"
+    ffmpeg -v error -y -loop 1 -framerate 30 -i "$work/frames/f0400.png" -t 4 -vf "$pad" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/hero.mp4"
   fi
 elif [ "$card" = v41 ]; then
   # CADCraft 0.20.1, the release the studio installs (addons/modal/sandbox.py), checked against its hash.

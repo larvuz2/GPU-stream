@@ -5,7 +5,7 @@
   "feature": "Games: a Three.js game that is playable at once in the browser and changes as you ask",
   "claims": [
     {
-      "text": "Play it. Then change it. / This game runs in a tab.",
+      "text": "This game runs in a tab.",
       "source": "https://moody.tools/make-a-game-with-ai/ (\"the game runs in your browser tab\"; \"The project opens with the game already running\")"
     },
     {
@@ -19,15 +19,19 @@
     {
       "text": "Jump higher, by asking.",
       "source": "https://moody.tools/make-a-game-with-ai/ (\"jump higher and run faster\": the agent sets the numbers behind it)"
+    },
+    {
+      "text": "That coin? Too high. / So I asked to jump higher. / Got it.",
+      "source": "What the recording shows: the game at its default jump height falls short of the big coin, and at a raised one reaches it."
     }
   ],
-  "drawn_and_recorded": "The picture is the studio's own game program (moody/web/src/games) running and being played, recorded frame by frame on a stopped clock by src/game/shoot.ts. It is not a recording of a studio session: the chat is scripted, no agent wrote the changes, and a script steers the stand-in figure as a gamepad would. The coin script follows moody/skills/games/references/game-scripts.md; the night is the demo studio's neon restyle with the lights brighter, the stepping stones colored, the posts and disco ball moved, and a lamp script over the figure. The camera sits farther back than by default, the score is moved inside the safe area and enlarged, and the controls' hint is hidden. The figure is the stand-in every game starts with; no character was generated.",
+  "drawn_and_recorded": "The picture is the studio's own game program (moody/web/src/games) running and being played, recorded frame by frame on a paused clock, so it moves at its true speed, by src/game/shoot.ts. It is not a recording of a studio session: the chat is scripted, no agent wrote the changes, and a script presses a stand-in gamepad. The film is cut in the recording: it opens on the neon night, ahead of the story, with the figure placed under the big coin by a script and jumping short of it; goes back to the plain world, where the coins are collected; and ends under the coin again, placed the same way, with the jump raised. The coin script follows moody/skills/games/references/game-scripts.md; the night is the demo studio's neon restyle with the lights brighter, the stepping stones colored, the posts and disco ball moved, and a lamp script over the figure. The camera sits farther back than by default, the score is moved inside the safe area and enlarged, and the controls' hint is hidden. The figure is the stand-in every game starts with; no character was generated.",
   "credits": [
     "Picture: Moody's Three.js game program (three.js, MIT)",
     "Voice: Kokoro (Apache-2.0), voice af_heart",
     "Music and effects: synthesized by src/sound.py"
   ],
-  "seconds": 18.2,
+  "seconds": 16.4,
   "sound": "draft",
   "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v42 <scratch folder> --out V42.mp4 (with origin/claude/sprint-12-scout fetched, for the voice's word times)"
 }
