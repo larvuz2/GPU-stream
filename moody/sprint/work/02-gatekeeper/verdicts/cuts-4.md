@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# The Editor's new openings, six mixes, ten repaired voices, and gallery slide 2
+# The Editor's new openings, ten mixes, ten repaired voices, stills, and gallery slide 2
 
 Judged on 2026-12-26: the cuts and covers at commit `47ecdcd` of `claude/sprint-08-editor`, the mixes at `37e5d85` of
 `claude/sprint-07-sound-designer`, the slide at `bac656a` of `claude/sprint-09-launch-lead`. The first six seconds of each cut at two frames a second. Nobody
@@ -15,7 +15,10 @@ has heard any of it.
 - **V07, V12, V21, V27, V30, and V42 are final.** Each picture is the one that passed, bit for bit. -14.0 to -14.2 LUFS, peaks at -1.2 dBTP
   or lower, no silence.
 - **The repaired voices of V01, V14, V16, V18, V19, V35, V36, V37, V39, and V43** have the same pictures as before, bit for bit, and
-  measure as well. All sixteen are on the page.
+  measure as well.
+- **V05, V29, V38, and V48 are final too,** mixed at `bba3ca9` on the pictures passed this shift, bit for bit: -14.0 to -14.1 LUFS, peaks at -1.9
+  dBTP or lower, and V48 is no longer silent at the end. All twenty are on the page.
+- V33, V40, and V45 have good mixes as well, but their pictures will change. Do not cut them yet.
 
 ## Cuts
 
@@ -44,4 +47,12 @@ A cold open works when it shows a wonder (V12, V30) and fails when it shows the 
 
 ## Launch gallery
 
-- **Slide 2, the studio: pass.** The words can be read, the timeline shows, nothing marked soon is in it, and the note says it is a scripted example.
+- **Slide 2, the studio: pass, with new numbers.** The words can be read, the timeline shows, nothing marked soon is in it, and the note says it is a
+  scripted example. But three minutes after it was made, the Demo maker cropped the picture it is cut from, and `make.py` now gives half a
+  sentence and a black block. Set `STUDIO_CROP = (210, 96, 2680, 1052)`: I ran it, and the slide comes out exactly as the one I passed.
+
+## D01, four pictures of the studio: pass
+
+Judged again at `0d1c5e5` of `claude/sprint-06-demo-maker`. The list with "Immersive, Soon" and FilmCraft's top bar are gone. `editor.png` and
+`directions.png` still show "Connect socials" on the right: crop above it or left of it, so nobody reads it as a promise to post for you. `storyboard.png`
+still calls a bright day "dusk": use it last.
