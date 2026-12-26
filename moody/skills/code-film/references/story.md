@@ -43,15 +43,23 @@ Take the study whole and give it another `main`. Nothing it draws has to be copi
 #undef main
 #include <initializer_list>
 
-// The value at second t of a track of {second, value} marks, easing between them.
+// The value at second t of a track of {second, value} marks. It runs through a mark without stopping, and rests where
+// two marks in a row have the same value or the track turns round.
 float key(float t, std::initializer_list<std::pair<float, float>> marks) {
-    auto last = *marks.begin();
-    if (t <= last.first) return last.second;
-    for (auto mark : marks) {
-        if (t < mark.first) return mix(last.second, mark.second, S(last.first, mark.first, t));
-        last = mark;
-    }
-    return last.second;
+    auto m = marks.begin();
+    int last = int(marks.size()) - 1, i = 0;
+    if (last < 1 || t <= m[0].first) return m[0].second;
+    if (t >= m[last].first) return m[last].second;
+    while (t > m[i + 1].first) i++;
+    auto pace = [&](int k) { return (m[k + 1].second - m[k].second) / (m[k + 1].first - m[k].first); };
+    auto through = [&](int k) {
+        if (k == 0 || k == last) return pace(k ? k - 1 : 0);
+        float before = pace(k - 1), after = pace(k);
+        return before * after <= 0 ? 0.f : 2 * before * after / (before + after);
+    };
+    float span = m[i + 1].first - m[i].first, u = (t - m[i].first) / span, v = 1 - u;
+    return v * v * (1 + 2 * u) * m[i].second + u * u * (3 - 2 * u) * m[i + 1].second
+         + span * u * v * (v * through(i) - u * through(i + 1));
 }
 
 int main(int argc, char** argv) {
@@ -65,12 +73,17 @@ int main(int argc, char** argv) {
 }
 ```
 
-`mix` and `S` (a smooth step) are this study's; use what its first header has. As it stands this makes the tram
+The names of the study's own class and calls are in its `main`. As it stands this makes the tram
 come, wait at the light, and go: a new story from the old acting. To act something new, give the study's
 draw function your `t` and write the subject as a function of it.
 
 - **Everything is a function of `t`.** Frames are drawn out of order on several cores, so nothing may
   remember the last frame. Seed what is random by the thing's number, never by the frame.
+- **Before the camera travels, look for what was worked out once for where it stood.** 503 finds its wet road in
+  `buildAsphalt` for a camera at `x = z = 0`: move the eye and the road stays behind. Work it out again for
+  each frame, or keep the camera and move the subject.
+- **Something you can see through blends only with what is drawn already**, and hides what is drawn after. 503 lays its
+  road after everything else, so a clear wave over it came out as a dark blob: draw such a thing after the ground.
 - **Change a copy.** `cp -r src/126 src/tall` before editing a header, and build with `-I src/tall`.
 
 ## The story, before the code

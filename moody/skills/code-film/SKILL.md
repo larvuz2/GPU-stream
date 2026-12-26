@@ -110,7 +110,7 @@ Set `update_plan` to these steps as the work starts, and keep it current.
 
 ## Sound
 
-A render comes without sound and is never delivered so. Its score, the effects of what moves in it,
+A render comes without sound and is never delivered so, unless they asked for a silent film. Its score, the effects of what moves in it,
 the sound of its place, and a voice where it has something to say are planned with its shots, as the
 `studio` skill's `references/sound.md` says, and laid by the Cut Room's edit, which levels the mix to
 -14 LUFS:
