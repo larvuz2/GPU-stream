@@ -69,7 +69,7 @@ export default function v54(timings: Timings): AdConfig {
       ],
       music: [{ at: 0, file: '../audio/music/bed.wav', until: 15.6, gain: -15, fadeOut: 0.3 }],
     },
-    hook: { text: 'Ask for a lamp. Keep the file.', until: 3.0 },
+    hook: { text: 'Ask for a lamp. Keep the file.', until: 1.9 },
     note: 'Sequence shortened',
     shots: [{ at: 0, clip: 'lamp' }],
     panel: [

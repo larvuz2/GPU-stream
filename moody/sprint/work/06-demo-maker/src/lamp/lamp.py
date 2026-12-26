@@ -23,6 +23,7 @@ FPS = 30
 RED, TURN, TURNED, END = 4.9, 8.0, 11.2, 12.4
 ARM = 0.4
 YAW = 0.55
+MIDDLE = 0.2
 CREAM = (0.78, 0.72, 0.6, 1)
 PAINT = (0.62, 0.025, 0.012, 1)
 
@@ -199,7 +200,11 @@ class Set:
         red = ease((t - RED) / 0.3)
         color = tuple(a + (b - a) * red for a, b in zip(CREAM, PAINT))
         self.lamp.paint.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = color
-        self.lamp.root.rotation_euler.z = -YAW - 2 * math.pi * ease((t - TURN) / (TURNED - TURN))
+        # It turns about a line through its middle, not its base, so that the shade stays in the frame.
+        turn = -YAW - 2 * math.pi * ease((t - TURN) / (TURNED - TURN))
+        self.lamp.root.rotation_euler.z = turn
+        self.lamp.root.location.x = -0.13 + MIDDLE * (math.cos(-YAW) - math.cos(turn))
+        self.lamp.root.location.y = MIDDLE * (math.sin(-YAW) - math.sin(turn))
 
 
 def main() -> None:
