@@ -2671,6 +2671,19 @@ project's `Game`) is shown and named as it is, and only plays no game.
   studio skill says so to every project's agent, `cutroom NAME --help` prints a
   command's manual there, and the Cut Room skill says when an edit is a step
   made on the workspace and when it is the job the Cut Room is started for.
+- **An engine with nothing to click streams the work.** The Screen of the
+  Cut Room and of HyperFrames is one full-screen page with the newest picture
+  or video in the project folder, updating as commands write files: a video
+  plays muted in a loop, a picture is shown whole, and before there is either
+  the page waits under the engine's name. A HyperFrames live preview
+  (`hyperframes-preview`) or v2's versions page (`v2-versions`) takes the
+  window while it is open, and the work page returns when it is stopped. No
+  engine shows a log, a command, or a terminal, and none has a terminal
+  emulator installed; the command logs are files on the machine for the
+  agent's own debugging, and a command's output returns to the agent as its
+  tool's result. The skills tell the agent that the person watching sees
+  results alone, so what they should look at has to be a picture or a video
+  in the project folder, and progress is told in the conversation.
 - **The latest version is always at hand.** `preview` takes an optional
   `version`, a short label ("Rough cut", "v3") that marks what it shows as a
   version of the piece itself, and the event carries it, trimmed and at most
@@ -4218,7 +4231,7 @@ How the agent uses them (`moody/control/account_secrets.py`):
   environment, its tags, its files, or the workspace Volume, and a secret
   deleted or replaced is gone from, or changed in, the very next command (a
   command already running keeps what it started with). The apps an engine
-  runs, and its desktop's terminal, do not have them.
+  runs do not have them.
 - **Requests.** `http_request` sends one HTTPS request from the control plane
   to a public address, with `{{secret:NAME}}` in its address, headers, or body
   replaced there by the value, read afresh for that request. It follows no

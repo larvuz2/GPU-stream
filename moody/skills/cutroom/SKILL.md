@@ -192,14 +192,14 @@ cut made in either place is the same cut. What differs is who starts it and who 
 | | The Cut Room | Your workspace |
 |---|---|---|
 | Starting it | `engine_start`, which shows the person its Screen | your first call starts it, in about a minute |
-| What the person sees | its Screen, a log of every `cutroom` command as it runs, and your previews | your previews only; never name it or offer to show it |
+| What the person sees | its Screen, the newest picture or video in the project folder, and your previews | your previews only; never name it or offer to show it |
 | One command | `engine_exec`, five minutes at most | `workspace`, five minutes unless its `seconds` gives more, up to the deployment's longest |
 | Stopping | `engine_stop` when its work is done; it also stops itself after ten minutes unused | it stops itself after ten minutes unused, and cannot be stopped |
 
 A running job counts as use on both.
 
 - **Start the Cut Room when editing is the job**: a video project, several cuts and rounds of
-  notes, long renders run as jobs, the person following the commands on its Screen.
+  notes, long renders run as jobs, the person watching the results arrive on its Screen.
 - **Use your workspace when an edit is a step inside other work**: a game project's dev diary, a
   narration laid for an architecture film, a clip measured or checked. Nothing is started and
   nothing is shown but the result.
@@ -217,9 +217,14 @@ engine_start("cutroom", "cpu")
 ```
 
 The `cpu` tier is the one to use: the scripts run on the CPU, and nothing here was measured on
-a GPU tier. It starts in under ten seconds. Its Screen shows a log of every `cutroom` command
-as it runs, which is all there is to watch; cuts reach the person as previews, and the finished
-one on a delivery card.
+a GPU tier. It starts in under ten seconds. Its Screen shows the work itself: one full-screen
+page with the newest picture or video in the project folder, updating as your commands write
+files, a video playing muted in a loop and a picture shown whole; before there is one, the page
+waits under the engine's name. The person sees results there, never commands, so what they
+should look at has to exist as a picture or video in the project folder (a glimpse, a sheet, a
+draft render, an export). Tell progress in the conversation, never by pointing the person at a
+log, and never open, start, or ask for a terminal window on any engine's screen. Cuts reach the
+person as previews, and the finished one on a delivery card.
 
 ```text
 engine_exec(engine_id, "cutroom")                 lists the scripts, a line each

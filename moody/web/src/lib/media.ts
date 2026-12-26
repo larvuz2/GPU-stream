@@ -76,8 +76,8 @@ export function disciplineImage(disciplineId: string): string {
 
 /**
  * The picture of an engine at work, 16:9, by app identifier: the engine's own interface where it
- * is open source, and concept art where the software is someone else's product, whose interface the
- * site does not show.
+ * is open source, the work its Screen streams where it has no interface to click, and concept art
+ * where the software is someone else's product, whose interface the site does not show.
  */
 const ENGINE_ART: Readonly<Record<string, string>> = {
   filmcraft: '/media/engine-filmcraft.webp',
