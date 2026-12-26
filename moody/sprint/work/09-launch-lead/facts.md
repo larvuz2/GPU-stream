@@ -130,3 +130,35 @@ numbered, shipped, and set on a new concrete frame at Lake Havasu City, dedicate
 - https://www.history.com/articles/how-london-bridge-ended-up-in-arizona
 - https://www.loc.gov/pictures/item/az0474/ (Library of Congress record)
 Do not say: that the buyer thought it was Tower Bridge (a legend); that it was rebuilt stone for stone.
+
+# L32 · V69, a sheet of paper folded forty-two times
+
+As above: **no page was opened**; all of it is search summaries (26 December, about 15:25 UTC). With a 0.1 mm sheet,
+each fold doubles the stack (arithmetic, computed here):
+
+| Folds | Stack | Passes |
+| --- | --- | --- |
+| 7 | 1.28 cm | |
+| 23 | 838.9 m | Burj Khalifa, 828 m |
+| 27 | 13.4 km | Everest, 8,849 m (26 folds, 6.7 km, is still below it) |
+| 42 | 439,805 km | the Moon's mean distance, 384,400 km (41 folds, 219,902 km, is short of it) |
+
+Say:
+- **Burj Khalifa, 828 m** (to the architectural top). https://www.guinnessworldrecords.com/records/hall-of-fame/burj-khalifa-tallest-building-in-the-world
+  and https://www.skyscrapercenter.com/dubai/burj-khalifa/3
+- **Everest, 8,848.86 m**, or "almost 8,849 m" (the height Nepal and China announced in December 2020).
+  https://www.aljazeera.com/news/2020/12/8/mt-everest-nepal-china-announce-revised-height-at-8848-metres and
+  https://phys.org/news/2020-12-china-nepal-everest-bit-higher.pdf
+- **The Moon, on average 384,400 km.** https://spaceplace.nasa.gov/s/moon-distance and
+  https://www.rmg.co.uk/stories/topics/how-far-away-moon
+
+**Is 0.1 mm fair? Yes, as a round number, said as "about".** 80 g/m² office paper is given as about 0.1 mm (a printer's
+chart says 0.097 mm: https://www.qinprinting.com/paper-weight-and-paper-thickness/ ; a retailer says 100 to 110
+microns: https://stationery.lazada.sg/what-80gsm-means-for-copier-paper-and-when-to-use-it-sg/). Neither is a maker's
+data sheet. The fold-to-the-Moon puzzle is usually told with 0.1 mm
+(https://www.scientificamerican.com/article/how-many-paper-folds-would-get-you-to-the-moon/).
+
+Do not say: that anyone can do it (a real sheet runs out long before; say "if you could"); that 42 folds "lands on" the
+Moon (it goes about 55,000 km past); "tallest building in the world" without the year. The Moon's distance changes, so
+"on average" matters. The stack at 42 is about 440,000 km only for exactly 0.1 mm: at 0.097 mm it is 427,000 km, still
+past the Moon.

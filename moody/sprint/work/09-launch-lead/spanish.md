@@ -54,3 +54,13 @@ Read `posts.md` as of about 12:40 UTC on 26 December. Every post not named here 
 
 Where a headline changes, check the card's `specs/` file: a plate already burned into a cut needs the cut made again. No
 new line makes a claim the old one did not. Count the X posts again after the change: a few lines are a little longer.
+
+# The posts of V06, V08, V31, V56 and the five changed ones (26 December, about 15:30 UTC)
+
+For the Editor. Read in `posts.md` against its English; no video was watched for this, and no native speaker has read it.
+
+- V01, V06, V08, V30, V37, V41, V51, V56: no change.
+- **V31**: "con un chat actuado por guion" reads translated. Use, as V37 does:
+  `Cortar, jalar, empujar, nogal. Renderizado en Blender; el chat sigue un guion.`
+- "(El video está en inglés.)" is on 20 of the 47 posts and missing from 27. The file's head already says the videos
+  speak English: put the line on every Spanish post whose video has English voice or words, or on none.
