@@ -18,17 +18,20 @@ import { timingsOf, type Timings } from '../script.ts';
 import { FRAME } from '../config.ts';
 
 /** How many decoded frames are kept. */
-const KEPT = 24;
+const KEPT = 96;
 
 /** The media of one ad. */
 export class Media {
   /** The voice's word times, which the ad is built from. */
   readonly timings: Timings;
   readonly #frames: ReadonlyMap<string, number>;
+  /** The clip each screen's candidates resolved to, by the candidates joined with spaces. */
+  readonly names: ReadonlyMap<string, string>;
   readonly #kept = new Map<string, Promise<ImageBitmap>>();
 
-  private constructor(frames: ReadonlyMap<string, number>, timings: Timings) {
+  private constructor(frames: ReadonlyMap<string, number>, names: ReadonlyMap<string, string>, timings: Timings) {
     this.#frames = frames;
+    this.names = names;
     this.timings = timings;
   }
 
@@ -46,7 +49,8 @@ export class Media {
     for (const [name, count] of Object.entries(manifest.clips)) {
       frames.set(name, Number(count));
     }
-    return new Media(frames, timingsOf(manifest.words));
+    const names = isRecord(manifest.names) ? Object.entries(manifest.names).map(([key, name]) => [key, String(name)] as const) : [];
+    return new Media(frames, new Map(names), timingsOf(manifest.words));
   }
 
   /** Decodes card pictures ahead of the first frame. */
@@ -58,6 +62,11 @@ export class Media {
         await picture.decode();
       }),
     );
+  }
+
+  /** How many seconds a clip lasts. */
+  length(clip: string): number {
+    return (this.#frames.get(clip) ?? 0) / FRAME.fps;
   }
 
   /** The address of a card picture. */

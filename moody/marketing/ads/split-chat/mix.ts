@@ -112,7 +112,7 @@ export async function mix(ad: AdConfig, media: string, out: string): Promise<voi
   let gain = TARGET.lufs - (await measure(premix)).lufs;
   let result = { lufs: 0, peak: 0 };
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const limit = String(10 ** (TARGET.ceiling / 20));
+    const limit = String(10 ** ((ad.sound.ceiling ?? TARGET.ceiling) / 20));
     const master = `volume=${String(gain)}dB,aresample=${String(RATE * 4)},alimiter=limit=${limit}:attack=4:release=80:level=false,aresample=${String(RATE)}`;
     await run('ffmpeg', ['-v', 'error', '-y', '-i', premix, '-af', master, '-c:a', 'pcm_s16le', out]);
     result = await measure(out);

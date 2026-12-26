@@ -66,14 +66,14 @@ function find(folder: string, name: string, extensions: readonly string[]): stri
 }
 
 /** Decodes a clip into the cache, and answers where its frames are and how many there are. */
-async function framesOf(source: string, cache: string): Promise<{ folder: string; count: number }> {
+async function framesOf(source: string, cache: string, scale: number = FRAME.scale): Promise<{ folder: string; count: number }> {
   const made = await stat(source);
-  const folder = path.join(cache, `${path.basename(source, path.extname(source))}-${String(made.size)}-${String(Math.round(made.mtimeMs))}`);
+  const folder = path.join(cache, `${path.basename(source, path.extname(source))}-${String(made.size)}-${String(Math.round(made.mtimeMs))}-${String(scale)}`);
   if (!existsSync(folder)) {
     const probe = await run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_space', '-of', 'csv=p=0', source]);
     const matrix = /bt470bg|smpte170m/.test(probe.stdout) ? 'bt601' : 'bt709';
-    const width = String(FRAME.width * FRAME.scale);
-    const height = String(FRAME.height * FRAME.scale);
+    const width = String(FRAME.width * scale);
+    const height = String(FRAME.height * scale);
     const filter = `fps=${String(FRAME.fps)},scale=${width}:${height}:force_original_aspect_ratio=increase:flags=lanczos:in_color_matrix=${matrix}:out_color_matrix=bt601:out_range=pc,crop=${width}:${height},format=yuvj420p`;
     const partial = `${folder}.partial`;
     await rm(partial, { recursive: true, force: true });
@@ -140,6 +140,22 @@ async function pageFiles(dist: string): Promise<Map<string, string>> {
 
 /** Decodes the ad's media and serves it beside the built page on a free port, or `port`. */
 export async function serve(ad: AdConfig, folders: Folders, port = 0): Promise<{ server: Server; url: string }> {
+  /** What each screen's candidates resolved to, kept so that a file arriving meanwhile changes nothing. */
+  const resolved = new Map<string, string>();
+  /** The first of a screen's candidate clips that is there. */
+  const clipName = (list: readonly string[]): string => {
+    const known = resolved.get(list.join(' '));
+    if (known !== undefined) {
+      return known;
+    }
+    const media = path.dirname(folders.clips);
+    const name = list.find((one) => ['.mp4', '.mov', '.webm'].some((extension) => existsSync(path.join(media, one + extension))));
+    if (name === undefined) {
+      throw new Error(`None of ${list.join(', ')} is in ${media}.`);
+    }
+    resolved.set(list.join(' '), name);
+    return name;
+  };
   const files = await pageFiles(folders.dist);
   const shots = [...new Map(shotsOf(ad).map((shot) => [shot.clip, shot])).values()];
   const clips: Record<string, number> = {};
@@ -155,6 +171,25 @@ export async function serve(ad: AdConfig, folders: Folders, port = 0): Promise<{
       }),
     );
   }
+  // A wall's screens are small, all but the hero's, so their frames are decoded at half the size.
+  const wall = ad.wall;
+  if (wall !== undefined) {
+    const media = path.dirname(folders.clips);
+    const hero = [...(wall.tiles[wall.hero]?.clips ?? []), ...wall.cutClips, ...wall.wallClips];
+    for (const list of [...wall.tiles.map((tile) => tile.clips), wall.cutClips, wall.wallClips, ...wall.pool]) {
+      const name = clipName(list);
+      if (clips[name] !== undefined) {
+        continue;
+      }
+      const source = find(media, name, ['.mp4', '.mov', '.webm']);
+      const { folder, count } = await framesOf(source, folders.cache, list.some((one) => hero.includes(one)) ? FRAME.scale : FRAME.scale / 2);
+      clips[name] = count;
+      for (let frame = 1; frame <= count; frame += 1) {
+        const file = `${String(frame).padStart(4, '0')}.jpg`;
+        files.set(`/m/clip/${encodeURIComponent(name)}/${file}`, path.join(folder, file));
+      }
+    }
+  }
   for (const item of ad.chat) {
     if (item.kind === 'card' && item.card.kind === 'pick') {
       for (const tile of item.card.tiles) {
@@ -162,7 +197,8 @@ export async function serve(ad: AdConfig, folders: Folders, port = 0): Promise<{
       }
     }
   }
-  const manifest = JSON.stringify({ clips, words: JSON.parse(await readFile(folders.words, 'utf8')) as unknown });
+  const names = wall === undefined ? {} : Object.fromEntries([...wall.tiles.map((tile) => tile.clips), wall.cutClips, wall.wallClips, ...wall.pool].map((list) => [list.join(' '), clipName(list)]));
+  const manifest = JSON.stringify({ clips, names, words: JSON.parse(await readFile(folders.words, 'utf8')) as unknown });
   const server = createServer((request, response) => {
     const address = new URL(request.url ?? '/', 'http://localhost').pathname;
     if (address === '/m/manifest.json') {

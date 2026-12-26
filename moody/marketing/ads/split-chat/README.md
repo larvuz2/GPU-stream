@@ -4,6 +4,17 @@ Renders a vertical ad (1080x1920, 30 fps): a film on top, the studio's chat belo
 components, with a hand that works its cards, captions that follow the voice, and a mixed soundtrack. A frame is a
 function of its time, so renders are repeatable. An ad is one file, `ads/<name>.ts`; no media is kept here.
 
+## The ads
+
+| Ad | What it shows | Render |
+| --- | --- | --- |
+| 01 `angrier` | A baby dragon who cannot breathe fire is made angrier until the chat burns. | `node render.ts --ad angrier --media <media>` |
+| 02 `closer` | Two black holes, drawn by shaders, are pushed together until one swallows the chat. | `node render.ts --ad closer --media <media>` |
+| 03 `channel` | One chat runs a whole channel: twenty videos posted, the second where viewers leave found and cut, the winning lane grown, an ad approved, and a first sale. | `node render.ts --ad channel --media <media>` |
+
+Ad 03 must not be posted until Growth is live and ads are open to everyone: it shows both. Its numbers are
+examples, and the frame says so.
+
 ## The media folder
 
 `--media <folder>` holds what an ad names, relative to it:
@@ -32,6 +43,19 @@ A shader is written as Moody's `shaders` skill has it: `mainImage`, `iTime`, `iR
 library by name, and `#include "file.glsl"` for a file beside it. It has no passes or channels, so a long clip can
 be rendered in parts with `--from` and `--seconds` and joined. A clip that plays through a beat of the ad carries
 that beat in its own timing constants, counted from the shot's `at`.
+
+## A wall
+
+An ad with a `wall` draws its film instead of playing shots (`src/wall.ts`): screens standing in a hall, each a
+clip, with its audience as points of light, a camera on keys, a retention curve and a filmstrip over the hero, and
+moments hung from the voice (the cut, the winner growing, the sale). Ad `channel` is made this way. Its clips are
+named from the media folder itself, as `clips/<name>` or `tiles/<name>`, each screen listing what it may play in
+order of preference; `clips/knock_a` opens on the title card and `clips/knock_b` on the knock. It is drawn with
+WebGL on swiftshader, so any machine draws the same frame. `loop` fades an ad's last frames into its first.
+
+```sh
+node render.ts --ad channel --media <media> --scale 0.5 --workers 2 --out <media>/../out/draft.mp4
+```
 
 ## The exit and the labels
 

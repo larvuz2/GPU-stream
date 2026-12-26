@@ -19,15 +19,16 @@
  * up as the studio's following view does, with no scroll position to keep between frames.
  * @module
  */
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { ArrowUp, Lock, Plus } from 'lucide-react';
 import { ANIMATION, drawPoints, FACE_VIEW, facePoints } from '../../../../web/src/lib/moody.ts';
 import { AgentRow, UserMessage } from '../../../../web/src/studio/Conversation.tsx';
 import { Prose } from '../../../../web/src/studio/Prose.tsx';
 import { UiCard } from '../../../../web/src/studio/ui/UiCard.tsx';
+import { PartView } from './parts.tsx';
 import type { UiData } from '../../../../web/src/lib/api.ts';
 import type { AdConfig, CardSpec, ChatItem } from '../config.ts';
-import { easeOut, progress, spring } from './math.ts';
+import { clamp, easeOut, progress, spring } from './math.ts';
 import type { Media } from './media.ts';
 import { cardValue, composerAt, type ItemOf, type Panel } from './state.ts';
 
@@ -150,8 +151,12 @@ function Item({ ad, item, t, media }: ItemProps) {
   const age = t - item.at;
   const words = item.kind === 'agent' ? item.text.split(' ') : [];
   return (
-    <Entering p={easeOut(progress(t, item.at, ENTER))} fade={item.kind === 'card' ? covered(ad, item, t) : 0} rise={item.kind === 'card'}>
-      {item.kind === 'user' ? (
+    <Entering p={item.fresh === true ? 1 : easeOut(progress(t, item.at, ENTER))} fade={item.kind === 'card' ? covered(ad, item, t) : 0} rise={item.kind === 'card'}>
+      {item.kind === 'part' ? (
+        <li>
+          <PartView item={item} t={t} />
+        </li>
+      ) : item.kind === 'user' ? (
         <UserMessage text={item.text} queue={null} attachments={[]} assets={null} onOpen={() => undefined} />
       ) : item.kind === 'lock' ? (
         <li>
@@ -169,12 +174,50 @@ function Item({ ad, item, t, media }: ItemProps) {
           <Prose text={words.slice(0, CHUNK.words * (1 + Math.floor(age / CHUNK.seconds))).join(' ')} streaming={age < (words.length / CHUNK.words) * CHUNK.seconds} />
         </AgentRow>
       ) : (
-        <li className="ad-alone" style={{ transform: `scale(${String(0.55 + 0.45 * spring(age, 20, 0.5))})` }}>
+        <li className={item.alone.finding === true ? 'ad-alone ad-finding' : 'ad-alone'} style={{ transform: `scale(${String(0.55 + 0.45 * spring(age, 20, 0.5))})` }}>
           <Face age={age} mood={item.face} />
           <Prose text={item.text} />
         </li>
       )}
     </Entering>
+  );
+}
+
+/** Props of {@link Stack}. */
+interface StackProps {
+  /** The ad. */
+  ad: AdConfig;
+  /** The entries it holds. */
+  items: readonly ChatItem[];
+  /** The time. */
+  t: number;
+  /** Where the panel is. */
+  panel: Panel;
+  /** The ad's media. */
+  media: Media;
+  /** How it is moved while it takes another's place. */
+  style?: CSSProperties | undefined;
+}
+
+/** Renders a run of the conversation: its list, and the entry that stands alone where one does. */
+function Stack({ ad, items, t, panel, media, style }: StackProps) {
+  // The entry that stands alone, once what came before it has started to leave.
+  const alone = items.find((item) => item.kind === 'agent' && item.alone !== undefined && t >= item.alone.clearFrom);
+  const cut = alone === undefined ? Infinity : alone.at;
+  const left = alone?.kind === 'agent' && alone.alone !== undefined ? easeOut(progress(t, alone.alone.clearFrom, 0.3)) : 0;
+  return (
+    <>
+      <div className="ad-conversation" style={style}>
+        <div className="ad-list" style={{ transform: `translateY(${String(-left * panel.height)}px)`, opacity: 1 - left }}>
+          {items.filter((item) => item.at < cut).map((item) => <Item key={item.at} ad={ad} item={item} t={t} media={media} />)}
+        </div>
+      </div>
+      {alone === undefined ? null : (
+        <div className="ad-moment" style={style}>
+          {items.filter((item) => item.at >= cut).map((item) => <Item key={item.at} ad={ad} item={item} t={t} media={media} />)}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -200,24 +243,25 @@ export function ChatPanel({ ad, t, panel, shake, media }: ChatPanelProps) {
     transform: `translate(${String(shake.x * 0.6)}px, ${String(shake.y * 0.6)}px)`,
     visibility: panel.gone ? ('hidden' as const) : ('visible' as const),
   };
-  const shown = ad.chat.filter((item) => t >= item.at);
-  // The entry that stands alone, once what came before it has started to leave.
-  const alone = ad.chat.find((item) => item.kind === 'agent' && item.alone !== undefined && t >= item.alone.clearFrom);
-  const cut = alone === undefined ? Infinity : alone.at;
-  const left = alone?.kind === 'agent' && alone.alone !== undefined ? easeOut(progress(t, alone.alone.clearFrom, 0.3)) : 0;
+  // A fresh entry takes the panel to itself, so nothing above it is ever cut in half; what it replaces fades
+  // out over it as it rises in.
+  const taken = ad.chat.filter((item) => item.fresh === true && t >= item.at);
+  const fresh = taken.at(-1);
+  const crossed = fresh === undefined ? 1 : progress(t, fresh.at, ENTER);
+  // The old one is gone by a little past half way, so two texts are never read through each other for long.
+  const incoming = crossed < 1 ? { opacity: clamp((crossed - 0.1) / 0.6), transform: `translateY(${String((1 - easeOut(crossed)) * 16)}px)` } : undefined;
+  const shown = ad.chat.filter((item) => t >= item.at && (fresh === undefined || item.at >= fresh.at));
+  const before = taken.at(-2);
+  const replaced = crossed < 1 && fresh !== undefined ? ad.chat.filter((item) => item.at < fresh.at && (before === undefined || item.at >= before.at)) : [];
   return (
     <section className="ad-panel" style={style}>
-      <p className="ad-note">{ad.note}</p>
-      <div className="ad-conversation">
-        <div className="ad-list" style={{ transform: `translateY(${String(-left * panel.height)}px)`, opacity: 1 - left }}>
-          {shown.filter((item) => item.at < cut).map((item) => <Item key={item.at} ad={ad} item={item} t={t} media={media} />)}
-        </div>
-      </div>
-      {alone === undefined ? null : (
-        <div className="ad-moment">
-          {shown.filter((item) => item.at >= cut).map((item) => <Item key={item.at} ad={ad} item={item} t={t} media={media} />)}
+      <p className={ad.notes === undefined ? 'ad-note' : 'ad-note ad-note-strong'}>{[ad.note, ...(ad.notes ?? []).filter((note) => t >= note.from && t < note.until).map((note) => note.text)].join(' · ')}</p>
+      {replaced.length === 0 ? null : (
+        <div className="ad-outgoing" style={{ opacity: clamp(1 - crossed / 0.55) }}>
+          <Stack ad={ad} items={replaced} t={t} panel={panel} media={media} />
         </div>
       )}
+      <Stack ad={ad} items={shown} t={t} panel={panel} media={media} style={incoming} />
       <div className="ad-composer" style={{ gridTemplateRows: `${String(panel.composer)}fr`, opacity: panel.composer }}>
         <div className="ad-composer-clip">
           <div className="composer" data-focused={composer.typing ? true : undefined}>

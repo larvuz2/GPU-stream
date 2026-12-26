@@ -168,13 +168,16 @@ export function EndCard({ ad, t }: TimedProps) {
     return { opacity: clamp(p * 1.4), transform: `translateY(${String((1 - p) * 34)}px) scale(${String(0.85 + 0.15 * p)})` };
   };
   const dip = ad.end.pressAt === undefined ? 0 : Math.sin(Math.PI * clamp((t - ad.end.pressAt) / 0.3));
-  const breathe = 1 + Math.sin(Math.max(0, t - ad.end.addressAt - 0.5) * 4.2) * 0.022 - 0.08 * dip;
+  const pulse = ad.end.pulseAt === undefined ? 0 : Math.sin(Math.PI * clamp((t - ad.end.pulseAt) / 0.4));
+  const breathe = 1 + Math.sin(Math.max(0, t - ad.end.addressAt - 0.5) * 4.2) * 0.022 - 0.08 * dip + 0.14 * pulse;
   return (
-    <div className={ad.end.film === undefined ? 'ad-end' : 'ad-end ad-end-film'}>
-      <img src={logo} alt="Moody" className="ad-logo" style={rise(ad.end.film === undefined ? 0.12 : 0.03)} />
-      <p className="ad-above" style={rise(ad.end.addressAt - ad.end.at)}>
-        {ad.end.above}
-      </p>
+    <div className={ad.end.over === true ? 'ad-end ad-end-over' : ad.end.film === undefined ? 'ad-end' : 'ad-end ad-end-film'}>
+      <img src={logo} alt="Moody" className="ad-logo" style={rise(ad.end.film === undefined && ad.end.over !== true ? 0.12 : 0.03)} />
+      {ad.end.above === '' ? null : (
+        <p className="ad-above" style={rise(ad.end.addressAt - ad.end.at)}>
+          {ad.end.above}
+        </p>
+      )}
       <div style={rise(ad.end.addressAt - ad.end.at + 0.08)}>
         <p className="ad-address" style={{ transform: `scale(${String(breathe)})` }}>
           {ad.end.address}

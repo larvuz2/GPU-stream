@@ -87,7 +87,9 @@ async function main(): Promise<void> {
   const out = path.resolve(flags.out ?? path.join(media, '..', 'out', `${ad.name}${stills === undefined ? '.mp4' : '.jpg'}`));
   await mkdir(path.dirname(out), { recursive: true });
 
-  const browser = await playwright().chromium.launch({ args: ['--force-color-profile=srgb', '--font-render-hinting=none', '--disable-partial-raster', '--disable-gpu', '--disable-checker-imaging'] });
+  // A wall is WebGL, drawn by the CPU so that every machine draws the same frame.
+  const graphics = ad.wall === undefined ? ['--disable-gpu'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const browser = await playwright().chromium.launch({ args: ['--force-color-profile=srgb', '--font-render-hinting=none', '--disable-partial-raster', '--disable-checker-imaging', ...graphics] });
   const workers = Array.from({ length: Math.min(Number(flags.workers), times.length) }, async () => {
     const page = await browser.newPage({ viewport: { width: FRAME.width, height: FRAME.height }, deviceScaleFactor: FRAME.scale * scale });
     const failures: Error[] = [];
@@ -119,14 +121,30 @@ async function main(): Promise<void> {
     audio = path.join(path.dirname(out), `${ad.name}.wav`);
     await mix(ad, media, audio);
   }
+  // A looping ad's last frames fade into its first, which is pictured before the run.
+  let opening: string | null = null;
+  if (stills === undefined && ad.loop !== undefined && from === 0 && to === ad.duration) {
+    opening = path.join(cache, 'opening.png');
+    const first = shooters[0];
+    if (first !== undefined) {
+      await writeFile(opening, await first(0));
+    }
+  }
+  const even = 'scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p';
+  const filters =
+    opening === null
+      ? ['-vf', even]
+      : ['-filter_complex', `[1:v]format=rgba,fade=t=in:st=${String(to - (ad.loop ?? 0) - 1 / FRAME.fps)}:d=${String(ad.loop)}:alpha=1[first];[0:v][first]overlay=shortest=1:format=auto,${even}[video]`];
   const encoder =
     stills === undefined
       ? spawn(
           'ffmpeg',
           [
             ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FRAME.fps), '-i', '-'],
+            opening === null ? [] : ['-loop', '1', '-framerate', String(FRAME.fps), '-t', String(to), '-i', opening],
             audio === undefined ? [] : ['-ss', String(from), '-i', audio],
-            ['-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p'],
+            filters,
+            opening === null ? [] : ['-map', '[video]', ...(audio === undefined ? [] : ['-map', '2:a'])],
             ['-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-profile:v', 'high'],
             ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'],
             audio === undefined ? [] : ['-c:a', 'aac', '-b:a', '192k'],

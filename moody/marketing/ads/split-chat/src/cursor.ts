@@ -40,7 +40,7 @@ function elementOf(target: Target): HTMLElement | null {
     return card.querySelector<HTMLElement>('.ui-range');
   }
   if ('button' in target) {
-    return card.querySelector<HTMLElement>('.ui-lockbar .btn');
+    return card.querySelector<HTMLElement>('.ui-lockbar .btn, .approval-card .btn-primary, .approval-card .btn');
   }
   const tiles = [...card.querySelectorAll<HTMLElement>('.ui-pick')];
   return tiles.find((tile) => tile.querySelector('.ui-pick-label')?.textContent === target.tile) ?? null;
@@ -117,7 +117,7 @@ export function markUnder(hand: Hand | null): void {
   if (hand === null) {
     return;
   }
-  for (const element of document.querySelectorAll('.ad-panel .ui-pick, .ad-panel .ui-lockbar .btn:not(:disabled), .ad-panel .ui-range, [data-ad-send]:not(:disabled)')) {
+  for (const element of document.querySelectorAll('.ad-panel .ui-pick, .ad-panel .ui-lockbar .btn:not(:disabled), .ad-panel .approval-card .btn, .ad-panel .ui-range, [data-ad-send]:not(:disabled)')) {
     const box = element.getBoundingClientRect();
     if (hand.x >= box.left && hand.x <= box.right && hand.y >= box.top && hand.y <= box.bottom) {
       element.setAttribute('data-ad-hover', '');

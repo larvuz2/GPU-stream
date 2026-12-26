@@ -576,3 +576,222 @@ body,
   white-space: nowrap;
   opacity: 0.82;
 }
+
+/* A channel's parts. */
+.ad-panel .ai-card {
+  width: 100%;
+}
+.ad-sale-dot {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 999px;
+  background: #ffc94d;
+  box-shadow: 0 0 18px 5px rgb(255 201 77 / 0.65);
+}
+
+/* A channel's panel: the line over it stays clear of what scrolls under, and its cards read at a phone's size. */
+.ad-panel:has(.ad-lanes, .ad-ads) .ad-note,
+.ad-note-strong {
+  position: relative;
+  z-index: 1;
+  color: #b4b4b4;
+  font-size: 16px;
+}
+
+.ad-lanes .lanes-ratio {
+  display: none;
+}
+
+.ad-lanes .lanes-bar {
+  height: 18px;
+}
+
+.ad-lanes .lanes-rows li {
+  align-items: center;
+  padding-block: 3px;
+}
+
+.ad-lanes .lanes-rows li:first-child {
+  padding-block: 8px;
+  font-size: 21px;
+}
+
+.ad-lanes .lanes-rows li:first-child .lanes-share > span:first-child {
+  font-size: 38px;
+  line-height: 1;
+}
+
+.ad-lanes .lanes-rows li:first-child .lanes-moved {
+  font-size: 14px;
+}
+
+.ad-lanes .lanes-rows li:not(:first-child) .lanes-moved {
+  display: none;
+}
+
+.ad-ads {
+  overflow: hidden;
+  border: 1px solid #4a4660;
+  border-radius: 1rem;
+  background: #121118;
+}
+
+.ad-list:has(.ad-ads) {
+  padding-bottom: 5px;
+}
+
+.ad-panel .ad-ads .approval-card > p:nth-of-type(2)::before {
+  content: var(--amount);
+  display: block;
+  margin-bottom: 2px;
+  color: var(--color-lime);
+  font-size: 42px;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.ad-panel .ad-ads .approval-card {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 10px 14px 12px;
+}
+
+.ad-panel .ad-ads .approval-card p {
+  margin-top: 2px;
+}
+
+.ad-panel .ad-ads .approval-card .flex-wrap {
+  margin-top: 6px;
+}
+
+.ad-panel .ad-ads .approval-card .text-sm {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.ad-panel .ad-ads .approval-card .btn {
+  min-height: 34px;
+  font-size: 15px;
+}
+
+.ad-panel .approval-card .btn[data-ad-pressed] {
+  transform: scale(0.9);
+  filter: brightness(1.5);
+  box-shadow: 0 0 22px var(--color-lime);
+}
+
+/* The end over a film that goes on: the whole of it dimmed, the words in the middle. */
+.ad-dim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(6 6 10 / 0.62) 50%, rgb(6 6 10 / 0.34));
+}
+
+.ad-end-over {
+  top: 236px;
+}
+
+.ad-end-over .ad-logo {
+  width: 250px;
+}
+
+.ad-end-over .ad-address {
+  margin-top: 34px;
+  font-size: 52px;
+}
+
+.ad-end-over .ad-below {
+  color: #f2f0e8;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* An entry that has the panel to itself stands in its middle. */
+.ad-moment:has(.ad-finding) {
+  top: 28px;
+  bottom: 0;
+  justify-content: center;
+}
+
+.ad-panel .ad-moment:has(.ad-finding) .ad-alone {
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.ad-panel .ad-moment:has(.ad-finding) .prose-studio {
+  font-size: 27px;
+  line-height: 1.2;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.ad-theory .theory-counts {
+  display: none;
+}
+
+.ad-theory .theory-claim {
+  flex: none;
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.ad-theory .theory-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ad-theory .status-chip {
+  padding: 4px 0;
+  font-size: 22px;
+  gap: 8px;
+}
+
+.ad-theory .theory-test {
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.ad-lanes .lanes-rows li:first-child .lanes-share > span:first-child {
+  font-size: 48px;
+}
+
+.ad-panel .ad-list:has(.ad-lanes) {
+  padding-bottom: 6px;
+}
+
+.ad-panel .ad-lanes {
+  padding-top: 8px;
+  padding-bottom: 4px;
+}
+
+.ad-lanes .lanes-rows li {
+  padding-block: 2px;
+}
+
+.ad-conversation:has(.ad-posted) {
+  justify-content: center;
+}
+
+.ad-posted p {
+  font-size: 24px;
+}
+
+/* What a fresh entry replaces, laid where it stood while it fades. */
+.ad-outgoing {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ad-outgoing .ad-moment {
+  top: 0;
+}

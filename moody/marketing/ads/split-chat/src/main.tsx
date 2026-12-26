@@ -29,6 +29,7 @@ import { Media } from './media.ts';
 import { Captions, Cursor, EndCard, Hook, Labels } from './overlays.tsx';
 import { panelAt, shakeAt } from './state.ts';
 import { drawSwallow, textureOf, type Texture } from './swallow.ts';
+import { Wall } from './wall.ts';
 
 declare global {
   interface Window {
@@ -57,11 +58,12 @@ function Stage({ ad, media, t, hand }: StageProps) {
   const ended = t >= ad.end.at;
   return (
     <>
+      {ad.wall === undefined ? null : <canvas id="wall" className="ad-layer" />}
       <canvas id="film" className="ad-layer" />
       <canvas id="embers" className="ad-layer" />
       {ended ? null : <ChatPanel ad={ad} t={t} panel={panelAt(ad, t)} shake={shakeAt(ad, t)} media={media} />}
       <canvas id="exit" className="ad-layer" />
-      <div className={ad.end.film === undefined ? 'ad-ground' : 'ad-shade'} style={{ opacity: progress(t, ad.end.film === undefined ? ad.end.at - 0.12 : ad.end.at, 0.3) }} />
+      <div className={ad.end.over === true ? 'ad-dim' : ad.end.film === undefined ? 'ad-ground' : 'ad-shade'} style={{ opacity: progress(t, ad.end.film === undefined && ad.end.over !== true ? ad.end.at - 0.12 : ad.end.at, 0.3) }} />
       <canvas id="sparks" className="ad-layer" />
       {ended ? <EndCard ad={ad} t={t} /> : null}
       <Hook ad={ad} t={t} />
@@ -105,6 +107,7 @@ async function boot(): Promise<void> {
   await media.decode(ad.chat.flatMap((item) => (item.kind === 'card' && item.card.kind === 'pick' ? item.card.tiles.map((tile) => tile.image) : [])));
   await Promise.all(['400 16px', '600 16px', '800 34px'].map((font) => document.fonts.load(`${font} "Inter Variable"`)));
   const root = createRoot(host);
+  let wall: Wall | null = null;
   const painted = (): Promise<unknown> => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   let texture: Texture | null = null;
 
@@ -142,7 +145,20 @@ async function boot(): Promise<void> {
       }),
     );
     const film = layer('film');
-    await drawFilm(film, ad, media, t);
+    if (ad.wall === undefined) {
+      await drawFilm(film, ad, media, t);
+    } else {
+      const canvas = document.getElementById('wall');
+      if (!(canvas instanceof HTMLCanvasElement)) {
+        throw new Error('No wall layer.');
+      }
+      wall ??= new Wall(canvas, ad.wall, media);
+      // The film layer over the wall carries what is drawn in screen space: the curve and the filmstrip.
+      await wall.draw(film, t);
+      // The first knock of the fixed film jolts the whole frame, three frames long.
+      const since = Math.round((t - ad.wall.snap) * FRAME.fps);
+      host.style.translate = since >= 0 && since < 3 ? `${String([2.4, -2.4, 1.2][since])}px ${String([-1.6, 1.6, -0.8][since])}px` : 'none';
+    }
     const embers = layer('embers');
     for (const effect of ad.embers) {
       const since = t - effect.at;
