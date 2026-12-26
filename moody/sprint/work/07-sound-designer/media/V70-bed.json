@@ -1,0 +1,30 @@
+{
+  "card": "V70",
+  "title": "The sheep that would not jump",
+  "seconds": 18.0,
+  "turns": {
+    "jumps": [
+      0.0,
+      1.0,
+      2.0
+    ],
+    "fourth_sits": 3.4,
+    "pile_up": [
+      4.6,
+      5.7,
+      6.7,
+      7.6,
+      8.4,
+      9.1
+    ],
+    "gate_opens": 10.0,
+    "all_go_through": 11.0,
+    "asleep": 15.0
+  },
+  "lufs": -14.2,
+  "true_peak_dbtp": -2.0,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/nightbeds.py"
+}

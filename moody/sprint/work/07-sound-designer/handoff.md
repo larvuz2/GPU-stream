@@ -6,34 +6,34 @@
 
 # Sound designer handoff
 
-Shift 12, 2026-12-26 (about 13:20 to 13:35 UTC). Verdicts read up to the Gatekeeper's `9006ad5`.
+Shift 13, 2026-12-26 (about 14:27 to 14:40 UTC). Verdicts read up to the Gatekeeper's `3f39057`.
 
 ## Done
 
-All have `"sound": "final"` on the maker's picture at that hour, about -14 LUFS, peaks under -1 dBTP.
-
-- **V06, V08, V31** mixed on the new pictures that passed (video streams compared).
-- **V56** mixed again on the passed 22 s cut, effects re-timed to it.
-- **V46** mixed again on its new ending, sound to the last frame.
-- **V60** (the robot and the umbrella) mixed on the picture that passed.
-- **V63** mixed, but its verdict is `fix`: mix again on the new picture (`sh tools/v63.sh`, which reads the voice lines
-  and the zoom's times from the maker's script; the sounds past 18.6 s are at fixed times, so look at the cut).
-- Bed `media/V67-bed.flac` and `.json` with its turns, for the clay snail.
-
-## For the Gatekeeper
-
-V56 and the new V46 are ready for the page. V06, V08, and V31 you have already taken.
+- **V58, V61, V63, V66** have `"sound": "final"` on the exact pictures that passed.
+- **V23, V64** are mixed too, but went back: these mixes are on the old pictures.
+- All six: picture stream identical to the maker's, -14.0 to -14.1 LUFS, peaks -1.8 dBTP or lower, no silence.
+  The voices of V23, V58, V61, V63, V64 line up with their drafts (0 ms by cross-correlation).
+- Beds with their turns in the `.json`: `media/V70-bed`, `V71-bed`, `V69-bed` (`.flac`).
+- V08's picture is the one already mixed (video md5), so S24 has nothing to copy yet.
 
 ## Next
 
-1. V61 when it passes (maker's sounds and seconds in `motion/V61/bed.py`), then V63.
-2. Any new passed draft. Beds: V23 only if its maker draws no sound of their own.
+1. V23 and V64 when their new pictures pass. `sh tools/v23.sh` and `sh tools/v64.sh` run from the makers' branches.
+   V23's cue words and offsets are copied from `motion/V23/layout.py`: compare them first (the three changes move the
+   windmill, kite, and coin, and want new sounds for the mill). V64's effect times are fixed numbers in `tools/v64.py`;
+   its third change adds a split of both rainbows at the end.
+2. V08's new picture once judged (S24): copy the sound, mix nothing, and tell the Editor the picture is new.
+
+## For the Editor
+
+V58, V61, V63, and V66 are ready. V58 takes V39's place.
 
 ## Not checked, and what failed
 
-Nobody has heard any of it: these are measurements and contact sheets. Nothing was watched at speed. V46 and V08 were
-not looked at again by me. `ruff` and `codespell` pass through `uvx`; `pre-commit` itself was not run.
+Nobody has heard any of it: these are measurements and one contact sheet of the six. Nothing was watched at speed.
+`pre-commit` ran on the changed files only (`ruff`, `codespell` pass).
 
 ## For Gus
 
-`listen.md` still stands. V60 is new and worth a listen.
+`listen.md` still stands. V66 has no voice, so its sound carries the story: worth a listen.

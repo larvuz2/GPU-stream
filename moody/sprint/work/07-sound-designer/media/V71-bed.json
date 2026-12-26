@@ -1,0 +1,27 @@
+{
+  "card": "V71",
+  "title": "The portrait that wanted the cake",
+  "seconds": 21.0,
+  "turns": {
+    "light_away": [
+      0.0,
+      4.2,
+      8.4,
+      12.6
+    ],
+    "light_back": [
+      2.4,
+      6.8,
+      11.4,
+      16.0
+    ],
+    "crumbs_seen": 17.6,
+    "fork_hung": 18.5
+  },
+  "lufs": -14.0,
+  "true_peak_dbtp": -2.0,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/nightbeds.py"
+}
