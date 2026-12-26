@@ -1,0 +1,22 @@
+{
+ "card": "V67",
+ "title": "The snail and the strawberry",
+ "style": "C++ clay: style 4, thumbprint clay, of C++ 3D Styles, with a set, a snail, and a story of its own",
+ "feature": "Films drawn in code",
+ "claims": [
+  {
+   "text": "Moody draws films in code",
+   "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat. This film itself is v67/snail.cpp."
+  },
+  {
+   "text": "Open moody.tools",
+   "source": "The sprint's one line at the end."
+  }
+ ],
+ "credits": [
+  "C++ 3D Styles by petergpt and contributors (MIT); the first study of this story by another agent for the Scout; Archivo Black (OFL); no outside models, textures, or sounds."
+ ],
+ "seconds": 16.0,
+ "sound": "draft",
+ "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v67/make.py"
+}

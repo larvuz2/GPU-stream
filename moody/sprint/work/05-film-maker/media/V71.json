@@ -1,0 +1,22 @@
+{
+ "card": "V71",
+ "title": "The portrait that wanted the cake",
+ "style": "C++ drawn film in the manner of C++ 3D Styles: flat painted shapes with brush strokes, moonlight and a flashlight",
+ "feature": "Films drawn in code",
+ "claims": [
+  {
+   "text": "Moody draws films in code",
+   "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat. This film itself is v71/portrait.cpp."
+  },
+  {
+   "text": "Open moody.tools",
+   "source": "The sprint's one line at the end."
+  }
+ ],
+ "credits": [
+  "C++ 3D Styles by petergpt and contributors (MIT), for the manner of staging; Archivo Black (OFL); no outside models, textures, or sounds."
+ ],
+ "seconds": 21.0,
+ "sound": "draft",
+ "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v71/make.py"
+}

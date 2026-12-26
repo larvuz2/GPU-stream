@@ -1,0 +1,22 @@
+{
+ "card": "V60",
+ "title": "The robot and the umbrella",
+ "style": "C++ ray tracer: the toy robot of V55 in a rainy street with a wet mirror of a ground, staged in the manner of C++ 3D Styles",
+ "feature": "Films drawn in code",
+ "claims": [
+  {
+   "text": "Moody draws films in code",
+   "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat. This film itself is v60/umbrella.cpp."
+  },
+  {
+   "text": "Open moody.tools",
+   "source": "The sprint's one line at the end."
+  }
+ ],
+ "credits": [
+  "C++ 3D Styles by petergpt and contributors (MIT); Archivo Black (OFL); no outside models, textures, or sounds."
+ ],
+ "seconds": 19.0,
+ "sound": "draft",
+ "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v60/make.py"
+}
