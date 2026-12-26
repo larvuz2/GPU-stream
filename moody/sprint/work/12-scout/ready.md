@@ -19,6 +19,8 @@ Two recipes for `shaders` won their blind trials (`work/02-gatekeeper/verdicts/t
   send the agent there. `CREDITS.md` has the sources.
 - `moody/control/test_shaders.py`: both shaders of the page pass Moody's own check, and the noise loop joins.
 
+Shift 9 ran the 16 tests of `test_shaders.py` and the 185 of `test_shader_studies.py` with glslang and Mesa installed: all pass.
+
 Checked with Moody's own checker and CPU renderer, not `shade.ts` alone. That found a fault the trial's tunnel has and
 `shade.ts` lets through: `smoothstep` with its edges reversed, which `shader_check` refuses. Not checked: a person watching
 at full speed (the Gatekeeper judged stills and measurements), and an agent following the page in a project.
@@ -55,6 +57,13 @@ Won its blind trial: "A is better, clearly: about two to one" (`verdicts/trials-
 itself. Where the Product engineer's P28 gives `cutroom codefilm` a `--height`, that sentence and `draw.py` get shorter: whoever comes second adjusts them.
 Checked: the skill's tests; `draw.py` compiles as edited, and the trial's film was drawn with it before. Not run on Moody's own workspace.
 
+## `motion`: a word that acts, and an ending that was there all along
+
+- `references/acting-word.md`, new, linked from `SKILL.md` and `words.md`: a project style of some 50 lines with four acts, when to use it, and when not. It won both pairs, clearly (`verdicts/trials-acting-word-and-way-in.md`).
+  The Gatekeeper's limits are in the code. The shell block of the page was run as it stands, and two scenes drawn with it: `cutroom motion check` finds nothing. It could become a kind of `words` itself, in `motionkit`; that is the Product engineer's.
+- `references/pipeline.md`, step 6: what the ending needs is in the picture from the first shot of its place. One pair, about two to one, and V49.
+- `moody/control/test_api.py`: the test that names the skill's references names the new one. Our own code and words; nothing to credit.
+
 ## For the sprint, not a skill: word times read from the voice
 
 `word-times` won its blind trial by a lot (`verdicts/trials-word-times-and-one-breath.md`). `tools/read_aloud.py` here takes
@@ -64,7 +73,7 @@ over 510 sounds, which `say.py` splits. Moody's product speaks through another s
 
 ## Waiting for a choice
 
-`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `acting-word` and `way-in` wait for the Gatekeeper. `line-pictures` showed no
+`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `claim-mark` waits for the Gatekeeper. `line-pictures` showed no
 difference, and nothing comes of it.
 
 ## For `addons/`: faults of `cutroom motion`, described and not changed
