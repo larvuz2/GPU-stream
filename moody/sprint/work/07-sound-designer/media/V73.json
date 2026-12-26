@@ -1,0 +1,25 @@
+{
+  "card": "V73",
+  "title": "The table that puts itself together",
+  "style": "3D film drawn in code, full frame",
+  "feature": "Blender online: ask, and the scene changes",
+  "claims": [
+    {
+      "text": "A walnut side table, please. Make the top round. Now, evening light. And a vase. Now spin it. (each spoken wish changes the scene)",
+      "source": "https://moody.tools/blender-online/ (moody/web/src/site/content/engines.ts: the agent builds it by running Python inside the Blender you are watching)"
+    },
+    {
+      "text": "That's real Blender, in a browser tab.",
+      "source": "https://moody.tools/blender-online/ (\"the real Blender, in a browser tab\")"
+    }
+  ],
+  "drawn_and_recorded": "An illustration, not a recording of Moody: the film is rendered by Blender (bpy, Cycles) on the sprint's machine from src/scenes/table.py and src/table73/film.py, without Blender's window. The changes are scripted to start on the spoken words, the spin and a warming lamp run to the last frame, and Moody did not make this scene. The push-in and the words are added by src/table73/post.py.",
+  "credits": [
+    "Picture: Blender scene written for this sprint (src/scenes/table.py)",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music and effects: synthesized in code by the Sound designer (tools/v73.py)"
+  ],
+  "seconds": 15.7,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v73.sh"
+}
