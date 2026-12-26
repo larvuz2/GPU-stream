@@ -1,14 +1,14 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The final sound of a split-chat card, V35, V36, V37, or V39: the draft's voice and effects on their times, over a bed.
+"""The final sound of a split-chat card, V35, V36, V37, V39, or V41: the draft's voice and effects on their times, over a bed.
 
     /opt/moody-tools/bin/python split.py CARD SOUND.py DRAFT.mp4 OUT.mp4
 
 `SOUND.py` is the demo maker's script, read from their branch: it speaks the card's lines and makes the effects,
 which are placed here at the times and levels of the card's ad, `src/ads/<card>.ts`. The bed is new: a plucked
 figure at 96 beats a minute with a bass and a kick, loud enough to carry the stretches where nobody speaks, and
-landing on a held chord with three bells on the end card. V35 and V37 go round in A minor; V36 starts there for
+landing on a held chord with three bells on the end card. V35 and V37 go round in A minor and V41 in C; V36 starts there for
 the first project and turns to C where the second one opens. V39 is the exception: its music is the synth the film
 shows being played, note for note with the keys that light, so the maker's track is kept and only given a room.
 """
@@ -31,7 +31,7 @@ AM, F, C, G = ("A2", "A3", "C4", "E4"), ("F2", "A3", "C4", "F4"), ("C2", "G3", "
 
 @dataclass(frozen=True)
 class Card:
-    """What differs between the two cards.
+    """What differs between the cards.
 
     `effects` are (effect, seconds, gain in dB[, seconds it is cut at]) as the card's ad lists them, `chords`
     one a bar, and `end` the second the end card lands. A card with no chords keeps the maker's music.
@@ -53,11 +53,16 @@ CARDS = {
         ("typing", 0.1, -24, 1.05), ("send", 1.2, -14), ("hover_tick", 1.6, -12), ("flip", 2.8, -10),
         ("card_up", 3.1, -12), ("typing", 3.4, -24, 1.7), ("send", 5.15, -14), ("card_up", 5.9, -11),
         ("burn", 8.7, -11), ("boom_logo", 12.0, -10), ("click", 14.1, -11))),
-    "V37": Card(19.0, 15.3, (AM, F, C, G), (
+    "V37": Card(16.3, 12.6, (AM, F, C, G), (
         ("flip", 0.15, -15), ("flip", 0.43, -15), ("flip", 0.71, -15), ("flip", 0.99, -15), ("click", 2.05, -9),
-        ("typing", 5.4, -24, 1.2), ("send", 6.65, -14), ("card_up", 6.85, -11), ("typing", 8.3, -24, 1.0),
-        ("send", 9.35, -14), ("burn", 9.55, -18), ("typing", 11.0, -24, 0.9), ("send", 11.95, -14),
-        ("flip", 12.2, -10), ("boom_logo", 15.3, -10), ("click", 17.6, -11))),
+        ("typing", 2.6, -24, 1.3), ("send", 3.95, -14), ("card_up", 4.15, -11), ("typing", 5.4, -24, 1.2),
+        ("send", 6.65, -14), ("burn", 6.85, -18), ("typing", 8.3, -24, 0.9), ("send", 9.25, -14), ("flip", 9.45, -10),
+        ("boom_logo", 12.6, -10), ("click", 14.9, -11))),
+    "V41": Card(19.0, 15.3, (C, G, AM, F), (
+        ("typing", 0.1, -27, 1.8), ("click", 1.9, -16), ("click", 2.5, -16), ("click", 3.1, -16), ("click", 3.5, -16),
+        ("click", 4.7, -16), ("click", 5.6, -16), ("typing", 7.6, -24, 1.2), ("send", 8.85, -14), ("flip", 9.0, -12),
+        ("typing", 9.8, -24, 1.1), ("send", 10.95, -14), ("card_up", 11.1, -12), ("typing", 12.2, -24, 1.3),
+        ("send", 13.55, -14), ("flip", 13.7, -12), ("boom_logo", 15.3, -10), ("click", 17.6, -11))),
     "V39": Card(18.2, 14.6, (), (
         ("typing", 5.4, -26, 1.4), ("send", 6.85, -18), ("typing", 8.5, -26, 1.2), ("send", 9.75, -18),
         ("boom_logo", 14.6, -14), ("click", 16.8, -11))),

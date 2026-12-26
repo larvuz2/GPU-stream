@@ -1,7 +1,7 @@
 {
   "card": "V26",
   "title": "A room that builds itself",
-  "style": "Blender (Cycles), isometric build from a floor plan to evening",
+  "style": "Blender (Cycles), isometric build from a floor plan to evening; rendered at 810x1440, animated at 15 fps",
   "feature": "Moody drives real Blender by script",
   "claims": [
     {
@@ -14,10 +14,10 @@
     }
   ],
   "credits": [
-    "Blender (GPL); no outside models or textures.",
-    "Music and effects: synthesized for this video by the Sound designer"
+    "Blender (GPL); no outside models, textures, or sounds.",
+    "Music and effects: Sound designer (tools/v26.py), synthesized"
   ],
-  "seconds": 18,
+  "seconds": 17,
   "sound": "final",
-  "remake": "python3 moody/sprint/tools/setup.py && git fetch origin claude/sprint-05-film-maker && sh moody/sprint/work/07-sound-designer/tools/remix.sh V26"
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V26"
 }

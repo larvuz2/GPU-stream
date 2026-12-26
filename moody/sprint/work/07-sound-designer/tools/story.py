@@ -1,14 +1,15 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Beds and cue sheets for V16 (whiteboard), V17 (chart), and V18 (paper theater), timed by the voice's words.
+"""Beds and cue sheets for V16 (whiteboard), V17 (chart), V18 (paper theater), and V19 (shadow play), timed by the
+voice's words.
 
     /opt/moody-tools/bin/python story.py CARD voice.motion.json FOLDER
 
 `FOLDER/draft.mp4` gives the length. Each card's `scene.json` anchors what appears to a spoken word plus some
 frames at 30 per second, counting a word's occurrences without case or punctuation, so a cue is written the same way: (effect, word, which occurrence, frames after it,
 gain in dB), and a section of music the same way with its chord. Effects the shared list lacks (a marker, a
-jump, a fall, a splash, crickets) are synthesized here and named by file. Writes `bed.flac` and `cues.json`.
+jump, a fall, a splash, crickets, the sea, a lamp's switch) are synthesized here and named by file. Writes `bed.flac` and `cues.json`.
 """
 
 from __future__ import annotations
@@ -73,15 +74,26 @@ SECTIONS = {
             ("the", 3, ("D2", "D4", "F4", "A4", "C5")), ("red", 2, ("F2", "C4", "F4", "A4", "C5")),
             ("same", 0, ("G2", "D4", "G4", "B4", "D5")), ("draw", 0, ("C2", "E4", "G4", "C5", "E5"))],
     "V17": [("", 0, ("E2", "B3", "E4", "G4", "B4")), ("mercury", 0, ("C2", "C4", "E4", "G4", "B4")),
-            ("now", 0, ("G2", "B3", "D4", "G4", "B4")), ("uranus", 0, ("D2", "A3", "D4", "F#4", "A4")),
-            ("and", 0, ("A1", "A3", "C4", "E4", "A4")), ("chart", 0, ("E2", "B3", "E4", "G#4", "B4"))],
+            ("so", 0, ("G2", "B3", "D4", "G4", "B4")), ("venus", 1, ("D2", "A3", "D4", "F#4", "A4")),
+            ("eighteen", 0, ("A1", "A3", "C4", "E4", "A4")), ("chart", 0, ("E2", "B3", "E4", "G#4", "B4"))],
     "V18": [("", 0, ("D2", "A3", "D4", "E4", "A4")), ("so", 0, ("B1", "B3", "D4", "F#4", "B4")),
             ("he", 2, ("G2", "B3", "D4", "E4", "B4")), ("and", 2, ("D2", "A3", "D4", "F#4", "A4")),
             ("he", 5, ("A1", "A3", "C#4", "E4", "A4")), ("so", 1, ("G2", "B3", "D4", "E4", "A4")),
             ("some", 0, ("D2", "A3", "D4", "F#4", "B4")), ("tell", 0, ("D2", "A3", "D4", "F#4", "A4"))],
+    "V19": [("", 0, ("D2", "A3", "D4", "F4", "A4")), ("nell", 0, ("F2", "A3", "C4", "F4", "A4")),
+            ("then", 0, ("A#1", "A#3", "D4", "F4", "A4")), ("so", 1, ("G1", "A#3", "D4", "G4", "A#4")),
+            ("ran", 0, ("A1", "A3", "C#4", "E4", "G4")), ("never", 0, ("A#1", "A#3", "D4", "F4", "A4")),
+            ("tell", 0, ("D2", "A3", "D4", "F#4", "A4"))],
 }
 # Seconds between the plucked notes of each card's figure.
-STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4}
+STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4, "V19": 0.55}
+
+
+# V19's blinks, on the words and frames of the card's `layout.py`: the lighthouse's ring, the lantern's click.
+TOWER = [("empty", 0, (2,)), ("blinked", 0, (0, 11)), ("fun", 0, (4,)), ("blinked", 1, (2, 13)), ("so", 0, (0, 10, 20)),
+         ("faster", 0, (-4, 6, 14)), ("faster", 1, (-4, 3, 9, 15, 21)), ("tide", 0, (0, 20)), ("ran", 0, (4, 22, 40)),
+         ("warning", 0, (-2, 12)), ("moody", 0, (4,))]
+LANTERN = [("the", 0, (0,)), ("flashed", 0, (2,)), ("flashed", 1, (0, 11)), ("flashed", 2, (-2, 7, 16))]
 
 
 def draws(word: str, nth: int, first: int, count: int, apart: int, gain: float = -12) -> list[tuple]:
@@ -90,25 +102,31 @@ def draws(word: str, nth: int, first: int, count: int, apart: int, gain: float =
 
 
 CUES = {
-    "V16": [("write", "why", 0, 0, -8), ("write", "but", 0, 0, -8), ("stroke", "sunlight", 0, -6, -10),
-            ("stroke", "sunlight", 0, 4, -10), ("tick", "sunlight", 0, 12, 0), ("bell", "sunlight", 0, 20, -12),
-            *draws("every", 0, -4, 3, 6), ("write", "air", 0, -2, -12), *draws("scatters", 0, -2, 5, 6, -13),
-            ("stroke", "red", 1, -4, -10), *draws("reaches", 0, -4, 4, 7, -13), ("write", "all", 0, -6, -10),
-            ("whoosh", "sunset", 1, -4, -9), ("tick", "sunset", 1, 16, 0), ("write", "light", 0, 0, -12),
-            *draws("blue", 3, -4, 5, 7, -13), ("stroke", "red", 2, -4, -10), ("write", "same", 0, -2, -8),
-            ("write", "draw", 0, -2, -10), ("write", "moody", 0, -10, -8), ("stroke", "tools", 0, 4, -8),
-            ("bell", "tools", 0, 6, -12)],
-    "V17": [("hit", "on", 0, 0, -12), ("whoosh", "mercury", 0, -16, -12), ("p0", "mercury", 0, 0, -8),
+    "V16": [("write", "why", 0, 0, -8), ("write", "but", 0, 8, -8), ("tick", "sunset", 0, 4, -2), ("tick", "red", 0, 6, -2),
+            ("bell", "sunlight", 0, 0, -12), ("tick", "sunlight", 0, 0, 0), *draws("every", 0, -4, 3, 6),
+            ("write", "air", 0, -2, -12), *draws("scatters", 0, -2, 5, 6, -13), ("stroke", "red", 1, -4, -10),
+            ("shimmer", "reaches", 0, -6, -14), *draws("reaches", 0, -4, 4, 7, -13), ("write", "all", 0, -6, -10),
+            ("whoosh", "sunset", 1, -4, -9), ("tick", "sunset", 1, 16, 0), ("stroke", "light", 0, 0, -10),
+            ("write", "much", 0, -2, -12), *draws("blue", 3, -4, 5, 7, -13), ("stroke", "red", 2, -4, -10),
+            ("shimmer", "red", 2, 6, -14), ("whoosh", "same", 0, -6, -10), ("write", "same", 0, 4, -8),
+            ("write", "longer", 0, -2, -9), ("write", "draw", 0, -2, -10), ("write", "moody", 0, -10, -8),
+            ("stroke", "tools", 0, 4, -8), ("bell", "tools", 0, 6, -12)],
+    "V17": [("hit", "on", 0, 0, -12), ("whoosh", "mercury", 0, -8, -12), ("p0", "mercury", 0, 0, -8),
             ("p1", "venus", 0, 0, -8), ("p2", "earth", 0, 0, -8), ("p3", "mars", 0, 0, -8),
-            ("whoosh", "now", 0, -8, -12), ("p0", "jupiter", 0, 0, -8), ("p1", "saturn", 0, 0, -8),
-            ("p2", "uranus", 0, 0, -8), ("p3", "neptune", 0, 0, -8), ("whoosh", "and", 0, -10, -12),
-            ("hit", "venus", 1, -2, -10), ("tick", "one", 1, 0, 0), ("hit", "two", 1, -2, -12),
-            ("whoosh", "chart", 0, -12, -12), ("bell", "chart", 0, -2, -12), ("tick", "dot", 0, 0, 0)],
+            ("tick", "mercury", 0, 14, -4), ("tick", "venus", 0, 14, -4), ("tick", "earth", 0, 14, -4),
+            ("tick", "mars", 0, 14, -4), ("whoosh", "so", 0, -6, -11), ("p1", "venus", 1, 0, -8),
+            ("whoosh", "turn", 0, -4, -14), ("p0", "takes", 0, 0, -9), ("hit", "eighteen", 0, -6, -12),
+            ("p3", "eighteen", 0, 8, -8), ("whoosh", "chart", 0, -6, -12), ("bell", "chart", 0, -2, -12),
+            ("tick", "dot", 0, 0, 0)],
     "V18": [("jump", "wanted", 0, 0, -10), ("jump", "jumped", 0, 0, -10), ("whoosh", "so", 0, -8, -12),
-            ("jump", "climbed", 0, -4, -10), ("jump", "jumped", 1, -2, -9), ("fall", "fell", 0, -2, -9),
+            ("jump", "climbed", 0, -4, -10), ("jump", "jumped", 1, -2, -9), ("fall", "fell", 0, -6, -9), ("whoosh", "fell", 0, 8, -14),
             ("hit", "fell", 0, 18, -12), ("whoosh", "he", 4, -14, -12), ("jump", "landed", 0, 0, -12),
             ("bell", "there", 0, 0, -14), ("splash", "broke", 0, 0, -5), ("shimmer", "came", 0, -4, -9),
             ("bell", "some", 0, 0, -14), ("bell", "tell", 0, -2, -12), ("tick", "dot", 0, 0, 0)],
+    "V19": [*[("blink", word, nth, f, -13) for word, nth, frames in TOWER for f in frames],
+            *[("switch", word, nth, f, -8) for word, nth, frames in LANTERN for f in frames],
+            ("hit", "stopped", 0, 0, -14), ("whoosh", "turned", 0, -3, -12), ("hit", "cutting", 0, 0, -10),
+            ("splash", "ran", 0, -3, -12), ("splash", "sank", 0, 0, -6), ("hit", "warning", 0, 0, -9)],
 }
 
 
@@ -119,6 +137,9 @@ def extras() -> dict[str, np.ndarray]:
         synth.place(shimmer, synth.bell(hz(note), 1.8), 0.11 * i, 0.5)
     sounds = {"stroke": scribble(0.3), "write": scribble(1.0), "jump": glide(260, 620, 0.28, 0.3),
               "fall": glide(900, 190, 0.65, 0.3), "splash": splash(), "shimmer": shimmer}
+    tap = synth.seconds(0.05)
+    click = noise(0.05, 1500, 5000, 35) * np.exp(-tap / 0.006)[:, None] * 0.5
+    sounds |= {"blink": synth.bell(hz("A5"), 0.5), "switch": click}
     sounds |= {f"p{i}": synth.bell(hz(note), 1.2) for i, note in enumerate(("E5", "G5", "B5", "D6"))}
     return sounds
 
@@ -136,7 +157,7 @@ def bed(card: str, length: float, at) -> np.ndarray:
                         start + i * step, 0.55 if i == 0 else 0.34)
             if card == "V17":
                 synth.place(beat, synth.hat(0.018, 60 + number), start + i * step, 0.2 if i % 2 else 0.1)
-        if card == "V18":
+        if card in ("V18", "V19"):
             for note in chord[1:4]:
                 synth.place(plucks, synth.pad(hz(note), end - start + 0.5, 0.4, 0.6, 1400), start, 0.07)
     for i, note in enumerate(SECTIONS[card][-1][2]):
@@ -144,6 +165,9 @@ def bed(card: str, length: float, at) -> np.ndarray:
     music = synth.room(plucks, 0.45, 0.12) + low + beat
     if card == "V18":
         music += crickets(length) * 0.12
+    if card == "V19":
+        swell = 0.55 + 0.45 * np.sin(2 * np.pi * synth.seconds(length) / 5.5) ** 2
+        music += noise(length, 120, 1400, 37) * swell[:, None] * 0.06
     return music
 
 

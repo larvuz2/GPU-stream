@@ -1,0 +1,45 @@
+{
+  "card": "V02",
+  "title": "Falling into a giant planet's storm",
+  "style": "shader film",
+  "feature": "shader films drawn in code, with no footage",
+  "claims": [
+    {
+      "text": "This storm on Jupiter is wider than Earth.",
+      "source": "https://science.nasa.gov/?p=469950 (about 10,000 miles across; Earth is about 7,900) (seen in web search results; the page itself could not be opened from this session)"
+    },
+    {
+      "text": "Earth beside the storm is at the same scale.",
+      "source": "v02/v02.glsl draws the spot 0.228 by 0.168 and Earth 0.182 Jupiter radii across (16,000 by 12,000 km and 12,700 km on 69,900 km), Earth at the spot's distance from the camera. The 12,000 km height and the radii are standard figures not checked in this shift."
+    },
+    {
+      "text": "Its outer winds pass 600 kilometers an hour.",
+      "source": "over 400 mph (643 km/h): https://phys.org/news/2021-09-hubble-jupiter-great-red.pdf and https://esahubble.org/news/heic2110/ (seen in web search results; the page itself could not be opened from this session)"
+    },
+    {
+      "text": "Ammonia ice clouds on top; deeper, clouds that scientists think hold water.",
+      "source": "https://arxiv.org/pdf/1506.01608 and https://en.wikipedia.org/wiki/Atmosphere_of_Jupiter (seen in web search results; the page itself could not be opened from this session). The gauge's kilometers between 0 and 90 are approximate and eased between those layers."
+    },
+    {
+      "text": "The Juno probe traced this storm at least 350 kilometers down; maybe up to about 500.",
+      "source": "https://www.nasa.gov/news-release/nasas-juno-science-results-offer-first-3d-view-of-jupiter-atmosphere/ (seen in web search results; the page itself could not be opened from this session)"
+    },
+    {
+      "text": "About as deep as the space station flies high (about 420 km).",
+      "source": "https://www.nasa.gov/wp-content/uploads/2023/06/lg-2023-05-010-jsc-iss-litho-updates.pdf (seen in web search results; the page itself could not be opened from this session)"
+    },
+    {
+      "text": "This film was drawn in code.",
+      "source": "v02/v02.glsl and v02/make.py; https://moody.tools/text-to-animation/"
+    }
+  ],
+  "credits": [
+    "Voice: Kokoro (Apache-2.0 weights), af_heart",
+    "Fonts: Archivo Black, IBM Plex Mono (OFL)",
+    "Noise functions: Moody shaders skill library (moody/skills/shaders)",
+    "Music and wind: Sound designer (tools/v02.py), synthesized"
+  ],
+  "seconds": 30,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V02"
+}

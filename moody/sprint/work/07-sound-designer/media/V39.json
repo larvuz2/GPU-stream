@@ -5,7 +5,7 @@
   "feature": "a page made in the chat plays from the person's own MIDI keyboard",
   "claims": [
     {
-      "text": "Play it on your MIDI keyboard. / Make a synth I can play from my MIDI keyboard.",
+      "text": "Play it on your MIDI keyboard. / A synth for my MIDI keyboard. / Ready. Press Connect keyboard.",
       "source": "moody/skills/studio/SKILL.md, \"Playing a page from a MIDI keyboard\"; moody/STUDIO.md. No page on moody.tools names it yet"
     },
     {
@@ -17,10 +17,10 @@
   "credits": [
     "Picture: src/scenes/synth.html, written for this sprint",
     "Voice: Kokoro (Apache-2.0), voice af_heart",
-    "Music and effects: synthesized by the maker's src/sound.py, mixed by the Sound designer"
+    "Music and effects: Sound designer (tools/split.py), effects synthesized by the maker's src/sound.py"
   ],
   "seconds": 18.2,
   "sound": "final",
-  "remake": "python3 moody/sprint/tools/setup.py && git fetch origin claude/sprint-06-demo-maker && sh moody/sprint/work/07-sound-designer/tools/remix.sh V39",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V39",
   "browsers": "The keyboard works in Chrome and Edge, not in Safari or on iPhone or iPad (moody/skills/studio/SKILL.md). The video says nothing about browsers: a post about it should."
 }
