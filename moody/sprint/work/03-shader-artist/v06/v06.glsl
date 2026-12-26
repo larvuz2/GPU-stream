@@ -10,7 +10,7 @@
 const float ACT = 6.0;
 const float START_Y = 0.52;
 const float ZOOM = 1.3;
-const float TRAVEL = 0.72;
+const float TRAVEL = 0.60;               // the curls stop above the strip of colors
 const float PI2 = 6.28318531;
 
 vec3 brand(int i) {
@@ -59,12 +59,13 @@ void mainImage(out vec4 color, in vec2 frag) {
 
     // A faint shaft of light from the surface, the same at every act boundary.
     float light = smoothstep(-0.2, 0.95, p.y) * (0.6 + 0.4 * (0.5 + 0.5 * gradientNoise(vec2(p.x * 7.0 + p.y * 1.6, 3.0))));
-    float settle = smoothstep(3.3, 4.3, u);
-    vec3 col = water * (1.0 + 0.10 * light * (1.0 - smoothstep(0.0, 0.3, u) * (1.0 - settle)));
+    // The light lives only in the pour: a page a title stands on, and the act's boundary, are the exact color.
+    float shine = 0.10 * light * smoothstep(0.1, 0.8, u) * (1.0 - smoothstep(2.4, 3.4, u));
+    vec3 col = water * (1.0 + shine);
 
     // Once the pour has settled nothing is left to trace.
     if (u >= 4.5) {
-        color = vec4(ink * (1.0 + 0.10 * light) + (hash13(vec3(floor(frag), 1.0)) - 0.5) / 255.0, 1.0);
+        color = vec4(ink + (hash13(vec3(floor(frag), 1.0)) - 0.5) / 255.0, 1.0);
         return;
     }
 
@@ -115,8 +116,8 @@ void mainImage(out vec4 color, in vec2 frag) {
     pigment *= 1.0 - 0.22 * (1.0 - veins) * smoothstep(0.5, 0.9, cover) * (1.0 - smoothstep(2.5, 4.2, u));
     col = mix(col, pigment, cover);
 
-    // Once it has settled the frame is exactly the new color under the same light, which is the next act's water.
-    col = mix(col, ink * (1.0 + 0.10 * light), smoothstep(3.8, 4.5, u));
+    // Once it has settled the frame is exactly the new color, which is the next act's water.
+    col = mix(col, ink, smoothstep(3.6, 4.15, u));
 
     float fallen = clamp(u / 0.3, 0.0, 1.0);
     float dropY = mix(0.72, START_Y, fallen * fallen);

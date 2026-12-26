@@ -91,9 +91,9 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
     for on, off, name in NAMES:
         word(TEXT_X, 405, name, SMALL, PALE, ramp(t, on, off))
 
-    chart = PULL + 1.9
-    word(TEXT_X, 290, "to scale", NUMBER, WHITE, ramp(t, chart, 99.0, 0.3))
-    word(TEXT_X, 370, "the depths; not the drawings", MARK, WHITE, ramp(t, chart, 99.0, 0.3))
+    chart = PULL + 2.3  # The waterline has come to rest under these words by then.
+    word(TEXT_X, 282, "to scale", NUMBER, WHITE, ramp(t, chart, 99.0, 0.3))
+    word(TEXT_X, 357, "the depths; not the drawings", MARK, WHITE, ramp(t, chart, 99.0, 0.3))
     for y, text in ((503, "1,000 m"), (587, "2,000 m"), (734, "3,800 m"), (908, "6,000 m"), (1104, "8,336 m")):
         word(345, y, text, MARK, PALE, ramp(t, chart, 99.0, 0.3), "lm")
     word(60, 1348, "10,935 m", MARK, PALE, ramp(t, chart, 99.0, 0.3), "lm")
@@ -117,6 +117,8 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         rows = caption.split("|")
         following = LINES[index + 1][0] if index + 1 < len(LINES) else SECONDS
         off = min(spoken[index] + 0.45, following - 0.05)
+        if index == 1:
+            off = 4.75  # The camera then drops to the anglerfish, and this line must not ride along.
         for row, text in enumerate(rows):
             word(TEXT_X, 1462 - 36 * (len(rows) - 1) + 72 * row, text, CAPTION, WHITE, ramp(t, start - 0.1 if index else -1.0, off, 0.1))
     word(TEXT_X, 1420, "Drawn in code.", CAPTION, WHITE, ramp(t, 27.55, 99.0))
@@ -186,6 +188,35 @@ def shader(work: Path) -> Path:
     return work / "v08.glsl"
 
 
+def encode(clip: Path, mix: Path, spoken: list[float]) -> None:
+    """Lay the words over the shader's clip and write the video.
+
+    The two meet as RGB, converted with the BT.709 matrix both ways: blending them as YUV with ffmpeg's `overlay`
+    shifts every color.
+    """
+    decoder = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-i", clip, "-vf", "scale=1080:1920:flags=lanczos:in_color_matrix=bt709,format=rgb24", "-f", "rawvideo", "-"],
+        stdout=subprocess.PIPE,
+    )
+    MEDIA.mkdir(exist_ok=True)
+    encoder = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", str(FPS), "-i", "-", "-i", mix,
+         "-map", "0:v", "-map", "1:a", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+         "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-maxrate", "2900k", "-bufsize", "5800k",
+         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", str(SECONDS),
+         "-movflags", "+faststart", MEDIA / "V08.mp4"],
+        stdin=subprocess.PIPE,
+    )
+    assert decoder.stdout is not None and encoder.stdin is not None
+    for index in range(int(SECONDS * FPS)):
+        picture = Image.frombytes("RGB", (1080, 1920), decoder.stdout.read(1080 * 1920 * 3)).convert("RGBA")
+        picture.alpha_composite(overlay(index / FPS, spoken))
+        encoder.stdin.write(picture.convert("RGB").tobytes())
+    encoder.stdin.close()
+    if encoder.wait() or decoder.wait():
+        raise SystemExit("ffmpeg failed")
+
+
 def main() -> None:
     """Render stills for checking, or the whole film."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -212,20 +243,7 @@ def main() -> None:
         clip = Path(arguments.clip) if arguments.clip else work / "clip.mp4"
         if not arguments.clip:
             subprocess.run(["node", SHADE, shader(work), "--seconds", str(SECONDS), "--out", clip, "--scale", arguments.scale], check=True)
-        MEDIA.mkdir(exist_ok=True)
-        encoder = subprocess.Popen(
-            ["ffmpeg", "-v", "error", "-y", "-i", clip, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "1080x1920", "-r", str(FPS), "-i", "-", "-i", work / "mix.wav",
-             "-filter_complex", "[0:v]scale=1080:1920:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt709[bg];[bg][1:v]overlay=format=auto,format=yuv420p[v]",
-             "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-maxrate", "2900k", "-bufsize", "5800k",
-             "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", str(SECONDS), "-movflags", "+faststart", MEDIA / "V08.mp4"],
-            stdin=subprocess.PIPE,
-        )
-        assert encoder.stdin is not None
-        for index in range(int(SECONDS * FPS)):
-            encoder.stdin.write(overlay(index / FPS, spoken).tobytes())
-        encoder.stdin.close()
-        if encoder.wait():
-            raise SystemExit("ffmpeg failed")
+        encode(clip, work / "mix.wav", spoken)
 
 
 if __name__ == "__main__":

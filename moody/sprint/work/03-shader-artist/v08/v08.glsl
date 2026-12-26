@@ -53,8 +53,8 @@ float rough(vec2 p) {
 
 // The water at a depth: sunlit teal, then blue, then nothing.
 vec3 water(float m) {
-    vec3 c = mix(vec3(0.10, 0.62, 0.72), vec3(0.015, 0.22, 0.45), smoothstep(0.0, 200.0, m));
-    c = mix(c, vec3(0.010, 0.085, 0.22), smoothstep(200.0, 750.0, m));
+    vec3 c = mix(vec3(0.10, 0.62, 0.72), vec3(0.015, 0.20, 0.42), smoothstep(0.0, 90.0, m));
+    c = mix(c, vec3(0.009, 0.050, 0.130), smoothstep(60.0, 200.0, m));
     c = mix(c, vec3(0.008, 0.030, 0.085), smoothstep(900.0, 2200.0, m));
     return mix(c, vec3(0.004, 0.010, 0.030), smoothstep(3000.0, 8000.0, m));
 }
@@ -329,7 +329,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // Sunlight in shafts under the surface.
     float sx = (p.x - 700.0 + m * 0.32) * 0.011;
     float shafts = pow(grain(vec2(sx + t * 0.18, 1.0)) * grain(vec2(sx * 2.3 - t * 0.27, 7.0)), 1.6);
-    col += vec3(0.45, 0.85, 0.80) * shafts * exp(-max(m, 0.0) / 190.0) * smoothstep(0.0, 25.0, m) * 1.5 * (1.0 - zoomed);
+    col += vec3(0.45, 0.85, 0.80) * shafts * (1.0 - smoothstep(20.0, 195.0, m)) * smoothstep(0.0, 25.0, m) * 1.3 * (1.0 - zoomed);
     // In the chart the light fades over its true depth, so the sunlit part is a thin line.
     col = mix(col, mix(col, vec3(0.03, 0.16, 0.30), exp(-max(m, 0.0) / 2200.0)), zoomed);
 
@@ -347,6 +347,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float surf = screenY(0.0) + wave * (1.0 - 0.8 * zoomed);
     vec3 sky = mix(vec3(1.0, 0.80, 0.55), vec3(0.20, 0.36, 0.66), ramp(0.0, 620.0, surf - p.y));
     sky += vec3(1.0, 0.85, 0.6) * exp(-length(p - vec2(830.0, surf - 190.0)) / 60.0);
+    // In the chart the sky darkens above a thin glow, so the words written on it can be read.
+    sky = mix(sky, vec3(0.055, 0.115, 0.27), zoomed * ramp(6.0, 45.0, surf - p.y));
     paint(col, sky, cover(p.y - surf, soft));
     col += vec3(0.7, 0.95, 1.0) * exp(-abs(p.y - surf) / 6.0) * 0.8;
 
@@ -355,11 +357,15 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float side = ramp(0.0, 1.0, zoomed);
     vec2 at;
     at = vec2(mix(540.0 + 25.0 * sin(t * 0.7), 185.0, side), screenY(300.0));
+    vec3 clear = col;
     jelly(col, (p - at) / size, soft / size);
-    at = vec2(mix(520.0, 270.0, side), screenY(1000.0));
-    angler(col, (p - at) / size, soft / size);
-    at = vec2(mix(550.0 - 18.0 * (cam - 2000.0) / 10.0 * 0.35, 190.0, side), screenY(2000.0));
-    whale(col, (p - at) / size, soft / size);
+    col = mix(col, clear, ramp(0.0, 0.35, zoomed)); // the chart leaves the jellyfish out
+    // The anglerfish and the whale end small and side by side enough not to touch.
+    float small = exp(log(0.16) * zoomed);
+    at = vec2(mix(520.0, 260.0, side), screenY(1000.0));
+    angler(col, (p - at) / small, soft / small);
+    at = vec2(mix(550.0 - 18.0 * (cam - 2000.0) / 10.0 * 0.35, 170.0, side), screenY(2000.0));
+    whale(col, (p - at) / small, soft / small);
     at = vec2(mix(545.0, 230.0, side), screenY(3800.0));
     wreck(col, (p - at) / (size * 1.12), soft / (size * 1.12));
     at = vec2(mix(540.0 + 60.0 * sin(t * 0.9), 190.0, side), screenY(6000.0));
