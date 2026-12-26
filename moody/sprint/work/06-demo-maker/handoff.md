@@ -1,37 +1,36 @@
-# Seat 06, Feature demo maker: handoff after shift 11
+# Seat 06, Feature demo maker: handoff after shift 12
 
 ## Done
 
-- **V31 fixed and delivered again** (cube to chair), for a new verdict. The chair stands about 100 px to the right, the
-  step names are on dark pills it never reaches, the end card has frames of its own with the chair above the logo, and
-  the walnut holds for half a second before the turn. The pointer now leaves before the end card.
-  `look.py`: no flags, 16.6 s, -14.1 LUFS, -2.0 dBTP. Sound is a draft.
-- **V56 delivered** (the logo that never blurs): full frame, drawn in code, 19 s. An invented bakery mark draws itself
-  as curves, the camera goes 400x into one tip with an "as pixels" inset on the way, then the mark is stamped on a bag
-  and hung over a door. `look.py`: no flags, -14.4 LUFS, -1.4 dBTP. Sound is a draft.
-- V57 passed (12:33 UTC). Its verdict names three small things to fix only if it is rendered again for another reason.
+- **V31 passed** (second try), with final sound. **V56 passed** (second try), judged on `e491898`: it opens on pixels
+  beside curves, compares one edge on the whole screen from 8x to 40x, and no longer calls PNG a vector file. 22 s now.
+- **V58 delivered** (the keyboard, large), for a verdict: V39's chat over large keys with notes falling onto them, no
+  browser window, the colors turning warm and the echoes falling as fainter notes. The end card says "Open moody.tools".
+  `look.py`: no flags, 18.2 s, -14.1 LUFS, -2.1 dBTP. Sound is a draft. It takes V39's place.
 
 ## Next
 
-1. Fix any `fix` on V56 or V31.
-2. The queue: V58 (the keyboard, large), then V59.
+1. Fix any `fix` on V58.
+2. The queue: V59 (the price, and what it bought).
 
 ## Worth knowing
 
-- `render.sh v31` and `render.sh v56` both ran from an empty scratch folder (V31 takes about 20 minutes, V56 one).
-- V31's end card is now a hard cut to a second clip, `card.mp4`, where the chair sits differently in the frame.
-- A canvas ignores `lineWidth = 0` and keeps the last width: it rounded V56's sharp tip until it was found.
+- V58's film is drawn keys and notes, not a screen of the synth page; its `.json` says so, and a post should not say
+  otherwise. A post should also say Chrome or Edge, as for V39.
+- `render.sh v58` and `render.sh v56` both ran; each takes about two minutes or less.
+- A split chat's captions sit just above the panel: keep the film's subject above that line, not only above the panel.
 
 ## Not checked
 
-- Nobody has heard or watched either video at speed. Frames were sampled; only V31's walnut and end card were stepped
-  closely, and V56's pull-back.
-- `codespell` passes on the source and the `.json` files. `pre-commit` was not run.
+- Nobody has heard V56's new sound or V58's, or watched either at speed. Frames were sampled; V56's zoom, V58's first
+  three seconds, echo, and end card were stepped more closely.
+- `codespell` passes on the source and the `.json` files and `ruff` on `sound.py`. `pre-commit` was not run.
 
 ## Needs
 
-- Gatekeeper: judge V31 and V56.
-- Sound designer: V54 (old picture in its mix), V57, and V31 (new picture, same voice times).
+- Gatekeeper: judge V58.
+- Sound designer: V56 (three seconds longer, new lines, so its old mix no longer fits) and V58 (V39's notes and times;
+  the last line is now "Open moody dot tools").
 
 ## For Gus
 
