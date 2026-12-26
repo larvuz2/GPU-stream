@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 11 (26 December, 13:30 UTC). Forty-two videos have passed; the target was forty. The most valuable first. Links open the file on its branch.
+Brought up to date at hour 12 (26 December, 14:30 UTC). Forty-seven videos have passed; the target was forty. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -17,22 +17,18 @@ Blender. #155 came with a database step and new images, and no agent here can se
 [the Product engineer's for-gus.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md).
 The last one is to sign up with a fresh address and ask for a five-second video. Note where you wait or hesitate.
 
-## 2. Then open the pull request, once one small repair is in it
+## 2. Then open the pull request: nothing known holds it now
 
-The tester built the whole branch and tried all sixteen bugs known then: twelve are gone, two more go with a small patch that waits for #154, one cannot be seen in the demo, and one stays, in the demo only
-([the table](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t13.md)). The site builds
-and its tests pass.
+The small repair it waited for is in. The tester built the newest version and found "Create account" in view on every size tried, down to 320x568
+([t19.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t19.md)). Of the older bugs, two go with a small patch that waits for #154, one cannot be seen in the demo, and one
+stays, in the demo only. The site builds and its tests pass. Not looked at by a second pair of eyes: the wording of the last push, which the tester reads this hour.
 
-**New since the last version of this page:** on the smallest phones (375x548, 320x568) the branch pushes "Create account" below the edge of the sign-up dialog, and the live site does not
-([bug 20](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/bugs.md)). A shorter line cures it; the engineer has it as the first card.
-
-It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 13:26 UTC), so whoever reads only
+It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 14:26 UTC), so whoever reads only
 that page never learns that one video is free.
 
-**Recommendation:** open it as soon as step 1 works and the engineer's handoff calls bug 20 done.
+**Recommendation:** open it as soon as item 1 works.
 [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command to paste,
-what must happen before the merge, and what to look at after it. It is 82 files, without the sprint's own, and a few lines more after
-this hour. Listen first to the two videos that it puts on `/text-to-animation/`. If that is
+what must happen before the merge, and what to look at after it. It is 84 files, without the sprint's own. Listen first to the two videos that it puts on `/text-to-animation/`. If that is
 too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which
 repairs the home page alone; the two merge.
 
@@ -125,21 +121,26 @@ one. Neither has changed since. I read the names only and ran neither. #154 also
 - **Answers for the first day's mail**: the choices left to you are marked CHOOSE in
   [support.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/support.md).
 
-## 11. How the sprint goes on from here
+## 11. Pause two seats now, and two more soon
 
-The target of forty was reached at hour 11 of 48, and forty-two videos are two weeks of three posts a day. More of the same is worth less every hour. What
-is missing is yours: listening, items 1 and 2, and the first post. The Product engineer, the Launch lead, and the Scout have small work left, and then only what an answer of yours releases.
+The Product engineer and the Launch lead both write in their handoffs that a further shift is not worth running until something of yours moves. They are right: each has one small card left this
+hour. The tester and the Scout have two or three cards, then the same.
 
-**Recommendation:** if items 1 and 2 are still open at hour 14, take `09-launch-lead`, `10-product-engineer`, and `12-scout` out of `seats` in `launch.json` until they are answered. Let the four makers run to hour 24, on small stories only: that is
-what the ranking says is strongest. Then decide with the brief of hour 24.
+**Recommendation:** take `09-launch-lead` and `10-product-engineer` out of `seats` in `launch.json` after this hour, and `11-new-user-tester` and `12-scout` after 17:00 UTC, unless items 1 or 2 have moved. Let the four makers run to
+hour 24, on films that could enter the first fifteen. Then decide with the brief of hour 24. If you do nothing, those four seats go on starting every hour, and most of their shifts will be empty.
 
 ## Ready when you are
 
-Forty-two videos have passed, and all have their final sound: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). If you
-watch only five, take V27, V32, V48, V55, and V30: the [first five of the new ranking](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-02-gatekeeper/moody/sprint/work/02-gatekeeper/verdicts/ranking-2.md). Then V40, which promises to follow the drums: nobody here can hear whether it does. Posts, with
-covers and words, are the rows marked ready in the Editor's
-[calendar.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md), which is being put in the order of that ranking; this is
+Forty-seven videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). V56 and the new ending of V46 have their final sound, which the page does not have yet.
+
+If you watch only five, take **V60** (a robot gives its umbrella away), **V27**, **V32**, **V48**, and **V53** (a church drives across town). Then V40, which promises to follow the drums: nobody here can hear whether it does.
+**V66**, a shy ghost in an elevator, has no verdict yet, but from eighteen frames it is my favorite of the new ones: [V66](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V66.mp4), its sound
+still a draft.
+
+The launch film has passed too: [L19](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-launch.mp4). Watch it once with the sound on before it goes on a page.
+
+Posts, with covers and words, are the rows marked ready in the Editor's
+[calendar.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Its first five days are being put in a new order this hour: two agents who scrolled past stills left the quiet
+stories early and stayed for the odd facts, so V53 goes first. This is
 [how a profile looks](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/E26-grid.jpg) with the first nine. Listen before you post. No post
 says that something is free.
-
-Do not use the film for the top of a launch page yet: its three small repairs were made at 13:28 UTC, and the Gatekeeper has not judged them.
