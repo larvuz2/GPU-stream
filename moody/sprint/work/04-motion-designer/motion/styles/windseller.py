@@ -11,6 +11,7 @@ an actor between two cues.
 
 import cv2
 import numpy as np
+from motionkit import scenery
 from motionkit.elements import Ctx, Element, kind
 from motionkit.styles import theater
 
@@ -21,6 +22,10 @@ ROPE = (119, 69, 55)
 RED = (197, 97, 66)
 BLUE = (41, 59, 96)
 GOLD = (240, 188, 52)
+WALL = (240, 233, 219)
+
+# the field's own mill stands cut off at the edge and cannot turn; `windmill` below takes its place
+scenery.windmill = lambda seed=0: []
 
 
 def screen(ctx: Ctx, pts: list) -> np.ndarray:
@@ -191,7 +196,7 @@ def kite(ctx: Ctx, el: Element) -> None:
     y += flying * 11 * np.sin(ctx.t * 4.3)
     a += flying * 7 * np.sin(ctx.t * 2.6)
     hx, hy = el.get("hand")
-    foot = turned(x, y, a, [(0, 135)])[0]
+    foot = turned(x, y, a, [(0, 135 * (1 - 0.32 * flying))])[0]
     sag = 130 * (1 - flying) + 30
     mid = (
         (hx + foot[0]) / 2 + 40 * flying,
@@ -206,10 +211,12 @@ def kite(ctx: Ctx, el: Element) -> None:
         for t in np.linspace(0, 1, 30)
     ]
     line(ctx, string, INK, 5)
+    # the tail streams away from the hand, so it never hangs over the girl's face
+    side = max(-1.0, min(1.0, (x - hx) / 80))
     tail = [
         (
             foot[0]
-            - flying * i * 17
+            + side * flying * i * 17
             - (1 - flying) * i * 3
             + 14 * np.sin(ctx.t * 8 * flying - i * 0.9),
             min(-8.0, foot[1] + i * 19 - flying * i * 4),
@@ -231,12 +238,16 @@ def kite(ctx: Ctx, el: Element) -> None:
             ],
             GOLD,
         )
-    top, right, left, low = turned(
-        x, y, a, [(0, -150), (105, -30), (-105, -30), (0, 135)]
-    )
+    k = 1 - 0.32 * flying
+
+    def at(px: float, py: float) -> tuple:
+        return turned(x, y, a, [(px * k, py * k)])[0]
+
+    top, right, left, low = at(0, -150), at(105, -30), at(-105, -30), at(0, 135)
+    knot = at(0, -30)
     paper(ctx, [top, right, low, left], RED)
-    paper(ctx, [top, turned(x, y, a, [(0, -30)])[0], left], (231, 163, 151))
-    paper(ctx, [turned(x, y, a, [(0, -30)])[0], right, low], (231, 163, 151))
+    paper(ctx, [top, knot, left], (231, 163, 151))
+    paper(ctx, [knot, right, low], (231, 163, 151))
     line(ctx, [top, low], BLUE, 7)
     line(ctx, [left, right], BLUE, 7)
 
@@ -253,7 +264,10 @@ def coin(ctx: Ctx, el: Element) -> None:
 
         def held(f: int) -> tuple[float, float]:
             mf = world.motion_frame(ctx.scene, other, f)
-            return act.x(mf) - ctx.place("center")[0] + act.facing(mf) * 45, -270.0
+            x = act.x(mf) - ctx.place("center")[0]
+            return x + act.facing(mf) * float(el.get("jaw", 175)), float(
+                el.get("jaw_y", -175)
+            )
 
         if ctx.f < lost:
             x, y = held(ctx.f)
@@ -293,15 +307,16 @@ def coin(ctx: Ctx, el: Element) -> None:
         if ctx.f >= lost + el.get("flight", 40)
         else abs(np.cos(ctx.t * 4)) * 0.45 + 0.55
     )
+    r = 40.0 if taken <= ctx.f < lost else 52.0
     disc = [
-        (x + 52 * spin * np.cos(t), y + 52 * np.sin(t))
+        (x + r * spin * np.cos(t), y + r * np.sin(t))
         for t in np.linspace(0, 2 * np.pi, 36)
     ]
     paper(ctx, disc, GOLD, (255, 228, 140))
     line(
         ctx,
         [
-            (x + 33 * spin * np.cos(t), y + 33 * np.sin(t))
+            (x + r * 0.63 * spin * np.cos(t), y + r * 0.63 * np.sin(t))
             for t in np.linspace(0, 2 * np.pi, 36)
         ],
         ROPE,
@@ -330,4 +345,48 @@ def gusts(ctx: Ctx, el: Element) -> None:
         line(ctx, curl(x, y, size, 1.0), RIM, 13 * thin + 2)
 
 
-KINDS = {"sack": sack, "puff": puff, "kite": kite, "coin": coin, "gusts": gusts}
+@kind(arrive="cut", sound="none", moves=True)
+def windmill(ctx: Ctx, el: Element) -> None:
+    """A mill whose four sails stand still until the cue `wind`, then gather speed and turn to the end.
+
+    Fields: `at_x`; `hub`, its height; `wind`.
+    """
+    x, hub = float(el.get("at_x")), float(el.get("hub"))
+    age = max(0.0, (ctx.f - ctx.cue(el.get("wind"))) / 30)
+    speed, ramp = 3.0, 2.2
+    turn = speed * (age * age / (2 * ramp) if age < ramp else age - ramp / 2)
+    paper(
+        ctx, [(x - 92, 0), (x + 92, 0), (x + 52, -hub - 10), (x - 52, -hub - 10)], WALL
+    )
+    paper(ctx, [(x - 74, -hub - 8), (x, -hub - 95), (x + 74, -hub - 8)], RED)
+    paper(
+        ctx, [(x - 24, 0), (x - 24, -82), (x, -100), (x + 24, -82), (x + 24, 0)], ROPE
+    )
+    for i in range(4):
+        a = np.degrees(turn) + 28 + 90 * i
+        paper(
+            ctx,
+            turned(x, -hub, a, [(45, 0), (245, 0), (245, 66), (45, 66)]),
+            (214, 178, 128),
+        )
+        for u in (90, 140, 190):
+            line(ctx, turned(x, -hub, a, [(u, 6), (u, 60)]), ROPE, 5)
+        line(ctx, turned(x, -hub, a, [(0, 0), (248, 0)]), ROPE, 13)
+    paper(
+        ctx,
+        [
+            (x + 26 * np.cos(t), -hub + 26 * np.sin(t))
+            for t in np.linspace(0, 2 * np.pi, 24)
+        ],
+        INK,
+    )
+
+
+KINDS = {
+    "windmill": windmill,
+    "sack": sack,
+    "puff": puff,
+    "kite": kite,
+    "coin": coin,
+    "gusts": gusts,
+}

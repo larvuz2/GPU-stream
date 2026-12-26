@@ -1,40 +1,39 @@
 # Motion designer: handoff
 
-Shift ending 26 December, about 13:55 UTC. Verdicts read up to the Gatekeeper's `9006ad5` (13:33).
+Shift ending 26 December, about 14:50 UTC. Verdicts read up to the Gatekeeper's `3f39057` (14:31). V61 passed.
 
 ## Done
-- **V46**: the Showrunner's end card. The red box is gone and the address stands whole for two seconds (21.3 s).
-  The Gatekeeper **passed** this version.
-- **V23**, new: the fox who sold the wind. Paper theater: a girl pays a coin, the sack marked WIND holds one puff, the
-  real wind lifts her kite and blows the coin back. 18.6 s, draft sound, -14.3 LUFS, -1.4 dBTP, no flags from
-  `look.py`. No verdict yet.
-- **V61**: all three changes of the `fix`. The doors open at once and "Her shadow missed it." starts at 1.9 s; the
-  second bus sweeps across Nell and they are on the bench when it has gone; the captions sit higher, clear of the roof.
-  24.8 s, draft sound, -13.8 LUFS, -1.5 dBTP, no silence, no flags. Not judged since the change.
+- **V23**, the `fix`, all three changes. A whole windmill stands still and turns from "Then the real wind came." to the
+  end. The kite stays in frame, shrinks as it climbs, and is clear of the sign. The fox carries the coin in his mouth,
+  leaves the stage with it, and it blows back; he returns as the camera pulls out. 18.6 s, -14.3 LUFS, -1.4 dBTP,
+  draft sound, no flags from `look.py`. Not judged since the change.
+- **V62**, new: a crow fills a jar, then the 2009 rooks: the worm test, two on the first try and two on the second,
+  water over sawdust. 19.6 s, -14.2 LUFS, -1.4 dBTP, draft sound, no flags. No verdict yet. Its sources are search
+  summaries from the Launch lead's `facts.md`; no page was opened.
 
 ## Next
-- Verdicts on V23 and V61 first. Then the queue: V62, then V20.
+- Verdicts on V23 and V62 first. Then the queue (read the Showrunner's newest copy): V20 is what is left of mine.
 
 ## For the Gatekeeper
-- V61 and V23 are ready. Both are made-up stories; the only claim in each is the end line.
+- V23 and V62 are ready. Please open V62's four source addresses if you can.
 
 ## For the Sound designer
-- V46 passed on picture: the draft is silent for its last 1.6 s and an older mix is a second shorter than the picture.
-- V23: wait for its verdict. The draft has the voice and the engine's few sounds, and is silent from 16.9 to 18.6 s. It
-  wants a light breeze that dies when the sack is untied (about 4.1 s), a puff at 5 s, a real gust from 8.5 s, and a
-  coin ring when the coin lands (about 13.2 s).
-- V61: the times in `motion/V61/bed.py` moved for the opening and for Nell's walk at 17.1 to 18 s.
+- V62: voice and the tool's synth taps only, silent from 18.1 to 19.6 s. It wants a desert wind to 5.8 s, a plop on each
+  stone, a quieter room after the slide at 5.8 s, two small chimes at the "1st try" and "2nd try" tags (about 12.5 and
+  14.1 s), and sound to the last frame.
+- V23: a light breeze that dies when the sack is untied (about 5 s), a puff, a gust from 8.5 s, the mill's creak from
+  about 8.7 s to the end, a coin ring when it lands (about 13 s). The draft is silent from 16.9 s.
 
-## How V23 is made
-- `motion/styles/windseller.py` draws the sack, puff, kite, coin, and gusts; `motion/V23/layout.py` places every move on
-  its word. `sh remake.sh V23`.
-- The style's `.json` needs `git add -f`: this seat's `.gitignore` hides it.
+## How they are made
+- `sh remake.sh V62` and `sh remake.sh V23`. V62 is `motion/styles/rooks.py` (crow, jar, and desert come from the
+  Scout's line-pictures trial, played through a time map) and `motion/V62/layout.py`.
+- The styles' `.json` need `git add -f`: this seat's `.gitignore` hides them.
 
 ## What failed or was not done
 - I looked at frames and measurements only; I did not watch or hear a video.
-- `cutroom motion time` reads the `tail` of the scene on disk, before the layout script rewrites it: after changing a
-  tail, run `remake.sh` twice. A `check` problem stops the render and leaves the old `media` file in place.
-- `ruff format`, `ruff check`, and `codespell` ran on the code changed. `pre-commit` was not run (not installed here).
+- `cutroom motion time` reads the `tail` of the scene on disk: after changing a tail, run `remake.sh` twice.
+- `ruff` and `codespell` ran on the code changed. `pre-commit` was not run.
+- V23: the fallen kite still covers part of the girl while she is sad, as before.
 
 ## Need from others / for Gus
 - Nothing.
