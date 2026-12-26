@@ -5,6 +5,10 @@ agents only prepare. One maker can't watch two launches well: **Product Hunt on 
 
 ## Before (do not set a date until these are done)
 - [ ] Placeholder numbers removed from the home page and /ai-video-maker/ (L01).
+- [ ] The home page and sign-up dialog say the free credits are for first pictures, not films (tester's bug 1).
+- [ ] "Create account" is no longer cut off in the dialog after the first prompt (tester's bug 2).
+- [ ] The fal account has money and automatic top-up is on.
+- [ ] #148 is merged, or its page corrections are (pages say the agent quotes prices; it does not).
 - [ ] A stranger signs up on a phone and a laptop, makes one picture, and hits the plan wall once; every message is true.
 - [ ] A test card buys Lite and a top-up; the welcome and receipt emails arrive.
 - [ ] Spending caps looked at: the model and fal accounts, Modal. Decide the most a launch day may cost in free credits

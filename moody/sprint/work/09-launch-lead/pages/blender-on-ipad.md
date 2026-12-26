@@ -15,7 +15,7 @@ What it costs, what touch and Pencil can do, and what they can't.
 > a computer you own, or to run it on a cloud machine, as here.
 
 Source to verify before building: appleinsider.com/articles/26/02/26/blender-shelves-ipad-app-says-its-focusing-on-android-tablets-first
-(found by search, not opened). Link the source on the page.
+(found by search; this machine cannot open it or blender.org, so open it before building). Link the source on the page.
 
 **Example to add under "Let the agent do the fiddly parts":**
 > Try: "Make a shelf 80 cm wide with three boards, 2 cm thick. Show me a small render before anything else."
@@ -28,3 +28,6 @@ Source to verify before building: appleinsider.com/articles/26/02/26/blender-she
 **Sibling links:** /blender-on-chromebook/, /blender-online/, /pricing/ (already linked), add /blender-render-farm/.
 
 **Product engineer check:** the reconnect answer.
+
+**Same commit, the line under the prompt box** (`SitePage.tsx`): it says "Start free with 300 credits. No card needed.",
+which contradicts the new opening. On this page use: "300 free credits, no card. Starting Blender needs a plan."

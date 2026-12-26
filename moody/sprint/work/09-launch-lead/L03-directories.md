@@ -29,7 +29,7 @@ tools, reported wait of months).
 - **Line (under 60):** An AI creative agent that works in real apps for you
 - **Short (under 100):** Describe a film or 3D scene; an agent builds it with you in real apps, in your browser.
 - **Long:** Moody is an AI creative studio in the browser. You say what you want to make; its agent plans it, generates
-  images, video, music, and voices, and builds the work in apps such as Blender and a video editor, on cloud GPUs or in
+  images, video, music, and voices, and builds the work in apps such as Blender and a video editor, on cloud machines or in
   your tab. You can take over at any time. New accounts get 300 free credits, no card; video and cloud machines need a
   plan from $20 a month.
 - **Category:** creative agent, video, 3D. **Pricing field:** "Free credits, then paid" (not "Freemium" unless Gus agrees).

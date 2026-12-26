@@ -12,9 +12,9 @@ search results on 2026-12-26; this session could not open producthunt.com, so ch
 **Topics (suggested):** Artificial Intelligence, Design Tools, Video
 
 **Description** (under 260):
-Say what you want to make. Moody's agent plans it with you, generates the pictures, sound, and clips, and builds it in
-real creative apps in your browser, like Blender and a video editor. You can take the controls any time. 300 free
-credits, no card.
+Say what you want to make. Moody's agent plans it with you, generates pictures, sound, and clips, and builds it in
+real creative apps in your browser, like Blender. You can take the controls any time. 300 free credits, no card, to
+start.
 
 ## First comment (Gus rewrites it in their own voice)
 Hi, I'm [name], and I make Moody.
@@ -31,23 +31,24 @@ Video and cloud machines need a plan, from $20 a month. A video clip is seconds 
 I'd like to know: what did you try to make, and where did it get stuck?
 
 ## Gallery, in order (1270x760 recommended by third-party guides)
-1. New capture needed: a prompt, then the finished thing, on one frame. (For the Product engineer or Demo maker.)
-2. `moody/marketing/shots/live/live-filmcraft.png`: the editor open beside the chat.
-3. `moody/marketing/shots/moody-shots/v8/send/arch-2-building-three-directions.png`: the agent offers three directions.
-4. `moody/marketing/shots/moody-shots/v3/ui/03-character-pick.png`: you cast the lead.
-5. A 30–60 s screen recording of one real project (Demo maker).
+1. New capture needed: a prompt, then the finished thing, on one frame. (Demo maker.)
+2. New capture needed: the video editor open beside the chat. `moody/marketing/shots/live/live-filmcraft.png` shows
+   FilmCraft's menu words printed over each other under a Discord button, so do not use it as it is.
+3. `moody/marketing/shots/moody-shots/v3/ui/03-character-pick.png`: you cast the lead. Demo-mode content, with
+   generated faces; recapture on the live studio if possible.
+4. A 30 to 60 s screen recording of one real project (Demo maker).
 
-Images 2–4 are demo-mode captures (a DEMO badge, sample accounts) from development. Recapture 2–4 on the live studio
-before launch so the gallery shows today's product. Do not use `1-hero.png`: it shows an old offer (60 credits).
+Do not use `1-hero.png` (an old 60-credit offer) or `v8/send/arch-2-building-three-directions.png` (a DEMO badge, and a
+"Budget for pictures" question the agent no longer asks). Never show the plan or billing dialog of demo mode: it has a
+made-up offer (New-user tester).
 
 ## Ten hard questions
-1. **Is this a wrapper around other models?** The models are other companies': Claude for the agent, Seedance for video,
-   Nano Banana Pro and Muse Image for pictures, and others. Moody's work is the agent, the studio, the project library,
-   and running real apps the agent can drive. The models page lists each one.
+1. **Is this a wrapper around other models?** The models are other companies'; moody.tools/models lists them. Moody's
+   work is the agent, the studio, the project library, and running real apps the agent can drive.
 2. **What do the free credits really get me?** Conversation, writing, and pictures. Not video, not a cloud machine.
    Apps that run in your tab (FilmCraft, LightCraft, VectorCraft, CADCraft) use no machine time.
-3. **How much does a video cost?** It depends on the model, length, and resolution. Each clip shows an estimate in
-   credits and waits for your approval. One credit is one cent. Draft at 480p first.
+3. **How much does a video cost?** It depends on the model, length, and resolution. Each video shows its price on a
+   card, and nothing is made until you press Generate, unless you turn that question off in Settings. One credit is one cent. Draft at 480p first.
 4. **Can I use what I make commercially?** You keep whatever rights you have in what you put in and what Moody makes for
    you (terms). Each model and app also has its own terms, which I can't answer for. Read them for your case.
 5. **Do you train on my work?** We don't train AI models of our own on your projects, and we don't sell your content.

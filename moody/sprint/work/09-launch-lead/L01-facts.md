@@ -11,6 +11,12 @@ placeholders, "invented for the page's layout, not measured", to be replaced bef
 with them would put false claims in front of Product Hunt and Hacker News. Remove the band, or put measured figures
 in `PROOF`. No launch text here uses them.
 
+## Since the first version
+- The Product engineer has a commit that removes the figures (`claude/sprint-10-product-engineer`); it is not merged or
+  deployed, so the warning above stands until it is.
+- The model names below are for reference. No launch text or video names a video or image model, or says "cloud GPU",
+  until #148 (which changes the default models) is settled and Gus says whether GPU sizes are on.
+
 ## What it is
 An AI creative studio that runs in the browser. You describe a film, game, song, design, or 3D scene; an agent plans it
 with you, generates the images, video, music, and voices, and builds the work in real creative apps. (site/about/)

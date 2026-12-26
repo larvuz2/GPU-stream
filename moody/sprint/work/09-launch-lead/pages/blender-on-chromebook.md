@@ -18,11 +18,7 @@ keyboard and touchpad settings that matter.
 
 > If your Chromebook runs Blender well enough locally, use that. This is for when it can't.
 
-**Questions to add:**
-> **Is it free for students?** No student offer. Blender itself is free software; the cloud machine is what costs.
-> **Will my school's network allow it?** Some block streaming sites. Try the sign-in page on that network first.
-
 **Sibling links:** add /blender-on-ipad/, /blender-render-farm/, /cloud-workstation/.
 
-**For Gus:** Moody's privacy page says it is not for children under 13 (16 where the law sets it). Keep this page from
-addressing children; "my class" in an example prompt is worth changing.
+**Same commit, the line under the prompt box** (`SitePage.tsx`): it says "Start free with 300 credits. No card needed.",
+which contradicts the new opening. On this page use: "300 free credits, no card. Starting Blender needs a plan."

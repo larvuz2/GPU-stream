@@ -18,9 +18,12 @@
 
 **Question to add, "Hosted or local, which should I use?"**
 > Local if you have a capable computer, want the model's code on your own files, and don't mind installing it. Hosted if
-> you don't want to install anything, want a GPU you don't own, or don't want model-written code running on your computer.
+> you don't want to install anything, need a bigger machine than you own, or don't want model-written code running on your computer.
 
 **Sibling links:** add /cloud-blender/ and /blender-render-farm/.
 
 **Product engineer check:** that `list_apps` names are as the page lists them, and add the exact `claude mcp add` line
 the studio shows (it was not visible to this seat).
+
+**Same commit, the line under the prompt box** (`SitePage.tsx`): it says "Start free with 300 credits. No card needed.",
+which contradicts the new opening. On this page use: "300 free credits, no card. Starting Blender needs a plan."

@@ -1,20 +1,25 @@
 # L04 · The six search pages with the most to gain
 
-**How they were chosen.** There is no search-volume or difficulty tool here and no Search Console data, so this is
-judgment, not measurement. All 57 pages are already long (1,600–3,500 words), so none is thin. The six were chosen for:
-a narrow question (a new site can rank for it, unlike "AI video generator"), a searcher Moody can serve today, and an
-opening that does not yet answer the money or yes-or-no question first. **For Gus:** export Search Console's queries
-and positions for the last 90 days, and re-rank with them.
+**How they are chosen.** By US monthly search volume and keyword difficulty from
+`moody/marketing/ads/keywords-moody.csv` on `claude/moody-ads-report` (#146, DataForSEO figures; not checked here), among
+narrow searches Moody can serve today, where the page does not answer the yes-or-no or money question first. The much
+larger terms ("ai video generator" 246,000, difficulty 65) are left out: a new site is unlikely to rank for them. No page
+is thin (all are long), and there is no Search Console data.
 
-| Page | Why | Proposal |
-| --- | --- | --- |
-| /blender-on-ipad/ | Clear yes-or-no question; no official iPad app; the price answer is at the bottom | `pages/blender-on-ipad.md` (first) |
-| /blender-on-chromebook/ | Same, school and budget users | `pages/blender-on-chromebook.md` |
-| /blender-mcp/ | The launch audience searches it; "free" reads as if 300 credits run a machine | `pages/blender-mcp.md` |
-| /ai-storyboard-generator/ | The free credits can really do this | `pages/ai-storyboard-generator.md` |
-| /text-to-cad/ | Narrow, runs in the tab, clear limits | `pages/text-to-cad.md` |
-| /ai-floor-plan-generator/ | Many competitors, but they mostly show pictures; real DXF is the difference | `pages/ai-floor-plan-generator.md` |
+| Page | Main term: volume, difficulty | Gatekeeper | Proposal |
+| --- | --- | --- | --- |
+| /blender-mcp/ | 6,600, 16 | pass | `pages/blender-mcp.md` |
+| /blender-on-ipad/ | 3,600, 11 | pass | `pages/blender-on-ipad.md` |
+| /ai-film-maker/ | 2,900, 5 | new, not judged | `pages/ai-film-maker.md` |
+| /blender-ai/ | 2,400, 5 | new, not judged | `pages/blender-ai.md` |
+| /text-to-cad/ | 1,000, 17 | fix, now made | `pages/text-to-cad.md` |
+| /blender-on-chromebook/ | 720, 0 | pass | `pages/blender-on-chromebook.md` |
 
-Each proposal keeps the page and changes only what it names. Examples are prompts to try, not results. A before/after
-picture or a real output on each page would help more than text: the Demo maker would have to make them on the live
-studio.
+**Seventh, optional:** `pages/ai-storyboard-generator.md` (fixed as asked). "ai storyboard generator" is 880 at difficulty
+45, so it no longer makes the six.
+
+**Dropped:** /ai-floor-plan-generator/ (the Gatekeeper: the page already says nearly all of it). One line is worth keeping
+for whoever next edits it: "Unlike a generated picture of a plan, this is a drawing: walls have real lengths, and you can
+open the DXF elsewhere."
+
+Each proposal changes only what it names. Build the three passed pages first.
