@@ -10,3 +10,6 @@
   `motion.md` has exposures held for one or two frames.
 - **Persistent data in Cycles**: not new, the toolbox has it. Measured and passed to seat 05 in `../K01.md`.
 - **Encoder tuning for dark gradients**: the shaders already dither, and no banding was seen. No evidence of a need.
+- **A first second that holds** (K04 asked for it): not new. `video/references/first-seconds.md` and `storytelling` have the
+  rules and their evidence, and the Gatekeeper's `bar.md` has what goes wrong. One search found only figures the platforms
+  report about their own ads. What is missing is using the rules, not another one.

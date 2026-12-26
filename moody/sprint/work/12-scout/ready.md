@@ -6,4 +6,4 @@
 
 # Skills ready for Gus
 
-None yet. Two trials wait for the Gatekeeper; a skill is written only for one that wins.
+None yet. Four trials wait for a choice; a skill is written only for one that wins.
