@@ -54,7 +54,7 @@ git commit -m "Moody skills: fast motion and loops, a quicker still-camera clip,
 git push -u origin moody-four-recipes
 ```
 
-*You should see* "16 files changed, 728 insertions(+), 10 deletions(-)" after the fourth line. If the third line says "with conflicts", `main` has moved: stop, and this seat brings the branch up to date.
+*You should see* "16 files changed, 759 insertions(+), 12 deletions(-)" after the fourth line. If the third line says "with conflicts", `main` has moved: stop, and this seat brings the branch up to date.
 
 **To take only some**, put these in place of `moody/skills moody/control` in the third line, for each one you want:
 
@@ -64,4 +64,4 @@ git push -u origin moody-four-recipes
 4. `moody/skills/motion moody/control/test_api.py`
 
 In both clones 78 tests passed, none skipped: the shader, Blender, and code-film ones, and those of `test_api.py` on skills, motion, and references. The 185 of
-`test_shader_studies.py` ran an hour earlier, before the last words were changed, and passed; they do not read these pages.
+`test_shader_studies.py` last ran on shift 9 and passed; they do not read these pages.
