@@ -1,0 +1,18 @@
+{
+  "card": "V13",
+  "title": "The island that changes hands twice a year",
+  "style": "map",
+  "feature": "Motion graphics: the Map Story style",
+  "claims": [
+    {"text": "Pheasant Island sits in a river between France and Spain", "source": "https://en.wikipedia.org/wiki/Pheasant_Island (search summary only)"},
+    {"text": "The 1659 peace (Treaty of the Pyrenees) was signed on the island", "source": "https://en.wikipedia.org/wiki/Pheasant_Island ; https://en.wikipedia.org/wiki/Peace_of_the_Pyrenees (search summaries only)"},
+    {"text": "France and Spain agreed to share it in 1856 (Treaty of Bayonne)", "source": "https://www.connexionfrance.com/article/Mag/Explore-France/The-tiny-Basque-island-that-is-both-French-and-Spanish ; https://figaronautisme.meteoconsult.fr/actus-nautisme-escales/2024-08-27/72109-l-ile-des-faisans-un-territoire-qui-change-de-nationalite-tous-les-six-mois (search summaries only)"},
+    {"text": "Spain runs it 1 February to 31 July, France 1 August to 31 January", "source": "https://www.euronews.com/2024/07/30/spanish-or-french-pheasant-island-is-about-to-swap-nationalities-again ; https://figaronautisme.meteoconsult.fr/actus-nautisme-escales/2024-08-27/72109-l-ile-des-faisans-un-territoire-qui-change-de-nationalite-tous-les-six-mois (search summaries only)"},
+    {"text": "No soldiers, no fight: the handover is peaceful and the island does not move", "source": "https://theolivepress.es/spain-news/2024/07/31/spain-to-return-tiny-island-to-france-as-part-of-bizarre-treaty (search summary only; read as a description of the yearly handover)"},
+    {"text": "Make your own map story at moody.tools", "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Map Story among the Cut Room's styles)"}
+  ],
+  "credits": ["Map data: Natural Earth (public domain)", "Voice: Kokoro (Apache-2.0), af_heart", "Fonts: IM Fell English, Archivo Black (OFL)"],
+  "seconds": 22.1,
+  "sound": "draft",
+  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V13"
+}

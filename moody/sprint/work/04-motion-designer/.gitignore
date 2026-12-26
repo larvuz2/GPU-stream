@@ -1,0 +1,9 @@
+motion/*/*.wav
+motion/*/*.mp4
+motion/*/*.png
+motion/*/*.jpg
+motion/*/*.json
+!motion/*/scene.json
+motion/*/frames/
+motion/*/directions/
+__pycache__/
