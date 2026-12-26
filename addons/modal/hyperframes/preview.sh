@@ -23,6 +23,11 @@
 # another page took keeps serving until the next one starts or `--stop`, and
 # `--stop` puts the session's work page back on the window only while it still
 # shows a preview.
+#
+# The page shown is the link the CLI prints as the studio's. A release that
+# keys its preview answers that link alone and refuses the bare address, so
+# the link is read from what the command printed, and the address itself is
+# the page only where the CLI names no link.
 
 set -u
 
@@ -44,15 +49,21 @@ dir="$(cd "${dir}" && pwd -P)"
 url="http://127.0.0.1:${port}"
 
 hyperframes preview --kill-all > /dev/null 2>&1
-hyperframes preview "${dir}" --port "${port}" --background --no-open || exit 1
+started="$(hyperframes preview "${dir}" --port "${port}" --background --no-open)" || {
+  printf '%s\n' "${started}"
+  exit 1
+}
+printf '%s\n' "${started}"
+page="$(printf '%s\n' "${started}" | sed -n "s|^ *Studio *\\(${url}/[^ ]*\\)\$|\\1|p" | head -n 1)"
+page="${page:-${url}/}"
 for _ in $(seq 1 60); do
-  curl -fsS -o /dev/null -m 2 "${url}/" 2> /dev/null && break
+  curl -fsS -o /dev/null -m 2 "${page}" 2> /dev/null && break
   sleep 0.5
 done
-curl -fsS -o /dev/null -m 2 "${url}/" || {
+curl -fsS -o /dev/null -m 2 "${page}" || {
   echo "hyperframes-preview: the preview did not answer at ${url}" >&2
   exit 1
 }
 
-selkies-modal-kiosk hyperframes-preview "${url}" || exit 1
+selkies-modal-kiosk hyperframes-preview "${page}" || exit 1
 echo "preview of ${dir} at ${url}, shown on the session's screen"
