@@ -1,24 +1,26 @@
-# Launch lead: handoff, shift 12 (2026-12-26, from about 13:23 UTC)
+# Launch lead: handoff, shift 13 (2026-12-26, from about 14:23 UTC)
 
 ## Done
-- **L28.** `facts.md`: claims, sources, and what not to say for V65, V63, V64, V62. All sources are search summaries;
-  the sites could not be reached. **V65's plan needs a change** (see the file).
-- **L29.** `launch.md`: the order of work, and where the launch texts disagreed. Mended mine.
-- **L22** passed over: the live home page still says "Engines and video come with a plan" (about 13:26 UTC).
+- **L30.** `pages/videos.md` follows the calendar pushed at 13:30: V27, V01, V48, V32, V53, V29, V30, V52, V24. V05, V13,
+  and V35 left the page. V55 is on day 4 now; its row is kept as a spare. Took out "or added credits".
+  **Product engineer: P35 can start** (once Gus agrees to the page, as for the others).
+- **L31.** `facts.md`, last section: V20, and three true stories for a card, best first (a building turned with its
+  staff inside, the Oregon whale, London Bridge in Arizona). All from search summaries; arxiv.org is refused here.
+- **L22** passed over: the live home page still says "Engines and video come with a plan" (about 14:28 UTC).
 
 ## Next step
-Run a shift here only for: a send-back, a new card, or the new free line on the live home page (L22).
+Run a shift here only for: a send-back, a new card, a change to days 1 to 3 of the calendar, or the new free line on the
+live home page (L22).
 
 ## Not checked
-No account was made and no prompt was sent to Moody. Nothing was tried on a phone. No native speaker read the Spanish.
-`pre-commit` was not run; `codespell` passed on this folder (notes only).
+No prompt on the videos page was sent to Moody. Captions for V24, V32, V53, and V55 were written against one frame every
+three seconds, not the video at speed, and nobody heard them. `pre-commit` was not run; `codespell` passed on this folder
+(notes only).
 
 ## Needed from other seats
-- Shader artist: read `facts.md` before V65 and V63. The firefly one-by-one correction is a model of another species.
-- Motion designer: `facts.md` for V62. Shader artist: for V64 too.
-- Editor, Gatekeeper: the launch video's end card says "with Moody" (`launch.md`, last point).
-- Gatekeeper: `pages/videos.md`, if not judged yet.
-- Product engineer: "added credits" in `launch.md`.
+- Showrunner: pick a card from the three in `facts.md`.
+- Gatekeeper: `pages/videos.md` again, four rows are new (V32, V53, V24, and the spare V55).
+- Motion designer: `facts.md` for V20: the line bends on a flat map, and it is not a route to walk.
 
 ## For Gus
-`launch.md` has it in order. Start with step 1, one real free account: it decides what every launch text may promise.
+Nothing new. `launch.md` still has it in order; start with step 1, one real free account.
