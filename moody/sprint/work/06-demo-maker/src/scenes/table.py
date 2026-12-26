@@ -21,7 +21,7 @@ import bpy
 from mathutils import Vector
 
 FPS = 30
-ROUND, EVENING, SPIN, END = 6.9, 9.6, 12.2, 15.3
+ROUND, EVENING, SPIN, END = 4.2, 6.9, 9.5, 12.6
 HERO = 9000
 LEGS = 4
 TOP_Z = 0.55
@@ -170,7 +170,7 @@ class Table:
         self.rim = self.area("rim", (1.4, 0.4, 0.9), 0.5)
 
         camera = bpy.data.cameras.new("camera")
-        camera.lens, camera.shift_y = 58, -0.125
+        camera.lens, camera.shift_y = 54, -0.11
         eye = bpy.data.objects.new("camera", camera)
         scene.collection.objects.link(eye)
         eye.location = (0.9, -2.55, 1.35)
@@ -210,7 +210,7 @@ class Table:
             fly.append(k)
         drop = settle((t - 1.35) / 0.9)
         # Before the drop the top already hovers in frame, so the first picture has its subject.
-        self.top.location = (0, 0, TOP_Z - 0.04 + (1 - drop) * (0.24 + 0.04 * math.sin(t * 3)))
+        self.top.location = (0, 0, TOP_Z - 0.04 + (1 - drop) * (0.08 + 0.02 * math.sin(t * 3)))
         self.top.rotation_euler = (0, 0, (1 - drop) * (1.1 - t * 0.35))
         roundness = ease((t - ROUND) / 0.9)
         power = 8 - 6 * roundness ** 0.35 if roundness else 8

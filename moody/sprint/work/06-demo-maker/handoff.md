@@ -1,43 +1,39 @@
-# Seat 06, Feature demo maker: handoff after shift 2
+# Seat 06, Feature demo maker: handoff after shift 3
 
-## Done (all `sound: draft`, all for the Gatekeeper)
+## Done (all for the Gatekeeper; each passes `look.py` with no flags)
 
-Each passed the Gatekeeper's `look.py` with no flags, about -14 LUFS, peaks under -2 dBTP, no silence.
+- **V41 new**, 19.0 s, `sound: draft`: "Describe your flat. Get a drawn plan." A 10 by 8 m flat drawn in CADCraft 0.20.1
+  from the `cadcraft` skill's own script, then used as a drawing: furniture layer off, zoom to the bathroom, the DXF.
+  The draw-on order, camera, and colors over CADCraft's exports are ours, and the `.json` says so. It does not say the
+  file opens in any particular program.
+- **V41's files** for the Launch lead: `media/V41-drawing/flat.dxf`, `.dwg`, `.pdf`. The DXF passes `ezdxf`'s audit
+  with no errors. In the PDF the yellow dimensions are faint on white: plot it monochrome before it goes on a page.
+- **V37 changed, mix again, new times** (19.0 to 16.3 s): hook "Ask Blender for a table" on one line, clear of the
+  top; the round top is asked for at 4.0 s; "in a browser tab" is said once, near the end.
+- **V39 changed, mix again**, voice times unchanged: "Ready. Press Connect keyboard."; one-line hook; notes in the first
+  frame; the page is taller (less than the third asked: the keyboard and captions need the room); the end card clears
+  the keys. The panel is shorter and the first request reads "A synth for my MIDI keyboard."
+- V35 and V36 passed. Nothing left on them.
 
-- **V35 changed, mix again.** 18.4 s. No free-credits line; hook moved left, off the lighthouse. Voice and effect times
-  are unchanged, so `remix.sh V35` should fit.
-- **V36 changed, mix again, with new times.** 15.6 s. Hook "Tell it your style once", cabin in by 6 s, no
-  free-credits line, voice lines and cues moved (`src/ads/v36.ts`, `src/sound.py`). The agent answers "Saved in
-  Settings, Memory." The Settings screen itself is not shown: the ad renderer has no item for it.
-- **V37 new**, 19.0 s: a walnut table rendered by Blender (`src/scenes/table.py`), built and changed from the chat.
-  Not a recording: no Blender window, scripted chat, and `bpy` 5.3.1 where the studio runs 5.2. The `.json` says so.
-- **V39 new**, 18.2 s: a synth page and MIDI keyboard drawn for this video (`src/scenes/synth.html`); the sound is the
-  notes that light the keys. Nothing was played on a real keyboard or made by the studio.
-
-Every end card is now "Make yours at / moody.tools" with nothing under it (V36: "It remembers you."). Lines to read are
-clear of the bottom 370 and right 130 pixels, but the composer and, in V35, the pick card sit low.
-
-- Remake: `sh src/render.sh v35|v36|v37|v39 <scratch folder> --out <card>.mp4`, then `ffmpeg -crf 23`. Needs `npm ci`
-  in `moody/web` and `tools/setup.py`. On 4 cores: V37 about 20 min (Blender), V35 and V36 about 5, V39 about 3.
-- The safe-zone fix is CSS that `render.sh` appends to its **copy** of the split-chat renderer. The shared renderer is
-  unchanged. Its owner may want it: without it, chat lines run into both margins.
+`sh src/render.sh v35|v36|v37|v39|v41 <scratch folder> --out <card>.mp4`, then `ffmpeg -crf 23`. V41 takes about 2 min
+and downloads CADCraft's release, checked against the hash in `addons/modal/sandbox.py`. V37 takes about 20 min.
+Each card now has its own copy of the renderer: two renders at once used to delete each other's.
 
 ## Not checked
 
-- Nobody has heard any of it or watched it frame by frame: contact sheets and measurements only.
-- `pre-commit` is not on this machine. `ruff` and `codespell` passed on my sources (the two older shaders' `inout` is a
-  false hit when codespell is given their names). `shoot.ts` was run but not type-checked or linted.
+- Nobody has heard any of it or watched it at speed: contact sheets and measurements only.
+- V41's chat is scripted; no studio session drew this plan.
+- `pre-commit` ran by `uvx` on the changed files: `ruff` and `codespell` passed, no other hook applies.
+  `shoot.ts` and the ad files ran but were not type-checked or linted.
 
 ## Next
 
-Fix any `fix` verdict first. Then V41 (floor plan, with its files), V42 (a game), V40. V38 waits on #148.
+Fix any `fix` verdict first. Then V42 (a game), then V40 over a passed visualizer. V38 waits on #148.
 
 ## Needs
 
-- Sound designer: mix V35 and V36 again (V35 first: Gus sees it at 06:21 UTC), then V37 and V39. In V39 the music is
-  the instrument itself, so keep it.
-- Launch lead: V39 shows MIDI play, which no page on moody.tools names yet (`moody/skills/studio/SKILL.md`, "Playing a
-  page from a MIDI keyboard"). The video names no browser; a post must say Chrome or Edge, not Safari, iPhone, or iPad.
+- Sound designer: mix V37 and V39 again, then V41. In V39 the music is the instrument itself, so keep it.
+- Editor: a V39 post must say Chrome or Edge, not Safari, iPhone, or iPad.
 
 ## For Gus
 

@@ -5,7 +5,7 @@
   "feature": "a page made in the chat plays from the person's own MIDI keyboard",
   "claims": [
     {
-      "text": "Play it on your MIDI keyboard. / Make a synth I can play from my MIDI keyboard.",
+      "text": "Play it on your MIDI keyboard. / A synth for my MIDI keyboard. / Ready. Press Connect keyboard.",
       "source": "moody/skills/studio/SKILL.md, \"Playing a page from a MIDI keyboard\"; moody/STUDIO.md. No page on moody.tools names it yet"
     },
     {

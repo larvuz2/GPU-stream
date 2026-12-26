@@ -40,13 +40,13 @@ LINES = {
     ],
     "v37": [
         (0.1, "I asked for a side table."),
-        (2.8, "Blender built it, right there."),
-        (5.5, "Make the top round."),
-        (8.3, "Now, evening light."),
-        (11.1, "And spin it."),
-        (13.3, "Blender, in a browser tab."),
-        (15.9, "It's on Moody."),
-        (17.2, "Go make yours."),
+        (1.9, "Blender built it."),
+        (3.2, "Make the top round."),
+        (5.6, "Now, evening light."),
+        (8.4, "And spin it."),
+        (10.4, "Blender, in a browser tab."),
+        (13.0, "It's on Moody."),
+        (14.4, "Go make yours."),
     ],
     "v41": [
         (0.1, "I described my flat."),
@@ -146,7 +146,7 @@ def played() -> np.ndarray:
         wave *= attack * np.exp(-t * 2) * np.minimum(1, (length + tail - t) / tail)
         for echo in range(3 if at >= 9 else 1):
             start = at + echo * 0.45
-            if echo and start < 10:
+            if start < 0 or (echo and start < 10):
                 continue
             a = int(start * RATE)
             b = min(len(out), a + len(wave))

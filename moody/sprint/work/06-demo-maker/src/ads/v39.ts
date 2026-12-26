@@ -65,14 +65,14 @@ export default function v39(timings: Timings): AdConfig {
       ],
       music: [{ at: 0, file: '../audio/music/bed.wav', until: 18.2, gain: -8, fadeOut: 0.3 }],
     },
-    hook: { text: 'Play it on\nyour MIDI keyboard', until: 4.8 },
+    hook: { text: 'Play it on your MIDI keyboard', until: 4.8 },
     note: 'Sequence shortened',
     shots: [{ at: 0, clip: 'synth' }],
-    panel: [{ at: 0, height: 0.44, composer: true }],
+    panel: [{ at: 0, height: 0.33, composer: true }],
     placeholder: 'Describe what to change',
     chat: [
-      { kind: 'user', at: -2, text: 'Make a synth I can play from my MIDI keyboard.' },
-      { kind: 'agent', at: 0.2, text: 'Ready. Your keyboard is connected.' },
+      { kind: 'user', at: -2, text: 'A synth for my MIDI keyboard.' },
+      { kind: 'agent', at: 0.2, text: 'Ready. Press Connect keyboard.' },
       ...follow,
     ],
     cursor: [

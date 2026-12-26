@@ -14,7 +14,7 @@
 <script>
 const c = document.querySelector('canvas').getContext('2d');
 c.scale(2, 2);
-const WARM = 7, ECHO = 10, LOW = 41, HIGH = 76;
+const WARM = 7, ECHO = 10, END = 14.6, LOW = 41, HIGH = 76;
 const black = (n) => [1, 3, 6, 8, 10].includes(n % 12);
 const whites = [];
 for (let n = LOW; n <= HIGH; n++) if (!black(n)) whites.push(n);
@@ -31,22 +31,29 @@ window.draw = (t, notes) => {
   bg.addColorStop(1, '#08070d');
   c.fillStyle = bg;
   c.fillRect(0, 0, 540, 960);
+  // Under the end card the page sits higher and smaller, clear of the logo.
+  c.save();
+  if (t >= END) {
+    c.translate(270, 130);
+    c.scale(0.8, 0.8);
+    c.translate(-270, -194);
+  }
   const lit = new Map();
   for (const [at, n, len] of notes) if (t >= at && t < at + len) lit.set(n, t - at);
   // The browser window.
-  box(20, 140, 500, 246, 14, '#15141d');
-  for (let i = 0; i < 3; i++) box(34 + i * 16, 152, 9, 9, 5, ['#ff5f57', '#febc2e', '#28c840'][i]);
-  box(100, 148, 320, 18, 9, '#24232f');
+  box(20, 194, 500, 312, 14, '#15141d');
+  for (let i = 0; i < 3; i++) box(34 + i * 16, 206, 9, 9, 5, ['#ff5f57', '#febc2e', '#28c840'][i]);
+  box(100, 202, 320, 18, 9, '#24232f');
   c.fillStyle = '#9b99ab';
   c.font = '11px Inter, sans-serif';
   c.textAlign = 'center';
-  c.fillText('My synth', 260, 161);
+  c.fillText('My synth', 260, 215);
   c.save();
   c.beginPath();
-  c.rect(28, 174, 484, 204);
+  c.rect(28, 228, 484, 270);
   c.clip();
   c.fillStyle = '#07060b';
-  c.fillRect(28, 174, 484, 204);
+  c.fillRect(28, 228, 484, 270);
   c.globalCompositeOperation = 'lighter';
   for (const [at, n, len] of notes) {
     const copies = at >= ECHO - 1 && t > ECHO ? 3 : 1;
@@ -54,8 +61,8 @@ window.draw = (t, notes) => {
       const age = t - at - e * 0.45;
       if (age < 0 || age > len + 1.2) continue;
       const x = keyX(n, 40, 460) + 9;
-      const y = 378 - age * 130;
-      const tall = 18 + Math.min(len, age) * 70;
+      const y = 498 - age * 175;
+      const tall = 18 + Math.min(len, age) * 94;
       const alpha = Math.max(0, 1 - age / (len + 1.2)) / (1 + e * 1.4);
       c.shadowBlur = warm > 0.5 ? 30 : 14;
       c.shadowColor = `hsl(${hue(n)} 95% 60%)`;
@@ -64,30 +71,31 @@ window.draw = (t, notes) => {
   }
   c.globalCompositeOperation = 'source-over';
   c.shadowBlur = 0;
-  box(40, 360, 7, 7, 4, '#28c840');
+  box(40, 480, 7, 7, 4, '#28c840');
   c.fillStyle = '#8d8b9e';
   c.textAlign = 'left';
-  c.fillText('MIDI keyboard connected', 54, 367);
+  c.fillText('MIDI keyboard connected', 54, 487);
   c.restore();
   // The keyboard on the desk, and its cable to the window.
   c.strokeStyle = '#3a3948';
   c.lineWidth = 4;
   c.beginPath();
-  c.moveTo(270, 386);
-  c.bezierCurveTo(270, 396, 330, 388, 330, 398);
+  c.moveTo(270, 506);
+  c.bezierCurveTo(270, 516, 330, 508, 330, 518);
   c.stroke();
-  box(14, 394, 512, 80, 12, '#2b2a35');
+  box(14, 512, 512, 80, 12, '#2b2a35');
   const x = 24, w = 492, each = w / whites.length;
   for (const n of whites) {
     const on = lit.has(n);
-    box(keyX(n, x, w) + 0.7, 404 + (on ? 2 : 0), each - 1.4, 62, 3, on ? `hsl(${hue(n)} 95% 62%)` : '#f1eee7');
+    box(keyX(n, x, w) + 0.7, 522 + (on ? 2 : 0), each - 1.4, 62, 3, on ? `hsl(${hue(n)} 95% 62%)` : '#f1eee7');
   }
   for (let n = LOW; n <= HIGH; n++) {
     if (!black(n)) continue;
     const on = lit.has(n);
-    box(keyX(n, x, w), 404, each * 0.64, 38, 2, on ? `hsl(${hue(n)} 95% 55%)` : '#17161d');
+    box(keyX(n, x, w), 522, each * 0.64, 38, 2, on ? `hsl(${hue(n)} 95% 55%)` : '#17161d');
   }
   // Below the panel's edge, so the frame is not cut off flat when the chat leaves.
-  box(14, 540, 512, 6, 3, '#1c1b25');
+  box(14, 660, 512, 6, 3, '#1c1b25');
+  c.restore();
 };
 </script>

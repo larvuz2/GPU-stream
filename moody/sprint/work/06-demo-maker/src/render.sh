@@ -13,7 +13,7 @@ mkdir -p "$1"
 work=$(cd "$1" && pwd)
 shift
 ads="$here/../../../../marketing/ads"
-copy="$ads/.sprint06"
+copy="$ads/.sprint06-$card"
 media="$work/media"
 trap 'rm -rf "$copy"' EXIT
 mkdir -p "$copy/ads" "$copy/shaders" "$media/keys" "$media/clips"
@@ -23,6 +23,8 @@ cp "$here"/shaders/*.glsl "$copy/shaders/"
 # Lines to read stay out of the bottom 370 and right 130 pixels; V35 and V36's hook stays clear of the lighthouse.
 printf '.ad-composer .composer { margin-bottom: 62px; }\n.ad-panel .message-user { margin-right: 26px; }\n' >>"$copy/src/ad.css"
 case $card in v35 | v36) printf '.ad-hook { justify-content: flex-start; left: 36px; }\n' >>"$copy/src/ad.css" ;; esac
+# V39's panel is short, so its composer sits lower and the asked line stays whole.
+[ "$card" != v39 ] || printf '.ad-composer .composer { margin-bottom: 0; }\n' >>"$copy/src/ad.css"
 /opt/moody-tools/bin/python -I "$here/sound.py" "$work/audio" "$card"
 cd "$copy"
 # clip <name> <seconds>: renders a shader's clip once.
@@ -56,7 +58,7 @@ elif [ "$card" = v41 ]; then
 else
   /opt/moody-tools/bin/python -I "$here/scenes/table.py" "$work/frames" 9000
   /opt/moody-tools/bin/python -I "$here/scenes/table.py" "$work/frames"
-  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -frames:v 459 \
+  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -frames:v 378 \
     -vf scale=1080:1920:flags=lanczos -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/table.mp4"
   ffmpeg -v error -y -loop 1 -framerate 30 -i "$work/frames/f9000.png" -t 4 \
     -vf scale=1080:1920:flags=lanczos -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/hero.mp4"
