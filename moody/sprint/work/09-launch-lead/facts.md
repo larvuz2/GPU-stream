@@ -440,3 +440,101 @@ From search summaries; no page was opened. **The card holds, with one change: th
   that easily.
 - **Say:** "From your table it usually has time for half a turn." "From a table about three meters high, it comes all
   the way round." Always "usually"; 62 in 100 is not every time.
+
+# L53 · V101, the year on two fists, and V103, the whine
+
+Read on 26 December, about 22:30 UTC. **All of L53 to L56 rests on search summaries**: the pages tried did not resolve
+from this machine.
+
+**V101.** The count holds: seven hills, five valleys, January to December. Source:
+https://en.wikipedia.org/wiki/Knuckle_mnemonic
+
+- Either end works by mirror image, on one condition: **fists side by side, backs up, and begin at a little-finger
+  knuckle**. Then the two first-finger knuckles meet in the middle, and July and August are those two, with no valley
+  between. Thumbs are not counted. The last little-finger knuckle is left over.
+- Age and spread: a traveler, Henry Attwell, is reported to have found it in rural Holland in the 1890s; a weaker
+  source names the French and the Romanians: https://www.futilitycloset.com/2019/10/24/a-handy-calendar/
+- **Say:** "People have counted like this for more than a hundred years." Not who invented it: unknown.
+- A valley is a shorter month, not always 30: February has 28 or 29.
+
+**V103. The card needs a change.** A pure whistle is one pitch, and one narrow cut can take it out. A hum or a buzz is
+a note **and its multiples**, and needs a cut at each: https://manual.audacityteam.org/man/notch_filter.html and
+https://cedaraudio.com/article/000005/how-to-remove-hum-from-audio. A mosquito's whine is such a stack (one study
+measured seven of them in two species), and its pitch moves as it flies: https://pmc.ncbi.nlm.nih.gov/articles/PMC4874427
+(which paper in the summary said which was not checked).
+
+- **So one needle must not be called the mosquito's whine.** Make the sound one steady synthetic tone and say "a
+  whistle that holds one note". The mosquito may sit on it as a joke, but the voice and caption should not say that a
+  mosquito is cut out.
+- "Takes out the needle and nothing else" is too much: the cut also takes what the voice has at that pitch. **Say:**
+  "and leaves almost everything else".
+- If the hills show a real buzz with several stripes, say "one cut for each stripe".
+
+# L54 · V104, the crooked room
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| Helmholtz described the idea in the 19th century; Adelbert Ames Jr. built such a room. | Good. | https://en.wikipedia.org/wiki/Ames_room and https://www.newworldencyclopedia.org/entry/Ames_room |
+| The year of the first: 1946 is often given; others say 1934 or a 1940 patent. | **Disputed: give no year.** | https://www.wikiwand.com/en/articles/Ames_Room |
+| Seen with one eye through a peephole, from one spot, it looks like an ordinary room, and people crossing it seem to grow or shrink. | Good. | The Wikipedia page above and https://daviddarling.info/encyclopedia/A/Ames_room.html |
+
+- **The peephole matters**: it holds the eye in the one spot and shuts out the second eye. A camera at that spot does
+  both, so the film needs none. It should not suggest that two eyes in a real room are fooled as well as a camera.
+- **Say:** "From this one spot, the crooked room looks just like a straight one, so your eye takes it for the kind it
+  knows."
+- "Built by a man called Ames" is safe; "the first ever" is better left out.
+
+# L55 · V105, the spaghetti
+
+| Fact | How sure | Sources |
+| --- | --- | --- |
+| Basile Audoly and Sébastien Neukirch explained it in 2005: after the first break, the pieces snap back, and waves of bending run along them and break them again. | Good. | Physical Review Letters 95, 095505; https://physicsworld.com/a/the-physics-of-pasta/ and https://plus.maths.org/content/spaghetti-breakthrough |
+| A team at MIT showed in 2018 that a hard twist before a slow bend gives two pieces. | Good. | https://news.mit.edu/2018/mit-mathematicians-solve-age-old-spaghetti-mystery-0813 |
+| The twist needed is about 250 to 360 degrees, depending on the report and the stick. The measurements used a purpose-built device. | Good for the device, fair for the number. | The MIT page; https://www.livescience.com/63338-spaghetti-snap-machine.html |
+
+- **How often two:** MIT calls it nearly impossible without the twist. No count was found. **"Almost never" is fine;
+  "never" is not.**
+- **By hand:** reports disagree. One says the trick was first found by twisting very hard by hand
+  (https://www.smithsonianmag.com/smart-news/physics-reveals-how-break-spaghetti-two-clean-pieces-180970017/), another
+  that past about 270 degrees it is practically impossible. **Do not invite the viewer to try the twist.** Say
+  "In a lab, with a machine, a hard twist first gives two." The thing to try at dinner is the plain bend: count the pieces.
+- **To draw:** the hands hold the outer ends. At the crack two new ends are free. Each half springs back straight from
+  the hand toward the break, overshoots, and the wave bends it past what it can bear. The card's "the first crack lets
+  the ends go" means these new ends, not the held ones.
+
+# L56 · V106 and V107
+
+**V106. One line of the card is wrong.** On a strip with a half twist, after **one** round the painter stands at the
+starting place on the other face of the paper, behind the first stroke, and cannot see it. The wet red is met face on
+after **two** rounds, with the whole strip painted and no edge crossed.
+
+- **Say:** "Round once, and here is the white side, right behind the start. Round twice, and it is all red: there never
+  was an inside."
+- Cut along the middle: **one** loop, twice as long, with two full twists. **It has two sides again**: do not call it
+  one-sided. Cut a third in from the edge, all the way round: **two loops, linked**: a short one-sided one and a long
+  two-sided one.
+- August Möbius and Johann Listing each described it in 1858, Listing a little earlier. **Say:** "Two mathematicians
+  found it, each on his own, in 1858."
+- Sources: https://en.wikipedia.org/wiki/M%C3%B6bius_strip and
+  https://www.encyclopedia.com/science-and-technology/mathematics/mathematics/mobius-strip. One simple-English page says
+  the third cut gives two one-sided strips; it is wrong.
+
+**V107. It holds, with two limits.** A white sheet sends back the light that falls on it: orange under a warm lamp,
+bluer in light from a blue sky. We see it as about white in both, because the eye and brain allow for the light
+(color constancy), never perfectly. Sources: https://en.wikipedia.org/wiki/Color_constancy and
+https://courses.cs.washington.edu/courses/cse467/08au/labs/l5/whiteBalance.pdf
+
+- **Say:** "Your eye allows for the lamp. The picture kept it." Phones correct for this too, often only partly, so not
+  "a camera cannot".
+- **The window turns blue only if daylight is in it** (day or dusk). At night it stays dark: draw it at dusk.
+
+# L52 · The new last lines, V98, and V93
+
+Read from the `.json` and script lines, about 22:35 UTC. No film was watched.
+
+- **V92, V94, V97**: the new invitations claim nothing untrue. V94's two faulty lines are gone.
+- **V98**: agrees with L49. Nobody has tried the chair.
+- **V93: the invitation says too much.** "Type: what is that light over my roof? Get it back as a film." A question
+  typed alone is answered in words; a film has to be asked for. **Say:** "Ask a chat for a film about the light over
+  your roof." (`ledger.py check` says `new`; not checked against the other makers' `.json` files.) The rest agrees
+  with L45.
