@@ -25,11 +25,11 @@ BLACK = "/usr/share/fonts/truetype/archivo-black/ArchivoBlack-Regular.ttf"
 SOURCE = "origin/claude/sprint-07-sound-designer:moody/sprint/work/07-sound-designer/media"
 SIZE = (1270, 760)
 
-# Slide 2: the studio's demo mode, as (left, top, right, bottom) of the Demo maker's 3200x2000 picture. The cut runs
-# from the agent's icon to the right edge and from under the title bar to the line under the timeline. That drops the
-# sidebar, the reply, the composer, and the panel that offers to connect social accounts, and keeps the text legible.
+# Slide 2: the studio's demo mode, as (left, top, right, bottom) of the Demo maker's picture, which is already cropped.
+# The cut drops the sidebar, the reply, the composer, and the panel that offers to connect social accounts, and keeps the
+# text legible. The numbers depend on the still, so render the slide again after the Demo maker changes it.
 STUDIO = "origin/claude/sprint-06-demo-maker:moody/sprint/work/06-demo-maker/media/stills/editor.png"
-STUDIO_CROP = (730, 96, 3200, 1052)
+STUDIO_CROP = (210, 96, 2680, 1052)
 STUDIO_TEXT = ("The agent cuts the film beside you", "The studio in demo mode: a scripted example.")
 
 # Part of a 1080x1920 frame, as (left, top, right, bottom), taken from every frame of a card on the slide.
