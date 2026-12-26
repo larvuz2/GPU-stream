@@ -340,6 +340,8 @@ class TurnFacts:
     text: str = ""
     # Whether the message locked in a card the agent showed
     card: bool = False
+    # Whether a scheduled task began it, so it says nothing of the person being there
+    scheduled: bool = False
     loop: str = ""
     model: str = ""
     input_tokens: int = 0
@@ -545,7 +547,7 @@ class Period:
             if row["kind"] == "user_message":
                 data = row["data"] if isinstance(row["data"], dict) else {}
                 started = parse_time(row["created_at"]) or self.now
-                found[turn_id] = TurnFacts(turn_id, row["project_id"], started, str(data.get("text") or ""), "ui" in data)
+                found[turn_id] = TurnFacts(turn_id, row["project_id"], started, str(data.get("text") or ""), "ui" in data, "scheduled" in data)
             elif turn_id in found:
                 found[turn_id].take(row)
         return sorted(found.values(), key=lambda turn: turn.started)
@@ -747,6 +749,8 @@ class Reports:
         turns, now = period.turns, period.now
         latest: dict[str, datetime] = {}
         for turn in period.all_turns:
+            if turn.scheduled:
+                continue
             user = period.user_of(turn)
             latest[user] = max(latest.get(user, turn.started), turn.started)
         disciplines = Counter(project["discipline"] for project in period.projects.values())
@@ -770,7 +774,7 @@ class Reports:
                 {
                     "day": day.isoformat(),
                     "turns": len(that_day),
-                    "active_users": len({period.user_of(turn) for turn in that_day}),
+                    "active_users": len({period.user_of(turn) for turn in that_day if not turn.scheduled}),
                     "spend_usd": money(sum(turn.cost_usd for turn in that_day)),
                 }
             )
@@ -895,7 +899,8 @@ class Reports:
             if user_id not in rows:
                 continue
             row = rows[user_id]
-            active(user_id, turn.started)
+            if not turn.scheduled:
+                active(user_id, turn.started)
             if turn.reported:
                 row["loop"], row["model"] = turn.loop or None, turn.model or None
             if period.within(turn.started):

@@ -1460,8 +1460,8 @@ changed or deleted: putting an earlier one back saves it again. With nothing
 saved, the prompt, the tools, and the rules are the deployment's own.
 
 What the settings cannot do: the tools a person always approves
-(`http_request`, `github_pr`, `github_merge`, `social_post`, and `ads`) keep
-their approval, and an account's own limits and credits stand.
+(`http_request`, `github_pr`, `github_merge`, `social_post`, `schedule`, and
+`ads`) keep their approval, and an account's own limits and credits stand.
 
 **Tools on demand.** A conversation starts with the tools its kind of project
 uses, and the rest wait on a shelf, so a greeting does not carry the shaders or
@@ -1928,9 +1928,10 @@ every step re-reads the whole session; the next turn resumes from the summary.
   call other people see done in the person's name (`github_pr`,
   `github_merge`, `social_post`, and an `http_request` that is not a read),
   or that changes their ad accounts or ads plan (an `ads` call that is not
-  a read),
+  a read), or that sets work up to run unasked (`schedule`, "Contract: scheduled
+  tasks"),
   and it waits for the person, unless the project's
-  permissions say `always` for it. `ads` asks every time: its `approval`
+  permissions say `always` for it. `schedule` (where it asks at all) and `ads` ask every time: an `approval`
   event carries `always: false`, so the page offers no "always", its
   permission is never read, and an "always" answered all the same runs that
   call alone. The call's `tool_start` is followed by an
@@ -4648,6 +4649,109 @@ The deployment: `MOODY_AWAY_WORK` switches it off, `MOODY_AWAY_DAY_USD` (500) ca
 cost. `GET /v1/admin/overview` answers `spend.away`: `{runs, delivered, cost_usd, absorbed_usd, credits}`, apart
 from the turns' figures. Without the migration `20270103000000_away_work.sql` nothing is claimed and the rest of
 the API works as before.
+
+## Contract: scheduled tasks
+
+A person asks for something at a time ("post this in two hours", "every Monday at nine, cut last week's
+clips"), and Moody does it then, by itself, whether or not they are there. A task belongs to one project and
+runs as an ordinary turn of that project's agent, in its conversation, with its library, socials, and memory.
+The mechanism and every bound are in `control/schedule.py`'s docblock.
+
+A **task** is what to do and when:
+
+```
+{"id", "project_id", "project_name",
+ "title": "Post the teaser",                         to 80 characters
+ "instructions": "...",                              to 4000 characters, what the turn is told
+ "status": "active" | "paused" | "done",             done: a one-off whose time has passed
+ "paused_reason": null | "person" | "agent" | "failing" | "unseen",
+ "repeats": null | {"every": "hour", "interval": 1..24}
+          | {"every": "day", "at": "09:00"}
+          | {"every": "week", "days": ["mon", "thu"], "at": "09:00"}
+          | {"every": "month", "day": 1..31, "at": "09:00"},      a day the month lacks is its last
+ "repeats_text": null | "Mondays and Thursdays at 09:00",
+ "timezone": "America/Sao_Paulo",                    IANA; every "at" is a wall clock time in it
+ "next_run_at": iso | null,
+ "may_post": [{"id", "network", "name", "handle", "url", "needs_reconnect"}],   socials a run may post to unasked
+ "may_make_video": bool,                             a run may generate video with no take approved first
+ "made_by": "agent" | "person", "created_at", "running": bool,
+ "last_run": Run | null}
+```
+
+A **run** is one time it was due:
+
+```
+{"id", "task_id", "task_title", "project_id", "project_name", "due_at",
+ "status": "running" | "done" | "needs_you" | "failed" | "missed",
+ "started_at", "finished_at", "turn_id": uuid | null,
+ "said": "first words of the agent's last message, to 200 characters" | null,
+ "reason": "why it did not finish, a sentence for the person" | null,
+ "links": [{"kind": "post", "label", "url", "network"} | {"kind": "asset", "label", "asset_id", "tag"}],
+ "credits": 12.3 | null}
+```
+
+```
+GET    /v1/schedule?project=<pid>          -> {tasks: [Task], runs: [Run], active, most}: the account's, or one
+                                              project's; tasks by next run, then paused, then done (30 days of them);
+                                              the newest 30 runs
+GET    /v1/schedule/{id}/runs?before=<iso> -> {runs: [Run], more}: a task's, newest first, 30 at a time;
+                                              `before` is the last one's `started_at`
+POST   /v1/projects/{pid}/schedule         {title?, instructions, run_at | repeats, timezone, may_post?: [social id],
+                                              may_make_video?} -> Task; 400 names what is wrong, 409 at the cap
+PATCH  /v1/schedule/{id}                   any of the same, and status "active" | "paused" -> Task
+POST   /v1/schedule/{id}/run               -> Task: due now; it runs at once, or as soon as the project's turn ends;
+                                              402 out of credits, 409 while it runs
+DELETE /v1/schedule/{id}                   -> {deleted: true}; a run under way goes on, and its runs go with it
+```
+
+The health's `schedule` is whether this deployment runs tasks (`MOODY_SCHEDULE`, on by default); a page that reads none
+shows nothing of them, and so does one whose list is refused with 503, which is a database without the migration.
+
+Running a one-off now uses it up; a paused task run now stays paused. A new time brings a done task back.
+
+**When.** The upkeep of each minute (`Sessions.reconcile`) claims what is due. One claim is one run
+(`moody_claim_scheduled` holds the task's row, checks the time it was read at, moves `next_run_at` on, and begins the
+turn in one transaction), so a slot never runs twice. A project runs one turn at a time, so a task due while one runs
+waits for it. A slot more than `LATE_HOURS` (6) late is not run but recorded as `missed`, and a repeating task that
+slept through several slots runs once. A wall clock time a change of clocks skips runs at the next one there is, and
+one it repeats runs once. No task repeats more often than hourly, and an account has at most `ACTIVE_MOST` (20) active.
+
+**What the turn is told.** Its opening `user_message` holds the instructions and `scheduled`: `{"task_id", "run_id",
+"title", "due_at", "timezone", "may_post": [social id], "may_make_video"}`. Those are not words the person typed: nothing that
+learns from, counts, or waits on the person's messages takes them for theirs. The turn is told that it runs on its own,
+that nobody is there to ask, and to do the work whole or say what stopped it.
+
+**What it may do unasked.** Setting a task up is where the person says yes. A task that may post, may make video,
+or repeats is made, or changed in what it does or when, only by the person on the page or on an approval card that names
+the time, the socials, and the instructions, every time (it has no "always"); the agent resuming or running now one that
+posts or makes video asks the same way. A plain task that runs once asks nothing. A run then posts at most once to each social it
+names (`moody_scheduled_post`, claimed before the post is sent, so a turn picked up by a second worker cannot
+repeat one). Anything else that asks (another social, a pull request, a change at a service, an ad) does not wait for
+somebody who is not there: it is refused at once, the run goes on without it, and ends as `needs_you`. A run makes no
+task and changes none; it may pause or remove its own.
+
+**What it came to.** `done` is a run whose turn finished with nothing left for the person. A turn that ended on a
+question, a card that waits, or a refused step is `needs_you`; one that ended in an error, out of credits, or stopped
+is `failed`. Three in a row that failed or were missed pause a repeating task (`failing`), and so do 30 days without
+the person (`unseen`). The project's `attention` says it in the sidebar, and one mail says a task paused itself or a
+one-off did not go out (`mail.py`).
+
+Each change writes an event of kind `schedule`: `{"action": "created" | "changed" | "paused" | "resumed" | "removed" |
+"started" | "finished", "task": {"id", "title", "status", "next_run_at", "repeats_text", "timezone"}, "run": {"id",
+"status"} | null}`, by which an open page reads its list again. `created` shows as a small card in the conversation.
+
+The deployment: `MOODY_SCHEDULE` switches the running off. Without the migration `20270109120000_scheduled_tasks.sql`
+the routes above answer 503, nothing is run, and the rest of the API works as before.
+
+The agent has one tool, `schedule`, with an `action`: `create`, `update`, `pause`, `resume`, `run_now`, `remove`, and
+`list` (tasks and their last runs). A time is given as `in_minutes`, or as `at`, a local date and time in the person's
+time zone, which every turn's state names with the time it is now and the tasks there are.
+
+**What a person sees.** The right column's **Scheduled** panel: a row a task, its next time in plain words ("in 2
+hours", "tomorrow at 09:00"), the last results under them with their links, and one quiet "Schedule a task" where
+there are none. It opens in full (`web/src/studio/schedule/`): what is next, what is paused, the recent runs, every
+project's or this one's, and a task's own page with its instructions, what it may do, its history, and run now, pause,
+edit, and delete.
 
 ## What is done when
 

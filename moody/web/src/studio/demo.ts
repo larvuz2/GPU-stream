@@ -174,6 +174,10 @@
  * page opens (`main.tsx`): the dialog offers each once, newest first, adds a channel at once, and
  * sends the Instagram account to its sign-in page, as the control plane does.
  *
+ * Scheduled tasks are on: the film has three, four runs, and their lines in the conversation
+ * (`schedule/demoSchedule.ts`). `?demo=schedule` opens them in full, `?demo=schedule-new` the form of
+ * a new one, and `?demo=schedule-empty` has none.
+ *
  * Ad accounts are off, as on a server without the ads service, in every scene but those whose name
  * starts with `ads`, where the server connects Meta Ads and Google Ads through Pipeboard and ads are
  * for the account: `ads` is
@@ -301,6 +305,7 @@ import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
 import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply, timelineTimedOut } from './demoTimeline';
 import { AD_ACCOUNTS, demoAds } from './ads/demoAds';
+import { demoSchedule } from './schedule/demoSchedule';
 import { DEMO_MEDIA_MODELS } from './demoMediaModels';
 import {
   asset,
@@ -3188,8 +3193,42 @@ export function createDemoControlPlane(
     return money.ownKey() === null ? { credits: demoTurnCredits(costUsd) } : { own_key: true };
   }
 
+  if (!scene || scene.startsWith('schedule')) {
+    socials.set('demo-film', [hostedAccount('tiktok', 'demo-social-tiktok-0', new Date(opened - 9 * DAY).toISOString())]);
+  }
+  const scheduleDesk = demoSchedule(scene, opened, {
+    projectName: (projectId) => find(projectId).name,
+    socials: (projectId) => socials.get(projectId) ?? [],
+    assets: (projectId) => libraries.get(projectId) ?? [],
+    seed: (projectId, events) => {
+      // Before the latest request, so that what the agent asked at the end of it still waits.
+      const entries = log(projectId);
+      const latest = entries.findLastIndex((entry) => entry.event.kind === 'user_message');
+      const from = (entries[latest]?.at ?? opened) - events.length * SECOND;
+      entries.splice(
+        latest === -1 ? entries.length : latest,
+        0,
+        ...events.map((entry, index) => ({ ...entry, at: from + index * SECOND })),
+      );
+    },
+    write: (projectId, events) => {
+      // Events of the past are only kept, those to come arrive at their times as a turn's do. An event
+      // is numbered by where it stands in the log, so new ones go at its end, in the order of their times.
+      const now = Date.now();
+      log(projectId).push(...[...events].sort((a, b) => a.at - b.at));
+      for (const entry of events) {
+        if (entry.at > now) {
+          window.setTimeout(() => {
+            apply(projectId, entry);
+          }, entry.at - now);
+        }
+      }
+    },
+  });
+
   const health: Health = {
     ok: true,
+    schedule: !offline && !legacy,
     agent: !offline,
     github: !offline,
     epic: !offline,
@@ -4674,6 +4713,17 @@ export function createDemoControlPlane(
       soon(() => {
         epic = { ...epic, connected: false, login: null, linked: null, detail: null };
       }),
+    schedule: (projectId) => (legacy ? missing() : soon(() => scheduleDesk.list(projectId))),
+    scheduleRuns: (taskId, before) => (legacy ? missing() : soon(() => scheduleDesk.runs(taskId, before))),
+    createScheduled: (projectId, fields) => (legacy ? missing() : soon(() => scheduleDesk.create(projectId, fields))),
+    updateScheduled: (taskId, changes) => (legacy ? missing() : soon(() => scheduleDesk.update(taskId, changes))),
+    runScheduled: (taskId) => (legacy ? missing() : soon(() => scheduleDesk.run(taskId))),
+    deleteScheduled: (taskId) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            scheduleDesk.remove(taskId);
+          }),
     socials: (projectId) => (legacy ? missing() : soon(() => socialsOf(projectId), 300)),
     connectDiscordWebhook: (projectId, url, given) =>
       legacy

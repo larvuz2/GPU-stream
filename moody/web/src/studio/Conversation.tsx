@@ -7,6 +7,9 @@
 /**
  * The center pane's conversation, folded from the project's event log (`transcript.ts`).
  *
+ * A scheduled run's turn opens with a quiet line naming the task in place of a message of the
+ * person's, and a task just created is drawn as a small card (`schedule/ScheduledLine.tsx`).
+ *
  * The person's messages sit on the right; the agent's entries share a gutter on the left, its mark
  * beside the first of each run: its prose, a block of cards for the subagents it handed work to
  * (`AgentsBlock.tsx`), its questions as a quiet list of small choices that answer by sending the
@@ -160,6 +163,7 @@ import { ContinueWork, Starts } from './Starts';
 import { PreviewCard } from './PreviewCard';
 import { Prose } from './Prose';
 import { useReveal } from './reveal';
+import { ScheduledCard, ScheduledLine } from './schedule/ScheduledLine';
 import { StyleOpening } from './StyleQuestion';
 import { ThinkingNote } from './ThinkingNote';
 import { StretchRow, ToolCard, Waited } from './ToolCard';
@@ -396,7 +400,10 @@ function questionLast(
   if (question === undefined || from === -1) {
     return items;
   }
-  let to = items.length;
+  // A scheduled run after it is a turn of its own, which the question stays above.
+  const run = items.findIndex((item, index) => index > from && item.type === 'scheduled');
+  const end = run === -1 ? items.length : run;
+  let to = end;
   while (to > from + 1 && items[to - 1]?.type === 'end') {
     to -= 1;
   }
@@ -1330,6 +1337,12 @@ function Entry({
           onOpen={onOpenAsset}
         />
       );
+    case 'scheduled':
+      return (
+        <ScheduledLine entry={item.key} taskId={item.taskId} title={item.title} dueAt={item.dueAt} text={item.text} />
+      );
+    case 'scheduleCard':
+      return <ScheduledCard task={item.task} />;
     case 'agent':
       return (
         <AgentRow first={item.first}>

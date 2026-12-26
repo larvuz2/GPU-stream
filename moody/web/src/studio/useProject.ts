@@ -788,7 +788,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           (fresh.some(
             (event) =>
               (waiting.turn !== null && event.turn_id === waiting.turn && !waiting.queued) ||
-              (event.kind === 'user_message' && event.data.text === waiting.text),
+              (event.kind === 'user_message' && event.data.scheduled === undefined && event.data.text === waiting.text),
           ) ||
             Date.now() - waiting.at > TURN_GRACE_MS)
         ) {

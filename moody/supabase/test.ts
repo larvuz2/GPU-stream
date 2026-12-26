@@ -73,7 +73,8 @@
  * its project and both going with the account, that an account keeps one sign-up source, held to its bounds and going with
  * it, and that the keys a browser holds reach no row and no function, that work for a person who is away is claimed once
  * it is due, one at a time within their daily limit and the deployment's brake, and charged once, never past what it
- * held, with its message, or not at all. Two writes of one account
+ * held, with its message, or not at all, that a scheduled slot is claimed once into a turn whose message is not the
+ * person's, its social posted to once, and a repeating task paused after three failures. Two writes of one account
  * at once are not run here (PGlite has one connection); the profile's row lock the functions take is what holds the caps
  * there. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
@@ -1632,6 +1633,107 @@ check("an account has one connection", /duplicate key/.test(await refused(`inser
   await db.exec("reset role");
 }
 
+// Scheduled tasks: a slot claimed once into a turn whose message is not the person's, and closed once.
+{
+  const S = "00000000-0000-0000-0000-0000000000b9", T = "00000000-0000-0000-0000-0000000000ba";
+  await db.exec(`insert into auth.users values ('${S}','s@x.test'),('${T}','t@x.test')`);
+  await one("select * from moody_ensure_profile($1,$2,$3)", [S, "s@x.test", 1000]);
+  await one("select * from moody_ensure_profile($1,$2,$3)", [T, "t@x.test", 1000]);
+  const ps = await one("insert into projects (user_id,name,discipline) values ($1,'Poster','media') returning *", [S]);
+  const project = async (): Promise<Row> => one("select * from projects where id=$1", [ps.id]);
+  const task = async (repeats: string | null, due = "now() - interval '1 minute'"): Promise<Row> => one(
+    `insert into scheduled_tasks (user_id,project_id,title,instructions,repeats,timezone,run_at,next_run_at,made_by,may_post)
+     values ($1,$2,'Post','Post the teaser.',$3::jsonb,'UTC',${due},${due},'person','["x"]') returning *`, [S, ps.id, repeats]);
+  const claim = async (id: unknown, due: unknown, next: string | null = null): Promise<Row | null> =>
+    (await one("select moody_claim_scheduled($1,$2,$3,120) r", [id, due, next])).r as Row | null;
+  const close = async (run: unknown, status: string): Promise<Row> =>
+    (await one("select moody_close_scheduled($1,$2,'why','said','[]'::jsonb,1.5,3) r", [run, status])).r as Row;
+  const skip = async (id: unknown, due: unknown, next: string | null, status = "missed"): Promise<Row | null> =>
+    (await one("select moody_skip_scheduled($1,$2,$3,$4,'why',3) r", [id, due, next, status])).r as Row | null;
+  const end = async (turn: unknown): Promise<void> => { await db.query("select moody_end_turn($1,$2)", [ps.id, turn]); };
+
+  await db.exec(`insert into project_events (project_id,kind,data) values ('${ps.id}','ask','{"question":"which?"}')`);
+  const once = await task(null);
+  const busy = await one("select moody_begin_turn($1,$2,'hi',120) turn", [ps.id, S]);
+  check("a busy project waits", await claim(once.id, once.next_run_at) === null
+    && (await one("select count(*)::int n from scheduled_runs where task_id=$1", [once.id])).n === 0);
+  await end(busy.turn);
+  await db.query("update projects set attention = 'input' where id=$1", [ps.id]);
+  check("a slot read at another time is not claimed", await claim(once.id, new Date(0).toISOString()) === null);
+  const first = await claim(once.id, once.next_run_at);
+  check("a due slot is claimed into a turn", first !== null && (await project()).turn_id === first.turn_id, first);
+  const opened = await one("select data from project_events where turn_id=$1 and kind='user_message'", [first?.turn_id]);
+  const scheduled = (opened.data as Row).scheduled as Row;
+  check("whose message says it was scheduled, with what it may do", (opened.data as Row).text === "Post the teaser."
+    && scheduled.run_id === first?.run_id && JSON.stringify(scheduled.may_post) === '["x"]', opened);
+  check("a scheduled message leaves the question asked", (await project()).attention === "input", (await project()).attention);
+  check("a one-off is done once claimed, and never claimed again", (await one("select status from scheduled_tasks where id=$1", [once.id])).status === "done"
+    && await claim(once.id, once.next_run_at) === null);
+  const social = "00000000-0000-0000-0000-000000000051";
+  const post = async (run: unknown): Promise<unknown> => (await one("select moody_scheduled_post($1,$2) r", [run, social])).r;
+  check("a run posts once to a social", await post(first?.run_id) === true && await post(first?.run_id) === false);
+  await db.query("select moody_scheduled_link($1,$2::jsonb)", [ps.id, '{"kind":"post","url":"u"}']);
+  await end(first?.turn_id);
+  check("and its turn's end leaves the question asked", (await project()).attention === "input", (await project()).attention);
+  check("a running run keeps the links of its turn",
+    ((await one("select links from scheduled_runs where id=$1", [first?.run_id])).links as unknown[]).length === 1);
+  check("a run closes once", (await close(first?.run_id, "done")).closed === true && (await close(first?.run_id, "failed")).closed === false
+    && (await one("select status from scheduled_runs where id=$1", [first?.run_id])).status === "done");
+  check("a closed run posts nowhere", await post(first?.run_id) === false);
+
+  const daily = await task('{"every":"day","at":"09:00"}');
+  const run = await claim(daily.id, daily.next_run_at, new Date(Date.now() + 86_400_000).toISOString());
+  await db.query("select moody_scheduled_link($1,$2::jsonb)", [ps.id, '{"kind":"post","url":"u"}']);
+  await db.query("select moody_stop_turn($1,$2,120)", [ps.id, S]);
+  const stopped = await one("select stopped, links from scheduled_runs where id=$1", [run?.run_id]);
+  check("a stop marks the run, and a link is kept while it runs", stopped.stopped === true && (stopped.links as unknown[]).length === 1, stopped);
+  await end(run?.turn_id);
+  check("a failure counts", (await close(run?.run_id, "failed")).paused === false
+    && (await one("select failures from scheduled_tasks where id=$1", [daily.id])).failures === 1);
+  for (const [n, days] of [[2, 1], [3, 2]]) {
+    const at = new Date(Date.now() - days * 3_600_000).toISOString();
+    await db.query("update scheduled_tasks set next_run_at=$2 where id=$1", [daily.id, at]);
+    const skipped = await skip(daily.id, at, new Date(Date.now() + 86_400_000).toISOString());
+    check(`a missed slot is recorded (${n})`, skipped !== null && skipped.paused === (n === 3), skipped);
+    check("once", await skip(daily.id, at, null) === null);
+  }
+  const paused = await one("select * from scheduled_tasks where id=$1", [daily.id]);
+  check("three failures in a row pause a repeating task", paused.status === "paused" && paused.paused_reason === "failing" && paused.next_run_at === null, paused);
+  await db.query("update scheduled_tasks set asked_at = now() where id=$1", [daily.id]);
+  const asked = await one("select asked_at from scheduled_tasks where id=$1", [daily.id]);
+  const now = await claim(daily.id, asked.asked_at);
+  check("a run asked for now claims even a paused task, which stays paused", now !== null
+    && (await one("select status from scheduled_tasks where id=$1", [daily.id])).status === "paused", now);
+  await end(now?.turn_id);
+  await close(now?.run_id, "needs_you");
+  check("a run that did its work resets the count", (await one("select failures from scheduled_tasks where id=$1", [daily.id])).failures === 0);
+
+  const due = await task(null);
+  await db.query("update profiles set last_seen_at = now() - interval '2 hours', away_next_at = now(), settings = '{}' where id=$1", [S]);
+  check("scheduled messages are no visit's sign that the person wrote", (await db.query(
+    `select * from moody_claim_away(3, 60, 7, 2, 0.1, 0.01, '{"1":50}'::jsonb, 30, 0.007, 500, 1800, 120, true, '1')`)).rows
+    .every((row) => (row as Row).user_id !== S));
+  check("and nothing learns from or searches them", (await one(
+    "select count(*)::int n from moody_shared_words where user_id=$1 and data ? 'scheduled'", [S])).n === 0
+    && (await one("select count(*)::int n from project_events where project_id=$1 and data ? 'scheduled'", [ps.id])).n as number > 0);
+  check("a task reaches no other account's project", await (async (): Promise<boolean> => {
+    await db.query("update scheduled_tasks set user_id=$2 where id=$1", [due.id, T]);
+    return await claim(due.id, due.next_run_at) === null;
+  })());
+  await db.exec("set role anon");
+  check("a browser's keys reach no scheduled task", /permission denied/.test(await refused("select count(*) from scheduled_tasks") ?? "")
+    && /permission denied/.test(await refused("select count(*) from scheduled_runs") ?? "")
+    && /permission denied/.test(await refused(`select moody_claim_scheduled('${S}', now(), null, 1)`) ?? "")
+    && /permission denied/.test(await refused(`select moody_scheduled_post('${S}', '${S}')`) ?? "")
+    && /permission denied/.test(await refused(`select moody_close_scheduled('${S}','done',null,null,null,0,3)`) ?? "")
+    && /permission denied/.test(await refused(`select moody_skip_scheduled('${S}',now(),null,'missed','',3)`) ?? "")
+    && /permission denied/.test(await refused(`select moody_scheduled_link('${S}','{}')`) ?? ""));
+  await db.exec("reset role");
+  await db.query("delete from projects where id=$1", [ps.id]);
+  check("a project's tasks and runs go with it", (await one("select count(*)::int n from scheduled_tasks where project_id=$1", [ps.id])).n === 0
+    && (await one("select count(*)::int n from scheduled_runs where project_id=$1", [ps.id])).n === 0);
+}
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -1650,7 +1752,7 @@ for (const role of ["anon", "authenticated"]) {
     "ad_profiles", "ad_accounts", "ads_plans", "ads_decisions", "ads_snapshots", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
     "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections", "account_memories", "account_skills",
-    "signup_sources", "agent_models", "agent_controls"]) {
+    "signup_sources", "agent_models", "agent_controls", "scheduled_tasks", "scheduled_runs"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
