@@ -16,19 +16,20 @@
 #
 # - `packages`, through `selkies-privileged-files run` as every package layer
 #   on the base image is: the shared libraries a Chrome needs to start, which
-#   the renderer's headless one and the windowed one both load, and xprintidle
-#   for the idle timeout (session.sh). FFmpeg, Git, and curl are the base
+#   the renderer's headless one and the preview's windowed one both load;
+#   xprintidle for the idle timeout (session.sh); and xterm, in which the
+#   session shows its log (autostart). FFmpeg, Git, and curl are the base
 #   image's own.
 # - `node`: Node.js's own Linux build, checked against the hash nodejs.org
 #   publishes, at /opt/hyperframes/node, with `node`, `npm`, and `npx` linked
 #   into /usr/local/bin.
 # - `chrome`: Chrome for Testing, Google's build of Chrome for automated use,
 #   checked against the hash given, at /opt/hyperframes/chrome. It is the
-#   browser the session's screen is: the work page, the live preview, and the
-#   versions page of v2 open in it (kiosk.sh); the Cut Room's image runs this
-#   step and `packages` for those (sandbox.py, `cutroom_tools`). The renderer's
-#   headless browser is not this one: the HyperFrames CLI downloads the build
-#   each of its releases was tested with (release.sh).
+#   browser the live preview opens in on the session's screen, and the versions
+#   page of v2 (kiosk.sh); the Cut Room's image runs this step and `packages`
+#   for that page alone (sandbox.py, `cutroom_tools`). The renderer's headless
+#   browser is not this one: the HyperFrames CLI downloads the build each of
+#   its releases was tested with (release.sh).
 # - `verify`: fails the build unless Node runs, both browsers find every
 #   library they link, and the CLI the image was built with answers with its
 #   version and lists its skills. Run after the release is installed.
@@ -63,7 +64,7 @@ case "${1-}" in
   packages)
     apt-get update
     apt-get install --no-install-recommends -y \
-      xprintidle unzip xz-utils \
+      xprintidle xterm unzip xz-utils \
       libnss3 libnspr4 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 \
       libatspi2.0-0t64 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 \
       libcairo2 libasound2t64 libgtk-3-0t64 libxshmfence1

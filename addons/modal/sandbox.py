@@ -721,16 +721,27 @@ def with_studio_python(image: modal.Image) -> modal.Image:
     )
 
 
+# The image step that removes the terminal emulator a lower layer installed, and fails where one is still found
+WITHOUT_TERMINAL = "RUN selkies-privileged-files run apt-get purge -y xterm && ! command -v xterm uxterm x-terminal-emulator"
+
+
 def with_work_page(image: modal.Image) -> modal.Image:
-    """`image`, of an engine with no application, with what its screen shows.
+    """`image`, of an engine with no application, with what its screen shows and no terminal to show in its place.
 
     The session's one browser window (`hyperframes/kiosk.sh`), and the work
     page it goes back to, served by the session to itself (`work/work.py`,
     `work/page.html`), which the engine's autostart starts.
+
+    The tools' package steps install a terminal emulator
+    (`cutroom/install.sh`, `hyperframes/install.sh`), and `WITHOUT_TERMINAL`
+    takes it out here, over them: every layer of an image is rebuilt when one under it changes, and
+    under this one are the Cut Room's instruments, 1,327 recordings
+    downloaded again each time their layer is made.
     """
     work = HERE / "work"
     return (
-        image.add_local_file(HERE / "hyperframes" / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
+        image.dockerfile_commands(WITHOUT_TERMINAL)
+        .add_local_file(HERE / "hyperframes" / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
         .add_local_file(work / "work.py", "/usr/local/bin/selkies-modal-work", copy=True)
         .add_local_file(work / "page.html", f"{SHARE}/work/page.html", copy=True)
     )

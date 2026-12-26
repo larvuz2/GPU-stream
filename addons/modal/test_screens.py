@@ -50,13 +50,31 @@ def code(path: Path) -> str:
     return "\n".join(line for line in path.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#"))
 
 
-def test_no_engine_starts_or_installs_a_terminal_emulator() -> None:
+# The package steps that install a terminal emulator, which the image built over them removes (`sandbox.WITHOUT_TERMINAL`)
+REMOVED_AFTER = {"cutroom/install.sh": "xterm", "hyperframes/install.sh": "xterm"}
+
+
+def test_no_engine_starts_a_terminal_emulator_and_none_is_installed_but_where_its_image_removes_it() -> None:
     found = scripts()
     assert {"cutroom/autostart", "cutroom/install.sh", "hyperframes/autostart", "hyperframes/install.sh", "unreal/install.sh", "nuke/install-deps.sh"} <= {
         str(path.relative_to(MODAL)) for path in found
     }
-    offending = {str(path.relative_to(MODAL)): match.group(0) for path in found if (match := TERMINAL.search(code(path)))}
-    assert offending == {}
+    named = {str(path.relative_to(MODAL)): sorted({match.group(0) for match in TERMINAL.finditer(code(path))}) for path in found}
+    named["sandbox.py"] = sorted({match.group(0) for match in TERMINAL.finditer(code(MODAL / "sandbox.py").replace(sandbox.WITHOUT_TERMINAL, ""))})
+    assert {name: terminals for name, terminals in named.items() if terminals} == {name: [terminal] for name, terminal in REMOVED_AFTER.items()}
+
+
+@pytest.mark.parametrize("engine", ["cutroom", "hyperframes"])
+def test_an_image_whose_package_step_installs_a_terminal_removes_it_over_every_such_step(engine: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sandbox.modal.Image, "from_registry", lambda _reference: layers.Layers())
+    monkeypatch.setattr(sandbox, "hyperframes_release", lambda: sandbox.HYPERFRAMES_RELEASE)
+    steps = getattr(sandbox, f"{engine}_image")().steps
+    installs = [index for index, step in enumerate(steps) if step[0] == "run" and re.search(r"(cutroom|hyperframes)/install\.sh packages", step[1])]
+    removes = [index for index, step in enumerate(steps) if step == ("run", sandbox.WITHOUT_TERMINAL)]
+    assert installs and removes and max(installs) < min(removes)
+    for terminal in set(REMOVED_AFTER.values()):
+        assert re.search(rf"apt-get purge -y (\S+ )*{terminal}\b", sandbox.WITHOUT_TERMINAL)
+        assert re.search(rf"! command -v (\S+ )*{terminal}\b", sandbox.WITHOUT_TERMINAL)
 
 
 def test_the_terminal_pattern_finds_a_terminal_however_it_is_named() -> None:

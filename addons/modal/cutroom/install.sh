@@ -20,7 +20,8 @@
 #
 # - `packages`, through `selkies-privileged-files run` as every package layer
 #   on the base image is: Python's venv module, xprintidle for the idle timeout
-#   (session.sh), and clang, the C++20 compiler `cutroom codefilm` builds a style's program with
+#   (session.sh), xterm, in which the session shows its log (autostart), and
+#   clang, the C++20 compiler `cutroom codefilm` builds a style's program with
 #   (its sources and build scripts name clang++). FFmpeg is the base image's
 #   own, which is pinned by the base's digest.
 # - `python`: a virtual environment at /opt/cutroom/venv with exactly the
@@ -82,7 +83,7 @@ record() {
 case "${1-}" in
   packages)
     apt-get update
-    apt-get install --no-install-recommends -y python3-venv xprintidle clang
+    apt-get install --no-install-recommends -y python3-venv xprintidle xterm clang
     apt-get clean
     rm -rf /var/lib/apt/lists/*
     ;;
