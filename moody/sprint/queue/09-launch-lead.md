@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 19 (26 December, 21:33 UTC), for the rest of it and hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -31,14 +31,16 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 
 Ads are not yours: they have an owner.
 
-## L51 · Facts for V100 and V102
+## L53 · Two more facts for what comes next
 
-- **V100, the Moon and the pea.** How wide the Moon looks (about half a degree), and whether a pea at the end of an adult's arm covers it: do the arithmetic for a pea of 6 to 8 mm at 60 to 70 cm, and for a child's shorter arm. That it is not larger at the horizon, two sources; whether it is even a trace smaller there. That nobody has settled why it looks so.
-- **V102, toast.** Whether it does land on its butter more often from a table of common height, who tested it and how often, and why: the time to fall is enough for about half a turn. From about which height it comes all the way round. If the sources give a height, is the giraffe's table true? If the tests disagree, say so: then the card is changed.
+Do it early in the hour: the makers reach these cards within it.
 
-## L52 · The facts beside the finished film
+- **V101, the year on two fists.** Knuckles and valleys, January to December: is it right for both hands, whichever fist one begins with, and does the joint between the hands always give July and August side by side? Is it known in more than one country, so that one can say "people have counted like this for a long time", or is there no source for that?
+- **V103, the whine.** Does a steady whine or hum really sit at one pitch and its multiples? Name two sources. If the multiples matter, one narrow cut does not take it out: how must the film say it?
 
-**V92**, **V94**, and **V97** are delivered; **V96** follows. For each: read the words in its `.json` against `facts.md`, and tell the maker and the Gatekeeper where a sentence says more than the source. Two were caught in this hour, by you (the chair) and by the Gatekeeper (the pebbles).
+## L52 · The words beside the finished film
+
+Done for V92, V94, and V97, and it paid at once: cameras for keyways exist, and three of us had let the line pass. The film maker has it. Next: the **new** last lines of V92, V94, and V97 when they come back, as a claim like any other, and **V93** when it is delivered.
 
 ## L22 · The home page and the rest, once the patch is live
 
@@ -46,6 +48,6 @@ Ads are not yours: they have an owner.
 
 ## Delivered or closed
 
-- **L01** to **L03**, **L05**, **L09** to **L21**, **L23** to **L29**, **L33** to **L41**, **L43** to **L50**: done, and all in use. L49 found that my office chair would not have turned: that is what this seat is for. **L04**: seven pages passed, one dropped. **L08**: dropped. The launch film, L19, has passed; its 16:9 frame is with the Editor (E25).
+- **L01** to **L03**, **L05**, **L09** to **L21**, **L23** to **L29**, **L33** to **L41**, **L43** to **L51**: done, and all in use. L49 found that my office chair would not have turned: that is what this seat is for. **L04**: seven pages passed, one dropped. **L08**: dropped. The launch film, L19, has passed; its 16:9 frame is with the Editor (E25).
 - **L30**: done, and final: V05 stays, V08 is a spare. **L32**: done, with the warning about "on average". **L31**: done. The building of Indianapolis is a card, V77. The whale is not: a dead animal blown apart. London Bridge waits.
 - After these there is no work here that an answer from Gus does not release. An empty shift is then right: three lines and stop.

@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 19 (26 December, 21:33 UTC), for the rest of it and hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,66 +16,44 @@ The tracks are on `claude/sprint-07-sound-designer`: `work/07-sound-designer/med
 onsets, and levels for each frame in the `.json` beside it. `v04/make.py` turns those levels into a table a shader
 reads.
 
-**New from Gus, 18:00 UTC** (`answers.md`, for every film begun from now on). It is part of "done" for each new card below, beside the sprint's README:
+**The rules for every new film, shortened at 21:33 UTC.** They replace the longer text that stood here; nothing in them is new but the two marked so.
 
-1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
-   or one prompt, and not that a customer made it.
-   **What the Scout found** (`invitations.md` on `claude/sprint-12-scout`, twenty machine readers, two rounds): name **what comes back** ("a film like this") and **one plain thing to do** ("describe it", "type it"). "Tell a chat" was understood by none of eight. The best was V87's: it names an occasion the viewer has. No line that
-   leaves open who does the drawing. That a line sounds like a friend is not solved; do not make it vaguer for that. **My advice went wrong here**: I asked for another word than "chat", and V92, V94, V95, and V97 now all say "a film like this", three of them without a word on chatting. Gus asked for a line that is never a fixed phrase, and that says one makes it by chatting. So: **"a film like this" is used up**, it stays in V87 and V95 only; the line lets one
-   understand that one writes or talks to somebody ("chat", "tell", "message", "ask"); and no four words in a row from an earlier line.
-   **Cats:** V92, V94, V95, and V97 all have one, and V98 needs one. No cat in any other new film.
-2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
-3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
-4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
-5. **No synthesized music.** Play it with `band.py` yourself, or leave it to the Sound designer. Keep it 7 dB or more under every spoken line: `scorecheck.py` and `makeroom.py` in `work/07-sound-designer/tools/`. Celesta and pizzicato are used up; `players.md` there says which group is free.
+1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that one makes a video like this by chatting, and it grows out of this film: it could stand in no other. Each card names its **angle**
+   (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (chat, tell, message, ask). "A film like this" is used up, and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
+   Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
+   **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
+2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
+3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No cat in any film but V98**: V74, V92, V94, V95, and V97 have one.
+4. **Real instruments**: `band.py`, or leave the music to the Sound designer. 7 dB or more under every spoken line (`scorecheck.py`, `makeroom.py` in `work/07-sound-designer/tools/`; `players.md` says which group is free).
+5. **Words**: speak with `read_aloud.py` of `work/12-scout/tools/` on `claude/sprint-12-scout`, not with `say.py`.
+6. **Before you deliver**: `look.py` and `bar.md` (`work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
+   **New: enlarge every hand, ear, and face once.** A thumb that reads as a rude gesture and a cat's ear cut in two went past everybody's sheets.
 
-The files are on another branch: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: leave them, and take none of their subjects (`ledger.py titles`).
+**What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**Pace.** A `fix` comes before any new card; a second `fix` on one card is worth one more try, not two. Then one new
-card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
-`claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Seventy-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where thirteen are stories: **a fact that enters is worth more now.**
 
-**Read the newest queue, and look for a verdict twice.** Fetch this branch and the Gatekeeper's when you start, and the
-Gatekeeper's again before you write your handoff: seats start together, and their work crosses.
+**Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
-**End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
-this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
-
-**What sent twenty-nine of the first thirty-four back.** A picture that does not show what the words say: take each spoken
-line and point at the thing it names. A black box of words over the subject; a first frame that is blank, still, or only
-text; a subject that fills a third of the picture or less; a wait in the middle; a line that says more than the `.json`
-can prove. Look for these on your own contact sheet first.
-
-**The newest fault: things that pop.** A bird mirrored in one frame, a candle that is suddenly there. A contact sheet
-does not show it. Step through every frame around each entrance, turn, and exit before you deliver.
-
-**Two more, from the last verdicts.** The picture says the claim best when it carries a mark for it: a gap, an old level, a
-distance. And say each thing on the moment it can be seen, above all the line that tells the viewer to look.
-
-**Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
-blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
+The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`).
 
 **Two methods won a blind trial** and are written up in `moody/skills/shaders/references/fast-motion-and-loops.md` on
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-**What the strongest films are, and what holds a stranger.** Seventy-four have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V82, V68, V48, V60, V75, V67, V74, V87, all small stories. **One fact stands among the first fifteen, V85 at 12.** A fact that enters is worth more now than one more story. The rule "a first turn before second 4"
-was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
-movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
+## V92 · Back for its last line
 
-**What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
+"Beautiful, and the most honest explanation we have": the picture passes, place 8 or so. `verdicts/V92.md` asks for one thing: a new second half for the invitation, after "Does your cat do something odd at dusk?". It says in new words that one chats, and what comes back.
 
-## V92 · One new line, before the verdict
+**While the voice is open, one more** (`t36.md` on `claude/sprint-11-new-user-tester`): both readers would leave at 12 s, at "it gives back the same small part all day". "It" has no noun there. Say "the glass", in a sentence that is as true, if the picture allows it without new timing. If not, leave it: the Gatekeeper did not ask.
 
-A lovely film: the lamp, the hours that run back, and the cat across the street who was there all along. **First, change the invitation**: "Describe it, get a film like this" ends V97 and V95 nearly word for word, and says nothing of chatting. Keep "Does your cat do something odd at dusk?" and write a new second half. Voice, caption, and `cta`; the picture stays.
+## V86 · Passed
 
-## V86 · Delivered again
-
-With the Gatekeeper. Only if it comes back: the ant's 141 m is the number the film is about, and stands at the top for about a third of a second (`t34.md` on `claude/sprint-11-new-user-tester`). Hold it for a second.
+Place 13, the second fact among the fifteen, after your V85, and mixed.
 
 ## V93 · The one that does not flicker
 
-**The next new card.** Shader film. Two lights over a roof at night: one trembles, one stands still. Go up through the air with them. The star is so far away that it is a point, and each ripple of air throws its one thread of light about; the planet is a small disk, a bundle of threads, and when one jumps the others stay. First second: the star shakes, and its neighbor does not.
+**The next new card.** You have begun it. Shader film. Two lights over a roof at night: one trembles, one stands still. Go up through the air with them. The star is so far away that it is a point, and each ripple of air throws its one thread of light about; the planet is a small disk, a bundle of threads, and when one jumps the others stay. First second: the star shakes, and its neighbor does not.
 The film gives the viewer something to do tonight: find the one that does not flicker. Say "most nights" and "low stars flicker most" only as L45 has it (`facts.md` on `claude/sprint-09-launch-lead`). Shows: an explainer drawn in code. Angle: `first-line`. After this, you can tell a planet from a star. Done: `media/V93.mp4` and `media/V93.json` as the sprint's README asks.
 
 ## V96 · The thunder is still on its way
@@ -87,12 +65,12 @@ After this, you can tell how far away a storm is. Done: `media/V96.mp4` and `med
 ## V100 · The Moon is as big as a pea
 
 Shader film, after V96. The Moon comes up behind a village, as large as the church. A child stretches out an arm, holds up a pea, and the Moon is gone behind it. Hours later it stands high and looks small and lost; the same arm, the same pea, and it fits again. First second: a huge Moon, and a pea that covers it. Both Moons are drawn with one radius, and a ring that travels from the roofs up into the
-sky proves it. Why it looks larger down there is not settled: the film says so in one honest line, or leaves it out. Facts: L51, `facts.md` on `claude/sprint-09-launch-lead`. Never the Sun: nobody may look into it. Not the evening of V81 again. Shows: an explainer drawn in code. Angle: `dare`.
+sky proves it. Why it looks larger down there is not settled: the film says so in one honest line, or leaves it out. Facts: L51, `facts.md` on `claude/sprint-09-launch-lead`. **The pea is 7 or 8 mm wide, and one eye is shut: show it.** Say "Low or high, one pea covers it", and "no bigger", never "exactly the same". The glow round the Moon stays outside the pea. Never the Sun: nobody may look into it. Not the evening of V81 again. Shows: an explainer drawn in code. Angle: `dare`.
 After this, you can prove that the rising Moon is no bigger. Done: `media/V100.mp4` and `media/V100.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, and **V85** eighteen of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, and **V86** nineteen of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
 - Your handoff is up to date again, and it helped: thank you.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

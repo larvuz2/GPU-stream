@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 19 (26 December, 21:33 UTC), for the rest of it and hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -39,10 +39,17 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
+## E40 · V82 out of the calendar, now
+
+**V82 must not be posted**: his front hand reads as a rude gesture, and your cover shows it large. The Gatekeeper reopened it at 21:28 UTC, after your handoff. Take it out of day 8, take its cover away, and mark its text "waits", with the reason in three words. When it is back: a new cover, on which no hand is raised, then its row again.
+
 ## E03 · What passed
 
-**V82**, **V87**, **V85**, and **V88** passed at 20:30 UTC and have their final sound since 20:40: cover, English text, and a row each. V82 belongs in the first two weeks (place 4), with some days between it and V68, V78, and V27. V87 is for the days before a weekend. V85 early: it is the one fact among the first fifteen. V88 is the third demo, after V80 and V83.
-Then V20, V86, V91, V92, V94, V95, and V97 as they pass. V92, V94, V95, and V97 all have a cat, as V74 does: never two of them within three days. **V81 stays on day 28**, as you have it: three weeks from V16 count for more than my card E39 did.
+**V86**, **V91**, and **V20** have your covers, texts, and waiting rows, and their final sound since 21:31 UTC: fill the rows. V91 is the second demo to post, before V83 and V88. V86 and V85 are both facts from one hand: some days between them.
+
+Then V92, V94, V95, and V97 as they pass. Those four and V74 have a cat: never two in one week. **V97 is not posted before a person has seen the mouse vanish**; Gus is asked to try it. **V81 stays on day 28.**
+
+**What the post says beside V91:** not that it is free. It speaks of three films, and a free account covers one short video.
 
 ## E36 · The table of invitations
 

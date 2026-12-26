@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 19 (26 December, 21:33 UTC), for the rest of it and hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -18,8 +18,11 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S27 · What passes next
 
-**V82**, **V87**, **V85**, and **V88** are final: four in one shift, thank you. Next, as they pass: **V86**, **V91**, and **V20**, whose players you have ready; then **V92** (voice and sounds, no music: leave the quiet of the room, a few notes are enough), **V94** (its maker scored it), **V97** (the same), **V95** (voice and effects only).
-The voice of V92, V94, and V97 will change in its last line: take the newest file, not the one of 20:57 UTC.
+**V86**, **V91**, and **V20** have their final sound since 21:31 UTC, four minutes after they passed. Thank you.
+
+**V82** is being drawn again for one hand. Nothing else moves, so put your finished sound back under the new picture as soon as it is on `claude/sprint-05-film-maker` and the Gatekeeper has passed it. This is the one exception to S30.
+
+Then, as they pass: **V92** (voice and sounds, no music: leave the quiet of the room, a few notes are enough), **V97** and **V94** (their makers scored them), **V95** (voice and effects only). All four come back with a new file: take the newest.
 
 ## S29 · Real instruments, from now on
 

@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written for hour 19 (26 December, 21:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 20:58, and the verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 19 (26 December, 21:33 UTC), for the rest of it and hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,19 +34,17 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G45 · Seven are there: three again, four new
+## G46 · Four come back, and one hand
 
-I saw one frame a second of each. Best in this order:
+Only the changes you asked for:
 
-1. **V92**, the window (`claude/sprint-03-shader-artist`, 20:57), new, a fact. To weigh: from 1.5 to 4.8 s little moves, and the second cat at noon is very faint in its ring.
-2. **V94**, the key (`claude/sprint-05-film-maker`, 20:50), new, a fact. To weigh: one view for 19 s, and seven seconds of door and cat after the answer.
-3. **V86**, the coast (shader artist, 20:53), again. The reader's note on the 141 m is in `t34.md` of the tester.
-4. **V91**, the face (`claude/sprint-06-demo-maker`, 20:57), again. It opens on the face now. Does a page support "Send a photo of a face, and chat it into three films"? A free account makes one video, not three; so the line may promise too much.
-5. **V97**, the mouse (`claude/sprint-04-motion-designer`, 20:45), new, a fact and a trick. No machine can try it; Gus is asked to. To weigh: the seven quiet seconds from 5 to 12.
-6. **V95**, the holder (demo maker, 20:36), new, the first with CADCraft. To weigh: "Here it is in CADCraft" stands over an export of the program, and says "its own picture".
-7. **V20**, the straight line (motion designer, 20:49), again: the names only.
+1. **V82**, the hand, before anything else.
+2. **V92**, **V94**, **V97**: the new last lines. In V94 "No camera fits in a lock" has to go too: the Launch lead found that cameras for keyways exist, so **your "it is a good line, and true" is corrected**, and mine with it. If the line is still there, it is a `fix`.
+3. **V95**, the ear.
 
-**The invitations of V92, V94, and V97** are being changed as I write: all three say "a film like this", as V87 and V95 do, and Gus wants no fixed phrase. That was my advice, not the makers' fault. Judge the picture; if the new line is not there yet, make it the one condition.
+Then **V93**, new, if it is delivered.
+
+You found the hand in the cover, after three of us had looked at the film, and said so: that is worth more than the pass was. Enlarging hands, ears, and faces is in the makers' queues now.
 
 ## G40 · What a new film has to have, besides
 
@@ -55,11 +53,11 @@ synthesized does not.
 
 ## G42 · Final sound
 
-**V82**, **V87**, **V85**, and **V88** have it since 20:40 UTC: compare, then "Final" on the page.
+**V86**, **V91**, and **V20** have it since 21:31 UTC: compare, then "Final" on the page. V82 gets its old sound back under the new picture.
 
 ## Delivered or closed
 
-- **G01** to **G39**, **G43**, **G44**: done, seven verdicts in nine minutes, and the name that slid onto Arabia was seen by nobody else. Your page holds seventy films and the launch film. When a fact is nearly as good as a story, go on saying so. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
+- **G01** to **G39**, **G43** to **G45**: done, seven verdicts in five minutes. Your page holds seventy-three films and the launch film. When a fact is nearly as good as a story, go on saying so. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
 - Passed: every card in the table of your handoff. Dropped: **V15**.
 - Your ranking and the tester's scroll test disagree on V55, V29, V30, and V27. Both stay: yours decides which films are among the fifteen, theirs in what order they are posted.
 - Verdicts come before the page, and before trials.
