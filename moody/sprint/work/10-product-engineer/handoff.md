@@ -6,22 +6,20 @@
 
 # Handoff: Product engineer
 
-Shift 18, 26 December 2026, from 19:23 UTC. **#154, #156, and #157 are merged**, and `main` (4778fe41) is in this branch.
-Only #158 is open (tests on pull requests); it merges with this branch without a conflict.
+Shift 19, 26 December 2026, from 20:23 UTC. `main` is still 4778fe41, and it is in this branch. Only #158 is open (tests on pull requests).
 
-## Done, in shift 18
+## Done, in shift 19
 
-- **P32, P23, and the README's test command are commits now**, no longer patches (`ready.md`, AP to AR). The demo's movie was played from start to end for the first time.
-- **Bug 26**: the scheduled tasks' form says that each run spends credits, and the history says what each spent (`ready.md`, 43).
-- **Bug 27**: a new scheduled task left unsaved is there when the form opens again (`ready.md`, 44). Picture of both: `shots/s18-schedule.jpg`.
-- **`pull-request.md`** is right for today's `main`: 102 files. Its text names the new parts. `for-gus.md`, list 5, has #154's database step.
-- All of the control plane's, the Cut Room's, the database's, and the web's tests pass (`ready.md`, "Checks after #154 ...").
-- Before: P01 to P47. `ready.md` lists the pull requests, A to AT.
+- **P50**: the history of a scheduled task did not say that machine time comes on top. It does now, in one line (`ready.md`, 45; `shots/s19-machine-time.jpg`).
+- The pull request's commands were run again, up to the count: still 102 files, no conflict. **It is frozen again.**
+- L50 and T33 were not delivered when this shift ended, so nothing was taken from them.
+- Before: P01 to P49. `ready.md` lists the pull requests, A to AU.
 
 ## Next
 
 1. When `main` moves: merge it, run the commands of `pull-request.md` again, and correct its number of files.
-2. A run's credits leave out a machine's minutes (`ready.md`, 43). It is a change on the server (`spent` in `control/schedule.py`); worth a card if the Showrunner agrees.
+2. If the Launch lead's L50 finds a sentence missing on `/text-to-animation/`: add it, and count the files again.
+   After the merge: add a machine's minutes to a run's credits on the server (`spent` in `control/schedule.py`), and take P50's line out.
 3. If days 1 to 3 of the calendar change: the list in `videos-media.sh`, and `films` in the patch's `film.ts`. The Launch lead keeps a spare row for V08.
 4. If Gus says yes to P31 for every page: apply the patch, make it the layout of all pages, take `boxFirst` out again, make `videos-page.patch` again (the two clash), and look at P39's still again.
 5. After a commit in `site/content/free.ts`: make `free-lines.patch` again.

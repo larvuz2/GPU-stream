@@ -66,6 +66,7 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | AR. The README's test command | `eeccefe` | |
 | AS. A scheduled task's credits (43) | `9e49927` | |
 | AT. An unsaved scheduled task is kept (44) | `5df31af` | |
+| AU. Machine time comes on top (45) | `fdd0d64` | AS |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
@@ -729,6 +730,16 @@ Commit `5df31af`. The words and choices are there when "New" is pressed again, u
 1. **Reproduced before?** Yes, on the built demo, by Escape, the X, and the arrow, at both sizes. 2. **Gone now?** Yes, all three, by the same script; after "Cancel" and after a
 save the form is empty. 3. **What else?** Editing an existing task still drops its changes on Escape: kept ones could undo what the agent changed meanwhile. 4. **Stripped?** Yes.
 No test covers it but the script. 43 and 44 also apply to `main` alone.
+
+## 45. P50: a run's credits looked like all it cost
+
+Commit `fdd0d64`. Above the runs, the history says "Time on a cloud machine is charged on top of the credits shown.", only where a run shows credits. Picture: `shots/s19-machine-time.jpg`,
+before and after on a phone, and after on a laptop.
+
+1. **Reproduced before?** Yes, on the built demo at 1366 and 390 wide: the credits stood alone. 2. **Gone now?** Yes, the same script on the new build; nothing scrolls sideways.
+3. **What else?** Text alone, in one place. Every task with a charged run shows it, those that never start a machine too, since the server does not say which did. The sum itself (`spent` in
+`control/schedule.py`) is unchanged. 4. **Stripped?** Yes: one line and its condition. Checked: all 40 web test files, lint, the build of 58 pages, `ruff-check`, `codespell`, and the vendored-skills
+hook. Not run: the Rust hooks, `web-lint`, `settings-doc`, and `file-index`, whose files did not change, and the Python tests, since no Python did.
 
 ## Looked at and left: P39's still, and P41
 

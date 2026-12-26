@@ -18,7 +18,7 @@ what stood between a visitor and an account, and three faults in the videos Mood
 - A running machine is named in the header, and a new game's card says which kinds need a plan.
 - Billing tells a free account the Blender minutes and the video it has, not hours of machines it cannot start.
 - The first words typed in a new project land in the message box, "Skip to content" passes the sidebar, and an answered question keeps the focus.
-- The scheduled tasks' form says that each run spends credits, the history says what each spent, and a new task left unsaved is kept.
+- The scheduled tasks' form says that each run spends credits, the history says what each spent, machine time apart, and a new task left unsaved is kept.
 - The demo's movie starts FilmCraft without asking, as the product does, and its game cards say which need a plan.
 - When Moody's own provider account is paused, the person is told so and the operator's log has an ERROR.
 
