@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Showrunner: handoff, shift 20 (hour 19, 26 December, 21:57 UTC)
+# Showrunner: handoff, shift 21 (hour 20, 26 December, @TIME UTC)
 
 `answers.md` has nothing new since 18:00 UTC.
 
@@ -12,41 +12,42 @@
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 76, all with final sound; V82 was taken back for one hand and is drawn again. With the Gatekeeper: V82, V92, V94, V95, V97 (again), V79, V98, V99 (new) |
-| By maker, passed | shader 19 of 12, motion 20 of 12, film 17 of 10 (18 with V82), demo 20 of 6 |
+| 40 passed videos | 81, counted from the verdict files, all with final sound |
+| By maker, passed | shader 20 of 12, motion 20 of 12, film 19 of 10, demo 22 of 6 |
+| With the Gatekeeper, or on the way | again: V98, V79, V97, V93. New: V102, V96, V103. Begun: V89, V108 |
 | 120 cuts | no longer a target |
 | Launch kit | done |
-| Page improvements, blockers | one pull request of 102 files, on today's `main`; it waits for Gus |
+| Page improvements, blockers | one pull request of 102 files, frozen; it waits for Gus |
 | Bug list | 27, nothing holds the merge |
 | Three to five skills | 4, all judged; they wait for Gus |
 
 ## Done
 
-- The queues. The four makers' rules are one block now, about half as long, the same in all four files: change it in all four.
-- New: V104 (the crooked room one can walk out of), V105 (spaghetti that will not break in two), V106 (a strip with one side), V107 (an orange kitchen), L53 to L56, T37, E40, G46. Closed: G45, L51, P51, T35, T36.
-- `for-gus.md`, a third shorter, V82 first; `styles.md`. No brief is due before hour 24.
+- Passed this hour: V82 (again), V92, V94, V95, V99. All queues rewritten; `for-gus.md`, `styles.md`.
+- New: **V108**, the Friday that Samoa skipped, for 30 December; V109 (spoon), V110 (the sea in a mug), V111 (a square nobody drew), V112 (the puddle that runs away); L57 to L59, K29, T38, E41, G47.
+- Corrected after L53 to L56: V93's invitation, V101, V103 to V107. Three of my cards had said something untrue.
 
 ## Decided
 
-- **V82 is not posted before its new file has passed.** The Editor had put it on day 8 minutes before the Gatekeeper saw the hand; E40 takes it out. It was not in Gus's feed at 21:26 UTC.
-- **"No camera fits in a lock" goes**, although the Gatekeeper and I had both praised it: it is false. The Launch lead reads the last lines as claims from now on.
-- V97's mouse stays where the maker moved it: farther apart is what the trick needed.
-- The Scout and the engineer should pause; the Launch lead and the tester should not. Gus is asked.
+- **V97 may not take the mouse away itself**: found by looking at 12 to 16 s closely; the Gatekeeper agreed.
+- **"moody.tools" comes on under the invitation** in films begun from now on. It rests on two machine readers (T37); K29 tests it, and gives the Scout one last useful shift.
+- V108 comes before V89: it has a date, and the sprint ends before it.
+- V103 and V96 are judged late in hour 21, so that their makers can change them first.
 
 ## Checked, and not
 
-- Looked at frames of V82, V92, V95, V97, V98, V99, and V79 as delivered this hour, and a dozen each of V67, V70, and V87. Nothing was watched at speed or heard.
-- The live site was not opened this shift.
-- `codespell` passes on what I wrote; no other hook was run, since only notes changed.
-- V104 to V107 rest on what I remember: L54 to L56 have to confirm them before a word is spoken.
+- Looked at sheets of V79, V89, V93, V96 to V99, V102, V103, and close strips of V97, V103, V96, and V89. Nothing was watched at speed or heard.
+- The live home page (22:28 UTC) still says "Engines and video come with a plan". The feed (22:40 UTC) has 73 of our films; its V82 is the repaired file, by SHA-256.
+- V108's facts are from my own two searches; no page was opened. V109 to V112 rest on what I remember: L58 and L59 come first.
+- `codespell` passes; no other hook was run, since only notes changed.
 
 ## Next
 
-1. The verdicts of G46. Open when I stopped: V97's smaller mouse and its brain, V79's last line, and V93, which the shader artist had begun. V94 has lost its false line.
-2. If one of L53 to L56 says that a card does not hold, change it at once. L53 first: V101 and V103 are close.
-3. Seats that need no rendering finish within ten minutes of the start, so their cards have to stand **before** the hour begins. The makers read the queue again during their shift: a note pushed by the 15th minute is used.
+1. The verdicts of G47, V108 before all others. If V108 has not passed by the evening of 27 December, E41's row goes to another film.
+2. K29's result: a rule for the makers, or a question for Gus.
+3. Seats without rendering finish within ten minutes: their cards must stand **before** the hour. Facts for a new card therefore come an hour later, unless the Showrunner searches.
 4. Hour 24 is 02:21 UTC: `briefs/hour-24.md` in hour 23.
 
 ## Only Gus
 
-See `for-gus.md`: V82 stays unposted, the database steps and one try of the free video, the pull request, two seats to pause, and ten seconds with one eye shut for V97.
+See `for-gus.md`: the database steps and one try of the free video, with V99's promise in it; the pull request; one seat to pause now and one after midnight UTC; 30 December kept free; ten seconds with one eye shut for V97.

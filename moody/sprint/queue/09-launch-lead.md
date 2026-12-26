@@ -35,10 +35,11 @@ Ads are not yours: they have an owner.
 
 The motion designer may have begun, with what I found at 22:30 UTC from search summaries: Thursday, 29 December 2011, then Saturday the 31st; Monday, 4 July 1892, twice. Check both. Then: whether "Samoa changed sides" is right, when each country chooses its own day; whom it wanted to match, in the government's own words if a source has them (some name Australia and New Zealand, some China); whether the full pay for the lost Friday has a second source; Tokelau; and that American Samoa stayed. Two sources each, and one line that is safe for the whole film.
 
-## L58 · Facts for V109, the spoon, and V110, the sea in the mug
+## L58 · Facts for V109, the spoon, V110, the sea in the mug, and V112, the puddle that runs away
 
 - **The spoon.** Where a fingertip in the bowl of an ordinary soup spoon turns over: a range in centimeters, and whether one can see it with the naked eye that close. If the flip cannot be seen comfortably, say so: then the card changes.
 - **The mug.** That what one hears in a shell is the noise of the room, made louder at some pitches by the hollow; that a mug does it too; that it is not the blood in the ears, and who has tested that. Two sources each.
+- **The puddle.** What bends the light over a hot road, in one careful sentence; that one sees sky in it, and things upside down; how much hotter the air at the ground is, if a source says; why it moves away.
 
 ## L59 · Facts for V111, the square nobody drew
 
