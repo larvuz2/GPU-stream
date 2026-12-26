@@ -1,7 +1,7 @@
 {
   "card": "V75",
   "title": "Everybody moves up",
-  "seconds": 24,
+  "seconds": 20,
   "turns": {
     "cramped": 0.0,
     "bucket": 3.0,
@@ -15,8 +15,7 @@
     ],
     "smallest_left": 14.8,
     "somebody_smaller": 16.0,
-    "invite": 17.8,
-    "end_line": 21.0
+    "end_line": 18.0
   },
   "lufs": -14.1,
   "true_peak_dbtp": -2.1,
