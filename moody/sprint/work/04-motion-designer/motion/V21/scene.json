@@ -175,7 +175,7 @@
   },
   {
    "at": {
-    "word": "spoiled",
+    "word": "impure",
     "off": 8,
     "nth": 0
    },
@@ -191,7 +191,7 @@
   },
   {
    "at": {
-    "word": "spoiled",
+    "word": "impure",
     "off": 34,
     "nth": 0
    },
@@ -431,8 +431,8 @@
     "nth": 0
    },
    "until": {
-    "word": "egregious",
-    "off": -4,
+    "word": "terrifying",
+    "off": -3,
     "nth": 0
    },
    "text": "TERRIFIC",
@@ -456,8 +456,8 @@
     "nth": 0
    },
    "until": {
-    "word": "egregious",
-    "off": -4,
+    "word": "terrifying",
+    "off": -3,
     "nth": 0
    },
    "text": "now: great",
@@ -573,11 +573,115 @@
    "leave": "cut"
   },
   {
-   "id": "was0",
+   "id": "turn00",
    "kind": "text",
    "at": {
     "word": "terrifying",
     "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "terrifying",
+    "off": -1,
+    "nth": 0
+   },
+   "text": "TERRIFIC",
+   "screen": [
+    0.4675925925925926,
+    0.3645833333333333
+   ],
+   "size": 166,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 35
+  },
+  {
+   "id": "turn01",
+   "kind": "text",
+   "at": {
+    "word": "terrifying",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "terrifying",
+    "off": 1,
+    "nth": 0
+   },
+   "text": "TERRIFIC",
+   "screen": [
+    0.4675925925925926,
+    0.3645833333333333
+   ],
+   "size": 166,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 90
+  },
+  {
+   "id": "turn02",
+   "kind": "text",
+   "at": {
+    "word": "terrifying",
+    "off": 1,
+    "nth": 0
+   },
+   "until": {
+    "word": "terrifying",
+    "off": 3,
+    "nth": 0
+   },
+   "text": "TERRIFIC",
+   "screen": [
+    0.4675925925925926,
+    0.3645833333333333
+   ],
+   "size": 166,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 145
+  },
+  {
+   "id": "over0",
+   "kind": "text",
+   "at": {
+    "word": "terrifying",
+    "off": 3,
+    "nth": 0
+   },
+   "until": {
+    "word": "egregious",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "TERRIFIC",
+   "screen": [
+    0.4675925925925926,
+    0.19270833333333334
+   ],
+   "size": 120,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 180
+  },
+  {
+   "id": "was0",
+   "kind": "text",
+   "at": {
+    "word": "terrifying",
+    "off": 3,
     "nth": 0
    },
    "until": {
@@ -588,9 +692,9 @@
    "text": "it meant",
    "screen": [
     0.4675925925925926,
-    0.4713541666666667
+    0.3125
    ],
-   "size": 76,
+   "size": 96,
    "color": "ink",
    "font": "title",
    "align": "center",
@@ -602,7 +706,7 @@
    "kind": "phrase",
    "at": {
     "word": "terrifying",
-    "off": -3,
+    "off": 3,
     "nth": 0
    },
    "until": {
@@ -617,9 +721,9 @@
    "leave": "cut",
    "box": [
     0.08796296296296297,
-    0.5052083333333334,
+    0.375,
     0.8472222222222222,
-    0.6979166666666666
+    0.6770833333333334
    ]
   },
   {
@@ -638,9 +742,9 @@
    "text": "it caused terror",
    "screen": [
     0.4675925925925926,
-    0.7447916666666666
+    0.7395833333333334
    ],
-   "size": 96,
+   "size": 101,
    "color": "ink",
    "font": "title",
    "align": "center",
@@ -673,8 +777,8 @@
     "nth": 0
    },
    "until": {
-    "word": "sophisticated",
-    "off": -4,
+    "word": "outstanding",
+    "off": -3,
     "nth": 0
    },
    "text": "EGREGIOUS",
@@ -698,8 +802,8 @@
     "nth": 0
    },
    "until": {
-    "word": "sophisticated",
-    "off": -4,
+    "word": "outstanding",
+    "off": -3,
     "nth": 0
    },
    "text": "now: awful",
@@ -815,11 +919,115 @@
    "leave": "cut"
   },
   {
-   "id": "was1",
+   "id": "turn10",
    "kind": "text",
    "at": {
     "word": "outstanding",
     "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "outstanding",
+    "off": -1,
+    "nth": 0
+   },
+   "text": "EGREGIOUS",
+   "screen": [
+    0.4675925925925926,
+    0.3645833333333333
+   ],
+   "size": 130,
+   "color": "on-sheet",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 35
+  },
+  {
+   "id": "turn11",
+   "kind": "text",
+   "at": {
+    "word": "outstanding",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "outstanding",
+    "off": 1,
+    "nth": 0
+   },
+   "text": "EGREGIOUS",
+   "screen": [
+    0.4675925925925926,
+    0.3645833333333333
+   ],
+   "size": 130,
+   "color": "on-sheet",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 90
+  },
+  {
+   "id": "turn12",
+   "kind": "text",
+   "at": {
+    "word": "outstanding",
+    "off": 1,
+    "nth": 0
+   },
+   "until": {
+    "word": "outstanding",
+    "off": 3,
+    "nth": 0
+   },
+   "text": "EGREGIOUS",
+   "screen": [
+    0.4675925925925926,
+    0.3645833333333333
+   ],
+   "size": 130,
+   "color": "on-sheet",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 145
+  },
+  {
+   "id": "over1",
+   "kind": "text",
+   "at": {
+    "word": "outstanding",
+    "off": 3,
+    "nth": 0
+   },
+   "until": {
+    "word": "sophisticated",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "EGREGIOUS",
+   "screen": [
+    0.4675925925925926,
+    0.19270833333333334
+   ],
+   "size": 120,
+   "color": "on-sheet",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 180
+  },
+  {
+   "id": "was1",
+   "kind": "text",
+   "at": {
+    "word": "outstanding",
+    "off": 3,
     "nth": 0
    },
    "until": {
@@ -830,9 +1038,9 @@
    "text": "it meant",
    "screen": [
     0.4675925925925926,
-    0.4713541666666667
+    0.3125
    ],
-   "size": 76,
+   "size": 96,
    "color": "on-sheet",
    "font": "title",
    "align": "center",
@@ -844,7 +1052,7 @@
    "kind": "phrase",
    "at": {
     "word": "outstanding",
-    "off": -3,
+    "off": 3,
     "nth": 0
    },
    "until": {
@@ -859,17 +1067,17 @@
    "leave": "cut",
    "box": [
     0.08796296296296297,
-    0.5052083333333334,
+    0.375,
     0.8472222222222222,
-    0.6979166666666666
+    0.6770833333333334
    ]
   },
   {
    "id": "why1",
    "kind": "text",
    "at": {
-    "word": "flock",
-    "off": -12,
+    "word": "standing",
+    "off": -3,
     "nth": 0
    },
    "until": {
@@ -880,9 +1088,9 @@
    "text": "standing out\nfrom the flock",
    "screen": [
     0.4675925925925926,
-    0.7447916666666666
+    0.7395833333333334
    ],
-   "size": 96,
+   "size": 110,
    "color": "on-sheet",
    "font": "title",
    "align": "center",
@@ -915,8 +1123,8 @@
     "nth": 0
    },
    "until": {
-    "word": "which",
-    "off": -4,
+    "word": "impure",
+    "off": -3,
     "nth": 0
    },
    "text": "SOPHISTICATED",
@@ -940,8 +1148,8 @@
     "nth": 0
    },
    "until": {
-    "word": "which",
-    "off": -4,
+    "word": "impure",
+    "off": -3,
     "nth": 0
    },
    "text": "now: refined",
@@ -965,7 +1173,7 @@
     "nth": 1
    },
    "until": {
-    "word": "spoiled",
+    "word": "impure",
     "off": -36,
     "nth": 0
    },
@@ -985,12 +1193,12 @@
    "id": "c20",
    "kind": "text",
    "at": {
-    "word": "spoiled",
+    "word": "impure",
     "off": -36,
     "nth": 0
    },
    "until": {
-    "word": "spoiled",
+    "word": "impure",
     "off": -25,
     "nth": 0
    },
@@ -1010,12 +1218,12 @@
    "id": "c21",
    "kind": "text",
    "at": {
-    "word": "spoiled",
+    "word": "impure",
     "off": -25,
     "nth": 0
    },
    "until": {
-    "word": "spoiled",
+    "word": "impure",
     "off": -14,
     "nth": 0
    },
@@ -1035,12 +1243,12 @@
    "id": "c22",
    "kind": "text",
    "at": {
-    "word": "spoiled",
+    "word": "impure",
     "off": -14,
     "nth": 0
    },
    "until": {
-    "word": "spoiled",
+    "word": "impure",
     "off": -3,
     "nth": 0
    },
@@ -1057,11 +1265,115 @@
    "leave": "cut"
   },
   {
+   "id": "turn20",
+   "kind": "text",
+   "at": {
+    "word": "impure",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "impure",
+    "off": -1,
+    "nth": 0
+   },
+   "text": "SOPHISTICATED",
+   "screen": [
+    0.4675925925925926,
+    0.3645833333333333
+   ],
+   "size": 96,
+   "color": "paper",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 35
+  },
+  {
+   "id": "turn21",
+   "kind": "text",
+   "at": {
+    "word": "impure",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "impure",
+    "off": 1,
+    "nth": 0
+   },
+   "text": "SOPHISTICATED",
+   "screen": [
+    0.4675925925925926,
+    0.3645833333333333
+   ],
+   "size": 96,
+   "color": "paper",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 90
+  },
+  {
+   "id": "turn22",
+   "kind": "text",
+   "at": {
+    "word": "impure",
+    "off": 1,
+    "nth": 0
+   },
+   "until": {
+    "word": "impure",
+    "off": 3,
+    "nth": 0
+   },
+   "text": "SOPHISTICATED",
+   "screen": [
+    0.4675925925925926,
+    0.3645833333333333
+   ],
+   "size": 96,
+   "color": "paper",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 145
+  },
+  {
+   "id": "over2",
+   "kind": "text",
+   "at": {
+    "word": "impure",
+    "off": 3,
+    "nth": 0
+   },
+   "until": {
+    "word": "which",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "SOPHISTICATED",
+   "screen": [
+    0.4675925925925926,
+    0.19270833333333334
+   ],
+   "size": 96,
+   "color": "paper",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut",
+   "angle": 180
+  },
+  {
    "id": "was2",
    "kind": "text",
    "at": {
-    "word": "spoiled",
-    "off": -3,
+    "word": "impure",
+    "off": 3,
     "nth": 0
    },
    "until": {
@@ -1072,9 +1384,9 @@
    "text": "it meant",
    "screen": [
     0.4675925925925926,
-    0.4713541666666667
+    0.3125
    ],
-   "size": 76,
+   "size": 96,
    "color": "paper",
    "font": "title",
    "align": "center",
@@ -1085,8 +1397,8 @@
    "id": "a2",
    "kind": "phrase",
    "at": {
-    "word": "spoiled",
-    "off": -3,
+    "word": "impure",
+    "off": 3,
     "nth": 0
    },
    "until": {
@@ -1094,23 +1406,23 @@
     "off": -4,
     "nth": 0
    },
-   "text": "SPOILED",
+   "text": "IMPURE",
    "layout": "stack",
    "color": "ink",
    "arrive": "slam",
    "leave": "cut",
    "box": [
     0.08796296296296297,
-    0.5052083333333334,
+    0.375,
     0.8472222222222222,
-    0.6979166666666666
+    0.6770833333333334
    ]
   },
   {
    "id": "why2",
    "kind": "text",
    "at": {
-    "word": "cheap",
+    "word": "mixed",
     "off": -3,
     "nth": 0
    },
@@ -1122,9 +1434,9 @@
    "text": "mixed with\ncheaper stuff",
    "screen": [
     0.4675925925925926,
-    0.7447916666666666
+    0.7395833333333334
    ],
-   "size": 96,
+   "size": 110,
    "color": "paper",
    "font": "title",
    "align": "center",
