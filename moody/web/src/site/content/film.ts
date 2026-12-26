@@ -632,7 +632,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'What text-to-animation costs',
         paragraphs: [
-          `Motion graphics run on the Cut Room’s cloud machine, which needs a plan or bought credits; they cost its minutes, plus any voice or music you generate. ${AGENT_BLENDER} Generated clips cost the video model’s price per second, shown on each video’s card before you press Generate, and tests run at the lowest resolution first so a look that will not hold in motion is found cheaply. The ${START_CREDITS} free credits for new accounts cover the conversation, writing, and pictures. ${FREE_VIDEO} See [pricing](/pricing/) for the plans.`,
+          `Motion graphics run on the Cut Room’s cloud machine, which needs a plan; they cost its minutes, plus any voice or music you generate. ${AGENT_BLENDER} Generated clips cost the video model’s price per second, shown on each video’s card before you press Generate, and tests run at the lowest resolution first so a look that will not hold in motion is found cheaply. The ${START_CREDITS} free credits for new accounts cover the conversation, writing, and pictures. ${FREE_VIDEO} See [pricing](/pricing/) for the plans.`,
         ],
       },
     ],
