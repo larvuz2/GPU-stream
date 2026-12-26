@@ -48,5 +48,5 @@ ffmpeg -ss 1.0 -i V13.mp4 -frames:v 1 -vf scale=540:960 -q:v 80 text-to-animatio
 **Not proposed, and why.** V01 was drawn by a shader written for it, not by one of the page's three routes as a visitor
 would meet them; V25 is 3D drawn by its own renderer, so under the Blender section it would mislead.
 
-**Before they ship:** the Gatekeeper's word on the mixed V13 and V14, and someone listening to both. V13's facts were
+**Before they ship:** someone listens to both (the Gatekeeper passed the mixes unheard). V13's facts were
 checked only against search summaries (its `.json`): open the sources first, since the page would repeat them.
