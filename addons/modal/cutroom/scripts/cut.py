@@ -93,6 +93,7 @@ from common import (
     GLIMPSE_ENCODER,
     ffprobe,
     glimpsed,
+    hold_peak,
     load_json,
     run,
     save_json,
@@ -1025,6 +1026,8 @@ def main() -> None:
             print(
                 "clean: WARNING swears still heard after 4 rounds; do not post this clip"
             )
+    if not a.glimpse:
+        hold_peak(mp4, "160k")
     info = candidates.get("info", {})
     facts = {
         "file": str(mp4),

@@ -68,7 +68,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from common import ffprobe, load_json, run, tool
+from common import ffprobe, hold_peak, load_json, run, tool
 from cut import CAP_Y, build_ass, video_filter
 
 VOICES = {
@@ -214,6 +214,7 @@ def render(
     cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p"]
     cmd += ["-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart"]
     run([*cmd, str(mp4)])
+    hold_peak(mp4, "160k")
 
 
 def post_block(lang: str, hook: str, hashtags: list[str], url: str | None) -> str:

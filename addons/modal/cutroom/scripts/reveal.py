@@ -69,8 +69,9 @@ import math
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
-from common import INTER_BLACK, video_stream
+from common import INTER_BLACK, hold_peak, video_stream
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FPS = 30
@@ -294,6 +295,8 @@ def main() -> None:
             "yuv420p",
         ]
         subprocess.run([*cmd, *sound, "-movflags", "+faststart", a.dst], check=True)
+        if a.chime != "none":
+            hold_peak(Path(a.dst), "192k")
     print(a.dst)
 
 

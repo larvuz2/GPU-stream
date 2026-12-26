@@ -75,7 +75,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from common import ffprobe, load_json
+from common import LIMITER, ffprobe, load_json
 
 Rules = dict[str, Any]
 
@@ -168,7 +168,7 @@ def leveled(lufs: float | None, target: float) -> str:
     gain = 0.0
     if lufs is not None and lufs > -70:
         gain = min(20.0, target - lufs)
-    return f"volume={gain:.2f}dB,alimiter=limit={10 ** (-1.5 / 20):.4f}:level=0:latency=1"
+    return f"volume={gain:.2f}dB,{LIMITER}"
 
 
 def loudness(clip: Path) -> float | None:

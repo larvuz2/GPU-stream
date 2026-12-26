@@ -110,6 +110,7 @@ from common import (
     MUSIC_GAIN,
     glimpse_of,
     glimpsed,
+    hold_peak,
     subtitles_path,
     video_stream,
 )
@@ -596,6 +597,7 @@ def main() -> None:
         joined.unlink()
         print(f"{out} {total:.1f}s, fast parts {fast}, a glimpse: not listened to")
         return
+    hold_peak(out, "192k")
     from clean import heard_bad
 
     left = heard_bad(out, language=a.lang) + heard_bad(

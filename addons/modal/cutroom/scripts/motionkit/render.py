@@ -23,7 +23,7 @@ loads the scene from its folder, draws
 its range, reports its count in a small file, and pipes raw frames to its
 own FFmpeg, which encodes them as one H.264 segment (libx264, yuv420p). The
 segments are joined without re-encoding (the concat demuxer) and the sound
-is muxed in as `sound.encode` made it, with the index at the front (`+faststart`).
+is muxed in as `common.encode_sound` made it, with the index at the front (`+faststart`).
 Nothing holds more than a frame and the cache, so a video of any length
 renders in the same memory. Before the workers start, a few frames are
 timed and the minutes it should take are printed, then a progress line
@@ -87,7 +87,7 @@ from typing import Any, Callable, Sequence
 
 import cv2
 import numpy as np
-from common import GLIMPSE_ENCODER, glimpse_of
+from common import GLIMPSE_ENCODER, encode_sound, glimpse_of
 from PIL import Image, ImageDraw
 
 from . import camera as cam
@@ -1014,7 +1014,7 @@ def render(folder: str | Path, *, glimpse: bool = False, workers: int | None = N
         audio = tmp / "mix.wav"
         try:
             sound.mix(scene, audio, log)
-            encoded = sound.encode(audio, tmp / "sound.m4a")
+            encoded = encode_sound(audio, tmp / "sound.m4a")
         except RuntimeError as e:
             raise RenderError(str(e)) from e
         started = time.perf_counter()

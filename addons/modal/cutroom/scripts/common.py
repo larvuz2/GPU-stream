@@ -79,6 +79,11 @@ GLIMPSE_ENCODER = [
     "yuv420p",
 ]
 MUSIC_GAIN = 0.16
+# The highest true peak an encoded sound may have, in dBTP: under the -1 that platforms ask for, by the tenth it is measured to
+SOUND_PEAK = -1.1
+ENCODE_TRIES = 5
+FADE_SECONDS = 0.05
+LIMITER = f"alimiter=limit={10 ** (-1.5 / 20):.4f}:level=0:latency=1"
 INTER_BLACK = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
 MODELS = Path(os.environ.get("CUTROOM_MODELS", "/opt/cutroom/models"))
 FACE_MODEL = MODELS / "face_detection_yunet_2023mar.onnx"
@@ -111,6 +116,58 @@ def run(
             f"command failed ({done.returncode}): {' '.join(map(str, cmd))[:200]}\n{said}"
         )
     return done
+
+
+def _ffmpeg(args: Sequence[Any], level: str = "error") -> str:
+    """Run FFmpeg and return what it logged; `RuntimeError` with its last words where it fails."""
+    done = run([tool("ffmpeg"), "-hide_banner", "-v", level, *args], check=False, capture=True)
+    if done.returncode != 0:
+        raise RuntimeError(f"the sound could not be encoded: {done.stderr.strip()[-600:]}")
+    return done.stderr
+
+
+def true_peak(path: str | Path) -> float:
+    """A file's true peak in dBTP, as FFmpeg's `ebur128` measures it, to a tenth; minus infinity for silence."""
+    report = _ffmpeg(["-nostats", "-i", path, "-vn", "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], level="info")
+    return float(report[report.rindex("Peak:") :].split()[1])
+
+
+def encode_sound(source: Path, out: Path, bitrate: str = "192k") -> Path:
+    """A file's sound as AAC whose true peak is no higher than `SOUND_PEAK`, its picture, if any, copied.
+
+    AAC puts back other samples than it was given, and their peaks can stand
+    decibels above the source's, by an amount no setting of the encoder
+    bounds. Most of it is in the first hundredth of a second of a sound that
+    opens hard, so where the file made measures over, it is made again with
+    its first `FADE_SECONDS` faded in, after a limiter that takes off what an
+    earlier encoding already added. That leaves the rest as loud as it was.
+    Only while it is still over is it made that much quieter; a quieter copy
+    is quantized anew and can peak elsewhere, so each is measured,
+    `ENCODE_TRIES` files at most. The encoder's noise substitution is
+    off: it has each player draw noise of its own, whose peaks no
+    measurement holds. `RuntimeError` where FFmpeg fails.
+    """
+    gain, shaped = 0.0, "anull"
+    for tried in range(ENCODE_TRIES):
+        sound = ["-af", shaped, "-c:a", "aac", "-b:a", bitrate, "-aac_pns", "0"]
+        _ffmpeg(["-y", "-i", source, "-map", "0:v?", "-map", "0:a", "-c:v", "copy", *sound, "-movflags", "+faststart", out])
+        over = true_peak(out) - SOUND_PEAK
+        if over <= 0:
+            break
+        gain -= over if tried else 0
+        shaped = f"{LIMITER},afade=t=in:d={FADE_SECONDS},volume={gain:.2f}dB"
+    return out
+
+
+def hold_peak(video: Path, bitrate: str) -> None:
+    """Make a finished video's sound again (`encode_sound`) where it peaks over `SOUND_PEAK`; one under it, or silent, is left as it is.
+
+    For a video whose picture and sound are encoded in one pass: the mix is
+    gone by then, so the sound is encoded a second time, and only where the
+    first came out over.
+    """
+    if any(s["codec_type"] == "audio" for s in ffprobe(video)["streams"]) and true_peak(video) > SOUND_PEAK:
+        encode_sound(video, video.with_suffix(f".tmp{video.suffix}"), bitrate).replace(video)
 
 
 def ytdlp_base() -> list[str]:

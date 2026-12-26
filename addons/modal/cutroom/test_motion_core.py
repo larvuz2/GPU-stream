@@ -28,6 +28,8 @@ import pytest
 np = pytest.importorskip("numpy", reason="the motion engine draws with NumPy")
 pytest.importorskip("cv2", reason="the motion engine draws with OpenCV")
 pytest.importorskip("PIL", reason="the motion engine draws with Pillow")
+check = pytest.importorskip("check")
+common = pytest.importorskip("common")
 spec = pytest.importorskip("motionkit.spec")
 timing = pytest.importorskip("motionkit.timing")
 render = pytest.importorskip("motionkit.render")
@@ -295,9 +297,33 @@ def test_the_encoded_sound_peaks_under_minus_one_db_with_a_beat_under_the_voice(
     mixed = sound.mix(spec.load(folder), folder / "mix.wav")
     plain = folder / "plain.m4a"
     subprocess.run(["ffmpeg", "-v", "error", "-i", mixed, "-c:a", "aac", "-b:a", "192k", plain], check=True)
-    assert sound.true_peak(plain) > -1.0, "the encoder adds to this mix's peaks"
-    peak = sound.true_peak(sound.encode(mixed, folder / "sound.m4a"))
+    assert common.true_peak(plain) > -1.0, "the encoder adds to this mix's peaks"
+    peak = common.true_peak(common.encode_sound(mixed, folder / "sound.m4a"))
     assert -3.0 < peak < -1.0, f"the encoded sound peaks at {peak} dBTP"
+
+
+@needs_ffmpeg
+def test_a_finished_video_over_minus_one_db_has_its_sound_made_again_and_nothing_else(tmp_path: Path):
+    def video(name: str, hit: float) -> Path:
+        out = tmp_path / name
+        heard = f"aevalsrc='{hit}*(random(0)*2-1)*exp(-t/0.02)+0.3*sin(2*PI*220*t)*min(1\\,t*20)':s=48000:d=2"
+        made = ["-f", "lavfi", "-i", "color=c=navy:s=64x64:r=30:d=2", "-f", "lavfi", "-i", heard, "-c:v", "libx264", "-c:a", "aac", "-b:a", "160k"]
+        subprocess.run(["ffmpeg", "-v", "error", *made, out], check=True)
+        return out
+
+    def picture(path: Path) -> bytes:
+        return subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-map", "0:v", "-c", "copy", "-f", "md5", "-"], capture_output=True, check=True).stdout
+
+    hard, soft = video("hard.mp4", 0.84), video("soft.mp4", 0.2)
+    assert common.true_peak(hard) > -1.0, "a clip that opens on a hard sound is encoded over the peak"
+    drawn, untouched, loud = picture(hard), soft.read_bytes(), check.loudness(hard)
+    common.hold_peak(hard, "160k")
+    common.hold_peak(soft, "160k")
+    assert common.true_peak(hard) < -1.0
+    assert check.loudness(hard) > loud - 1, "one hard sound at the start does not make the whole video quieter"
+    assert picture(hard) == drawn
+    assert soft.read_bytes() == untouched
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["hard.mp4", "soft.mp4"]
 
 
 def test_a_nested_cue_on_a_word_never_said_is_a_problem_not_a_crash(project: Path):

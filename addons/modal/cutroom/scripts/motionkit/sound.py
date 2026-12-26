@@ -42,11 +42,7 @@ where there is a voice, and trims and pads it to the video's exact length in
 the filter graph. The output takes no `-t`: the normalizer's output starts a
 little after zero, so a duration cut there would drop as much from the end.
 
-AAC puts back other samples than it was given, and their peaks can stand
-decibels above the mix's, by an amount no setting of the encoder bounds. So
-`encode` measures the file it made and, where it peaks over `SOUND_PEAK`,
-makes it again that much quieter. The encoder's noise substitution is off:
-it has each player draw noise of its own, whose peaks no measurement holds.
+The mix is encoded by `common.encode_sound`, which holds its true peak.
 `music` is `{"file", "gain"}`, or just the file's name (the scene reads it
 as `{"file": ...}`); the bed starts at `MUSIC_GAIN`.
 """
@@ -70,9 +66,6 @@ from .elements import SoundEvent, events_of
 from .spec import OutsideProject, confined, number, where, written
 
 SR = 48000
-# The highest true peak an encoded sound may have, in dBTP: under the -1 that platforms ask for, by the tenth it is measured to
-SOUND_PEAK = -1.1
-ENCODE_TRIES = 5
 CHUNK_SECONDS = 10
 MERGE_FRAMES = 2
 NAMES = ("slap", "marker", "type", "scribble", "whoosh", "slide", "pop")
@@ -386,36 +379,6 @@ def problems(scene: Any) -> list[str]:
 def mix(scene: Any, out: str | Path, log: Any = None) -> Path:
     """The finished sound of a scene as a 48 kHz stereo WAV exactly as long as the video: voice, foley, and music; `RuntimeError` where FFmpeg fails."""
     return written(out, lambda temp: _mix(scene, temp, log))
-
-
-def encode(mixed: Path, out: Path) -> Path:
-    """The mix as AAC at 192k whose true peak is no higher than `SOUND_PEAK`; `RuntimeError` where FFmpeg fails.
-
-    A quieter copy is quantized anew and can peak elsewhere, so it is
-    measured again, `ENCODE_TRIES` times at most.
-    """
-    gain = 0.0
-    for _ in range(ENCODE_TRIES):
-        _run(["-y", "-i", str(mixed), "-af", f"volume={gain:.2f}dB", "-c:a", "aac", "-b:a", "192k", "-aac_pns", "0", str(out)])
-        over = true_peak(out) - SOUND_PEAK
-        if over <= 0:
-            break
-        gain -= over
-    return out
-
-
-def true_peak(path: Path) -> float:
-    """A sound file's true peak in dBTP, as FFmpeg's `ebur128` measures it, to a tenth; minus infinity for silence."""
-    report = _run(["-nostats", "-i", str(path), "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], level="info")
-    return float(report[report.rindex("Peak:") :].split()[1])
-
-
-def _run(args: list[str], level: str = "error") -> str:
-    """Run FFmpeg and return what it logged; `RuntimeError` with its last words where it fails."""
-    done = subprocess.run(["ffmpeg", "-hide_banner", "-v", level, *args], capture_output=True, text=True, errors="replace")
-    if done.returncode != 0:
-        raise RuntimeError(f"the sound could not be encoded: {done.stderr.strip()[-600:]}")
-    return done.stderr
 
 
 def _mix(scene: Any, out: Path, log: Any) -> None:
