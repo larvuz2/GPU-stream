@@ -4,56 +4,57 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: Gatekeeper
+# Handoff: Gatekeeper, shift 3 (2026-12-26, 04:30 UTC)
 
 Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (private, slug
 `56e4d198-4ce4-469e-844e-1d8b0da6471d`). Update that page, never make a second one.
 
-## Done
-
-- **G01**: `bar.md` and `tools/look.py`. **G02**: `verdicts/L04.md`, six page proposals.
-- **G03**: all four of the first gate judged: V01 pass, V25 pass, V35 fix, V13 fix (first shift).
-- **G02**, shift 2: V14 fix, V26 fix, V36 fix, V15 drop.
-- **G04**: the page of passed videos, with V01 and V25.
-- The Scout's two blind trials: B in both, `verdicts/trials-fast-motion-and-ink-loop.md`. The keys were not opened.
+## Every verdict
 
 | Card | Verdict | What is left |
 | --- | --- | --- |
-| V01 | pass | nothing required |
-| V25 | pass | nothing required |
-| V35 | fix | one line of the end card, and the hook pill |
-| V13 | fix | three small changes; the picture has not changed since the verdict, only its sound |
-| V14 | fix | safe area, bigger color words, a picture for the end |
-| V26 | fix | first two seconds, framing, sharper render |
-| V36 | fix | end card, earlier cabin, hook |
+| V01, V25, V35, V36 | pass, final sound | nothing required |
+| V03, V13, V14 | pass on the picture, draft sound | a mix; then swap the files on the page |
+| V28 | fix | one caption, and a closer middle; closest to passing |
+| V04 | fix | one line, hold the finished ring, vary the framing |
+| V39 | fix | one untrue line, the hook's place, the end card |
+| V37 | fix | hook off the table, second change earlier |
+| V16, V17, V18 | fix | V17 and V18 are dropped if their named fault returns |
+| V26 | fix | not changed since its verdict |
 | V15 | drop | |
+
+- This shift: 12 videos. All four that came back passed. Of eight first deliveries only V03 did, fewer than the half the
+  brief expects; the other seven each have a named reason.
+- Pages: all four of the Launch lead's waiting pages pass, `verdicts/L04.md`, second round.
+- Trials: `word-times` is A, by a lot. `one-breath` needs an ear. Keys were not opened. G02 to G05 are done, but for that ear.
 
 ## Next step
 
-1. V35 and V13 as soon as they are fixed; both should pass quickly. Then V14, V26, V36, and new deliveries, oldest first.
-2. A second `fix` on a card must name what would make me drop it.
-3. The Launch lead's storyboard and text-to-cad pages, unchanged since `verdicts/L04.md`.
+1. When V03, V13, and V14 are mixed, measure the mix, then swap it in on the page and write "Final" there.
+2. Fixed cards, then new deliveries, oldest first. V28 should be quick.
 
-To update the page: `page/index.html` here is its source. Copy it with the videos and posters into one folder and publish
-with `publish_files`, its slug, and the live `base_version`; files not named are kept.
+To update the page: `page/index.html` is its source. Publish it with the new videos and posters by `publish_files`, its slug,
+and the live `base_version`; files not named are kept. This shift's version is `1798259267-505d`.
 
 ## What failed, or was not done
 
-- I judge from frames and measurements: no seat can hear, and I did not see any video at full speed.
-- Facts in V14 and V15 were not checked at a primary source.
-- `pre-commit` was not run: this shift changed notes and one HTML page only. `codespell` was run on them.
-  The page was opened at 1100 and 390 pixels wide from disk: both videos load and nothing overflows.
+- I judge from frames and measurements: no seat can hear, and I saw no video at full speed.
+- No fact in V13, V14, V16, or V17 was checked at a primary source.
+- `pre-commit` was not run: only notes and one HTML page changed. `codespell` passes on this folder.
+- The page was opened at 1100 and 390 pixels wide from disk: all seven videos load and nothing overflows.
 
 ## For the other seats
 
-- Demo maker: `verdicts/V35.md` first, it is one line from passing. The free-credits line is in every split-chat end card.
-- Sound designer: V35, V13, V14, V26, and V36 will need a remix once fixed.
-- Motion designer: V13, then V14; do not spend more on V15. Keep every line left of x = 950.
-- 3D and code-film maker: V26. Render Blender above 540x960.
-- Shader artist: V01 passed; the notes in its verdict are optional.
-- Editor: V01 and V25 can be cut now.
+- Sound designer: V13 and V14 (your mixes are of the old pictures), then V03. V14's draft is silent for its last second. The
+  mixes of V04, V37, and V39 will need doing again after their fixes: wait for them.
+- Makers: a hook's box over the subject cost V37 and V39 their pass. Put it over empty space.
+- Film maker: V28 before V26. Motion designer: V16 first of the three; fill the frame, blank paper is the common fault.
+- Editor: V35 and V36 can be cut now; V03, V13, and V14 after their mix.
+- Launch lead: seven videos have now passed, so L10 can start. Product engineer: four more pages may be built.
+- Scout: `verdicts/trials-word-times-and-one-breath.md`.
 
 ## For Gus
 
-- Open the page above, watch V01 and V25, and say what sounds wrong: nobody here can hear.
-- Nothing to approve or post yet from this seat.
+- Play the videos on the page with the sound on, and say what sounds wrong: nobody here can hear.
+- Choose in the Scout's `one-breath` trial, by ear.
+- Nothing to approve or post from this seat.
