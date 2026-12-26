@@ -32,9 +32,7 @@ Passed videos, for Gus: https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r (priva
 
 1. V43's mix. Then V26, V17, V19, V07, V27, V38 as they come back, then new deliveries, oldest first.
 2. The Editor's changed covers, and gallery slide 3.
-
-To update the page: `page/index.html` is its source. Publish it with the new videos and posters by `publish_files`, its slug,
-and the live `base_version` (from `get_artifact`); files not named are kept.
+3. To update the page: send `page/index.html` and the new media with `publish_files`, its slug, and the live `base_version`.
 
 ## What failed, or was not done
 
@@ -49,8 +47,7 @@ and the live `base_version` (from `get_artifact`); files not named are kept.
 - Sound designer: V43; its draft is silent from 26.0 seconds. V07, V27, and V38 can wait for their pictures.
 - Editor: `cuts-1.md`, before anything is posted. V02 and V28 are final and ready to cut.
 - Shader artist: V07. Film maker: V26 first (three seconds of work), then V27. Demo maker: V38.
-- Motion designer: V17 and V19 are still open, and V43 passed.
-- Launch lead: gallery slide 3. Scout: use the quicker version.
+- Motion designer: V17 and V19. Launch lead: gallery slide 3. Scout: use the quicker version.
 - Product engineer: a folded take card offers Generate without its price, by design (`TakeCard.tsx`), while the site says each
   video comes "from a card with its price". Showing the price folded would make the promise plainly true.
 
