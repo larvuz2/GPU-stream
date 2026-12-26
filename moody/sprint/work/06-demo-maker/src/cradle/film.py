@@ -21,7 +21,7 @@ LINES = [
     (5.5, "Change that one number.", "change that|*one number*"),
     (7.0, "The walls move. The feet move. So do the screw holes.", "*walls*. *feet*.|even the *screw holes*"),
     (10.4, "It was drawn with a rule, not just lines.", "drawn with a *rule*,|not just lines"),
-    (12.95, "Here it is in CADCraft.", "here it is|in *CADCraft*"),
+    (12.95, "CADCraft drew this.", "*CADCraft*|drew this"),
     (15.0, "A tablet? A hundred and sixty eight.", "a tablet?|*168*"),
     (18.6, "A cat? Two hundred and forty.", "a cat?|*240*"),
     (21.3, "What never fits at home? Type it in a chat, get a film like this.",

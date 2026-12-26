@@ -218,8 +218,10 @@ function cat(t, x, y, stretch, turn) {
   const twitch = wobble(t, 21.6, 0.25) + wobble(t, 24.6, 0.25);
   for (const d of [-1, 1]) {
     c.save(); c.translate(d * 46, -38); c.rotate(d * 0.1 + (d > 0 ? twitch : 0));
-    c.fillStyle = fur; c.beginPath(); c.moveTo(-28, 12); c.quadraticCurveTo(d * 2, -26, d * 14, -54); c.quadraticCurveTo(d * 30, -18, 28, 14); c.fill();
-    c.fillStyle = '#d98a93'; c.beginPath(); c.moveTo(-13, 4); c.lineTo(d * 11, -35); c.lineTo(15, 6); c.fill(); c.restore();
+    // one ear, mirrored whole for the other side
+    c.scale(d, 1);
+    c.fillStyle = fur; c.beginPath(); c.moveTo(-28, 12); c.quadraticCurveTo(2, -26, 14, -54); c.quadraticCurveTo(30, -18, 28, 14); c.fill();
+    c.fillStyle = '#d98a93'; c.beginPath(); c.moveTo(-13, 4); c.lineTo(11, -35); c.lineTo(15, 6); c.fill(); c.restore();
   }
   blob(0, 0, 74, 62, fur);
   c.fillStyle = white; c.beginPath(); c.moveTo(0, -18); c.quadraticCurveTo(10, 8, 34, 22); c.quadraticCurveTo(24, 52, 0, 52); c.quadraticCurveTo(-24, 52, -34, 22); c.quadraticCurveTo(-10, 8, 0, -18); c.fill();
