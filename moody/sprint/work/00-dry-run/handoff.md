@@ -42,6 +42,8 @@ Publishing tools are there: `claude-artifacts` has `publish_version`, `publish_f
 The Higgsfield and Lovable servers also list publish or deploy tools.
 
 ## For Gus
+- `git add` skips every `work/<seat>/out/` (ignore rule `.gitignore:8:out/`), so finished media needs `git add -f` or an
+  exception in `.gitignore`. The first push of this shift left `test.mp4` out for that reason.
 - The connectors the sprint bans are visible in this session. The session's deny rules are written by name
   (`mcp__Supabase`, `mcp__Higgsfield`, ...), while these servers appear under ids, so the rules may not match them.
   Not tested. Detach the connectors from the sprint environment or task, or deny them by id.
