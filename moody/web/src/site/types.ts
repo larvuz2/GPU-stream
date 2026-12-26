@@ -86,11 +86,11 @@ export interface ContentPage {
   start: PageStart;
   /** The line under the prompt box, where the page's job needs a plain one of its own instead of `START_FREE`. */
   startLine?: string;
-  /** The catalog apps the page's job runs in (`catalog.json`, `apps[].id`), the most central first. */
+  /** The catalog apps the page's job runs in (`catalog.json`, `apps[].id`), the most central first; none on the pricing page. */
   apps: readonly string[];
   /** The body, in reading order: four to seven sections. */
   sections: readonly PageSection[];
-  /** How the job gets done in Moody: three to five steps. */
+  /** How the job gets done in Moody: three to five steps, or none on the pricing page. */
   steps: readonly PageStep[];
   /** Questions and answers: four to seven. */
   faq: readonly FaqEntry[];

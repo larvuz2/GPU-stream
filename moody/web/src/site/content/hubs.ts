@@ -20,11 +20,9 @@ import {
   findProvider,
   IDLE_SHUTDOWN_MINUTES,
   liveApps,
-  monthCredits,
   namedRegions,
   type CatalogApp,
   type FeaturedModel,
-  type Plan,
   type Tier,
 } from '../../lib/catalog';
 import { contextText, creditCount, usd } from '../../lib/format';
@@ -42,9 +40,6 @@ const SIGNUP = creditCount(catalog.signup_credits);
 /** What one credit is worth, such as `$0.01`. */
 const CREDIT_VALUE = usd(catalog.credit_usd);
 
-/** Credits one dollar buys at the base rate. */
-const CREDITS_PER_DOLLAR = creditCount(Math.round(1 / catalog.credit_usd));
-
 /** The cheapest plan's price a month. */
 const FROM_PRICE = usd(Math.min(...catalog.plans.map((plan) => plan.usd)));
 
@@ -55,11 +50,6 @@ const PLANS = allOf.format(
 
 /** The top-ups in one phrase: "1,000 credits for $10, …, or …". */
 const PACKS = oneOf.format(catalog.credit_packs.map((pack) => `${creditCount(pack.credits)} credits for ${usd(pack.usd)}`));
-
-/** Whether every pack sells credits at the base rate, so the page can say so. */
-const PACKS_AT_BASE_RATE = catalog.credit_packs.every(
-  (pack) => Math.round(pack.credits * catalog.credit_usd * 100) === Math.round(pack.usd * 100),
-);
 
 /** The apps anyone can work in today, by name. */
 const LIVE_APPS = allOf.format(liveApps.map((app) => app.name));
@@ -185,20 +175,6 @@ const TIERS = allOf.format(
     (tier) => `${tier.name} (${tier.gpu === null ? 'software rendering' : `NVIDIA ${tier.gpu}, ${tier.vram_gb} GB of video memory`})`,
   ),
 );
-
-/**
- * A plan as one line of the pricing page: its price a month, its credits a week, what its weeks give
- * beyond its price at the base rate where they give more, and who it suits.
- *
- * @param plan The plan.
- * @returns The line.
- */
-function planLine(plan: Plan): string {
-  const bonus = Math.round(((monthCredits(plan) * catalog.credit_usd) / plan.usd - 1) * 100);
-  const extra = bonus > 0 ? `, ${bonus}% more than ${usd(plan.usd)} buys at the base rate` : '';
-  const mark = plan.featured === true ? ' (the recommended plan)' : '';
-  return `${plan.name}${mark}: ${usd(plan.usd)} a month for ${creditCount(plan.week_credits)} credits a week${extra}. ${plan.blurb}`;
-}
 
 /**
  * An app as one line of the about page: its name, its version where it has one, and its catalog tagline.
@@ -798,63 +774,41 @@ export const hubPages: readonly ContentPage[] = [
         'Three gig poster options for my band, so I can pick one',
       ],
     },
-    apps: ['blender', 'filmcraft', 'unreal', 'photocraft', 'soundcraft', 'cutroom', 'cadcraft'],
+    apps: [],
     sections: [
       {
-        heading: 'Moody plans and prices',
+        heading: 'How Moody plans work',
         paragraphs: [
-          'Each plan is a monthly subscription that gives you an allowance of credits every week, to spend on anything Moody’s [creative AI](/creative-ai/) does for you. The allowance resets each week and does not carry over. Every plan includes the same things: a fresh allowance every week, top-ups at any time, and changing or canceling at any time. Moving to a bigger plan takes effect at once, with the difference prorated; moving to a smaller one takes effect at the end of the period. A canceled plan ends, and the extra credits on your balance stay.',
-        ],
-        bullets: catalog.plans.map(planLine),
-      },
-      {
-        heading: 'Credit packs and top-ups',
-        paragraphs: [
-          `On a plan you can add extra credits whenever you like, used after the week’s allowance: ${PACKS}.${PACKS_AT_BASE_RATE ? ` Every pack is priced at the base rate of ${CREDITS_PER_DOLLAR} credits a dollar.` : ''} Packs are sold only to accounts with an active plan, and a pack’s credits arrive once its payment succeeds. Plans and packs are paid through Stripe.`,
+          'A plan’s weekly credits can go to anything Moody’s [creative AI](/creative-ai/) does for you, and every plan opens the same things. Moving to a bigger plan takes effect at once, with the difference prorated; moving to a smaller one takes effect at the end of the period. Plans and top-ups are paid through Stripe, and a top-up’s credits arrive once its payment succeeds.',
         ],
       },
       {
         heading: 'What a credit is worth and what it pays for',
         paragraphs: [
-          `One credit is ${CREDIT_VALUE}, so a dollar buys ${CREDITS_PER_DOLLAR} credits at the base rate. Credits are kept to a thousandth, so a small charge is exact. Each thing below is charged at what it costs Moody plus a margin. Model and machine prices change, so this page names none: the studio shows a machine’s rate in credits an hour, an approval shows a video’s estimate before it runs, and every result says what it cost.`,
+          `One credit is ${CREDIT_VALUE}, and a small charge is kept to a thousandth of one. Each thing below is charged at what it costs Moody plus a margin. Those prices change, so this page names none: the studio shows a machine’s rate in credits an hour, a video’s details show its price before you generate it, and every result says what it cost.`,
         ],
         bullets: [
-          'The agent: its planning, writing, and every step it takes, charged for the tokens its model reads and writes. With your own Anthropic key, Anthropic bills you for Claude instead. The [AI creative agent](/ai-creative-agent/) page explains what it does.',
-          'What it generates: images, video, music, sound effects, and speech, at the price billed for each call. The [AI models](/models/) page explains how.',
-          'Machines: the cloud machines apps run on, by the minute while they run, including the machine the agent runs its own commands on for your project.',
-          'Outside tools: data and services the agent calls for you, such as social profiles or search results.',
+          'The [AI creative agent](/ai-creative-agent/): the tokens its model reads and writes.',
+          'Images, video, music, sound effects, and speech: the price billed for each call, as the [AI models](/models/) page explains.',
+          'Machines: each minute they run, including the one the agent runs its own commands on for your project.',
+          'Outside tools the agent calls for you, such as social profiles or search results.',
         ],
       },
       {
         heading: 'Cloud GPU pricing: machine time by tier',
         paragraphs: [
-          `Apps that need a machine run on one of ${catalog.tiers.length} tiers. Each tier has a price in whole credits an hour, its cost plus a margin, shown in the studio before you start a machine, and a running machine is charged a sixtieth of it each minute. To start one, your balance has to cover a minute of every machine you have open, the new one included. A machine with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, and when your credits run out, running machines stop and save their work into the project. You can run as many machines at once as your credits cover.`,
-          'For rendering, see the [Blender render farm](/blender-render-farm/) page; for a GPU desktop without the agent, see the [cloud workstation](/cloud-workstation/) page. The tiers, cheapest first:',
+          `Each of the ${catalog.tiers.length} tiers has a price in whole credits an hour, and a running machine is charged a sixtieth of it each minute. To start one, your balance has to cover a minute of every machine you have open, the new one included; you can run as many at once as it covers. For rendering, see the [Blender render farm](/blender-render-farm/) page; for a GPU desktop without the agent, see the [cloud workstation](/cloud-workstation/) page.`,
         ],
         bullets: catalog.tiers.map((tier) => `${tier.name}: ${hardware(tier)}. ${tierUse(tier)}`),
       },
       {
         heading: 'What is free in Moody',
         paragraphs: [
-          'Running the agent, the models, and the machines costs money, so Moody is paid after the starting credits. Some of it costs nothing:',
-        ],
-        bullets: [
-          `${SIGNUP} credits when you sign up, with no card.`,
-          `Apps in your browser tab use no machine time: ${allOf.format([...TAB_APP_NAMES, 'the Three.js game'])}. The agent’s work in them still uses credits.`,
-          'Keeping projects, their libraries, and their versions uses no credits.',
-          'With your own Anthropic key, Claude turns use no credits; Anthropic bills you for them.',
+          `Keeping projects, their libraries, and their versions uses no credits. Apps in your browser tab use no machine time: ${allOf.format([...TAB_APP_NAMES, 'the Three.js game'])}. The agent’s work in them still uses credits.`,
         ],
       },
     ],
-    steps: [
-      { title: 'Sign up', body: `Start with ${SIGNUP} free credits for your first pictures, and no card.` },
-      {
-        title: 'Make something',
-        body: 'Describe a project; a video shows its price before it is made, and each result shows what it cost.',
-      },
-      { title: 'Choose a plan', body: 'When the starting credits run out, pick the plan that fits how much you make each week.' },
-      { title: 'Top up as needed', body: 'On a plan, add a credit pack whenever a week runs short.' },
-    ],
+    steps: [],
     faq: [
       {
         question: 'Is Moody free?',
@@ -885,17 +839,8 @@ export const hubPages: readonly ContentPage[] = [
           'Plans give credits every week, and GPU time is paid from them by the minute at the tier’s rate, so your credits go to whatever mix of machines, generation, and agent work your projects need.',
       },
     ],
-    related: [
-      'creative-ai',
-      'models',
-      'ai-creative-studio',
-      'about',
-      'cloud-workstation',
-      'blender-render-farm',
-      'ai-video-generator',
-      'vagon-alternative',
-    ],
-    updated: '2026-12-25',
+    related: ['models', 'cloud-workstation', 'blender-render-farm', 'ai-video-generator'],
+    updated: '2026-12-26',
   },
   {
     slug: 'about',
