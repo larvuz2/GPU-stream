@@ -6,7 +6,7 @@
 
 # A word that does what it means
 
-In a Bold Words video (`words`), a large word can act: "grow" grows, "shrinks" shrinks, "half" splits,
+In a Bold Words video (`words`), a large word can act: "grow" grows, "shrinks" shrinks, "half" breaks in two,
 "fall" falls. It is a kind of the project's own style, below, since the ready-made one has only arrivals.
 
 ## When
@@ -16,7 +16,10 @@ In a Bold Words video (`words`), a large word can act: "grow" grows, "shrinks" s
 - **On the word a line turns on**, alone on its own line under the rest of the sentence.
 - **Not on every line.** Keep at least one line in the video that only stands there: by the fourth act in a row it tires.
 - **Whole first.** The word stands complete for half a second before it acts (`wait`, 15 frames at 30 a second), so the
-  line has to leave it time: about a second and a half from the word to the next line.
+  line has to leave it time: about a second and a half from the word to the next line. Where the voice leaves less,
+  shorten `wait` to no less than 10 and `dur` a little, or let the word only stand.
+- **The word is the largest thing on the screen** once it has grown, and before it shrinks. Where the rest of the line comes out as large, make that smaller.
+- **In the middle of a sentence** ("say *less* than you can do") the word stands between the two parts of the line, in reading order.
 - **Never end the video on a shrunk word.** It leaves an empty screen. A fall is a good last picture.
 
 ## The kind
@@ -59,10 +62,13 @@ def act(ctx: Ctx, el: Element) -> None:
     t = core.clamp01((age - int(el.get("wait", 15))) / max(1, int(el.get("dur", ACTS[how]))))
     scale, seen, _, _ = ctx.arrival(el)
     x, y = ctx.screen(el)
-    if how == "split":  # the halves stay close enough to be read as one word
-        half, gone = word.shape[0] // 2, core.ease_out_back(t) if t else 0.0
-        for part, side in ((word[:half], -1), (word[half:], 1)):
-            box = core.composite(ctx.canvas, part, x + side * 26 * gone, y + side * (half / 2 + 20 * gone) * scale, scale=scale, angle=-2.5 * gone * side, opacity=seen)
+    if how == "split":  # broken between two letters, so that every letter stays whole
+        width = word.shape[1]
+        gaps = [c for c in np.where(word[..., 3].max(axis=0) <= 8)[0] if width / 4 < c < width * 3 / 4]
+        cut = int(min(gaps, key=lambda c: abs(c - width / 2), default=width // 2))
+        gone = core.ease_out_back(t) if t else 0.0
+        for part, side, middle in ((word[:, :cut], -1, (cut - width) / 2), (word[:, cut:], 1, cut / 2)):
+            box = core.composite(ctx.canvas, part, x + (middle + side * 34 * gone) * scale, y + side * 16 * gone, scale=scale, angle=5 * gone * side, opacity=seen)
             ctx.mark(el, box, True)
         return
     turn = 0.0

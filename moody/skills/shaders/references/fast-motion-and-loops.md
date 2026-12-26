@@ -42,7 +42,7 @@ vec3 scene(vec2 uv, float t) {
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = (2.0 * fragCoord - iResolution.xy) / iResolution.y;
-    float jitter = interleavedGradientNoise(fragCoord, iFrame);
+    float jitter = interleavedGradientNoise(floor(fragCoord), iFrame);
     vec3 light = vec3(0.0);
     for (int i = 0; i < SHUTTER_SAMPLES; i++) {
         light += scene(uv, iTime + SHUTTER * ((float(i) + jitter) / float(SHUTTER_SAMPLES) - 0.5));
@@ -55,7 +55,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 - **Average the light, then tonemap once.** This is not the rule for antialiasing, which tonemaps each sample: a shutter
   gathers light, and a bright bar should leave a bright streak.
 - **The jitter** gives each pixel its own moments, so 8 to 12 samples read as a smear with fine grain and not as a row of
-  copies. Too few samples show as dots or copies along the fastest edges: add samples.
+  copies. Too few samples show as dots or copies along the fastest edges: add samples. A line thinner than what it moves
+  between two samples still shows as a hatch: soften its edges by that distance.
 - **Set `FPS` to the render's `fps`.** A longer shutter turns the picture soft; a much shorter one brings the jumps back.
 - **It costs up to a scene per sample.** Measured, a flat tunnel with 12 samples took 1.8 times as long as with one, and
   raymarched balls with 8 took about 5 times. Use it throughout on a flat scene. On a raymarched one, make that part of
@@ -112,6 +113,10 @@ Render it with `seconds` equal to `LOOP_SECONDS` and **without** `loop`, which w
   during a loop is still like itself, and its contrast swells (by a third in one measured): give it at least a couple of its largest cells to travel, or a
   longer loop.
 - **`smoothstep`, not a straight `k`**: the change then starts and ends at rest, and the speed does not jump at the join.
+- **For smoke, keep this `density`** and light it from the difference between two places: folded `fbm` gives veils and wisps.
+  `billowFbm` in its place gives hard lumps that look like rock.
+- **Watch the brightness.** Different parts of the noise pass through the frame, so the whole picture can grow lighter and darker once a loop, which shows behind
+  text. Compare the mean brightness of several frames; where it swings by more than a third, add a constant to `q` for another part of the noise, or draw smaller folds.
 - **It reads the noise twice.** On a heavy field, drop an octave before giving up the loop.
 - **Not for this:** an object, a creature, a camera's path, or a plume that rises from a source. Give those whole turns, or
   `loop: true`.

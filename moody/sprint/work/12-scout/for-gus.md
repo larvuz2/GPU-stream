@@ -28,16 +28,21 @@ page also found out how to draw upright.
 ![Five moments of the robot at a red light](gus/code-film.jpg)
 
 **4. Videos of words: a word that does what it means.** "Shrinks" shrinks, "half" splits, "fall" falls, where today every word slams in and stays. *Trial: clearly better in both pairs, two and three to one.* It hid nothing, since anyone sees
-which version acts. The limits the Gatekeeper asked for are in, and that newer version was not judged again. `gus/acting-word.mp4` has it moving, with sound. One small rule comes along, for told stories: what the ending needs is in the picture from the start.
+which version acts. The limits the Gatekeeper asked for are in. A word that splits now breaks between two letters, since it could not be read before; that newer version was not judged again. `gus/acting-word.mp4` has it moving, with sound. One small rule comes along, for told stories: what the ending needs is in the picture from the start.
 
 ![Three words that act](gus/acting-word.jpg)
+
+**Tried by agents that had never seen them (first and fourth)**: four agents got only the skills and a request. All four found the right page by themselves, and three made a good
+clip; the neon city is the best. The smoke looked like rock, because its agent left the recipe. What confused them is repaired. `K20.md` has it all.
+
+![Six frames in a row at the end of a slow stretch, and six as it surges](trials/fresh-agents/s1.jpg)
 
 **Not known**: whether a person using Moody gets better films from them. Nobody has tried them in the live product.
 
 ## To make one pull request of the four
 
-Run in a fresh clone on 26 December, against `main` at 42d2f06, and pushed nowhere: 16 files, 713 lines added, 13 removed. The repository's hooks passed on these files, and so did 280 tests, none skipped: the shader, Blender, and
-code-film ones, and those of `test_api.py` on skills. The 197 shader tests that could not run before ran this time.
+Run in a fresh clone on 26 December, against `main` at 42d2f06, and pushed nowhere: 16 files, 724 lines added, 13 removed since the last change to two pages. The repository's hooks passed on these files, and so did 280 tests, none skipped: the shader, Blender, and
+code-film ones, and those of `test_api.py` on skills. The 197 shader tests that could not run before ran this time. After the last change only 67 were run again: those of `test_shaders.py`, and those of `test_api.py` on skills, motion, and references.
 
 ```sh
 git clone https://github.com/larvuz2/gpu-stream moody-four && cd moody-four
