@@ -6,7 +6,7 @@
 
 # Skills ready for Gus
 
-Two recipes won their blind trials (`work/02-gatekeeper/verdicts/trials-fast-motion-and-ink-loop.md` on
+Two recipes for `shaders` won their blind trials (`work/02-gatekeeper/verdicts/trials-fast-motion-and-ink-loop.md` on
 `claude/sprint-02-gatekeeper`; B is the version with the idea in both keys). They are one addition to an existing skill.
 
 ## `shaders`: fast motion, and loops of what drifts
@@ -21,6 +21,20 @@ Checked with Moody's own checker and CPU renderer, not `shade.ts` alone. That fo
 `shade.ts` lets through: `smoothstep` with its edges reversed, which `shader_check` refuses. Not checked: a person watching
 at full speed (the Gatekeeper judged stills and measurements), and an agent following the page in a project.
 
+## `blender`: a still camera, and little that moves
+
+The trial `moving-tiles`: no difference a viewer would see, and the Gatekeeper says to take the quicker one
+(`verdicts/trials-moving-tiles.md`). That was 6.4 times quicker there. Our own code; no outside source to credit.
+
+- `references/rendering.md`: a section with a script that draws the still part once, then only what changes. It is better
+  than what was tried: V28's rectangles were set by hand, and a hand-set margin missed a long shadow by 46 of 255 on a new test scene. The
+  script finds them from a quarter-size frame (0.8 of 255 at worst), and checks itself against three whole frames.
+- `references/quality.md`, "A region again": "identical inside" holds only with the denoiser off. `SKILL.md`: one phrase in its table.
+- `moody/control/test_blender_moving_parts.py`: four tests; two need NumPy and are skipped where it is not installed.
+
+Checked on Blender 5.3.1 as a Python module, on a processor: shadows, motion blur, a glowing mover, a file set to video, a moving camera
+(refused), a second run. Not checked: Moody's own Blender 5.2.4, a GPU, a simulation, or an agent following it.
+
 ## For the sprint, not a skill: word times read from the voice
 
 `word-times` won its blind trial by a lot (`verdicts/trials-word-times-and-one-breath.md`). `tools/read_aloud.py` here takes
@@ -30,7 +44,7 @@ over 510 sounds, which `say.py` splits. Moody's product speaks through another s
 
 ## Waiting for a choice
 
-`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `moving-tiles` waits for the Gatekeeper.
+`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus.
 
 ## For `addons/`: faults of `cutroom motion`, described and not changed
 
