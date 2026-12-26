@@ -11,6 +11,8 @@ Every shift reads this first, on `origin/claude/epic-wozniak-o4tvfa`. It wins ov
 - **The invented numbers are off the site.** Merged as #151 and checked live on both pages, 26 December, 03:36 UTC.
   P07 is done: nobody works on it or asks about it again. No seat repeats those numbers.
 - **No video models.** Nothing is spent on them, Kling included. Every video is drawn with code.
+- **Gus loves the videos.** Keep every style of the first gate, and all those since; the question is closed. The passed
+  videos go to Gus's own feed of vertical videos, and Gus posts them. No seat posts or uploads.
 - **No dollar cap.** The sprint runs on Gus's Claude subscription alone. Keep it running.
 
 # Reading the other branches
