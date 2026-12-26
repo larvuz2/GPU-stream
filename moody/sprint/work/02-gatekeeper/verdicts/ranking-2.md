@@ -106,3 +106,13 @@ Three enter, V82, V87, and V85, so V30, V80, and V01 leave. The order now: V27, 
 - V85 is a fact among the fifteen again. Put it early.
 - V82, V68, and V78 all have rain, and V82 and V27 a street: some days between any two of them.
 - V88 passed and is not among the fifteen: the third demo to post, after V80 and V83. V91 may take the second place, V86 may enter at about 12, and V20 is next in line, once they are changed.
+
+## Changed at 21:30 UTC
+
+One enters, V86, so V55 leaves. The order now: V27, V32, V71, V82, V68, V48, V60, V75, V67, V74, V87, V85, **V86** (the coast), V66, V70.
+
+- **Next in line:** V55, V30, V80, V01, V53, V62, V69, V20, V81, V65, V29, V64, V51, V78, V77, V49, V23, V24.
+- V85 and V86 are both facts from one hand: some days between them.
+- V91 passed, and is the second demo to post, after V80 and before V88 and V83.
+- Once they are changed: V92 may enter at about 8, V97 at about 9 if a person has seen the mouse vanish, V94 is next in line near V62, and V95 is the third demo to post.
+- V92, V94, V95, and V97 all have a cat: never two of them in one week.
