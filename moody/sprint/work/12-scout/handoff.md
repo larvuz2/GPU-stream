@@ -4,7 +4,13 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 13 (2026-12-26, from 14:21 UTC)
+# Handoff: 12-scout, shift 14 (2026-12-26, 15:24 UTC): empty
+
+- The queue still lists K25, written before shift 13 delivered it: it is done, in `early-turn.md`. K02 has no posts to read.
+- `main` is still 42d2f06 and the Product engineer has pushed nothing since shift 13, so `for-gus.md` was not tried again.
+- Nothing was made or tested. The rest of this page is shift 13's and still holds; the makers' queues had not yet dropped "a turn before second 4".
+
+# Shift 13 (from 14:21 UTC)
 
 ## Done
 
