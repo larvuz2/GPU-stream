@@ -1,0 +1,47 @@
+{
+ "_about": "A project style. Every field may be left out (the base's stands); a key starting with _ is a note. The manual is moody/skills/motion/references/styles.md.",
+ "title": "Acts",
+ "summary": "One line: what it looks like and what it suits.",
+ "base": "words",
+ "_palette": "Roles to #RRGGBB: paper (the field), ink (type and lines), accent (the one thing that matters), sheet (cards, tags, plates), on-sheet (type on a sheet). Add any role and name it in a scene.",
+ "palette": {
+  "paper": "#141414",
+  "ink": "#F3F0E8",
+  "accent": "#FF4F79",
+  "muted": "#7A766E",
+  "sheet": "#F3F0E8",
+  "on-sheet": "#141414"
+ },
+ "_fonts": "The face each use is set in: a role (heavy, display, type, type-bold, serif, hand, marker, rounded, soft-serif, geometric, geometric-bold, slab, condensed, elegant, pixel, mono) or a .ttf/.otf in motion/styles/fonts.",
+ "fonts": {
+  "title": "heavy",
+  "label": "display",
+  "note": "marker",
+  "body": "heavy"
+ },
+ "_grain": "Paper grain and dust over every frame: amount, specks, dark (true on a dark field), seed; false for none.",
+ "grain": {
+  "dark": true,
+  "amount": 0.07,
+  "specks": 150,
+  "seed": 11
+ },
+ "_motion": "twos: motion on every other frame, as hand animation; boil: [px, degrees] a held drawing trembles; drift: how far the camera breathes, 0 to 0.2.",
+ "twos": false,
+ "boil": [
+  0.0,
+  0.0
+ ],
+ "drift": 0.012,
+ "_looks": "texture: fiber, halftone, scanlines, bloom over every frame (a list, or {name: strength}); ease: snappy, soft, bouncy, linear for every arrival (null keeps each kind's own); stagger: frames between things that land together; type_scale: every shared text kind's type larger or smaller.",
+ "texture": [],
+ "ease": null,
+ "stagger": 0,
+ "type_scale": 1.0,
+ "_kinds": "Fields laid under every element of a kind: arrive, leave, font, size, and the looks (wobble, rough, torn, texture, shadow, glow, misprint, idle, arrive_ease).",
+ "kinds": {
+  "text": {
+   "arrive": "fade"
+  }
+ }
+}

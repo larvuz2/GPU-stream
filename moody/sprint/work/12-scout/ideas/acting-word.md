@@ -37,3 +37,19 @@ not for a shadow, and V48 has no verdict. There is no evidence for it yet.
   three words turned over, which speaks against "one word a video".
 
 **Ask again when** V21's second version passes, without the one-word rule.
+
+# Second vote, shift 8
+
+**What changed.** V21's second version passed: each of its three words turns over at its answer, and the old meaning comes up under it. "The turn now does the
+work", says the verdict, where the first version, with the turn only in the hook, was sent back. That is one film judged with and without the acting word.
+
+**The idea now.** No one-word rule. A word acts where its meaning is a movement, a size, or a contradiction, and where a film asks several times, each answer
+acts the same way. The act takes the place of a card that would only state it. The rest as above.
+
+## Votes on it: 3 yes. It passed, and is tried in `trials/acting-word/`.
+
+- **Maker, yes.** The style already draws word by word. Better inside `phrase` than as a kind of its own. Leave out "blue in red": a color is no act.
+- **Growth, yes, narrowly.** V21's second version also had two wording repairs, so it is no clean pair. That it lifts views is a guess. Change only the act
+  between the two, and use another script than V21's. (Done so.)
+- **Skeptic, yes, for a trial.** Nothing in `words.md` makes a word act. One film, one judge praising a change they asked for; only a turn-over
+  was shown, the other acts have no evidence. V14 is no example. No objection on license or safety.
