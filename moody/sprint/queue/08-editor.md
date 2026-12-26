@@ -6,8 +6,8 @@
 
 # Queue: Editor and publisher
 
-Written in hour 17 (26 December, 19:27 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
-to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -40,17 +40,17 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 - For a film that passes: its cover, and its text in English. A Spanish text only if it takes you a few minutes.
 - `post-next.md` is good, thank you. Let it link the `url` of the feed (`FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`) and not our branches: that is the file which was cleared.
 
-## E38 · The feed, checked
+## E03 · What passed
 
-Done, and useful: no file is stale. The fifteen entries without a note on their sources, and two older Spanish texts, are in `for-gus.md`. The feed has an owner; check it again only when something new is in it.
+**V75** and **V81** have their final sound since 19:39 UTC: a row each. V81 three weeks from V16. Then **V82**, **V20**, **V87**, **V85**, **V88** as they pass: cover, English text, row. V87 is for the days before a weekend, V82 for a day between two facts.
 
-## E03 · Cut what passed
+## E36 · The table of invitations
 
-**V68**, **V83**, **V78**, and **V74** have their final sound (18:47 UTC). After them **V75**, **V85**, **V87**, and **V88** as they pass: cover, text, and a row. V68 is 11.25 MB, close to the limit, and two weeks from V27, whose street it shares; some days from V78, which has the same rain. V83's post must not call its picture a photograph, nor say that Moody's agent chose the settings. V81 and V16 three weeks apart, once V81 passes.
+Good, with V75 in it. Add each new film: film, angle, words. The Scout's `invitations.md` asks for exactly this once films are out: which words brought a visit.
 
-## E36 · The next films carry an invitation
+## E39 · Facts between the stories
 
-From V75 on a film ends on a line of its own that invites the viewer to make a video by chatting (`cta` in its `.json`). A cut keeps that line whole, with the picture under it. The post beside it does not repeat it. Keep a small table in the calendar: film, angle, words, so that the angles can be compared once people have watched.
+No fact is left among the Gatekeeper's first fifteen. Look at the first two weeks of the calendar once with that eye: V53, V62, V69, and V81 stand between stories, never two stories of one manner in a row. If that already holds, say so and change nothing.
 
 ## E22 · Fewer bytes
 

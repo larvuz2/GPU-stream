@@ -6,8 +6,8 @@
 
 # Queue: New-user tester
 
-Written in hour 17 (26 December, 19:24 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
-to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,16 +16,15 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T31 · Do they hear the invitation?
+## T33 · Your bugs 26 and 27, repaired
 
-The first films begun after 18:00 UTC are there: **V75**, **V85**, **V87**, **V88** (`media/` on the makers' branches). Show them to two fresh readers beside **V66**, with their captions. Do they retell the story? What do they say the last line offers, and would they do it? Do they know something, or can they do something, that they could not before? And for V88: did the fox change its color? For V85: what does the red mean? Then **V81** once more: in which color does the light arrive? V20 is not back yet. If nothing is there yet: three lines and stop.
+On `claude/sprint-10-product-engineer`, `?demo=schedule`: does a newcomer now see that a scheduled run spends credits, before saving it, and what each run spent? Is a new task that was left unsaved there again? Bugs 15 and 16 are commits now too: once each. And what you did on the laptop only, creating, pausing, and deleting, once on a phone.
 
-## T32 · Scheduled tasks, new on `main`
+## T34 · The cloud and the straight line, retold
 
-After T31. #154 was merged at 19:14 UTC: the agent, or the person, sets a task to run once or on a rhythm, with a Scheduled panel and a page. Build the studio from `main` and open it in demo mode, on a phone and on a desktop. As somebody new: is it clear when it runs, in which time zone, what it may do without asking, and what it costs? Can one stop it, and find what a run made? Set one at an odd time, turn it off, delete it. Note what is wrong
-as in `bugs.md`, from 26 on, ranked. Demo mode only: no real run was seen, and say so. If something looks like a weakness in safety, do not describe it in a file; one general line under "Only Gus".
+**V82** (`claude/sprint-05-film-maker`) and **V20** (`claude/sprint-04-motion-designer`), two fresh readers each. V82: when do they know why the cloud came, and do they see that the house is his own? V20: why does the line bend? Both questions were open before. Stills with captions, as always, and say so.
 
 ## Delivered or closed
 
-- **T30**: done, and used at once: V20 has your question in it, V81 the figure that lies down. **T28**, **T29**: done. Nothing holds the merge. Your readers settled V71 (the fork is a gift) and found the finger of V78 before its verdict was read. **T01** to **T27**: done; bug 22 is repaired, bugs 23 to 25 are P47, T23 was E34 and L34. T27 is why V71 may get a new face and V58 goes to the last row. T24's checks did not come out, and you said so: its remarks on single films stand, its order does not. T18 is now E30, V08's mark, V72, and V73; T20 is E31; T19 is in `for-gus.md`.
+- **T31**, **T32**: done. Your readers say what the Scout's say: an occasion of one's own, and what comes back. It is in the makers' queues. **T30**: done, and used at once: V20 has your question in it, V81 the figure that lies down. **T28**, **T29**: done. Nothing holds the merge. Your readers settled V71 (the fork is a gift) and found the finger of V78 before its verdict was read. **T01** to **T27**: done; bug 22 is repaired, bugs 23 to 25 are P47, T23 was E34 and L34. T27 is why V71 may get a new face and V58 goes to the last row. T24's checks did not come out, and you said so: its remarks on single films stand, its order does not. T18 is now E30, V08's mark, V72, and V73; T20 is E31; T19 is in `for-gus.md`.
 - After these a shift here is worth little until there is a test account or the branch is live. Then: three lines and stop.

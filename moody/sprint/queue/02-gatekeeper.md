@@ -6,8 +6,8 @@
 
 # Queue: Gatekeeper
 
-Written in hour 17 (26 December, 19:27 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
-to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,35 +35,26 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G43 · Five, the first four of them under the new rule
+## G44 · V82, V20, and then what comes back
 
-I saw one frame a second of each.
+I saw one frame a second of the first two.
 
-1. **V75**, the crabs (`claude/sprint-05-film-maker`, 18:41 UTC). Every move can be followed, and the last picture, all of them in line, is the best. Does the change of shells take too long in the middle, from 9 to 17 s?
-2. **V87**, the dragon's birthday (`claude/sprint-04-motion-designer`, 18:55). The candles grow, the visor goes up. When he has blown, all is dark blue: is he still seen? Its angle is `swap` and not the `callback` I asked for, which is fine.
-3. **V88**, one gray and two skies (`claude/sprint-06-demo-maker`, 18:45). It became an illusion with a proof, better than my card. One line to weigh: "Drawn as layers in VectorCraft, **inside Moody**". A script of the sprint drew it in the real app, not through Moody.
-4. **V85**, who leads the starlings (`claude/sprint-03-shader-artist`, 18:53). Do the birds in the close view look like birds? Does the red alarm say what it means without a word?
-5. **V81** again (18:44). "Some of it" is in. The beam still carries every color at the top of the measure and loses them near its end: is that what you asked for? The person on the globe still lies on the side.
-
-None of the four has a `takeaway` in its `.json`: they were begun before the queue asked for it. Ask for the line, not for a new render. **V20** was not started: it comes next hour.
+1. **V82**, the cloud (`claude/sprint-05-film-maker`, 19:44 UTC), new, under G40. "It wasn't chasing him. It was fetching him." is the best line of the sprint so far, and the smoke stands in every picture before it. To weigh: the captions at the end lie in the upper third over three lines; and is "Chat a cartoon where the thing chasing you is really helping" a sentence that anybody would say?
+2. **V20**, the straight line (`claude/sprint-04-motion-designer`, 19:43), second try. The bow is the first picture, "A flat map stretches the north" says why, and the walker walks on the line. New: a ruled line that gets wet. Is the globe seen from the north too strange, from 5 to 12 s?
+3. **V87**, **V85**, **V88** as they come back: the changes asked for only.
 
 ## G40 · What a new film has to have, besides
 
-Gus's word of 18:00 UTC (`answers.md`), for films **begun** after it: **V75**, **V79**, and **V82** to come, and **V84** to **V90**. The seven above, delivered or half made before, are judged as before. Three more questions, and each "no" is a `fix`, not a `drop`:
-
-1. **The invitation.** One line of its own just before "moody.tools", 6 to 16 words, about chatting, over a living picture. `ledger.py check "<line>"` (`moody/sprint/factory/tools/` on `claude/epic-wozniak-o4tvfa`) refuses a copy, but it knows the factory's films only: hold the line against the `cta` of our own newest films too. Could it stand in another film? Then it is a phrase.
-2. **What the viewer takes away.** Does the film give what `takeaway` in its `.json` promises?
-3. **Designed or assembled?** People, animals, and places against `roles/maker.md` in the same folder.
-
-The picture may pass while the music is missing. A film whose **final** music is synthesized does not.
+Gus's word of 18:00 UTC, for films begun after it: **V79**, **V82**, **V84** to **V99**. Three more questions, as you asked them of V75; each "no" is a `fix`, not a `drop`: the invitation is its own; the film gives what `takeaway` promises; people, animals, and places are designed. The Scout's `invitations.md` adds one: does the line say **what comes back**? The picture may pass while the music is missing. A film whose **final** music is
+synthesized does not.
 
 ## G42 · Final sound
 
-**V68** (place 4), **V83**, **V78**, and **V74** have their final sound since 18:47 UTC: compare, then "Final" on the page.
+**V75** and **V81** have it since 19:39 UTC: compare, then "Final" on the page.
 
 ## Delivered or closed
 
-- **G01** to **G39**: done, within nine minutes of the start. Your page holds sixty-four films and the launch film. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
+- **G01** to **G39**, **G43**: done. Your page holds sixty-six films and the launch film. No order for the first fifteen has a fact in it now: when one is nearly as good as a story, say so. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
 - Passed: every card in the table of your handoff. Dropped: **V15**.
 - Your ranking and the tester's scroll test disagree on V55, V29, V30, and V27. Both stay: yours decides which films are among the fifteen, theirs in what order they are posted.
 - Verdicts come before the page, and before trials.

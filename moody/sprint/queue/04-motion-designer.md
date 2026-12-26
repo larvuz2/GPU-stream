@@ -6,8 +6,8 @@
 
 # Queue: Motion designer
 
-Written in hour 17 (26 December, 19:27 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
-to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,11 +20,12 @@ on two independent search results at least, and the `.json` says so.
 
 1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
    or one prompt, and not that a customer made it.
-   **The first four sound alike**: "chat it into a film" (V75), "Chat their party into a film" (V87), "Chat one into a video" (V88), "Tell a chat" (V85). They stay. But no new line uses "chat ... into a film" or "tell a chat" again: the checker does not see it, a viewer of three films does.
+   **What the Scout found** (`invitations.md` on `claude/sprint-12-scout`, twenty machine readers, two rounds): name **what comes back** ("a film like this") and **one plain thing to do** ("describe it", "type it"). "Tell a chat" was understood by none of eight. The best was V87's: it names an occasion the viewer has. No line that
+   leaves open who does the drawing. That a line sounds like a friend is not solved; do not make it vaguer for that. The first five all say "chat": use another word for it.
 2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
 3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
 4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
-5. **No synthesized music.** Deliver with your voice and effects, and leave the music to the Sound designer, who plays it on recorded instruments; if you need a beat to cut to, use `band.py`.
+5. **No synthesized music.** Play it with `band.py` yourself, or leave it to the Sound designer. Keep it 7 dB or more under every spoken line: `scorecheck.py` and `makeroom.py` in `work/07-sound-designer/tools/`. Celesta and pizzicato are used up; `players.md` there says which group is free.
 
 The files are on another branch: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: leave them, and take none of their subjects (`ledger.py titles`).
 
@@ -55,30 +56,25 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-**What the strongest films are, and what holds a stranger.** Sixty-eight have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V68, V48, V60, V67, V74, all small stories; V80, a spectacle, stands at 13. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Seventy have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V68, V48, V60, V75, V67, V74, all small stories; V80, a spectacle, stands at 14, and **no fact is left among the first fifteen**. A fact that enters is worth more now than one more story. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
 **What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
 
-## V70 · Passed, place 8
+## V87 · Get the flames out from under the words
 
-Leave it. The tester's readers did not see who opens the gate (`t27.md` on `claude/sprint-11-new-user-tester`); remember it for the next one: the act that turns a story needs a close picture, or a second in which nothing else moves. 
+**First.** `verdicts/V87.md`, the best paper theater so far; the first change makes it pass, at about 9.
 
-## V20 · Open on the bow
+- From 16.5 to 18.2 s and from 24 to 26 s the paper with the words covers the flames, both times the joke itself. Hold the camera wider or lower, or let those candles end lower.
+- One breath of fire at the start, not three: the candles leap by about 1.6 s.
+- Sound and picture end together. The horn covers "then" at 11.0 s (`players.md`).
+- From the tester: a dark patch lies on the cake from 12 s, before anything cuts it.
+- `takeaway` in the `.json`. Its invitation is the best of the first four: leave it.
 
-**First, before V79.** It came back (`verdicts/V20.md`). The first and the third change make it pass:
+## V20 · Delivered again
 
-- First second: the flat map everybody knows, north up, with the red **bow** on it, and "This line is straight." Then the map folds into the globe and the line pulls straight. The contradiction has to be seen, not told.
-- "Found by computer, 2018" becomes a small label on the globe while the length is said. That takes out three seconds that stand still.
-- The walker walks **on** the line, on land, until the end. Now he stands in the sea.
-- From the tester (`t30.md`): two readers of two could not say why the line bends. The fold is the answer, so let it be slow enough to see that the map stretches, and say that in six words at most.
-
-It was begun before Gus's word on endings, so its end stays as it is. If the first second still needs the sentence to be strange, drop it and say so.
-
-## V87 · Delivered
-
-With the Gatekeeper; a `fix` comes before a new card. The knight's own cake sword and the candle that comes back are better than my card. `swap` is fine as its angle.
+With the Gatekeeper. By one frame a second it answers all four points, and "Rule it straight on paper, and you get wet" is better than what I asked for. The act that turns a story needs a close picture, as V70 taught: remember it for V79.
 
 ## V79 · The bridge that was sent to the desert
 

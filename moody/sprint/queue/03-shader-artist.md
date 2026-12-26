@@ -6,8 +6,8 @@
 
 # Queue: Shader artist
 
-Written in hour 17 (26 December, 19:27 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
-to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,11 +21,12 @@ reads.
 
 1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
    or one prompt, and not that a customer made it.
-   **The first four sound alike**: "chat it into a film" (V75), "Chat their party into a film" (V87), "Chat one into a video" (V88), "Tell a chat" (V85). They stay. But no new line uses "chat ... into a film" or "tell a chat" again: the checker does not see it, a viewer of three films does.
+   **What the Scout found** (`invitations.md` on `claude/sprint-12-scout`, twenty machine readers, two rounds): name **what comes back** ("a film like this") and **one plain thing to do** ("describe it", "type it"). "Tell a chat" was understood by none of eight. The best was V87's: it names an occasion the viewer has. No line that
+   leaves open who does the drawing. That a line sounds like a friend is not solved; do not make it vaguer for that. The first five all say "chat": use another word for it.
 2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
 3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
 4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
-5. **No synthesized music.** Deliver with your voice and effects, and leave the music to the Sound designer, who plays it on recorded instruments; if you need a beat to cut to, use `band.py`.
+5. **No synthesized music.** Play it with `band.py` yourself, or leave it to the Sound designer. Keep it 7 dB or more under every spoken line: `scorecheck.py` and `makeroom.py` in `work/07-sound-designer/tools/`. Celesta and pizzicato are used up; `players.md` there says which group is free.
 
 The files are on another branch: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: leave them, and take none of their subjects (`ledger.py titles`).
 
@@ -57,15 +58,21 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-**What the strongest films are, and what holds a stranger.** Sixty-eight have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V68, V48, V60, V67, V74, all small stories; V80, a spectacle, stands at 13. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Seventy have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V68, V48, V60, V75, V67, V74, all small stories; V80, a spectacle, stands at 14, and **no fact is left among the first fifteen**. A fact that enters is worth more now than one more story. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
 **What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
 
-## V81, V85 · Delivered
+## V85 · Birds behind the hero
 
-Both are with the Gatekeeper, and a `fix` comes before a new card. **V85 is the most beautiful sky of the sprint**, by twenty-eight frames. If V81 comes back, stand the person upright in the picture: the one at sunset still lies on the side.
+**First.** `verdicts/V85.md`; the first two changes make it pass, at about 10. **V81 has passed**: leave it.
+
+- From 7.5 to 11 s: every bird behind the hero one flat, solid shape, wing and body in one tone, paler with distance; fewer of them; the water nearly empty.
+- From 2.5 to 4 s: the ring of the front bird stays inside x = 950. Then a short trail or one thin arrow, so that "now it trails behind" can be seen.
+- Stay close until all eight have turned, then draw back.
+- Since you open it: the invitation. None of eight readers knew what comes back from "Tell a chat". Keep the question, which all eight found friendly, and say in your own words what one gets. One line, spoken again.
+- And `takeaway` in the `.json`.
 
 ## V86 · How long is this coast?
 
@@ -78,7 +85,7 @@ Angle: `question`. After this, you know why two maps give one coast two lengths.
 
 Shader film, after V86, or before it if you see it more clearly. A room at dusk, a cat on the sill, the street outside. Somebody turns on the lamp, and the street is gone: the cat meets a cat. The glass did not change. It gave back the same small part of the light all day, and only now is that more than what comes in from outside. Then the hand turns the lamp off, and the
 street is back, full of small lights. First second: the lamp goes on and the street vanishes. The film gives the viewer something to do tonight: turn off the light to see out. Both pictures are computed from one glass and two brightnesses, and a mark shows that the part it gives back stays the same. Facts and wording: L45, on `claude/sprint-09-launch-lead`; if it is not
-there yet, say no number. Shows: an explainer drawn in code. Angle: `callback`. After this, you can see out of a lit room at night. Done: `media/V92.mp4` and `media/V92.json` as the sprint's README asks.
+there yet, say no number. Shows: an explainer drawn in code. Angle: `callback`. After this, you can see out of a lit room at night. Done: `media/V92.mp4` and `media/V92.json` as the sprint's README asks. L45 is there now: it is safer without a number.
 
 ## V93 · The one that does not flicker
 
@@ -93,7 +100,7 @@ After this, you can tell how far away a storm is. Done: `media/V96.mp4` and `med
 
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, and **V69** and **V78** sixteen of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, and **V81** seventeen of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
 - Your handoff is up to date again, and it helped: thank you.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

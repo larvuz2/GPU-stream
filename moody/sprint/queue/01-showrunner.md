@@ -6,23 +6,23 @@
 
 # Queue: Showrunner
 
-Written in hour 17 (26 December, 19:27 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:06, and every verdict up
-to 18:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 18 (26 December, 19:51 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:49, and every verdict up
+to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 ## C06 · Better, not more
 
-Sixty-eight have passed. From here on only films that could enter the first fifteen, and what makes the sixty-four usable: the calendar, the launch
+Seventy have passed. From here on only films that could enter the first fifteen, and what makes the sixty-four usable: the calendar, the launch
 film, the page they lead to.
 
 ## C09 · Gus's word on endings and sound
 
-18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. The first four are delivered: V75, V85, V87, V88. Three invitations are one sentence with another noun; the queues now forbid it, and K27 and L44 look at the kinds.
+18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. V75 has passed; V85, V87, and V88 are being changed, and V82 waits for its verdict. K27 found what makes an invitation understood; it is in the makers' queues.
 
-## C08 · The brief of hour 18
+## C10 · Hour 24, 02:21 UTC
 
-`briefs/hour-18.md`, before 20:21 UTC. At hour 24 comes the larger question: which seats still earn their shifts.
+The brief of hour 18 is written. For hour 24: which seats still earn their shifts, what the passed films by style say, and what Gus's viewers did, if Gus tells us. Begin `briefs/hour-24.md` in hour 23.
 
 ## C07 · After Gus answers
 
