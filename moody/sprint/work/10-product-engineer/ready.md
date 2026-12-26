@@ -6,8 +6,9 @@
 
 # Ready for Gus to decide
 
-Twenty-two commits on `claude/sprint-10-product-engineer`. `main` up to #153 is merged in, and nothing here conflicts
-with it. A to M are in the order I would take them; of the new ones, N to S, take N first. Then write-ups that change no file. Pictures are in `shots/`.
+Twenty-five commits on `claude/sprint-10-product-engineer`. `main` up to #153 is merged in, and nothing here conflicts
+with it. A to M are in the order I would take them; of the later ones, N to V, take N and T first. **Pull request #155 makes
+some of the texts here untrue: read "If #155 is merged" before opening A, B, C, E, K, P, Q, or R.** Then write-ups that change no file. Pictures are in `shots/`.
 
 | Pull request | Commits | Needs first |
 | --- | --- | --- |
@@ -30,8 +31,11 @@ with it. A to M are in the order I would take them; of the new ones, N to S, tak
 | Q. The music, voice, and sound pages' free line (18) | `77390ef` | A and E |
 | R. A shorter pricing page (19) | `13d41d8` | A, B, and E |
 | S. "Show on screen" for a thumb (20) | `1b7fb79` | |
+| T. A motion video's peaks (21) | `5743902` | N |
+| U. A word stays in its box (22) | `61de3f3` | |
+| V. A year without a comma (23) | `0c9b307` | |
 
-Each was put on `main` by itself, after what it needs, and compiled there. The tests and pictures are of all of them
+Each of A to S was put on `main` by itself, after what it needs, and compiled there; T to V were not. The tests and pictures are of all of them
 together. The simplest choice is one pull request of the whole branch without `moody/sprint/`.
 
 ## 2. P02: when the fal account is out of money
@@ -283,7 +287,7 @@ and `explainer.py` already did; those two never had the fault.
    `addons/modal/cutroom`: 651 passed, 15 skipped, on Python 3.13 (the image has 3.14) and FFmpeg 6.1.
 4. **Stripped?** Yes: one filter and a comment.
 
-It reaches people when the Cut Room's image is built again. Faults 2 to 5 of the Scout's list are not started.
+It reaches people when the Cut Room's image is built again. Faults 2, 4, and 5 of the Scout's list are 21 to 23; 3 is below.
 
 ## 16. P21, bug 8: the price beside Generate
 
@@ -357,6 +361,78 @@ Commit `Moody studio: "Show on screen" in the chat is a finger's size on a touch
 3. **What else could it affect?** Nothing with a mouse: measured the same at 1366 wide.
 4. **Stripped?** Yes, two class names.
 
+## 21. The Scout's fault 5: a motion video peaked over -1 dBTP
+
+Commit `Moody Cut Room: a motion video's sound peaks under -1 dBTP once it is encoded` (`motionkit/sound.py`, `render.py`, a
+test). The mix was held to -1.5, then the AAC encoder added to it: four of the seven example videos on the site are over
+-1, the worst at +1.7.
+
+| 28 mixes: the 7 examples' voices, each alone and with 3 kinds of music | Before | Now |
+| --- | --- | --- |
+| Files over -1 dBTP | 6 | 0 |
+| The worst | +2.9 | -1.1 |
+
+**Not as the Scout put it:** aiming at -2 is not enough. Five of the 28 were still over, one at +0.8, and no encoder setting
+tried removed it. So the encoded file is measured and, if it is over, made again that much quieter.
+
+1. **Reproduced before?** Yes: the table, and the new test measures the plain encoding over -1 beside the new one.
+2. **Gone now?** Yes, and in a whole rendered example: -1.3, with sound and picture where they were, to the sample.
+3. **What else could it affect?** Only `cutroom motion`. A file that was over is quieter by about what it was over; the others
+   are as loud as before. It takes one to four seconds more.
+4. **Stripped?** Yes. The encoder's noise substitution is also off: each player draws that noise anew, so a measurement
+   does not hold for it.
+
+**Same fault, not repaired:** the other Cut Room tools that encode AAC after a limiter (`cut.py`, `edit.py`, `explainer.py`,
+`translate.py`, `minifilm.py`, `reveal.py`) do not measure the result either. They encode in one pass with the picture, so each needs
+its own change. The examples on the site keep their old sound until they are rendered again.
+
+## 22. The Scout's fault 2: a word landed outside its box
+
+Commit `Moody Cut Room: a phrase with a box of its own arrives inside it` (`styles/words.py`, a test). Before and now:
+`shots/fault2-box.jpg`; in the third picture, "CELLS" landed on "YOUR OWN".
+
+1. **Reproduced before?** Yes: the new test failed on the old code, a word 34 pixels past its box.
+2. **Gone now?** Yes, in the test and in the rendered example.
+3. **What else could it affect?** Phrases with a `box`: 17 of the 230 frames compared in that example. A word that fills
+   its box now lands without growing past it, so its hit is softer. Phrases without a `box` are as before.
+4. **Stripped?** Yes.
+
+## 23. The Scout's fault 4: a year read 1,935
+
+Commit `Moody Cut Room: a counter can show a year without a comma` (`styles/words.py`, a test, the skill's page). A counter
+takes `separator`, as the charts do; `""` leaves the comma out. A draft made from a script writes the number as the script
+does.
+
+1. **Reproduced before?** Yes: the new test failed on the old code, showing "1,935" and "$1,250" for "1935" and "$1250".
+2. **Gone now?** Yes, in the test. Not looked at in a rendered video.
+3. **What else could it affect?** A scene that names no `separator` keeps its comma. A negative amount now reads -$5, not
+   $-5. A draft of a script that says "1500 people" shows 1500.
+4. **Stripped?** Yes: the counter's own number writer is gone, for the shared one.
+
+## The Scout's fault 3: not changed
+
+The clear edge at the right is 65 pixels of 1080, and the sprint keeps 130. I read no platform's own figure: in one search,
+third-party pages gave TikTok 120 at each side and 180 to 300 at the right below the middle
+([Socialync](https://www.socialync.io/tools/safe-zones/tiktok), [AdKit](https://adkit.so/tools/safe-zones/tiktok)), and
+[TikTok's help](https://ads.tiktok.com/help/article/video-ads-specifications?lang=en) says that it depends on the caption.
+The figure is shared by all seven styles, so changing it moves every vertical video's layout. It is a card of its own.
+
+## If #155 is merged
+
+Pull request #155 (open, not mine) gives a free account one short video with sound and some minutes in a live Blender window,
+and gives the agent Blender in every project. This branch says that both need a plan. So once #155 is in:
+
+- Merging this branch **conflicts** in `site/content/engines.ts` and `site/content/hubs.ts`. #154 does not conflict.
+- These lines become untrue **without** a conflict: `lib/startFree.ts` (the line under every prompt box);
+  `landing/Faq.tsx` and `landing/Pricing.tsx`; `video-landing/page.ts` and `VideoLanding.tsx`; `engines.ts`
+  (`BLENDER_START`, and the iPad, Chromebook, MCP, and Blender AI pages); `film.ts` (film maker, movie, and text to
+  animation); `design.ts` (the STL). `generate.ts` (music, voice, sound) speaks of mixing in SoundCraft, which still needs one.
+- The remedy: #155 has the sentences in `site/content/free.ts` (`FREE_VIDEO`, `FREE_MACHINE`, `FREE_COVER`, `BEYOND_FREE`), read
+  from the catalog. Use those in place of ours.
+
+The `landing/`, `video-landing/`, and home page lines are wrong on `main` too once #155 is in; its own changes do not reach them.
+If this branch goes first, #155 has to do the same.
+
 ## Not a commit: P23, the demo asks before a machine
 
 `p23-demo.patch` is written and tried, and waits because half of it is in `studio/demo.ts`, which another session is
@@ -365,6 +441,13 @@ is needed with it: without it, a person who stops the turn early and comes back 
 a machine that nobody started. Seen, then gone with the patch. Apply it with `git apply` once that file is free.
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
+
+## Checks for 21 to 23, shift 6
+
+All of `addons/modal/cutroom`: 657 passed, 15 skipped, on Python 3.13 and FFmpeg 6.1, with system fonts in place of the motion
+fonts. The four files of `moody/control` that name the motion skill: 1,040 passed. `ruff`, `codespell`, and the vendored-skills
+hook passed on the whole tree; the Rust hooks and `web-lint` were left out, and no Rust or web file changed. The sound was
+measured, not listened to.
 
 ## Checks for 15 to 20, shift 5
 
