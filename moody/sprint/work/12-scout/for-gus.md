@@ -43,7 +43,8 @@ The paper boat and the snail below are the best. What confused them is repaired.
 
 ## To make one pull request of the four
 
-These commands work before and after the Product engineer's pull request, in either order, and undo nothing of it. Both ways were tried in fresh clones on 26 December, up to the commit, and pushed nowhere.
+These commands were run in a fresh clone of today's `main` (4778fe41, 26 December, 19:25 UTC), up to the commit, and pushed nowhere. #156, which changed three of the same pages, is in that `main`: no conflict, and the
+four additions still read well beside it, so the order no longer matters.
 
 ```sh
 git clone --filter=blob:none https://github.com/larvuz2/gpu-stream moody-four && cd moody-four
@@ -63,5 +64,5 @@ git push -u origin moody-four-recipes
 3. `moody/skills/code-film`
 4. `moody/skills/motion moody/control/test_api.py`
 
-In both clones 78 tests passed, none skipped: the shader, Blender, and code-film ones, and those of `test_api.py` on skills, motion, and references. The 185 of
-`test_shader_studies.py` last ran on shift 9 and passed; they do not read these pages.
+All of `moody/control` ran on that clone: 3664 passed, 197 skipped, 4 failed for want of the `modal` package. Those four passed once it was installed, and so did the shader, Blender, and code-film tests (28, none skipped) with the shader
+renderer installed. The other skipped tests were not run.
