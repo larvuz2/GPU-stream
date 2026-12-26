@@ -262,10 +262,12 @@ def street(ctx: Ctx, el: Element) -> Image.Image:
         pen.d.line([pen.at(x0, mid), pen.at(x1, mid)], fill=INK, width=pen.width(5))
         pen.rect(x1 - 90, y0 + 30, x1 - 50, y0 + 80, SHEET, 4)
     for x, y in ((120, 395), (240, 395), (700, 625), (800, 625)):
-        pen.rect(x - 52, y - 14, x - 30, y + 14, INK)
-        pen.rect(x + 30, y - 14, x + 52, y + 14, INK)
-        pen.disc(x, y, 26, SHEET, 5)
-        pen.disc(x, y, 9, (180, 120, 70), 3)
+        ring = [(x + 44 * math.cos(i * math.pi / 4), y + 44 * math.sin(i * math.pi / 4)) for i in range(8)]
+        for i in range(8):
+            pen.poly([(x, y), ring[i], ring[(i + 1) % 8]], SHEET if i % 2 else (214, 164, 72))
+        pen.poly(ring, None, 4)
+        pen.disc(x, y, 7, INK)
+    pen.text(345, 396, "CAFÉ", 34, INK, halo=SHEET)
     line = [(230, -20), (230, 240), (560, 240), (560, 470), (330, 470), (330, 780), (690, 780), (690, 1020)]
     reach = ease((t - 0.05) / 1.7)
     pen.dashed(line, 30, reach, SHEET, 40, 22)
