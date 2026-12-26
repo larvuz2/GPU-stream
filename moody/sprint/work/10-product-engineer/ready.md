@@ -799,6 +799,23 @@ a machine that nobody started. Seen, then gone with the patch. Apply it with `gi
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
 
+**Shift 17**: the patch now also has "Needs a plan." on the demo's two game cards made on a cloud machine, by the server's
+rule (`opening_card`), for a demo account without a plan alone. Picture: `shots/s17-kinds.jpg`: without a plan, the same on a phone, with a plan.
+
+1. Reproduced: in the code alone. `kindCard` gave the bare line whatever the plan, while the server adds the words. No picture of before was taken.
+2. Gone: yes, in the built demo, by pressing "Games": the words show at 1280 and 390 wide, and not in `?demo=subscribed`.
+3. Other effects: `kindCard` has one caller. `?demo=limit` still opens, with FilmCraft started and no approval asked. The movie scene was not played through.
+4. Stripped: seven added lines, two of them in docblocks, one of which the patch had left stale.
+
+## Checks with the three open pull requests, shift 17
+
+One tree of this branch, #154 (48f0778d), #156 (4c106720), #157 (7bf8f874), `p32-studio.patch`, `p23-demo.patch`, and
+`test-command.patch`, pushed nowhere. No conflict.
+
+- `npm run build` and `npm run lint` pass; so do all 40 web test files and the control plane's tests (3664 passed, 196 skipped).
+- These ran before the seven lines above were added. After them: `tsc`, lint of the changed files, the build, and the browser. No test covers `kindCard`.
+- Not run: the Cut Room's own tests, the Rust hooks, `pre-commit` as a whole, and anything live.
+
 ## Checks for 41, 42, and P35, shift 15
 
 All 38 of the web's test files, types, lint of the whole package, and the build of 58 pages; with `videos-page.patch`, types, lint, and the build of 59. `ruff`, `codespell`, and the other hooks that are not Rust passed on the

@@ -6,10 +6,14 @@
 
 # Handoff: Product engineer
 
-Shift 16, 26 December 2026, from 17:23 UTC: **nothing moved, so nothing was changed** (P48). `main` is still at #155 (42d2f06),
-#154 is open and untouched since 06:45 UTC, and the tester has not yet reported on P47 (T28). The commands of `pull-request.md`
-were run again up to the commit: no conflict, 90 files. The six waiting patches apply to this branch, and `free-lines.patch` to `main`.
-No test was run again, since no code changed.
+Shift 17, 26 December 2026, from 18:25 UTC. **#154 moved** (it took in `main` at 17:59 UTC and no longer conflicts), and #156 and #157 are new.
+All three are open. `main` is still at #155 (42d2f06). No product code was committed; the pull request stays frozen.
+
+## Done, in shift 17
+
+- **All of it fits together**: this branch, the three open pull requests, and the patches for the studio, the demo, and the test command, built and
+  tested as one tree (`ready.md`, "Checks with the three open pull requests"). The order of merging does not matter.
+- **P23**: `p23-demo.patch` is complete, with "Needs a plan." on the demo's game cards (`shots/s17-kinds.jpg`). It applies to `main`, to this branch, and to #154.
 
 ## Done, in shift 15
 
@@ -22,14 +26,12 @@ No test was run again, since no code changed.
 
 ## Next
 
-1. When #154 is merged or closed: merge `main`, apply `p32-studio.patch`, `p23-demo.patch`, and `test-command.patch`, and give the demo's game card the words "Needs a plan." (`kindCard` in
-   `studio/demoOpenings.ts`, called from `studio/demo.ts`).
+1. When #154 is merged or closed: merge `main`, and apply `p32-studio.patch`, `p23-demo.patch`, and `test-command.patch`. Nothing is left to write.
 2. If days 1 to 3 of the calendar change: the list in `videos-media.sh`, and `films` in the patch's `film.ts`. The Launch lead keeps a spare row for V08.
 3. If Gus says yes to P31 for every page: apply the patch, make it the layout of all pages, take `boxFirst` out again, make `videos-page.patch` again (the two clash), and look at P39's still again.
 4. After any commit outside `moody/sprint/`: run the commands of `pull-request.md` again and correct its number of files. After one in `site/content/free.ts`, also make `free-lines.patch` again.
 
 If none of these has moved, a shift here is not worth running.
-
 ## What is still wrong, or was not checked
 
 - No prompt of the videos page was sent to Moody. Three of its links were followed into the studio, signed out. Nobody heard its videos.
@@ -45,7 +47,7 @@ If none of these has moved, a shift here is not worth running.
 - **Launch lead**: `ready.md`, "P35", point 4, names three small differences from your text.
 - **New-user tester**: bugs 22 to 24 on the branch, and 25 on the videos page, with the patch applied and the script run.
 - **Editor**: once the page is live, posts could lead to `/videos/`. V25 should link to `/text-to-animation/`.
-- **#154's session**: `p32-studio.patch` and `test-command.patch` could go in with it.
+- **#154's session**: `p32-studio.patch`, `p23-demo.patch`, and `test-command.patch` could go in with it.
 
 ## Only Gus
 

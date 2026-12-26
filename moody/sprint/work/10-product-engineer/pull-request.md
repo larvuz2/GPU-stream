@@ -28,6 +28,9 @@ gh pr create --base main --title "Moody: what the site promises is what a new ac
 *You should see* "90 files changed" before the push. This page is frozen since 26 December, 16:40 UTC: only a fault that harms somebody still goes in. A file outside `moody/` and
 `addons/modal/cutroom/` is a mistake. If `git merge` names a conflict, `main` has moved: stop, and this seat brings the branch up to date.
 
+#154, #156, and #157 may be merged before this or after it, as they stood on 26 December, 18:20 UTC: tried together, with
+no conflict, still 90 files, and the tests pass (`ready.md`, "Checks with the three open pull requests").
+
 ## Before it is merged
 
 1. Do list 5 of `for-gus.md`: the pages will say everywhere that a new account makes one short video, and that opens only once #155's database step has run.

@@ -1,7 +1,16 @@
 diff --git a/moody/web/src/studio/demo.ts b/moody/web/src/studio/demo.ts
-index 8ad1236..2fbe0cd 100644
+index 8ad1236e..fdbd7ef6 100644
 --- a/moody/web/src/studio/demo.ts
 +++ b/moody/web/src/studio/demo.ts
+@@ -77,7 +77,7 @@
+  * answers with the steps that link it while the catalog offers Unreal on the person's own license
+  * ({@link unrealOnOwnLicense}), `movie` for a new film that starts from its first
+  * message with no engine, which plays the agent thinking, asking, delegating to subagents, and
+- * asking before it starts one (`demoMovie.ts`), `limit` for that film further on, on an
++ * starting one (`demoMovie.ts`), `limit` for that film further on, on an
+  * account that set its spend for a turn low, where a long job has stopped at it, `guest` and
+  * `guest-refused` for an account just made by a visitor who wrote a first prompt before signing in
+  * (`demoGuest.ts`), which has no projects until the sign-in claims the first reply into one,
 @@ -1472,7 +1472,7 @@ function planNeeded(at: number): Scheduled[] {
          turn_id: turn,
          kind: 'error',
@@ -45,7 +54,18 @@ index 8ad1236..2fbe0cd 100644
    /**
     * Sets a turn, or the rest of one, going: its events are written as their times come, its
     * engines start, and where it asks before a tool it waits there, unless the person always
-@@ -4289,7 +4309,7 @@ export function createDemoControlPlane(
+@@ -4259,7 +4279,9 @@ export function createDemoControlPlane(
+         }
+         // A project without a format opens on the card that asks its kind, written with no turn.
+         const card =
+-          fields.format === undefined && discipline !== undefined ? kindCard(discipline, `${project.id}-kind`) : null;
++          fields.format === undefined && discipline !== undefined
++            ? kindCard(discipline, `${project.id}-kind`, money.plan() !== null)
++            : null;
+         if (card !== null) {
+           log(project.id).push({ at: Date.now(), event: { turn_id: null, kind: 'ui', data: card } });
+         }
+@@ -4289,7 +4311,7 @@ export function createDemoControlPlane(
          ? missing()
          : soon(() =>
              simulations
@@ -54,7 +74,7 @@ index 8ad1236..2fbe0cd 100644
                .map((simulation) => snapshot(simulation, Date.now())),
            ),
      startEngine: (projectId, request) =>
-@@ -4451,6 +4471,7 @@ export function createDemoControlPlane(
+@@ -4451,6 +4473,7 @@ export function createDemoControlPlane(
            });
          }
          pauses.delete(projectId);
@@ -63,7 +83,7 @@ index 8ad1236..2fbe0cd 100644
            const turn = last.event.turn_id;
            entries.push(...stoppedCalls(entries, turn, now));
 diff --git a/moody/web/src/studio/demoMovie.ts b/moody/web/src/studio/demoMovie.ts
-index 2ba1b1e..6b446dc 100644
+index 2ba1b1ef..6b446dc3 100644
 --- a/moody/web/src/studio/demoMovie.ts
 +++ b/moody/web/src/studio/demoMovie.ts
 @@ -5,8 +5,8 @@
@@ -348,8 +368,33 @@ index 2ba1b1e..6b446dc 100644
    };
    /**
     * What the person answers the question the last turn ended on: the agent's own recommendation,
+diff --git a/moody/web/src/studio/demoOpenings.ts b/moody/web/src/studio/demoOpenings.ts
+index 0d69b9ad..9586e0f2 100644
+--- a/moody/web/src/studio/demoOpenings.ts
++++ b/moody/web/src/studio/demoOpenings.ts
+@@ -81,9 +81,10 @@ export const KIND_FIELD = 'format';
+  *
+  * @param discipline The project's discipline.
+  * @param id The card's identifier.
++ * @param planned Whether the account has a plan: without one, a kind made on a cloud machine says that it needs one.
+  * @returns The card, or `null` for a discipline that asks nothing first.
+  */
+-export function kindCard(discipline: Discipline, id: string): UiData | null {
++export function kindCard(discipline: Discipline, id: string, planned: boolean): UiData | null {
+   if (discipline.opening === undefined || !asksKind(discipline)) {
+     return null;
+   }
+@@ -100,7 +101,7 @@ export function kindCard(discipline: Discipline, id: string): UiData | null {
+         return {
+           value: format,
+           label: format,
+-          ...(kind === undefined ? {} : { note: kind.note }),
++          ...(kind === undefined ? {} : { note: planned || kind.needs_plan !== true ? kind.note : `${kind.note} Needs a plan.` }),
+           ...(icon === undefined ? {} : { icon }),
+         };
+       }),
 diff --git a/moody/web/src/studio/main.tsx b/moody/web/src/studio/main.tsx
-index 1cea18f..2cfc11f 100644
+index 1cea18f3..2cfc11f6 100644
 --- a/moody/web/src/studio/main.tsx
 +++ b/moody/web/src/studio/main.tsx
 @@ -44,8 +44,8 @@
