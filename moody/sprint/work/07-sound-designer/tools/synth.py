@@ -260,6 +260,7 @@ EFFECTS = {
     "whoosh": (whoosh, 0.35),
     "hit": (boom, 0.0),
     "tick": (tick, 0.0),
+    "stamp": (lambda: boom(110, 0.25), 0.0),
     "rise": (lambda: rise(220, 1.5), 1.5),
     "bell": (lambda: bell(hz("D5")), 0.0),
 }

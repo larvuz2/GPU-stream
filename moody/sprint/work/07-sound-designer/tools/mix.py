@@ -125,6 +125,12 @@ def main() -> None:
             soundfile.write(folder / "voice.wav", spoken, synth.RATE, subtype="FLOAT")
             music = under(duck(music, folder / "voice.wav", folder, 0.025, 4), spoken, 17 - arguments.music_gain)
             effects = under(duck(effects, folder / "voice.wav", folder, 0.05, 1.8), spoken, 15)
+            step = synth.RATE // 2
+            margins = [(20 * np.log10(np.sqrt(np.mean(spoken[a : a + step] ** 2))
+                                      / np.sqrt(np.mean((music + effects)[a : a + step] ** 2) + 1e-12)), a / synth.RATE)
+                       for a in range(0, len(spoken), step) if np.sqrt(np.mean(spoken[a : a + step] ** 2)) > 0.03]
+            (low, at), median = min(margins), np.median([m for m, _ in margins])
+            print(f"voice over the rest: median {median:.1f} dB, lowest half second {low:.1f} dB at {at:.1f} s")
         mixed = spoken + music + effects
         fade = round(arguments.fade_out * synth.RATE)
         if fade:

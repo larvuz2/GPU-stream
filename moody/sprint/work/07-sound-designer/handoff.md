@@ -18,6 +18,8 @@ Shift 1, 2026-12-26.
   `sh tools/narrated.sh V13`.
 - **V14 mixed**: `media/V14.mp4` and `.json`, final. 21.63 s, -14.2 LUFS, -1.9 dBTP, picture identical. Voice over
   the rest: median 14.0 dB, lowest half second 4.9 dB (a hit landing under a word). `sh tools/narrated.sh V14`.
+- **V15 mixed**: `media/V15.mp4` and `.json`, final. 29.63 s, -14.1 LUFS, -2.1 dBTP, picture identical. Voice over
+  the rest: median 17.1 dB; the lowest half second (-1.1 dB at 25.0 s) is a pause with the call-to-action thud in it.
 - **V25 track ready, film not mixed**: `media/V25-track.flac`, 24 s on the cuts in the film's `make.py`. When the
   draft is pushed: `tools/mix.py --video V25.mp4 --track media/V25-track.flac --out media/V25.mp4`, after checking
   that its cuts are still at 3, 6, ..., 18, 18.5, ..., 21 s.
