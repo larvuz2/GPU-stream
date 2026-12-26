@@ -60,5 +60,6 @@ dulcimer, flute, clarinet.
 | V99 | none: recorded brushes and drums | 18 dB, 0 of 30 | final |
 | V93 | vibraphone and viola: the star trembles, the planet holds | 15 dB, 1 of 42 (5 dB at 29.0 s) | ready, waits for the picture |
 
-Free for the next films: oboe, flute, clarinet, dulcimer, nylon guitar with something other than cello.
+| V108 | a bed before the picture: oboe, nylon guitar, dulcimer | no voice yet | offered to the maker |
 
+Free for the next films: flute, clarinet, viola, harp.

@@ -1,0 +1,19 @@
+{
+  "card": "V108",
+  "title": "A bed for the Friday that was skipped, written before the picture",
+  "seconds": 29.0,
+  "turns": {
+    "the fourth note is missing": 0.05,
+    "the child looks at the empty place": 2.0,
+    "the map": 7.0,
+    "the Friday falls": 15.6,
+    "1892, the same bar twice": 17.0,
+    "the address, and the fourth note held": 25.0
+  },
+  "lufs": -21.7,
+  "true_peak_dbtp": -6.0,
+  "credits": [
+    "MuseScore General soundfont (MIT, parts CC0 and public domain): oboe, nylon guitar, dulcimer, played by the factory's band.py"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/v108bed.py <factory tools folder> <out.flac> [calendar map turn address seconds]"
+}
