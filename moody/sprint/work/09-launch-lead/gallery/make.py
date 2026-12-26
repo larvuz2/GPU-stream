@@ -25,10 +25,11 @@ BLACK = "/usr/share/fonts/truetype/archivo-black/ArchivoBlack-Regular.ttf"
 SOURCE = "origin/claude/sprint-07-sound-designer:moody/sprint/work/07-sound-designer/media"
 SIZE = (1270, 760)
 
-# Slide 2: the studio's demo mode, as (left, top, right, bottom) of the Demo maker's 3200x2000 picture. The cut drops
-# the sidebar and ends above the composer, which also leaves out the panel that offers to connect social accounts.
+# Slide 2: the studio's demo mode, as (left, top, right, bottom) of the Demo maker's 3200x2000 picture. The cut runs
+# from the agent's icon to the right edge and from under the title bar to the line under the timeline. That drops the
+# sidebar, the reply, the composer, and the panel that offers to connect social accounts, and keeps the text legible.
 STUDIO = "origin/claude/sprint-06-demo-maker:moody/sprint/work/06-demo-maker/media/stills/editor.png"
-STUDIO_CROP = (519, 0, 3200, 1769)
+STUDIO_CROP = (730, 96, 3200, 1052)
 STUDIO_TEXT = ("The agent cuts the film beside you", "The studio in demo mode: a scripted example.")
 
 # Part of a 1080x1920 frame, as (left, top, right, bottom), taken from every frame of a card on the slide.
@@ -91,13 +92,14 @@ def slide(headline: str, note: str, frames: list[Image.Image], strips: bool = Fa
 
 
 def studio() -> Image.Image:
-    """Slide 2: the studio's chat beside its timeline, as large as the row allows."""
+    """Slide 2: the studio's chat beside its timeline, across the slide's width."""
     blob = subprocess.run(["git", "show", STUDIO], check=True, capture_output=True).stdout
     picture = Image.open(io.BytesIO(blob)).convert("RGB").crop(STUDIO_CROP)
     headline, note = STUDIO_TEXT
     canvas = slide(headline, note, [])
-    width = picture.width * 580 // picture.height
-    canvas.paste(picture.resize((width, 580), Image.Resampling.LANCZOS), ((SIZE[0] - width) // 2, 110))
+    width = SIZE[0] - 40
+    height = picture.height * width // picture.width
+    canvas.paste(picture.resize((width, height), Image.Resampling.LANCZOS), (20, 110 + (580 - height) // 2))
     return canvas
 
 

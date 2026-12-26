@@ -28,10 +28,13 @@ Product engineer's `ready.md`.
 ## Before a date
 1. One real free account walks steps 3 to 7. It is the only way to know what the launch can promise, and it also shows
    whether the free video is switched on live.
-2. The home page's pricing and FAQ say what the pricing page says. The video landing page's "Videos come with a plan"
-   (`video-landing/VideoLanding.tsx`) is wrong the same way.
+2. The home page's pricing and FAQ say what the pricing page says, and so does the video landing page. The Product
+   engineer has a patch for `main` alone (`free-lines.patch`, `ready.md`, 24).
 3. "Create account" in view on a phone (F, M), unless someone checks that #155 already fixed it: not rechecked here.
-4. The engineer's branch brought over #155 before any of it merges: its "video and engines come with a plan" line is now
+4. The pages that name a cloud machine beside "300 free credits" say it needs a plan (New-user tester, bug 14, live:
+   `/unreal-engine-online/`, `/cloud-blender/`, `/blender-render-farm/`, and others). Do not link a launch post to them
+   before that.
+5. The engineer's branch brought over #155 before any of it merges: its "video and engines come with a plan" line is now
    untrue (`ready.md`, "If #155 is merged").
 
 Settled since the first walk: the pricing page and the Blender pages say what is free, and a limit now shows the person
