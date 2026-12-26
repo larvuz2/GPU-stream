@@ -982,7 +982,8 @@
   /*
    * A dialog over something to keep reading: low on the screen over a lighter backdrop, and on a
    * phone a sheet from the bottom edge, its top corners rounded, at most three quarters of the
-   * height, so the first lines of what it stands over stay in view above it.
+   * height, so the first lines of what it stands over stay in view above it; on a short phone it
+   * takes more, up to the height of the sign-in form, whose button must be in view.
    */
   dialog.dialog-sheet {
     --dialog-width: 25rem;
@@ -1000,7 +1001,7 @@
   @media (max-width: 639.98px) {
     dialog.dialog-sheet {
       width: 100vw;
-      max-height: 75dvh;
+      max-height: max(75dvh, min(100dvh - 2rem, 32rem));
       margin-block: auto 0;
       border-width: 1px 0 0;
       border-radius: 1.25rem 1.25rem 0 0;
