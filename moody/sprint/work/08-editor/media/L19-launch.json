@@ -1,0 +1,86 @@
+{
+  "card": "L19",
+  "title": "Moody, four things it does",
+  "style": "montage of V35, V37, V41, and V25",
+  "feature": "the film at the top of the launch page",
+  "claims": [
+    {
+      "text": "Pick the look first / before the film is made",
+      "source": "https://moody.tools/ai-filmmaking/ (\"The look is chosen from pictures\"; moody/web/src/site/content/film.ts)"
+    },
+    {
+      "text": "Ask Blender for a table.",
+      "source": "https://moody.tools/blender-online/ (\"the agent ... builds it by running Python inside the Blender you are watching\")"
+    },
+    {
+      "text": "Blender, in a browser tab.",
+      "source": "https://moody.tools/blender-online/ (moody/web/src/site/content/engines.ts)"
+    },
+    {
+      "text": "A table built and changed by asking: round top, evening light and a vase, turntable.",
+      "source": "https://moody.tools/blender-online/ (\"the agent ... builds it by running Python inside the Blender you are watching\")"
+    },
+    {
+      "text": "Describe your flat. Get a drawn plan.",
+      "source": "https://moody.tools/ai-floor-plan-generator/ (moody/web/src/site/content/design.ts)"
+    },
+    {
+      "text": "Rooms and sizes, all to scale; the sizes are agreed before anything is drawn.",
+      "source": "https://moody.tools/ai-floor-plan-generator/ (\"drawn at 1:1\", \"Nothing is drawn from sizes nobody agreed\")"
+    },
+    {
+      "text": "Layers switch off, the drawing stays sharp up close, and it is handed over as DXF.",
+      "source": "https://moody.tools/ai-floor-plan-generator/ (named layers; PDF, DXF, or DWG); moody/skills/cadcraft/SKILL.md"
+    },
+    {
+      "text": "Drawn in code with Moody",
+      "source": "The style library on moody.tools, whose code films are marked '3D drawn in code' (moody/web/src/styles/catalog.json, moody/skills/code-film/SKILL.md). The exact public page was not opened from this machine."
+    }
+  ],
+  "credits": [
+    "Pictures: shaders written for this video (src/shaders/harbor.glsl)",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music: synthesized for this video by the Sound designer",
+    "Picture: Blender scene written for this sprint (src/scenes/table.py)",
+    "Music and effects: Sound designer (tools/split.py), effects synthesized by the maker's src/sound.py",
+    "Drawing: CADCraft 0.20.1; script from moody/skills/cadcraft/references/furnishing.md",
+    "Looks follow recipes of C++ 3D Styles by petergpt and contributors (MIT): 4, 503, 473, 286, 526. The renderer itself was written for this film; no catalog study was run.",
+    "Music and effects: synthesized for this video by the Sound designer"
+  ],
+  "parts": [
+    {
+      "card": "V35",
+      "from": 0.0,
+      "to": 12.8,
+      "hold": 0.0
+    },
+    {
+      "card": "V37",
+      "from": 0.0,
+      "to": 12.2,
+      "hold": 0.0
+    },
+    {
+      "card": "V41",
+      "from": 4.6,
+      "to": 14.9,
+      "hold": 0.0
+    },
+    {
+      "card": "V25",
+      "from": 0.0,
+      "to": 10.5,
+      "hold": 0.0
+    },
+    {
+      "card": "V25",
+      "from": 21.0,
+      "to": 24.0,
+      "hold": 1.5
+    }
+  ],
+  "page_note": "The studio chat is an illustration. It is also written in the picture, under the chat.",
+  "seconds": 50.3,
+  "sound": "final",
+  "remake": "python3 moody/sprint/tools/setup.py && /opt/moody-tools/bin/python moody/sprint/work/08-editor/tools/launch.py"
+}
