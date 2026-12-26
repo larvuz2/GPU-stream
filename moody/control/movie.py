@@ -36,7 +36,7 @@ frame with its first and last frames and the neighbors' frames at the cuts
 (`shot_command`), and only those files go to the model, by `how`
 (`REDO_ENDPOINTS`): `change` edits the clip itself and keeps the rest, the
 output following the source's length; `new` makes it again from the prompt
-on the cinematic preset's endpoint with the cast's references and the cut-out
+on Happy Wan's endpoint with the cast's references and the cut-out
 frames as pictures, a second or two longer than its slot (`made_seconds`);
 `extend` makes the seconds that follow it, which are joined after it
 (`join_command`); and `between` makes it again from the previous shot's last
@@ -235,7 +235,10 @@ def extract_lines(source: str, out: str) -> list[str]:
     """The lines that write a file's sound as 48 kHz stereo PCM to `out`, then print its length in seconds and its size.
 
     `source` is quoted as given, from the directory the lines run in. A file
-    with no sound stops them with status `NO_SOUND`.
+    that was read and has no audio stream stops them with status `NO_SOUND`;
+    any other failure stops them with that step's own status and error,
+    whether or not `set -e` is on. Errors go to stdout from here on, so that a
+    warning cannot follow the two lines `measured` reads off the end.
     """
     target = shlex.quote(out)
     folder = shlex.quote(out.rsplit("/", 1)[0])
@@ -243,11 +246,17 @@ def extract_lines(source: str, out: str) -> list[str]:
         ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", source, "-vn", "-map", "0:a:0", "-ac", "2", "-ar", str(SAMPLE_RATE),
          "-c:a", "pcm_s16le", out]
     )
+    probe = shlex.join(
+        ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", source]
+    )
     return [
-        f"mkdir -p {folder}",
-        f"{take} 2>/dev/null || exit {NO_SOUND}",
-        f"ffprobe -v error -show_entries format=duration -of csv=p=0 {target}",
-        f"stat -c %s {target}",
+        "exec 2>&1",
+        f"mkdir -p {folder} || exit",
+        f"streams=$({probe}) || exit",
+        f'[ -n "$streams" ] || exit {NO_SOUND}',
+        f"{take} || exit",
+        f"ffprobe -v error -show_entries format=duration -of csv=p=0 {target} || exit",
+        f"stat -c %s {target} || exit",
     ]
 
 

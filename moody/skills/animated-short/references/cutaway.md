@@ -99,9 +99,10 @@ Thin white lines from a part to a short plain label, drawn in code over the fina
 the model. A cutaway's subject holds its place, so the lines can stay where they are; where the
 subject travels, make the take hold it in place, or keep callouts to the moments it rests.
 
-1. **Find the points.** Take the final's first frame with `video_frame(tag="@shark-final",
-   at="first", save_to=...)` and read where each part is in it, in pixels of the delivery size
-   (720x1280 for a vertical 720p final). Check them on a later frame the same way.
+1. **Find the points.** Take the final's first frame with `video_frame(tag="@shark-draft",
+   at="first", save_to=...)` and read where each part is in it, in pixels of the delivery size:
+   set the script's `W` and `H` to it (1080x1920 for a vertical 1080p final; the numbers below are
+   for 720x1280). Check them on a later frame the same way.
 2. **Three labels at most**, two or three words each, in the empty space above and below the
    subject, never over it. Each callout draws its line on, then its label fades in, a second
    after the one before.
@@ -179,11 +180,12 @@ encode.wait()
 ```
 
 ```text
-workspace("f=$(ls library/shark-final/* | tail -1) && mkdir -p exports && python3 callouts.py \"$f\" exports/shark-callouts.mp4")
+engine_import(engine_id="workspace", tags=["@shark-draft"])
+workspace("f=$(ls library/shark-draft/* | tail -1) && mkdir -p exports && python3 callouts.py \"$f\" exports/shark-callouts.mp4")
 library_keep(engine_id="workspace", path="exports/shark-callouts.mp4",
   save_to={"section": "Finals", "name": "Shark x-ray, with callouts", "tag": "@shark-callouts"})
 show_ui(title="Shark x-ray, with callouts", components={"type": "video", "src": "final"}, media=[{"name": "final", "engine_id": "workspace", "path": "exports/shark-callouts.mp4"}])
 ```
 
-It fits the take to exactly 720x1280 on the way, keeps its sound, and opens on the clean first
+It fits the take to exactly `W` by `H` on the way, keeps its sound, and opens on the clean first
 frame, since the first line starts at 0.4 seconds. Six seconds took about 7 seconds to draw.

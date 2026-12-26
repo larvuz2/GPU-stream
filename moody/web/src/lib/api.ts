@@ -1992,7 +1992,7 @@ export interface TakeFields {
   take_id: string;
   /** Its name, such as "The knock". */
   title: string;
-  /** The model it is made on: a preset (`standard`, `fast`, `draft`, `cinematic`) or a fal endpoint. */
+  /** The model it is made on: the id of a preset, such as `kling-draft`, or of a model of the list. */
   model: string;
   /** How long it runs, in whole seconds. */
   duration_seconds: number;
@@ -2018,8 +2018,24 @@ export interface TakeModel {
   label: string;
   /** The shortest and the longest take it makes, in seconds. */
   seconds: number[];
-  /** The resolutions it makes. */
+  /** The only lengths it makes, in seconds and sorted; absent or empty for any whole second between {@link TakeModel.seconds}. */
+  lengths?: number[];
+  /** The resolutions it makes; empty for a model with no choice of one. */
   resolutions: string[];
+  /** The resolution it makes where none is asked for, or `""` for a model with none. */
+  resolution?: string;
+  /** The frames it takes; absent or empty for any. */
+  shapes?: string[];
+  /** The most pictures it takes as references. */
+  pictures?: number;
+  /** The most clips it takes as references. */
+  clips?: number;
+  /** The most sounds it takes as references. */
+  sounds?: number;
+  /** Whether it can make a video with no sound. */
+  silent?: boolean;
+  /** The longest prompt it takes, in characters; absent where none is stated. The control plane refuses a longer take. */
+  prompt_characters?: number;
 }
 
 /**
@@ -2653,6 +2669,36 @@ export interface AgentModels {
   models: AgentModel[];
 }
 
+/** One model a video or a picture can be made with, as Settings lists it. */
+export interface MediaModel {
+  /** What the account's setting keeps: a preset's name, or the model's id at the control plane. */
+  id: string;
+  /** What the page calls it. */
+  name: string;
+  /** The lab that makes it, or `""` where not known. */
+  by: string;
+  /** A few words on what sets it apart, mostly `""`. */
+  note: string;
+  /** Whether it is among the ones shown first. */
+  featured: boolean;
+}
+
+/** The models that make one kind of media. */
+export interface MediaList {
+  /** The id of the model used while the person has chosen none. */
+  default: string;
+  /** The models, the featured first, then the rest, newest first. */
+  models: MediaModel[];
+}
+
+/** The models that make videos and those that make pictures. */
+export interface MediaModels {
+  /** For videos. */
+  video: MediaList;
+  /** For pictures. */
+  image: MediaList;
+}
+
 /**
  * The operations the studio performs, whatever answers them.
  *
@@ -2674,6 +2720,11 @@ export interface ControlPlane {
    * control plane that offers no choice of them.
    */
   agentModels(): Promise<AgentModels>;
+  /**
+   * Reads the models videos and pictures can be made with; rejects with status 404 from a control
+   * plane that offers no choice of them.
+   */
+  mediaModels(): Promise<MediaModels>;
   /** Mints a fresh link that opens a running session's desktop, or the picture `stream` names. */
   sessionLink(id: string, stream?: string): Promise<string>;
   /** Stops a session. */
@@ -4415,9 +4466,21 @@ const isTakeBeat: Guard<TakeBeat> = (value): value is TakeBeat =>
   optional(isString)(value.world) &&
   isString(value.sound);
 
-/** Checks a value into a {@link TakeModel}. */
+/** Checks a value into a {@link TakeModel}; a card may lack everything past the resolutions. */
 const isTakeModel: Guard<TakeModel> = (value): value is TakeModel =>
-  isRecord(value) && isString(value.id) && isString(value.label) && arrayOf(isNumber)(value.seconds) && isStrings(value.resolutions);
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.label) &&
+  arrayOf(isNumber)(value.seconds) &&
+  optional(arrayOf(isNumber))(value.lengths) &&
+  isStrings(value.resolutions) &&
+  optional(isString)(value.resolution) &&
+  optional(isStrings)(value.shapes) &&
+  optional(isNumber)(value.pictures) &&
+  optional(isNumber)(value.clips) &&
+  optional(isNumber)(value.sounds) &&
+  optional(isBoolean)(value.silent) &&
+  optional(isNumber)(value.prompt_characters);
 
 /** Checks a value into a record of words by key, as a take's standing paragraphs are. */
 const isWordsByKey: Guard<Record<string, string>> = (value): value is Record<string, string> =>
@@ -4959,6 +5022,46 @@ export function parseAgentModels(body: unknown): AgentModels {
   };
 }
 
+/** Checks a value into a {@link MediaModel}. */
+const isMediaModel: Guard<MediaModel> = (value): value is MediaModel =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  isString(value.by) &&
+  isString(value.note) &&
+  isBoolean(value.featured);
+
+/**
+ * Reads the models of one kind of media; a model of a shape this page does not know is left out.
+ *
+ * @param value The list as sent.
+ * @returns The list.
+ * @throws ApiError With status 502 when the value is not a list of models.
+ */
+function parseMediaList(value: unknown): MediaList {
+  if (!isRecord(value) || !isString(value.default) || !Array.isArray(value.models)) {
+    throw new ApiError(502, 'The control plane sent a response this page does not understand.');
+  }
+  return {
+    default: value.default,
+    models: value.models.filter(isMediaModel).map(({ id, name, by, note, featured }) => ({ id, name, by, note, featured })),
+  };
+}
+
+/**
+ * Reads the models videos and pictures can be made with.
+ *
+ * @param body The response body.
+ * @returns The two lists.
+ * @throws ApiError With status 502 when the body is not such an answer.
+ */
+export function parseMediaModels(body: unknown): MediaModels {
+  if (!isRecord(body)) {
+    throw new ApiError(502, 'The control plane sent a response this page does not understand.');
+  }
+  return { video: parseMediaList(body.video), image: parseMediaList(body.image) };
+}
+
 /**
  * Checks a whole response body into a type.
  *
@@ -5242,6 +5345,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     me: async () => expect(await request('GET', '/v1/me'), isMe),
     updateMe: async (changes) => expect(await request('PATCH', '/v1/me', changes), isMe),
     agentModels: async () => parseAgentModels(await request('GET', '/v1/agent/models')),
+    mediaModels: async () => parseMediaModels(await request('GET', '/v1/media/models')),
     sessionLink: async (id, stream) =>
       field(
         await request(

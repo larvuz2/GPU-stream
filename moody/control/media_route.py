@@ -24,20 +24,20 @@ A production (`PRODUCTIONS`) is developed with the person in pictures before
 anything is animated, in two short stops. The first is the look, picked on the
 look card beside the brief. The second is one card with the story, a face for
 each lead, and one picture of the story in that look, kept in the library as
-`STYLE_TAG` with a line of its look, all made on `quick` in one message and
-locked together. Production then makes everything else from what was locked,
-with nothing to approve until the take: the character sheets, the places, the
-props, the voices, and the storyboard, each picture with the style picture
-attached and its look said in the prompt. Until the brief says `developed`, a
-production routes to `development`, whose answer sends the agent to the
-cinematic skill's reference for those replies rather than standing in for it,
-unless the person asked for it made without stopping (`direct`). A film can
-have several places, so `location` takes one library tag or a list of them
-(`ONE_OR_MANY`). Every take of a film is sent its place, so the plan of one
-`developed` with its cast and no place says to make them (`UNPLACED`, under
-`places`) and goes on. A camera rehearsal in gray shapes (`cinematic_guide`)
-belongs to production: it is made only when the person asks for one
-(`preview`), for a film or commercial once it is `developed`, after its
+`STYLE_TAG` with a line of its look, all made at 1K, on the person's image
+model, in one message and locked together. Production then makes everything
+else from what was locked, with nothing to approve until the take: the
+character sheets, the places, the props, the voices, and the storyboard, each
+picture with the style picture attached and its look said in the prompt. Until
+the brief says `developed`, a production routes to `development`, whose answer
+sends the agent to the cinematic skill's reference for those replies rather
+than standing in for it, unless the person asked for it made without stopping
+(`direct`). A film can have several places, so `location` takes one library tag
+or a list of them (`ONE_OR_MANY`). Every take of a film is sent its place, so
+the plan of one `developed` with its cast and no place says to make them
+(`UNPLACED`, under `places`) and goes on. A camera rehearsal in gray shapes
+(`cinematic_guide`) belongs to production: it is made only when the person asks
+for one (`preview`), for a film or commercial once it is `developed`, after its
 storyboard.
 
 The plan also names the way of working it is one of (`approach`), from the
@@ -55,10 +55,11 @@ from fractions import Fraction
 from typing import Any
 
 import approaches
+import media_models
 from media_edit import LIST_ROLES, OPERATIONS, ROLE_KINDS, TAG
 from generation import (
-    AUDIO_MODELS, AUDIO_SECONDS, HAPPY_WAN, IMAGE_ASPECT_RATIOS, IMAGE_MODELS, IMAGE_REFERENCES, IMAGE_RESOLUTIONS,
-    VIDEO_ASPECT_RATIOS, VIDEO_LONGEST, VIDEO_MODELS,
+    AUDIO_MODELS, AUDIO_SECONDS, DEFAULT_VIDEO_MODEL, HAPPY_WAN, IMAGE_ASPECT_RATIOS, IMAGE_MODELS, IMAGE_REFERENCES, IMAGE_RESOLUTIONS,
+    VIDEO_ASPECT_RATIOS, VIDEO_LONGEST, VIDEO_MODELS, VIDEO_PRESETS,
     VIDEO_REFERENCES, VIDEO_RESOLUTIONS, VIDEO_SHORTEST, is_endpoint, preset_named,
 )
 from guide_plan import ASPECT_RATIOS, FPS, MAX_FRAMES, frame_count
@@ -110,14 +111,15 @@ STYLE_TAG = "@style"
 DEVELOPMENT = ("Read the cinematic skill's references/development.md and nothing else: it holds the opening whole, its "
                "calls and cards ready to copy. One message has the brief, on a card to read, and the look, on the look card "
                "(the art style, the light, and the colors), with no picture. Once the look is locked, or at once where they "
-               f"named the style, one message has, on quick, one picture of their story in it, kept as {STYLE_TAG} with a "
-               f"one-sentence look line; the leads' faces, one each, with {STYLE_TAG} attached; and one card with the story, "
+               f"named the style, one message has one picture of their story in it, kept as {STYLE_TAG} with a "
+               f"one-sentence look line; the leads' faces, one each, with {STYLE_TAG} attached (each picture at resolution "
+               "1K with no model named); and one card with the story, "
                "that picture, and the faces, which locks them all. Then plan again with developed=true and their tags by "
                "role, the style picture as style.")
 # What a film developed with its cast and no place is told: production makes its places, since a take is sent its own
-UNPLACED = ("Every take is sent its place, and this film has none yet: make one picture of each place it uses, on best, in "
-            f"one message with the character sheets, {STYLE_TAG} attached and the look said in the prompt, and go on. Options "
-            "of a place only when the person asks for them.")
+UNPLACED = ("Every take is sent its place, and this film has none yet: make one picture of each place it uses, in one "
+            f"message with the character sheets, {STYLE_TAG} attached and the look said in the prompt, and go on. Options of a "
+            "place only when the person asks for them.")
 # The deliverables whose plan leads with the look card while the look is open
 LOOK_INTENTS = {"clip", "animation", "explainer", *PRODUCTIONS}
 # The deliverables whose plan says what their sound is
@@ -194,18 +196,37 @@ def bindings(media: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def candidates(intent: str, media: dict[str, Any], seconds: float | None, resolution: str | None) -> dict[str, str]:
-    """Return eligible interchangeable defaults by endpoint, preserving the curated order for a cold start."""
+    """Return eligible interchangeable defaults by endpoint, preserving the curated order for a cold start.
+
+    Moody's own choice leads each list (`generation.DEFAULT_IMAGE_MODEL`, `DEFAULT_VIDEO_MODEL`).
+    """
     count = len(bindings(media))
     if intent == "image":
         if resolution and resolution.upper() not in IMAGE_RESOLUTIONS:
             return {}
         return {pair[bool(media)]: name for name, pair in IMAGE_MODELS.items()
-                if count <= IMAGE_REFERENCES[name] and (name == "best" or resolution is None)}
+                if count <= IMAGE_REFERENCES[name] and (name != "quick" or resolution is None)}
     if intent == "clip" and count <= VIDEO_REFERENCES:
-        return {VIDEO_MODELS[name][bool(media)]: name for name in ("standard", "fast")
-                if (seconds is None or VIDEO_SHORTEST <= seconds <= VIDEO_LONGEST[name] and int(seconds) == seconds)
-                and (resolution is None or resolution in VIDEO_RESOLUTIONS[name])}
+        first = {}
+        if (resolution is None or resolution in VIDEO_PRESETS[DEFAULT_VIDEO_MODEL].resolutions) and takes_media(
+            DEFAULT_VIDEO_MODEL, media, seconds
+        ):
+            first = {VIDEO_PRESETS[DEFAULT_VIDEO_MODEL].endpoint(bool(media)): DEFAULT_VIDEO_MODEL}
+        return first | {VIDEO_MODELS[name][bool(media)]: name for name in ("standard", "fast")
+                        if (seconds is None or VIDEO_SHORTEST <= seconds <= VIDEO_LONGEST[name] and int(seconds) == seconds)
+                        and (resolution is None or resolution in VIDEO_RESOLUTIONS[name])}
     return {}
+
+
+def takes_media(name: str, media: dict[str, Any], seconds: float | None) -> bool:
+    """Whether a preset takes this many references of each kind, for a whole number of seconds it makes."""
+    offer = media_models.preset_offer(name)
+    kinds = [ROLES[role] for role, _ in bindings(media)]
+    need = media_models.Need(
+        "video", seconds=None if seconds is None else int(seconds),
+        pictures=kinds.count("image"), clips=kinds.count("video"), sounds=kinds.count("audio"),
+    )
+    return offer is not None and (seconds is None or int(seconds) == seconds) and media_models.fits(offer, need) is None
 
 
 def resolve(
@@ -215,7 +236,7 @@ def resolve(
     width: int | None = None, height: int | None = None, fps: float | str | None = None,
     preserve: list[str] | None = None, language: str | None = None, output_format: str | None = None,
     direct: bool = False, preview: bool = False, developed: bool = False, silent_because: str | None = None,
-    approach: str | None = None,
+    approach: str | None = None, tuned: approaches.Tuning = approaches.AS_SHIPPED,
 ) -> dict[str, Any]:
     """Return the next step and the constraints it must preserve. Routes never execute a tool.
 
@@ -224,7 +245,8 @@ def resolve(
     `dialogue`). `preview` reaches `cinematic_guide` for a clip, and for a film or commercial
     only when it is `developed`, whatever its length. The plan of a film `developed` with a cast
     and no `location` says under `places` to make them (`UNPLACED`).
-    `approach` is looked up as `approaches.answer` reads it. `audio` false with a
+    `approach` is looked up as `approaches.answer` reads it, weighed as the operator has it
+    (`tuned`). `audio` false with a
     recording's tag as `silent_because` is a video of clips with no sound of their own, delivered
     with that recording; with the person's words, one delivered silent.
     """
@@ -232,8 +254,8 @@ def resolve(
         raise ValueError(f"Give the approach as text of at most {APPROACH_CHARACTERS} characters.")
     if intent == "catalog":
         if approach is not None:
-            return approaches.answer(approach)
-        return {"workflows": WORKFLOWS, "approaches": approaches.catalog(), "operations": {
+            return approaches.answer(approach, tuned)
+        return {"workflows": WORKFLOWS, "approaches": approaches.catalog(tuned), "operations": {
             key: {"roles": spec.required_roles, "one_of": spec.one_of, "controls": spec.required_controls}
             for key, spec in OPERATIONS.items()
         }}
@@ -241,6 +263,9 @@ def resolve(
         raise ValueError("Choose an intent from media_route with intent=catalog.")
     media = {} if media is None else media
     model = preset_named(model) if isinstance(model, str) else model
+    if model == "cinematic" and intent in ("film", "commercial"):
+        # The film route names no model: a film is planned as one that pins none
+        model = None
     bound = bindings(media)
     if seconds is not None and (type(seconds) not in (int, float) or not 0 < seconds < float("inf")):
         raise ValueError("The final duration must be positive and finite.")
@@ -290,7 +315,7 @@ def resolve(
     }.items() if value is not None}
     plan = {"intent": intent, "media": media, "constraints": constraints, "instruction": WORKFLOWS[intent]}
     if approach is not None:
-        plan["asked"] = approaches.answer(approach)
+        plan["asked"] = approaches.answer(approach, tuned)
     mute = audio is False and not soundtrack.names_recording(silent_because)
 
     if intent in SOUND_INTENTS and not local_only:
@@ -304,7 +329,7 @@ def resolve(
 
     def choose(route: str, tool: str | None = None, **steps: Any) -> dict[str, Any]:
         """Keep delivery constraints and reference roles even when a renderer is ruled out."""
-        fits = approaches.for_plan(intent, route, steps.get("operation"))
+        fits = approaches.for_plan(intent, route, steps.get("operation"), tuned)
         return {**plan, "route": route, "next": tool, **({"approach": fits} if fits else {}), **steps}
 
     if intent in ("prompt", "library", "review", "resume"):
@@ -338,7 +363,7 @@ def resolve(
         return choose("production", "Skill", skill="movie", check=(
             "Preserve the requested delivery and selected model." if direct else
             "With the art style chosen and the story, the key picture, and the faces locked, make the character sheets and "
-            "the places on best, storyboard each sequence, then make its takes, with nothing to approve until the first. "
+            "the places, storyboard each sequence, then make its takes, with nothing to approve until the first. "
             "Preserve the requested delivery. Rehearse the camera only on request."
         ))
     if intent in ("explainer", "animation"):
@@ -362,8 +387,9 @@ def resolve(
         return choose("cinematic_guide", "cinematic_guide", input=guide_settings, check=note,
                       handoff={key: constraints[key] for key in ("model", "audio") if key in constraints})
     if intent in ("film", "commercial"):
-        if model in ("cinematic", *VIDEO_MODELS):
-            return choose("check_pin", "fal_model", endpoint=VIDEO_MODELS[model][bool(media)] if model in VIDEO_MODELS else HAPPY_WAN,
+        if model in (*VIDEO_MODELS, *VIDEO_PRESETS):
+            pinned = VIDEO_MODELS[model][bool(media)] if model in VIDEO_MODELS else VIDEO_PRESETS[model].endpoint(bool(media))
+            return choose("check_pin", "fal_model", endpoint=pinned,
                           check="Plan cuts within the selected model's take limits. Verify all supplied roles and delivery constraints.")
         if model:
             return choose("check_pin" if is_endpoint(model) else "find_pin", "fal_model" if is_endpoint(model) else "fal_models",
@@ -375,7 +401,7 @@ def resolve(
             if aspect_ratio not in (None, "auto", "9:16", "16:9", "21:9") or resolution not in (None, "480p", "720p", "1080p"):
                 return choose("custom_cut", "Skill", skill="video", rejected=["Acted recipe frame or resolution mismatch."],
                               check="Verify the model and assembler support native delivery before casting.")
-            return choose("acted", "Skill", skill="cinematic", check="One take up to 45s, its shots as beats; longer, the fewest takes, "
+            return choose("acted", "Skill", skill="cinematic", check="One take up to 43s (45 on Happy Wan), its shots as beats; longer, the fewest takes, "
                           "cut where a scene changes. Confirm dialogue.")
         rejected = []
         if seconds is not None and not 10 <= seconds <= 90:
@@ -453,6 +479,9 @@ def resolve(
                 model == "draft" and resolution in (None, "480p") and "standard" in candidates(intent, media, seconds, resolution).values()
             ):
                 return choose("check_pin", "fal_models", check="Verify constraints on the selected model before spending.")
+        elif intent == "clip" and model in VIDEO_PRESETS:
+            if not takes_media(model, media, seconds) or resolution not in (None, *VIDEO_PRESETS[model].resolutions):
+                return choose("check_pin", "fal_models", check="Verify constraints on the selected model before spending.")
         elif not is_endpoint(model):
             return choose("find_pin", "fal_models", check="Verify aliases and version. Keep the pin or ask before substitution.")
         else:
@@ -475,7 +504,7 @@ def resolve(
     if not options:
         return choose("discover", "fal_models", check="Check length, format and reference limits. Keep the requested output.")
     return choose(intent, "generate_image" if intent == "image" else "generate_video",
-                  references=[tag for _, tag in bound], model=model or next(iter(options.values())))
+                  references=[tag for _, tag in bound], **({"model": model} if model else {}))
 
 
 def asks_look(plan: dict[str, Any]) -> bool:

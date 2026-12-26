@@ -78,14 +78,13 @@ as many as the brief asks, one without a number. Check the library first (`libra
 then one call per candidate, all in one message:
 
 ```text
-generate_image(model="quick", prompt="<the image for this kind, as above>. <what makes this candidate differ>. <style line>",
+generate_image(resolution="1K", prompt="<the image for this kind, as above>. <what makes this candidate differ>. <style line>",
   aspect_ratio="<the brief's, for a place; 1:1 or 4:3 for an object or a mark>",
   save_to={"section": "Archive", "name": "<Name>, look A", "tag": "<tag>-look-a"})
 ```
 
-Use the section the brief names for candidates, and Archive without one. `quick` makes them in
-seconds, so the person sees them at once; the reference set is made from the picked one on the
-default model.
+Use the section the brief names for candidates, and Archive without one. At 1K a picture takes about
+ten seconds, so the person sees them at once; the reference set is made from the picked one at 2K.
 
 ## Stage: reference set
 

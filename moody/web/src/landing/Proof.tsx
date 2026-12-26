@@ -14,9 +14,12 @@ import { PROOF } from './proof';
 /**
  * Renders the band.
  *
- * @returns The section.
+ * @returns The section, or nothing while there is no figure to show.
  */
 export function Proof() {
+  if (PROOF.length === 0) {
+    return null;
+  }
   return (
     <section className="proof-band" aria-label={`${brand} in numbers`}>
       <div className="shell">

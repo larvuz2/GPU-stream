@@ -199,16 +199,11 @@ PLAN_LIMITED = {
 # What the person is told of a turn that ended some other way than the agent finishing
 DECLINED = "The model declined to go on with this. Try asking another way."
 BROKE = "Something went wrong on our side, and this turn stopped."
-# How many of the agent's requests in a row may pass with nothing written for the person before the agent is
-# reminded to say where it is, how many times one turn reminds it, and what it is told
-QUIET_STEPS = 5
-QUIET_REMINDERS = 2
+# What the agent is told where too many of its requests in a row passed with nothing written for the person (the
+# operator's dials `quiet_steps` and `quiet_reminders`)
 QUIET_NOTE = "The person hasn't heard from you in a while: say in a few words what you're doing, then go on."
-# How many seconds of calls on machine engines may pass with no picture shown before the agent is reminded to show the
-# work (two minutes: a step the person would notice, as an engine call of a minute or two is a normal one), how many
-# times one turn reminds it, and what it is told
-PICTURE_SECONDS = 120
-PICTURE_REMINDERS = 2
+# What the agent is told where its calls on machine engines ran too long with no picture shown (the operator's dials
+# `picture_seconds`, two minutes as shipped, since an engine call of a minute or two is a normal one, and `picture_reminders`)
 PICTURE_NOTE = (
     "The person has seen no picture of the work in a while. If there is something to see, show it now, framed on what "
     "changed; if not, say in one line what is taking the time and about how long."
@@ -275,7 +270,7 @@ def host(url: str) -> str:
     return urlsplit(url).hostname or url
 
 
-# The loop's own tools that stay on, by the name Moody gives each; the name the model knows each by is the SDK's,
+# The loop's own tools that stay on (`tool_search` only where the operator has tools found by search), by the name Moody gives each; the name the model knows each by is the SDK's,
 # on either loop, since the system prompt and the skills say "the Skill tool" and "the Read tool"
 BUILT_INS: dict[str, BuiltIn] = {
     "web_search": BuiltIn(
@@ -292,6 +287,7 @@ BUILT_INS: dict[str, BuiltIn] = {
         "analyzing",
         lambda given: f"Opening the {given.get('skill', '')} skill",
     ),
+    "tool_search": BuiltIn("ToolSearch", "thinking", lambda given: "Finding the right tool"),
     "read": BuiltIn(
         "Read",
         "analyzing",
@@ -321,6 +317,8 @@ class ToolSpec:
     read_only: bool
     alongside: bool = False
     ends_turn: bool | str = False
+    # Whether a request leaves its definition out and the model finds it by search (`BUILT_INS`' `tool_search`)
+    searched: bool = False
 
     def ends(self, arguments: dict[str, Any]) -> bool:
         """Whether a call with these arguments ends the turn once it ran, which its result then says (`Outcome.ends_turn`)."""
@@ -336,7 +334,7 @@ class ToolSpec:
 class Subagent:
     """A subagent as the loop is given it: Moody's tool names resolved, and its model named.
 
-    `tier` is the model tier its definition names (`definitions.MODEL_TIERS`),
+    `tier` is the model tier its definition names (`models.MODEL_TIERS`),
     which the Moody loop maps to a model of the agent's own provider;
     `model` is that tier as the deployment maps it for the SDK, a Claude
     model's id or `inherit`.
@@ -902,23 +900,24 @@ class BaseTurn:
         """What the agent is told before its next request where it has worked too long without a word or a picture, or nothing.
 
         A person watching a run of calls with nothing said cannot tell the
-        agent is on the right path, so after `QUIET_STEPS` silent requests
-        the agent is told to say where it is, at most `QUIET_REMINDERS`
+        agent is on the right path, so after `quiet_steps` silent requests
+        the agent is told to say where it is, at most `quiet_reminders`
         times a turn so a long job is not interrupted without end. Work in
         an engine the person sees nothing of is the same: after
-        `PICTURE_SECONDS` of it with no picture (`agent.Turn.unseen_work`),
+        `picture_seconds` of it with no picture (`agent.Turn.unseen_work`),
         the agent is told to show it or say what holds it up, at most
-        `PICTURE_REMINDERS` times a turn. A note is added after the results
+        `picture_reminders` times a turn (`controls.DIALS`). A note is added after the results
         it follows, never in place of anything, so the conversation stays a
         prefix of the next request. `step` is the number of the agent's
         request whose results these are.
         """
         notes = []
-        if self.quiet >= QUIET_STEPS and self.reminded < QUIET_REMINDERS:
+        dial = self.turn.dial
+        if self.quiet >= dial("quiet_steps") and self.reminded < dial("quiet_reminders"):
             self.quiet = 0
             self.reminded += 1
             notes.append(QUIET_NOTE)
-        if self.turn.unseen >= PICTURE_SECONDS and self.pictured < PICTURE_REMINDERS:
+        if self.turn.unseen >= dial("picture_seconds") and self.pictured < dial("picture_reminders"):
             self.turn.unseen_work(None)
             self.pictured += 1
             notes.append(PICTURE_NOTE)
@@ -1023,8 +1022,10 @@ class BaseTurn:
 
         What the deployment has no generator for the agent rightly says it
         cannot make (`Host.generates`); a plug-in to add there is none of
-        either way.
+        either way. Nothing is noted where the operator switched the rule off.
         """
+        if not self.turn.controls.holds("never_hand_back"):
+            return
         self.closing.append(words)
         kinds = cannot_make(words) if self.host.generates() else frozenset()
         if kinds or asks_for_plugin(words):
@@ -1048,7 +1049,7 @@ class BaseTurn:
         another call's result of the same step holds this one too, and one
         still being written is waited for.
         """
-        if spec is None or not spec.ends(arguments):
+        if spec is None or not spec.ends(arguments) or not self.turn.controls.holds("never_hand_back"):
             return None
         async with self.correcting:
             told = self.told[1] if self.told is not None and self.told[0] == step else None
@@ -1252,9 +1253,10 @@ class BaseTurn:
         answered with `ANSWER_FIRST` instead of being run; the model writes
         its answer and makes them again. It is done once for the messages
         read: the calls of a later request run whatever the model wrote, so
-        a model that will not answer still works.
+        a model that will not answer still works. Nothing is held where the
+        operator switched the rule off.
         """
-        if not self.unanswered:
+        if not self.unanswered or not self.turn.controls.holds("answer_first"):
             return None
         if self.held is None:
             self.held = step

@@ -173,7 +173,7 @@ def test_a_plan_for_a_clip_whose_look_is_open_hands_the_style_card_and_then_its_
     studio.model.script(reply(call), reply(say("How should your harbor look?")))
     message(studio.client, project, HARBOR)
     plan = json.loads(tool_results(studio.model.requests[-1])[call["id"]]["content"])
-    assert (plan["next"], plan["then"], plan["route"], plan["model"]) == ("show_ui", "generate_video", "clip", "standard")
+    assert (plan["next"], plan["then"], plan["route"]) == ("show_ui", "generate_video", "clip") and "model" not in plan
     assert plan["first"]["show_ui"] == video_look.card("place") and styles.looks_line() in plan["first"]["fit"]
     assert list(plan)[:4] == ["intent", "next", "first", "then"], "the card is what the answer opens with"
     (trace,) = [end["media_route"] for end in ended(studio.client, project)]

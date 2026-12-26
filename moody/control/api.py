@@ -49,10 +49,15 @@ The API is open to any origin. It answers only to a bearer credential, which a
 browser never attaches by itself, so another site's page gains nothing by
 calling it, and the site's own origin need not be known in advance.
 
-The operator's admin page reads eight routes of its own, `GET /v1/admin/overview`,
-`users`, `turns`, `sessions`, `pricing`, `models`, `users/{user_id}/grants`, and
+The operator's admin page reads ten routes of its own, `GET /v1/admin/overview`,
+`users`, `turns`, `sessions`, `pricing`, `models`, `users/{user_id}/grants`,
 `approaches` (every way Moody makes video and music, and the models on offer;
-nothing of a user), and writes three, `PUT /v1/admin/pricing/{item}`, an item's margin, `PUT
+nothing of a user), `agent` (the tools, skills, subagents, and ways the agent
+has, how often each was used, and the operator's settings of them), and
+`agent/history` (those settings' versions). It tries a request on settings not
+saved yet with `POST /v1/admin/agent/preview` and `POST /v1/admin/agent/ask`,
+which run no tool (`workings.py`). It writes four, `PUT /v1/admin/agent`, a new
+version of those settings, `PUT /v1/admin/pricing/{item}`, an item's margin, `PUT
 /v1/admin/models/{role}`, the default or builder model, and `POST
 /v1/admin/users/{user_id}/credits`, credits granted to an account by hand.
 The offers have routes of their own beside them: `GET /v1/admin/offers`, the
@@ -81,8 +86,9 @@ screenshot of the result.
 """
 
 from contextlib import asynccontextmanager
+from functools import cache
 from datetime import datetime
-from typing import Annotated, Any, Callable, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Callable, Literal
 
 import anyio
 import httpx
@@ -113,6 +119,9 @@ from models import Model
 from providers import Provider
 from service import MEDIA_LIMIT_BYTES, MISSING, Catalog, Config, Refused, Sessions, User, is_id, moody_capabilities
 from turn import PRIORITIES
+
+if TYPE_CHECKING:
+    from workings import Workings
 
 START_WAIT_SECONDS = 150
 # The longest address a person pastes back from signing in with ChatGPT: OpenAI's loopback return, with its code
@@ -296,6 +305,26 @@ class ModelChoice(BaseModel):
     """What `PUT /v1/admin/models/{role}` takes: a Claude model's id, or empty to leave the role to the configuration."""
 
     model: str = Field(max_length=80)
+
+
+class ControlsDraft(BaseModel):
+    """What the agent tab sends of the operator's settings: the whole document, saved or not (`controls.py`)."""
+
+    controls: dict[str, Any]
+
+
+class ControlsChange(ControlsDraft):
+    """What `PUT /v1/admin/agent` takes: the document, a note of what changed, and the version it was changed from."""
+
+    note: str = Field(default="", max_length=200)
+    after: int | None = None
+
+
+class TriedRequest(ControlsDraft):
+    """What the two `POST /v1/admin/agent/...` take: a person's words, the kind of project, and the settings to try them on."""
+
+    text: str = Field(max_length=4000)
+    discipline: str = Field(max_length=80)
 
 
 class Grant(BaseModel):
@@ -1141,6 +1170,15 @@ def create_app(
         """
         return service().agent_models(who)
 
+    @app.get("/v1/media/models")
+    def media_list(who: Who) -> dict[str, Any]:
+        """The video and image models a person may choose from (`Sessions.media_list`).
+
+        It reads the model catalog the first time in an hour, which waits on the
+        network, so it is a plain function, which the server runs on a thread.
+        """
+        return service().media_list(who)
+
     @app.get("/v1/sessions")
     def list_sessions(who: Who) -> dict[str, Any]:
         return {"sessions": service().list(who)}
@@ -1348,7 +1386,8 @@ def create_app(
         `account: true`.
         """
         project = service().owned_project(who, project_id)
-        offered = skills_for(skills, catalog, project["discipline"])
+        tuned = service().controls()
+        offered = skills_for(tuned.skills(skills), catalog, project["discipline"])
         kept = service().turn_memory(who.id, project)
         own = account_skills(kept.skills, skills) if kept is not None else []
         withheld = frozenset() if service().ads_open(service().profile(who)) else frozenset({"ads"})
@@ -1356,7 +1395,7 @@ def create_app(
             "connectors": service().connectors(who, project_id),
             "agents": [
                 {"name": one.name, "title": one.title, "description": one.description}
-                for one in agents_for(agents, derived, offered, catalog, project["discipline"], withheld)
+                for one in tuned.agents(agents_for(agents, derived, offered, catalog, project["discipline"], withheld))
             ],
             "skills": [
                 {"name": skill.name, "description": skill.description, **({"account": True} if skill.account else {})}
@@ -1708,6 +1747,36 @@ def create_app(
         @app.get("/v1/admin/approaches")
         def admin_approaches(admin: Operator) -> dict[str, Any]:
             return approaches.admin_view()
+
+        @cache
+        def workings() -> "Workings":
+            """The agent's definitions as the operator reads and sets them (`workings.py`), made at their first use."""
+            from agent import Agent
+            from loop import sdk_loop
+            from workings import Workings
+
+            return Workings(Agent(service(), sdk_loop, None, skills, agents, derived), providers)
+
+        @app.get("/v1/admin/agent")
+        def admin_agent(admin: Operator, days: int = DEFAULT_PERIOD) -> dict[str, Any]:
+            admin.period(days)
+            return workings().view(days)
+
+        @app.put("/v1/admin/agent")
+        def admin_set_agent(admin: Operator, body: ControlsChange) -> dict[str, Any]:
+            return workings().save(body.controls, body.note, body.after)
+
+        @app.get("/v1/admin/agent/history")
+        def admin_agent_history(admin: Operator) -> dict[str, Any]:
+            return workings().history()
+
+        @app.post("/v1/admin/agent/preview")
+        def admin_agent_preview(admin: Operator, body: TriedRequest) -> dict[str, Any]:
+            return workings().preview(body.text, body.discipline, body.controls)
+
+        @app.post("/v1/admin/agent/ask")
+        def admin_agent_ask(admin: Operator, body: TriedRequest) -> dict[str, Any]:
+            return workings().ask(body.text, body.discipline, body.controls)
 
         @app.put("/v1/admin/models/{role}")
         def admin_set_model(admin: Operator, role: str, body: ModelChoice) -> dict[str, Any]:

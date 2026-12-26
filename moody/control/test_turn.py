@@ -11,13 +11,16 @@ from typing import Any
 
 import anyio
 
+from controls import AS_SHIPPED
 from turn import ANSWER_FIRST, BaseTurn, Queued
 
 
 def a_turn(line: str | None) -> tuple[BaseTurn, list[tuple[str, dict[str, Any]]]]:
     """A turn on no loop whose events are kept in a list, and whose host writes `line` for a message that arrives."""
     written: list[tuple[str, dict[str, Any]]] = []
-    world = SimpleNamespace(event=lambda kind, data: written.append((kind, data)), stopped=threading.Event(), unseen=0.0)
+    world = SimpleNamespace(
+        event=lambda kind, data: written.append((kind, data)), stopped=threading.Event(), unseen=0.0, controls=AS_SHIPPED,
+    )
     host: Any = SimpleNamespace(quick_reply=lambda turn, words, before, running: line, generates=lambda: True)
     return BaseTurn(host, world, [], {}, turn_limit=10, budget_usd=1.0), written
 

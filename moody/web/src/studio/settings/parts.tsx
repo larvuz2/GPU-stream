@@ -5,7 +5,8 @@
  */
 
 /**
- * The parts every tab of Settings is laid out with: its heading, and the blocks under it.
+ * The parts every tab of Settings is laid out with: its heading, the blocks under it, and the
+ * head of a setting.
  * @module
  */
 import type { ReactNode } from 'react';
@@ -54,5 +55,36 @@ export function Block({ label, children }: BlockProps) {
       {label === undefined ? null : <h4 className="section-label mb-3">{label}</h4>}
       {children}
     </section>
+  );
+}
+
+/** Props of {@link SettingHead}. */
+interface SettingHeadProps {
+  /** The setting's label. */
+  label: string;
+  /** Its line of help. */
+  help: string;
+  /** The `id` the label is given. */
+  labelId: string;
+  /** The `id` the help is given. */
+  helpId: string;
+}
+
+/**
+ * Renders a setting's label and line of help.
+ *
+ * @param props The component's props.
+ * @returns The two lines.
+ */
+export function SettingHead({ label, help, labelId, helpId }: SettingHeadProps) {
+  return (
+    <>
+      <p id={labelId} className="text-sm font-medium">
+        {label}
+      </p>
+      <p id={helpId} className="mt-1 text-sm leading-relaxed text-muted">
+        {help}
+      </p>
+    </>
   );
 }

@@ -26,7 +26,7 @@ things move across it.
 
 ## Making it
 
-From references on `cinematic`, up to 45 seconds. Write the action as cause and effect in
+From references on `cinematic`, up to 43 seconds. Write the action as cause and effect in
 time order, with the speeds and the weights: "1-3 s: the bowling ball rolls slowly, heavily,
 down the ramp; 3-4 s: it hits the first domino, which tips with a clack". Give the big moment
 room: a beat before it (the wind-up) and a beat after (the dust settling). Say each shot's

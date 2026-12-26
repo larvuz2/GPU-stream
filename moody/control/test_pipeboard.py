@@ -515,14 +515,14 @@ def test_an_answer_past_its_bound_is_refused(monkeypatch):
 
 @pytest.fixture
 def team_ads(ads: SimpleNamespace) -> SimpleNamespace:
-    """The same studio with who ads are for left unset, and Alice, not Bob, on the team."""
-    ads.sessions.config = replace(ads.sessions.config, ads_for=config().ads_for, team_emails=frozenset({ALICE.email}))
+    """The same studio with ads kept to the team, and Alice, not Bob, on it."""
+    ads.sessions.config = replace(ads.sessions.config, ads_for="team", team_emails=frozenset({ALICE.email}))
     return ads
 
 
-def test_an_account_off_the_team_is_not_offered_ads_by_the_key_alone(studio):
+def test_an_account_off_the_team_is_not_offered_ads_where_they_are_kept_to_the_team(studio):
     fake = FakePipeboard()
-    studio.sessions.config = replace(studio.sessions.config, pipeboard_key=KEY)
+    studio.sessions.config = replace(studio.sessions.config, pipeboard_key=KEY, ads_for="team")
     studio.sessions.pipeboard = pipeboard.Pipeboard(KEY, httpx.MockTransport(fake.answer))
     film = new_project(studio.client)["id"]
     refused = connect(studio, film, "meta")
@@ -530,7 +530,7 @@ def test_an_account_off_the_team_is_not_offered_ads_by_the_key_alone(studio):
     assert fake.requests == [], "nothing is asked of Pipeboard for them"
 
 
-def test_with_the_key_ads_are_the_teams_until_the_deployment_says_everyone(team_ads):
+def test_ads_kept_to_the_team_are_the_teams_until_the_deployment_says_everyone(team_ads):
     def opened() -> list[bool]:
         return [team_ads.client.get("/v1/me", headers=auth(token)).json()["ads_open"] for token in ("alice-token", "bob-token")]
 
@@ -576,9 +576,9 @@ def test_who_ads_are_for_is_read_from_the_environment_and_a_word_of_neither_kind
 
     monkeypatch.setattr(app, "own_address", lambda function="api": "")  # else it asks Modal
     monkeypatch.delenv("MOODY_ADS_FOR", raising=False)
-    assert app.config().ads_for == "team"
-    monkeypatch.setenv("MOODY_ADS_FOR", "everyone")
     assert app.config().ads_for == "everyone"
+    monkeypatch.setenv("MOODY_ADS_FOR", "team")
+    assert app.config().ads_for == "team"
     monkeypatch.setenv("MOODY_ADS_FOR", "all")
     with pytest.raises(ValueError, match="MOODY_ADS_FOR is 'all'; it is team or everyone"):
         app.config()

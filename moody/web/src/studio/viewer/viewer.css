@@ -9,18 +9,24 @@
  * tokens (`styles.css`).
  *
  * The viewer is the whole window: a near-black ground, a slim bar along the top, and the file's
- * stage under it, which a picture, a video, or a PDF fills. The picture's frame is placed at the
- * stage's center and moved by its transform alone (`ImageStage.tsx`), so nothing is laid out
- * again while it zooms. The zoom controls float at the bottom center over the file, as a pill
- * that reads on any picture. The rules are in the `components` layer, as the site's are, so a
- * utility in the markup still overrides one; the layer order is stated here as well, since this
- * sheet may load before the site's.
+ * stage under it, which a picture, a video, or a PDF fills. The stage is inset from the window's
+ * edges and the bar (`--viewer-room-side`, `-top`, and `-bottom`), so there is dark to press on
+ * every side of a file, fitted or zoomed; the pointer is `zoom-out` there, as it is over the dark
+ * the file's shape leaves in the stage. The picture's frame is placed at the stage's center and
+ * moved by its transform alone (`ImageStage.tsx`), so nothing is laid out again while it zooms. The
+ * zoom controls sit at the bottom center, in the room under the stage, as the arrows of a set do on
+ * a narrow screen; on a wide one the arrows sit in the room at the sides. The rules are in the
+ * `components` layer, as the site's are, so a utility in the markup still overrides one; the layer
+ * order is stated here as well, since this sheet may load before the site's.
  */
 
 @layer theme, base, components, utilities;
 
 @layer components {
   dialog.viewer {
+    --viewer-room-side: clamp(1.75rem, 7vw, 6rem);
+    --viewer-room-top: 1.5rem;
+    --viewer-room-bottom: max(4.5rem, calc(env(safe-area-inset-bottom) + 3.5rem));
     width: 100vw;
     height: 100dvh;
     max-width: none;
@@ -46,6 +52,9 @@
     display: flex;
     flex-direction: column;
     height: 100%;
+    cursor: zoom-out;
+    /* A pinch that starts in the room around a file does not zoom the page. */
+    touch-action: pan-x pan-y;
   }
 
   .viewer-bar {
@@ -55,7 +64,6 @@
     gap: 0.25rem;
     min-height: 3rem;
     padding: 0.375rem 0.5rem 0.375rem 1rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.06);
   }
 
   .viewer-title {
@@ -96,9 +104,14 @@
     inset: 0;
   }
 
-  .viewer-stage {
+  .viewer-stage,
+  .viewer-pdf-scroller,
+  .viewer-video {
     position: absolute;
-    inset: 0;
+    inset: var(--viewer-room-top) var(--viewer-room-side) var(--viewer-room-bottom);
+  }
+
+  .viewer-stage {
     overflow: hidden;
     touch-action: none;
     user-select: none;
@@ -138,6 +151,7 @@
     backdrop-filter: blur(8px);
     transform: translateX(-50%);
     white-space: nowrap;
+    cursor: default;
   }
 
   .viewer-percent {
@@ -192,26 +206,27 @@
     height: 1.25rem;
   }
 
+  /* Centered in the room at its side, so it covers no file. */
   .viewer-step-back {
-    left: 0.75rem;
+    left: calc((var(--viewer-room-side) - 2.75rem) / 2);
   }
 
   .viewer-step-next {
-    right: 0.75rem;
+    right: calc((var(--viewer-room-side) - 2.75rem) / 2);
   }
 
   .viewer-video {
-    position: absolute;
-    inset: 0;
     display: grid;
     place-items: center;
-    padding: 1rem;
+    container-type: size;
   }
 
+  /* The video's own shape, as large as the stage allows. */
   .viewer-video-player {
-    width: 100%;
-    height: 100%;
+    width: min(100cqw, 100cqh * var(--video-aspect, 16 / 9));
+    aspect-ratio: var(--video-aspect, 16 / 9);
     background: transparent;
+    cursor: default;
   }
 
   .viewer-video-picture {
@@ -221,8 +236,6 @@
   }
 
   .viewer-pdf-scroller {
-    position: absolute;
-    inset: 0;
     overflow: auto;
     overscroll-behavior: contain;
     touch-action: pan-x pan-y;
@@ -234,13 +247,13 @@
     align-items: center;
     width: max-content;
     min-width: 100%;
-    padding-bottom: 5rem;
   }
 
   .viewer-pdf-page {
     flex: none;
     background: #fff;
     box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+    cursor: default;
   }
 
   /* What opens the viewer: a magnifier over it, and nothing of a button's own look. */
@@ -280,6 +293,18 @@
     }
   }
 
+  /* A short window, such as a phone on its side, keeps less room above and below, so the file stays large. */
+  @media (max-height: 30rem) {
+    dialog.viewer {
+      --viewer-room-top: 0.5rem;
+      --viewer-room-bottom: max(3.25rem, calc(env(safe-area-inset-bottom) + 3rem));
+    }
+
+    .viewer-zoom {
+      bottom: max(0.25rem, env(safe-area-inset-bottom));
+    }
+  }
+
   @media (max-width: 639.98px) {
     /* A bar carrying actions of its own puts the title on a line of its own, so it never truncates to a letter. */
     .viewer-bar {
@@ -296,6 +321,21 @@
       top: auto;
       bottom: max(1rem, env(safe-area-inset-bottom));
       transform: none;
+    }
+
+    .viewer-step-back {
+      left: 0.75rem;
+    }
+
+    .viewer-step-next {
+      right: 0.75rem;
+    }
+  }
+
+  /* Short and narrow at once: the arrows sit as low as the zoom pill, wholly in the room under the stage. */
+  @media (max-width: 639.98px) and (max-height: 30rem) {
+    .viewer-step {
+      bottom: max(0.25rem, env(safe-area-inset-bottom));
     }
   }
 }

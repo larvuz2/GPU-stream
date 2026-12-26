@@ -9,7 +9,11 @@ requests it makes of fal. The catalog (`ENDPOINTS`) holds GPT Image 2.5's
 Flare text-to-image and edit, its Sunburst edit, the two endpoints of catalog
 presets (`HAPPY_WAN`, cinematic's, with its words-only `HAPPY_WAN_WORDS`, and `STORYBOARD` with its edit, each with
 the inputs its real schema has that a call here can set, their limits, and
-their descriptions; the storyboard's priced as fal prices it, $1 a bare unit
+their descriptions; Kling 4.5's four (`KLING`, `KLING_WORDS`, `KLING_FRAME`, and
+`KLING_FINISH`, their real schemas and price, a video's answer naming the
+draft it can be finished from, at either resolution as on fal, and billed by
+the published second weighted by resolution, a finish by its draft's length);
+Nano Banana 2 and its edit; the storyboard's priced as fal prices it, $1 a bare unit
 of cost, its edit billed the 0.0846 units a real 2K grid was), the `quick` preset's two
 (`DRAFT`, `DRAFT_EDIT`), Tripo's text-to-3D and
 image-to-3D, the character service a Three.js game builds with (`IDOL`,
@@ -24,7 +28,8 @@ call, and what a run of it answers. Any other endpoint the queue is sent (a
 preset's) answers with images where it was asked for a number of them, and
 with a song otherwise.
 
-Fal's search is its own; this one ranks an entry by how many of the query's
+Fal's search is its own, and a page past the first is asked by `cursor`, as on
+fal. This one ranks an entry by how many of the query's
 words are in its id, name, and description, and lists retired entries as
 fal's does. Every request that arrives is kept (`requests`), and what each run
 was sent (`runs`); a request to a host that is not fal's never arrives, since
@@ -48,6 +53,7 @@ from __future__ import annotations
 import itertools
 import json
 import re
+import time
 import uuid
 from typing import Any
 
@@ -75,8 +81,17 @@ HAPPY_WAN = "alibaba/happy-wan/reference-to-video"
 HAPPY_WAN_WORDS = "alibaba/happy-wan/text-to-video"
 STORYBOARD = "google/nano-banana-3"
 STORYBOARD_EDIT = "google/nano-banana-3/edit"
+KLING = "kling/v4.5-preview/reference-to-video"
+KLING_WORDS = "kling/v4.5-preview/text-to-video"
+KLING_FRAME = "kling/v4.5-preview/image-to-video"
+KLING_FINISH = "kling/v4.5-preview/draft-to-video"
+UPSCALE = "topaz/upscale/video/precision"
+NANO_BANANA_2 = "fal-ai/nano-banana-2"
+NANO_BANANA_2_EDIT = "fal-ai/nano-banana-2/edit"
 DRAFT = "meta/muse-image-2"
 DRAFT_EDIT = "meta/muse-image-2/edit"
+# The dates the catalog gives the entries that have one, newest entries first in the list of models
+DATES = {KLING: "2026-12-21", KLING_WORDS: "2026-12-21", KLING_FRAME: "2026-12-21", NANO_BANANA_2: "2026-02-26"}
 SIZE_CLASSES = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
 FILE = {
     "type": "object",
@@ -117,6 +132,19 @@ GPT_INPUTS = {
     "num_images": {"type": "integer", "minimum": 1, "maximum": 10, "default": 1, "description": "Number of images to generate"},
     "quality": {"type": "string", "enum": ["auto", "low", "medium", "high"], "default": "high"},
     "sync_mode": SYNC,
+}
+KLING_LENGTH = {"anyOf": [{"type": "integer", "minimum": 3, "maximum": 45}, {"type": "null"}], "default": 10}
+KLING_SIZE = {"type": "string", "enum": ["480p", "1080p"], "default": "1080p"}
+KLING_SHAPE = {"type": "string", "enum": ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]}
+KLING_DRAFTED = {
+    "video": {"$ref": "#/components/schemas/File"},
+    "draft_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+    "draft_expires_at": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+}
+CHECKER = {"type": "boolean", "default": True}
+NANO_BANANA_2_INPUTS = {
+    **NANO_BANANA_3_INPUTS,
+    "resolution": {"type": "string", "enum": ["0.5K", "1K", "2K", "4K"], "default": "1K"},
 }
 
 
@@ -348,6 +376,74 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
         "price": (0.003, "megapixels"),
         "schema": ({"prompt": PROMPT, "num_images": GPT_INPUTS["num_images"]}, ["prompt"], {"images": IMAGES}),
     },
+    KLING: {
+        "entry": ("Kling 4.5 Preview Reference to Video", "image-to-video", "Video from reference images.", "active"),
+        "price": (0.246, "seconds"),
+        "schema": (
+            {
+                "prompt": {"type": "string", "minLength": 1, "maxLength": 52000},
+                "image_urls": {**REFERENCE_URLS, "minItems": 1, "maxItems": 9},
+                "duration": KLING_LENGTH,
+                "resolution": KLING_SIZE,
+                "aspect_ratio": {**KLING_SHAPE, "default": "auto"},
+                "enable_safety_checker": CHECKER,
+            },
+            ["prompt", "image_urls"],
+            KLING_DRAFTED,
+        ),
+    },
+    KLING_WORDS: {
+        "entry": ("Kling 4.5 Preview Text to Video", "text-to-video", "Video from a text prompt.", "active"),
+        "price": (0.246, "seconds"),
+        "schema": (
+            {
+                "prompt": {"type": "string", "maxLength": 52000},
+                "duration": KLING_LENGTH,
+                "resolution": KLING_SIZE,
+                "aspect_ratio": {**KLING_SHAPE, "default": "16:9"},
+                "enable_safety_checker": CHECKER,
+            },
+            ["prompt"],
+            KLING_DRAFTED,
+        ),
+    },
+    KLING_FRAME: {
+        "entry": ("Kling 4.5 Preview Image to Video", "image-to-video", "Video from a first and a last frame.", "active"),
+        "price": (0.246, "seconds"),
+        "schema": (
+            {
+                "prompt": {"anyOf": [{"type": "string", "maxLength": 52000}, {"type": "null"}]},
+                "start_image_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+                "end_image_url": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+                "duration": KLING_LENGTH,
+                "resolution": KLING_SIZE,
+                "enable_safety_checker": CHECKER,
+            },
+            [],
+            KLING_DRAFTED,
+        ),
+    },
+    KLING_FINISH: {
+        "entry": ("Kling 4.5 Preview Draft to Video", "video-to-video", "Turns a 480p draft into 1080p.", "active"),
+        "price": (0.246, "seconds"),
+        "schema": ({"draft_id": {"type": "string"}}, ["draft_id"], {"video": {"$ref": "#/components/schemas/File"}}),
+    },
+    UPSCALE: {
+        "entry": ("Video Upscale", "video-to-video", "Enlarges a video.", "active"),
+        "price": (0.02, "seconds"),
+        "schema": ({"video_url": {"type": "string"}, "upscale_factor": {"type": "number"}, "H264_output": {"type": "boolean"}},
+                   ["video_url"], {"video": {"$ref": "#/components/schemas/File"}}),
+    },
+    NANO_BANANA_2: {
+        "entry": ("Nano Banana 2", "text-to-image", "Google's fast image model.", "active"),
+        "price": (0.08, "images"),
+        "schema": (NANO_BANANA_2_INPUTS, ["prompt"], {"images": IMAGES, "description": {"type": "string"}}),
+    },
+    NANO_BANANA_2_EDIT: {
+        "entry": ("Nano Banana 2 Edit", "image-to-image", "Edits reference images with text instructions.", "active"),
+        "price": (0.08, "images"),
+        "schema": ({**NANO_BANANA_2_INPUTS, "image_urls": REFERENCE_URLS}, ["prompt"], {"images": IMAGES, "description": {"type": "string"}}),
+    },
     TRAINER: {
         "entry": ("A Trainer", "training", "Trains a style.", "active"),
         "price": (2.0, "units"),
@@ -375,6 +471,8 @@ class ScriptedFal:
         self.billing: dict[str, str] = {}
         self.results: dict[str, tuple[dict[str, Any], dict[str, str]]] = {}
         self.files: dict[str, bytes] = {}
+        # The seconds of each Kling film that can be finished, by its draft's id
+        self.drafts: dict[str, float] = {}
         self.ids = itertools.count(1)
         self.transport = httpx.MockTransport(self.handle)
 
@@ -414,6 +512,8 @@ class ScriptedFal:
         """An endpoint as fal's catalog lists it."""
         name, category, description, status = ENDPOINTS[endpoint]["entry"]
         metadata = {"display_name": name, "category": category, "description": description, "status": status, "tags": []}
+        if endpoint in DATES:
+            metadata["date"] = f"{DATES[endpoint]}T00:00:00Z"
         return {"endpoint_id": endpoint, "metadata": metadata, "retires_at": None, "replacement": None}
 
     def catalog(self, request: httpx.Request) -> httpx.Response:
@@ -435,8 +535,10 @@ class ScriptedFal:
             if found or not words:
                 ranked.append((-found, endpoint))
         limit = int(params.get("limit", 20))
-        models = [self.listed(endpoint) for _, endpoint in sorted(ranked, key=lambda one: one[0])[:limit]]
-        return httpx.Response(200, json={"models": models, "next_cursor": None, "has_more": len(ranked) > limit})
+        start = int(params.get("cursor", 0))
+        models = [self.listed(endpoint) for _, endpoint in sorted(ranked, key=lambda one: one[0])[start:start + limit]]
+        more = len(ranked) > start + limit
+        return httpx.Response(200, json={"models": models, "next_cursor": str(start + limit) if more else None, "has_more": more})
 
     def pricing(self, request: httpx.Request) -> httpx.Response:
         """`GET /v1/models/pricing`: every endpoint asked for priced, or a 404 where one is not."""
@@ -470,9 +572,12 @@ class ScriptedFal:
             request_id = str(uuid.UUID(int=ran))
             owner, app = path.split("/")[:2]
             base = f"{QUEUE}/{owner}/{app}/requests/{request_id}"
-            billed = self.billing.get(path, ENDPOINTS.get(path, {}).get("billed"))
+            billed = self.billing.get(path, ENDPOINTS.get(path, {}).get("billed") or self.weighed(path, body))
             said = {"x-fal-request-id": request_id, **({"x-fal-billable-units": billed} if billed is not None else {})}
-            self.results[base] = (self.answers.get(path) or self.answer(path, body, ran), said)
+            result = self.answers.get(path) or self.answer(path, body, ran)
+            if "draft_id" in result and path != KLING_FINISH:
+                self.drafts[result["draft_id"]] = float(body.get("duration") or 10)
+            self.results[base] = (result, said)
             queued = {"request_id": request_id, "status_url": f"{base}/status", "response_url": base, "cancel_url": f"{base}/cancel"}
             return httpx.Response(200, json=queued, headers={"x-fal-request-id": request_id})
         base = f"{QUEUE}/{path}"
@@ -482,6 +587,15 @@ class ScriptedFal:
             return httpx.Response(200, json={"success": True})
         result, said = self.results[base]
         return httpx.Response(200, json=result, headers=said)
+
+    def weighed(self, endpoint: str, body: dict[str, Any]) -> str | None:
+        """The units a run of Kling is billed, its seconds weighted by the published price of its resolution; nothing for another."""
+        if endpoint == KLING_FINISH:
+            return str(self.drafts.get(body.get("draft_id", ""), 10.0))
+        if endpoint not in (KLING, KLING_WORDS, KLING_FRAME):
+            return None
+        weight = 1.0 if body.get("resolution", "1080p") == "1080p" else 66 / 246
+        return str(round(float(body.get("duration") or 10) * weight, 4))
 
     @staticmethod
     def answer(endpoint: str, body: dict[str, Any], ran: int) -> dict[str, Any]:
@@ -498,6 +612,14 @@ class ScriptedFal:
             return {"video": {"url": f"{FILES}/clip-{ran}.mp4", "content_type": "video/mp4"}}
         if endpoint in (HAPPY_WAN, HAPPY_WAN_WORDS):
             return {"video": {"url": f"{FILES}/take-{ran}.mp4", "content_type": "video/mp4"}, "duration": float(body.get("duration") or 5)}
+        if endpoint in (KLING, KLING_WORDS, KLING_FRAME):
+            hour = 3600
+            return {"video": {"url": f"{FILES}/kling-{ran}.mp4", "content_type": "video/mp4"},
+                    "draft_id": f"draft-{ran}", "draft_expires_at": int((time.time() + hour) * 1000)}
+        if endpoint == UPSCALE:
+            return {"video": {"url": f"{FILES}/enlarged-{ran}.mp4", "content_type": "video/mp4"}}
+        if endpoint == KLING_FINISH:
+            return {"video": {"url": f"{FILES}/finished-{ran}.mp4", "content_type": "video/mp4"}}
         if "num_images" in body:
             return {"images": [{"url": f"{FILES}/picture-{ran}-{n}.png", "content_type": "image/png", "width": 1024, "height": 1024}
                                for n in range(body["num_images"])], "seed": ran}

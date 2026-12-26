@@ -9,7 +9,8 @@
  * functions over {@link TakeFields}, which the card (`TakeCard.tsx`) draws and the answer sends.
  *
  * The card opens folded on one sentence of what is about to be made ({@link madeLine}): the length,
- * the number of shots (a take's beats), and the model, or for a card of several takes their total.
+ * the number of shots (a take's beats), and the model, or for a card of several takes their total,
+ * with the pictures those takes are made from ({@link madeFrom}).
  *
  * Unfolded, a take's beats are a list of shots, each with its five written parts
  * ({@link BEAT_PARTS}): the camera, what is in the frame, what happens, the world around it, and
@@ -518,8 +519,8 @@ export function paragraphOf(
 }
 
 /**
- * What a card is about to make, in one sentence a person reads at a glance: "A 45-second video in
- * 9 shots, made with Happy Wan (cinematic)." for one take, and for several their count with the
+ * What a card is about to make, in one sentence a person reads at a glance: "A 43-second video in
+ * 9 shots, made with Kling 4.5 draft." for one take, and for several their count with the
  * length and the shots they come to.
  *
  * @param takes The takes to be made.
@@ -539,6 +540,32 @@ export function madeLine(
   return takes.length === 1
     ? `A ${String(seconds)}-second video in ${shots}, made with ${models}.`
     : `${countOf(takes.length, "video")}, ${countOf(seconds, "second")} and ${shots} in all, made with ${models}.`;
+}
+
+/**
+ * What the takes are made from, to show beside the sentence that says what they make: what each
+ * reference has to look at, in the takes' order, each tag once.
+ *
+ * @param takes The takes to be made.
+ * @param of What a tag, lowercase, has to look at, or `null` for nothing, which leaves it out.
+ * @returns Each tag as first written, with what it shows.
+ */
+export function madeFrom<T>(
+  takes: readonly TakeFields[],
+  of: (tag: string) => T | null,
+): { tag: string; shows: T }[] {
+  const seen = new Set<string>();
+  return takes.flatMap((take) =>
+    take.references.flatMap(({ tag }) => {
+      const key = tag.toLowerCase();
+      if (seen.has(key)) {
+        return [];
+      }
+      seen.add(key);
+      const shows = of(key);
+      return shows === null ? [] : [{ tag, shows }];
+    }),
+  );
 }
 
 /**
@@ -650,22 +677,56 @@ export function askFastWords(
 }
 
 /**
- * Switches a take to another model, holding its length and resolution to what that model makes.
+ * The length a take of so many seconds has on a model: its own where the model makes it, else the
+ * next one up, else the longest. A model with no list of lengths makes any whole second between
+ * its shortest and its longest.
+ *
+ * @param model The model.
+ * @param seconds The take's length.
+ * @returns The length.
+ */
+export function lengthFor(model: TakeModel, seconds: number): number {
+  const lengths = model.lengths ?? [];
+  if (lengths.length > 0) {
+    return lengths.find((each) => each >= seconds) ?? lengths.at(-1) ?? seconds;
+  }
+  const [shortest = seconds, longest = seconds] = model.seconds;
+  return Math.min(Math.max(seconds, shortest), longest);
+}
+
+/**
+ * Switches a take to another model, holding its length, resolution, and frame to what that model
+ * makes: the model's own resolution (for a card that does not say it, the take's where the model
+ * makes it, else 720p, else the first; none for a model with no choice of one), and the take's
+ * frame where the model takes it, else 9:16, else `auto`, else the first it takes.
  *
  * @param take The take.
  * @param model The model.
  * @returns The take, its beats re-flowed where its length changed.
  */
 export function setModel(take: TakeFields, model: TakeModel): TakeFields {
-  const [shortest = take.duration_seconds, longest = take.duration_seconds] =
-    model.seconds;
-  const duration = Math.min(Math.max(take.duration_seconds, shortest), longest);
-  const resolution = model.resolutions.includes(take.resolution)
-    ? take.resolution
-    : (model.resolutions.find((each) => each === "720p") ??
-      model.resolutions[0] ??
-      take.resolution);
-  const switched = { ...take, model: model.id, resolution };
+  const duration = lengthFor(model, take.duration_seconds);
+  const offered = (wanted: string | undefined): string | undefined =>
+    model.resolutions.find((each) => each === wanted);
+  const resolution =
+    offered(model.resolution) ??
+    offered(take.resolution) ??
+    offered("720p") ??
+    model.resolutions[0] ??
+    "";
+  const shapes = model.shapes ?? [];
+  const aspect =
+    shapes.length === 0 || shapes.includes(take.aspect_ratio)
+      ? take.aspect_ratio
+      : (["9:16", "auto"].find((each) => shapes.includes(each)) ??
+        shapes[0] ??
+        take.aspect_ratio);
+  const switched = {
+    ...take,
+    model: model.id,
+    resolution,
+    aspect_ratio: aspect,
+  };
   return duration === take.duration_seconds
     ? switched
     : setDuration(switched, duration);
