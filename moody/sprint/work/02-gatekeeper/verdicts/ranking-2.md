@@ -88,7 +88,7 @@ Two enter, V68 and V74, so V62 and V69 leave. The order now: V27, V32, V71, **V6
 - V68 and V27 share a street, V68 and V78 the rain: two weeks between V68 and V27, some days between V68 and V78.
 - V83 is the second demo to post, after V80. V81 may enter at about 13 and V20 may be next in line, once they are changed.
 
-## Changed at 19:30 UTC
+## Changed at 19:26 UTC
 
 One enters, V75, so V53 leaves. The order now: V27, V32, V71, V68, V48, V60, **V75** (the hermit crabs), V67, V74, V66, V70, V55, V30, V80, V01.
 
