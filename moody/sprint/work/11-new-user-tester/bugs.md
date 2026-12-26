@@ -51,7 +51,7 @@ machine needs a plan). A free account gets 15 minutes of live Blender and no oth
 
 ## 17. Two pages that videos link to have no picture and no video
 
-**Open, live.** New in shift 10 (`t14.md`). `/text-to-animation/` and `/ai-film-maker/` at 390x664, signed out.
+**Open, live; mostly fixed on the fix branch (55388c2): films on screen 3 of a phone (`t19.md`).** New in shift 10 (`t14.md`). `/text-to-animation/` and `/ai-film-maker/` at 390x664, signed out.
 
 - Did: watched the first ten planned posts and opened the page each one links.
 - Happens: seven of the ten open one of these two pages: 20 screens of text and cards, with no picture, film, or still
@@ -315,7 +315,7 @@ account.
 
 ## 19. Captions on the pale film cards are hard to read
 
-**Open, live.** New in shift 10 (`t16.md`). Home page, "Short films, made by the agent", 390x664.
+**Open, live; fixed on the fix branch (55388c2, `t19.md`).** New in shift 10 (`t16.md`). Home page, "Short films, made by the agent", 390x664.
 
 - Happens: white titles and style names over pale posters (the whiteboard, the chart, the old map). Measured 3.8 to 4.4
   to 1, and about 3 where the poster is palest; "3 YEARS" in the map poster shows through its title.
@@ -326,7 +326,7 @@ account.
 
 ## 18. The Builder tier says its hardware twice
 
-**Open, live and on the fix branch.** New in shift 10 (`t15.md`). `/pricing/`, the tier list.
+**Open, live; fixed on the fix branch (55388c2, `t19.md`).** New in shift 10 (`t15.md`). `/pricing/`, the tier list.
 
 - Happens: "Builder: no GPU (software rendering), 4 CPU cores, and 16 GB of RAM. 4 CPU cores (8 vCPUs) and 16 GB of
   memory: builds and publishes Unreal games, and runs Blender."
