@@ -1315,8 +1315,6 @@ Check: Passed, final sound, picture identical to the maker's. Read against the `
 
 ## V82 · The cloud that ran after a man
 
-**Waits: rude-looking hand.** Do not post it.
-
 Headline: the video's own words; no plate
 
 **English** (Shorts title: Why is this cloud after him?)
@@ -1432,4 +1430,68 @@ Headline: the video's own words; no plate
 > ¿Qué siente esta cara? Contesta y luego mírala otras dos veces.  
 > El truco está en la edición, que aquí se ve en FilmCraft, el editor de video de Moody.  
 > (El video está en inglés.)  
+> moody.tools
+
+## V92 · Where did the street go?
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Why does your window turn into a mirror at night?)
+
+> Turn on the lamp and the street is gone. Where did it go?  
+> Watch the glass: it never changes. A cartoon drawn in code.  
 > moody.tools  
+
+**Español** (título de Shorts: ¿Por qué tu ventana se vuelve espejo de noche?)
+
+> Prendes la lámpara y la calle desaparece. ¿A dónde se fue? <!-- codespell:ignore calle -->  
+> Fíjate en el vidrio: nunca cambia. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+## V94 · Why a key has teeth
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: Why does a key have teeth?)
+
+> Five little pins, and each one is split in two. A wrong key lifts them wrong.  
+> See what the right one does. A cartoon drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: ¿Por qué las llaves tienen dientes?)
+
+> Cinco pernitos, cada uno partido en dos. La llave equivocada los sube mal.  
+> Mira lo que hace la correcta. Una caricatura dibujada con código.  
+> (El video está en inglés.) moody.tools  
+
+## V95 · One number, and everything moves
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: This phone does not fit)
+
+> The slot is 71. The phone is 78. Change one number.  
+> Walls, feet, and screw holes follow: a part drawn with a rule, in CADCraft, the drafting app in Moody.  
+> moody.tools  
+
+**Español** (título de Shorts: Este teléfono no cabe)
+
+> La ranura mide 71. El teléfono, 78. Cambia un solo número.  
+> Paredes, patas y agujeros lo siguen: una pieza dibujada con una regla en CADCraft, la app de dibujo técnico de Moody.  
+> (El video está en inglés.) moody.tools  
+
+## V99 · The word behind the mountain
+
+Headline: the video's own words; no plate
+
+**English** (Shorts title: How to put a word behind a mountain)
+
+> This word is sitting on the goat. Watch it slide behind.  
+> Three layers, shown in PhotoCraft, the photo editor in Moody.  
+> moody.tools  
+
+**Español** (título de Shorts: Cómo poner una palabra detrás de una montaña)
+
+> Esta palabra está encima de la cabra. Mira cómo se mete detrás.  
+> Tres capas, que aquí se ven en PhotoCraft, el editor de fotos de Moody.  
+> (El video está en inglés.) moody.tools
