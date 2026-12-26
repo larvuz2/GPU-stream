@@ -1,0 +1,22 @@
+{
+  "card": "V24",
+  "title": "Someone is knocking from inside",
+  "style": "shadow",
+  "feature": "Motion graphics: the Shadow Play style",
+  "claims": [
+    {
+      "text": "Open moody.tools",
+      "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: the Cut Room's styles)"
+    }
+  ],
+  "credits": [
+    "Story: written for this video; it is a made-up tale with a dragon in it",
+    "Voice: Kokoro (Apache-2.0), bm_george",
+    "Font: IM Fell English (OFL)",
+    "Captions and render: the Cut Room, on its Shadow Play style; the egg, the girl, the dragons, and both places drawn in motion/styles/knock.py",
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "seconds": 25.8,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v24.sh"
+}

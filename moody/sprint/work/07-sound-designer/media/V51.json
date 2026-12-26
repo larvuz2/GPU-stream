@@ -21,8 +21,8 @@
       "source": "Taylor-Culick speed sqrt(2 sigma / rho h): https://en.wikipedia.org/wiki/Taylor%E2%80%93Culick_speed (read in search results only). Computed for a 6 cm bubble, sigma 0.030 N/m, the black cap taken as 100 nm, in v51/table.py rim(). A real bubble of another size or skin differs"
     },
     {
-      "text": "skin at the top: 430 nm to 14 nm",
-      "source": "The film's own thickness model, v51/v51.glsl thickness(), without its swirls; an illustration, not a measurement"
+      "text": "skin at the top: 430 nm, running down; slowed 4.4 times",
+      "source": "The number is the film's own thickness model, v51/v51.glsl thickness(), without its swirls: an illustration, not a measurement. The three seconds are shown over 13.2"
     },
     {
       "text": "every color was computed from thickness",

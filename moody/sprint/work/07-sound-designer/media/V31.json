@@ -1,0 +1,29 @@
+{
+  "card": "V31",
+  "title": "From a cube to a chair",
+  "style": "split chat over a Blender render",
+  "feature": "Blender online: ask in the chat, watch the model change",
+  "claims": [
+    {
+      "text": "From one cube to a chair. Cut it. Pull the legs down. Push the back up.",
+      "source": "moody/sprint/work/06-demo-maker/src/chair/chair.py: the one mesh is scaled from a cube, loop-cut, extruded, tapered, and bridged on screen, and the two slats are boxes raised from the seat"
+    },
+    {
+      "text": "I asked for it taller. Walnut. Now spin.",
+      "source": "the same script: the back rises past a dashed line at its old height, then the walnut and the turntable"
+    },
+    {
+      "text": "Moody runs real Blender.",
+      "source": "https://moody.tools/blender-online/ (moody/web/src/site/content/engines.ts)"
+    }
+  ],
+  "drawn_and_recorded": "Nothing is a recording of a studio session. The film is rendered by Blender (bpy 5.3.1, Cycles) on the sprint's machine from src/chair/chair.py, without Blender's window: the orange wires and faces imitate edit mode. The chat is drawn with the studio's components and scripted.",
+  "credits": [
+    "Picture: Blender scene written for this sprint (src/chair/chair.py)",
+    "Voice: Kokoro (Apache-2.0), voice af_heart",
+    "Music: synthesized in code by the Sound designer"
+  ],
+  "seconds": 16.6,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V31"
+}

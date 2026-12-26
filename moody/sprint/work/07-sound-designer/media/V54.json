@@ -27,7 +27,8 @@
     "Voice: Kokoro (Apache-2.0), voice af_heart",
     "Music: synthesized in code by the Sound designer"
   ],
-  "seconds": 15.6,
+  "seconds": 16.2,
   "sound": "final",
-  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V54"
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V54",
+  "remade": "Second try: the lamp stays whole while it turns; at the press on Download the picture shows the same model as gray clay with wires, drawn by src/lamp/lamp.py, not a recorded Blender window. The delivered file keeps its first 8 s and splices a new render from there."
 }

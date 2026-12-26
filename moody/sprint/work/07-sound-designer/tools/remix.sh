@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# `sh remix.sh V01`, `V02`, `V03`, `V05`, `V29`, `V33`, `V49`, `V51`, `V52`, `V07`, `V12`, `V25`, `V26`, `V27`, `V28`, `V30`, `V35`, `V36`, `V37`, `V38`, `V39`, `V40`, `V41`, `V42`, `V54`, `V55`, `V08`: mix the card again from its maker's branch, laid out as in their tree so that
+# `sh remix.sh V01`, `V02`, `V03`, `V05`, `V29`, `V33`, `V49`, `V51`, `V52`, `V07`, `V12`, `V25`, `V26`, `V27`, `V28`, `V30`, `V35`, `V36`, `V37`, `V38`, `V39`, `V40`, `V41`, `V42`, `V31`, `V54`, `V55`, `V08`: mix the card again from its maker's branch, laid out as in their tree so that
 # their script finds `say.py`. The draft's picture is copied. Needs setup.py run and the maker's branch fetched (the Scout's too for V12 and V51).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -23,7 +23,7 @@ case "$1" in
     V07) seat=03-shader-artist; source=v07/make.py ;;
     V25) seat=05-film-maker; source=v25/make.py ;;
     V26) seat=05-film-maker; source=v26/room.py ;;
-    V35|V36|V37|V38|V39|V40|V41|V42|V54) seat=06-demo-maker; source=src/sound.py ;;
+    V31|V35|V36|V37|V38|V39|V40|V41|V42|V54) seat=06-demo-maker; source=src/sound.py ;;
     V03) seat=03-shader-artist; source=v03/make.py ;;
     V27) seat=05-film-maker; source=v27/make.py ;;
     V28) seat=05-film-maker; source=v28/make.py ;;

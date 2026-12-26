@@ -1,14 +1,14 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The final sound of a split-chat card, V35 to V42 and V54: the draft's voice and effects on their times, over a bed.
+"""The final sound of a split-chat card, V31, V35 to V42, and V54: the draft's voice and effects on their times, over a bed.
 
     /opt/moody-tools/bin/python split.py CARD SOUND.py DRAFT.mp4 OUT.mp4
 
 `SOUND.py` is the demo maker's script, read from their branch: it speaks the card's lines and makes the effects,
 which are placed here at the times and levels of the card's ad, `src/ads/<card>.ts`. The bed is new: a plucked
 figure at 96 beats a minute with a bass and a kick, loud enough to carry the stretches where nobody speaks, and
-landing on a held chord with three bells on the end card. V35 and V37 go round in A minor and V41, V42, and V54 in C; V36 starts there for
+landing on a held chord with three bells on the end card. V35 and V37 go round in A minor and V31, V41, V42, and V54 in C; V36 starts there for
 the first project and turns to C where the second one opens. Two cards bring their own music. V39's is the synth the film
 shows being played, note for note with the keys that light, so the maker's track is kept and only given a room.
 V40's picture follows the drums of one of the Sound designer's tracks, so that stretch of it is the music.
@@ -76,10 +76,16 @@ CARDS = {
         ("typing", 2.5, -24, 0.7), ("send", 3.25, -14), ("card_up", 3.6, -12), ("typing", 5.1, -24, 1.0),
         ("send", 6.15, -14), ("flip", 6.5, -10), ("typing", 8.3, -24, 1.1), ("send", 9.45, -14),
         ("card_up", 9.8, -12), ("coin", 10.9, -10), ("boom_logo", 13.7, -10), ("click", 15.6, -11))),
-    "V54": Card(15.6, 12.5, (C, G, AM, F), (
+    "V54": Card(16.2, 13.2, (C, G, AM, F), (
         ("boom_logo", 0.0, -15), ("typing", 3.0, -24, 1.3), ("send", 4.35, -14), ("flip", 4.9, -8),
         ("typing", 5.9, -24, 1.6), ("send", 7.55, -14), ("card_up", 8.0, -10), ("card_up", 8.7, -12),
-        ("click", 11.4, -8), ("boom_logo", 12.5, -11))),
+        ("click", 11.4, -8), ("flip", 11.45, -9), ("card_up", 12.7, -11), ("boom_logo", 13.2, -11))),
+    "V31": Card(16.6, 14.6, (C, G, AM, F), (
+        ("boom_logo", 0.0, -15), ("card_up", 0.5, -12), ("flip", 2.0, -10), ("card_up", 3.25, -11),
+        ("card_up", 6.05, -11), ("card_up", 7.65, -11), ("card_up", 10.0, -11), ("click", 4.55, -9),
+        ("click", 7.25, -9), ("click", 8.55, -9), ("click", 10.75, -9), ("typing", 8.7, -24, 0.8),
+        ("send", 9.55, -14), ("typing", 10.5, -24, 0.75), ("send", 11.3, -14), ("burn", 11.45, -17),
+        ("flip", 12.1, -9), ("boom_logo", 14.6, -11))),
     "V39": Card(18.2, 14.6, (), (
         ("typing", 5.4, -26, 1.4), ("send", 6.85, -18), ("typing", 8.5, -26, 1.2), ("send", 9.75, -18),
         ("boom_logo", 14.6, -14), ("click", 16.8, -11))),
@@ -123,7 +129,7 @@ def main() -> None:
         # V38's, V40's, V42's, and V54's script imports the Scout's `read_aloud.py` from a `scout` folder two levels above its voice folder.
         work = Path(folder) / "audio"
         work.mkdir()
-        if name in ("V38", "V40", "V42", "V54"):
+        if name in ("V31", "V38", "V40", "V42", "V54"):
             (Path(folder) / "scout").mkdir()
             shown = subprocess.run(["git", "-C", str(Path(__file__).parent), "show",
                                     "origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py"],
