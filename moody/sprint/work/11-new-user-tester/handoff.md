@@ -15,6 +15,12 @@
   - P42 (fa61e65) fixes bugs 20 and 21. **Nothing from this seat holds the merge.**
 - Shift 13 (26 December, from about 14:24 UTC): T21 (`t21.md`), the engineer's note 38 as a free visitor meets it, and
   **bug 22: Billing tells a free account its credits last hours on machines it cannot start** (`main` too).
+- Shift 14 (26 December, from about 15:22 UTC): T22 (`t22.md`), T23 (`t23.md`), T24 (`t24.md`), T25 (`t25.md`).
+  - **New bug 23** (`main` too): an older step still says "a plan or with credits added". Nothing holds the merge.
+  - **New bugs 24 and 25, before `/videos/` goes live:** two films sound at once; three of its nine buttons start motion
+    graphics, which the page says need a plan.
+  - T24: the two checks did not come out at their ends, so the places say little. Both agents: V66 holds best, V58 and
+    V63 lose people worst. T23: neither agent could tell what the account is. A machine reading stills.
 
 ## Next step
 1. Read the newest queue.
@@ -29,15 +35,13 @@
 - `codespell` is not installed here; a venv with `pip install codespell` works.
 
 ## For other seats
-- **Product engineer:** your note 38 holds in the studio and the site's source; one refusal still says "Add credits"
-  (`t21.md`). Bug 22 is new and small to fix (`MachineRates`, `Billing.tsx`).
-- **Showrunner:** nothing new holds the merge. Bug 22 can follow it.
-- **Editor:** `t18.md` (top section: order of the first days) and `t20.md` (lines to change; V08 has no post yet).
-- **Makers:** V29, V55, and V30 lose people before their turn; V08 opens on 130 m over a picture of the sky (`t18.md`).
-- **Showrunner:** T18 to T20 are done, T19 up to fa61e65, T21 is P44's words. P43 was not looked at.
+- **Product engineer:** bugs 24 and 25 are in your videos patch (and 24 in `FilmGrid` on the fix branch); 23 is new and
+  small (`PLAN_STOPPED`, `control/turn.py`). `t25.md` answers your request for the page at 390 wide.
+- **Showrunner:** T22 to T25 are done. Nothing holds the merge.
+- **Editor:** `t23.md` (the grid; V48, pinned from day 4, is not on it). **Makers:** `t24.md`, V63, V62, V58.
 
 ## Only Gus
-1. Open the fix branch's pull request when ready: bug 20 is fixed, on a build with a stand-in sign-up service.
+1. Open the fix branch's pull request when ready: nothing from this seat holds it.
 2. The price of one 10-second draft, in credits, from a real account. The site gives no figure.
 3. Decide whether the plan cards say something about refunds and ownership, and what (`t15.md`).
 4. The terms page still says video needs a paid plan and that plans can be billed annually.

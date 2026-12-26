@@ -1,8 +1,9 @@
 # Bugs, ranked by how many people each would lose
 
-Shifts 1 to 6, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
+Shifts 1 to 14, 2026-12-26. Live site moody.tools signed out, and the demo studio from a checkout (`npm run dev`,
 `/app/?demo=<scene>`). Chromium at laptop sizes and as a phone. Numbers are names and do not change; the order here is
-the ranking: 13, 14, 17, 2, 3, 4, 22, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 11, 19, 18, 21. Bug 20 is fixed.
+the ranking: 13, 14, 17, 2, 3, 4, 25, 24, 22, 1, 8, 15, 12, 10, 7, 5, 6, 16, 9, 23, 11, 19, 18, 21. Bug 20 is fixed.
+24 and 25 are on a page that is only a patch.
 
 Shift 9 (26 December, about 10:30 to 11:05 UTC): all the repairs as one tree (the fix branch at 6dd529564 on `main`
 at 42d2f06, plus `p32-studio.patch`) tried against 1 to 16. See `t13.md`. 1 to 8, 10, 11, and 13 to 16 are gone there;
@@ -20,6 +21,47 @@ not run. Bugs 1 and 5 were not looked at again in shift 5; they were seen fixed 
 
 Shift 6 (about 07:35 UTC) looked again at the branch at afd0ed3: bugs 5, 8, and 10 are fixed there (notes under each).
 Bug 11 is **in that branch and not live**, so it is best fixed before the merge.
+
+## 25. Three "Start with this prompt" buttons lead to work that needs a plan
+
+**Open, in `videos-page.patch` only; not live.** New in shift 14. From the page and the code; no real account.
+
+- Did: the patched `/videos/` at 390x664. Read what the three buttons under the giant, the church, and the egg open.
+- Happens: they open `/app/` with `format=Motion+graphics` and a style. The page says "These need a plan", at 5,140
+  pixels; the buttons are at 1,590, 2,300, and 3,500. The line under the prompt box says the free credits cover "one
+  short video with sound".
+- Expected: "Needs a plan" beside those three buttons, or prompts that a free account can make.
+- Who: free visitors who came for the giant, the church, or the egg. They sign up and are stopped.
+- Code: the films' `start` in the patch's `web/src/site/content/film.ts`; `FilmGrid` in `web/src/site/SitePage.tsx`.
+- Also not known: what a free account gets from the six other prompts. Two ask for 20 and 25 seconds, and the free
+  generated video is 10 at most (`catalog.json`, `free`). Nobody has sent one of the nine.
+
+## 24. A second film starts while the first goes on playing
+
+**Open on the fix branch and in `videos-page.patch`; not live** (`main`'s site pages have no video). New in shift 14.
+
+- Did: on `/videos/`, played two films by touch at 390x664, and three by mouse at 1366x768.
+- Happens: all of them play at once, unmuted. On a phone two stand side by side, so both voices are heard together.
+- Expected: starting one pauses the others.
+- Who: everyone who tries a second film without pausing the first.
+- Code: `FilmGrid` in `web/src/site/SitePage.tsx`, the `<video>` has no `onPlay`. `/text-to-animation/` uses it too.
+- Tried: pausing every other `video` on each `play` event, added in the page, left one playing of three. The shape of the
+  fix, not tried in the source: an `onPlay` on that `<video>` that pauses its siblings.
+- Shot: `shots/24-two-films-play.jpg`.
+
+## 23. An older step still says "a plan or with credits added to your account"
+
+**Open: `main` and the fix branch.** New in shift 14.
+
+- Did: `?demo=no-plan` at 390x664 and 1366x768, then sent one more message.
+- Happens: the card "Cloud engines and video like this open with a plan" turns into a line that says "This step opens
+  with a plan or with credits added to your account", beside "Choose a plan". A free account cannot buy credits.
+- Expected: "This step opens with a plan. What you have made is kept."
+- Who: free accounts that met the stop and went on. Small.
+- Code: `PLAN_STOPPED` in `control/turn.py` (also `PLAN_NEEDED`, a route's refusal), and the demo's copy in
+  `web/src/studio/demo.ts`. `PLAN_NEEDED_CALL` in `control/service.py` tells the agent the same. Credits an operator
+  grants do open the step, so the sentence is true for the server and useless to the visitor.
+- Shot: `shots/23-old-plan-line.jpg`.
 
 ## 13. The home page says video needs a plan; other pages offer a free one
 
