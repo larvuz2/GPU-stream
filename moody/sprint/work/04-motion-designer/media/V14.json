@@ -1,0 +1,15 @@
+{
+  "card": "V14",
+  "title": "You read this word before you knew it",
+  "style": "words",
+  "feature": "Motion graphics: the Bold Words style",
+  "claims": [
+    {"text": "Naming the ink color of a word that names another color is slowed by the word; J. Ridley Stroop measured it in 1935", "source": "https://psychclassics.yorku.ca/Stroop/ (J. Exp. Psych. 18, 643-662; search summary only)"},
+    {"text": "You read each word before you could stop (reading is practiced enough to run on its own)", "source": "https://www.apa.org/research-practice/conduct-research/stroop-effect (search summary only; an interpretation, not Stroop's wording)"},
+    {"text": "Make your own word video at moody.tools", "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Bold Words among the Cut Room's styles)"}
+  ],
+  "credits": ["Voice: Kokoro (Apache-2.0), am_michael", "Fonts: the Cut Room's OFL fonts"],
+  "seconds": 21.6,
+  "sound": "draft",
+  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V14"
+}

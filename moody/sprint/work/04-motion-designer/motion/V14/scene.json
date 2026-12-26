@@ -1,0 +1,302 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 0.9,
+ "music": null,
+ "sounds": "synth",
+ "world": {},
+ "cast": {},
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": [
+     540.0,
+     960.0
+    ],
+    "zoom": 1
+   }
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "title": "Hook"
+  },
+  {
+   "at": {
+    "word": "now",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Test"
+  },
+  {
+   "at": {
+    "word": "harder",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Why"
+  },
+  {
+   "at": {
+    "word": "make",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Make yours"
+  }
+ ],
+ "elements": [
+  {
+   "id": "p1",
+   "kind": "phrase",
+   "at": "start",
+   "until": {
+    "word": "pineapple",
+    "off": -2,
+    "nth": 0
+   },
+   "text": "Don't *read* the next word.",
+   "layout": "stack",
+   "arrive": "none"
+  },
+  {
+   "id": "p2",
+   "kind": "phrase",
+   "at": {
+    "word": "pineapple",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "too",
+    "off": -2,
+    "nth": 0
+   },
+   "text": "*Pineapple*",
+   "arrive": "slam",
+   "shake": true
+  },
+  {
+   "id": "s1",
+   "kind": "slam",
+   "at": {
+    "word": "too",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "now",
+    "off": -2,
+    "nth": 0
+   },
+   "text": "Too late.|You read it."
+  },
+  {
+   "id": "p3",
+   "kind": "phrase",
+   "at": {
+    "word": "now",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "this",
+    "off": -3,
+    "nth": 0
+   },
+   "text": "Say the *color.* | Not the word.",
+   "layout": "stack",
+   "mark": "box"
+  },
+  {
+   "id": "c1",
+   "kind": "piece",
+   "fixed": true,
+   "file": "word-blue.png",
+   "size": 940,
+   "screen": [
+    0.47,
+    0.47
+   ],
+   "at": {
+    "word": "this",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "this",
+    "off": -2,
+    "nth": 1
+   },
+   "arrive": "pop",
+   "sound": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c2",
+   "kind": "piece",
+   "fixed": true,
+   "file": "word-yellow.png",
+   "size": 940,
+   "screen": [
+    0.47,
+    0.47
+   ],
+   "at": {
+    "word": "this",
+    "off": -2,
+    "nth": 1
+   },
+   "until": {
+    "word": "and",
+    "off": -2,
+    "nth": 0
+   },
+   "arrive": "pop",
+   "sound": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c3",
+   "kind": "piece",
+   "fixed": true,
+   "file": "word-red.png",
+   "size": 940,
+   "screen": [
+    0.47,
+    0.47
+   ],
+   "at": {
+    "word": "and",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "harder",
+    "off": -2,
+    "nth": 0
+   },
+   "arrive": "pop",
+   "sound": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "l",
+   "kind": "label",
+   "at": {
+    "word": "this",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "harder",
+    "off": -2,
+    "nth": 0
+   },
+   "text": "say the color out loud",
+   "size": 62
+  },
+  {
+   "id": "p4",
+   "kind": "phrase",
+   "at": {
+    "word": "harder",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "you",
+    "off": -2,
+    "nth": 1
+   },
+   "text": "*Harder* than it should be?",
+   "layout": "stack"
+  },
+  {
+   "id": "p5",
+   "kind": "phrase",
+   "at": {
+    "word": "you",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "a",
+    "off": -2,
+    "nth": 0
+   },
+   "text": "You read each word before you could *stop.*",
+   "layout": "stack",
+   "mark": "under",
+   "punch": true
+  },
+  {
+   "id": "p6",
+   "kind": "phrase",
+   "at": {
+    "word": "a",
+    "off": -1,
+    "nth": 0
+   },
+   "until": {
+    "word": "nineteen",
+    "off": -3,
+    "nth": 0
+   },
+   "text": "A psychologist named *Stroop*",
+   "layout": "stack"
+  },
+  {
+   "id": "n",
+   "kind": "slam",
+   "at": {
+    "word": "nineteen",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "make",
+    "off": -2,
+    "nth": 0
+   },
+   "text": "1935"
+  },
+  {
+   "id": "nl",
+   "kind": "label",
+   "at": {
+    "word": "nineteen",
+    "off": -2,
+    "nth": 0
+   },
+   "until": {
+    "word": "make",
+    "off": -2,
+    "nth": 0
+   },
+   "text": "measured it",
+   "size": 60
+  },
+  {
+   "id": "cta",
+   "kind": "phrase",
+   "at": {
+    "word": "make",
+    "off": -1,
+    "nth": 0
+   },
+   "until": "end",
+   "text": "Make your own | word video at | *moody.tools*",
+   "layout": "stack",
+   "mark": "color",
+   "punch": true
+  }
+ ],
+ "style": "words"
+}
