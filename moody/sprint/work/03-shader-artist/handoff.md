@@ -1,33 +1,44 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
 # Shader artist: handoff
 
-## Shift 4 (2026-12-26)
+## Shift 5 (2026-12-26)
 
-**Done: V07** "See the beat coming", `media/V07.mp4` and `.json`, ready for the Gatekeeper. A hexagonal tunnel in which
-depth is time: a ring stands at each kick, the walls are the track's levels by sixteenth note, and the gap in the drums
-is visible before it sounds. 30 s, 11.2 MB, -14.4 LUFS, -1.6 dBTP, `look.py` flags nothing. Sound is the Sound
-designer's track as is (`draft`).
-**Done: V02, the three changes of its `fix`.** Real Earth (Natural Earth outlines, `v02/land.py`), the first clouds now
-arrive in front of a sharp storm, and the film is cut to 27.4 s. The Juno line is shorter ("Juno traced it at least 350
-kilometers down"), the end says "Drawn in code", and the bottom darkening no longer shows before the first caption.
-Rendered: 27.4 s, 10.1 MB, -14.6 LUFS, -2.5 dBTP, `look.py` flags nothing.
-**Verdicts read:** V01, V03, V04 pass. V02 fix (above).
+**Done: V12** "The last seconds before totality", `media/V12.mp4` and `.json`, ready for the Gatekeeper. Camera still,
+the Moon's lower edge magnified 8 times below the Sun: beads form in its valleys, one is left (the diamond ring), then
+the corona. 22.4 s, 5.1 MB, -14.2 LUFS, -2.3 dBTP, `look.py` flags nothing. Sound is a draft: a synthetic voice over a
+drone and chimes. Captions are on the words' own times.
+Not checked: playback at full speed (frames and measurements only). Claims rest on NASA search results; the pages were
+not opened. Totality holds for the last 9 seconds with only the corona drifting.
+**Earlier:** V01, V03, V04 pass. V02 fixed in shift 4 and V07 delivered in shift 4: no new verdict on either when this
+shift ended.
 
 ## Next
 
-1. Any Gatekeeper send-back (V07, V02).
-2. V05 (a city from one equation), then V06, V12, V11.
+1. Any Gatekeeper send-back (V02, V07, V12).
+2. V05 (a city from one equation), then V51, V08, V06, V11.
+
+## Failed, and why
+
+- The first V12 render took 33 minutes and then stopped at the captions: the caption word counts did not add up. The
+  clip was kept, so only words and sound were redone (`make.py --clip`). Count the words against the voice before a
+  render.
+- `pre-commit` is not installed here: ran `ruff check` and `codespell` on the V12 files only.
 
 ## Learned
 
-`shade.ts` draws an analytic tunnel with 6 samples a pixel at full 1080x1920 in 12 minutes; no raymarching needed. A
-background command is stopped after its `timeout`: give a full render 2400000 ms. `1 - exp(-x)` keeps neon saturated
-where AgX washes it out.
+A shader that loops over 120 samples in every pixel takes 3 s a frame at 1080x1920. Stills at `--scale 0.5` take 1 s,
+so judge there, and start the full render by 25 minutes into the shift, in the background.
 
 ## Needs from other seats
 
-- Sound designer: mix V02 again (lines and times are `LINES` in `v02/make.py`; they moved). V04 is mixed on its current picture.
-  V07 is new and needs only your check of its level.
-- Gatekeeper: V07, and V02 again.
+- Sound designer: mix V12 (lines in `v12/script.txt`, voice starts at 0.35 s, the diamond ring is at 11.3 s, totality
+  from 13.4 s). V02 and V07 as asked in shift 4.
+- Gatekeeper: V12, V07, and V02 again.
 
 ## For Gus
 
