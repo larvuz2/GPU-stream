@@ -1,6 +1,6 @@
 # L02 · Product Hunt
 
-From `L01-facts.md`. **Do not launch while the home page shows the placeholder numbers** (L01, first section).
+From `L01-facts.md`, checked against `main` at c9e5402.
 
 Limits used: name = product name only; tagline 60; description 260 (Product Hunt's help and launch guide, read through
 search results on 2026-12-26; this session could not open producthunt.com, so check the form). Never ask for upvotes.
@@ -12,9 +12,9 @@ search results on 2026-12-26; this session could not open producthunt.com, so ch
 **Topics (suggested):** Artificial Intelligence, Design Tools, Video
 
 **Description** (under 260):
-Say what you want to make. Moody's agent plans it with you, generates pictures, sound, and clips, and builds it in
-real creative apps in your browser, like Blender. You can take the controls any time. 300 free credits, no card, to
-start.
+Say what you want to make. Moody's agent plans it, makes pictures, sound, and clips, and works in creative apps in
+your browser, like Blender. Take over any time. 300 free credits for first pictures; video and cloud apps need a
+plan.
 
 ## First comment (Gus rewrites it in their own voice)
 Hi, I'm [name], and I make Moody.
@@ -22,11 +22,12 @@ Hi, I'm [name], and I make Moody.
 Most AI tools hand you a finished clip. When one thing is wrong, you generate again. I wanted the work to happen in real
 apps, where the files stay yours to open and fix.
 
-So you describe what you want. The agent plans it, asks you to choose where the choice is yours, and works in Blender,
-a video editor, a layer editor, and more, on a cloud machine or in your tab. You watch, and you can take over.
+So you describe what you want. The agent plans it, tells you what it chose, and works in Blender, a video editor, a
+layer editor, and more, on a cloud machine or in your tab. Before it makes a video it shows you the price and waits.
+You watch, and you can take over.
 
 What to know first: new accounts get 300 free credits and no card. They cover the conversation, writing, and pictures.
-Video and cloud machines need a plan, from $20 a month. A video clip is seconds long, so a film is made shot by shot.
+Video and cloud machines need a plan, from $20 a month. One video clip is under a minute, so a film is made shot by shot.
 
 I'd like to know: what did you try to make, and where did it get stuck?
 
@@ -48,7 +49,8 @@ made-up offer (New-user tester).
 2. **What do the free credits really get me?** Conversation, writing, and pictures. Not video, not a cloud machine.
    Apps that run in your tab (FilmCraft, LightCraft, VectorCraft, CADCraft) use no machine time.
 3. **How much does a video cost?** It depends on the model, length, and resolution. Each video shows its price on a
-   card, and nothing is made until you press Generate, unless you turn that question off in Settings. One credit is one cent. Draft at 480p first.
+   card, and nothing is made until you press Generate, unless you turn that question off in Settings. One credit is one
+   cent. The default video model makes a 480p draft first.
 4. **Can I use what I make commercially?** You keep whatever rights you have in what you put in and what Moody makes for
    you (terms). Each model and app also has its own terms, which I can't answer for. Read them for your case.
 5. **Do you train on my work?** We don't train AI models of our own on your projects, and we don't sell your content.

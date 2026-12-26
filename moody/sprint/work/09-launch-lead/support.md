@@ -17,10 +17,10 @@ Source: `Sessions.paid_for` in `moody/control/service.py`; `moody/catalog.json`.
 Source: `paid_for`, as above.
 
 ### 3. What do credits pay for?
-> The agent's work, what it generates, and the machines apps run on, charged by the hour. A video shows its price on a
-> card first, and nothing is made until you press Generate.
+> The agent's work, what it generates, and the machines apps run on, charged by the minute. A video shows its price
+> on a card first, and nothing is made until you press Generate, unless you turned that question off in Settings.
 
-Source: the home page's "How is it billed?" (`landing/Faq.tsx`); the video card (`moody/STUDIO.md`).
+Source: the home page's "How is it billed?" (`landing/Faq.tsx`); the video card and billing by the minute (moody.tools/pricing/).
 
 ### 4. A generation failed. Did I pay for it?
 > A generation that failed, timed out, or that you stopped before it answered should not be charged. The agent's own

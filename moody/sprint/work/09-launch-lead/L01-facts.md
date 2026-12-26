@@ -4,8 +4,8 @@ Checked 2026-12-26 against the live pages, `moody/catalog.json`, and the control
 text is written from this page. `site/` below means https://moody.tools.
 
 ## Since the first version
-- The model names below are for reference. No launch text or video names a video or image model, or says "cloud GPU",
-  until #148 (which changes the default models) is settled and Gus says whether GPU sizes are on.
+- Read again against `main` at c9e5402 (#148 to #151 are in). The model names below are for reference only: no launch
+  text or video names a video or image model, or says "cloud GPU".
 
 ## What it is
 An AI creative studio that runs in the browser. You describe a film, game, song, design, or 3D scene; an agent plans it
@@ -21,8 +21,9 @@ makers, designers, Blender users without a strong GPU, hobby game makers. (This 
 | 11 apps open to every account: FilmCraft, Cut Room, HyperFrames, Blender, PhotoCraft, Unreal Engine, Three.js, SoundCraft, LightCraft, VectorCraft, CADCraft | site/about/, catalog.json |
 | FilmCraft, LightCraft, VectorCraft, CADCraft can run inside the browser tab with no machine; the Three.js game always does | site/about/ |
 | Other apps run on cloud machines (no-GPU, NVIDIA T4, L4, A10) streamed to the tab | site/about/, catalog.json `tiers` |
-| Video: ByteDance Seedance 2.5, 4–14 s per clip (up to 30 s on the fast preset), up to 1080p | site/models/ |
-| Images: Nano Banana Pro, Muse Image 2. Music: MiniMax Music 3. Effects: ElevenLabs. Speech: Gemini TTS. Through fal | site/models/ |
+| Video: Kling 4.5 by default, 3–43 s per clip, 480p draft first, then 1080p; other models in Settings | site/models/ |
+| Images: Nano Banana 2 by default; others in Settings. Music: MiniMax Music 3. Effects: ElevenLabs. Speech: Gemini TTS | site/models/ |
+| A video waits on a card with its price; nothing is made until you press Generate, unless you turn that off | site/ai-video-generator/ |
 | Agent model: Claude Opus 5.6 by default, other Claude models and other labs' models selectable | site/models/ |
 | You can take over any app and edit by hand | site/about/ |
 | Files and results are kept in a project library | site/ |
@@ -41,7 +42,7 @@ makers, designers, Blender users without a strong GPU, hobby game makers. (This 
 ## What does not work, or not for free. Say this plainly
 - **The free credits make conversation, writing, and pictures. Video and cloud machines need a plan** (or credits
   bought or granted). In-tab apps and the in-browser game need no machine. (`control/service.py` `paid_for`)
-- Video is made shot by shot; one clip is seconds long, a film is many clips cut together. (site/models/)
+- Video is made shot by shot; one clip is under a minute, a film is many clips cut together. (site/models/)
 - Nuke is team-only. EffectCraft, AniCraft, and the other `soon` apps are not available: never mention them.
 - Nothing is installed locally, so it needs a connection; there is no offline mode.
 - Cloud apps are streamed, so feel depends on distance to the machine. We have no measured latency to quote.
@@ -51,4 +52,5 @@ makers, designers, Blender users without a strong GPU, hobby game makers. (This 
 - Whether the repository or any part of Moody is public and may be linked. Until then no text says "open source" of Moody
   itself. (Several of its apps are open-source software: site/about/.)
 - Whether any free credit or discount is wanted for launch. Recommendation: none, the 300 credits are the offer.
-- The date. Recommendation: a Tuesday or Wednesday, not before the numbers above are fixed, so not before 2027-01-12.
+- The date. Recommendation: a Tuesday or Wednesday, not before the pull requests for the free-credit line and the pricing page are live and the
+  gallery is taken, so not before 2027-01-12.

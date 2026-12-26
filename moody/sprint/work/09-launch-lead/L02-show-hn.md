@@ -13,11 +13,12 @@ A Show HN must be something people can try: confirm that a reader can try someth
   calling a generator. You can take over the app at any moment.
 - How: each cloud machine is a container on Modal running one creative app, streamed to the browser with Selkies
   (open source). Some apps run in the tab itself. The agent loop is the Claude Agent SDK; it hands jobs to subagents and
-  opens a written "skill" when the work calls for one. Generation goes through fal. Accounts and files are on Supabase.
+  opens a written "skill" when the work calls for one. Video, pictures, and sound come from other
+  companies' models. Accounts and files are on Supabase.
   Machines are billed by the minute and stop after 10 idle minutes. (`moody/README.md`)
 - There is an MCP endpoint: Claude or another client can open a session, run Python in its Blender, and take
   screenshots, with a key from the studio.
-- Honest limits: the free 300 credits do not cover video or cloud machines; video models make seconds per clip and
+- Honest limits: the free 300 credits do not cover video or cloud machines; a video clip is under a minute, and models
   drift between shots, which reference sheets reduce but do not remove; streamed apps feel the distance to the machine,
   and we publish no latency number; the models are other companies'.
 - Ask for: where the agent fails in an app you know well.
