@@ -117,6 +117,8 @@ def score(path: Path) -> None:
     put(THROW + 0.55, band(700, 3000, int(0.6 * RATE)) * np.sin(np.pi * span(0.6) / 0.6), 0.16, -0.1)
     for index, hz in enumerate((523.25, 659.25, 783.99, 1046.5)):
         put(CATCH + 0.09 * index, pluck(hz, 1.8), 0.28)
+    for when in np.arange(RUN + 0.6, END - 0.4, 0.419):
+        put(when, glide(150, 90, 0.08), 0.14, -0.35)  # the fox bouncing
     for when in (13.9, 14.25):
         put(when, glide(700, 1300, 0.12), 0.16, -0.3)  # the yip
     for index, when in enumerate(np.arange(15.0, 19.0, 0.55)):

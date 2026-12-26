@@ -284,7 +284,7 @@ static void room(Canvas& cv, int k, float x, float t) {
         break;
     case 1:
     case 8: {   // the newspaper, which flies up when the child goes by
-        grown(cv, {x, 800}, rgb(0x7a5a86), SKIN[2], rgb(0x241820), 0, jolt, 0, t);
+        grown(cv, {x, 800}, rgb(0x7a5a86), SKIN[2], rgb(0x241820), .6f, jolt, 0, t);
         float up = jolt * 150;
         cv.box(x - 130, 820 - up, x - 4, 990 - up, 6, rgb(0xf4efe2));
         cv.box(x + 4, 820 - up * 1.3f, x + 130, 990 - up * 1.3f, 6, rgb(0xe9e3d4));
@@ -296,8 +296,8 @@ static void room(Canvas& cv, int k, float x, float t) {
     }
     case 2:
     case 9:   // two who share a pot of soup
-        grown(cv, {x - 92, 830}, rgb(0x4d7d5a), SKIN[1], rgb(0xd8d8de), 0, jolt, 14, t);
-        grown(cv, {x + 96, 820}, rgb(0xa8655a), SKIN[0], rgb(0xb0b0b8), 0, jolt, -14, t);
+        grown(cv, {x - 92, 830}, rgb(0x4d7d5a), SKIN[1], rgb(0xd8d8de), .6f, jolt, 14, t);
+        grown(cv, {x + 96, 820}, rgb(0xa8655a), SKIN[0], rgb(0xb0b0b8), .6f, jolt, -14, t);
         cv.box(x - 66, 960 - 90 * jolt, x + 66, 1040 - 90 * jolt, 28, rgb(0x4a6a9a));
         for (int i = 0; i < 3; ++i) cv.circle({x - 30 + 30 * i + 12 * std::sin(t * 3 + i), 920 - 120 * jolt - 12 * i}, 18, {1, 1, 1}, .4f, 16);
         break;
@@ -308,6 +308,10 @@ static void room(Canvas& cv, int k, float x, float t) {
         cv.triangle({x - 52, 826 - 120 * jolt}, {x - 40, 764 - 120 * jolt}, {x - 8, 802 - 120 * jolt}, rgb(0x54586e), 5);
         cv.triangle({x + 52, 826 - 120 * jolt}, {x + 40, 764 - 120 * jolt}, {x + 8, 802 - 120 * jolt}, rgb(0x54586e), 5);
         for (float s : {-22.f, 22.f}) {
+            if (jolt < .15f) {
+                cv.capsule({x + s - 13, 848}, {x + s + 13, 848}, 4, 4, INK);
+                continue;
+            }
             cv.circle({x + s, 848 - 120 * jolt}, 12 + 5 * jolt, rgb(0xd8f06a));
             cv.ellipse({x + s, 848 - 120 * jolt}, 3 + 3 * jolt, 10, INK);
         }
@@ -427,6 +431,10 @@ static void drawFox(Canvas& cv, float t) {
     float breathe = 4 * std::sin(t * 3);
     float lift = 34 * f.up - 30 * smooth(17.8f, 18.3f, t);
     cv.ellipse({FOX.x + 40, 1668}, 260, 34, rgb(0x2a3566), .45f);
+    // It bounces on the spot while the child runs level with it.
+    float hop = 30 * std::fabs(std::sin(t * 7.5f)) * smooth(RUN + .5f, RUN + .9f, t) * (1 - smooth(END - .4f, END, t));
+    float ground = cv.oy;
+    cv.oy -= hop * cv.zoom;
     // Tail, sweeping the snow.
     P a{FOX.x + 80, 1610}, b{FOX.x + 215, 1620 - 30 * f.wag}, c{FOX.x + 265, 1510 - 90 * f.wag};
     cv.capsule(a, b, 52, 76, fur);
@@ -500,6 +508,7 @@ static void drawFox(Canvas& cv, float t) {
         cv.capsule(mid, tip, 30, 28, RED_DARK);
         for (int i = -1; i <= 1; ++i) cv.capsule({tip.x + i * 16, tip.y + 20}, {tip.x + i * 20, tip.y + 46}, 5, 4, RED_DARK);
     }
+    cv.oy = ground;
 }
 
 // The scarf in the air between the platform and the fox.
