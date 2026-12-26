@@ -27,5 +27,5 @@ They reported every place where a page was wrong or unclear. I looked at frames 
 ## Not done
 
 - `blender` and `code-film` were not given to a fresh agent. The new text was not given to one either.
-- The Gatekeeper has not judged the new split.
+- The Gatekeeper has not judged the new split: `trials/acting-word-2/`.
 - For the sprint's makers: `cutroom motion new words --from` fails on `voice.motion.json`, which is a bare list. Run `cutroom motion time FOLDER --voice voice.wav --script script.txt --words voice.motion.json` first.

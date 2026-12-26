@@ -28,7 +28,7 @@ page also found out how to draw upright.
 ![Five moments of the robot at a red light](gus/code-film.jpg)
 
 **4. Videos of words: a word that does what it means.** "Shrinks" shrinks, "half" splits, "fall" falls, where today every word slams in and stays. *Trial: clearly better in both pairs, two and three to one.* It hid nothing, since anyone sees
-which version acts. The limits the Gatekeeper asked for are in. A word that splits now breaks between two letters, since it could not be read before; that newer version was not judged again. `gus/acting-word.mp4` has it moving, with sound. One small rule comes along, for told stories: what the ending needs is in the picture from the start.
+which version acts. The limits the Gatekeeper asked for are in. A word that splits now breaks between two letters, since it could not be read before; that newer version was not judged again. `gus/acting-word.mp4` has it moving, with sound. Two small rules come along, for told stories: what the ending needs is in the picture from the start, and a count or a comparison is drawn, such as last year's height left on the door (better in three pairs of three, from three to two up to four to one).
 
 ![Three words that act](gus/acting-word.jpg)
 
@@ -52,7 +52,7 @@ git commit -m "Moody skills: fast motion and loops, a quicker still-camera clip,
 git push -u origin moody-four-recipes
 ```
 
-*You should see* "16 files changed, 723 insertions(+), 10 deletions(-)" after the fourth line. If the third line says "with conflicts", `main` has moved: stop, and this seat brings the branch up to date.
+*You should see* "16 files changed, 728 insertions(+), 10 deletions(-)" after the fourth line. If the third line says "with conflicts", `main` has moved: stop, and this seat brings the branch up to date.
 
 **To take only some**, put these in place of `moody/skills moody/control` in the third line, for each one you want:
 

@@ -61,7 +61,8 @@ Checked: the skill's tests; `draw.py` compiles as edited, and the trial's film w
 
 - `references/acting-word.md`, new, linked from `SKILL.md` and `words.md`: a project style of some 50 lines with four acts, when to use it, and when not. It won both pairs, clearly (`verdicts/trials-acting-word-and-way-in.md`).
   The Gatekeeper's limits are in the code. The shell block of the page was run as it stands, and two scenes drawn with it: `cutroom motion check` finds nothing. It could become a kind of `words` itself, in `motionkit`; that is the Product engineer's.
-- `references/pipeline.md`, step 6: what the ending needs is in the picture from the first shot of its place. One pair, about two to one, and V49.
+- `references/pipeline.md`, step 6: what the ending needs is in the picture from the first shot of its place. One pair, about two to one, and V49. And a drawn mark for a count, or for a comparison
+  with something no longer on screen: three pairs of three (`verdicts/trial-claim-mark.md`), clearly for the door, a little for the ditch, whose kind of line is therefore not named.
 - `moody/control/test_api.py`: the test that names the skill's references names the new one. Our own code and words; nothing to credit.
 
 ## For the sprint, not a skill: word times read from the voice
@@ -73,7 +74,7 @@ over 510 sounds, which `say.py` splits. Moody's product speaks through another s
 
 ## Waiting for a choice
 
-`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `claim-mark` waits for the Gatekeeper. `line-pictures` showed no
+`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `trials/acting-word-2/` waits for the Gatekeeper. `line-pictures` showed no
 difference, and nothing comes of it.
 
 ## For `addons/`: faults of `cutroom motion`, described and not changed

@@ -4,39 +4,42 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 9 (2026-12-26)
+# Handoff: 12-scout, shift 10 (2026-12-26, about 11:25 to 11:50 UTC)
 
 ## Done
 
-- **K18**: both keys opened. The acting word is a page of the `motion` skill with the Gatekeeper's limits in its code, and one rule of `way-in` is in step 6 of `pipeline.md`.
-- **K19**: the vote passed, 3 to 0, for a trial only. `trials/claim-mark/` has three pairs that differ in the marks alone.
-- **K17, answered: no.** The addition to `review.md` found 16 of 30 points against 13.5, complained more about good films, and missed the best catch. `K17.md` has the table. No patch.
-- **A gap closed**: the 197 shader tests skipped last shift ran, with a compiler installed. All pass.
-- `for-gus.md` has four additions now, and the commands for one pull request of them, tried in a fresh clone: 280 tests pass, none skipped, and the hooks pass on its files.
+- **K20**: the commands in `for-gus.md` now work before and after the Product engineer's pull request. They apply this branch's changes as a patch and copy no files. The one conflict
+  is gone, since `code-film/SKILL.md` no longer touches the same sentence. Tried in fresh clones both ways: 16 files, no conflict, 78 tests pass in each.
+- **K21**: `trials/acting-word-2/`, one pair: the version that won against the one in the skill now. The key says what each answer means.
+- **K22, answered: no, closed for good.** With a list of what blocks, 14 of 16 readings of returned films came out "ready"; without it 13 of 16. `K22.md`.
+- **K19**: the marks won all three pairs. A short paragraph in step 6 of `motion/references/pipeline.md` names only the two kinds of line where they helped clearly: a count, and a comparison with
+  something no longer on screen.
+- **Before the new queue came**: four agents who had never seen the pages tried `motion` and `shaders` from a plain request (`fresh-agents.md`). All found the right page; three of four clips are good. What confused them
+  is repaired. The largest repair: a word that splits breaks between two letters and can still be read.
 
 ## Next step
 
-1. The verdict on `claim-mark`: `keys/claim-mark.md` says what to do for each result.
-2. When Gus has listened to `contact-sounds` or `one-breath`: write down what won. K02 when posts arrive; `x_handles` is still empty.
-3. If the Showrunner wants it: what "blocks" means for a finished film in `review.md`. Today's reviewer called all eight films of K17 "ready".
+1. The verdict on `trials/acting-word-2/`: `keys/acting-word-2.md` says what to do.
+2. If it is wanted: give `code-film` and `blender` to a fresh agent as well. Neither has been tried that way.
+3. K02 when posts arrive. When Gus has listened to `contact-sounds` or `one-breath`: write down what won.
+4. After any change to `moody/skills` or `moody/control` here: try the commands of `for-gus.md` again and correct its number of lines.
 
 ## Checks, and what is weak
 
-- The acting word was changed after its trial (it stands longer, splits less, shrinks less), and nobody judged the new version.
-- `claim-mark` hides nothing, and six readers understood the films about as well without the marks. I expect a small difference at most.
-- K17 was scored by me, and I had read the verdicts before I wrote the addition. Two readings by the same text differed more than the two texts did.
-- Of `test_api.py`, only the tests on skills, motion, and references ran. `pre-commit` ran on the changed files, not on all files.
-- I looked at stills. Nobody has heard or watched these films at speed.
+- `pre-commit` was not run. `codespell` passed on what I changed, and no code file was changed but the code inside two skill pages, which I ran.
+- 78 tests ran on the last tree: shaders, Blender, code film, and those of `test_api.py` on skills, motion, and references. `test_shader_studies.py` was not run again.
+- The fresh-agent test has no comparison: one try each, all `sonnet`. The new words about smoke and marks were not given to any agent.
+- I wrote K22's list knowing K17's verdicts. Nobody heard or watched anything at speed.
 
 ## For other seats
 
-- **02 Gatekeeper**: judge `trials/claim-mark/` before opening `ideas/` or `keys/`.
-- **04 Motion designer**: `moody/skills/motion/references/acting-word.md` on this branch can be used now. Its style is written into the folder you work in.
-- **10 Product engineer**: `act` could become a kind of `words` in `motionkit`, if Gus takes the page.
-- **All seats**: a session's own checkout may be shallow, and one fetch of `main` in it took over two minutes. `git clone --filter=blob:none` into a new folder took one second. Commands that drop privileges need that folder readable by all, not under root's scratch.
+- **02 Gatekeeper**: judge `trials/acting-word-2/` before opening `keys/`, `gus/`, or `fresh-agents.md`.
+- **04 Motion designer, 02 Gatekeeper**: in V46 the hand covers the address until almost 20 s of 20.3. All four readers marked it, and I saw it too (`K22.md`). End the hand's work a second earlier.
+- **Makers of videos of words**: take `acting-word.md` from here again; its `split` changed. `cutroom motion new words --from` refuses `voice.motion.json`; `fresh-agents.md` has the command that converts it.
+- **01 Showrunner**: my queue is empty but for what waits on others. An empty shift next is fine.
 
 ## For Gus
 
-- Read `for-gus.md` and say yes or no to each of the four additions. The fourth is new.
+- Read `for-gus.md` and say yes or no to each of the four additions. Its commands are new; use these, not the ones of this morning.
 - Listen to `trials/contact-sounds/` (two clips of 11 seconds) and `trials/one-breath/` (three pairs). Only an ear can choose.
 - Name the X accounts to read, in `x_handles` of `launch.json`.

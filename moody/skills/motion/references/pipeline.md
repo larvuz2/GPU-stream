@@ -231,6 +231,11 @@ its place**, whole or half hidden, before anybody speaks of it. The bigger pot i
 the fish lands in stands on the shelf from the start. A thing that slides in for the ending, or is suddenly there, looks put
 there. A chart, a map, or a video of words has no such place.
 
+Where a line's point is **a count, or a comparison with something no longer in the picture**, draw that one relation on the
+word that claims it, in the style's own hand: a ruler with thirty steps to the moon for "thirty Earths wide", last spring's
+height left on the door beside today's for "a hand taller". Without it the viewer has only the number. A size the drawing
+already shows gets no mark. One mark at a time, gone when its line is over, unless the next is measured against it.
+
 A change they ask for goes into the table and the card is shown again; once they say yes, keep
 the table in the project's plan.
 
