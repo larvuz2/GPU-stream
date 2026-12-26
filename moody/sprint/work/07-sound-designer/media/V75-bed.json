@@ -1,0 +1,26 @@
+{
+  "card": "V75",
+  "title": "Everybody moves up",
+  "seconds": 20.0,
+  "turns": {
+    "cramped": 0.0,
+    "bucket": 3.0,
+    "big_moves_in": 5.0,
+    "hops": [
+      7.5,
+      8.9,
+      10.3,
+      11.7,
+      13.1
+    ],
+    "smallest_left": 14.8,
+    "somebody_smaller": 16.0,
+    "end_line": 18.0
+  },
+  "lufs": -14.1,
+  "true_peak_dbtp": -2.0,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/beachbeds.py"
+}

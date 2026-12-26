@@ -1,0 +1,19 @@
+{
+  "card": "V20",
+  "title": "The longest straight walk on Earth",
+  "seconds": 20.0,
+  "turns": {
+    "line_starts": 0.0,
+    "quarter": 4.0,
+    "half": 7.5,
+    "three_quarters": 11.0,
+    "line_ends": 14.5,
+    "end_line": 17.0
+  },
+  "lufs": -14.1,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/beachbeds.py"
+}

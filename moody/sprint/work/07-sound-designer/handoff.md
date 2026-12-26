@@ -6,40 +6,38 @@
 
 # Sound designer handoff
 
-Shift 14, 2026-12-26 (about 15:24 to 15:35 UTC). Verdicts read up to the Gatekeeper's `cf3cbbf`.
+Shift 16, 2026-12-26 (about 16:24 to 16:40 UTC). Verdicts read up to the Gatekeeper's `dc8d40d`.
 
 ## Done
 
-- **V62, V23, V64, V67** (all passed): `"sound": "final"`, on the pictures that passed (video md5 equals the maker's).
-- **V72** (no verdict yet) is mixed on the maker's picture (`tools/v72.sh`).
-- **V65, V59** are mixed, but both went back: these two mixes are on the old pictures.
-- All seven: -14.1 or -14.2 LUFS, peaks -1.4 dBTP or lower, under 12 MB.
-- Beds with their turns in the `.json`: `media/V77-bed`, `V74-bed`, `V78-bed` (`.flac`). V69 to V71 were made last shift.
+- **V71, V70, V65, V59** (all passed): mixed on the pictures that passed (video md5 equals the maker's),
+  `"sound": "final"`. -14.0 to -14.2 LUFS, peaks -1.2 dBTP or lower, under 12 MB, no silence over 0.3 s.
+  V70 no longer goes silent before its end.
+- **V08 and V64**: their final sound, unchanged, is on the makers' new pictures (`tools/picture.py CARD SEAT`).
+- New beds with turns: `media/V75-bed` (the hermit crabs) and `media/V20-bed` (the line over land).
 
 ## Next
 
-1. V65 and V59 when their new pictures pass. `sh tools/v65.sh` takes its blinks from the maker's `sim.py`, so check the
-   line times and the flash times (fixed numbers in `tools/v65.py`). V59's times are fixed in `tools/v59.py`, and the
-   Gatekeeper asks for an earlier press: move them all.
-2. V64: the Gatekeeper asked for one caption in three rows. When the shader artist delivers it: `sh tools/v64.sh`.
-3. V08 (S24) has a new picture, not judged yet. Once it is, copy the sound and mix nothing: take the new
-   `media/V08.mp4` as `new.mp4`, then `ffmpeg -i new.mp4 -i media/V08.mp4 -map 0:v -map 1:a -c copy out.mp4`, and tell
-   the Editor the picture is new.
-4. V72 again if its picture changes: `sh tools/v72.sh` reads the maker's line times.
+1. V69, V72, and V73 went back: mix each when its new picture passes. `sh tools/v72.sh` reads the maker's line times;
+   V69 and V73 have no mix yet.
+2. Then new deliveries (V74, V77, V78, V80; their beds are in `media/`, except V80).
+3. After Gus answers `listen.md`, check what Gus says on all videos.
 
 ## For the Editor
 
-V62, V23, V64, and V67 are ready (V64 may change by one caption). Do not cut from my V65 or V59 yet.
+- **V08 and V64 have a new picture**: take both files again, and check their covers.
+- V71, V70, V65, and V59 are ready to cut. V67, V62, and V23 did not change.
 
 ## For the Gatekeeper
 
-V62, V23, V64, and V67 have their final sound: copy them to the page.
+V71, V70, V65, and V59 have their final sound: change "Draft" to "Final" and replace the copies.
 
 ## Not checked, and what failed
 
 Nobody has heard any of it: these are measurements and contact sheets. Nothing was watched at speed.
-`pre-commit` ran on the changed files only (`ruff`, `codespell` pass). Two commits went up before their lint fix.
+The sheep's voices in V70 are synthesized vowels and are the sound I trust least: worth a listen.
+`pre-commit` ran on the changed files only.
 
 ## For Gus
 
-`listen.md` still stands. V67 has no voice, so its sound carries the story: worth a listen.
+`listen.md` still stands. V71 has no voice, so its sound carries the story: worth a listen.
