@@ -1,0 +1,134 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Draft sound of V35, synthesized here: the voice lines at their times, the effects, and the music.
+
+    /opt/moody-tools/bin/python sound.py <audio folder>
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile
+from kokoro_onnx import Kokoro
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+from say import MODEL, spread  # noqa: E402
+
+RATE = 48_000
+LINES = [
+    (0.1, "A lighthouse waking up a harbor."),
+    (3.5, "Paper?"),
+    (4.7, "Ink print?"),
+    (6.0, "Neon?"),
+    (7.45, "Paper. That one."),
+    (11.3, "Same shot. My look."),
+    (15.0, "It's on Moody."),
+    (16.4, "Go make yours."),
+]
+
+
+def voice(folder: Path) -> None:
+    """Speaks each line and lays it at its time, with the words' times beside it."""
+    kokoro = Kokoro(str(MODEL / "kokoro-v1.0.onnx"), str(MODEL / "voices-v1.0.bin"))
+    track = np.zeros(24_000 * 20, dtype=np.float32)
+    words = []
+    for at, line in LINES:
+        audio, rate = kokoro.create(line, voice="af_heart", speed=1.05, lang="en-us")
+        loud = np.nonzero(np.abs(audio) > 0.01)[0]
+        audio = audio[loud[0] : loud[-1] + 1]
+        start = round(at * rate)
+        track[start : start + len(audio)] += audio
+        words += [{"text": w, "start": round(a, 3), "end": round(b, 3), "type": "word"} for w, a, b in spread(line, at, len(audio) / rate)]
+        print(f"{at:5.2f} {len(audio) / rate:4.2f} s  {line}")
+    soundfile.write(folder / "voice.wav", track, 24_000)
+    (folder / "voice.words.json").write_text(json.dumps({"words": words}), encoding="utf-8")
+
+
+def span(seconds: float) -> np.ndarray:
+    """The times of a sound's samples."""
+    return np.arange(int(seconds * RATE)) / RATE
+
+
+def noise(seconds: float, smooth: int, seed: int = 1) -> np.ndarray:
+    """Noise, darker the longer `smooth` is."""
+    raw = np.random.default_rng(seed).standard_normal(int(seconds * RATE))
+    out = np.convolve(raw, np.ones(smooth) / smooth, mode="same")
+    return out / np.abs(out).max()
+
+
+def tone(freq: float, seconds: float, decay: float) -> np.ndarray:
+    """A decaying bell of two partials."""
+    t = span(seconds)
+    return (np.sin(2 * np.pi * freq * t) + 0.3 * np.sin(2 * np.pi * freq * 2.76 * t)) * np.exp(-t * decay) * np.minimum(1, t * 400)
+
+
+def music(seconds: float) -> np.ndarray:
+    """A plucked arpeggio over four chords at 96 beats a minute, with a soft pad and a low pulse."""
+    out = np.zeros(int(seconds * RATE))
+    beat = 60 / 96
+    chords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (261.63, 329.63, 392.0), (196.0, 246.94, 293.66)]
+
+    def put(sound: np.ndarray, at: float, level: float) -> None:
+        a = int(at * RATE)
+        b = min(len(out), a + len(sound))
+        if a < b:
+            out[a:b] += sound[: b - a] * level
+
+    bar = beat * 4
+    for n in range(int(seconds / bar) + 1):
+        chord = chords[n % 4]
+        t = span(bar)
+        pad = sum(np.sin(2 * np.pi * f * t) for f in chord) * np.minimum(1, t * 3) * np.minimum(1, (bar - t) * 3)
+        put(pad, n * bar, 0.05)
+        for step in range(8):
+            put(tone(chord[[0, 1, 2, 1][step % 4]] * 2, 0.6, 7), n * bar + step * beat / 2, 0.22)
+        for step in range(4):
+            t = span(0.3)
+            put(np.sin(2 * np.pi * (chord[0] / 4 + 30 * np.exp(-t * 30)) * t) * np.exp(-t * 11), n * bar + step * beat, 0.45)
+    return out
+
+
+def effects() -> dict[str, np.ndarray]:
+    """Every effect the ad names."""
+    typing = np.zeros(int(2.2 * RATE))
+    rng = np.random.default_rng(7)
+    at = 0.0
+    while at < 2.1:
+        click = noise(0.02, 6, int(at * 1000) + 2) * np.exp(-span(0.02) * 260)
+        a = int(at * RATE)
+        typing[a : a + len(click)] += click * rng.uniform(0.5, 1)
+        at += rng.uniform(0.06, 0.13)
+    t = span(0.5)
+    t2 = span(1.3)
+    crackle = noise(1.3, 3, 5) * (np.random.default_rng(9).random(len(t2)) > 0.993)
+    crackle = np.convolve(crackle, np.exp(-span(0.006) * 700), mode="same")
+    boom = np.sin(2 * np.pi * (48 + 60 * np.exp(-span(1.5) * 9)) * span(1.5)) * np.exp(-span(1.5) * 2.6)
+    return {
+        "typing": typing,
+        "send": tone(660, 0.18, 22) + np.pad(tone(990, 0.12, 25), (int(0.06 * RATE), 0)),
+        "card_up": noise(0.5, 40) * np.sin(np.pi * t / 0.5) ** 2 * 0.8,
+        "hover_tick": tone(1500, 0.09, 55),
+        "click": noise(0.05, 4) * np.exp(-span(0.05) * 120) + tone(420, 0.05, 80),
+        "flip": noise(0.3, 14, 3) * np.sin(np.pi * span(0.3) / 0.3) ** 3,
+        "burn": noise(1.3, 60, 4) * np.sin(np.pi * t2 / 1.3) + crackle / max(np.abs(crackle).max(), 1e-9),
+        "boom_logo": boom + np.pad(tone(523.25, 1.0, 3.5) * 0.3, (0, len(boom) - RATE)),
+    }
+
+
+def main() -> None:
+    """Writes voice, effects, and music under the audio folder."""
+    folder = Path(sys.argv[1])
+    for sub in ("voice", "sfx", "music"):
+        (folder / sub).mkdir(parents=True, exist_ok=True)
+    voice(folder / "voice")
+    for name, sound in effects().items():
+        soundfile.write(folder / "sfx" / f"{name}.wav", (sound / np.abs(sound).max() * 0.9).astype(np.float32), RATE)
+    bed = music(20)
+    soundfile.write(folder / "music" / "bed.wav", (bed / np.abs(bed).max() * 0.9).astype(np.float32), RATE)
+
+
+if __name__ == "__main__":
+    main()
