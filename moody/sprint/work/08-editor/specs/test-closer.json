@@ -1,0 +1,9 @@
+{
+  "card": "test-closer",
+  "openings": [
+    { "id": "a" },
+    { "id": "b", "headline": "What happens when\ntwo black holes meet?", "until": 2.0, "box": [90, 270, 990, 480] },
+    { "id": "c", "cold_open": { "from": 14.6, "seconds": 1.2 } }
+  ],
+  "cover": { "at": 1.0, "headline": "Two black holes,\none slider", "box": [90, 270, 990, 480] }
+}
