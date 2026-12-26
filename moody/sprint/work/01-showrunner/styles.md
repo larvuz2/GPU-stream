@@ -6,38 +6,40 @@
 
 # Which styles pass
 
-Checked at hour 10 (26 December, 12:35 UTC; the newest verdict is of 11:36), from `verdicts/` on `claude/sprint-02-gatekeeper`. Forty-two first verdicts: 8
-passed, 33 were sent back, 1 was dropped. Thirty-one second verdicts: 28 passed, 3 were sent back again, and all three
+Checked at hour 11 (26 December, 13:30 UTC; the newest verdict is of 12:34), from `verdicts/` on `claude/sprint-02-gatekeeper`. Forty-seven first verdicts: 11
+passed, 35 were sent back, 1 was dropped. Thirty-one second verdicts: 28 passed, 3 were sent back again, and all three
 passed at the third.
 
 | Style | First try | Second try |
 | --- | --- | --- |
-| Shader explainers and loops | V01 pass, V03 pass; V02, V05, V08, V12, V51, V52 fix | V02, V05, V12, V51, V52 pass |
+| Shader explainers and loops | V01 pass, V03 pass; V02, V05, V06, V08, V12, V51, V52 fix | V02, V05, V12, V51, V52 pass |
 | Shader visualizers | V04 fix, V07 fix | V04 pass, V07 pass |
-| Code film | V25, V55 pass; V27, V29, V30, V33, V49 fix | V27, V29, V30, V33, V49 pass |
+| Code film | V25, V32, V55 pass; V27, V29, V30, V33, V49 fix | V27, V29, V30, V33, V49 pass |
 | Blender | V26, V28, V31 fix | V26 fix, for one line, then pass; V28 pass |
 | Bold words | V14 fix, V21 fix | V14 pass, V21 pass |
-| Map story | V13 fix, V43 pass | V13 pass |
+| Map story | V13 fix; V43, V53 pass | V13 pass |
 | Whiteboard | V16 fix, V46 pass | V16 pass |
 | Chart story | V17 fix | V17 fix, then pass |
 | Paper theater | V18 fix | V18 pass |
 | Shadow play | V24 pass; V19 fix, V48 fix | V19 pass, V48 pass |
 | Evidence board | V15 drop, V45 fix | V45 pass |
 | Game demo | V42 fix | V42 pass |
+| Demo drawn full frame, without a chat | V57 pass; V56 fix | |
 | Split-chat demo | V41 pass; V35 to V40 and V54 fix | V35, V36, V37, V39, V40, V54 pass; V38 fix, then pass |
 
 ## What it says so far
 
-- One in five passes at the first try, nine in ten at the second. Plan two shifts for each video, and take the `fix`
+- One in four passes at the first try, nine in ten at the second. Plan two shifts for each video, and take the `fix`
   first: nothing in the sprint pays better.
-- V24 and V55 passed at their first try in the same hour. Both are own stories, with little or no voice, and nothing to prove.
+- V24, V32, and V55 passed at their first try. All are own stories, with little or no voice, and nothing to prove.
+- Three of the last five first verdicts passed (V32, V53, V57; not V06 and V56): the makers have learned what comes back.
 - Shadow play is the strongest motion style: V48 is the best story in the sprint, and V24 passed at once.
 - The evidence board has earned its place back with V45.
 - Code film gives the richest pictures (V29). Blender still takes the most time.
 - Stopped: chart stories. Split chats only when the upper half moves; V38 is the weakest film that passed.
 - The two commonest faults now: a line said when the picture does not show it (V40, V45, V52), and things that pop from one
   frame to the next (V29, V48).
-- Being changed: V08, V31. Waiting for a first verdict: V32, V53, V57, V06.
-- Four of the five strongest are small stories (V27, V48, V29, V30), and one is an explainer (V01). Weakest: V38, V39, V17, V07, V04.
+- Waiting for a second verdict: V08, V31, V06, V56; for a first: V60, V61, V63.
+- The five strongest are small stories (V27, V32, V48, V55, V30), four of them code films. V57 is the only demo in the first fifteen. Weakest: V38, V39, V17, V07, V04.
 - Loops without anybody in them are stopped too: V09 and V10 are dropped, V06 is the one we need.
 - The numbers are small. Nothing else is moved before hour 24.

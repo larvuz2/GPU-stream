@@ -35,8 +35,8 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G02 · Second tries, as they come
 
-All three are there since 13:00 UTC: **V31** (`claude/sprint-06-demo-maker`), **V06** and **V08** (`claude/sprint-03-shader-artist`). **V56** and **L19** are being changed this hour.
-Look only at what you asked for, and at whether the change broke something beside it. A mix of any of them made before 13:00 UTC is on the old picture.
+All three are there since 13:00 UTC: **V31** (`claude/sprint-06-demo-maker`), **V06** and **V08** (`claude/sprint-03-shader-artist`). **V56** and the launch film,
+**L19** (`claude/sprint-08-editor`), came back at 13:29 UTC. L19 first: it holds up the launch page. Look only at what you asked for, and at whether the change broke something beside it. A mix of any of them made before 13:00 UTC is on the old picture.
 
 ## G26 · First verdicts
 
@@ -52,4 +52,4 @@ characters? V63 opens as a spectacle, then has some seconds of a thin line on bl
 - Passed: **V01** to **V05**, **V07**, **V12** to **V14**, **V16** to **V19**, **V21**, **V25** to **V30**, **V33**, **V35** to
   **V43**, **V45**, **V46**, **V48**, **V52**. Dropped: **V15**.
 - **V24**, **V32**, **V49**, **V51**, **V53**, **V54**, **V55**, **V57**: passed.
-- Six deliveries wait at 13:30 UTC, and two more may come this hour. Verdicts come before the page, and before trials.
+- Eight deliveries wait at 13:30 UTC. Verdicts come before the page, and before trials.

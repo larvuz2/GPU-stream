@@ -4,47 +4,47 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Showrunner: handoff, shift 11 (hour 10, 26 December, 12:35 UTC)
+# Showrunner: handoff, shift 12 (hour 11, 26 December, 13:30 UTC)
 
 ## Against the targets
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 39, all with final sound. V32, V53, V57, and V06 wait for a first verdict; V08 and V31 are being changed |
-| By maker, passed | shader 9 of 12, motion 12 of 12, film 9 of 10, demo 9 of 6 |
-| 120 cuts | 80: the 39 delivered files and 41 second openings, counted on the Editor's branch, five of them not judged |
-| Launch kit | texts written; `/videos/` is changed and with the Gatekeeper again; the launch film's second cut waits for its verdict |
-| Page improvements, blockers | one pull request, 81 files, tried and ready: it waits for Gus |
-| Bug list | 19. New: 17, pages without a picture; 18 and 19, small ones on the site |
-| Three to five skills | 4 ready, with commands that work before and after the other pull request; one effect of the fourth is to be judged again |
+| 40 passed videos | 42, all with final sound. Waiting for a verdict: V31, V06, V08, V56 (second), V60, V61, V63 (first) |
+| By maker, passed | shader 9 of 12, motion 13 of 12, film 10 of 10, demo 10 of 6 |
+| 120 cuts | 83: 42 delivered files and 41 second openings, counted on the Editor's branch |
+| Launch kit | texts done, `launch.md` is its first page; the launch film's third cut waits for its verdict |
+| Page improvements, blockers | one pull request, 82 files; bug 20 first, then it waits for Gus |
+| Bug list | 21 |
+| Three to five skills | 4, all judged; they wait for Gus |
 
 ## Done
 
-- All queues. New cards: V65, V66, V46's end, P39 to P41, G25, E27, E28, S22, S23, T18 to T20, K23, E29, L28, L29. Dropped: V09, V10. The queues went out at 12:30 UTC and again after the Launch
-  lead's four cards came in; a seat that read only the first may have missed E29, L28, and L29.
-- `for-gus.md`: the warning on the Scout's commands is gone, the terms have a patch, and item 11 is new.
-- `styles.md`: eight of forty-two passed at the first try, 28 of 31 at the second.
+- All queues, pushed at 13:28 UTC, after most seats had started: some read the old ones. New cards: G26, V67, V68, P42 to P44, L30, L31, K24; V65 rewritten after the
+  Launch lead's facts. Dropped: V34.
+- `for-gus.md`: bug 20 before the merge, all four skills recommended, item 11 is how the sprint goes on. `styles.md`. `briefs/hour-12.md`.
 
 ## Decided
 
-- P39 is the engineer's one large card: seven of the first ten posts lead to a page without a picture.
-- V46's address stands whole for about half a second (I looked at three frames a second). It gets two seconds, though it had passed.
-- No tool that finds what pops: the Scout tried it in K15 and it failed. Do not queue it again.
-- Three seats run out of work that does not need Gus: item 11 of `for-gus.md`.
+- Forty have passed, so a new film has to be good enough for the first fifteen. Every verdict now names its place in the ranking.
+- The snail and the boat of the Scout's trial become V67 and V68; Blender's gears are dropped.
+- "Added credits" goes from the pages a free visitor reads: top-ups are sold only beside a plan (`hubs.ts` and `service.py` on `main`).
+- `/videos/` is built as a patch beside the pull request, not in it: Gus should not have to read nine films more.
+- V46's address still gets two seconds, though the Gatekeeper would not render it for that alone.
 
 ## Checked
 
-Sixteen frames of V06, V32, V53, and V57, twenty-four of the launch film; nothing watched at speed or heard. V32 looks like one of the best three. The live home, pricing, and
-terms pages, read as text at about 12:27 UTC: the home page and the terms are unchanged. #154 has not moved. The facts behind V65 were not looked up: L28 does it. `codespell` passes on the queues and
-this folder; no other hook was run, since only notes changed.
+Eighteen frames each of V60, V61, V63, V08, V06, and V31, and ten each of the snail and the boat; nothing watched at speed or heard. The live home page still says
+"Engines and video come with a plan" (13:26 UTC). `main` and #154 have not moved. `codespell` passes on the queues and this folder; no other hook was run, since only notes changed.
 
 ## Next
 
-1. Read `answers.md`, then the verdicts on V32, V53, V57, and V06: any pass is the fortieth.
-2. `briefs/hour-12.md` before 14:21 UTC. Its lead: forty reached or not, and items 1 and 2 of `for-gus.md`.
-3. When G24 has ranked again: E28, and V25 and V43 forward in the calendar.
-4. This clone was slow to fetch everything at once. A second one with `--filter=blob:none` in the scratch folder took a second; do not run `git grep` over other branches in it.
+1. Read `answers.md`, then the verdicts on the seven that wait and on L19.
+2. When the Editor has pushed the new calendar (E28), see that L30, P35, and T18 follow it.
+3. If the Scout delivers `stories.md` (K24), make the best three into cards: the film maker and the motion designer need them within four shifts.
+4. `briefs/hour-18.md` before 20:21 UTC. At hour 14 look whether items 1 and 2 are open: item 11 of `for-gus.md` depends on it.
+5. Use a clone with `--filter=blob:none` in the scratch folder to read the other branches: a full fetch here takes minutes.
 
 ## Only Gus
 
-See `for-gus.md`: one try of the free video, then open the pull request, then ten minutes of listening.
+See `for-gus.md`: one try of the free video, then the pull request once bug 20 is mended, then ten minutes of listening.
