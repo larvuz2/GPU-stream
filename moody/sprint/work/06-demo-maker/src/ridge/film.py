@@ -19,7 +19,7 @@ import numpy as np
 import soundfile
 
 RATE = 48000
-T = {"open": 2.4, "cut": 7.0, "slide": 9.3, "shut": 11.5, "app": 14.5, "swap": 17.0, "cta": 20.0, "url": 24.8, "end": 27.3}
+T = {"open": 2.4, "cut": 7.0, "slide": 9.3, "shut": 11.5, "app": 13.4, "swap": 15.9, "cta": 18.9, "url": 23.7, "end": 26.2}
 LINES = [
     (0.1, "This word is sitting on the goat.", "this word is sitting|on the *goat*"),
     (2.6, "Look from the side.", "look from the *side*"),
@@ -27,11 +27,11 @@ LINES = [
     (7.0, "The front one loses its sky.", "the front one|loses its *sky*"),
     (9.3, "The word slides in between.", "the word slides|in *between*"),
     (11.7, "Shut it, and the goat is in front.", "shut it, and the goat|is *in front*"),
-    (14.6, "Here it is in PhotoCraft.", "here it is|in *PhotoCraft*"),
-    (17.1, "New word, same mountain.", "new word,|*same mountain*"),
-    (20.1, "Send a chat your photo, and type: my name behind the hill.",
+    (13.5, "Here it is in PhotoCraft.", "here it is|in *PhotoCraft*"),
+    (16.0, "New word, same mountain.", "new word,|*same mountain*"),
+    (19.0, "Send a chat your photo, and type: my name behind the hill.",
      "send a chat your photo,|and type: *my name*|*behind the hill*"),
-    (24.9, "moody dot tools.", "*moody.tools*"),
+    (23.8, "moody dot tools.", "*moody.tools*"),
 ]
 """Each line's second, what is said, and what is shown."""
 

@@ -8,10 +8,10 @@
   {"text": "The picture is a drawing by code, not a photo.", "source": "src/ridge/stage.html"},
   {"text": "Send a chat your photo, and type: my name behind the hill. Not tried with a real account or a real photo.", "source": "moody/catalog.json: photocraft is available; https://moody.tools/ai-photo-editor/"}
  ],
- "cta": {"angle": "first-line", "words": "Send a chat your photo, and type: my name behind the hill.", "at": 20.1},
+ "cta": {"angle": "first-line", "words": "Send a chat your photo, and type: my name behind the hill.", "at": 19.0},
  "takeaway": "After this, you can put a word behind a mountain.",
  "credits": [],
- "seconds": 27.3,
+ "seconds": 26.2,
  "sound": "draft",
  "remake": "sh moody/sprint/work/06-demo-maker/src/ridge/render.sh <empty work folder>"
 }

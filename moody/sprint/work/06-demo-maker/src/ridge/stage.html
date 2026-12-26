@@ -227,8 +227,8 @@ window.frame = (t, T) => {
     const sink = (at) => ramp(t, at, at + .4) * 720, rise = (at, len = .45) => (1 - ramp(t, at, at + len)) * 720;
     const [said, drop] = t < T.swap + .5 ? ['SNOW', sink(T.swap + .1)]
       : t < T.swap + 1.7 ? ['HOME', t < T.swap + 1.3 ? rise(T.swap + .5) : sink(T.swap + 1.3)]
-      : t < T.cta + 1 ? ['SKY', t < T.cta + .5 ? rise(T.swap + 1.7) : sink(T.cta + .5)]
-      : ['MAYA', rise(T.cta + 1.7, 1)];
+      : t < T.cta + 1.4 ? ['SKY', t < T.cta + .9 ? rise(T.swap + 1.7) : sink(T.cta + .9)]
+      : ['MAYA', rise(T.cta + 1.45, 1)];
     if (!before) word(out, said, 890 + drop);
     front(tmp, t, look); out.drawImage(tmp.canvas, 0, 0);
     if (before) word(out, 'SNOW', 890 - 420 * (1 - clamp(t / .4) ** 2) - 34 * pulse(t, .4, .26) + Math.sin(t * 2.2) * 8 * (1 - ramp(t, T.open - .4, T.open)));
