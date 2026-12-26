@@ -275,16 +275,17 @@ void act(Stage&d,float t){
     if(taken||newcomer||carried)continue;
     V at=spot(j)+F*(-.50f*k)+Y*(rest(j)*k);
     if(j==0){
-      if(t<2.55f)continue;
       float fall=sq(sat((t-2.95f)/.42f));
       float bounce=t>3.37f?.34f*abs(sinf((t-3.37f)*9))*expf(-(t-3.37f)*5):0;
-      at.y=mix(3.55f,at.y,fall)+bounce;
+      // the hand lowers it into the picture from far above, so nothing appears from nowhere
+      float held=mix(7.5f,2.35f,s(2.15f,2.85f,t));
+      at.y=mix(held,at.y,fall)+bounce;
       float tilt=.25f*(1-fall)+(t>3.37f?.22f*expf(-(t-3.37f)*4)*sinf((t-3.37f)*17):0);
       shell(d,0,at,ry(lying)*rz(tilt),k);
       if(t<3.55f){
         float go=s(3.0f,3.5f,t);
         V grip=at+V{0,.95f*k-.05f,-.1f};
-        if(t>2.95f)grip=V{at.x,3.55f+.90f+2.0f*go,at.z-.1f};
+        if(t>2.95f)grip=V{at.x,2.35f+.90f+4.0f*go,at.z-.1f};
         hand(d,grip,s(2.9f,3.05f,t));
       }
       puff(d,spot(0),t-3.37f,1.1f,5);
@@ -384,9 +385,9 @@ void act(Stage&d,float t){
   if(t>=15.5f){
     float k=size[6];
     Crab c;c.col=skin[6];c.phase=t*7;c.blink=max(pulse(16.25f,16.3f,16.34f,16.4f,t),pulse(16.45f,16.5f,16.54f,16.6f,t));
-    V home=spot(6),start=home+V{.80f,0,.85f};
+    V home=spot(6),start=home+V{.95f,0,.55f};
     float walk=s(15.5f,16.35f,t),hop=sat((t-16.6f)/.35f);
-    V mouth=home+F*(.42f)+V{.05f,0,0};
+    V mouth=home+V{.20f,0,.28f};
     V at=mix(start,mouth,walk);
     at=mix(at,home,smooth(hop));at.y=.45f*sinf(pi*hop);
     c.walk=walk<1?1:0;c.out=t<16.95f?1:0;c.wide=pulse(16.2f,16.35f,16.55f,16.7f,t);
@@ -432,7 +433,7 @@ void camera(Stage&d,float t){
     {17.3f,spot(6)+Y*.28f+V{-.02f,0,0},1.12f,1.8f},
     {17.6f,spot(6)+Y*.28f+V{-.02f,0,0},1.14f,1.8f},
     {19.5f,mix(spot(0),spot(6),.40f)+Y*.35f+V{-.25f,0,0},5.2f,5.2f,-4.6f},
-    {27.0f,mix(spot(0),spot(6),.40f)+Y*.35f+V{-.25f,0,0},4.9f,4.8f,-4.1f},
+    {25.0f,mix(spot(0),spot(6),.40f)+Y*.35f+V{-.25f,0,0},4.9f,4.8f,-4.1f},
   };
   size_t n=1;while(n+1<shots.size()&&t>shots[n].t)n++;
   Shot a=shots[n-1],b=shots[n];

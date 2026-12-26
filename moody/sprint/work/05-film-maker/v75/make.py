@@ -5,7 +5,7 @@
 
     /opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v75/make.py --factory <dir> [--stills 0,4,8]
 
-27 s at 30 fps, 1080x1920. `crabs.cpp` draws with the clay stage of C++ 3D Styles, which `cutroom codefilm
+25 s at 30 fps, 1080x1920. `crabs.cpp` draws with the clay stage of C++ 3D Styles, which `cutroom codefilm
 extract 4` fetches into the temporary directory it is built in; the frames are drawn by as many processes as
 there are cores. The music is recorded instruments played by the factory's `band.py`, the clicks and thuds are
 its recorded objects, and only the wash of the sea is made from noise. `--factory` names the factory's `tools`
@@ -29,13 +29,13 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "media" / "V75.mp4"
 SAY = HERE.parents[2] / "tools" / "say.py"
-W, H, FPS, SECONDS, RATE = 1080, 1920, 30, 27.0, 48000
-SPOKEN = ("Real hermit crabs do this too.", "They line up by size, and trade up.", "Name who needs a bigger home,",
-          "and chat it into a film.", "Moody dot tools.")
-VOICE_AT = 17.6
-CAPTIONS = [(17.6, 21.3, "Real hermit crabs do this too.", 360, 58), (19.4, 21.3, "They line up by size, and trade up.", 462, 52),
-            (21.4, SECONDS, "Name who needs a bigger home,", 360, 58), (22.95, SECONDS, "and chat it into a film.", 462, 58),
-            (24.45, SECONDS, "Open moody.tools", 580, 68)]
+W, H, FPS, SECONDS, RATE = 1080, 1920, 30, 25.0, 48000
+SPOKEN = ("Real hermit crabs line up like this, too.", "Name who needs a bigger home,", "and chat it into a film.",
+          "Moody dot tools.")
+VOICE_AT = 17.3
+CAPTIONS = [(17.3, 19.45, "Real hermit crabs line up", 360, 58), (17.3, 19.45, "like this, too.", 462, 58),
+            (19.55, SECONDS, "Name who needs a", 360, 58), (20.4, SECONDS, "bigger home, and", 462, 58),
+            (21.45, SECONDS, "chat it into a film.", 564, 58), (22.65, SECONDS, "Open moody.tools", 672, 68)]
 HOPS = (7.5, 8.9, 10.3, 11.7, 13.1)
 
 _spec = importlib.util.spec_from_file_location("v25", HERE.parent / "v25" / "make.py")
@@ -111,19 +111,19 @@ def score(path: Path, voice: Path, factory: Path) -> None:
         note("celesta", at, 0.8, what, 0.7)
     # everybody home
     chords = (("C2", ["E3", "G3", "C4"]), ("A1", ["E3", "A3", "C4"]), ("F1", ["F3", "A3", "C4"]), ("G1", ["D3", "G3", "B3"]),
-              ("C2", ["E3", "G3", "C4"]), ("F1", ["F3", "A3", "C4"]))
+              ("C2", ["E3", "G3", "C4"]))
     for bar, (low, chord) in enumerate(chords):
         at = 17.5 + bar * 1.4
         note("upright bass", at, 1.0, low, 0.7)
         note("slow strings", at, 1.45, chord, 0.35)
         for late in (beat, 2 * beat):
             note("nylon guitar", at + late, 0.4, chord, 0.4)
-    tune = ("E5", "G5", "C5", "E5", "A5", "E5", "F5", "A5", "C5", "D5", "G5", "B4", "E5", "G5", "C6", "A5", "F5", "D5")
+    tune = ("E5", "G5", "C5", "E5", "A5", "E5", "F5", "A5", "C5", "D5", "G5", "B4", "E5", "G5", "C6")
     for i, what in enumerate(tune):
         note("flute", 17.5 + i * beat, beat * 0.95, what, 0.4)
-    note("marimba", 25.9, 1.0, ["C4", "G4", "C5", "E5"], 0.75)
-    note("upright bass", 25.9, 1.0, "C2", 0.8)
-    note("strings", 25.9, 1.05, ["C3", "G3", "E4", "C5"], 0.45)
+    note("marimba", 24.5, 0.5, ["C4", "G4", "C5", "E5"], 0.75)
+    note("upright bass", 24.5, 0.5, "C2", 0.8)
+    note("strings", 24.5, 0.5, ["C3", "G3", "E4", "C5"], 0.45)
 
     pans = {"clarinet": -0.25, "flute": 0.25, "marimba": 0.2, "nylon guitar": -0.3, "celesta": 0.35, "harp": -0.2}
     for instrument, notes in parts.items():

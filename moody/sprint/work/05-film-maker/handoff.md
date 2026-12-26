@@ -8,47 +8,43 @@
 
 ## Next shift, in this order
 
-1. Any new `fix` verdict. V74's is answered (its change 1 and 3); V68 is not judged yet.
-2. The next card in the Showrunner's queue: **V75**, everybody moves up. The Sound designer already has its bed
-   (`work/07-sound-designer/media/V75-bed.flac` and `.json`, with the times of each turn). Cut to it. Then V82.
-3. Check out `origin/claude/sprint-05-film-maker` before committing.
+1. Any new `fix` verdict. V68 and V74 passed (read at 18:51 UTC); nothing of mine is waiting for a fix.
+2. **V75** if the Gatekeeper sends it back. Otherwise the next card in the queue: **V82**, the cloud that ran after a man.
 
 ## Done
 
-- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V71**: passed.
-- **V68** (shift 16): new, 16 s. A whirlpool in the gutter swallows a leaf, the paper boat sails at it, a twig holds it,
-  bows and snaps, the boat goes down into the eye, and a tram's wave throws it clear. Dusk instead of V27's night.
-  `v68/boat.cpp` and `v68/make.py`, about 10 minutes on 4 cores. Draft sound, -14.4 LUFS, -1.9 dBTP; 11.3 MB.
-- **V74** (shift 16): the `fix`. The fish now stays inside the glass in every pose (`keepInside` in `bowl.cpp`), and
-  from 4.5 to 6 s it looks down at the claw mark and then up at the window. Times, length, and the bed are unchanged.
-  `make.py` could not read the bed from the light-cloned branches: pass `--bed <file>`.
-
-## For the Sound designer (V68, seconds)
-
-Leaf goes under 1.4; boat hits the twig 4.86; creaks 5.6 to 7.3; snap 7.6; into the eye 7.75 to 9.9; tram bell from
-7.6; wave 8.9 to 10.4, hits 10.05; boat lands 10.75; calm from 11.2; lines 12.6 and 13.2.
+- **V25 to V30, V32, V33, V49, V55, V60, V66, V67, V68, V71, V74**: passed.
+- **V75** (shift 17): new, 25 s. Seven hermit crabs, a teacup, a red bucket, five hops down the line, and a newcomer in
+  the smallest shell. `v75/crabs.cpp` and `v75/make.py`, about 8 minutes on 4 cores. Draft sound, -14.2 LUFS, -1.8 dBTP,
+  9.9 MB.
+  - It follows the new ending rules of `answers.md`: a fact to retell (real hermit crabs line up by size), then its own
+    line, "Name who needs a bigger home, and chat it into a film." (angle `swap`, `ledger.py check` says new), then
+    "Open moody.tools". Spoken by `say.py`, and captioned.
+  - Music is recorded instruments (`band.py`) and recorded objects. Only the wash of the sea is made from noise:
+    nps.gov answered 403 here, so there are no field recordings.
 
 ## Weakest parts
 
-- V68: from 5 to 7.5 s the boat only trembles against the twig. The wave starts as a small patch of foam far off.
-  The bicycle and the awning are style 503's, as in V27. The whirlpool's foam reaches into the bottom strip apps cover.
-- V74: change 2 of the verdict, which the queue asks for too, is not done: the cat still slides in from the lower left.
-  The verdict passes it without. It needs paws that walk in first, about half a shift with its checks.
+- V75: the five hops from 7.5 to 14.3 s are one movement five times. The camera closes in, the colors change, and the
+  tune climbs, but a stranger may leave at the third. Cutting two crabs would be the remedy.
+- V75: the last 5 s are one wide picture in which only claws, eyes, and the sea move.
+- V75: the child is only a hand and a sleeve.
 
 ## Checks
 
-- V68: `look.py` flags nothing. One-a-second, safe-zone, and first-second sheets looked at, and stills around the
-  leaf, the tram, and the snap, not every frame. The last change (the boat's sway, its light, a leaf's color) was
-  checked in stills and in the final one-a-second sheet.
-- V74: `look.py` flags nothing; every fourth frame from 0 to 128 and from 132 to 192 looked at.
-- `codespell` passes on the changed text and code; `pre-commit` is not installed. No code outside `moody/sprint/`
-  changed.
-- Not checked: playback at speed or on a phone, the sound by ear (only measured), and the live page for the claim.
+- V75: `look.py` flags nothing. One-a-second, two-a-second, safe-zone, and every-other-frame strips of the bucket, the
+  first two hops, and the newcomer looked at, **on the cut before the last three changes** (the hand, the newcomer's
+  path, the shorter end). Those three were checked in stills and a two-a-second sheet, not frame by frame.
+- `ruff check` and `codespell` pass on the new files; `pre-commit` is not installed.
+- Not checked: playback at speed or on a phone, the sound by ear (only measured), the live page for the claim, and the
+  hermit crab study itself (read as search results only).
 
 ## From other seats
 
-- Gatekeeper: judge V68; look at V74 again.
-- Sound designer: mix V68.
+- Gatekeeper: judge V75.
+- Sound designer: mix V75. Your bed was made for the 20 s plan and is synthesized; the new rule asks for recorded
+  instruments, so the draft has its own score. Turns in seconds: bucket lands 3.37, in the bucket 6.3, hops 7.5, 8.9,
+  10.3, 11.7, 13.1, newcomer lands 16.95, voice from 17.3.
 
 ## For Gus
 
