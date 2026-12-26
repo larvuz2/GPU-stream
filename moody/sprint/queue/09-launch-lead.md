@@ -33,7 +33,7 @@ Ads are not yours: they have an owner.
 
 ## L57 · Before everything else: the Friday that Samoa skipped (V108)
 
-The motion designer may begin within this hour, and waits for your page before a word is spoken. Which day was left out (I remember Friday, 30 December 2011, from Thursday the 29th to Saturday the 31st), at what moment, and why, in the government's own words if a source has them; who else moved with it (Tokelau?); how far the line was bent, and whether it is right to say that "the line moved" when each country chooses its own day. On which side Samoa had been before, and since when. What may not be said: American Samoa did not move. Two sources. One line that is safe for the whole film.
+The motion designer may begin within this hour, and waits for your page before a word is spoken. Which day was left out (I remember Friday, 30 December 2011, from Thursday the 29th to Saturday the 31st), at what moment, and why, in the government's own words if a source has them; who else moved with it (Tokelau?); how far the line was bent, and whether it is right to say that "the line moved" when each country chooses its own day. On which side Samoa had been before, and since when. The turn of the film rests on 1892: that Samoa then crossed the other way and had one day twice, and which day that was (I remember Monday, 4 July). And that those who should have worked on the lost Friday were paid for it. Do not mix the two up: American Samoa did not move in 2011. Two sources. One line that is safe for the whole film.
 
 ## L58 · Facts for V109, the spoon, and V110, the sea in the mug
 
