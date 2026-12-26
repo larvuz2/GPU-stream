@@ -197,6 +197,18 @@
   that needs a decoder the frame does not load), every picture a RIFF WebP, and every size within its bound. A
   model that passes can still be hostile to a parser it reaches; the frame that parses it holds no credential of
   Moody's beyond the studio page's own origin, as with any model the generators return.
+- Moody's scheduled tasks (`moody/control/schedule.py`; the migration `20270109000000_scheduled_tasks.sql`; the routes
+  `GET /v1/schedule`, `GET /v1/schedule/{id}/runs`, `POST /v1/projects/{id}/schedule`, `PATCH` and `DELETE
+  /v1/schedule/{id}`, `POST /v1/schedule/{id}/run`; the agent's `schedule` tool): work of a project that starts with
+  nobody there. Its principal is the project's owner, by whose account every task and run is found (404 otherwise);
+  row-level security is on with no policy, and the functions are executable by the service role alone. What a run may
+  do unasked, posting to named socials of its own project and generating video, is granted by the owner alone: on the
+  page, or on an approval card each time the agent makes such a task, changes what it does or when, resumes it, or
+  runs it now (`Agent.schedule_approved`). A run posts at most once to each named social, claimed in the database
+  before the post is sent (`moody_scheduled_post`), makes no task and widens none, and is refused at once whatever
+  else needs the owner. The instructions are the owner's or the agent's words, not consent to anything beyond that
+  grant, and what a run reads on the way stays untrusted. What it can cost is bounded by the account's credits, an
+  hour between runs, 20 active tasks an account, and the pause after three failures or 30 days without the owner.
 - Moody's take cards (`moody/control/takes.py`, `Agent.tool_show_take`, `Agent.approved_take`, `Sessions.checked_takes`,
   `Sessions.take_preview`; the route `POST /v1/projects/{id}/takes/preview`; a `take` card's answer on
   `POST /v1/projects/{id}/messages`): no video is generated until the project's owner approves its take. The preview

@@ -9,7 +9,7 @@
  * the Screen, then Environment (engines, repositories, and what the agent works with) right under
  * it, then Socials (where this project's agent posts, each connected in this project alone:
  * `SocialsPanel.tsx`, `useSocials.ts`, with the ad accounts its agent manages under them: `useAds.ts`),
- * then Ads, the plan and the figures of those accounts, which opens a dashboard over the window (`ads/AdsPanel.tsx`),
+ * then Scheduled, the tasks Moody runs at their times (`schedule/SchedulePanel.tsx`), then Ads, the plan and the figures of those accounts, which opens a dashboard over the window (`ads/AdsPanel.tsx`),
  * then the Subagents while one works, then the Latest (the newest version of
  * the piece, once the session has shown one and while the Screen shows something else) and the
  * Library, which starts folded.
@@ -89,6 +89,7 @@ import {
   isActive,
   type AgentModels,
   type ControlPlane,
+  type Run,
   type Project,
   type Session,
   type TurnLimit,
@@ -147,12 +148,18 @@ import { useAttachments } from './useAttachments';
 import { boardPictures, useHandover, type HandoverCalls } from './unrealEditor';
 import { useNaming } from './useNaming';
 import { useProject } from './useProject';
+import { ScheduleContext } from './schedule/context';
+import { ScheduleDialog } from './schedule/ScheduleDialog';
+import { SchedulePanel, type ScheduleView } from './schedule/SchedulePanel';
+import { useSchedule } from './schedule/useSchedule';
 import { useSocials } from './useSocials';
+import { openViewer } from './viewer/context';
+import { viewerItem } from './viewer/items';
 import { takeServices } from './take/context';
 import { workNow, workPage, workPlace } from './work';
 
 /** A module of the right column, by the id it folds under. */
-type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'ads' | 'library';
+type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'schedule' | 'ads' | 'library';
 
 /** A picture of an engine, as the person or the agent put it on screen. */
 interface Picked {
@@ -200,6 +207,12 @@ interface WorkspaceProps {
   socialReturned: SocialReturn;
   /** Called once the Socials panel has taken that return, so no other project shows it again. */
   onSocialReturnTaken: () => void;
+  /** A scheduled run to show in the conversation, asked for from another project, or `null`. */
+  openRun: string | null;
+  /** Opens another project, on a scheduled run of it where one is named. */
+  onOpenRun: (projectId: string, runId: string | null) => void;
+  /** What the Scheduled dialog opens on as the project does, which only the demo asks for. */
+  scheduleStart?: ScheduleView | null;
   /** Whether focus mode is on. */
   focus: boolean;
   /** Turns focus mode on or off. */
@@ -326,6 +339,20 @@ export function Workspace(props: WorkspaceProps) {
     },
     [onRunning],
   );
+  const scheduling = account.health?.schedule === true;
+  // The newest `schedule` event, by which the list is read again.
+  const scheduleMark = String(data.events.findLast((event) => event.kind === 'schedule')?.id ?? '');
+  const scheduled = useSchedule(client, project.id, scheduling, scheduleMark, data.readNow);
+  const schedules = scheduling && !scheduled.missing;
+  const [scheduleView, setScheduleView] = useState<ScheduleView | null>(props.scheduleStart ?? null);
+  const scheduleLink = schedules
+    ? {
+        tasks: scheduled.schedule?.tasks ?? [],
+        open: (id: string) => {
+          setScheduleView({ view: 'task', id });
+        },
+      }
+    : null;
   const game = useGameEngine(project, client, data.events);
   const playable = game !== null;
   const shelf = useReadyMade(client);
@@ -376,6 +403,9 @@ export function Workspace(props: WorkspaceProps) {
   const [adding, setAdding] = useState(false);
   const [ledTo, setLedTo] = useState<Reveal | null>(null);
   const items = useMemo(() => buildTranscript(data.events), [data.events]);
+  // A run asked for from another project is led to once its line is read.
+  const runKey = items.find((item) => item.type === 'scheduled' && item.runId === props.openRun)?.key;
+  const runLed = useMemo((): Reveal | null => (runKey === undefined ? null : { key: runKey, agentId: null, seq: 1 }), [runKey]);
   const artifacts = useMemo(() => newestArtifacts(data.events), [data.events]);
   // The page open beside the conversation, by name, whether the person opened it, and whether it is sliding closed.
   const [viewing, setViewing] = useState<{ name: string; takeFocus: boolean; leaving: boolean } | null>(() => {
@@ -536,7 +566,9 @@ export function Workspace(props: WorkspaceProps) {
   useNaming(
     client,
     project,
-    data.events.some((event) => event.kind === 'user_message' && event.data.text.trim() !== ''),
+    data.events.some(
+      (event) => event.kind === 'user_message' && event.data.scheduled === undefined && event.data.text.trim() !== '',
+    ),
     projects.accept,
   );
 
@@ -697,12 +729,57 @@ export function Workspace(props: WorkspaceProps) {
 
   const takes = useMemo(() => takeServices(client, project.id), [client, project.id]);
 
+  /**
+   * Opens the file a scheduled run made: in the media viewer, else in the library of its project.
+   *
+   * @param projectId The run's project.
+   * @param assetId The library entry.
+   */
+  async function openRunFile(projectId: string, assetId: string): Promise<void> {
+    // A library that cannot be read sends the person to the run's project instead.
+    const library =
+      projectId === project.id
+        ? data.library
+        : await connected(client)
+            .getLibrary(projectId)
+            .catch(() => null);
+    const asset = library?.assets.find((candidate) => candidate.id === assetId);
+    const media = asset?.media.at(-1);
+    const item = media === undefined ? null : viewerItem(media, asset?.name);
+    if (item !== null) {
+      openViewer({ items: [item] });
+    } else if (projectId === project.id) {
+      setScheduleView(null);
+      openAsset(assetId);
+    } else {
+      props.onOpenRun(projectId, null);
+    }
+  }
+
+  /**
+   * Shows the turn a scheduled run was, in its project's conversation.
+   *
+   * @param run The run.
+   */
+  function openInChat(run: Run): void {
+    if (run.project_id !== project.id) {
+      props.onOpenRun(run.project_id, run.id);
+      return;
+    }
+    setScheduleView(null);
+    const line = items.find((item) => item.type === 'scheduled' && item.runId === run.id);
+    if (line !== undefined) {
+      showInConversation({ itemKey: line.key });
+    }
+  }
+
   const toggle = (name: Module) => () => {
     folds.toggle(name);
   };
 
   return (
     <FoldsContext value={folds}>
+      <ScheduleContext value={scheduleLink}>
       <FileLinks client={client} projectId={project.id}>
         <MadeWithViews client={client} projectId={project.id}>
           <ViewerHost />
@@ -796,7 +873,7 @@ export function Workspace(props: WorkspaceProps) {
               styleId={props.styleId}
               data={data}
               items={items}
-              reveal={ledTo}
+              reveal={ledTo ?? runLed}
               onStale={data.refreshLinks}
               tags={tags}
               canSend={blocked === null && (props.onHeld ?? null) === null}
@@ -1026,6 +1103,17 @@ export function Workspace(props: WorkspaceProps) {
                 }}
               />
             </div>
+            {schedules ? (
+              <SchedulePanel
+                scheduled={scheduled}
+                open={unfolded('schedule')}
+                onToggle={toggle('schedule')}
+                onOpen={setScheduleView}
+                onFile={(projectId, assetId) => {
+                  void openRunFile(projectId, assetId);
+                }}
+              />
+            ) : null}
             <AdsPanel
               department={department}
               ads={ads}
@@ -1104,6 +1192,36 @@ export function Workspace(props: WorkspaceProps) {
           )}
         </MadeWithViews>
       </FileLinks>
+      </ScheduleContext>
+      {schedules ? (
+        <ScheduleDialog
+          view={scheduleView}
+          onView={setScheduleView}
+          client={client}
+          project={project}
+          own={scheduled}
+          socials={socials.list}
+          tags={tags}
+          onTag={(tag) => {
+            const asset = data.library?.assets.find(
+              (candidate) => candidate.tag !== null && normalizeTag(candidate.tag) === normalizeTag(tag),
+            );
+            if (asset !== undefined) {
+              setScheduleView(null);
+              openAsset(asset.id);
+            }
+          }}
+          onFile={(projectId, assetId) => {
+            void openRunFile(projectId, assetId);
+          }}
+          onOpenInChat={openInChat}
+          onOpenProject={(projectId) => {
+            props.onOpenRun(projectId, null);
+          }}
+          mark={scheduleMark}
+          onChanged={data.readNow}
+        />
+      ) : null}
     </FoldsContext>
   );
 }

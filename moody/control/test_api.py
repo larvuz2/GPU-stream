@@ -252,6 +252,14 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
+    "scheduled_tasks": {
+        "status": "active", "paused_reason": None, "repeats": None, "run_at": None, "next_run_at": None, "asked_at": None,
+        "may_post": [], "may_make_video": False, "failures": 0,
+    },
+    "scheduled_runs": {
+        "status": "running", "turn_id": None, "finished_at": None, "said": None, "reason": None, "needs": None, "links": [],
+        "credits": None, "posted": [], "stopped": False,
+    },
     "away_runs": {"status": "claimed", "held": 0, "cost_usd": 0, "credits": 0, "plan": None, "event_id": None, "finished_at": None},
     "agent_transcripts": {"subpath": "", "uuid": None},
     "social_accounts": {
@@ -375,6 +383,12 @@ def missing_column(table: str, column: str) -> httpx.HTTPStatusError:
     )
 
 
+# The scheduled tasks' functions (`20270109000000_scheduled_tasks.sql`), missing with their tables
+SCHEDULE_FUNCTIONS = (
+    "moody_claim_scheduled", "moody_skip_scheduled", "moody_close_scheduled", "moody_scheduled_post", "moody_scheduled_link",
+)
+
+
 class FakeStore:
     """Supabase, as far as the service reaches into it: the database's functions, its tables, and Storage."""
 
@@ -398,7 +412,8 @@ class FakeStore:
                     "credit_ledger", "margins", "agent_models", "agent_controls", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts",
                     "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
-                    "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", *OFFER_TABLES,
+                    "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", "scheduled_tasks",
+                    "scheduled_runs", *OFFER_TABLES,
                 )
             },
         }
@@ -447,7 +462,7 @@ class FakeStore:
             "moody_perk_room", "moody_perk_hold", "moody_perk_release", "moody_perk_charge",
         )) or (function in MEMORY_FUNCTIONS and MEMORY_FUNCTIONS[function] in self.absent) or (
             function in ("moody_claim_away", "moody_finish_away") and "away_runs" in self.absent
-        ):
+        ) or (function in SCHEDULE_FUNCTIONS and "scheduled_tasks" in self.absent):
             raise httpx.HTTPStatusError(
                 f"Could not find the function public.{function}", request=httpx.Request("POST", f"/rest/v1/rpc/{function}"),
                 response=httpx.Response(404, json={"code": "PGRST202"}),
@@ -829,7 +844,8 @@ class FakeStore:
                 continue
             said = [
                 datetime.fromisoformat(e["created_at"]) for e in self.tables["project_events"].values()
-                if e["project_id"] == project["id"] and e["kind"] == "user_message" and "messages" not in e["data"]
+                if e["project_id"] == project["id"] and e["kind"] == "user_message"
+                and not {"messages", "scheduled"} & e["data"].keys()
             ]
             if not said or max(said) <= moment() - timedelta(days=recent_days):
                 continue
@@ -863,7 +879,7 @@ class FakeStore:
                     project["turn_id"] is not None
                     and datetime.fromisoformat(project["turn_seen_at"]) > moment() - timedelta(seconds=p_stale_seconds)
                 ) or any(
-                    e["project_id"] == run["project_id"] and e["kind"] == "user_message"
+                    e["project_id"] == run["project_id"] and e["kind"] == "user_message" and "scheduled" not in e["data"]
                     and datetime.fromisoformat(e["created_at"]) > since
                     for e in self.tables["project_events"].values()
                 ):
@@ -889,6 +905,128 @@ class FakeStore:
             run.update(status=outcome, held=0, cost_usd=p_cost_usd, credits=taken, plan=p_plan, event_id=written,
                        finished_at=moment().isoformat())
             return {"status": outcome, "credits": taken}
+
+    @staticmethod
+    def same_time(one: str | None, other: str | None) -> bool:
+        """Whether two written times are one moment, as the database compares them."""
+        return one is not None and other is not None and datetime.fromisoformat(one) == datetime.fromisoformat(other)
+
+    def turn_alive_in(self, project: dict[str, Any], stale_seconds: int) -> bool:
+        return bool(project["turn_id"]) and moment() - datetime.fromisoformat(project["turn_seen_at"]) < timedelta(seconds=stale_seconds)
+
+    def moody_claim_scheduled(self, p_task: str, p_due: str, p_next: str | None, p_stale_seconds: int) -> dict[str, Any] | None:
+        """The migration's claim of one slot, under the rows' locks."""
+        with self.asking:
+            task = self.tables["scheduled_tasks"].get(p_task)
+            project = self.tables["projects"].get(task["project_id"]) if task else None
+            if task is None or project is None or task["user_id"] != project["user_id"]:
+                return None
+            asked = self.same_time(task["asked_at"], p_due)
+            if not asked and not (
+                task["status"] == "active" and self.same_time(task["next_run_at"], p_due)
+                and datetime.fromisoformat(p_due) <= moment()
+            ):
+                return None
+            if self.turn_alive_in(project, p_stale_seconds):
+                return None
+            taken = any(
+                run["task_id"] == p_task and self.same_time(run["due_at"], p_due)
+                for run in self.tables["scheduled_runs"].values()
+            )
+            done = task["repeats"] is None and p_next is None
+            task.update(asked_at=None, next_run_at=p_next, updated_at=moment().isoformat())
+            if done:
+                task.update(status="done", paused_reason=None)
+            if taken:
+                return None
+            turn = str(uuid.uuid4())
+            run = self.insert("scheduled_runs", {
+                "task_id": p_task, "user_id": task["user_id"], "project_id": project["id"], "due_at": p_due, "turn_id": turn,
+                "started_at": moment().isoformat(),
+            })
+            if project["turn_id"]:
+                self.insert("project_events", {"project_id": project["id"], "turn_id": project["turn_id"], "kind": "error",
+                                               "data": {"message": "The previous turn stopped answering."}})
+                self.insert("project_events", {"project_id": project["id"], "turn_id": project["turn_id"], "kind": "turn_end",
+                                               "data": {}})
+            project.update(turn_id=turn, turn_seen_at=moment().isoformat(), stop_requested=False, updated_at=self.stamp())
+            self.insert("project_events", {"project_id": project["id"], "turn_id": turn, "kind": "user_message", "data": {
+                "text": task["instructions"], "scheduled": {
+                    "task_id": p_task, "run_id": run["id"], "title": task["title"], "due_at": p_due, "timezone": task["timezone"],
+                    "may_post": list(task["may_post"]), "may_make_video": task["may_make_video"],
+                },
+            }})
+            return {"run_id": run["id"], "turn_id": turn, "project_id": project["id"]}
+
+    def moody_skip_scheduled(
+        self, p_task: str, p_due: str, p_next: str | None, p_status: str, p_reason: str, p_failures_most: int,
+    ) -> dict[str, Any] | None:
+        with self.asking:
+            task = self.tables["scheduled_tasks"].get(p_task)
+            if task is None or not (
+                self.same_time(task["asked_at"], p_due)
+                or (task["status"] == "active" and self.same_time(task["next_run_at"], p_due))
+            ):
+                return None
+            taken = any(
+                run["task_id"] == p_task and self.same_time(run["due_at"], p_due)
+                for run in self.tables["scheduled_runs"].values()
+            )
+            run = None if taken else self.insert("scheduled_runs", {
+                "task_id": p_task, "user_id": task["user_id"], "project_id": task["project_id"], "due_at": p_due,
+                "status": p_status, "reason": p_reason[:500], "started_at": moment().isoformat(),
+                "finished_at": moment().isoformat(),
+            })
+            paused = bool(run) and task["repeats"] is not None and task["status"] == "active" \
+                and task["failures"] + 1 >= p_failures_most
+            task["failures"] += 1 if run else 0
+            done = task["repeats"] is None and p_next is None
+            task.update(asked_at=None, next_run_at=None if paused else p_next, updated_at=moment().isoformat())
+            if paused:
+                task.update(status="paused", paused_reason="failing")
+            elif done:
+                task.update(status="done", paused_reason=None)
+            if run is None:
+                return None
+            project = self.tables["projects"][task["project_id"]]
+            project["attention"] = project["attention"] or "done"
+            return {"run_id": run["id"], "paused": paused}
+
+    def moody_close_scheduled(
+        self, p_run: str, p_status: str, p_reason: str | None, p_said: str | None, p_links: list[dict[str, Any]],
+        p_credits: float | None, p_failures_most: int,
+    ) -> dict[str, Any]:
+        with self.asking:
+            run = self.tables["scheduled_runs"].get(p_run)
+            if run is None or run["status"] != "running":
+                return {"closed": False, "paused": False}
+            task = self.tables["scheduled_tasks"][run["task_id"]]
+            run.update(status=p_status, reason=p_reason, said=p_said, links=copy.deepcopy(p_links), credits=p_credits,
+                       finished_at=moment().isoformat())
+            paused = False
+            if p_status == "failed":
+                paused = task["repeats"] is not None and task["status"] == "active" and task["failures"] + 1 >= p_failures_most
+                task["failures"] += 1
+                if paused:
+                    task.update(status="paused", paused_reason="failing", next_run_at=None, asked_at=None)
+            else:
+                task["failures"] = 0
+            task["updated_at"] = moment().isoformat()
+            return {"closed": True, "paused": paused}
+
+    def moody_scheduled_post(self, p_run: str, p_social: str) -> bool:
+        with self.asking:
+            run = self.tables["scheduled_runs"].get(p_run)
+            if run is None or run["status"] != "running" or p_social in run["posted"]:
+                return False
+            run["posted"] = [*run["posted"], p_social]
+            return True
+
+    def moody_scheduled_link(self, p_project: str, p_link: dict[str, Any]) -> None:
+        turn = self.tables["projects"][p_project]["turn_id"]
+        for run in self.tables["scheduled_runs"].values():
+            if run["project_id"] == p_project and run["turn_id"] == turn and run["status"] == "running":
+                run["links"] = [*run["links"], copy.deepcopy(p_link)]
 
     def moody_settle_fal_job(
         self, p_user: str, p_credits: float, p_reason: str, p_cost_usd: float, p_project: str,
@@ -1184,7 +1322,7 @@ class FakeStore:
             data, project = event["data"], self.tables["projects"].get(event["project_id"], {})
             if project.get("user_id") != user_id or not project["memory"] or event["kind"] not in ("user_message", "text", "ask"):
                 continue
-            if data.get("agent_id") or data.get("partial") or data.keys() & {"messages", "linked"}:
+            if data.get("agent_id") or data.get("partial") or data.keys() & {"messages", "linked", "scheduled"}:
                 continue
             if project["outside_content"]:
                 offered = {
@@ -1541,6 +1679,10 @@ class FakeStore:
             self.moody_end_turn(p_project, project["turn_id"])
         else:
             project["stop_requested"] = True
+            # The migration's trigger: a stop marks the run it stops
+            for run in self.tables["scheduled_runs"].values():
+                if run["project_id"] == p_project and run["turn_id"] == project["turn_id"] and run["status"] == "running":
+                    run["stopped"] = True
         return True
 
     # Tables
@@ -1735,7 +1877,7 @@ class FakeStore:
             key = next(key for key, stored in self.tables[table].items() if stored is row)
             del self.tables[table][key]
             if table == "projects":
-                for owned in ("assets", "project_events", "agent_transcripts", "generation_inputs", "media_outcomes", "fal_jobs", "social_accounts"):
+                for owned in ("scheduled_tasks", "scheduled_runs", "assets", "project_events", "agent_transcripts", "generation_inputs", "media_outcomes", "fal_jobs", "social_accounts"):
                     self.tables[owned] = {k: r for k, r in self.tables[owned].items() if r["project_id"] != row["id"]}
                 for note in self.tables["account_memories"].values():
                     if note["project_id"] == row["id"]:
@@ -1746,6 +1888,8 @@ class FakeStore:
                     if session.get("project_id") == row["id"]:
                         session["project_id"] = None
 
+            if table == "scheduled_tasks":
+                self.tables["scheduled_runs"] = {k: r for k, r in self.tables["scheduled_runs"].items() if r["task_id"] != row["id"]}
             if table == "account_memories":
                 self.tables["memory_sources"] = {k: s for k, s in self.tables["memory_sources"].items() if s["memory_id"] != row["id"]}
 
@@ -2694,7 +2838,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
         "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 44, "t4": 171}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
-        "outside_tools": False, "moody": [], "socials": {}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
+        "schedule": False, "outside_tools": False, "moody": [], "socials": {}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
 
 
@@ -5160,7 +5304,7 @@ def test_health_says_which_integrations_are_configured(studio, world):
     assert health == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
         "tiers": ["cpu", "t4"], "rates": {"cpu": 44, "t4": 171}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
-        "socials": {"discord": ["webhook"]}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
+        "schedule": True, "socials": {"discord": ["webhook"]}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
     assert [group["id"] for group in moody] == ["images", "video", "sound", "3d"], "generation alone: Moody's model groups"
     bare = world[0].get("/v1/health").json()
@@ -8908,16 +9052,17 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "github_pr", "github_merge", "social_post", "http_request", "ads"}, (
+        "github_pr", "github_merge", "social_post", "schedule", "http_request", "ads"}, (
         "only what others see done in the person's name, or what changes their ads, asks; spending never does")
-    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads"], "an ad change asks every time"
+    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["schedule", "ads"], (
+        "an ad change, and a task that posts or makes video, ask every time")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "media_route", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
         "connectors", "credits", "memory_list", "sessions_list", "session_read", "session_look"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "media_feedback", "cinematic_guide", "show_take", "voice_clone", "voice_delete", "game_character", "game_prop",
-        "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "unreal_templates",
+        "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "schedule", "unreal_templates",
         "memory_save", "memory_forget", "memory_list", "skill_save",
         "sessions_list", "session_read", "session_look", "session_bring"]
     assert [name for name, definition in SPECS.items() if definition["by_name"]] == ["ads"], "a subagent has it only where its definition writes its name"

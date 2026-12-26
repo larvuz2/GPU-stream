@@ -79,6 +79,7 @@ import { CreditsWayContext, wayFor, type CreditsOffer, type CreditsWay } from '.
 import { useCheckoutReturn } from './billing/useCheckoutReturn';
 import { useMediaQuery, usePreference } from './hooks';
 import { useKeepLastKnown, type Keeping } from './lastKnown';
+import type { ScheduleView } from './schedule/SchedulePanel';
 import { SEND_FIRST, type ProjectDraft } from './deeplink';
 import { GuestHandover } from './GuestStudio';
 import { NewChat } from './NewChat';
@@ -131,6 +132,8 @@ interface StudioProps {
   epicReturned: EpicReturn;
   /** The outcome of a return from Discord's page or a hosted sign-in page, shown once by the Socials panel of the project open then. */
   socialReturned: SocialReturn;
+  /** What the Scheduled dialog opens on with the first project, which only the demo asks for. */
+  scheduleStart?: ScheduleView | null;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
   /** Whose screen is kept between visits and what the last one left, or absent where none is, as in the demo. */
@@ -194,6 +197,7 @@ export function Studio({
   githubReturned,
   epicReturned,
   socialReturned,
+  scheduleStart,
   standIn,
   keeping,
 }: StudioProps) {
@@ -319,7 +323,12 @@ export function Studio({
     window.history.replaceState(null, '', address);
   }, [selected]);
 
+  // A scheduled run asked to be shown in a project, until another project is chosen.
+  const [askedRun, setAskedRun] = useState<{ project: string; run: string } | null>(null);
+  const [startView, setStartView] = useState(scheduleStart ?? null);
   const select = useCallback((id: string): void => {
+    setAskedRun(null);
+    setStartView(null);
     setSelectedId(id);
     setNewChat(null);
     setFocusWanted(false);
@@ -659,6 +668,12 @@ export function Studio({
                 githubReturned={githubReturned}
                 epic={epic}
                 epicReturned={epicReturned}
+                openRun={askedRun?.project === open.id ? askedRun.run : null}
+                onOpenRun={(projectId, runId) => {
+                  select(projectId);
+                  setAskedRun(runId === null ? null : { project: projectId, run: runId });
+                }}
+                scheduleStart={startView}
                 socialReturned={socialReturn}
                 onSocialReturnTaken={takeSocialReturn}
                 focus={focus}

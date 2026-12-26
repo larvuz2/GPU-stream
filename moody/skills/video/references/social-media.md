@@ -322,8 +322,8 @@ a batch about how many minutes it will run.
 
 ## What is not possible yet
 
-- **Nothing is scheduled, and nothing is posted unless the person asks** (`social_post`, the
-  video skill's rule). A platform's public numbers are treg calls (`radar.md`); its private
+- **Nothing is posted unless the person asks** (`social_post`, the video skill's rule), now or
+  by a scheduled task they set up ([scheduled tasks](../../studio/references/schedule.md)). A platform's public numbers are treg calls (`radar.md`); its private
   analytics, they bring back.
 - **You do not hear the clip.** The check listens with speech-to-text; the person listens with
   their ears, to every clip.
