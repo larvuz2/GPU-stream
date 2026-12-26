@@ -212,14 +212,12 @@ def globe(ctx: Ctx, el: Element) -> None:
         walker(panel, foot, ctx.t)
     image = Image.fromarray(panel)
     draw = ImageDraw.Draw(image)
-    if foot is not None:
-        words(draw, min(max(300, foot[0]), 660), foot[1] - 480, "NO KNOWN WALKER", 42, card=SHEET)
     for cue, tlon, tlat, text, size, until in el.get("tags", []):
         start = ctx.cue(cue)
         if ctx.f < start or (until is not None and ctx.f >= ctx.cue(until)):
             continue
         at, front = place(vector(tlon, tlat))
-        if not front:
+        if not front or not (0 <= at[0] <= 1080 and 0 <= at[1] <= 1920):
             continue
         grow = 0.6 + 0.4 * ease((ctx.f - start) / 7)
         wide = ImageFont.truetype(BLACK, size).getlength(text) / 2
@@ -289,17 +287,22 @@ def flat_sheet(view: tuple) -> tuple:
 
 
 def ends_and_names(panel: np.ndarray, a: np.ndarray, b: np.ndarray, show: float) -> Image.Image:
-    """The two ends of the line, named on cards that are as opaque as `show`."""
+    """The two ends of the line, named on cards that are as opaque as `show`.
+
+    A name fades out as its point leaves the picture: held at the edge, it would come to stand over another country.
+    """
     for p in (a, b):
         cv2.circle(panel, tuple(p.astype(int)), 20, SHEET, -1, cv2.LINE_AA)
         cv2.circle(panel, tuple(p.astype(int)), 13, RED, -1, cv2.LINE_AA)
     image = Image.fromarray(panel)
     if show > 0:
-        named = image.copy()
-        draw = ImageDraw.Draw(named)
         for p, name in ((a, "Portugal"), (b, "China")):
-            words(draw, min(max(p[0], 140), 820), p[1] + 70, name, 40, card=SHEET)
-        image = Image.blend(image, named, show)
+            inside = ease(min(p[0], 1080 - p[0], p[1], 1920 - p[1]) / 80)
+            if inside <= 0:
+                continue
+            named = image.copy()
+            words(ImageDraw.Draw(named), min(max(p[0], 140), 820), p[1] + 70, name, 40, card=SHEET)
+            image = Image.blend(image, named, show * inside)
     return image
 
 
@@ -340,8 +343,6 @@ def flat(ctx: Ctx, el: Element) -> None:
                         p = (since * 1.4 + ring / 2 + k * 0.17) % 1
                         cv2.circle(panel, tuple(mid.astype(int)), int(20 + 90 * p), WET, max(1, int(11 * (1 - p))), cv2.LINE_AA)
     image = ends_and_names(panel, a, b, 1.0)
-    if done >= 1:
-        words(ImageDraw.Draw(image), 500, 1400, "RULED STRAIGHT: WET", 48, fill=SHEET, card=WET if ctx.f >= ctx.cue(el.get("splash")) else INK)
     ctx.canvas[:] = np.asarray(image, np.float32)
 
 

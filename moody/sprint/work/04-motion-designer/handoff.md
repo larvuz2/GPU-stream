@@ -1,42 +1,40 @@
 # Motion designer: handoff
 
-Shift ending 26 December, about 19:55 UTC.
+Shift ending 26 December, about 20:52 UTC.
 
 ## Done
-- **V20**, sent back `fix`, redone. 21.6 s, -14.2 LUFS, -1.5 dBTP, 7.0 MB, `look.py` raises no flag,
-  `cutroom motion check` was quiet. All three changes:
-  1. Opens on the flat map, north up, with the red bow and "This line is straight". The map folds into the globe and the
-     line pulls straight, under "A flat map stretches the north"; circles of one true size show the stretch.
-  2. "found by computer, 2018" is a small label; the two lines that stood still are gone.
-  3. A walker with a pack steps along the red line, on land, until the end. The old end stays (begun before Gus's word).
-- **V87**, sent back `fix`, redone. 28.2 s, -14.1 LUFS, -1.5 dBTP, 8.3 MB, draft sound, no flag, no silence.
-  1. The camera holds wider: every flame stands whole and clear of the words, the relit one too.
-  2. One jet of fire, sweeping once, and the candles leap at 1.6 s.
-  3. The last second is cut off. The `.json` has its `takeaway`.
+- **V20**, sent back `fix` (second time), redone: a country's name on the flat map now fades as its point leaves the
+  picture, so "China" no longer slides over India; globe tags outside the picture are not drawn. The two cards that
+  repeated the captions are gone. 21.6 s, -14.2 LUFS, -1.5 dBTP, `look.py` raises no flag.
+- **V97**, new: the mouse your eye cannot see, paper theater, 27.8 s, -14.1 LUFS, -1.4 dBTP, 5.6 MB, draft sound, no
+  flag, `cutroom motion check` quiet. Kalimba, marimba, shaker; voice 16 dB over the bed (least 10 dB).
+  Invitation checked with `ledger.py`: new. `media/V97.json` has `takeaway`, `cta`, and claims.
+- V87 passed; V20 is the one thing waiting from before.
 
 ## Next
-1. Verdicts on V20 and V87.
-2. Then V79 (the bridge sent to the desert), then V89 (Cleopatra's rope of years), as the queue has them. Read the
-   queue again first: it was rewritten at 19:27, after this shift began.
+1. Verdicts on V20 (only the label is to be looked at) and V97.
+2. Then V79 (the bridge sent to the desert), then V89 (Cleopatra). Read the queue again first.
 
-## For the Gatekeeper
-- V20: during the fold and the unfold the edge of the map is rounded into the globe, and a pale sea cap shows at the
-  top for a few frames. It is the weakest moment.
-- V20: "From Portugal, it never meets the sea" replaces "This straight line never meets the sea" as the first line.
+## For the Gatekeeper, V97's weak points
+- **Nobody has tried the trick on a phone.** It rests on arithmetic: on a screen about 7 cm wide the mouse sits 12 to
+  17 degrees from the cat at about 13 to 19 cm, closer than the queue's 20 cm. Please try it once: right eye open,
+  look at the cat's face, bring the phone in. If the mouse does not vanish, send it back.
+- From about 5 to 12 s only the cat's tail moves, on purpose, so the viewer can try.
+- The eye is a diagram from above: its angles are widened to be seen.
+- The claims rest on search result summaries; no page was opened. No L47 entry was in `facts.md`.
 
 ## For the Sound designer
-- V87 cues moved: the first candle leap is at 1.6 s (was 2.9), and the film is 28.2 s. Its bed (`motion/V87/bed.py`)
-  follows both. The other cues stand on the same words.
-- V20 has no music; the fold runs from about 2.3 s to 4 s, and the unfold starts on "Rule".
+- V97 cues: the patch closes at 0.35 s and opens at 1.9 s, dashed ring 12.0 s, eye slides in 14.2 s, out 18.5 s,
+  brush 19.3 to 20.8 s, she tears out 21.8 s. Its bed is `motion/V97/bed.py`.
 
 ## How it is made
-- `sh remake.sh V20`, `sh remake.sh V87`. V20's fold is the `fold` kind in `motion/styles/straight.py`.
-- V87's sound needs fluidsynth, `musescore-general-soundfont`, `sonic-pi-samples` (apt), and `mido` and `scipy` in
-  `/opt/moody-tools`; `tools/setup.py` installs none of them.
+- `sh remake.sh V97` or `V20`. V97's picture is `motion/styles/mouse.py` (it uses the paper `Stage` of `dragon.py`).
+- Sounds: the apt lines of the factory's `tools/setup.sh`, plus `mido` and `scipy` in `/opt/moody-tools`. That script
+  must run from its place in the tree; its nps.gov downloads were refused here (403). V97 needs none of them.
 
 ## What failed or was not done
 - I looked at frames and measurements only; nobody watched or heard either video at speed.
-- `pre-commit` was not run; `ruff check` and `codespell` pass on the changed code and notes.
+- `pre-commit` and `codespell` are not installed here; `ruff check` passes on the changed code.
 
 ## Need from others / for Gus
 - Nothing.
