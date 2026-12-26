@@ -378,7 +378,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         title: 'Build, review, render',
-        body: 'Model by hand or by request, approve a quick glimpse, and let the full render run on the cloud GPU.',
+        body: 'Model by hand or by request, approve a quick glimpse, and let the full render run on the cloud machine.',
       },
     ],
     faq: [
@@ -460,7 +460,7 @@ export const enginePages: readonly ContentPage[] = [
         heading: 'Can a Chromebook run Blender?',
         paragraphs: [
           'Installing Blender inside a Chromebook’s Linux environment works on some models, and how well depends on the model’s processor, memory, and graphics. A school or work Chromebook often has that environment turned off entirely.',
-          `${brand} needs none of it. Blender runs on a Linux machine in the cloud and Chrome shows its window, so the same Blender opens on a budget Chromebook as on a workstation, and Cycles renders on a cloud GPU rather than on the laptop. It is the same setup as [Blender online](/blender-online/) on any computer.`,
+          `${brand} needs none of it. Blender runs on a Linux machine in the cloud and Chrome shows its window, so the same Blender opens on a budget Chromebook as on a workstation, and Cycles renders on that machine rather than on the laptop. It is the same setup as [Blender online](/blender-online/) on any computer.`,
         ],
       },
       {

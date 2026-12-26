@@ -324,7 +324,7 @@ export const QUESTIONS: readonly Question[] = [
     question: 'How much does it cost?',
     answer: `Every new account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures, and no card is needed. Videos come with a plan${
       lowestPlan === null ? '' : `, from ${usd(lowestPlan)} a month`
-    }. ${brand} tells you what the voice will cost before it makes it.`,
+    }. A video’s card shows its price before it is made, and a voice’s result says what it cost.`,
   },
   {
     question: 'How long can a video be?',

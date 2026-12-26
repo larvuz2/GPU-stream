@@ -70,7 +70,7 @@ const PAIR: readonly PairShot[] = [
   {
     file: SHOTS.chat,
     alt: 'A conversation with the agent, with the pictures and clips it made in the thread',
-    caption: 'It asks before it decides. Pick an option, or say it your way.',
+    caption: 'It asks about the big choices. Pick an option, or say it your way.',
   },
   {
     file: SHOTS.library,

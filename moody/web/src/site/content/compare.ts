@@ -154,7 +154,7 @@ export const comparePages: readonly ContentPage[] = [
       {
         question: 'Does Runway have an AI agent?',
         answer:
-          'Yes. [Runway’s Agent page](https://runway.com/product/agent) describes an agent that plans and generates marketing, from a single ad to a campaign, choosing among models such as Gen-4.5, Aleph 2.0, Seedance 2.5, and Nano Banana Pro. Moody’s agent generates too, and it also opens and works in desktop creative software, such as Blender and a film editor, on a cloud GPU you can watch.',
+          'Yes. [Runway’s Agent page](https://runway.com/product/agent) describes an agent that plans and generates marketing, from a single ad to a campaign, choosing among models such as Gen-4.5, Aleph 2.0, Seedance 2.5, and Nano Banana Pro. Moody’s agent generates too, and it also opens and works in desktop creative software, such as Blender and a film editor, on a cloud machine you can watch.',
       },
       {
         question: 'Is there a free plan for Moody or Runway?',
@@ -179,7 +179,7 @@ export const comparePages: readonly ContentPage[] = [
     keyword: 'vagon alternative',
     title: 'Vagon Alternative for Blender and Creative Apps | Moody AI',
     description:
-      'Looking for a Vagon alternative? Vagon rents you a Windows cloud computer; Moody gives you an agent that works in Blender and other apps on a cloud GPU.',
+      'Looking for a Vagon alternative? Vagon rents you a Windows cloud computer; Moody gives you an agent that works in Blender and other apps on a cloud machine.',
     eyebrow: 'Comparison',
     h1: 'A Vagon alternative for Blender and creative apps, with the agent built in',
     lede: '[Vagon](https://vagon.io/cloud-computer) rents you a Windows cloud computer with an NVIDIA GPU that you open in a browser and set up as you like. Moody is a different kind of cloud workstation: you describe the project, and its built-in agent opens Blender, Unreal Engine, or a film editor on a cloud machine, streams it to your tab, and does the work with you, generating images, video, and sound as it goes.',
@@ -205,7 +205,7 @@ export const comparePages: readonly ContentPage[] = [
         ],
       },
       {
-        heading: 'What Moody is: an AI creative studio on cloud GPUs',
+        heading: 'What Moody is: an AI creative studio on cloud machines',
         paragraphs: [
           `Moody starts from the work, not the computer. You open a project in one of its ${DISCIPLINES} disciplines and describe what you want; the agent writes the plan with you, keeps a library of the project’s references, and starts the apps the job needs, each on a cloud machine that streams to your tab. You watch, steer in words, or take the mouse and keyboard. A [cloud workstation](/cloud-workstation/) in Moody is part of a project, not a desktop you maintain.`,
         ],
@@ -261,7 +261,7 @@ export const comparePages: readonly ContentPage[] = [
       },
       {
         title: 'Agree on the plan',
-        body: 'The agent proposes how it will build it, asks what it needs to know, such as the real size or the look, and says what will cost credits.',
+        body: 'The agent proposes how it will build it, asks what it needs to know, such as the real size or the look, and starts on it.',
       },
       {
         title: 'Let Blender open',
@@ -276,7 +276,7 @@ export const comparePages: readonly ContentPage[] = [
       {
         question: 'Is Moody a Vagon alternative for Blender?',
         answer:
-          'Yes, if what you want is Blender on a cloud GPU in a browser tab with an agent that works in it. Moody starts Blender for a project with nothing to install, and its agent drives it by script while you watch or take over. If you want a full Windows desktop where you install and run Blender among other apps yourself, Vagon offers that.',
+          'Yes, if what you want is Blender on a cloud machine in a browser tab with an agent that works in it. Moody starts Blender for a project with nothing to install, and its agent drives it by script while you watch or take over. If you want a full Windows desktop where you install and run Blender among other apps yourself, Vagon offers that.',
       },
       {
         question: 'Can I install any app on Moody, like on a cloud PC?',

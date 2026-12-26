@@ -523,7 +523,7 @@ export const hubPages: readonly ContentPage[] = [
     cluster: 'hub',
     keyword: 'ai creative studio',
     title: 'AI Creative Studio: Projects, Apps, Cloud GPUs | Moody AI',
-    description: `Moody is an AI creative studio in your browser: projects in ${catalog.disciplines.length} disciplines, a library of every file, and creative apps on cloud GPUs that an agent works in.`,
+    description: `Moody is an AI creative studio in your browser: projects in ${catalog.disciplines.length} disciplines, a library of every file, and creative apps on cloud machines that an agent works in.`,
     eyebrow: 'Creative studio',
     h1: 'An AI creative studio where your projects, files, and apps live',
     lede: 'An AI creative studio is a workspace where a person and an AI agent make creative work together, with the projects, the files, and the software in one place. Moody’s studio runs in your browser: each project has its conversation with the agent, a library of characters, references, and versions, and creative apps that start on cloud machines or in your tab, all reading the same project folder.',
@@ -569,12 +569,12 @@ export const hubPages: readonly ContentPage[] = [
         ],
       },
       {
-        heading: 'Creative apps on cloud GPUs and in your tab',
+        heading: 'Creative apps on cloud machines and in your tab',
         paragraphs: [
           `The apps are real creative software: ${LIVE_APPS}. Most run on a cloud machine and stream to your tab, so nothing is installed and your computer only plays the picture. Machines come in ${catalog.tiers.length} tiers: ${TIERS}. You can pick the region a machine runs in, ${oneOf.format(namedRegions.map((region) => region.name))}, or leave it on automatic. The Environment panel shows each tier’s rate in credits an hour and how long your balance lasts on it.`,
           'Each app has a page of its own: [Blender online](/blender-online/), [Unreal Engine online](/unreal-engine-online/), and the [Three.js editor](/three-js-editor/).',
           `${TAB_APPS} also run inside your tab, with no machine and no machine credits, and a games project’s Three.js game plays there from the moment the project opens. What a tab cannot do, such as FilmCraft’s H.264 export or work that goes on while you are away, moves to a cloud machine with the project.`,
-          `Every app of a project opens the same project folder. An app with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, saving into that folder, and the next machine of that app in the project reopens the work. Unreal Engine runs on a GPU tier with your own Epic account.`,
+          `Every app of a project opens the same project folder. An app with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, saving into that folder, and the next machine of that app in the project reopens the work. Unreal Engine builds on a tier without a GPU, and its editor opens on one with a GPU.`,
         ],
       },
       {
@@ -906,7 +906,7 @@ export const hubPages: readonly ContentPage[] = [
       'What Moody AI is, in plain words: an AI creative studio whose agent makes films, images, music, 3D, and games in real apps. Its apps, models, prices, and start.',
     eyebrow: 'About Moody',
     h1: 'What is Moody AI?',
-    lede: 'Moody, also called Moody AI, is an AI creative studio that runs in the browser at moody.tools. You describe what you want to make, and Moody’s agent plans it with you, generates the images, video, music, and voices it needs, and builds the work in real creative software, such as Blender, Unreal Engine, and FilmCraft, running on cloud GPUs or in your tab.',
+    lede: 'Moody, also called Moody AI, is an AI creative studio that runs in the browser at moody.tools. You describe what you want to make, and Moody’s agent plans it with you, generates the images, video, music, and voices it needs, and builds the work in real creative software, such as Blender, Unreal Engine, and FilmCraft, running on cloud machines or in your tab.',
     start: {
       discipline: 'animation',
       format: 'Short',
@@ -933,7 +933,7 @@ export const hubPages: readonly ContentPage[] = [
           'Films, commercials, music videos, and social video: script, cast, shots, edit, music, and voice. See the [AI film maker](/ai-film-maker/).',
           'Images and art: reference sheets, concept art, key art, posters, and retouching. See the [AI image generator](/ai-image-generator/).',
           'Music and sound: songs, instrumentals, sound effects, and voices, arranged in an audio workstation. See the [AI music generator](/ai-music-generator/).',
-          '3D: modeling, lighting, animation, and rendering in Blender on a cloud GPU. See [Blender online](/blender-online/).',
+          '3D: modeling, lighting, animation, and rendering in Blender on a cloud machine. See [Blender online](/blender-online/).',
           'Games: a playable Three.js game in the browser, or an Unreal Engine project that can be published to the web as a link anyone can play. See the [AI game maker](/ai-game-maker/).',
           'Architecture and product design: plans in CADCraft, models and renders in Blender. See [AI CAD](/ai-cad/).',
           'Design and photography: logos and identities, packaging, posters, and photo development. See the [AI logo generator](/ai-logo-generator/).',

@@ -82,7 +82,7 @@ export const gamePages: readonly ContentPage[] = [
     description: `Describe a game and ${brand}’s agent builds it with you: a Three.js game that plays in your browser at once, with your own 3D character and a link to share.`,
     eyebrow: 'AI game maker',
     h1: 'AI game maker: describe a game, then play it in your browser',
-    lede: `${brand} is an AI game maker: you describe a game, and its agent builds it with you as a Three.js game that plays in your browser from the first minute, with your own 3D character walking, running, and jumping through a world whose look, rules, and sound change as you ask. Bigger games run in Unreal Engine on a cloud GPU, with the same agent at work.`,
+    lede: `${brand} is an AI game maker: you describe a game, and its agent builds it with you as a Three.js game that plays in your browser from the first minute, with your own 3D character walking, running, and jumping through a world whose look, rules, and sound change as you ask. Bigger games run in Unreal Engine on a cloud machine, with the same agent at work.`,
     start: {
       discipline: 'games',
       format: 'Three.js game',
