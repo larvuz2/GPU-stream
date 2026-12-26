@@ -244,7 +244,7 @@ def drive(ctx: Ctx, el: Element) -> Image.Image:
 
 
 def mine(ctx: Ctx, el: Element) -> Image.Image:
-    """A slice through the ground: the mine takes the ore level by level, then cracks open and run toward the church.
+    """A slice through the ground: the mine takes the iron level by level, then cracks open and run toward the church.
 
     Fields: `dig` (the cue the digging starts on) and `crack` (the cue of the first crack).
     """
@@ -256,8 +256,8 @@ def mine(ctx: Ctx, el: Element) -> Image.Image:
     pen.rect(0, 330, W, H, (190, 162, 122))
     for y in (450, 590, 730, 870):
         pen.d.line([pen.at(x, y + 14 * math.sin(x / 90 + y)) for x in range(0, W + 30, 30)], fill=(170, 142, 104), width=pen.width(5))
-    ore = [(90, 330), (230, 330), (660, 1000), (400, 1000)]
-    pen.poly(ore, (80, 84, 100), 5)
+    seam = [(90, 330), (230, 330), (660, 1000), (400, 1000)]
+    pen.poly(seam, (80, 84, 100), 5)
     rng = random.Random(4)
     for _ in range(150):
         q, r = rng.random(), rng.random()
@@ -299,7 +299,7 @@ def mine(ctx: Ctx, el: Element) -> Image.Image:
             if left <= 0:
                 break
         pen.d.line([pen.at(*q) for q in pts], fill=RED, width=pen.width(13 - n * 2), joint="curve")
-    chip(pen, 650, 840, "IRON ORE", 46, s=pop(t / 0.3))
+    chip(pen, 650, 840, "IRON", 46, s=pop(t / 0.3))
     chip(pen, 265, 800, "THE MINE", 40, s=pop((t - 0.8) / 0.3))
     pen.text(690, 440, "sketch, not to scale", 34, INK, FELL)
     return pen.image

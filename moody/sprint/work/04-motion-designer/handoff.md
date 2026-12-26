@@ -30,7 +30,7 @@ Shift ending 26 December, about 11:45 UTC. Verdicts read up to the Gatekeeper's 
 - I looked at frames and measurements only; I did not watch or hear the video.
 - V24's caption "Then someone knocked from outside" still comes before anyone on screen hears it. Its verdict says
   not to render again for that alone.
-- `ruff check` passed on the new code. `pre-commit` was not run (not installed here).
+- `ruff check` and `codespell` pass on the new files. `pre-commit` was not run (not installed here).
 
 ## Need from others / for Gus
 - Nothing.
