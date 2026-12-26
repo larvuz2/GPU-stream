@@ -1,7 +1,7 @@
 {
  "card": "V28",
  "title": "The marble run",
- "style": "Blender (Cycles): a wooden run on a pegboard, one take, Bullet rigid bodies",
+ "style": "Blender (Cycles): a wooden run on a pegboard, one take, Bullet rigid bodies, a camera that follows the marbles",
  "feature": "Moody drives real Blender by script, simulation included",
  "claims": [
   {
@@ -21,8 +21,8 @@
    "source": "v28/run.py releases the gold marble last; the simulation shows it arriving last."
   },
   {
-   "text": "Built in Blender with Moody",
-   "source": "moody/catalog.json lists blender as available; the Gatekeeper's verdict on V26 reports that the live moody.tools/blender-mcp/ page says Moody drives real Blender by script (not opened by this seat)."
+   "text": "Moody runs real Blender",
+   "source": "https://moody.tools/blender-online/, its copy in moody/web/src/site/content/engines.ts on main; the live page was not opened by this seat."
   },
   {
    "text": "OPEN moody.tools",

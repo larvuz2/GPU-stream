@@ -5,7 +5,7 @@
 
     /opt/moody-tools/bin/python make.py DIR
 
-`DIR` is what `render.py DIR` wrote (all 660 frames: about 25 minutes in four
+`DIR` is what `render.py DIR` wrote (all 660 frames: about 35 minutes in four
 processes on 4 cores). The sound is made from the simulation itself: each knock,
 chime, and clink is a sudden change in a marble's velocity, at the frame it
 happened, and the rolling is as loud as the marbles are fast.
