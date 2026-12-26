@@ -36,7 +36,7 @@ Gatekeeper's [ranking](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 70: shader 17 of 12, motion 18 of 12, film 17 of 10, demo 18 of 6. Five wait for a verdict, two are being changed |
+| 40 passed videos | 70: shader 17 of 12, motion 18 of 12, film 17 of 10, demo 18 of 6. Six wait for a verdict, one is being changed |
 | 120 cuts | No longer a target: one cut of each story is posted. Sixty-four films have a cover, a text, and a day |
 | Launch kit | Texts done; the launch film passed, upright and wide |
 | Six page improvements, launch blockers | Built, in the one pull request |

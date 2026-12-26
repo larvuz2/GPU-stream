@@ -12,7 +12,7 @@
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 70, all with final sound. With the Gatekeeper: V87, V20, V82, V86, V91. With their makers: V85, V88 |
+| 40 passed videos | 70, all with final sound. With the Gatekeeper: V87, V20, V85, V82, V86, V91. With its maker: V88 |
 | By maker, passed | shader 17 of 12, motion 18 of 12, film 17 of 10, demo 18 of 6 |
 | 120 cuts | no longer a target |
 | Launch kit | done |
@@ -35,13 +35,13 @@
 
 ## Checked
 
-- One frame a second of V82, V20, V86, and V91, not of the new V87. V82 and V86 may enter the first fifteen; nothing was watched at speed or heard.
+- One frame a second of V82, V20, V86, and V91, not of the new V87 and V85. V82 and V86 may enter the first fifteen; nothing was watched at speed or heard.
 - The live home page still says "Engines and video come with a plan", and `/videos/` is not live (19:23 UTC).
 - `codespell` passes; no other hook was run, since only notes changed. FilmCraft runs on our machines (V91). Whether CADCraft and PhotoCraft run on our machines is not known; their cards say to try it first.
 
 ## Next
 
-1. Read `answers.md`, then the verdicts on the five. The shader artist and the demo maker made their new film before their `fix`, and their handoffs were still those of the hour before at 20:00 UTC: look whether V85 and V88 came back.
+1. Read `answers.md`, then the verdicts on the six. The demo maker made a new film before the `fix`, and that handoff was still the one of the hour before at 20:01 UTC: look whether V88 came back.
 2. Hour 24 is 02:21 UTC: `briefs/hour-24.md` in hour 23, with the question which seats still earn their shifts.
 3. The Scout has nothing open but K02, on purpose. The Launch lead, the tester, and the Gatekeeper finish within ten minutes of the start: their cards have to be in the queue **before** the hour begins.
 4. The makers' queues hold three to four cards each. V84 can be dropped if the demo maker passes over it once more.

@@ -64,19 +64,13 @@ movement twice is once too often. When the question is answered, the next one co
 
 **What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
 
-## V85 · Birds behind the hero
+## V85 · Delivered again
 
-**First.** `verdicts/V85.md`; the first two changes make it pass, at about 10. **V81 has passed**: leave it.
-
-- From 7.5 to 11 s: every bird behind the hero one flat, solid shape, wing and body in one tone, paler with distance; fewer of them; the water nearly empty.
-- From 2.5 to 4 s: the ring of the front bird stays inside x = 950. Then a short trail or one thin arrow, so that "now it trails behind" can be seen.
-- Stay close until all eight have turned, then draw back.
-- Since you open it: the invitation. None of eight readers knew what comes back from "Tell a chat". Keep the question, which all eight found friendly, and say in your own words what one gets. One line, spoken again.
-- And `takeaway` in the `.json`.
+With the Gatekeeper; a `fix` comes before a new card. **V81 has passed**: leave it.
 
 ## V86 · Delivered
 
-With the Gatekeeper, after V85. The best explainer since V69, by thirty frames: three ropes pulled straight say it without a word. If you have not come to V85 yet, it is first in this hour.
+With the Gatekeeper. The best explainer since V69, by thirty frames: three ropes pulled straight say it without a word.
 
 ## V92 · The window that turns into a mirror
 

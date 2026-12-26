@@ -35,9 +35,9 @@ this by chatting, then "moody.tools". Films already delivered keep the end they 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G44 · Five delivered since your last verdict
+## G44 · Six delivered since your last verdict
 
-I saw one frame a second of all but V87.
+I saw one frame a second of all but V87 and V85.
 
 1. **V87**, the dragon (`claude/sprint-04-motion-designer`, 19:50 UTC), second try: the maker calls all three changes done.
 2. **V20**, the straight line (the same branch, 19:43), second try. The bow is the first picture, "A flat map stretches the north" says why, and the walker walks on the line. New: a ruled line that gets wet. Is the globe seen from the north too strange, from 5 to 12 s?
@@ -45,7 +45,9 @@ I saw one frame a second of all but V87.
 4. **V86**, the coast (`claude/sprint-03-shader-artist`, 19:50), new. An elephant, a child, and an ant peg one coast and pull three ropes straight. **It may be the fact that the first fifteen lack.** To weigh: the lower third is empty sea throughout, and "make that video by chatting" is plain.
 5. **V91**, three pictures and one face (`claude/sprint-06-demo-maker`, 19:59), new. The cut is made in the real FilmCraft. To weigh: the preview is black while the middle picture is out, at 13 and 15 s; and the last four seconds hold one still face.
 
-Then **V85** and **V88** as they come back: the changes asked for only.
+6. **V85**, the starlings (`claude/sprint-03-shader-artist`, 20:00), second try.
+
+Then **V88** as it comes back: the changes asked for only.
 
 ## G40 · What a new film has to have, besides
 
