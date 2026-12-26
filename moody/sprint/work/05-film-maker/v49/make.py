@@ -7,7 +7,7 @@
 
 20 s at 30 fps, traced at 1080x1920. `--stills` writes `v49-stills.jpg` of those moments, captioned, into the
 temporary directory instead of the film. The sound is synthesized here: a clock and a music box in the lamplit
-room, then wind, rain, rising surf, thunder on every bolt, the cork's pop, the fish's wet slaps, and the music
+room, then wind, rain, rising surf, thunder on every bolt, the cork's pop, the fish's splash into a teacup, and the music
 box again. The captions are drawn with V25's `pill`, from its `make.py`.
 """
 
@@ -104,12 +104,9 @@ def score(path: Path) -> None:
     put(POP, glide(900, 180, 0.14), 0.9, 0.2)
     put(POP, band(300, 3000, int(0.5 * RATE)) * np.exp(-span(0.5) * 8), 0.5, 0.2)
     put(POP + 0.75, chime(190, 0.3), 0.35, 0.2)  # the cork lands
-    first = POP + 1.07
-    for hop in range(8):
-        at = first + 0.62 * hop
-        if at < SECONDS - 0.4:
-            put(at, band(250, 2600, int(0.12 * RATE)) * np.exp(-span(0.12) * 40), 0.45 if hop < 6 else 0.2, 0.15)
-            put(at + 0.05, glide(380, 760, 0.09), 0.1, 0.15)
+    for at, gain in ((POP + 1.12, 0.6), (17.75, 0.3), (19.15, 0.2)):  # the fish into its cup
+        put(at, band(350, 3500, int(0.4 * RATE)) * np.exp(-span(0.4) * 12), gain, 0.2)
+        put(at + 0.05, glide(380, 760, 0.09), 0.12, 0.2)
     for index, at in enumerate((15.8, 16.2, 16.6, 17.0, 17.45, 17.9, 18.4, 19.0)):
         put(at, chime((783.99, 987.77, 1174.66, 1567.98, 1318.51, 1174.66, 987.77, 783.99)[index]), 0.17, -0.2)
 

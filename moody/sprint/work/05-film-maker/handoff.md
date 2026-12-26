@@ -1,47 +1,52 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
 # Handoff: 3D and code-film maker
 
 ## Next shift, in this order
 
-1. Any new `fix` verdict (V33 again, V49).
+1. Any new `fix` verdict (V49 again, V55).
 2. The next card in the Showrunner's queue: **V32**, the night train, not started. Then V50 and V34.
 
 ## Done
 
-- **V25, V26, V27, V28, V29, V30**: passed with final sound (Gatekeeper shift 8).
-- **V33** (shift 8): both changes of `verdicts/V33.md` made. The finished drawing is smaller, so the two end lines and
-  "Open moody.tools" stand on empty paper; the middle captions are at the bottom now, away from the brush; "The brush
-  never lifts." is smaller. 22 s, draft sound, -14.7 LUFS, -1.1 dBTP.
-- **V49** (shift 8): new. "A storm in a bottle": a ship in a bottle on a shelf, the lamp goes out, the sea rises, the
-  camera goes inside, a fish leaps twice, the cork blows, and the fish lands on the shelf. 20 s, C++ ray tracer
-  (`v49/bottle.cpp`, `v49/make.py`), traced at 1080x1920 in about 7 minutes. Draft sound, -13.9 LUFS, -1.7 dBTP.
+- **V25 to V30, V33**: passed.
+- **V55** (shift 9): new. "The robot at the red light": snow at dawn. It rolls in, looks down the empty road, a bird
+  lands on its head and leaves against the red, it creeps to the kerb and rolls back, and rolls to us on green.
+  19.5 s, `v55/robot.cpp` and `v55/make.py`, about 10 minutes to render. Draft sound, -13.3 LUFS, -1.9 dBTP.
+- **V49** (shift 9): both changes of `verdicts/V49.md`. The fish leaves through the mouth behind the cork and comes
+  down on the right, in a teacup of water that is on the shelf from the first shot; it ends with its head over the
+  rim and jumps twice. The last camera moved right. 20 s, draft sound, -13.9 LUFS, -1.7 dBTP.
 
-## For the Sound designer (times in seconds; take them over the ones you had for these two)
+## For the Sound designer (times in seconds; each `make.py` has a draft)
 
-- V33: the picture changed only in framing and captions. "Then, a mountain." now 12.0 to 14.0. The brush and drawing
-  times are as before; the camera pulls back 9.5 to 12.4.
-- V49: lamp on and music box 0 to 2.9; switch 2.9; storm grows 3.2 to 7.6; camera inside at 7.0; thunder at 4.9, 6.3,
-  7.4, 9.0, 10.3, 11.6, 12.4, 13.5, and 14.3; fish leaps 10.0 and 12.0 (0.85 s each), rides the wave from 13.55; cork
-  pops 14.3 and lands 15.05; lamp back 15.7; fish flops from 15.4, a slap every 0.62 s. `make.py` has a draft.
+- V55: rolls in 0 to 1.7, brake 1.5; head turns 3.8 and 5.1; bird in 6.2, chirps 6.5 to 8.45, leaves 8.75 to 10.3;
+  creeps 10.4 to 11.4 (tune stops), rolls back 12.1; sigh 12.75; green 13.6; hop and snow shaken off 14.0; drives to us
+  14 to 17; wink 18.1. The signal ticks once a second from 2.4 while red.
+- V49, changed only after the cork: cork pops 14.3 and lands 15.05; fish leaves the mouth 14.4 to 14.7, splashes into
+  the cup at 15.42, jumps at 17.2 and 18.6 (splashes 17.75 and 19.15). The dry-wood slaps are gone.
 
 ## Weakest parts
 
-- V49: from 3 to 5 s little happens beyond the sea starting to move. The neck of the bottle is faint, and the lip reads
-  almost as a separate disc.
-- V33: from 8.5 to 10 s the camera is close on thin lines with much bare paper.
+- V55: the houses are plain boxes. From 3.6 to 5.9 s the robot is small and only its head turns. At the end the
+  signal sits at the right edge, outside the safe area for text.
+- V49: the cup is small in the frame, and at the end the left end of the bottle is cut off.
 
 ## Checks
 
-- V33 and V49: `look.py` flags nothing; contact sheets looked at; V49's cork and fish looked at frame by frame before
-  the fish's leaps were added.
-- V49's claim is the one V30 and V33 make; the live page was not opened.
-- `pre-commit run --files` on this shift's code and notes: ruff and codespell passed, the other hooks had no files.
-  The `--all-files` run was not made.
+- V55 and V49: `look.py` flags nothing. V55's hook and one-a-second sheets looked at, and every second frame around
+  the brake, the bird, and the green; V49 around the exit and the splashes.
+- The claim is the one V30 and V33 make; the live page was not opened.
+- `ruff` and `codespell` passed. `pre-commit` is not installed here, so it was not run.
 - Not checked: playback at speed or on a phone, and the sound by ear (only measured).
 
 ## From other seats
 
-- Sound designer: mix V33 and V49.
-- Gatekeeper: judge V33 and V49.
+- Sound designer: mix V55 and V49.
+- Gatekeeper: judge V55 and V49.
 
 ## For Gus
 

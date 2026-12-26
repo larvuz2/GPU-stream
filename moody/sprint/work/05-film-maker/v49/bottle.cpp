@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // V49, "A storm in a bottle": a model ship sits on a lamplit shelf; the lamp goes out, the sea in the bottle wakes,
-// a storm throws the ship about, and the cork blows out with a fish behind it. Staged in the manner of
+// a storm throws the ship about, the cork blows out with a fish behind it, and the fish lands in a teacup of water. Staged in the manner of
 // C++ 3D Styles (petergpt and contributors, MIT): every surface and movement is this file.
 //
 // A frame is ray traced: the room is analytic boxes and balls; the bottle is a solid of revolution found by marching
@@ -126,7 +126,7 @@ static bool slab(V o, V d, V lo, V hi, float& t0, float& t1) {
 
 // ---- Small distance solids: the ship, the cork, the fish ------------------------------------------------------
 
-enum Shape { BALL, BOX, ROD, SAIL, HULL, CYL };
+enum Shape { BALL, BOX, ROD, SAIL, HULL, CYL, CUP, DISC };
 struct Prim { Shape shape; V c, h, b; float r; V color; float glow; };
 
 static float sdf(const Prim& p, V q) {
@@ -153,6 +153,13 @@ static float sdf(const Prim& p, V q) {
         float d = len(o) + std::min(std::max({e.x, e.y, e.z}), 0.f) - .006f;
         return p.shape == SAIL ? d * .7f : d;
     }
+    case CUP: {
+        // An upright cup: a cylinder hollowed from the top.
+        float r = std::hypot(l.x, l.z);
+        float wall = std::max(r - p.h.x, std::fabs(l.y) - p.h.y), hollow = std::max(r - p.h.x + p.r, -l.y - p.h.y + p.r);
+        return std::max(wall, -hollow);
+    }
+    case DISC: return std::max(std::hypot(l.x, l.z) - p.h.x, std::fabs(l.y) - p.h.y);
     case HULL: {
         // Narrower toward the keel, pointed at the bow, square at the stern.
         float u = l.x / p.h.x;
@@ -248,9 +255,9 @@ static Body ship(const State& s) {
 // The cork sits in the neck until the pop, then flies and lands on the shelf.
 static Body cork(const State& s) {
     Body b;
-    V from{2.22f, AXIS, 0}, to{1.85f, .17f, 1.75f};
+    V from{2.22f, AXIS, 0}, to{3.0f, .17f, .15f};
     float u = clamp01((s.t - POP) / .75f);
-    V at = mix(from, to, u) + V{u * (1 - u) * 2.4f, 4 * .75f * u * (1 - u), 0};
+    V at = mix(from, to, u) + V{u * (1 - u) * 1.2f, 4 * .75f * u * (1 - u), 0};
     if (s.t < POP) at.x += .025f * s.storm * std::max(0.f, std::sin(s.t * 23)) * smooth(12.8f, POP, s.t);
     b.origin = at;
     float a = u * 9.4f;
@@ -261,14 +268,35 @@ static Body cork(const State& s) {
     return b;
 }
 
-static const V FISH_AT{.75f, .13f, 1.85f};
+// The teacup of water on the shelf, where the fish comes down.
+static const V CUP_AT{2.35f, 0, 1.05f};
+static const float RIM = .72f;
+
+static Body cup() {
+    Body b;
+    b.origin = CUP_AT;
+    b.radius = 1.1f;
+    V china = rgb(0xf3e9d6), band = rgb(0x3d6fb0);
+    b.prims.push_back({DISC, {0, .025f, 0}, {.62f, .025f, 0}, {}, 0, china, .05f});
+    b.prims.push_back({CUP, {0, RIM / 2 + .03f, 0}, {.4f, RIM / 2 - .03f, 0}, {}, .05f, china, .05f});
+    b.prims.push_back({CUP, {0, RIM * .55f, 0}, {.412f, .045f, 0}, {}, .06f, band, .1f});
+    b.prims.push_back({DISC, {0, RIM - .13f, 0}, {.352f, .012f, 0}, {}, 0, rgb(0x5fb8d8), .45f});
+    b.prims.push_back({ROD, {.39f, .55f, 0}, {}, {.6f, .47f, 0}, .045f, china, .05f});
+    b.prims.push_back({ROD, {.6f, .47f, 0}, {}, {.57f, .28f, 0}, .045f, china, .05f});
+    b.prims.push_back({ROD, {.57f, .28f, 0}, {}, {.37f, .2f, 0}, .045f, china, .05f});
+    return b;
+}
+
+// When the fish meets the water in the cup.
+static const float SPLASH = POP + 1.12f;
 
 static Body fish(const State& s) {
     Body b;
-    const V neck{1.75f, AXIS - .1f, 0};
-    float u = clamp01((s.t - POP - .12f) / .95f);
-    V at = mix(neck, FISH_AT, u) + V{0, 4 * 1.0f * u * (1 - u), 0};
-    float a = u * -6.28f, flop = 0;
+    const V neck{1.75f, AXIS, 0}, mouth{2.55f, AXIS + .02f, 0}, perch = CUP_AT + V{0, RIM - .05f, 0};
+    // Out through the mouth behind the cork, along the neck's axis, then over and down into the cup.
+    float out = clamp01((s.t - POP - .12f) / .3f), u = clamp01((s.t - POP - .42f) / .7f);
+    V at = u > 0 ? mix(mouth, perch, u) + V{u * (1 - u) * 2.0f, 4 * .8f * u * (1 - u), 0} : mix(neck, mouth, out);
+    float a = u > 0 ? mixf(.2f, -4.95f, u) : .1f;
     if (s.t < POP + .12f) {
         // It lives in that sea: two leaps in the storm, then the big wave carries it into the neck.
         u = -1;
@@ -289,11 +317,14 @@ static Body fish(const State& s) {
         }
         if (u < 0) return b;
     } else if (u >= 1) {
-        float k = s.t - (POP + 1.07f), hop = std::fmod(k, .62f) / .62f;
-        float high = k < 3.8f ? .34f : .12f;
-        flop = std::sin(hop * 3.14159f);
-        at.y += high * 4 * hop * (1 - hop);
-        a = (int(k / .62f) % 2 ? -.45f : .45f) * flop;
+        // Head up over the rim, bobbing, with two happy jumps.
+        float jump = 0;
+        for (float from : {17.2f, 18.6f}) {
+            float v = (s.t - from) / .55f;
+            if (v > 0 && v < 1) jump = 4 * v * (1 - v);
+        }
+        at.y += .035f * std::sin((s.t - SPLASH) * 5) + .36f * jump;
+        a = 1.33f + .12f * std::sin(s.t * 2.6f);
     }
     b.origin = at;
     b.orient({std::cos(a), std::sin(a), .25f}, {-std::sin(a), std::cos(a), 0});
@@ -425,11 +456,6 @@ static V background(const State& s, V o, V d, float& t) {
         // The shade under the bottle, and the water the storm leaves behind.
         float under = std::hypot((p.x + .2f) / 2.3f, p.z / 1.1f);
         color = color * (.45f + .55f * smooth(.4f, 1.2f, under));
-        float wet = smooth(POP + .2f, POP + 1.2f, s.t) * (1 - smooth(.55f, 1.0f, std::hypot((p.x - 1.3f) / 1.25f, (p.z - 1.6f) / .7f) + .45f * noise(p.x * 3, p.z * 3) - .2f));
-        if (wet > 0) {
-            float ripple = std::sin(std::hypot(p.x - FISH_AT.x, p.z - FISH_AT.z) * 24 - s.t * 11);
-            color = mix(color, color * .55f + rgb(0x8fb8e0) * (.30f + .06f * ripple), wet * .8f);
-        }
     }
     return color;
 }
@@ -459,7 +485,7 @@ static V shadeBody(const State& s, const Hit& h, V p, V d) {
     return mix(c, h.color * 1.15f, h.glow);
 }
 
-struct Frame { State s; Body boat, plug, swim; };
+struct Frame { State s; Body boat, plug, swim, china; };
 
 static V pixel(const Frame& f, V o, V d, float& depth) {
     const State& s = f.s;
@@ -469,6 +495,7 @@ static V pixel(const Frame& f, V o, V d, float& depth) {
     Hit outside;
     outside.t = bt;
     trace(f.plug, o, d, outside);
+    trace(f.china, o, d, outside);
     trace(f.swim, o, d, outside);
     if (outside.t < bt) depth = outside.t, c = shadeBody(s, outside, o + d * outside.t, d);
 
@@ -583,9 +610,9 @@ static const Key KEYS[] = {
     {11.25f, {.9f, 2.3f, 4.2f}, {-.45f, 1.7f, 0}},
     {13.2f, {-.6f, 2.5f, 5.0f}, {-.2f, 1.9f, 0}},
     {13.9f, {3.4f, 2.8f, 8.2f}, {.55f, 1.6f, 0}},
-    {14.6f, {3.4f, 2.9f, 8.6f}, {.7f, 1.4f, .4f}},
-    {16.2f, {2.9f, 2.6f, 8.2f}, {.55f, 1.15f, .5f}},
-    {20.0f, {2.3f, 2.4f, 7.5f}, {.45f, 1.05f, .5f}},
+    {14.6f, {3.4f, 2.9f, 9.4f}, {1.15f, 1.4f, .4f}},
+    {16.2f, {3.0f, 2.8f, 8.8f}, {1.15f, 1.15f, .6f}},
+    {20.0f, {2.6f, 2.6f, 8.2f}, {1.25f, 1.05f, .7f}},
 };
 
 static void dab(std::vector<V>& col, const std::vector<float>& depth, int W, int H, float x, float y, float z, float radius, V color, float alpha) {
@@ -600,11 +627,12 @@ static void dab(std::vector<V>& col, const std::vector<float>& depth, int W, int
 static void frame(int n, int W, std::vector<uint8_t>& out) {
     int H = W * 16 / 9;
     float t = n / 30.f;
-    Frame fr{state(t), {}, {}, {}};
+    Frame fr{state(t), {}, {}, {}, {}};
     const State& s = fr.s;
     fr.boat = ship(s);
     fr.plug = cork(s);
     fr.swim = fish(s);
+    fr.china = cup();
     int k = 0, last = int(sizeof KEYS / sizeof *KEYS) - 1;
     while (k < last - 1 && t >= KEYS[k + 1].t) ++k;
     float u = smooth(KEYS[k].t, KEYS[k + 1].t, t);
@@ -678,6 +706,16 @@ static void frame(int n, int W, std::vector<uint8_t>& out) {
             line(a, b, 2.2f * unit, {1.f, 1.f, 1.f}, .95f);
             if (i == 3 || i == 6) line(a, a + V{(hash(i, s.strike, 33) - .5f) * .9f, -.35f, 0}, 1.3f * unit, {.85f, .9f, 1.f}, .8f);
             a = b;
+        }
+    }
+    // The splash in the cup, as the fish lands and after each jump.
+    for (float hit : {SPLASH, 17.75f, 19.15f}) {
+        float age = t - hit, px, py, pz;
+        if (age < 0 || age > .6f) continue;
+        for (int i = 0; i < 60; ++i) {
+            float turn = hash(i, 51) * 6.283f, out = .25f + .6f * hash(i, 52);
+            V p = CUP_AT + V{std::cos(turn) * (.2f + out * age), RIM + (1.0f + 1.6f * hash(i, 53)) * age - 4.5f * age * age, std::sin(turn) * (.2f + out * age)};
+            if (project(p, px, py, pz)) dab(col, depth, W, H, px, py, pz - .05f, (2 + 4 * hash(i, 54)) * unit, {.75f, .92f, 1.f}, .9f * (1 - age / .6f));
         }
     }
     // What the storm throws out of the neck.
