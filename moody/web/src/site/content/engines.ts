@@ -121,7 +121,10 @@ const START_CREDITS = creditCount(catalog.signup_credits);
 const FROM_PRICE = usd(catalog.plans[0]?.usd ?? 0);
 
 /** The line under the prompt box of a page about running Blender: a visitor there wants a machine, not a picture. */
-const BLENDER_START = `${START_CREDITS} free credits, no card. Starting Blender needs a plan.`;
+const BLENDER_START = `${START_CREDITS} free credits, no card. ${FREE_MACHINE}`;
+
+/** The same line for the MCP server, whose API key opens none of the free minutes (`Sessions.free_engine`). */
+const MCP_START = `${START_CREDITS} free credits, no card. Starting Blender with an API key needs a plan.`;
 
 /** What one credit is worth. */
 const CREDIT_VALUE = usd(catalog.credit_usd);
@@ -302,7 +305,7 @@ export const enginePages: readonly ContentPage[] = [
       'Run desktop Blender on an iPad, in Safari, from a cloud machine. What it costs, what touch and Apple Pencil can do, and what they cannot.',
     eyebrow: 'Blender on iPad',
     h1: 'Blender on iPad, through Safari and a cloud machine',
-    lede: `Yes, you can use Blender on an iPad, but not as an installed app: here Blender runs on a cloud machine and streams to Safari. ${brand}’s cloud machines need a plan, from ${FROM_PRICE} a month; the ${START_CREDITS} free credits of a new account do not start one. A keyboard and a trackpad make modeling much easier, and an Apple Pencil works as a pointer, without pressure.`,
+    lede: `Yes, you can use Blender on an iPad, but not as an installed app: here Blender runs on a cloud machine and streams to Safari. A keyboard and a trackpad make modeling much easier, and an Apple Pencil works as a pointer, without pressure.`,
     startLine: BLENDER_START,
     start: {
       discipline: 'art',
@@ -360,7 +363,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'What Blender on iPad costs',
         paragraphs: [
-          `There is no app to buy. ${FREE_MACHINE} A machine spends credits by the minute while it runs; the studio shows each machine size’s rate before you start it. A machine with no input for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops, so locking the iPad does not leave one running all night, unless a render is still going, which finishes first. A plan’s credits come back every week.`,
+          `There is no app to buy. ${FREE_MACHINE} A machine spends credits by the minute while it runs; the studio shows each machine size’s rate before you start it. A machine with no input for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops, so locking the iPad does not leave one running all night, unless a render is still going, which finishes first. Plans start at ${FROM_PRICE} a month, and their credits come back every week.`,
         ],
       },
     ],
@@ -442,7 +445,7 @@ export const enginePages: readonly ContentPage[] = [
       'Run desktop Blender in a Chrome tab on a cloud machine, with no Linux setup. What it costs, and the keyboard and touchpad settings that matter.',
     eyebrow: 'Blender on Chromebook',
     h1: 'Blender on Chromebook, in Chrome, with nothing to install',
-    lede: `Yes, you can use Blender on a Chromebook without installing anything: Blender ${BLENDER.version} runs on a cloud machine and streams into a Chrome tab, so it does not depend on the Chromebook’s processor. ${brand}’s cloud machines need a plan, from ${FROM_PRICE} a month; the ${START_CREDITS} free credits of a new account do not start one.`,
+    lede: `Yes, you can use Blender on a Chromebook without installing anything: Blender ${BLENDER.version} runs on a cloud machine and streams into a Chrome tab, so it does not depend on the Chromebook’s processor.`,
     startLine: BLENDER_START,
     start: {
       discipline: 'animation',
@@ -471,7 +474,7 @@ export const enginePages: readonly ContentPage[] = [
         ],
         bullets: [
           'Blender in the Chromebook’s Linux environment: free. It needs a model that supports Linux and permission to turn it on, and its speed depends on the Chromebook.',
-          'Blender on a cloud machine: a plan, whose credits the machine spends by the minute. It needs a steady connection, and its speed depends on the machine size you pick.',
+          `Blender on a cloud machine: it spends credits by the minute. ${FREE_MACHINE} It needs a steady connection, and its speed depends on the machine size you pick.`,
         ],
       },
       {
@@ -830,8 +833,8 @@ export const enginePages: readonly ContentPage[] = [
       'A hosted Blender MCP server: connect Claude or any MCP client with an API key and it starts Blender in the cloud, runs Python in it, and checks screenshots.',
     eyebrow: 'Blender MCP',
     h1: 'Blender MCP, with Blender already running in the cloud',
-    lede: `${brand} is a hosted Blender MCP server: connect Claude Code or any MCP client with an API key, and the AI can start Blender ${BLENDER.version} on a cloud machine, run Python inside it, look at screenshots of the result, and stop the machine when it is done. You watch the same Blender in your browser. Starting a cloud machine needs a plan, from ${FROM_PRICE} a month; the ${START_CREDITS} free credits of a new account do not start one.`,
-    startLine: BLENDER_START,
+    lede: `${brand} is a hosted Blender MCP server: connect Claude Code or any MCP client with an API key, and the AI can start Blender ${BLENDER.version} on a cloud machine, run Python inside it, look at screenshots of the result, and stop the machine when it is done. You watch the same Blender in your browser. Starting a machine with an API key needs a plan, from ${FROM_PRICE} a month; a new account’s free credits do not start one that way.`,
+    startLine: MCP_START,
     start: {
       discipline: 'art',
       format: '3D object',
@@ -933,7 +936,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'Is Blender MCP free?',
-        answer: `MCP is an open protocol and Blender is free. A ${brand} cloud machine is not: it needs a plan and spends credits by the minute. If you want it free, run a Blender MCP add-on beside a Blender on your own computer.`,
+        answer: `MCP is an open protocol and Blender is free. A ${brand} cloud machine started with an API key is not: it needs a plan and spends credits by the minute. If you want it free, run a Blender MCP add-on beside a Blender on your own computer.`,
       },
       {
         question: 'Hosted or local: which Blender MCP server should I use?',
@@ -962,7 +965,7 @@ export const enginePages: readonly ContentPage[] = [
       'An AI agent that works in real Blender: models at real size by script, lights, animates, and renders, and uses generated images as references and textures.',
     eyebrow: 'Blender AI',
     h1: 'Blender AI: an agent that models, lights, and renders in Blender',
-    lede: `${brand}’s agent is AI for Blender that works in Blender itself: it models at real size by running Python in the Blender you watch, lights and frames the scene, animates it, and renders, showing you a quick glimpse and asking before each decision that is yours. It runs in Blender on ${brand}’s cloud machines, so it is not an add-on for your own copy, and it needs a plan, from ${FROM_PRICE} a month, or bought credits. The ${START_CREDITS} free credits of a new account do not start Blender.`,
+    lede: `${brand}’s agent is AI for Blender that works in Blender itself: it models at real size by running Python in the Blender you watch, lights and frames the scene, animates it, and renders, showing you a quick glimpse and asking before each decision that is yours. It runs in Blender on ${brand}’s cloud machines, so it is not an add-on for your own copy.`,
     startLine: BLENDER_START,
     start: {
       discipline: 'art',
@@ -1063,7 +1066,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'How much does Blender AI cost?',
-        answer: `Blender runs on a cloud machine, which needs a plan, from ${FROM_PRICE} a month, or bought credits. The agent’s work, any images, and the machine’s minutes are paid in credits.`,
+        answer: `The agent’s work, any images, and each minute a machine runs are paid in credits, and a new account starts with ${START_CREDITS} of them. ${AGENT_BLENDER} ${FREE_MACHINE} Plans start at ${FROM_PRICE} a month.`,
       },
     ],
     related: [

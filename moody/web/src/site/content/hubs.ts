@@ -764,7 +764,7 @@ export const hubPages: readonly ContentPage[] = [
     description: `Moody pricing: ${SIGNUP} free credits to start, then a monthly plan from ${FROM_PRICE} with credits every week for the AI agent, generation, and GPU time.`,
     eyebrow: 'Pricing',
     h1: 'Moody pricing: plans, credits, and what they pay for',
-    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits for its first pictures and no card, one credit is worth ${CREDIT_VALUE}, and engines and video come with a plan, from ${FROM_PRICE} a month, which gives credits every week. Credits pay for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
+    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits and no card, one credit is worth ${CREDIT_VALUE}, and a plan, from ${FROM_PRICE} a month, gives credits every week. Credits pay for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
     start: {
       discipline: 'design',
       format: 'Poster',

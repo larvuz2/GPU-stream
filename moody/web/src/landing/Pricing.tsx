@@ -42,6 +42,7 @@ import {
 } from '../lib/offers';
 import { accessToken, DASHBOARD_PATH } from '../lib/supabase';
 import type { AuthState } from '../lib/useAuth';
+import { FREE_START } from '../site/content/free';
 import { SectionHeading } from './SectionHeading';
 import { choiceFormat, CREATE_HASH } from './studio';
 
@@ -80,7 +81,7 @@ const FACTS: readonly Note[] = [
   {
     icon: Gift,
     title: 'Start free',
-    body: `${creditCount(catalog.signup_credits)} credits for your first pictures. No card needed.`,
+    body: `${creditCount(catalog.signup_credits)} credits, no card needed. ${FREE_START}`,
   },
   {
     icon: Plus,
@@ -179,7 +180,7 @@ export function Pricing({ auth }: PricingProps) {
           id="pricing-title"
           eyebrow="Pricing"
           title="Start free. Pick a plan when you need more."
-          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures. Engines and video come with a plan, which gives you credits every week.`}
+          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits. ${FREE_START} A plan gives you credits every week.`}
         />
 
         <div className="mt-12">

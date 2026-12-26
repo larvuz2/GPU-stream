@@ -23,9 +23,9 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Clapperboard, MessagesSquare, PenLine, Sparkles } from 'lucide-react';
-import { brand, catalog } from '../lib/catalog';
-import { creditCount } from '../lib/format';
+import { brand } from '../lib/catalog';
 import { replaceHash, useHash } from '../lib/hash';
+import { START_FREE } from '../lib/startFree';
 import { PROOF } from '../landing/proof';
 import { artSrcSet } from '../landing/media';
 import type { SiteData } from '../site/data';
@@ -181,7 +181,7 @@ export function VideoLanding({ site }: VideoLandingProps) {
                   </ul>
                 </div>
                 <p className="mt-3 text-sm text-faint">
-                  Start with {creditCount(catalog.signup_credits)} free credits for your first pictures. Videos come with a plan.
+                  {START_FREE}
                 </p>
                 <p className="sr-only" aria-live="polite">
                   {status}

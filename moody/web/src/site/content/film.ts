@@ -17,7 +17,7 @@
 import { IDLE_SHUTDOWN_MINUTES, catalog } from '../../lib/catalog';
 import { creditCount, usd } from '../../lib/format';
 import type { ContentPage } from '../types';
-import { BEYOND_FREE, FREE_COVER } from './free';
+import { AGENT_BLENDER, BEYOND_FREE, FREE_COVER, FREE_VIDEO } from './free';
 
 /** How a list reads inside a sentence: “a, b, and c”. */
 const listFormat = new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' });
@@ -47,8 +47,7 @@ export const filmPages: readonly ContentPage[] = [
       'Moody’s AI film maker writes the script with you, designs consistent characters, generates every shot, and cuts the film in a real editor, with sound.',
     eyebrow: 'AI film',
     h1: 'An AI film maker that makes the whole film with you',
-    lede: `Moody is an AI film maker: you describe a film, and its agent writes the script with you, designs the characters and places as reference images, generates each shot as a video clip from those references, and cuts the takes together with voices, music, and sound in FilmCraft and the Cut Room. You decide the story, the look, the takes, and the cut; the agent does the making. You can start free: ${START_CREDITS} credits, no card, cover writing the script and making pictures. Generating video needs a plan.`,
-    startLine: `${START_CREDITS} free credits, no card, for your script and first pictures. Video needs a plan.`,
+    lede: `Moody is an AI film maker: you describe a film, and its agent writes the script with you, designs the characters and places as reference images, generates each shot as a video clip from those references, and cuts the takes together with voices, music, and sound in FilmCraft and the Cut Room. You decide the story, the look, the takes, and the cut; the agent does the making. You can start free, with ${START_CREDITS} credits and no card.`,
     start: {
       discipline: 'media',
       format: 'Film & TV',
@@ -101,7 +100,7 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'What it costs to make a film with AI',
         paragraphs: [
           `A new account starts with ${START_CREDITS} free credits and no card, and one credit is ${CREDIT_PRICE}. Writing, planning, and building the library cost only the agent’s work and the pictures it makes. Generated images, video, and sound are charged at the model’s price; you press Generate on each video’s card unless you turn on “Generate videos without asking” in Settings, and other results say what they cost. Apps on cloud machines are charged by the minute and stop themselves after ${IDLE_SHUTDOWN_MINUTES} minutes unused.`,
-          `Most of a film’s money goes into its shots. Each one can be drafted cheaply at 480p, and the takes you like then made at 1080p. The free starting credits do not make video. Monthly plans start at ${CHEAPEST_PLAN}; the [pricing](/pricing/) page lists them all.`,
+          `Most of a film’s money goes into its shots. Each one can be drafted cheaply at 480p, and the takes you like then made at 1080p. ${FREE_VIDEO} Monthly plans start at ${CHEAPEST_PLAN}; the [pricing](/pricing/) page lists them all.`,
         ],
       },
       {
@@ -138,7 +137,7 @@ export const filmPages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free AI film maker?',
-        answer: `Free to start, not free to finish. A new account gets ${START_CREDITS} credits with no card, which cover the conversation, the script, and pictures. Generating video needs a plan, from ${CHEAPEST_PLAN} a month, or bought credits.`,
+        answer: `Free to start, not free to finish. A new account gets ${START_CREDITS} credits with no card, which cover the conversation, the script, and pictures. ${FREE_VIDEO} Plans start at ${CHEAPEST_PLAN} a month.`,
       },
       {
         question: 'Can AI make a whole film?',
@@ -393,7 +392,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI movie maker?',
-        answer: `Every Moody account starts with ${START_CREDITS} free credits and no card. Writing and planning spend only the agent’s work, while pictures and video are charged per result. The free credits are for your first pictures; a movie’s video shots come with a monthly plan, from ${CHEAPEST_PLAN}.`,
+        answer: `Every Moody account starts with ${START_CREDITS} free credits and no card. Writing and planning spend only the agent’s work, while pictures and video are charged per result. ${FREE_VIDEO} A movie takes many shots, so it takes a plan, from ${CHEAPEST_PLAN} a month.`,
       },
       {
         question: 'Can the AI movie maker do dialogue and lip sync?',
@@ -609,7 +608,7 @@ export const filmPages: readonly ContentPage[] = [
       {
         heading: 'What text-to-animation costs',
         paragraphs: [
-          `Motion graphics and Blender run on a cloud machine, which needs a plan or bought credits; they cost its minutes, plus any voice or music you generate. Generated clips cost the video model’s price per second, shown on each video’s card before you press Generate, and tests run at the lowest resolution first so a look that will not hold in motion is found cheaply. The ${START_CREDITS} free credits for new accounts cover the conversation, writing, and pictures; see [pricing](/pricing/) for the plans.`,
+          `Motion graphics run on the Cut Room’s cloud machine, which needs a plan or bought credits; they cost its minutes, plus any voice or music you generate. ${AGENT_BLENDER} Generated clips cost the video model’s price per second, shown on each video’s card before you press Generate, and tests run at the lowest resolution first so a look that will not hold in motion is found cheaply. The ${START_CREDITS} free credits for new accounts cover the conversation, writing, and pictures. ${FREE_VIDEO} See [pricing](/pricing/) for the plans.`,
         ],
       },
     ],
@@ -638,7 +637,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free text to animation tool?',
-        answer: `Free to start, not to render. A new account gets ${START_CREDITS} free credits and no card for the conversation, writing, and pictures. Making the animation, as motion graphics, in Blender, or as generated clips, needs a plan or bought credits.`,
+        answer: `Free to start. A new account gets ${START_CREDITS} free credits and no card. ${FREE_VIDEO} ${AGENT_BLENDER} Motion graphics made in the Cut Room need a plan or added credits.`,
       },
       {
         question: 'Can I make a 3D animation without knowing Blender?',

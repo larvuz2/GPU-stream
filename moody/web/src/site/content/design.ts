@@ -18,6 +18,7 @@
 import { brand, catalog, findApp, IDLE_SHUTDOWN_MINUTES } from '../../lib/catalog';
 import { creditCount, usd } from '../../lib/format';
 import type { ContentPage } from '../types';
+import { AGENT_BLENDER } from './free';
 
 /** What a new account starts with, as a phrase: "500 free credits". */
 const FREE_CREDITS = `${creditCount(catalog.signup_credits)} free credits`;
@@ -183,7 +184,7 @@ export const designPages: readonly ContentPage[] = [
     description: `Describe a part and ${brand}’s agent drafts it in CADCraft: dimensioned and checked, then exported as a PDF drawing or a DXF cutting file.`,
     eyebrow: 'Text to CAD',
     h1: 'Text to CAD: describe it, and get a drawing you can make',
-    lede: `Text to CAD in ${brand} turns a written description into a dimensioned drawing in CADCraft: the agent asks for the sizes and the process your words leave open, draws at 1:1 with the tolerances that matter, checks it against how it will be made, and hands you a PDF, a DXF cutting file, or an STL for a flat-profile part (made in Blender, which needs a plan). CADCraft runs in your browser tab; new accounts get ${FREE_CREDITS} for the agent’s work, with no card.`,
+    lede: `Text to CAD in ${brand} turns a written description into a dimensioned drawing in CADCraft: the agent asks for the sizes and the process your words leave open, draws at 1:1 with the tolerances that matter, checks it against how it will be made, and hands you a PDF, a DXF cutting file, or an STL for a flat-profile part, made in Blender. CADCraft runs in your browser tab; new accounts get ${FREE_CREDITS} for the agent’s work, with no card.`,
     start: {
       discipline: 'architecture',
       format: 'Product',
@@ -200,7 +201,7 @@ export const designPages: readonly ContentPage[] = [
       {
         heading: 'What you get, and what you don’t',
         paragraphs: [
-          'You get a PDF drawing or a DXF cutting file, and an STL for a flat-profile part (made in Blender, which needs a plan). You don’t get STEP or IGES, a parametric solid, or any load or stress calculation.',
+          'You get a PDF drawing or a DXF cutting file, and an STL for a flat-profile part, made in Blender. You don’t get STEP or IGES, a parametric solid, or any load or stress calculation.',
         ],
       },
       {
@@ -262,13 +263,13 @@ export const designPages: readonly ContentPage[] = [
       },
       {
         title: 'Take the files',
-        body: 'Download the PDF drawing and the DXF, or, with a plan, ask for an STL and a render from Blender.',
+        body: 'Download the PDF drawing and the DXF, or ask for an STL and a render from Blender.',
       },
     ],
     faq: [
       {
         question: 'Is there a free text to CAD tool?',
-        answer: `Partly. New accounts get ${FREE_CREDITS} with no card, and CADCraft runs in your browser tab, so a drawing needs no cloud machine. An STL does: it needs a plan, from ${PLANS_FROM} a month.`,
+        answer: `Partly. New accounts get ${FREE_CREDITS} with no card, and CADCraft runs in your browser tab, so a drawing needs no cloud machine. ${AGENT_BLENDER} That covers an STL too. Each step spends credits; plans start at ${PLANS_FROM} a month.`,
       },
       {
         question: 'Can text to CAD make STEP files?',

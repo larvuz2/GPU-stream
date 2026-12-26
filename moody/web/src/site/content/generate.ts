@@ -1138,7 +1138,7 @@ export const generatePages: readonly ContentPage[] = [
     eyebrow: 'AI voice',
     h1: 'AI voice generator and text to speech, directed like a read',
     lede: `${brand}’s AI voice generator speaks your words with Google’s Gemini 3.8 Flash TTS, in any of thirty voices, with a line of direction for the delivery (tone, pace, accent) that shapes the read without being spoken; its agent then lays the takes as voiceover in a film or an explainer, mastered, with the music ducked under it.`,
-    startLine: `${FREE_CREDITS} free credits, no card, for your first readings. Laying them under a video needs a plan.`,
+    startLine: `${FREE_CREDITS} free credits, no card, for your first readings.`,
     start: {
       discipline: 'media',
       format: 'Education',

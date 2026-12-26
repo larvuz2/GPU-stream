@@ -24,6 +24,7 @@
  */
 import { brand, catalog } from '../lib/catalog';
 import { creditCount, usd } from '../lib/format';
+import { FREE_COVER } from '../site/content/free';
 
 /** The page's slug, at the root of the site. */
 export const VIDEO_SLUG = 'ai-video-maker';
@@ -38,7 +39,7 @@ export const VIDEO_LABEL = 'AI video maker';
 export const VIDEO_TITLE = `AI Video Maker: Type an Idea, Get a Video With Voice | ${brand}`;
 
 /** The page's meta description, at most 160 characters. */
-export const VIDEO_DESCRIPTION = `Type an idea, and ${brand} writes, voices, and animates a short vertical video. Start from seven styles or describe your own. Free credits make your first pictures; videos come with a plan.`;
+export const VIDEO_DESCRIPTION = `Type an idea, and ${brand} writes, voices, and animates a short vertical video. Start from seven styles or describe your own. Start free, with no card.`;
 
 /** When the page's copy last changed, for the sitemap and its structured data. */
 export const VIDEO_UPDATED = '2026-12-09';
@@ -322,7 +323,7 @@ const lowestPlan = catalog.plans.reduce<number | null>((low, plan) => (low === n
 export const QUESTIONS: readonly Question[] = [
   {
     question: 'How much does it cost?',
-    answer: `Every new account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures, and no card is needed. Videos come with a plan${
+    answer: `Every new account starts with ${creditCount(catalog.signup_credits)} free credits, and no card is needed. ${FREE_COVER} Longer videos come with a plan${
       lowestPlan === null ? '' : `, from ${usd(lowestPlan)} a month`
     }. A video’s card shows its price before it is made, and a voice’s result says what it cost.`,
   },

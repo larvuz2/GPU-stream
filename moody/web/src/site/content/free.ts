@@ -29,6 +29,12 @@ const PARTS = [CLIPS, WINDOW].filter((part) => part !== '').join(', and ');
 /** That the free credits also cover the free video and Blender minutes; `''` with neither. */
 export const FREE_COVER = PARTS === '' ? '' : `The free credits also cover ${PARTS}.`;
 
+/** What the free credits are for, after a sentence that names them, where there is room for one line. */
+export const FREE_START =
+  clips <= 0
+    ? 'They cover your first pictures; video comes with a plan.'
+    : `They cover your first pictures and ${clips === 1 ? 'one short video' : `${clips} short videos`} with sound; more video comes with a plan.`;
+
 /** How Blender work is made without a machine, which any account has. */
 export const AGENT_BLENDER =
   'The agent has Blender on its own computer: it makes and renders 3D work there and gives you the .blend file and pictures, with no machine for you to start.';
