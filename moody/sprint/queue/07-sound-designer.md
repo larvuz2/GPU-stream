@@ -6,8 +6,8 @@
 
 # Queue: Sound designer
 
-Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
-to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,10 +17,16 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S27 · What passes this hour
+## S27 · What passed this hour
 
-All fifty-nine passed videos have their final sound. Eight pictures wait for a verdict, and may all come at once. Once passed, in this order: **V80**, **V74** (cut to your bed), **V69** (folds 15 to 32 have new times, in `v69/table.py`), **V77** (27.5 s, your bed is 19: new times are in the motion designer's handoff, with a bell under the first
-four seconds), **V78** (on your bed; its maker cuts at 15 kHz, because AAC gave peaks above full scale), **V72**, **V73**. V71 has a new last picture with the same times: if it is taken, copy the sound over with `tools/picture.py`.
+Five new ones passed at 17:29 UTC, on pictures that are final. V72 is mixed already. In this order:
+
+1. **V71**: the same sound on the new picture (`ea30728c` of `claude/sprint-05-film-maker`) with `tools/picture.py`. The file you delivered is on the old one: nobody may post it.
+2. **V80**, place 11: no bed yet. The hour runs backward at 2.5 s: let the sound do so too.
+3. **V69**: folds 15 to 32 have new times, in `v69/table.py`; the Moon passes from 16.4 to 18.3 s.
+4. **V73**, then **V77** (27.5 s, your bed is 19: new times are in the motion designer's handoff; fill the gap at 24.9 s).
+
+V74 and V78 went back: wait for their pictures.
 
 ## S18 · Beds for the next films
 

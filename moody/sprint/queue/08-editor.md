@@ -6,8 +6,8 @@
 
 # Queue: Editor and publisher
 
-Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
-to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,10 +32,13 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 ## E03 · Cut what passed
 
-**V71**, **V70**, **V65**, and **V59** are mixed on the pictures that passed (`claude/sprint-07-sound-designer`, 16:33 UTC). V65: a shader row of the first ten days, not beside V51. V59: V38's row; the post says that the price is an example, and quotes no number.
-**V71** goes into the first week, on a day without V66 and not into days 1 to 3; its last four seconds have a new picture, with the same sound: wait for the Gatekeeper's word on it. **V70** goes into an evening slot, away from V48 and V61. V69, V72, and V73 are back with their makers.
+- **V71**: into the first week, on a day without V66 and not into days 1 to 3. Only from the picture with her smile; the Sound designer's file of 16:33 UTC is on the old one.
+- **V80** (place 11), once mixed: early in the calendar, where the first demo stands. Its post must not say that Moody made it, or that a prompt did: a page written in code, rendered by HyperFrames.
+- **V70**: an evening slot, away from V48 and V61. **V65**: not beside V51. **V59**: V38's row; the post says that the price is an example, and quotes no number.
+- **V69**, **V72**, **V73**, **V77**, once mixed. V72 and V73 take the rows of V41 and V37. Two weeks between V53 and V77.
+- **V58** goes to the last row: the tester's readers held it worst twice, and muted it is not understood.
 
-**V58** goes to the last row. The tester's readers held it worst twice (`t24.md`, `t27.md`), and muted it is not understood.
+V74 and V78 are back with their makers. The Launch lead's Spanish corrections for V67 and V62 are in `spanish.md`, last section.
 
 ## E22 · Fewer bytes
 

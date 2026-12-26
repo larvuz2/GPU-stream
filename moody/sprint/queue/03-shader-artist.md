@@ -6,8 +6,8 @@
 
 # Queue: Shader artist
 
-Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
-to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,19 +43,22 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-**What the strongest films are, and what holds a stranger.** Fifty-nine have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V48, V60, V67, V66, V70, all small stories. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Sixty-four have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V48, V60, V67, V66, V70, all small stories; V80, a spectacle, is new at 11. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V69, V78 · Delivered
+## V78 · Open on the race
 
-Both are with the Gatekeeper. A `fix` on either comes first. **V78, whatever the verdict says:** in the first four seconds the blurred finger lies on the child's nose and seems to be in it. Move the hand so that the fingertip meets
-the drop beside the face, or let the drop start left of the head. It is the frame everybody sees first.
+It came back (`verdicts/V78.md`); with the first two changes it passes. **V69 passed, place 15**, and nothing more is needed there.
+
+- First frame: the red door, the whole child, both drops at the top, side by side, on the dark window or the coat and never on an eye. Then the wet track no longer crosses the face, where it reads as a scar. Go close for the swallow, and come back.
+- The hand comes in from the side, below the chin, with a sleeve, a thumb, and a darker edge. It never stands between the eyes: now it seems to be in the nose.
+- A simpler child inside our drop: hair, face, coat, no black shapes.
 
 ## V81 · Why the sun goes red
 
 After V69 and V78. The list is short of spectacles that are also true. Sunlight starts out with all its colors; the lower the sun, the more air it crosses, and the blue is scattered away first. Compute it: a sky with real scattering, the sun sinking through the film, and beside it the path through the air
-growing longer, with the colors that fall out of it. First second: a huge sun already touching the sea. The question: where did the blue go? The turn: the same light, seen from above, is somebody else's blue sky. Wording and sources come from the Launch lead (L37, `facts.md`); say no number that is not there. Keep it apart from V64,
+growing longer, with the colors that fall out of it. First second: a huge sun already touching the sea. The question: where did the blue go? The turn: the same light, seen from above, is somebody else's blue sky. Wording and sources are in `facts.md` on `claude/sprint-09-launch-lead`, section L37: "**some of** the blue missing from your sunset is lighting somebody else's blue sky"; never "40 times more than at noon". Say no number that is not there. Keep it apart from V64,
 which is about light too. Shows: an explainer drawn in code. Done: `media/V81.mp4` and `media/V81.json` as the sprint's README asks.
 
 **It is also the fact of V16**, the whiteboard, which passed long ago. So do not explain it the same way: V16 draws arrows on a board, this one is the sunset itself, and the turn, somebody else's blue sky, is what V16 does not have. If the
@@ -74,6 +77,6 @@ walks around an island hardly larger than itself. The numbers are computed on th
 
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, and **V65** fourteen of twelve: your target is met. V65 is among the first fifteen.
-- **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: dropped now too. Two visualizers are among the five weakest films that passed, and V69 takes its hour.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, and **V69** fifteen of twelve: your target is met. V69 is among the first fifteen, V65 is next in line.
+- **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: dropped now too. Two visualizers are among the five weakest films that passed.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

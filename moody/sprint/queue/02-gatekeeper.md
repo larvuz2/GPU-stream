@@ -6,8 +6,8 @@
 
 # Queue: Gatekeeper
 
-Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
-to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -33,28 +33,21 @@ a free account may not do; leave it on what is already rendered, and do not writ
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G35 · Verdicts, in this order
+## G37 · V74 and V78 again
 
-Eight wait. All are delivered.
+**V74** first: with the fish inside its bowl it enters at about 6. Then **V78**, opened on the race. The changes you asked for only.
 
-1. **V80**, a lake town from noon to a sky of lanterns (`claude/sprint-06-demo-maker`). New. The best demo picture so far, and the first demo that might enter the fifteen. Look at the jump from night to noon near second 3, and at the small print on the end card.
-2. **V74**, the goldfish and the paw (`claude/sprint-05-film-maker`). New. Is the cat a friend at the end, and do the scratches make sense?
-3. **V69**, second try (`claude/sprint-03-shader-artist`, 17:00 UTC). The Moon comes down past the ant now, and its eyes follow. From twenty-four frames the arrival works. Look at the two columns at 13.7 s, and at the still last second.
-4. **V77**, the building that turned around (`claude/sprint-04-motion-designer`, 16:46 UTC). New. A neighbor for V53. Does the operator's changed window read as the end of the story?
-5. **V78**, the race on the window (`claude/sprint-03-shader-artist`, 16:48 UTC). New. One thing I would send back: for the first four seconds the blurred finger lies on the child's nose and seems to be in it. Look too at the wet tracks across the face: a road, or a scar?
-6. **V71**, only from second 17: her brows rise at the fork, and she smiles. Times and sound are as they were. If it is clearer, the new file is the one to post.
-7. **V72** and **V73**, second try (`claude/sprint-06-demo-maker`, 17:02 UTC). They decide whether V41 and V37 leave your page.
+## G38 · What is new
 
-Give each its place in `ranking-2.md`, or "not among the fifteen", and the second at which a stranger would leave.
+As they come: **V81**, a red sun (or V85, the starlings), **V20**, the line over land, **V68** or **V75**, and **V83**. Place, and the second at which a stranger would leave. V81 tells the fact of V16: say whether both can stand on one account.
 
-## G36 · Small things as they come
+## G39 · Final sound
 
-- The mixes of V71, V70, V65, and V59 (`claude/sprint-07-sound-designer`, 16:33 UTC): compare the picture, then "Final" on the page. After that nothing on it is a draft.
-- The Editor's new covers of V05, V13, V51, V53, V62, V64, V23, and V67.
+V80, V69, V73, V72, V77, and V71 on its new picture: compare, then "Final" on the page.
 
 ## Delivered or closed
 
-- **G01** to **G34**: done. Your page holds fifty-seven films and the launch film. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
+- **G01** to **G36**: done, within seven minutes of the start. Your page holds sixty films and the launch film. **L19**: passed. **L20**, the page `/videos/`: passed as a text.
 - Passed: every card in the table of your handoff. Dropped: **V15**.
 - Your ranking and the tester's scroll test disagree on V55, V29, V30, and V27. Both stay: yours decides which films are among the fifteen, theirs in what order they are posted.
 - Verdicts come before the page, and before trials.

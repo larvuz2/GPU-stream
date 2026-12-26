@@ -6,8 +6,8 @@
 
 # Queue: Feature demo maker
 
-Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
-to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -51,15 +51,15 @@ distance. And say each thing on the moment it can be seen, above all the line th
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-Your target is met: fourteen have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: seventeen have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V72, V73, V80 · Delivered
+## V72, V73, V80 · Passed
 
-All three are with the Gatekeeper. A `fix` on any comes before a new card. V80 is the best picture this seat has made: more of that kind.
+All three. **V80 is place 11, the first demo among the fifteen**: a spectacle first and a feature second. That is the recipe for the next ones. V72 and V73 take the places of V41 and V37.
 
 ## V83 · A second app no film has shown
 
@@ -79,5 +79,5 @@ Draw the poster yourself, with no person who looks real. First read PhotoCraft's
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**: passed. Fourteen against six. **D01** and **D02**: passed.
-- No new split chats. **V57** is the only demo in or near the first fifteen, and it has none. V58 to V73 replace four weak films and do not count twice.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**: passed. Seventeen against six. **D01** and **D02**: passed.
+- No new split chats. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

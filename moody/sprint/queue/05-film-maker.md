@@ -6,8 +6,8 @@
 
 # Queue: 3D and code-film maker
 
-Written in hour 15 (26 December, 17:30 UTC) against `main` (42d2f06), the handoffs up to 17:02, and every verdict up
-to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,13 +41,19 @@ Fourteen of ten have passed: your target is met. Keep to one new card a shift, a
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-**What the strongest films are, and what holds a stranger.** Fifty-nine have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V48, V60, V67, V66, V70, all small stories. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Sixty-four have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V48, V60, V67, V66, V70, all small stories; V80, a spectacle, is new at 11. A fact or a spectacle that enters is worth more now than one more story. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V74, V71 · Delivered
+## V74 · Keep the fish in its bowl
 
-Both are with the Gatekeeper, V71 only for its new last seconds. A `fix` on V74 comes before a new card. **V68 comes next**, or V75 if you see no new idea for the drain within ten minutes.
+It came back (`verdicts/V74.md`), and with the first change it is about sixth of all. It renders in a minute, so do all three.
+
+- From 0.8 to 3 s the tail sticks out through the right side of the glass, and at 3.6 s it stands in the neck above the water. Move the fish left or make it smaller when it hides, clip it to the water, and look at frames 20 to 120 one by one.
+- At 15.4 s the cat slides in from the corner. Two paws over the edge first, then the head, then the body: half a second more.
+- From 4.5 to 6 s the fish only swims. Let it look at the scratch, or up at the window.
+
+Tell the Sound designer what moved. **V71 passed with her smile.** Then **V68**, or V75 if you see no new idea for the drain within ten minutes.
 
 ## V68 · The paper boat and the drain
 
