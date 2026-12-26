@@ -7,10 +7,10 @@
     cutroom codefilm show N                         one style's recipe: form, surface, light, motion, the check frame
     cutroom codefilm code N                         where its C++ starts, what to keep and what to change
     cutroom codefilm extract N [--name NAME]        its working C++ into codefilm/NAME, to adapt
-    cutroom codefilm proof DIR [--at 0,72,143] [--width 512]
+    cutroom codefilm proof DIR [--at 0,72,143] [--width 512] [--height N]
                                                     chosen frames as pictures, and DIR/out/proof.jpg of them
-    cutroom codefilm render DIR [--width 1024] [--start 0] [--frames 144] [--solo shot.cpp]
-                                [--name NAME] [--cover-frame N] [--jobs N]
+    cutroom codefilm render DIR [--width 1024] [--height N] [--start 0] [--frames 144]
+                                [--solo shot.cpp] [--name NAME] [--cover-frame N] [--jobs N]
                                                     DIR/out/NAME.mp4, its cover NAME.jpg, and NAME-sheet.jpg
 
 The library is petergpt/cpp-3d-styles (MIT): 630 numbered styles, each a
@@ -46,8 +46,11 @@ what upstream's printer runs; this command runs them differently in one way:
   read left to right and down, for `preview` with `look`.
 
 `proof` builds the program and draws only the frames named, at a small
-width, for checking a change before any film is rendered. Widths are
-divisible by 32, and the height follows 16:9 as upstream's printer has it.
+width, for checking a change before any film is rendered. Without `--height`
+widths are divisible by 32, and the height follows 16:9 as upstream's printer
+has it. With `--height` a film has any even size, a phone's 1080x1920 among
+them: the study draws the whole tall picture, at the next width divisible by
+32, since some studies draw no other, and the film is its middle (`trim`).
 Prints what was written, the time it took, and the facts of the film.
 """
 
@@ -122,11 +125,25 @@ def study_code(folder: Path) -> str:
     return found[1]
 
 
-def frame_size(width: int) -> tuple[int, int]:
-    """A width divisible by 32 and at least 64, and the 16:9 height upstream's printer gives it."""
+def frame_size(width: int, height: int | None = None) -> tuple[int, int]:
+    """The film's size: with no `height`, a width divisible by 32 and the 16:9 height upstream's printer gives it."""
+    if height is not None:
+        if min(width, height) < 64 or width % 2 or height % 2:
+            sys.exit("Choose an even width and height of at least 64, such as 1080 and 1920.")
+        return width, height
     if width < 64 or width % 32:
-        sys.exit("Choose a width divisible by 32 and at least 64, such as 512, 1024, or 1920.")
+        sys.exit("Choose a width divisible by 32 and at least 64, such as 512, 1024, or 1920, or give a --height too.")
     return width, width * 9 // 16
+
+
+def drawn_width(width: int) -> int:
+    """The width a study draws for a film of `width`: the next one divisible by 32."""
+    return -(-width // 32) * 32
+
+
+def trim(width: int, height: int) -> str:
+    """The FFmpeg filter that takes a film's middle from the wider picture drawn for it."""
+    return f"crop={width}:{height}"
 
 
 def build(folder: Path, code: str, solo: Path | None) -> list[str]:
@@ -163,14 +180,16 @@ def runs(start: int, frames: int, size: int = RUN_FRAMES) -> list[tuple[int, int
 
 def draw(program: list[str], unit: Path, width: int, height: int, first: int, count: int, out: Path) -> None:
     """Draw frames `first` to `first + count` and encode them as one part of the film, at `out`."""
+    drawn = drawn_width(width)
+    flag, colors, *encode = ENCODE
     with subprocess.Popen(
-        [*program, str(width), str(height), str(first), str(count)], cwd=unit, stdout=subprocess.PIPE
+        [*program, str(drawn), str(height), str(first), str(count)], cwd=unit, stdout=subprocess.PIPE
     ) as renderer:
         encoder = subprocess.run(
             [
                 tool("ffmpeg"), "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
-                "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-framerate", str(FPS),
-                "-i", "pipe:0", "-an", *ENCODE, str(out),
+                "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{drawn}x{height}", "-framerate", str(FPS),
+                "-i", "pipe:0", "-an", flag, f"{trim(width, height)},{colors}", *encode, str(out),
             ],
             stdin=renderer.stdout, check=False, capture_output=True, text=True,
         )  # fmt: skip
@@ -250,7 +269,7 @@ def render(args: argparse.Namespace) -> int:
     """Render a film of an extracted style on every core, with its cover and its sheet; the exit status."""
     folder = Path(args.dir)
     code = study_code(folder)
-    width, height = frame_size(args.width)
+    width, height = frame_size(args.width, args.height)
     if args.start < 0 or args.frames < 1:
         sys.exit("Use a start of 0 or more and at least one frame.")
     if args.solo is None and args.start + args.frames > STUDY_FRAMES:
@@ -315,7 +334,7 @@ def proof(args: argparse.Namespace) -> int:
     """Draw the frames `--at` names as pictures, and one sheet of them; the exit status."""
     folder = Path(args.dir)
     code = study_code(folder)
-    width, height = frame_size(args.width)
+    width, height = frame_size(args.width, args.height)
     if not re.fullmatch(r"\d+(,\d+)*", args.at):
         sys.exit("Use --at with frame numbers, such as 0,72,143.")
     wanted = [int(frame) for frame in args.at.split(",")]
@@ -326,17 +345,18 @@ def proof(args: argparse.Namespace) -> int:
     out = folder / "out"
     out.mkdir(exist_ok=True)
     unit = folder / "src" / code[:-1]
+    drawn = drawn_width(width)
 
     def one(frame: int) -> Path:
         picture = out / f"proof-{frame:03d}.png"
         pixels = subprocess.run(
-            [*program, str(width), str(height), str(frame), "1"], cwd=unit, check=True, capture_output=True
+            [*program, str(drawn), str(height), str(frame), "1"], cwd=unit, check=True, capture_output=True
         ).stdout
-        if len(pixels) != width * height * 3:
-            raise RuntimeError(f"frame {frame} came out as {len(pixels)} bytes, not {width * height * 3}")
+        if len(pixels) != drawn * height * 3:
+            raise RuntimeError(f"frame {frame} came out as {len(pixels)} bytes, not {drawn * height * 3}")
         subprocess.run(
-            [tool("ffmpeg"), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
-             "-i", "pipe:0", "-frames:v", "1", str(picture)],
+            [tool("ffmpeg"), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{drawn}x{height}",
+             "-i", "pipe:0", "-vf", trim(width, height), "-frames:v", "1", str(picture)],
             input=pixels, check=True,
         )  # fmt: skip
         return picture
@@ -378,6 +398,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         one = verbs.add_parser(verb)
         one.add_argument("dir", help="the folder extract wrote, such as codefilm/503-wet-streets-at-night")
         one.add_argument("--solo", help="a C++20 program of your own in the folder, drawn instead of the study")
+        one.add_argument("--height", type=int, help="the film's height, for another shape than 16:9, such as 1920 at a width of 1080")
         one.add_argument("--jobs", type=int, help="runs drawn side by side (default: every core)")
     verbs.choices["proof"].add_argument("--at", default="0,72,143", help="frames to draw, such as 0,72,143")
     verbs.choices["proof"].add_argument("--width", type=int, default=512)

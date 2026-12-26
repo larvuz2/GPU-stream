@@ -29,7 +29,7 @@ Results go to `out/` inside it.
 
 ## Proofs
 
-`cutroom codefilm proof DIR [--at 0,72,143] [--width 512] [--solo shot.cpp] [--jobs N]`
+`cutroom codefilm proof DIR [--at 0,72,143] [--width 512] [--height N] [--solo shot.cpp] [--jobs N]`
 
 Builds the program and draws only the frames named, one per core, as `out/proof-NNN.png`, and
 `out/proof.jpg`, the frames side by side, three across. It prints the sheet's path, the frames, the
@@ -38,8 +38,8 @@ error prints the compiler's message and stops.
 
 ## The film
 
-`cutroom codefilm render DIR [--name NAME] [--width 1024] [--start 0] [--frames 144]
-[--cover-frame N] [--solo shot.cpp] [--jobs N]`
+`cutroom codefilm render DIR [--name NAME] [--width 1024] [--height N] [--start 0]
+[--frames 144] [--cover-frame N] [--solo shot.cpp] [--jobs N]`
 
 - Builds once, draws the frames in short runs (at most twelve frames, at least one run for each core), encodes each run (H.264, film
   tune, CRF 17, a key frame a second, BT.709, 4:2:0), and joins them without encoding again.
@@ -51,6 +51,8 @@ error prints the compiler's message and stops.
 - Prints the first frame's brightness. Below 24 of 255 the film is kept but the command fails:
   a video never opens on black, so start later (`--start`) or light the opening in the C++.
 - Widths are multiples of 32; the height is 16:9 of it (1024 gives 576, 1920 gives 1080).
+  With `--height`, any even size: `--width 1080 --height 1920` for a phone, proofed at
+  `--width 270 --height 480`.
 - A study draws frames 0 to 143. `--start` and `--frames` take part of it; more than 144 frames
   needs a `--solo` program of your own (references/adapting.md).
 

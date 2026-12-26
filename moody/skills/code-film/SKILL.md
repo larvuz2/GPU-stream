@@ -155,9 +155,10 @@ film`, said first.
   not imported. A logo is redrawn as simple shapes, and only the person's own.
 - **Lettering is limited.** Some styles draw a few block letters as neon or wire (`word`); a
   title or a line of words is set afterwards by the edit (`cutroom edit NAME set 1 --text`).
-- **16:9 only.** The studies are composed for 16:9. A vertical film is a crop in the edit
-  (`cutroom edit NAME size 1080x1920`, then `cutroom edit NAME set 1 --fill`), which loses the
-  sides: say so before.
+- **A tall film needs its camera moved.** `--width 1080 --height 1920` on `proof` and `render`
+  draws the whole tall picture, but the studies are composed for 16:9: most show the same width,
+  so the subject is small with empty space above and below. Proof it tall first, then bring the
+  camera closer or lengthen the lens in the C++ until the subject fills the frame.
 - **Six seconds a study.** A study draws frames 0 to 143. A longer film is several adapted
   studies joined by `cutroom edit`, or one program of your own with its own timeline (`--solo`,
   references/adapting.md).

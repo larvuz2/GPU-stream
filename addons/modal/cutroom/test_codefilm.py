@@ -98,6 +98,14 @@ def test_a_width_upstreams_printer_would_refuse_is_refused():
             codefilm.frame_size(width)
 
 
+def test_a_height_gives_a_film_any_even_shape():
+    assert codefilm.frame_size(1080, 1920) == (1080, 1920)
+    assert (codefilm.drawn_width(1080), codefilm.drawn_width(1024)) == (1088, 1024)
+    for size in ((1081, 1920), (1080, 1921), (1080, 32)):
+        with pytest.raises(SystemExit, match="even width and height"):
+            codefilm.frame_size(*size)
+
+
 def test_a_study_cannot_be_rendered_past_its_last_frame(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     folder = study(tmp_path)
@@ -120,6 +128,25 @@ def test_a_film_drawn_in_parallel_runs_comes_out_whole_in_order_with_its_cover_a
     assert not list((folder / "out").glob(".render-*")), "the parts are cleared away"
     said = capsys.readouterr().out
     assert "40 frames" in said and "first frame: brightness" in said
+
+
+@builds
+def test_a_tall_film_is_the_middle_of_a_picture_drawn_at_a_width_every_study_takes(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    folder = study(tmp_path)
+    # Each frame gray, but for the two columns the film leaves out at each side, which are white
+    edged = PROGRAM.replace("std::fwrite(", "for (int i = 0; i < w * h * 3; i++) if (i / 3 % w < 2 || i / 3 % w > w - 3) frame[i] = 255;\n    std::fwrite(")
+    (folder / "src" / "9" / "main.cpp").write_text(edged.replace("if (argc != 6)", "if (argc != 6 || std::atoi(argv[2]) % 32)"))
+    size = ["--width", "92", "--height", "160"]
+    assert codefilm.main(["render", str(folder), *size, "--frames", "24", "--name", "tall"]) == 0
+    made = codefilm.facts(folder / "out" / "tall.mp4")
+    assert (made["width"], made["height"], made["frames"]) == (92, 160, 24)
+    assert codefilm.main(["proof", str(folder), *size, "--at", "0"]) == 0
+    pixels = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(folder / "out" / "proof-000.png"), "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+        check=True, capture_output=True,
+    ).stdout  # fmt: skip
+    assert len(pixels) == 92 * 160 and set(pixels) == {60}, "the whole picture, and nothing of what was drawn beside it"
 
 
 @builds
