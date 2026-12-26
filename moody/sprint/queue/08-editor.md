@@ -30,21 +30,16 @@ says, in its words, and a video says nothing about what is free.
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
-## E32 · Days 1 to 5, settled
+## E32 · What is left of days 1 to 5
 
-Your nine of days 1 to 3 are final: **V53, V60, V51, V24, V27, V01, V13, V32, V05**. My list had V08 in it; yours stands, and the page `/videos/` follows it. They do not move until Gus has said something. In days 4 and 5:
+V66, V61, V63, and V58 are in, and days 1 to 3 are final; the page `/videos/` has the same nine. Two moves are left:
 
-- **V66** takes V30's row on day 4; V30 goes to day 6, V28 to where a row is free. V32, the other flat drawing, is on day 3, so that is right.
 - **V08** takes V52's row on day 5 once its counter has a mark; V52 goes to day 15.
 - **V67**, if it passes with a rank in the fifteen, takes V49's row on day 5; V49 goes to the second week, as the Gatekeeper asks.
 
 ## E03 · Cut what passed
 
-**V66** first, then **V61** (second week, a week from V24), **V63**, and **V58**, which takes V39's row: post it as Chrome or Edge only, and the keys are drawn. All four have their final sound. Then what passes this hour. **V29-shorter** (Scout) is a second opening for V29 once the Gatekeeper has seen it.
-
-## E33 · Rows of cards that are gone
-
-V11 and V50 are dropped: give their rows on days 18 and 19 to V70 and V71. A row V38 or V39 leaves is not a loss: they are the weakest two.
+V67, V65, V62, V23, V64, and V59 (it takes V38's row) are with the Gatekeeper. **V29-shorter** (Scout, 12.6 s) is a second opening for V29 once the Gatekeeper has seen it. One line of Spanish to change, V31's: last section of `spanish.md` on `claude/sprint-09-launch-lead`.
 
 ## E22 · Fewer bytes
 

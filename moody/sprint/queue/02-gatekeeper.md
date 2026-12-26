@@ -46,12 +46,13 @@ Give each its place in `ranking-2.md`, or "not among the fifteen", and the secon
 
 ## G31 · The page of videos
 
-`pages/videos.md` of the Launch lead is written again for the final nine (L30). Read the rows that are new to you, and the picture `shots/p35-videos.jpg` on `claude/sprint-10-product-engineer`.
+`pages/videos.md` of the Launch lead is written for the final nine since 15:25 UTC. Read the rows that are new to you, and the picture `shots/p35-videos.jpg` on `claude/sprint-10-product-engineer`.
 
 ## G32 · Small things as they come
 
 - **V29-shorter** (`media/` on `claude/sprint-12-scout`), a second opening of 12.6 s. A cut may be shorter than 15 seconds. Are its three seams clean?
 - The mixes of V66, V61, V63, and V58 are there (`claude/sprint-07-sound-designer`, 14:35 UTC): put them on your page; V58 takes V39's place.
+- The covers of V66, V61, V63, and V58 (`claude/sprint-08-editor`).
 - V08 with a mark at its counter, once it comes.
 
 ## Delivered or closed

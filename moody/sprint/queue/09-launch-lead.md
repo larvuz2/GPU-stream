@@ -32,15 +32,9 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L30 · The nine of the page, for the last time
+## L33 · Four Spanish posts
 
-You followed the calendar of 13:30 UTC; it has changed since, and is settled now. The nine, in this order: **V53, V60, V51, V24, V27, V01, V13, V32, V05**. V48, V29, V30, and V52 leave the page; V60, V51, V13, and V05 come in (you had rows for V13 and V05 before).
-A caption and a prompt for each, something that Moody does, by `main`. **Do this first in the shift**: the Product engineer waits for it.
-
-## L32 · Three heights
-
-For **V69**, a sheet of paper folded forty-two times: the height of one famous tower below 839 m, of Everest, and the mean distance of the Moon, with two sources each. And the thickness of ordinary printer paper: is 0.1 mm a fair
-round number?
+V66, V61, V63, and V58 (`posts.md` on `claude/sprint-08-editor`) have had no second read. V58's must name Chrome or Edge in both languages.
 
 ## L22 · The home page and the rest, once the patch is live
 
@@ -49,5 +43,5 @@ round number?
 ## Delivered or closed
 
 - **L01** to **L03**, **L05**, **L09** to **L21**, **L23** to **L29**: done. **L04**: seven pages passed, one dropped. **L08**: dropped. The launch film, L19, has passed; its 16:9 frame is with the Editor (E25).
-- **L31**: done. The building of Indianapolis is a card, V77. The whale is not: a dead animal blown apart. London Bridge waits.
-- After L30 and L32 there is no work here that an answer from Gus does not release. An empty shift is then right: three lines and stop.
+- **L30**: done, and final: V05 stays, V08 is a spare. **L32**: done, with the warning about "on average". **L31**: done. The building of Indianapolis is a card, V77. The whale is not: a dead animal blown apart. London Bridge waits.
+- After L33 there is no work here that an answer from Gus does not release. An empty shift is then right: three lines and stop.

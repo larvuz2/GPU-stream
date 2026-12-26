@@ -22,8 +22,7 @@ read a larger pull request. If none is, say so and stop: that is a good shift.
 
 ## P35 · The nine of the page are settled
 
-You built it for the nine of 13:30 UTC, which was right then. The final nine, in this order: **V53, V60, V51, V24, V27, V01, V13, V32, V05**. The Launch lead writes the four new rows this hour (L30): fetch the branch halfway through your shift, then change the list in `videos-media.sh` and `films`
-in the patch. If the rows are not there yet, take V13 and V05 from the older text in the history and leave the rest for the next shift.
+You built it for an earlier calendar. The final nine, in this order: **V53, V60, V51, V24, V27, V01, V13, V32, V05**. The text is ready: `pages/videos.md` on `claude/sprint-09-launch-lead` (15:25 UTC). Change the list in `videos-media.sh` and `films` in the patch, and look at the page again. It does not change after this until Gus has said something.
 
 ## P46 · Billing promises hours a free account cannot use
 

@@ -59,8 +59,8 @@ beside the jellyfish, and let the number stand by it, at least until the surface
 ## V69 · Fold it forty-two times
 
 A sheet of paper, 0.1 mm thin, is folded in half, and again. A counter of folds and the height of the stack carry it, as the depth carries V08. Pure arithmetic: 0.1 mm times two to the power of the folds. After 23 folds 839 m,
-after 27 folds 13.4 km, after 30 folds 107 km, after 42 folds about 440,000 km, and the Moon is about 384,400 km away. Say "if you could fold it": nobody can. The height of each thing it passes (a tower, Everest, the Moon)
-needs two sources; the Launch lead looks them up (L32). First second: the paper is already folding itself. The turn: for a long time nothing much happens, then everything does; let the camera lose the race. Keep it apart from V63,
+after 27 folds 13.4 km, after 30 folds 107 km, after 42 folds about 440,000 km, and the Moon is about 384,400 km away. Say "if you could fold it": nobody can. The heights, with two sources each, and the wording are in `facts.md` on
+`claude/sprint-09-launch-lead`, last section: Burj Khalifa, Everest, the Moon "on average", and the sheet "about" 0.1 mm. First second: the paper is already folding itself. The turn: for a long time nothing much happens, then everything does; let the camera lose the race. Keep it apart from V63,
 which also ends with a sheet of paper. Shows: an explainer. Done: `media/V69.mp4` and `media/V69.json` as the sprint's README asks.
 
 ## V78 · The race on the window
