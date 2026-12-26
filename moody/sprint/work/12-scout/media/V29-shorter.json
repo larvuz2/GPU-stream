@@ -1,0 +1,23 @@
+{
+  "card": "V29",
+  "title": "One paper bird (shorter cut)",
+  "style": "C++ cut-paper renderer: papel picado in the wind, after C++ 3D Styles recipe 286",
+  "feature": "Films drawn in code",
+  "claims": [
+    {
+      "text": "Moody draws films in code",
+      "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it (motion graphics drawn in code); the live page was not opened by this seat. This film itself is v29/paper.cpp."
+    },
+    {
+      "text": "Open moody.tools",
+      "source": "The sprint's one line at the end."
+    }
+  ],
+  "credits": [
+    "C++ 3D Styles by petergpt and contributors (MIT); Archivo Black (OFL); no outside models, textures, or sounds.",
+    "Music: V29-track, synthesized in code by the Sound designer, two seconds of its climb cut out"
+  ],
+  "seconds": 12.6,
+  "sound": "draft",
+  "remake": "python3 moody/sprint/work/12-scout/trials/early-turn/cut.py FROM TO 2, where FROM holds V29.mp4, V30.mp4, and V55.mp4 of the Sound designer's media folder"
+}

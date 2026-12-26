@@ -45,3 +45,32 @@ Second at which each reader left; "end" is the end. Everyone who stayed for the 
 
 `V29-shorter` also leaves out the flight, 10.0 to 13.0 s, so that the other birds come out at 6.0 s; it is 12.6 s long. Four fresh agents see it with V55 and V30 whole, as before. The payoff is again the other birds. It helps if
 at least three of four are still there after 6.1 s and name the other birds, against none of eight in round 1. This is a second try at one film, and cannot save the general rule.
+
+### Result: it helps this film
+
+| Reader | V29-shorter | V55, whole | V30, whole |
+| --- | --- | --- | --- |
+| 9 | left at 10, saw the other birds | 17.5 | **4** |
+| 10 | left at 10, saw them | 17 | **4** |
+| 11 | left at 10.5, saw them | 17.5 | 16.5 |
+| 12 | left at 10, saw them | 17 | end |
+
+All four stayed for the other birds, named them, and left at the end card, against none of eight before. `media/V29-shorter.mp4` is that cut.
+
+V30 whole lost two of these four at 4 s, for "the same flip over and over". Over both rounds six of eight reached its mouse, and all four of its short cut did. That was not the question of round 2, but it is a reason to try
+a V30 that loses only the second and third flip, 1.4 to 4.3 s, and keeps the stack and the syrup.
+
+## What I would write in the makers' queues instead
+
+"A first turn before second 4" is not shown, and V55 is the counterexample: its turn comes at 7 s, and eight of eight stayed, because its caption asks a question they want answered. Better, and closer to what the readers said:
+
+> By second 4 the viewer has a question, and has seen someone try. The same movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends.
+
+This is my reading of three films, found after the fact and tested on one. It is not in a skill, and there is no patch for one.
+
+## Weak points
+
+- Machines looking at stills, two a second, all of one model; no sound, no motion. A sheet shows four seconds at once, so the seconds are estimates, and a reader who opens a sheet has seen all of it.
+- They were told that they are a little bored and flick away most videos, and still nearly all stayed for V55 and V30: a real feed is harsher.
+- The tester's readers (`t18.md`) left V55 at 5 to 7 s, and mine stayed. Theirs compared fifteen films, mine saw three. Neither number is a prediction.
+- `V29-shorter` lasts 12.6 s, under the sprint's 15, and V30's short cut 10.9 s.
