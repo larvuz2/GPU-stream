@@ -34,3 +34,18 @@ Measured on the final or ready mixes, with the voice and the music apart.
 | V91 | harp, upright bass, the same four seconds under each picture | 13 dB, 0 of 25 | ready, waits for the picture |
 
 Free for the next films: accordion, oboe, viola, vibraphone, felt piano, dulcimer, banjo.
+
+## Added in shift 21
+
+| Film | Players | Margin: median, half seconds under 6 dB | State |
+| --- | --- | --- | --- |
+| V20 | steel guitar, recorder, upright bass | 13 dB, 1 of 37 | final |
+| V86 | marimba, kalimba, upright bass, the soundfont's surf | 13 dB, 1 of 36 | final |
+| V91 | harp, upright bass, the same figure under each picture | 13 dB, 0 of 30 | final |
+| V92 | a few felt piano notes over the maker's chain, breeze, birds, and crickets | 16 dB, 1 of 32 | ready, waits for a new invitation |
+| V95 | banjo, accordion, upright bass | 14 dB, 0 of 37 | ready, waits for the picture |
+| V94 | the maker's: kalimba, marimba, upright bass, shaker | the maker's number: 7 dB or more | draft, not judged in its new form |
+| V97 | the maker's: kalimba, marimba, shaker | the maker's numbers: 16 dB median, 10 least | waits for the picture; loses 4.8 LU on a phone speaker |
+
+Kalimba and marimba are now in V86, V94, and V97: **for the next films** take neither. Free: oboe, viola, vibraphone,
+dulcimer, flute, clarinet.
