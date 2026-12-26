@@ -11,6 +11,7 @@ from a seeded generator, so a render repeats sample for sample.
 from __future__ import annotations
 
 import numpy as np
+import soundfile
 from pedalboard import HighpassFilter, LadderFilter, LowpassFilter, Pedalboard, Reverb
 
 RATE = 48_000
@@ -59,6 +60,11 @@ def place(bus: np.ndarray, sound: np.ndarray, at: float, gain: float = 1.0) -> N
     stop = min(len(bus), start + len(sound) - skip)
     if stop > start:
         bus[start:stop] += gain * sound[skip : skip + stop - start]
+
+
+def write(file: object, sound: np.ndarray) -> None:
+    """Writes a sound at the mix's rate, in floating point so that nothing clips before the master."""
+    soundfile.write(file, sound, RATE, subtype="FLOAT")
 
 
 def sine(frequency: np.ndarray | float, t: np.ndarray) -> np.ndarray:

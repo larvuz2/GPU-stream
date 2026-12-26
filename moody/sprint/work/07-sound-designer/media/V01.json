@@ -1,0 +1,33 @@
+{
+  "card": "V01",
+  "title": "What falls into a black hole",
+  "style": "shader film",
+  "feature": "explainers drawn in code on a voice",
+  "claims": [
+    {
+      "text": "This film was drawn in code.",
+      "source": "v01/v01.glsl and v01/make.py; the feature, motion graphics drawn in code and timed to a voice-over: https://moody.tools/text-to-animation/"
+    },
+    {
+      "text": "Redshift z = 1 / (sqrt(r / rs) - 1) for free fall from rest at infinity, light sent straight back to a distant observer.",
+      "source": "Schwarzschild metric: dt_obs/dtau = 1 / (1 - sqrt(rs/r)); derivation in the handoff. Background: https://en.wikipedia.org/wiki/Gravitational_redshift and https://en.wikipedia.org/wiki/Schwarzschild_metric (not fetched in this shift)"
+    },
+    {
+      "text": "It is through in five and a half seconds by its own clock; for us it never arrives.",
+      "source": "tau = (2/3)(6^1.5 - 1) rs/c = 9.13 rs/c = 5.48 s from r = 6 rs, rs/c = 0.6 s"
+    },
+    {
+      "text": "Real time for a 61,000-Sun black hole.",
+      "source": "rs/c = 2GM/c^3 = 9.85 microseconds per solar mass; 0.6 s is 60,900 solar masses"
+    }
+  ],
+  "credits": [
+    "Photon bending in the Schwarzschild form common to public black hole shaders",
+    "Voice: Kokoro (Apache-2.0 weights), af_heart",
+    "Fonts: Archivo Black, IBM Plex Mono (OFL)",
+    "Music: synthesized for this video by the Sound designer"
+  ],
+  "seconds": 24.5,
+  "sound": "final",
+  "remake": "python3 moody/sprint/tools/setup.py && git fetch origin claude/sprint-03-shader-artist && sh moody/sprint/work/07-sound-designer/tools/remix.sh V01"
+}

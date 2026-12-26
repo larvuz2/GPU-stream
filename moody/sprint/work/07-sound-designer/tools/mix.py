@@ -94,6 +94,30 @@ def under(sound: np.ndarray, spoken: np.ndarray, margin: float) -> np.ndarray:
     return sound * min(1.0, voice * 10 ** (-margin / 20) / max(other, 1e-9))
 
 
+def margin_report(spoken: np.ndarray, rest: np.ndarray) -> str:
+    """How far the voice stands over everything else, per half second of speech: the median and the worst."""
+    step = synth.RATE // 2
+    margins = [(20 * np.log10(np.sqrt(np.mean(spoken[a : a + step] ** 2)) / np.sqrt(np.mean(rest[a : a + step] ** 2) + 1e-12)),
+                a / synth.RATE)
+               for a in range(0, len(spoken), step) if np.sqrt(np.mean(spoken[a : a + step] ** 2)) > 0.03]
+    (low, at), median = min(margins), np.median([m for m, _ in margins])
+    return f"voice over the rest: median {median:.1f} dB, lowest half second {low:.1f} dB at {at:.1f} s"
+
+
+def finish(video: Path, out: Path, spoken: np.ndarray, rest: np.ndarray, fade: float = 0.4) -> None:
+    """Sums the voice and the rest, fades the end, masters onto the picture, and prints what the file measures."""
+    mixed = spoken + rest
+    ends = round(fade * synth.RATE)
+    mixed[-ends:] *= np.linspace(1, 0, ends)[:, None]
+    with tempfile.TemporaryDirectory() as folder:
+        premix = Path(folder) / "premix.wav"
+        soundfile.write(premix, mixed, synth.RATE, subtype="FLOAT")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        lufs, peak = master(premix, out, ["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"], video)
+    print(f"{out}: {lufs:.1f} LUFS, {peak:.1f} dBTP")
+    print(margin_report(spoken, rest))
+
+
 def main() -> None:
     """Mix the sources named on the command line onto the video and print what the result measures."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -125,12 +149,7 @@ def main() -> None:
             soundfile.write(folder / "voice.wav", spoken, synth.RATE, subtype="FLOAT")
             music = under(duck(music, folder / "voice.wav", folder, 0.025, 4), spoken, 17 - arguments.music_gain)
             effects = under(duck(effects, folder / "voice.wav", folder, 0.05, 1.8), spoken, 15)
-            step = synth.RATE // 2
-            margins = [(20 * np.log10(np.sqrt(np.mean(spoken[a : a + step] ** 2))
-                                      / np.sqrt(np.mean((music + effects)[a : a + step] ** 2) + 1e-12)), a / synth.RATE)
-                       for a in range(0, len(spoken), step) if np.sqrt(np.mean(spoken[a : a + step] ** 2)) > 0.03]
-            (low, at), median = min(margins), np.median([m for m, _ in margins])
-            print(f"voice over the rest: median {median:.1f} dB, lowest half second {low:.1f} dB at {at:.1f} s")
+            print(margin_report(spoken, music + effects))
         mixed = spoken + music + effects
         fade = round(arguments.fade_out * synth.RATE)
         if fade:
