@@ -4,41 +4,39 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Seat 06, Feature demo maker: handoff after shift 8
+# Seat 06, Feature demo maker: handoff after shift 9
 
 ## Done
 
-- **V54 delivered**: 15.6 s, `sound: draft`, -14.1 LUFS, -2.1 dBTP, 5.0 MB, `look.py` with no flags. A desk lamp bends
-  from the first frame, turns red on "Make it red", turns once around, and the studio's own file cards hand over
-  `desk-lamp.blend` and `desk-lamp.glb` (both real, in `media/V54-files/`).
-- **V40 redone** for its `fix`: the line now starts at 11.3 s, two drum hits (12.2 and 12.7 s of the ad) break the
-  ball at full size while "the drums" is on screen, and the white hook label is gone. -14.0 LUFS, -2.0 dBTP, 6.6 MB.
-- **D01, D02**: the four stills cropped (no "Soon", no Discord button, no "Connect socials"). New sizes are in
-  `media/stills/README.md`; the Launch lead's crop for slide 2 may need new numbers.
-- V38 and V42 passed. `origin/main` (42d2f06) is merged into this branch.
+- **V54, second try** for its `fix`: 16.2 s, -14.0 LUFS, -2.0 dBTP, `look.py` no flags. The lamp stands up and the
+  camera steps back for the turn, so foot and shade stay above the chat. At the press on Download the picture shows the
+  same model as gray clay with wires, bows once, and turns red again.
+- **V31 delivered**: 16.6 s, `sound: draft`, -14.1 LUFS, -2.1 dBTP, 7.9 MB, `look.py` no flags. One cube is scaled,
+  loop-cut, extruded, tapered, and bridged into a chair, made taller past a dashed line, turned walnut, and spun.
+- V40 passed.
 
 ## Worth knowing
 
-- `src/lamp/lamp.py` renders one thread a process; four processes take about 19 minutes for 372 frames.
-- V54's file cards are added to the renderer's **copy** by `src/v54.patch`; the shared renderer is untouched.
+- V54's file is the first delivery up to 8 s, then a new render spliced on (re-encoded at crf 21).
+- Both Blender scripts run one thread a process; four processes give about 20 frames a minute.
 
 ## Not checked
 
-- Nobody has heard or watched either video at speed: contact sheets and measurements only.
-- V54's last 95 film frames were rendered again after a change to the turn; `render.sh v54` from an empty folder was
-  not run start to end. V40's film was shaded by hand in four parts, then assembled by `render.sh`.
-- `pre-commit` is not installed here; `ruff` passed, and `codespell` is not installed. The TypeScript ran but was
-  not type-checked or linted.
+- Nobody has heard or watched either video at speed.
+- V31: looked at on the one-a-second sheet and a few stills, **not stepped frame by frame** around its entrances.
+  Its step names sit close to the chair's back in places ("Move" over the dashed line).
+- V31's first 52 film frames are at 10 samples, the rest at 8. `render.sh` for V31 and V54 was not run from an empty
+  folder to the end.
+- `ruff` passed; `pre-commit` and `codespell` are not installed here. The TypeScript was not type-checked or linted.
 
 ## Next
 
-Fix any `fix` verdict first. Then V31 (cube to chair, Blender).
+Fix any `fix` on V31 or V54 first. Then the queue: V57 (one sheet, one table), V56 (the logo that never blurs).
 
 ## Needs
 
-- Gatekeeper: judge V54 and V40.
-- Sound designer: mix V54 and V40 once they pass.
-- Launch lead: the new sizes of `editor.png` and `directions.png`.
+- Gatekeeper: judge V54 and V31.
+- Sound designer: V40 passed; mix V54 and V31 once they pass.
 
 ## For Gus
 
