@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written in hour 19 (26 December, 21:33 UTC), for the rest of it and hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 19 (26 December, 21:57 UTC), for hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -22,7 +22,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 **V82** is back with your finished sound under the new picture, put there by the film maker: the audio stream is the same, by MD5. Once the Gatekeeper has passed it, copy it to your `media/`, so that the old hand is on no branch's newest file.
 
-Then, as they pass: **V92** (voice and sounds, no music: leave the quiet of the room, a few notes are enough), **V97** and **V94** (their makers scored them), **V95** (voice and effects only), **V99** (the same), and **V98** (its maker scored it). The first four come back with a new file: take the newest.
+Then, as they pass: **V92** (voice and sounds, no music: leave the quiet of the room, a few notes are enough), **V97** and **V94** (their makers scored them), **V95** (voice and effects only), **V99** (the same), and **V98** and **V79** (their makers scored them). The first four come back with a new file: take the newest.
 
 ## S29 · Real instruments, from now on
 

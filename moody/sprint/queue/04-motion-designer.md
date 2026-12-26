@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written in hour 19 (26 December, 21:33 UTC), for the rest of it and hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 19 (26 December, 21:57 UTC), for hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -71,6 +71,12 @@ Angle: `dare`. After this, you know how old the pyramid already was for Cleopatr
 After V89, or before it if you see it more clearly. Map story or paper theater: two fists side by side are a chain of hills, and a tiny walker carries a sack of days over them. Each knuckle is a month of 31 days, each valley a shorter one; in February the walker sinks in to the hat. Then the joke that makes one remember it: from the last knuckle of one hand to the first of the other there is no valley, so July and August are both hills.
 First second: somebody stands on a knuckle. The hand is seen as a hand by second 4. The film gives the viewer something they carry with them always. Count both fists on your own contact sheet: seven hills and five valleys, January to December. Shows: the style it is made in. Angle: `callback`. After this, you can read the length of any month off your fists.
 Done: `media/V101.mp4` and `media/V101.json` as the sprint's README asks.
+
+## V106 · A strip with only one side
+
+After V101. Paper explainer, or cut paper. A little painter walks along a paper ring and paints the outside red, to keep the inside white. One round later the painter meets the wet red from behind: there is no inside. Then the scissors: cut the ring along its middle, and everybody expects two rings. It is one, twice as long. First second: a painter with a brush stands before a wall that is wet already, and looks at the brush.
+The half twist that makes it is shown before the painter sets out, small and in full view, and nobody speaks of it until the end. The film gives the viewer something to do with a strip of paper, some tape, and scissors. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. The strip has to be right in every frame: compute it, do not draw it by eye. No ant (V69, V86) and no cat. Shows: the style it is made in. Angle: `dare`.
+After this, you can make a ring with only one side. Done: `media/V106.mp4` and `media/V106.json` as the sprint's README asks.
 
 ## Delivered or closed
 

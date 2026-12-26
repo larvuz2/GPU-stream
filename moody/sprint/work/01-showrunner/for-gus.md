@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 19 (26 December, 21:40 UTC), and shortened. Seventy-six videos have passed, all with their final sound; the target was forty. Five more are being changed. The most valuable first. Links open the file on its branch.
+Brought up to date in hour 19 (26 December, 21:57 UTC), and shortened. Seventy-six videos have passed, all with their final sound; the target was forty. Eight more are with the Gatekeeper, three of them new. The most valuable first. Links open the file on its branch.
 
 ## 0. Please do not post V82, the cloud that chases a man
 

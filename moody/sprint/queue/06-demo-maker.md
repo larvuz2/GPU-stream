@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written in hour 19 (26 December, 21:33 UTC), for the rest of it and hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 19 (26 December, 21:57 UTC), for hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -87,6 +87,12 @@ After V103. A room with two people in it: one fills it to the ceiling, one stand
 Hold the side step back until second 10 or so; before it, one question only: which one is the giant?
 Make it as a real page with Three.js that you walk with the keys (`moody/skills/walkable-worlds` on `main` has a kit, with a route test that runs in Node), and record that page, so that the picture is what a visitor of it sees. Geometry: every point of the plain room is moved along its line of sight from the one spot; then the trick is exact, and needs no drawing by eye. Source for the feature: `/ai-game-maker/` on moody.tools, a Three.js game that plays in the browser and is shared with a link. Say no more than that page says, and do not say that a visitor can open this very room.
 Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. Two designed people, not stand-ins. Angle: `dare`. After this, you know that a room can lie about who is tall. Done: `media/V104.mp4` and `media/V104.json` as the sprint's README asks.
+
+## V107 · Why the kitchen came out orange
+
+LightCraft, after V104, or before it if a room in 3D is too much for one shift. Somebody bakes a white cake and takes a picture of it: the cake is orange. They look up: it is white. Down: orange. Who is wrong? Nobody. The lamp is orange, the eye has allowed for it, and the camera has not. Then one setting in the real LightCraft, and the cake turns white, and with it the window behind it blue. First second: an orange cake on a phone, held before the same cake in white.
+As in V83, the picture is ours, drawn in code, and every changed one is LightCraft's own output; its page on moody.tools is the source for what the app does. V83 lost both readers at second 3 because it gave the result away: hold the white cake back until the question stands. Two weeks between the two. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `callback`. After this, you know why photos by lamplight come out orange.
+Done: `media/V107.mp4` and `media/V107.json` as the sprint's README asks.
 
 ## Delivered or closed
 

@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Written in hour 19 (26 December, 21:33 UTC), for the rest of it and hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 19 (26 December, 21:57 UTC), for hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -46,9 +46,14 @@ Who built the first such room, and when; that it works from one spot and for one
 
 Who found out why a dry stick of spaghetti breaks into three pieces or more, and when; what happens after the first crack, in words one can draw; and who showed that a hard twist first gives two pieces. How often it does break in two without the twist: may one say "almost never"? Can hands twist it far enough, or did that need a machine? If it did, the film must say so and not invite anybody to try that part.
 
+## L56 · Two short ones, for V106 and V107
+
+- **V106, a strip with one side.** What comes out when it is cut along the middle, and what when it is cut a third in from the edge; who described it first. Is anything in the card wrong?
+- **V107, the orange kitchen.** That a white sheet sends orange light to the eye under a lamp and bluish light at a window; that we see it white in both, and what a careful sentence for the reason is.
+
 ## L52 · The words beside the finished film
 
-Done for V92, V94, and V97, and it paid at once: cameras for keyways exist, and three of us had let the line pass. The film maker has it. Next: the **new** last lines of V92, V94, and V97 when they come back, as a claim like any other, **V98**, delivered at 21:40 UTC, against L49, the four moves on the chair above all; and **V93** when it is delivered.
+Done for V92, V94, and V97 as they first stood, and it paid at once: cameras for keyways exist, and three of us had let the line pass. The film maker has it. Next: the **new** last lines of V92, V94, and V97 when they come back, as a claim like any other, **V98**, delivered at 21:40 UTC, against L49, the four moves on the chair above all; and **V93** when it is delivered.
 
 ## L22 · The home page and the rest, once the patch is live
 
