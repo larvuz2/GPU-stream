@@ -39,23 +39,17 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-## V97 · Two changes are left
+## V97 · One change, and it decides whether the trick is believed
 
-"The best premise of the evening." Your version of 21:35 UTC crossed with `verdicts/V97.md`. I have looked at it at 7 s and 23.5 s:
+All three changes of the verdict are in: thank you. Then I looked at 12 to 16 s (22:25 UTC). **The film takes the mouse away itself.** At about 13.9 s, while the ring is round her and the voice says "She is standing in your blind spot", a hole closes over her, and she is gone from the picture. So a viewer whose eye did it cannot tell, and one whose eye did not sees her go all the same: the proof is spent.
 
-- **The new invitation is good**: "What would you hide? Ask a chat for a film where it vanishes." It names what comes back and what to do.
-- **The mouse stays where it stands now.** By my measure it is about 665 pixels from the cat's nose, some 4.3 cm on a phone 7 cm wide, so it goes near 16 cm instead of 14. That is what the trick needed.
-
-Still open, both from the verdict:
-
-1. **The mouse about a quarter smaller**, with the same middle, and still from 3 to 14 s; then its tail is inside the safe area as well. And the voice says **"Look at the cat's nose"**, with the ring small and around the nose, if it does not yet.
-2. **The paper lies over the top of the brain** at 23.5 s. Hang the brain lower, or the paper higher.
-
-Gus is asked to try it once; it is not posted before. **V20** and **V87** have passed, and are mixed.
+**Leave her standing until the cut to the eye**, on her spool, moving as little as before. Then the best second of the film is free: "Gone? Open the other eye", and there she is. "She was standing in your blind spot" can follow, or lead into the eye. Keep the brain that paints her over later: that is the explanation, not the test. The first second may keep its hole as well.
+If the Gatekeeper has passed it meanwhile, make the change anyway, and say so in the handoff: it is not mixed yet.
 
 ## V79 · Delivered, with one line to change
 
-A stone with a face, a number, and a journey: charming, and one follows it from the river to the cactus. With the Gatekeeper. **The invitation:** "No camera rode that truck" opens as V88 does ("No camera ever met this fox"), and as a film of the factory. "Get your own journey drawn" is good; write a new first half. Voice, paper, and `cta`.
+A stone with a face, a number, and a journey: charming, and one follows it from the river to the cactus. With the Gatekeeper. **The invitation still begins "No camera rode that truck"**, as V88 does, and two films of the factory. "Get your own journey drawn" is good; write a new first half, out of the stone and its number. Voice, paper, and `cta`.
+From 21 s the picture is one view for eight seconds. The truck that drives away empty is a good idea; if it is cheap, let it carry something, or let the stone look after it.
 
 **V89 is the next new card.**
 
