@@ -1,0 +1,53 @@
+{
+ "id": "moody-factory-sea-floor-got-up",
+ "title": "The bottom of the sea got up last night",
+ "about": "Wartime sonar saw a sea floor that moved after dark. It had eyes: a living layer that climbs toward the surface every night.",
+ "kind": "film",
+ "cta": {
+  "angle": "callback",
+  "words": "If you're up too, start chatting, and let your own film surface.",
+  "at": 24.0
+ },
+ "takeaway": "After this, you know that a layer of living animals, thick enough to fool sonar into seeing a sea floor, climbs toward the surface every night, and you will tell somebody.",
+ "sources": [
+  {
+   "claim": "Sonar crews in World War Two saw a sea floor that was too shallow and moved after dark.",
+   "url": "https://oceanexplorer.noaa.gov/facts/dsl.html",
+   "says": "Opened. NOAA Ocean Exploration: during World War II, technicians using the newly invented sonar found that 'the seafloor seemed to be much shallower than expected, and its depth changed during the night'. It was not the seafloor but the deep scattering layer, seen in ocean basins all over the world."
+  },
+  {
+   "claim": "Sound was bouncing off fish, squid, and jellyfish.",
+   "url": "https://oceanexplorer.noaa.gov/facts/dsl.html",
+   "says": "Opened. 'They were actually seeing a thick layer of fish, squid, jellyfish, and other marine organisms', typically around 300 to 500 meters; swim bladders can reflect sound so strongly that a false bottom effect is created."
+  },
+  {
+   "claim": "By day they hide; at dusk many rise to eat, and at dawn they go down.",
+   "url": "https://utmsi.utexas.edu/science-and-the-sea/radio-program/false-bottom/",
+   "says": "Opened. University of Texas Marine Science Institute: at night they rise close to the surface, where they feed on tiny organisms; lanternfish are the main inhabitants of the layer. NOAA and WHOI both say that only a part of the animals rise, so the line says 'many' and the picture leaves some below."
+  },
+  {
+   "claim": "The largest animal migration on Earth.",
+   "url": "https://www.whoi.edu/know-your-ocean/ocean-topics/ocean-life/ocean-twilight-zone/",
+   "says": "Opened. Woods Hole Oceanographic Institution: 'Theirs is the largest animal migration on the planet, and it happens every 24 hours.' The page also describes small fish with rows of light organs along their bellies."
+  },
+  {
+   "claim": "The same, by a public body.",
+   "url": "https://oceanexplorer.noaa.gov/?p=3829",
+   "says": "Opened. NOAA: diel vertical migration represents the largest organized mass movement of animals on the planet; the movement happens during dawn and dusk; the prevailing theory is feeding and avoiding predators."
+  }
+ ],
+ "caption": {
+  "en": {
+   "title": "The bottom of the sea got up last night",
+   "text": "In World War Two, sonar crews saw a sea floor that was too shallow and moved after dark. It was alive, and it climbs again tonight. Drawn in code. moody.tools"
+  },
+  "es": {
+   "title": "Anoche se levantó el fondo del mar",
+   "text": "En la Segunda Guerra Mundial, el sonar mostraba un fondo marino demasiado cercano que se movía de noche. Estaba vivo, y esta noche vuelve a subir. Dibujado con código. moody.tools"
+  }
+ },
+ "note": null,
+ "gate": {
+  "verdict": "pass"
+ }
+}

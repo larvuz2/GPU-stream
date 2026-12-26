@@ -90,6 +90,19 @@
    },
    "players": "upright bass, brushes, two nylon guitars",
    "made": "2026-12-26"
+  },
+  {
+   "id": "moody-factory-sea-floor-got-up",
+   "title": "The bottom of the sea got up last night",
+   "premise": "A mystery in one tall vertical slice of sea: the boat stays above, the floor comes up from below, and the camera sinks to meet it halfway and rides back up with it. The first and the last picture are the same slice, first in green echoes, then in living color.",
+   "hook": "Last night, the bottom of the sea got up.",
+   "cta": {
+    "angle": "callback",
+    "words": "If you're up too, start chatting, and let your own film surface.",
+    "at": 24.0
+   },
+   "players": "felt piano, cello, low clarinet, contrabass, vibraphone, music box",
+   "made": "2026-12-26"
   }
  ]
 }
