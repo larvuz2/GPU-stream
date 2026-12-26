@@ -93,8 +93,9 @@ void mainImage(out vec4 color, in vec2 frag) {
     float folds = smoothstep(-0.25, 0.3, fbm(q * 17.0 - seed, 4));
     // A thin veil around the ink gives the stretched filaments a body to hang in.
     float veil = exp(-dist * dist / 0.034) * folds;
-    float dye = max(blob * (0.3 + 1.2 * veins), stem * (0.4 + 0.6 * veins)) + 0.55 * veil;
-    dye *= born;
+    // The head forms as the drop lands; its trail and the veil bloom after it, so neither appears at once.
+    float dye = max(blob * (0.3 + 1.2 * veins) * born, stem * (0.4 + 0.6 * veins) * smoothstep(0.28, 0.9, u))
+        + 0.55 * veil * smoothstep(0.3, 1.4, u);
 
     // Then the clouds spread and take the whole frame, led by the plume's own folds.
     float grow = smoothstep(1.9, 4.2, u);

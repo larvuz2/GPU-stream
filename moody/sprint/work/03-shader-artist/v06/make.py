@@ -130,6 +130,35 @@ def master(raw: Path, out: Path) -> None:
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af", f"volume={gain:.2f}dB,alimiter=limit=0.74:attack=3:release=60:level=false", "-ar", str(RATE), out], check=True)
 
 
+def encode(clip: Path, mix: Path) -> None:
+    """Lay the words over the shader's clip and write the video.
+
+    The two meet as RGB, converted with the BT.709 matrix both ways: blending them as YUV with ffmpeg's `overlay`
+    shifts every color, and the chips name theirs.
+    """
+    decoder = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-i", clip, "-vf", "scale=1080:1920:flags=lanczos:in_color_matrix=bt709,format=rgb24", "-f", "rawvideo", "-"],
+        stdout=subprocess.PIPE,
+    )
+    MEDIA.mkdir(exist_ok=True)
+    encoder = subprocess.Popen(
+        ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", str(FPS), "-i", "-", "-i", mix,
+         "-map", "0:v", "-map", "1:a", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+         "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "4500k", "-bufsize", "9000k",
+         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", str(SECONDS),
+         "-movflags", "+faststart", MEDIA / "V06.mp4"],
+        stdin=subprocess.PIPE,
+    )
+    assert decoder.stdout is not None and encoder.stdin is not None
+    for index in range(int(SECONDS * FPS)):
+        picture = Image.frombytes("RGB", (1080, 1920), decoder.stdout.read(1080 * 1920 * 3)).convert("RGBA")
+        picture.alpha_composite(overlay(index / FPS))
+        encoder.stdin.write(picture.convert("RGB").tobytes())
+    encoder.stdin.close()
+    if encoder.wait() or decoder.wait():
+        raise SystemExit("ffmpeg failed")
+
+
 def main() -> None:
     """Render stills for checking, or the whole video."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -155,20 +184,7 @@ def main() -> None:
         clip = Path(arguments.clip) if arguments.clip else work / "clip.mp4"
         if not arguments.clip:
             subprocess.run(["node", SHADE, HERE / "v06.glsl", "--seconds", str(SECONDS), "--out", clip, "--scale", arguments.scale], check=True)
-        MEDIA.mkdir(exist_ok=True)
-        encoder = subprocess.Popen(
-            ["ffmpeg", "-v", "error", "-y", "-i", clip, "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "1080x1920", "-r", str(FPS), "-i", "-", "-i", work / "mix.wav",
-             "-filter_complex", "[0:v]scale=1080:1920:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt709[bg];[bg][1:v]overlay=format=auto,format=yuv420p[v]",
-             "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "4500k", "-bufsize", "9000k",
-             "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", str(SECONDS), "-movflags", "+faststart", MEDIA / "V06.mp4"],
-            stdin=subprocess.PIPE,
-        )
-        assert encoder.stdin is not None
-        for index in range(int(SECONDS * FPS)):
-            encoder.stdin.write(overlay(index / FPS).tobytes())
-        encoder.stdin.close()
-        if encoder.wait():
-            raise SystemExit("ffmpeg failed")
+        encode(clip, work / "mix.wav")
 
 
 if __name__ == "__main__":
