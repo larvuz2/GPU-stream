@@ -1,0 +1,3 @@
+{"about": "The cover: the landing with the whole hook on it. assemble.py cover.json --out work/cover.mp4 --cover cover.jpg",
+ "picture": "picture.mp4", "music": "music.wav", "cover_at": 11.5,
+ "lines": [{"at": 0, "show": "This light left its star|the year *you were born.*", "until": 29.9, "font": "Fraunces", "size": 66, "color": "#fff4e0", "box": "#0a0e2ad8", "accent": "#ffd45e", "y": 1250}]}

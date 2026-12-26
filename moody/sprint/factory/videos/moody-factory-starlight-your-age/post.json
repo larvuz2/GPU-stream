@@ -1,0 +1,53 @@
+{
+ "id": "moody-factory-starlight-your-age",
+ "title": "This starlight is as old as you",
+ "about": "A grain of light crosses the sky while a child grows up at one window. Seven stars, one for your age.",
+ "kind": "film",
+ "cta": {
+  "angle": "swap",
+  "words": "Chat your own kid into that window, and make it their film.",
+  "at": 23.85
+ },
+ "takeaway": "After this, you can find a star whose light set off around the year you were born, and tell somebody else which star is theirs.",
+ "sources": [
+  {
+   "claim": "A star as many light-years away as you are old shows you light from around your birth; Sirius for 9, Vega for 25, Arcturus for 37",
+   "url": "https://www.pbs.org/seeinginthedark/explore-the-sky/birthday-stars.html",
+   "says": "Opened by the reviewer. Light from a star ten light-years away left it ten years ago. The table of birthday stars lists Sirius (8.6) for 9, Altair (16.8) for 17, Vega (25.3) for 25, Pollux (33.7) for 34, Arcturus (36.7) for 37, Capella (42.2) for 42, Aldebaran (65.1) for 65. A few ages (2, 3, 5, 7) have no star in it, and some stars are too dim for the naked eye, so neither the film nor the post says that every age has a bright one."
+  },
+  {
+   "claim": "Vega is about 25 light-years away",
+   "url": "https://science.nasa.gov/asset/hubble/hubble-and-webb-observations-of-vega-circumstellar-disk",
+   "says": "Opened by the reviewer. NASA's fact table gives Vega's distance from Earth as about 25 light-years."
+  },
+  {
+   "claim": "Sirius is 8.6 light-years away",
+   "url": "https://science.nasa.gov/asset/hubble/the-dog-star-sirius-and-its-tiny-companion/",
+   "says": "Opened by the reviewer. Sirius is 'only 8.6 light-years from Earth'."
+  },
+  {
+   "claim": "Arcturus is about 37 light-years away and orange",
+   "url": "https://earthsky.org/brightest-stars/bright-orange-arcturus-use-the-big-dipper-to-find-it/",
+   "says": "Opened by the reviewer. Arcturus is 36.7 light-years away, 'a bright orange star'."
+  },
+  {
+   "claim": "By the time you could walk, the light had run trillions of miles",
+   "url": "https://spaceplace.nasa.gov/light-year",
+   "says": "Opened by the reviewer. One light-year is about 6 trillion miles (9 trillion km), and looking at distant things is looking back in time."
+  }
+ ],
+ "caption": {
+  "en": {
+   "title": "Some starlight is as old as you",
+   "text": "Find a star as many light-years away as you are old, and its light set off around the year you were born. 9: Sirius. 17: Altair. 25: Vega. 34: Pollux. 37: Arcturus. 42: Capella. 65: Aldebaran. Drawn in code: moody.tools"
+  },
+  "es": {
+   "title": "Hay luz de estrellas que tiene tu edad",
+   "text": "Busca una estrella que esté a tantos años luz como años tienes: su luz salió más o menos cuando naciste. 9: Sirio. 17: Altair. 25: Vega. 34: Pólux. 37: Arturo. 42: Capella. 65: Aldebarán. Dibujado con código: moody.tools"
+  }
+ },
+ "note": "The chart of seven stars near second 20 is worth telling people to save.",
+ "gate": {
+  "verdict": "pass"
+ }
+}
