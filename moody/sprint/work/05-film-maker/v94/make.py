@@ -44,8 +44,8 @@ LINES = [
     (16.3, "Each tooth fits one pin.", [("Each tooth fits one pin.", HIGH)], 18.1),
     (18.6, "Click. Now it can turn.", [("Click. Now it can turn.", HIGH)], 20.6),
     (22.1, "No camera fits in a lock.", [("No camera fits in a lock.", HIGH)], 23.9),
-    (24.1, "Describe a film like this in a chat.", [("Describe a film like this", HIGH), ("in a chat.", HIGH + 100)], 26.2),
-    (26.3, "Moody dot tools.", [("Open moody.tools", HIGH + 40)], SECONDS),
+    (24.1, "Describe a film like this to an AI.", [("Describe a film like this", HIGH), ("to an AI.", HIGH + 100)], 26.3),
+    (26.45, "Moody dot tools.", [("Open moody.tools", HIGH + 40)], SECONDS),
 ]
 
 _spec = importlib.util.spec_from_file_location("v25", HERE.parent / "v25" / "make.py")
