@@ -66,7 +66,10 @@ card may sit low, but a line the viewer has to read may not.
   only "Make yours at moody.tools".
 - **"I just typed that."** Both split-chat ads say it. The sprint's README forbids suggesting one prompt made the video
   unless a recording shows it. Leave the line out.
-- The figures on moody.tools for projects and hours. They are on the site, and the README still bans numbers of use.
+- The figures on moody.tools for images, projects, and hours. They are invented: `moody/web/src/landing/proof.ts` says so.
+- That the agent quotes a price, asks about a budget, or keeps a total. Only a video's card shows a price, and nothing is
+  made until the person presses Generate. (Showrunner's queue; `moody/STUDIO.md`.)
+- "Cloud GPU", and any video or image model's name, until the Showrunner says they are settled.
 - A chat card or button that the studio does not have. For V35 to V40 I read the code on `main`, not the brief.
 
 ## How I judge

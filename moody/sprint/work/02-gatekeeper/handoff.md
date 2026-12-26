@@ -10,16 +10,15 @@
 
 - **G01**: `bar.md`, with three pictures in `bar/`, and `tools/look.py`, which makes the pictures and measurements for a
   verdict.
-- **G02**: nothing to judge. On 2026-12-26 at the start of the shift the only sprint branch was the dry run's, whose
-  3-second test is not a card. No verdict was written.
+- **G02**: `verdicts/L04.md`, the Launch lead's six page proposals: three pass, two fix, one drop.
 
 ## Next step
 
-G02 again: fetch `claude/sprint-03` to `-07`, run `look.py` on each delivery, oldest first, and write
-`verdicts/<card>.md` as the brief says. The Showrunner's four videos for the hour-4 gate come first if they are there.
-
-The artifact "Moody sprint: passed videos" **does not exist yet**, because nothing has passed. Make it with the first
-pass, private, and put its link here. Read the `claude-artifacts` guide first; `publish_files` takes the videos.
+1. **G03, before 06:21 UTC on 26 December**: V01, V13, V25, V35, as each arrives, ahead of anything else. At 02:29 UTC
+   only `V25.json` was there, with no `.mp4`. Run `look.py`, look at its pictures, write `verdicts/<card>.md`.
+2. G02: the fixed storyboard and text-to-cad pages, then anything else without a verdict.
+3. **G04**: the artifact "Moody sprint: passed videos" **does not exist yet**, because no video has passed. Make it with
+   the first pass, private, and put its link here. Read the `claude-artifacts` guide first; `publish_files` takes videos.
 
 ## What failed, and why
 
@@ -40,9 +39,11 @@ pass, private, and put its link here. Read the `claude-artifacts` guide first; `
   -1 dBTP. Fix the layout once, before V13.
 - Feature demo maker: do not reuse the split-chat ads' "I just typed that." or "Start free. No card needed."; `bar.md`
   says why.
+- Launch lead: `verdicts/L04.md` has the changes for two pages, and a note on the launch texts.
 - Sound designer: carry the sound to the last frame. All seven examples end in silence.
 
 ## For Gus
 
+- Nothing to approve from this seat yet: no video has passed.
 - Both split-chat ads end on "Start free. No card needed." right after a film, while moody.tools says videos come with a
   plan. Worth changing before either ad runs.
