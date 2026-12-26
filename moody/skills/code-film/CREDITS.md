@@ -26,6 +26,6 @@ films under `films/`, among them `films/parkour`, a reconstruction of another co
 footage, which upstream's license excludes as third-party material.
 
 The `cutroom codefilm` command (`addons/modal/cutroom/scripts/codefilm.py`), `SKILL.md`, and
-`references/adapting.md` and `references/commands.md` are Moody's, under the Mozilla Public
+`references/adapting.md`, `references/commands.md`, and `references/story.md` are Moody's, under the Mozilla Public
 License 2.0. Films made from a style are the person's; the code they are drawn by stays under the
 MIT License, whose notice goes with any copy of it.

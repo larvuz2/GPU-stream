@@ -1,0 +1,4 @@
+{"title":"Lino Fable","summary":"A linocut fable-book plate: ink, clay, saffron, and one blue.","base":"words",
+"palette":{"paper":"#F6E8CB","ink":"#1B1620","accent":"#BE3A1E","sheet":"#1B1620","on-sheet":"#F6E8CB","water":"#0E7F93"},
+"fonts":{"title":"soft-serif","label":"soft-serif","note":"hand","body":"soft-serif"},
+"background":"paper","grain":{"amount":0.03,"specks":120},"twos":false,"drift":0,"texture":{"fiber":0.35}}

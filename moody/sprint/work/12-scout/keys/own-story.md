@@ -29,3 +29,7 @@ and turns its back for the wait. I would not call it before the Gatekeeper does.
 - Speed: laying the mist over the still street once, fewer shutter passes, and `-march=native -ffast-math` took a frame from about 8 seconds to about 1.5.
 - A signal near and high in the frame has its reflection below the frame: it must be painted in or moved.
 - `draw.py` takes every core and has no limit on the file's size.
+
+**Verdict, 26 December: A, about two to one**, for the face we see while it waits. That is the acting, which the page only touches ("eyes and a tilt of
+the head act more than legs do"). B's first second was better, though the page asks for it. The page is in `moody/skills/code-film` with both lessons and the
+four findings above.

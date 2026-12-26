@@ -155,9 +155,9 @@ film`, said first.
   not imported. A logo is redrawn as simple shapes, and only the person's own.
 - **Lettering is limited.** Some styles draw a few block letters as neon or wire (`word`); a
   title or a line of words is set afterwards by the edit (`cutroom edit NAME set 1 --text`).
-- **16:9 only.** The studies are composed for 16:9. A vertical film is a crop in the edit
-  (`cutroom edit NAME size 1080x1920`, then `cutroom edit NAME set 1 --fill`), which loses the
-  sides: say so before.
+- **`cutroom codefilm` draws 16:9 only.** A study's own program draws other shapes, a vertical film among them, once its camera is
+  set for it: [references/story.md](references/story.md). A crop in the edit (`cutroom edit NAME size 1080x1920`, then
+  `cutroom edit NAME set 1 --fill`) is quicker and loses the sides: say so before.
 - **Six seconds a study.** A study draws frames 0 to 143. A longer film is several adapted
   studies joined by `cutroom edit`, or one program of your own with its own timeline (`--solo`,
   references/adapting.md).
@@ -187,6 +187,7 @@ film`, said first.
 | Reference | Read it before |
 |---|---|
 | [references/adapting.md](references/adapting.md) | changing a style's code for a new subject, and a film longer than six seconds |
+| [references/story.md](references/story.md) | a vertical film, or a story of the person's own with a character, in a style's look |
 | [references/commands.md](references/commands.md) | the first `cutroom codefilm` command, for every option and what each prints |
 | [references/upstream/atlas.md](references/upstream/atlas.md) | choosing between two styles, and carrying a look to a new story (upstream's method) |
 | [references/upstream/motion.md](references/upstream/motion.md) | a film whose subject is a person or an animal in motion |

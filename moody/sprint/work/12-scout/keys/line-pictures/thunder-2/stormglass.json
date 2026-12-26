@@ -1,0 +1,11 @@
+{
+ "title": "Night Valley",
+ "summary": "A storybook valley at night seen from above: indigo field, light always yellow, sound always coral, chunky serif captions.",
+ "base": "words",
+ "palette": {"paper": "#1A1C40", "ink": "#FFF6E3", "accent": "#FFD84A", "sound": "#FF7A5C", "sheet": "#FFF6E3", "on-sheet": "#1A1C40"},
+ "fonts": {"title": "soft-serif", "label": "soft-serif", "note": "soft-serif", "body": "soft-serif"},
+ "grain": {"amount": 0.02, "specks": 0, "dark": true, "seed": 7},
+ "twos": false, "boil": [0, 0], "drift": 0,
+ "background": "paper",
+ "kinds": {"phrase": {"box": [0.065, 0.137, 0.875, 0.245], "pos": "middle", "align": "center", "case": "keep", "arrive": "rise", "em_arrive": "pop", "size": 76, "sound": "none"}}
+}

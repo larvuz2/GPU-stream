@@ -41,6 +41,18 @@ Run again on a small file set to EEVEE and 4096 samples: Cycles, 128, and 1.0 of
 Checked on Blender 5.3.1 as a Python module, on a processor: shadows, motion blur, a glowing mover, a file set to video, a moving camera
 (refused), a second run. Not checked: Moody's own Blender 5.2.4, a GPU, a simulation, or an agent following it.
 
+## `code-film`: a story of your own, and a vertical film
+
+Won its blind trial: "A is better, clearly: about two to one" (`verdicts/trials-own-story.md`); A was made with the page.
+
+- `references/story.md`, new: a study drawn vertical instead of cropped, a program of your own over the study's, the beats, the actor, and `draw.py`.
+  It took in what the trial taught: the face stays in the picture while the character waits, the actor is large in the first second, what costs time.
+- `SKILL.md`: a row in the reference table, and "16:9 only" now says that only `cutroom codefilm` is. `CREDITS.md`: the page is ours.
+
+**What it does not prove**: one film of each kind, the Gatekeeper says the same, and the vote was 1 yes to 2 no. The agent without the page found the vertical way by
+itself. Where the Product engineer's P28 gives `cutroom codefilm` a `--height`, that sentence and `draw.py` get shorter: whoever comes second adjusts them.
+Checked: the skill's tests; `draw.py` compiles as edited, and the trial's film was drawn with it before. Not run on Moody's own workspace.
+
 ## For the sprint, not a skill: word times read from the voice
 
 `word-times` won its blind trial by a lot (`verdicts/trials-word-times-and-one-breath.md`). `tools/read_aloud.py` here takes
@@ -50,13 +62,16 @@ over 510 sounds, which `say.py` splits. Moody's product speaks through another s
 
 ## Waiting for a choice
 
-`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `own-story` waits for the Gatekeeper.
-
-**One sentence of `code-film` is wrong whoever wins.** Under "What is not possible yet" it says "16:9 only" and to crop a wide film for a
-vertical one. Only `cutroom codefilm` is 16:9: all 23 of the studies that built, of 24 tried, drew a vertical frame when their program was run directly. The
-better cure is a `--height` for `cutroom codefilm` (`frame_size` in `addons/modal/cutroom/scripts/codefilm.py`), which is the Product engineer's.
+`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `line-pictures` waits for the Gatekeeper.
 
 ## For `addons/`: faults of `cutroom motion`, described and not changed
+
+By the Showrunner's queue, 1, 2, 4, and 5 are repaired and 3 is closed for now. Four agents who made films on K13 found the following besides. I did not check them one by one:
+
+- `cutroom check` ends in an error where `faster_whisper` is missing, as on the sprint's machines (all four met it).
+- `nth` counts a word whatever its capitals ("The" is a "the"), and the guide does not say so (two agents).
+- `phrase`: no field for the space between lines, capitals unless told otherwise, and a `|` does not stop a further break.
+- `styles.md` does not explain the `sounds` cue, `ctx.lay`, the range of the canvas's values, or how a world of one's own follows the camera.
 
 Found on K05 in `addons/modal/cutroom/scripts/motionkit/`. The first is the one worth fixing first.
 

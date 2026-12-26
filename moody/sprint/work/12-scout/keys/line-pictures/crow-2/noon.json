@@ -1,0 +1,5 @@
+{"title":"Noon","summary":"Hot cut-paper desert where the only cool color is water.","base":"words",
+"palette":{"paper":"#F7C873","ink":"#1E1A30","accent":"#A62F17","sheet":"#FFF1CF","on-sheet":"#1E1A30","water":"#075A66"},
+"fonts":{"title":"soft-serif","label":"soft-serif"},
+"grain":{"amount":0.03,"specks":120,"dark":false,"seed":4},
+"texture":{"fiber":0.45},"background":"paper"}

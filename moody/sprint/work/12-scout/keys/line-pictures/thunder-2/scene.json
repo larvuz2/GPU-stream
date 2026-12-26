@@ -1,0 +1,330 @@
+{
+ "style": "stormglass",
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "length": 18.2,
+ "sounds": "synth",
+ "elements": [
+  {
+   "id": "v",
+   "kind": "valley",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "s0",
+   "kind": "strike",
+   "at": 0,
+   "until": 15,
+   "amount": 0.15
+  },
+  {
+   "id": "s1",
+   "kind": "strike",
+   "at": 93,
+   "until": 108,
+   "amount": 0.55
+  },
+  {
+   "id": "s2",
+   "kind": "strike",
+   "at": 278,
+   "until": 293,
+   "amount": 0.55
+  },
+  {
+   "id": "s3",
+   "kind": "strike",
+   "at": 399,
+   "until": 414,
+   "amount": 0.4
+  },
+  {
+   "id": "s4",
+   "kind": "strike",
+   "at": 470,
+   "until": 485,
+   "amount": 0.75
+  },
+  {
+   "id": "b1",
+   "kind": "strike",
+   "at": 339,
+   "until": 354,
+   "amount": 0.0101
+  },
+  {
+   "id": "p0",
+   "kind": "phrase",
+   "at": 0,
+   "until": 86,
+   "text": "*Lightning* and thunder|start at the same moment.",
+   "em_color": "accent"
+  },
+  {
+   "id": "p1",
+   "kind": "phrase",
+   "at": 88,
+   "until": 140,
+   "text": "The *light* reaches you|at once.",
+   "em_color": "accent"
+  },
+  {
+   "id": "p2",
+   "kind": "phrase",
+   "at": 142,
+   "until": 185,
+   "text": "The *sound* is slow.",
+   "em_color": "sound"
+  },
+  {
+   "id": "p3",
+   "kind": "phrase",
+   "at": 187,
+   "until": 259,
+   "text": "It needs *three seconds*|for every kilometer.",
+   "em_color": "sound",
+   "size": 62
+  },
+  {
+   "id": "p4",
+   "kind": "phrase",
+   "at": 261,
+   "until": 332,
+   "text": "So when you see the *flash,*|start counting.",
+   "em_color": "accent",
+   "size": 62
+  },
+  {
+   "id": "p5",
+   "kind": "phrase",
+   "at": 334,
+   "until": 408,
+   "text": "*Three* seconds:|one kilometer away.",
+   "em_color": "sound"
+  },
+  {
+   "id": "p6",
+   "kind": "phrase",
+   "at": 410,
+   "until": 458,
+   "text": "*Nine* seconds: three.",
+   "em_color": "sound"
+  },
+  {
+   "id": "p7",
+   "kind": "phrase",
+   "at": 460,
+   "until": "end",
+   "text": "And if there is no time|to count, *get inside.*",
+   "em_color": "accent"
+  },
+  {
+   "id": "c1",
+   "kind": "count",
+   "at": 298,
+   "until": 319,
+   "text": "1",
+   "screen": [
+    0.2,
+    0.545
+   ]
+  },
+  {
+   "id": "c2",
+   "kind": "count",
+   "at": 319,
+   "until": 339,
+   "text": "2",
+   "screen": [
+    0.2,
+    0.545
+   ]
+  },
+  {
+   "id": "c3",
+   "kind": "count",
+   "at": 339,
+   "until": 396,
+   "text": "3",
+   "screen": [
+    0.2,
+    0.545
+   ]
+  },
+  {
+   "id": "n1",
+   "kind": "count",
+   "at": 403,
+   "until": 407,
+   "text": "1",
+   "screen": [
+    0.2,
+    0.545
+   ],
+   "sound": "none"
+  },
+  {
+   "id": "n2",
+   "kind": "count",
+   "at": 407,
+   "until": 411,
+   "text": "2",
+   "screen": [
+    0.2,
+    0.545
+   ],
+   "sound": "none"
+  },
+  {
+   "id": "n3",
+   "kind": "count",
+   "at": 411,
+   "until": 415,
+   "text": "3",
+   "screen": [
+    0.2,
+    0.545
+   ]
+  },
+  {
+   "id": "n4",
+   "kind": "count",
+   "at": 415,
+   "until": 419,
+   "text": "4",
+   "screen": [
+    0.2,
+    0.545
+   ],
+   "sound": "none"
+  },
+  {
+   "id": "n5",
+   "kind": "count",
+   "at": 419,
+   "until": 422,
+   "text": "5",
+   "screen": [
+    0.2,
+    0.545
+   ],
+   "sound": "none"
+  },
+  {
+   "id": "n6",
+   "kind": "count",
+   "at": 422,
+   "until": 426,
+   "text": "6",
+   "screen": [
+    0.2,
+    0.545
+   ]
+  },
+  {
+   "id": "n7",
+   "kind": "count",
+   "at": 426,
+   "until": 430,
+   "text": "7",
+   "screen": [
+    0.2,
+    0.545
+   ],
+   "sound": "none"
+  },
+  {
+   "id": "n8",
+   "kind": "count",
+   "at": 430,
+   "until": 434,
+   "text": "8",
+   "screen": [
+    0.2,
+    0.545
+   ],
+   "sound": "none"
+  },
+  {
+   "id": "n9",
+   "kind": "count",
+   "at": 434,
+   "until": 458,
+   "text": "9",
+   "screen": [
+    0.2,
+    0.545
+   ]
+  },
+  {
+   "id": "sec0",
+   "kind": "count",
+   "at": 298,
+   "until": 319,
+   "text": "second",
+   "size": 62,
+   "screen": [
+    0.2,
+    0.625
+   ],
+   "color": "sound",
+   "sound": "none"
+  },
+  {
+   "id": "sec1",
+   "kind": "count",
+   "at": 319,
+   "until": 396,
+   "text": "seconds",
+   "arrive": "none",
+   "size": 62,
+   "screen": [
+    0.2,
+    0.625
+   ],
+   "color": "sound",
+   "sound": "none"
+  },
+  {
+   "id": "sec2",
+   "kind": "count",
+   "at": 407,
+   "until": 458,
+   "text": "seconds",
+   "size": 62,
+   "screen": [
+    0.2,
+    0.625
+   ],
+   "color": "sound",
+   "sound": "none"
+  },
+  {
+   "id": "km1",
+   "kind": "count",
+   "at": 362,
+   "until": 396,
+   "text": "1 km",
+   "size": 140,
+   "screen": [
+    0.735,
+    0.54
+   ]
+  },
+  {
+   "id": "km3",
+   "kind": "count",
+   "at": 435,
+   "until": 458,
+   "text": "3 km",
+   "size": 140,
+   "screen": [
+    0.755,
+    0.4
+   ]
+  }
+ ]
+}

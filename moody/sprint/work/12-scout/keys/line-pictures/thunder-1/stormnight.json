@@ -1,0 +1,4 @@
+{"title":"Stormnight","summary":"Paper-cut hills at night; yellow is light, coral is sound.","base":"words",
+"palette":{"paper":"#0D1233","ink":"#FFF6E3","accent":"#FF7A59","light":"#FFE066","safe":"#7FE3C4","muted":"#8E98D0","sheet":"#FFF6E3","on-sheet":"#141A42"},
+"fonts":{"title":"soft-serif","label":"soft-serif","note":"marker","body":"soft-serif"},
+"grain":{"dark":true,"amount":0.03,"specks":0,"seed":11},"drift":0,"boil":[0,0]}

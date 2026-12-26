@@ -1,0 +1,678 @@
+{
+ "style": "stormnight",
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "length": 18.4,
+ "elements": [
+  {
+   "id": "storm",
+   "kind": "storm",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "tk1",
+   "kind": "sign",
+   "at": 196,
+   "until": 259,
+   "text": "1 s",
+   "at_world": [
+    514.3333333333334,
+    1175.3333333333333
+   ],
+   "fill": "accent",
+   "ink": "on-sheet",
+   "size": 50
+  },
+  {
+   "id": "tk2",
+   "kind": "sign",
+   "at": 220,
+   "until": 259,
+   "text": "2 s",
+   "at_world": [
+    454.6666666666667,
+    1267.6666666666667
+   ],
+   "fill": "accent",
+   "ink": "on-sheet",
+   "size": 50
+  },
+  {
+   "id": "tk3",
+   "kind": "sign",
+   "at": 244,
+   "until": 259,
+   "text": "3 s",
+   "at_world": [
+    395.0,
+    1360.0
+   ],
+   "fill": "accent",
+   "ink": "on-sheet",
+   "size": 50
+  },
+  {
+   "id": "km0",
+   "kind": "sign",
+   "at": 230,
+   "until": 259,
+   "text": "1 km",
+   "at_world": [
+    574,
+    1060
+   ]
+  },
+  {
+   "id": "n3",
+   "kind": "tally",
+   "at": 297,
+   "until": 393,
+   "steps": [
+    [
+     9.9,
+     1
+    ],
+    [
+     10.55,
+     2
+    ],
+    [
+     11.15,
+     3
+    ]
+   ],
+   "xy": [
+    770,
+    1270
+   ]
+  },
+  {
+   "id": "km1",
+   "kind": "sign",
+   "at": 362,
+   "until": 459,
+   "text": "1 km",
+   "at_world": [
+    574,
+    1083
+   ]
+  },
+  {
+   "id": "n9",
+   "kind": "tally",
+   "at": 398,
+   "until": 459,
+   "steps": [
+    [
+     13.283333333333333,
+     1
+    ],
+    [
+     13.366666666666665,
+     2
+    ],
+    [
+     13.45,
+     3
+    ],
+    [
+     13.533333333333333,
+     4
+    ],
+    [
+     13.616666666666665,
+     5
+    ],
+    [
+     13.7,
+     6
+    ],
+    [
+     13.783333333333333,
+     7
+    ],
+    [
+     13.866666666666665,
+     8
+    ],
+    [
+     13.95,
+     9
+    ]
+   ],
+   "xy": [
+    770,
+    1270
+   ]
+  },
+  {
+   "id": "km2",
+   "kind": "sign",
+   "at": 426,
+   "until": 459,
+   "text": "2 km",
+   "at_world": [
+    697,
+    924
+   ]
+  },
+  {
+   "id": "km3",
+   "kind": "sign",
+   "at": 434,
+   "until": 459,
+   "text": "3 km",
+   "at_world": [
+    800,
+    800
+   ],
+   "fill": "light",
+   "size": 62
+  },
+  {
+   "id": "say0",
+   "kind": "say",
+   "at": 0,
+   "until": 83,
+   "lines": [
+    [
+     [
+      "Lightning",
+      "light"
+     ],
+     [
+      "and",
+      null
+     ]
+    ],
+    [
+     [
+      "thunder",
+      "accent"
+     ],
+     [
+      "start",
+      null
+     ],
+     [
+      "at",
+      null
+     ]
+    ],
+    [
+     [
+      "the",
+      null
+     ],
+     [
+      "same",
+      null
+     ],
+     [
+      "moment.",
+      null
+     ]
+    ]
+   ],
+   "times": [
+    -0.3,
+    0.533,
+    0.683,
+    1.308,
+    1.558,
+    1.633,
+    1.758,
+    2.033
+   ],
+   "size": 94
+  },
+  {
+   "id": "say1",
+   "kind": "say",
+   "at": 86,
+   "until": 137,
+   "lines": [
+    [
+     [
+      "The",
+      null
+     ],
+     [
+      "light",
+      "light"
+     ],
+     [
+      "reaches",
+      null
+     ]
+    ],
+    [
+     [
+      "you",
+      null
+     ],
+     [
+      "at",
+      null
+     ],
+     [
+      "once.",
+      null
+     ]
+    ]
+   ],
+   "times": [
+    2.925,
+    3.039,
+    3.364,
+    3.664,
+    3.764,
+    3.864
+   ],
+   "size": 104
+  },
+  {
+   "id": "say2",
+   "kind": "say",
+   "at": 140,
+   "until": 182,
+   "lines": [
+    [
+     [
+      "The",
+      null
+     ],
+     [
+      "sound",
+      "accent"
+     ],
+     [
+      "is",
+      null
+     ],
+     [
+      "slow.",
+      "accent"
+     ]
+    ]
+   ],
+   "times": [
+    4.722,
+    4.829,
+    5.229,
+    5.404
+   ],
+   "size": 150
+  },
+  {
+   "id": "say3",
+   "kind": "say",
+   "at": 185,
+   "until": 256,
+   "lines": [
+    [
+     [
+      "It",
+      null
+     ],
+     [
+      "needs",
+      null
+     ],
+     [
+      "three",
+      "accent"
+     ],
+     [
+      "seconds",
+      "accent"
+     ]
+    ],
+    [
+     [
+      "for",
+      null
+     ],
+     [
+      "every",
+      null
+     ],
+     [
+      "kilometer.",
+      null
+     ]
+    ]
+   ],
+   "times": [
+    6.222,
+    6.304,
+    6.579,
+    6.829,
+    7.204,
+    7.354,
+    7.654
+   ],
+   "size": 104
+  },
+  {
+   "id": "say4",
+   "kind": "say",
+   "at": 259,
+   "until": 329,
+   "lines": [
+    [
+     [
+      "So",
+      null
+     ],
+     [
+      "when",
+      null
+     ],
+     [
+      "you",
+      null
+     ],
+     [
+      "see",
+      null
+     ]
+    ],
+    [
+     [
+      "the",
+      null
+     ],
+     [
+      "flash,",
+      "light"
+     ]
+    ],
+    [
+     [
+      "start",
+      null
+     ],
+     [
+      "counting.",
+      "accent"
+     ]
+    ]
+   ],
+   "times": [
+    8.698,
+    8.823,
+    8.923,
+    9.048,
+    9.173,
+    9.273,
+    9.848,
+    10.098
+   ],
+   "size": 94
+  },
+  {
+   "id": "say5",
+   "kind": "say",
+   "at": 332,
+   "until": 399,
+   "lines": [
+    [
+     [
+      "Three",
+      "accent"
+     ],
+     [
+      "seconds:",
+      "accent"
+     ]
+    ],
+    [
+     [
+      "one",
+      null
+     ],
+     [
+      "kilometer",
+      null
+     ],
+     [
+      "away.",
+      null
+     ]
+    ]
+   ],
+   "times": [
+    11.143,
+    11.36,
+    12.06,
+    12.31,
+    12.835
+   ],
+   "size": 104
+  },
+  {
+   "id": "say6",
+   "kind": "say",
+   "at": 408,
+   "until": 455,
+   "lines": [
+    [
+     [
+      "Nine",
+      "accent"
+     ],
+     [
+      "seconds:",
+      "accent"
+     ]
+    ],
+    [
+     [
+      "three.",
+      null
+     ]
+    ]
+   ],
+   "times": [
+    13.675,
+    13.975,
+    14.5
+   ],
+   "size": 104
+  },
+  {
+   "id": "say7",
+   "kind": "say",
+   "at": 458,
+   "until": 502,
+   "lines": [
+    [
+     [
+      "And",
+      null
+     ],
+     [
+      "if",
+      null
+     ],
+     [
+      "there",
+      null
+     ],
+     [
+      "is",
+      null
+     ]
+    ],
+    [
+     [
+      "no",
+      null
+     ],
+     [
+      "time",
+      null
+     ],
+     [
+      "to",
+      null
+     ],
+     [
+      "count,",
+      null
+     ]
+    ]
+   ],
+   "times": [
+    15.339,
+    15.412,
+    15.512,
+    15.662,
+    15.812,
+    16.037,
+    16.262,
+    16.362
+   ],
+   "size": 104
+  },
+  {
+   "id": "say8",
+   "kind": "say",
+   "at": 505,
+   "until": "end",
+   "lines": [
+    [
+     [
+      "get",
+      null
+     ],
+     [
+      "inside.",
+      "safe"
+     ]
+    ]
+   ],
+   "times": [
+    16.912,
+    17.037
+   ],
+   "size": 150
+  },
+  {
+   "id": "hit0",
+   "kind": "hit",
+   "at": 0,
+   "until": 9,
+   "sound": "slap"
+  },
+  {
+   "id": "hit1",
+   "kind": "hit",
+   "at": 3,
+   "until": 12,
+   "sound": "scribble"
+  },
+  {
+   "id": "hit2",
+   "kind": "hit",
+   "at": 90,
+   "until": 99,
+   "sound": "whoosh"
+  },
+  {
+   "id": "hit3",
+   "kind": "hit",
+   "at": 196,
+   "until": 206,
+   "sound": "pop"
+  },
+  {
+   "id": "hit4",
+   "kind": "hit",
+   "at": 246,
+   "until": 255,
+   "sound": "slap"
+  },
+  {
+   "id": "hit5",
+   "kind": "hit",
+   "at": 248,
+   "until": 257,
+   "sound": "scribble"
+  },
+  {
+   "id": "hit6",
+   "kind": "hit",
+   "at": 276,
+   "until": 285,
+   "sound": "slap"
+  },
+  {
+   "id": "hit7",
+   "kind": "hit",
+   "at": 297,
+   "until": 306,
+   "sound": "pop"
+  },
+  {
+   "id": "hit8",
+   "kind": "hit",
+   "at": 316,
+   "until": 326,
+   "sound": "pop"
+  },
+  {
+   "id": "hit9",
+   "kind": "hit",
+   "at": 334,
+   "until": 344,
+   "sound": "slap"
+  },
+  {
+   "id": "hit10",
+   "kind": "hit",
+   "at": 395,
+   "until": 404,
+   "sound": "slap"
+  },
+  {
+   "id": "hit11",
+   "kind": "hit",
+   "at": 418,
+   "until": 428,
+   "sound": "slap"
+  },
+  {
+   "id": "hit12",
+   "kind": "hit",
+   "at": 421,
+   "until": 430,
+   "sound": "scribble"
+  },
+  {
+   "id": "hit13",
+   "kind": "hit",
+   "at": 460,
+   "until": 470,
+   "sound": "slide"
+  },
+  {
+   "id": "hit14",
+   "kind": "hit",
+   "at": 512,
+   "until": 520,
+   "sound": "slap"
+  },
+  {
+   "id": "hit15",
+   "kind": "hit",
+   "at": 516,
+   "until": 525,
+   "sound": "scribble"
+  }
+ ]
+}

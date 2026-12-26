@@ -1,0 +1,247 @@
+{
+ "style": "noon",
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "voice_start": 0,
+ "length": 15.1,
+ "timing": "timing.json",
+ "elements": [
+  {
+   "id": "fable",
+   "kind": "fable",
+   "at": "start",
+   "until": "end"
+  },
+  {
+   "id": "c1",
+   "kind": "phrase",
+   "at": "start",
+   "until": {
+    "word": "with",
+    "off": -1
+   },
+   "text": "A thirsty *crow*|found a jar",
+   "box": [
+    0.065,
+    0.142,
+    0.872,
+    0.3
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "sound": "none",
+   "size": 128,
+   "pos": "middle"
+  },
+  {
+   "id": "c2",
+   "kind": "phrase",
+   "at": {
+    "word": "with"
+   },
+   "until": {
+    "word": "Her",
+    "off": -3
+   },
+   "text": "with a little *water*|at the bottom.",
+   "em_color": "water",
+   "box": [
+    0.065,
+    0.142,
+    0.872,
+    0.3
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "sound": "none",
+   "size": 128,
+   "pos": "middle"
+  },
+  {
+   "id": "c3",
+   "kind": "phrase",
+   "at": {
+    "word": "Her",
+    "off": -1
+   },
+   "until": {
+    "word": "The",
+    "off": -3,
+    "nth": 1
+   },
+   "text": "Her beak could|*not* reach it.",
+   "box": [
+    0.065,
+    0.142,
+    0.872,
+    0.3
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "sound": "none",
+   "size": 128,
+   "pos": "middle"
+  },
+  {
+   "id": "c4",
+   "kind": "phrase",
+   "at": {
+    "word": "The",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "So",
+    "off": -3
+   },
+   "text": "The jar was|too *heavy* to tip.",
+   "box": [
+    0.065,
+    0.142,
+    0.872,
+    0.3
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "sound": "none",
+   "size": 128,
+   "pos": "middle"
+  },
+  {
+   "id": "c5",
+   "kind": "phrase",
+   "at": {
+    "word": "So",
+    "off": -1
+   },
+   "until": {
+    "word": "Then",
+    "off": -3
+   },
+   "text": "So she dropped|in a *stone*.",
+   "box": [
+    0.065,
+    0.142,
+    0.872,
+    0.3
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "sound": "none",
+   "size": 128,
+   "pos": "middle"
+  },
+  {
+   "id": "c6",
+   "kind": "phrase",
+   "at": {
+    "word": "Then",
+    "off": -1
+   },
+   "until": {
+    "word": "The",
+    "nth": 2,
+    "off": -3
+   },
+   "text": "Then *another*.|And *another*.",
+   "box": [
+    0.065,
+    0.142,
+    0.872,
+    0.3
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "sound": "none",
+   "size": 128,
+   "pos": "middle"
+  },
+  {
+   "id": "c7",
+   "kind": "phrase",
+   "at": {
+    "word": "The",
+    "nth": 2,
+    "off": -1
+   },
+   "until": {
+    "word": "It",
+    "off": -2,
+    "nth": 1
+   },
+   "text": "The *water*|did not grow.",
+   "em_color": "water",
+   "box": [
+    0.065,
+    0.142,
+    0.872,
+    0.3
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "sound": "none",
+   "size": 128,
+   "pos": "middle"
+  },
+  {
+   "id": "c8",
+   "kind": "phrase",
+   "at": {
+    "word": "It",
+    "off": -1,
+    "nth": 1
+   },
+   "until": {
+    "word": "And",
+    "nth": 1,
+    "off": -3
+   },
+   "text": "It *climbed*.",
+   "em_color": "water",
+   "box": [
+    0.065,
+    0.142,
+    0.872,
+    0.3
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "sound": "none",
+   "size": 128,
+   "pos": "middle"
+  },
+  {
+   "id": "c9",
+   "kind": "phrase",
+   "at": {
+    "word": "And",
+    "nth": 1,
+    "off": -1
+   },
+   "until": "end",
+   "text": "And she *drank*.",
+   "em_color": "water",
+   "box": [
+    0.065,
+    0.142,
+    0.872,
+    0.3
+   ],
+   "case": "keep",
+   "arrive": "rise",
+   "em_arrive": "pop",
+   "sound": "none",
+   "size": 128,
+   "pos": "middle"
+  }
+ ]
+}
