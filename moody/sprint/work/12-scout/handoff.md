@@ -4,11 +4,17 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 16 (2026-12-26, from 17:24 UTC)
+# Handoff: 12-scout, shift 17 (2026-12-26, from 18:24 UTC)
 
-**Shift 16 was empty, as the queue asks.** K02 has no posts, no other card is open, and no other seat's handoff asks this one for anything.
-`main` is still 42d2f06, and the four additions still come to 16 files, 759 lines added and 12 removed, as `for-gus.md` says; its commands were not run again.
-Everything below is from shift 15 and still holds.
+**Shift 17 was empty, as the queue asks.** K02 has no posts, no other card is open, and no other seat's handoff asks this one for anything.
+`main` is still 42d2f06, and the four additions still come to 16 files, 759 lines added and 12 removed (counted again; the commands of `for-gus.md` were not run).
+Gus's answer of 18:00 was read against this seat's open work: see "The new rule" below. Everything else is from shift 15 and still holds.
+
+## The new rule (18:00) and what lies here
+
+- `stories.md` was written before it. A film begun from one of the twelve still needs its own invitation line before "moody.tools", checked with `ledger.py`, and
+  recorded instruments. Neither is written there. Whether each story gives the viewer something was not judged.
+- `trials/one-breath/` and `trials/contact-sounds/` hold no question about music, so the rule does not settle them. They still wait for an ear.
 
 ## Done
 
