@@ -45,7 +45,7 @@ def scene() -> dict:
         "voice": "voice.wav",
         "timing": "timing.json",
         "voice_start": 0,
-        "tail": 1.2,
+        "tail": 0.35,
         "music": {"file": "bed.wav", "gain": 1.0},
         "sounds": "none",
         "style": "dragon",

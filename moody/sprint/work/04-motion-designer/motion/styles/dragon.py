@@ -477,7 +477,7 @@ def breath(stage: Stage, s: "State") -> None:
     along = np.array((CAKE_X + 135.0, CAKE_TOP - 55 - s.candle)) - a
     out = along / np.linalg.norm(along)
     side = np.array((-out[1], out[0]))
-    reach = along * (0.55 + 0.45 * s.roar) * (0.9 + 0.16 * math.sin(s.t * 5.4 - 1.2))
+    reach = along * (0.55 + 0.45 * s.roar) * (0.96 + 0.03 * math.sin(s.t * 11))
     for k, (color, long, wide) in enumerate((((236, 82, 30), 1.0, 1.0), ((255, 160, 40), 0.82, 0.66), ((255, 232, 140), 0.56, 0.36))):
         edges = []
         for sign in (1, -1):
@@ -614,6 +614,11 @@ def stalactites(stage: Stage) -> None:
     stage.sheet(spline([(1140, 1610), (990, 1700), (930, 1830), (860, 1960), (1140, 1960)]), (44, 28, 54), 0.45, 18)
 
 
+def first_leap(at: dict) -> float:
+    """The second the candles first shoot up: on the word, and never later than one breath of fire into the film."""
+    return min(at["grew"] - 0.05, 1.6)
+
+
 class State:
     """What everything is doing at one time, from the named moments."""
 
@@ -629,7 +634,7 @@ class State:
         self.relit = t - relit_at
         self.out = [blow_at + 0.22 + 0.09 * i for i in range(5)][::-1]
 
-        grow1, grow2, grow3 = at["grew"] - 0.05, at["now"] + 0.1, at["worse"] - 0.05
+        grow1, grow2, grow3 = first_leap(at), at["now"] + 0.1, at["worse"] - 0.05
         h = 100 + 130 * spring((t - grow1) / 0.8) + 250 * spring((t - grow2) / 1.0) + 70 * spring((t - grow3) / 0.8)
         f = 56 + 28 * spring((t - grow1) / 0.6) + 40 * spring((t - grow2) / 0.7) + 58 * spring((t - grow3) / 0.6)
         shrink = ease((t - blow_at - 0.75) / 0.9)
@@ -643,8 +648,9 @@ class State:
         self.roar = 1.0 if t < grow1 - 0.35 else max(0.0, 1 - (t - grow1 + 0.35) / 0.35)
         self.wing, self.wag, self.blush, self.hat = 0.0, 0.0, 0.0, 0.0
         jaw = 0.9 * self.roar
-        head = mix(head, (296.0 + 26 * math.sin(t * 4.6), 912.0 + 44 * math.sin(t * 5.4)), self.roar)
-        tilt = mix(tilt, 14.0 + 11 * math.sin(t * 5.4 + 0.6), self.roar)
+        down = ease(t / (grow1 - 0.35))
+        head = mix(head, (284.0 + 30 * down, 868.0 + 84 * down), self.roar)
+        tilt = mix(tilt, 3.0 + 20 * down, self.roar)
 
         def move(start, dur, to_head=None, to_tilt=None):
             nonlocal head, tilt
@@ -753,12 +759,12 @@ def camera(t: float, at: dict) -> tuple[float, float, float]:
     x, y, zoom = 488.0, 1110.0, 1.30
     for when, seconds, to in (
         (at["so"] - 0.1, 1.6, (520.0, 1070.0, 1.30)),
-        (at["now"] + 0.05, 0.6, (525.0, 830.0, 1.06)),
-        (at["then"] + 0.2, 1.4, (580.0, 850.0, 1.10)),
-        (at["lifted"] - 0.15, 0.8, (605.0, 900.0, 1.27)),
+        (at["now"] + 0.05, 0.6, (525.0, 780.0, 1.04)),
+        (at["then"] + 0.2, 1.4, (580.0, 790.0, 1.06)),
+        (at["lifted"] - 0.15, 0.8, (595.0, 745.0, 1.05)),
         (at["blew"] + 0.75, 1.0, (630.0, 1030.0, 1.34)),
         (at["perfect"] - 0.3, 0.6, (630.0, 1120.0, 1.34)),
-        (at["who"] + 0.2, 1.3, (580.0, 1085.0, 1.17)),
+        (at["who"] + 0.2, 1.3, (580.0, 930.0, 1.12)),
         (at["who"] + 3.2, 1.6, (575.0, 950.0, 1.14)),
     ):
         u = ease((t - when) / seconds)

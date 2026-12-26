@@ -18,7 +18,8 @@
   "Instruments: MuseScore General soundfont (MIT), played by the factory's band.py",
   "Objects: Sonic Pi samples (CC0)"
  ],
- "seconds": 29.0,
+ "takeaway": "After this, you know that the hardest job at a party can need only one plain breath.",
+ "seconds": 28.2,
  "sound": "draft",
  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V87 (needs fluidsynth, musescore-general-soundfont, sonic-pi-samples, and mido and scipy in /opt/moody-tools)"
 }

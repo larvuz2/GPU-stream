@@ -32,6 +32,8 @@ def said(word: str, nth: int) -> float:
 
 
 at = {name: said(*value) for name, value in CUES.items()}
+# The candles first leap before the voice says so, as the picture has them.
+LEAP = min(at["grew"] - 0.05, 1.6)
 LENGTH = words[-1]["e"] + 1.5
 BPM = 108
 BEAT = 60 / BPM
@@ -58,7 +60,7 @@ band.play("bassoon", [(beat(at["so"]), 0.8, "A3", 0.32), (beat(at["so"]) + 1, 0.
 band.play("bassoon", [(beat(at["sighed"]), 1.6, "A3", 0.5), (beat(at["sighed"]) + 1.6, 2.6, "D3", 0.45)], gain=-3, pan=-0.3, swell=0.55)
 # The candles: each leap is a run up the celesta, longer every time.
 for when, run, strength in (
-    (at["grew"] - 0.05, ("D5", "F5", "A5", "D6"), 0.5),
+    (LEAP, ("D5", "F5", "A5", "D6"), 0.5),
     (at["now"] + 0.1, ("D5", "E5", "F5", "A5", "C6", "D6", "F6"), 0.55),
     (at["worse"] - 0.05, ("E5", "G5", "A#5", "C#6", "E6", "G6", "A6"), 0.62),
 ):
@@ -99,7 +101,7 @@ total = mix(
     HERE / "bed.wav",
     music * 0.55,
     (hit("perc_swash", 0.55, 0.9), 0.0, -13),
-    (hit("perc_snap", 1.3, 0.25), at["grew"] - 0.05, -18),
+    (hit("perc_snap", 1.3, 0.25), LEAP, -18),
     (hit("perc_snap", 1.0, 0.25), at["now"] + 0.1, -16),
     (hit("perc_snap", 0.8, 0.3), at["worse"] - 0.05, -15),
     (hit("perc_swoosh", 0.7, 0.8), blow, -10),
