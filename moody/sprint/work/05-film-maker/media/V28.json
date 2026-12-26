@@ -1,0 +1,38 @@
+{
+ "card": "V28",
+ "title": "The marble run",
+ "style": "Blender (Cycles): a wooden run on a pegboard, one take, Bullet rigid bodies",
+ "feature": "Moody drives real Blender by script, simulation included",
+ "claims": [
+  {
+   "text": "Real physics in Blender",
+   "source": "v28/run.py: the marbles are Bullet rigid bodies in Blender 5.3."
+  },
+  {
+   "text": "Every bounce is simulated",
+   "source": "v28/run.py: after its release no marble has a keyframe; the scripted motions are the queue before release and the stopper on the title."
+  },
+  {
+   "text": "Built by a script",
+   "source": "v28/run.py and v28/render.py build the scene; no file is modeled by hand."
+  },
+  {
+   "text": "The gold one is last",
+   "source": "v28/run.py releases the gold marble last; the simulation shows it arriving last."
+  },
+  {
+   "text": "Built in Blender with Moody",
+   "source": "moody/catalog.json lists blender as available; the Gatekeeper's verdict on V26 reports that the live moody.tools/blender-mcp/ page says Moody drives real Blender by script (not opened by this seat)."
+  },
+  {
+   "text": "OPEN moody.tools",
+   "source": "The sprint's one line at the end."
+  }
+ ],
+ "credits": [
+  "Blender (GPL); Archivo Black (OFL); no outside models, textures, or sounds."
+ ],
+ "seconds": 22,
+ "sound": "draft",
+ "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v28/render.py DIR && /opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v28/make.py DIR"
+}
