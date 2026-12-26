@@ -18,7 +18,6 @@ import soundfile
 
 sys.path.insert(0, sys.argv[1])
 import read_aloud  # noqa: E402
-from kokoro_onnx import Kokoro  # noqa: E402
 
 RATE = 48_000
 SECONDS = 16.5
@@ -71,7 +70,6 @@ def pad(notes: list[float], seconds: float) -> np.ndarray:
 def main(out: Path) -> None:
     """Speaks the lines, lays the effects and the bed under them, and writes both files."""
     voice = np.zeros(round(SECONDS * RATE))
-    model = Kokoro(str(read_aloud.timed_model()), str(read_aloud.MODEL / "voices-v1.0.bin"))
     captions = []
     for start, line in LINES:
         script = out / "line.txt"
