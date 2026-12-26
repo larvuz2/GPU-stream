@@ -606,7 +606,9 @@
    ],
    "color": "ink",
    "weight": 15,
-   "dur": 10
+   "dur": 1,
+   "arrive": "cut",
+   "sound": "none"
   },
   {
    "id": "eye",
@@ -635,7 +637,9 @@
     1000
    ],
    "size": 185,
-   "dur": 8
+   "dur": 1,
+   "arrive": "cut",
+   "sound": "none"
   },
   {
    "id": "t0",
@@ -700,10 +704,7 @@
   {
    "id": "phone",
    "kind": "draw",
-   "at": {
-    "word": "does",
-    "off": 0
-   },
+   "at": "start",
    "until": "end",
    "icon": "smartphone",
    "place": [

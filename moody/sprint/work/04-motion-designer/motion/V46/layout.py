@@ -69,15 +69,15 @@ def voice(a, b):
 head = smooth([(250, 1500), (262, 1360), (190, 1180), (150, 950), (200, 730), (330, 610), (480, 590), (600, 660),
                (648, 780), (650, 900), (722, 1040), (652, 1062), (668, 1095), (618, 1118), (664, 1142), (640, 1190),
                (648, 1255), (570, 1292), (480, 1280), (462, 1370), (472, 1500)])
-line("head", "start", head, weight=15, dur=10)
+draw("head", "start", shape="line", points=head, color="ink", weight=15, dur=1, arrive="cut", sound="none")
 add("eye", "shape", "start", shape="circle", w=34, h=34, place=[560, 915], fill="ink", arrive="cut", sound="none")
-draw("ear", "start", icon="ear", place=[330, 1000], size=185, dur=8)
+draw("ear", "start", icon="ear", place=[330, 1000], size=185, dur=1, arrive="cut", sound="none")
 
 for i, (text, y, size, color) in enumerate((("Why does your", 300, 110, "ink"), ("recorded voice", 415, 110, "ink"),
                                             ("sound so strange?", 530, 100, "red"))):
     add(f"t{i}", "text", "start", W("when", -2), text=text, screen=[530 / 1080, y / 1920], size=size, font="marker",
         color=color, arrive="cut", leave="fade", sound="none")
-draw("phone", W("does", 0), icon="smartphone", place=[830, 1290], size=240, dur=8)
+draw("phone", "start", icon="smartphone", place=[830, 1290], size=240, dur=8)
 draw("tri", W("your", -2), icon="play", place=[830, 1285], size=100, dur=6)
 line("play", W("your", 4), voice((950, 1080), 730), "accent", 11, 14)
 add("huh", "text", W("voice", -4), W("when", -2), text="?", screen=[455 / 1080, 790 / 1920], size=240, font="marker",
