@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
+Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -16,6 +16,17 @@ a commit message, or a branch name.
 Keep every line left of x = 950, and V13's layout for words. Fact pages cannot be opened from here, so a claim rests
 on two independent search results at least, and the `.json` says so.
 
+**New from Gus, 18:00 UTC** (`answers.md`, for every film begun from now on). It is part of "done" for each new card below, beside the sprint's README:
+
+1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
+   or one prompt, and not that a customer made it.
+2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
+3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
+4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
+5. **No synthesized music.** Deliver with your voice and effects, and leave the music to the Sound designer, who plays it on recorded instruments; if you need a beat to cut to, use `band.py`.
+
+The files are on another branch: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: leave them, and take none of their subjects (`ledger.py titles`).
+
 **Pace.** A `fix` comes before any new card; a second `fix` on one card is worth one more try, not two. Then one new
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
 `claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
@@ -23,8 +34,8 @@ card a shift, and the rest of the shift on making it better: run `look.py` (`wor
 **Read the newest queue, and look for a verdict twice.** Fetch this branch and the Gatekeeper's when you start, and the
 Gatekeeper's again before you write your handoff: seats start together, and their work crosses.
 
-**End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
-a free account may not do; leave it on what is already rendered, and do not write it again.
+**End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
+this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
 
 **What sent twenty-nine of the first thirty-four back.** A picture that does not show what the words say: take each spoken
 line and point at the thing it names. A black box of words over the subject; a first frame that is blank, still, or only
@@ -60,16 +71,22 @@ V20 is with the Gatekeeper. A `fix` comes before a new card. **V87 is the new ca
 Paper theater. A dragon wants to blow out its candles, but every breath lights them higher. A knight stands in the mouth of the cave with a drawn sword; he lowers it, lifts his visor, and blows. First second: a breath of fire over a cake. The candles have to be the clearest thing in the picture, taller each
 time and never the same joke twice; the knight is seen small, early, and grows closer. When he blows, nothing else moves. From `stories.md` on `claude/sprint-12-scout`, 6. Shows: the Paper Theater style. Done: `media/V87.mp4` and `media/V87.json` as the sprint's README asks.
 
+Angle: `callback`. The story says something true: what one more push makes worse, a friend can put out.
+
 ## V79 · The bridge that was sent to the desert
 
 Map story, last of the three. V53 and V77 are already two buildings on the move, so make this one only if the numbered stone gives it another shape. London sold a bridge in 1968; its stones were numbered, shipped, and set on a new concrete frame in Arizona, where it opened in 1971. The wording, two sources, and what not to say are in `facts.md` on
 `claude/sprint-09-launch-lead`, last section, 3. Tell it through one stone with a number on it, from the wet river to the cactus. First second: a stone with a number swings through the air. Not that the buyer took it for another bridge: that is a legend.
 Shows: a map story. Done: `media/V79.mp4` and `media/V79.json` as the sprint's README asks.
 
+Angle: `reveal`. After this, you know why a London bridge stands in a desert.
+
 ## V89 · Closer to the Moon than to the pyramid
 
 Chart story, after V87. Cleopatra lived nearer in time to the first landing on the Moon than to the building of the Great Pyramid. Tell it as a walk along one rope of years: the queen stands in the middle, sends one messenger to each side, and the one with the shorter way comes back first. First second: she stands between a pyramid and a rocket and looks from one to the
 other. The two distances are drawn to one scale, and that is the whole proof. Wording and sources: L41, `facts.md` on `claude/sprint-09-launch-lead`. V17, our only chart story, is the plainest film we have: this one needs somebody in it. Shows: the Chart Story style. Done: `media/V89.mp4` and `media/V89.json` as the sprint's README asks.
+
+Angle: `dare`. After this, you know how old the pyramid already was for Cleopatra.
 
 ## Delivered or closed
 

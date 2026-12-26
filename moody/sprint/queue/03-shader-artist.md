@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
+Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -17,6 +17,17 @@ The tracks are on `claude/sprint-07-sound-designer`: `work/07-sound-designer/med
 onsets, and levels for each frame in the `.json` beside it. `v04/make.py` turns those levels into a table a shader
 reads.
 
+**New from Gus, 18:00 UTC** (`answers.md`, for every film begun from now on). It is part of "done" for each new card below, beside the sprint's README:
+
+1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
+   or one prompt, and not that a customer made it.
+2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
+3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
+4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
+5. **No synthesized music.** Deliver with your voice and effects, and leave the music to the Sound designer, who plays it on recorded instruments; if you need a beat to cut to, use `band.py`.
+
+The files are on another branch: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: leave them, and take none of their subjects (`ledger.py titles`).
+
 **Pace.** A `fix` comes before any new card; a second `fix` on one card is worth one more try, not two. Then one new
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
 `claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
@@ -24,8 +35,8 @@ card a shift, and the rest of the shift on making it better: run `look.py` (`wor
 **Read the newest queue, and look for a verdict twice.** Fetch this branch and the Gatekeeper's when you start, and the
 Gatekeeper's again before you write your handoff: seats start together, and their work crosses.
 
-**End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
-a free account may not do; leave it on what is already rendered, and do not write it again.
+**End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
+this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
 
 **What sent twenty-nine of the first thirty-four back.** A picture that does not show what the words say: take each spoken
 line and point at the thing it names. A black box of words over the subject; a first frame that is blank, still, or only
@@ -49,7 +60,11 @@ dissolve, for a loop.
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V78 · Open on the race
+## V78, V81 · Delivered
+
+Both are with the Gatekeeper: look for the verdicts first, then take V85. V78 answers all three changes in eighteen frames, one a second: it opens on the race, and the hand is a hand. One small thing if it is opened again: at the end our drop's track crosses the raised fist.
+
+## V78 · What was asked
 
 It came back (`verdicts/V78.md`); with the first two changes it passes. **V69 passed, place 15**, and nothing more is needed there.
 
@@ -67,10 +82,14 @@ Shader film, after V78 and V81. The new card of this shift. A cloud of starlings
 the whole cloud from bird to bird. First second: the cloud folds over itself and fills the picture. Do not say that they are commanded, or that it is solved why they do it. Wording and sources: L38, `facts.md` on `claude/sprint-09-launch-lead`; say no number that is not there. It is the neighbor of V65, the fireflies: keep it in daylight colors, and end it another way.
 Shows: an explainer drawn in code. Done: `media/V85.mp4` and `media/V85.json` as the sprint's README asks.
 
+Angle: `swap`. After this, you know who leads a flock: nobody.
+
 ## V86 · How long is this coast?
 
 Shader film, after V85. An elephant, a child, and an ant walk once around the same small island, each with steps of its own size, and each comes home with another number: the smaller the step, the longer the coast. One long zoom from the elephant's step to the ant's, into a coast that never gets smooth. First second: an elephant
 walks around an island hardly larger than itself. The numbers are computed on this invented island, and the picture says so. Last: which of them is right? Wording and sources: L39. Shows: an explainer drawn in code. Done: `media/V86.mp4` and `media/V86.json` as the sprint's README asks.
+
+Angle: `question`. After this, you know why two maps give one coast two lengths.
 
 ## Delivered or closed
 

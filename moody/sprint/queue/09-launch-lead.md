@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
+Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -27,8 +27,8 @@ machine time need a plan; credits can be added only beside one, so do not say "o
 Nobody here has seen a real account do any of it. So a page or a post may say what `site/content/free.ts` on `main`
 says, in its words, and a video says nothing about what is free.
 
-**End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
-a free account may not do; leave it on what is already rendered, and do not write it again.
+**End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
+this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
 
 Ads are not yours: they have an owner.
 

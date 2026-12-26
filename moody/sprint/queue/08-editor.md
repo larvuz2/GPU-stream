@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
+Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -29,13 +29,16 @@ machine time need a plan; credits can be added only beside one, so do not say "o
 Nobody here has seen a real account do any of it. So a page or a post may say what `site/content/free.ts` on `main`
 says, in its words, and a video says nothing about what is free.
 
-**End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
-a free account may not do; leave it on what is already rendered, and do not write it again.
+**End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
+this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
 
 ## E35 · Gus posts now
 
-Gus posts the passed videos in Gus's own feed. Make that easy: one page, `post-next.md`, that can be read on a phone, with the next nine posts of the calendar in order. For each: a link that opens the file, a link to its cover, the text in English and in Spanish ready to copy, the length, and one line only if something has to be checked first (a source that nobody opened,
-the browser line of V35). Say which of them carry facts and which are stories. No file, row, or text is made twice: the page links and quotes. Bring it up to date at the end of each shift; Gus's word decides the order, not ours.
+**Look first at what is there already.** Gus's own session has put sixty-one of our films into the public feed, with your posts in both languages (17:54 UTC; the address is `FEED` in `moody/sprint/factory/tools/ledger.py` on `claude/epic-wozniak-o4tvfa`, and every entry has `sha256`, `caption`, `note`, and `hold`). Read it only; no seat writes to it. So this card has two halves now:
+
+1. `feed-check.md`: which entries differ from the newest passed file or from `posts.md`, and which film that passed is missing. I compared the files of eight (V05, V27, V69, V71, V72, V73, V77, V80): all are the newest. Look above all at the notes: V62, V64, V69, and V77 rest on sources nobody opened, and carry no word of it there.
+2. `post-next.md`, only the order and the warnings: one page that can be read on a phone, with the next nine posts of the calendar in order. For each: the `url` and the `poster` of the feed, the length, and one line only if something has to be checked first (a source that nobody opened,
+the browser line of V35). Say which of them carry facts and which are stories. No file or text is made twice: the page links. Bring it up to date at the end of each shift; Gus's word decides the order, not ours.
 
 ## E03 · Cut what passed
 
@@ -43,6 +46,10 @@ the browser line of V35). Say which of them carry facts and which are stories. N
 - **V71**: the Sound designer's file has the new picture now, the same as your `V71-a`.
 - **V05** has a new sound for phone speakers, on day 3: your row takes the Sound designer's file, so only your own cuts of it are old. Recut those once.
 - **V74**, **V68**, **V81**, **V20**, **V83**, and **V78** come next, as they pass. V81 and V16 tell the same fact: two weeks between them. V83's post must not call its picture a photograph. V68 and V27 have the same street: a week.
+
+## E36 · The next films carry an invitation
+
+From V75 on a film ends on a line of its own that invites the viewer to make a video by chatting (`cta` in its `.json`). A cut keeps that line whole, with the picture under it. The post beside it does not repeat it. Keep a small table in the calendar: film, angle, words, so that the angles can be compared once people have watched.
 
 ## E22 · Fewer bytes
 

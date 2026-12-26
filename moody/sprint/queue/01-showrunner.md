@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
+Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -15,6 +15,10 @@ a commit message, or a branch name.
 
 Sixty-four have passed. From here on only films that could enter the first fifteen, and what makes the sixty-four usable: the calendar, the launch
 film, the page they lead to.
+
+## C09 · Gus's word on endings and sound
+
+18:00 UTC: an invitation of its own in every new film, something for the viewer to take away, real instruments, and designed people and animals. It is in the makers' queues, G40, S29, and E36. Watch the first four films made under it: V75, V85, V87, V88. Do six angles hold for six films, or do they begin to sound alike?
 
 ## C08 · The brief of hour 18
 

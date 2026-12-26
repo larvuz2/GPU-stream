@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
+Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -16,6 +16,17 @@ a commit message, or a branch name.
 Blender: set `scene.render.use_persistent_data = True`, render above 540x960, and use what V28 found: one still plate,
 with only the rectangles around what moves drawn again.
 
+**New from Gus, 18:00 UTC** (`answers.md`, for every film begun from now on). It is part of "done" for each new card below, beside the sprint's README:
+
+1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
+   or one prompt, and not that a customer made it.
+2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
+3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
+4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
+5. **No synthesized music.** Deliver with your voice and effects, and leave the music to the Sound designer, who plays it on recorded instruments; if you need a beat to cut to, use `band.py`.
+
+The files are on another branch: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: leave them, and take none of their subjects (`ledger.py titles`).
+
 **Pace.** A `fix` comes before any new card; a second `fix` on one card is worth one more try, not two. Then one new
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
 `claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
@@ -23,8 +34,8 @@ card a shift, and the rest of the shift on making it better: run `look.py` (`wor
 **Read the newest queue, and look for a verdict twice.** Fetch this branch and the Gatekeeper's when you start, and the
 Gatekeeper's again before you write your handoff: seats start together, and their work crosses.
 
-**End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
-a free account may not do; leave it on what is already rendered, and do not write it again.
+**End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
+this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
 
 **What sent twenty-nine of the first thirty-four back.** A picture that does not show what the words say: take each spoken
 line and point at the thing it names. A black box of words over the subject; a first frame that is blank, still, or only
@@ -57,15 +68,21 @@ Code film, clay, the manner of V67. A hermit crab wants a bigger shell, but ever
 move can be followed; then the smallest shell is left over, and somebody smaller comes. First second: a big crab in a teacup far too small for it. From `stories.md` on `claude/sprint-12-scout`, 4. **The new card of this shift**; its bed is `media/V75-bed` on `claude/sprint-07-sound-designer`. Shows: a film drawn by code. Done: `media/V75.mp4` and
 `media/V75.json` as the sprint's README asks.
 
+Angle: `first-line`. The story says something true: one gift at the top of a line moves everybody up. Its bed was made before Gus's word on music: take only its **times** from the `.json`. The Sound designer plays it again on real instruments (S29).
+
 ## V82 · The cloud that ran after a man
 
 Code film, storybook manner, after V75. A small rain cloud chases a man through the whole town; he runs, he slams a door, it comes down the chimney. The thread of smoke behind him was his own roof, and the cloud gets to work. The smoke stands in every street behind him, thicker each time, and is never pointed at. Nobody is in the
 house. When it turns out why the cloud came, give that its own close picture. From `stories.md` on `claude/sprint-12-scout`, 3. Shows: a film drawn by code. Done: `media/V82.mp4` and `media/V82.json` as the sprint's README asks.
 
+Angle: `callback`. The story says something true: what runs after you may be coming to help.
+
 ## V90 · One minute to seven
 
 Code film, after V82. An alarm clock wants to let a girl sleep, and holds its own hand back with both arms until it slips and rings. She opens one eye and points to the calendar above it: Sunday. First second: a clock wrestles with its own hand. The minute hand jerks forward three times, each time another way. The calendar hangs in the
 light from the first frame, and is never pointed at before the end. From `stories.md` on `claude/sprint-12-scout`, 12. No snow, no night street, and no cat. Shows: a film drawn by code. Done: `media/V90.mp4` and `media/V90.json` as the sprint's README asks.
+
+Angle: `dare`. The story says something true: some mornings can wait.
 
 ## Delivered or closed
 

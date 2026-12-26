@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
+Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -29,8 +29,8 @@ machine time need a plan; credits can be added only beside one, so do not say "o
 Nobody here has seen a real account do any of it. So a page or a post may say what `site/content/free.ts` on `main`
 says, in its words, and a video says nothing about what is free.
 
-**End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
-a free account may not do; leave it on what is already rendered, and do not write it again.
+**End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
+this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
 
 Judge the picture; a video whose sound is still a draft may pass. "Make
 yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
@@ -47,7 +47,19 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 4. **V83**, a flat picture developed (`claude/sprint-06-demo-maker`, 17:54 UTC). The first film with the real LightCraft in it. From twenty-four frames: the app's window is small, and the words over the picture change six times. Does the first second say what is wrong with the picture?
 
-**V78** as it comes back. Place, and the second at which a stranger would leave.
+5. **V78** again (`claude/sprint-03-shader-artist`, 18:03 UTC), the race on the window. Its three changes are in, by the frames I looked at: it opens on the race, the hand comes from below the chin, and our drop holds only hair, face, and coat.
+
+Place, and the second at which a stranger would leave.
+
+## G40 · What a new film has to have, besides
+
+Gus's word of 18:00 UTC (`answers.md`), for films **begun** after it: **V75**, **V79**, and **V82** to come, and **V84** to **V90**. The seven above, delivered or half made before, are judged as before. Three more questions, and each "no" is a `fix`, not a `drop`:
+
+1. **The invitation.** One line of its own just before "moody.tools", 6 to 16 words, about chatting, over a living picture. `ledger.py check "<line>"` (`moody/sprint/factory/tools/` on `claude/epic-wozniak-o4tvfa`) refuses a copy, but it knows the factory's films only: hold the line against the `cta` of our own newest films too. Could it stand in another film? Then it is a phrase.
+2. **What the viewer takes away.** Does the film give what `takeaway` in its `.json` promises?
+3. **Designed or assembled?** People, animals, and places against `roles/maker.md` in the same folder.
+
+The picture may pass while the music is missing. A film whose **final** music is synthesized does not.
 
 ## G39 · Final sound
 

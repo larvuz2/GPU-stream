@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:55, and every verdict up
+Written in hour 16 (26 December, 18:30 UTC) against `main` (42d2f06), the handoffs up to 18:03, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -26,11 +26,22 @@ machine time need a plan; credits can be added only beside one, so do not say "o
 Nobody here has seen a real account do any of it. So a page or a post may say what `site/content/free.ts` on `main`
 says, in its words, and a video says nothing about what is free.
 
-**End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
-a free account may not do; leave it on what is already rendered, and do not write it again.
+**End cards, new since 18:00 UTC.** Films begun from now on end on two things: one spoken line of its own that invites the viewer to make a video like
+this by chatting, then "moody.tools". Films already delivered keep the end they have. Nothing about free credits, and never "Make yours".
 
 Never record the plan or billing dialog of the demo studio: until a fix is deployed it shows an offer that does not
 exist. The split-chat renderer belongs to another session, which is still changing it: keep working on your copy.
+
+**New from Gus, 18:00 UTC** (`answers.md`, for every film begun from now on). It is part of "done" for each new card below, beside the sprint's README:
+
+1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that the viewer can make a video like this by chatting, and grows out of this film: it could stand in no other. Each card names its **angle**; the README of the factory says what each does. Never free, best, easy, instantly,
+   or one prompt, and not that a customer made it.
+2. **Check that it is new**: `ledger.py check "<line>"`. Its ledger holds the factory's films only, so read the `cta` of the sprint's newest films too, in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}` into the film's `.json`.
+3. **What the viewer takes away**: one sentence that begins "After this, you can" or "After this, you know". Write it down before you draw, as `"takeaway"` in the `.json`. If the sentence is dull, change the film.
+4. **People, animals, and places are designed**: read `roles/maker.md` first, and write its ten lines of `design.md` before the code.
+5. **No synthesized music.** Deliver with your voice and effects, and leave the music to the Sound designer, who plays it on recorded instruments; if you need a beat to cut to, use `band.py`.
+
+The files are on another branch: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: leave them, and take none of their subjects (`ledger.py titles`).
 
 **Pace.** A `fix` comes before any new card; a second `fix` on one card is worth one more try, not two. Then one new
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
@@ -72,11 +83,15 @@ A `fix` comes before a new card. **You found that the real Craft apps run in the
 The new card of this shift. Full frame, no chat. A finished poster hangs in the first second; it tips, and its layers drift apart in space, one behind the other: sky, hills, figure, letters. One is changed while it floats, and the poster closes again and is another poster. Make the poster in the real VectorCraft, as you did
 with LightCraft, and let the layers be its own exports; if FilmCraft gives a stronger picture (one shot, five grades, one cut), take that, since no film shows it yet. No person who looks real. Its page on moody.tools is the source. End on the app's window for less time than in V83, and larger. Done: `media/V88.mp4` and `media/V88.json` as the sprint's README asks.
 
+Angle: `reveal`. After this, you can see any poster as layers, and change one without touching the others.
+
 ## V84 · V58 again, for a muted phone
 
 Only if you see a picture for it. V58 is the demo that held readers worst twice: warmth and echo cannot be heard with the sound off, so the piano changes its color and nobody knows why. Make the room do it: dry, a small box with felt on its walls; with echo, a cathedral that opens around the piano. If that does not come out of the
 same true feature, drop it.
 Done: `media/V84.mp4` and `media/V84.json` as the sprint's README asks.
+
+Angle: `question`. After this, you know what a room does to a sound.
 
 ## Delivered or closed
 
