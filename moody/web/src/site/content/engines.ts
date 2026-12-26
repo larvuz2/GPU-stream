@@ -1216,6 +1216,7 @@ export const enginePages: readonly ContentPage[] = [
     eyebrow: 'Three.js game',
     h1: 'A Three.js editor for games you change by describing them',
     lede: `${brand}’s Three.js app is a game that plays in your browser tab from the moment a Games project starts, and its editor is a conversation: you describe a character, a world, or a rule, and ${brand}’s agent changes the running game in place. It runs in your own browser with no cloud machine, and you can share it as a link anyone can play.`,
+    startLine: `${START_CREDITS} free credits, no card, to start your first Three.js game.`,
     start: {
       discipline: 'games',
       format: 'Three.js game',

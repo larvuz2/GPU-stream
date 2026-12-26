@@ -24,6 +24,9 @@ const listFormat = new Intl.ListFormat('en-US', { type: 'conjunction' });
 /** The credits a new account starts with, as a phrase: `500 free credits`. */
 const FREE_CREDITS = `${creditCount(catalog.signup_credits)} free credits`;
 
+/** The line under the prompt box of a page about making a game: a Three.js game needs no machine, an Unreal one does. */
+const GAME_START = `${FREE_CREDITS}, no card, to start your first Three.js game. Unreal Engine games need a plan.`;
+
 /** The monthly plan that costs least, which the pricing answers name as where plans start. */
 const FIRST_PLAN = catalog.plans.reduce<Plan | undefined>(
   (least, plan) => (least === undefined || plan.usd < least.usd ? plan : least),
@@ -83,6 +86,7 @@ export const gamePages: readonly ContentPage[] = [
     eyebrow: 'AI game maker',
     h1: 'AI game maker: describe a game, then play it in your browser',
     lede: `${brand} is an AI game maker: you describe a game, and its agent builds it with you as a Three.js game that plays in your browser from the first minute, with your own 3D character walking, running, and jumping through a world whose look, rules, and sound change as you ask. Bigger games run in Unreal Engine on a cloud machine, with the same agent at work.`,
+    startLine: GAME_START,
     start: {
       discipline: 'games',
       format: 'Three.js game',
@@ -201,6 +205,7 @@ export const gamePages: readonly ContentPage[] = [
     eyebrow: 'How to',
     h1: 'How to make a game with AI, step by step, without writing code',
     lede: `To make a game with AI in ${brand}, start a Three.js game, tell the agent who your character is, and ask for the world and rules you want in plain words. The agent draws the character, builds it in 3D, writes the game’s scripts, and changes the game in your browser while you play it; you see what each step cost, and you share the result with a link.`,
+    startLine: GAME_START,
     start: {
       discipline: 'games',
       format: 'Three.js game',
