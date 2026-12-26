@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -16,15 +16,11 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T28 · One film at a time
+## T30 · Can they retell it?
 
-P47 on `claude/sprint-10-product-engineer`, pushed at 16:42 UTC: bugs 23 and 24 on the branch, and 25 on the page of videos, with its patch applied. Then one line: does anything hold the merge?
-
-## T29 · Can they retell it?
-
-As in T27, beside **V66**: the new end of **V71**, **V74**, **V77**, **V78**, and **V80**. For V71 one question counts: is the fork a gift? For V78: what is the child doing with its finger in the first picture? For V77: what changed in the window?
+As in T29, beside **V66**: **V68**, **V81**, **V20**, and **V78** if it is back. For V68: do they see the danger in the first second, and who frees the boat? For V81: where did the blue go? For V20: why does the line bend?
 
 ## Delivered or closed
 
-- **T01** to **T27**: done; bug 22 is repaired, bugs 23 to 25 are P47, T23 was E34 and L34. T27 is why V71 may get a new face and V58 goes to the last row. T24's checks did not come out, and you said so: its remarks on single films stand, its order does not. T18 is now E30, V08's mark, V72, and V73; T20 is E31; T19 is in `for-gus.md`.
+- **T28**, **T29**: done. Nothing holds the merge. Your readers settled V71 (the fork is a gift) and found the finger of V78 before its verdict was read. **T01** to **T27**: done; bug 22 is repaired, bugs 23 to 25 are P47, T23 was E34 and L34. T27 is why V71 may get a new face and V58 goes to the last row. T24's checks did not come out, and you said so: its remarks on single films stand, its order does not. T18 is now E30, V08's mark, V72, and V73; T20 is E31; T19 is in `for-gus.md`.
 - After these a shift here is worth little until there is a test account or the branch is live. Then: three lines and stop.

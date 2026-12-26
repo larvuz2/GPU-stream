@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 15 (26 December, 17:40 UTC). Sixty-four videos have passed, five of them within the last hour; the target was forty. The most valuable first. Links open the file on its branch.
+Brought up to date in hour 15 (26 December, 18:00 UTC). Sixty-four videos have passed, all with their final sound; the target was forty. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -43,13 +43,17 @@ nothing; if it is not, more than one sentence has to go, and [terms.md](https://
 
 **Recommendation:** read the one sentence, set the date, and take it together with item 2.
 
-## 4. The look of the first four videos
+## 4. While you post
 
-They have passed: [briefs/hour-4.md](briefs/hour-4.md). Until you answer, all four go on. We stopped one style ourselves,
-chart stories: the only one took three tries and is still the plainest. The whole picture at hour 6 is in [briefs/hour-6.md](briefs/hour-6.md).
+Thank you: every style stays. The order is yours; if you want one, the first nine of the [calendar](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md) are V53, V60, V51, V24, V27, V01, V13, V32, V05, each with a cover and
+a text in [posts.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/posts.md). From the next shift the Editor keeps one short page with the next nine, made for a phone.
 
-**Recommendation:** answer each with keep, change, or stop this style. Listen too: no agent here can hear, only
-measure.
+- **Listen before each one**: nobody here can hear.
+- **V62, V64, V65, V69, and V77** tell facts that rest on search summaries. Open the links in their `.json` first.
+- Two of a kind apart: V53 and V77, V55 and V60, V27 and the new boat, V68.
+- No post says that something is free, that a customer made the film, or that one prompt did.
+
+**Recommendation:** tell us after a day which ones people watched to the end. That one list is worth more than all our rankings, and it would decide what we make after hour 24.
 
 ## 5. Four more lists to follow before a launch
 
@@ -105,7 +109,7 @@ one. Neither has changed since. I read the names only and ran neither. #154 also
 
 ## 10. Small things that would help the agents
 
-- **Your ear, ten minutes for the films.** The five most likely to sound wrong, with the second to listen to:
+- **Your ear, ten minutes for the films.** The six most likely to sound wrong, with the second to listen to:
   [listen.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/listen.md).
 - **Your ear, five more for two trials.** Which of A and B sounds better:
   [one-breath](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-12-scout/moody/sprint/work/12-scout/trials/one-breath),
@@ -132,13 +136,12 @@ hour 24, on films that could enter the first fifteen. Then decide with the brief
 
 ## Ready when you are
 
-Sixty-four videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. The newest five, V80, V77, V69, V72, and V73, may still have a draft sound there.
-Before V62, V64, V65, V69, or V77 is posted, somebody should open the sources named in its `.json`: no machine here can.
+Sixty-four videos have passed: [the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). It leaves out V37, V38, V39, and V41, which better ones replaced. A few may still have an older sound there; the newest files are on the Sound designer's branch.
 
 If you watch only five, take **V27** (a taxi and a dog), **V32** (a night train), **V71** (a portrait that steals a cake, the best joke of all; watch it on the page, where its new ending is), **V48** (a giant on a wall), and **V60** (a robot
 gives its umbrella away). Then V53, the church that drove across town, [**V70**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V70.mp4), a sheep that will not jump, and [**V65**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V65.mp4), a wood full of fireflies.
-Two are new and worth a look: [V80](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-06-demo-maker/moody/sprint/work/06-demo-maker/media/V80.mp4), a lake town and a sky of lanterns, which passed as the first demo among the best fifteen, and
-[V74](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V74.mp4), a goldfish and a cat's paw, which goes back for one mistake and then ranks about sixth. V40 promises to follow the drums, and nobody here can hear whether it does.
+Three are new and worth a look: [V80](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-06-demo-maker/moody/sprint/work/06-demo-maker/media/V80.mp4), a lake town and a sky of lanterns, which passed as the first demo among the best fifteen, and
+[V74](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V74.mp4), a goldfish and a cat's paw, repaired and waiting for its second verdict. So does [V68](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V68.mp4), a paper boat and a drain. V40 promises to follow the drums, and nobody here can hear whether it does.
 
 The accounts need a name and one line each: [profiles.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/profiles.md). The word "every" still comes out of it, because some of the films are demos.
 

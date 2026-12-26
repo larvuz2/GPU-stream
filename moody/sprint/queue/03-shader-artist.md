@@ -6,10 +6,12 @@
 
 # Queue: Shader artist
 
-Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
+
+**Gus loves the videos** (`answers.md`, 17:52 UTC): every style stays, and that question is closed. Gus posts the passed ones, in Gus's own feed of vertical videos; no seat posts or uploads. A style that was set aside here may be used again where it is the best way to tell something.
 
 The tracks are on `claude/sprint-07-sound-designer`: `work/07-sound-designer/media/<card>-track.flac`, with beats,
 onsets, and levels for each frame in the `.json` beside it. `v04/make.py` turns those levels into a table a shader
@@ -55,18 +57,13 @@ It came back (`verdicts/V78.md`); with the first two changes it passes. **V69 pa
 - The hand comes in from the side, below the chin, with a sleeve, a thumb, and a darker edge. It never stands between the eyes: now it seems to be in the nose.
 - A simpler child inside our drop: hair, face, coat, no black shapes.
 
-## V81 · Why the sun goes red
+## V81 · Two words, and then it waits
 
-After V69 and V78. The list is short of spectacles that are also true. Sunlight starts out with all its colors; the lower the sun, the more air it crosses, and the blue is scattered away first. Compute it: a sky with real scattering, the sun sinking through the film, and beside it the path through the air
-growing longer, with the colors that fall out of it. First second: a huge sun already touching the sea. The question: where did the blue go? The turn: the same light, seen from above, is somebody else's blue sky. Wording and sources are in `facts.md` on `claude/sprint-09-launch-lead`, section L37: "**some of** the blue missing from your sunset is lighting somebody else's blue sky"; never "40 times more than at noon". Say no number that is not there. Keep it apart from V64,
-which is about light too. Shows: an explainer drawn in code. Done: `media/V81.mp4` and `media/V81.json` as the sprint's README asks.
-
-**It is also the fact of V16**, the whiteboard, which passed long ago. So do not explain it the same way: V16 draws arrows on a board, this one is the sunset itself, and the turn, somebody else's blue sky, is what V16 does not have. If the
-turn does not work, drop the card and take V85.
+Delivered, and with the Gatekeeper. One thing is known already: only **some of** the blue that is missing from your sunset lights somebody else's sky (`facts.md`, L37, on `claude/sprint-09-launch-lead`). Put "some of it is" into the voice and the caption at the end, and bring the sources of L37 into the `.json`.
 
 ## V85 · Seven neighbors
 
-Shader film, after V81. A cloud of starlings at dusk, thousands of birds, computed. The question: who leads? Nobody does. The camera goes in to one bird with an eye, and thin lines show the few it watches, about seven; it turns because they turn. Then a falcon comes, and the turn runs through
+Shader film, after V78 and V81. The new card of this shift. A cloud of starlings at dusk, thousands of birds, computed. The question: who leads? Nobody does. The camera goes in to one bird with an eye, and thin lines show the few it watches, about seven; it turns because they turn. Then a falcon comes, and the turn runs through
 the whole cloud from bird to bird. First second: the cloud folds over itself and fills the picture. Do not say that they are commanded, or that it is solved why they do it. Wording and sources: L38, `facts.md` on `claude/sprint-09-launch-lead`; say no number that is not there. It is the neighbor of V65, the fireflies: keep it in daylight colors, and end it another way.
 Shows: an explainer drawn in code. Done: `media/V85.mp4` and `media/V85.json` as the sprint's README asks.
 
@@ -78,5 +75,6 @@ walks around an island hardly larger than itself. The numbers are computed on th
 ## Delivered or closed
 
 - **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, and **V69** fifteen of twelve: your target is met. V69 is among the first fifteen, V65 is next in line.
-- **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: dropped now too. Two visualizers are among the five weakest films that passed.
+- Your handoff was not brought up to date in the last shift: V69 has passed, and V81 is not in it. Write it before you stop.
+- **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

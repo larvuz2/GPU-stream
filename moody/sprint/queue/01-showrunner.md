@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -22,7 +22,7 @@ film, the page they lead to.
 
 ## C07 · After Gus answers
 
-Read `answers.md` first and turn each answer into queue changes. If #154 is merged, its changes go into the queues that
+Done for the answer of 17:52 UTC: every style stays, and Gus posts. Read `answers.md` first and turn each answer into queue changes. If #154 is merged, its changes go into the queues that
 name it: the Product engineer's, the Demo maker's, and the Scout's.
 
 ## C05 · Which styles pass first time

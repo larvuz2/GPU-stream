@@ -6,10 +6,12 @@
 
 # Queue: Feature demo maker
 
-Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
+
+**Gus loves the videos** (`answers.md`, 17:52 UTC): every style stays, and that question is closed. Gus posts the passed ones, in Gus's own feed of vertical videos; no seat posts or uploads. A style that was set aside here may be used again where it is the best way to tell something.
 
 **What not to claim, in any card.** The agent does not quote a price, ask about budgets, or keep a running total. What
 is true: a *video* waits on a card, the card shows its price in credits once it is opened, and by default nothing is
@@ -59,7 +61,7 @@ Bring `main` in before you record anything. V42 stays as it is. #154, scheduled 
 
 ## V72, V73, V80 · Passed
 
-All three. **V80 is place 11, the first demo among the fifteen**: a spectacle first and a feature second. That is the recipe for the next ones. V72 and V73 take the places of V41 and V37.
+All three. **V80 is place 11, the first demo among the fifteen**: a spectacle first and a feature second. That is the recipe for the next ones. The tester's two readers left it at second 9 to 12, once they had understood the slider: after the idea is clear, end it or give it one more turn. V72 and V73 take the places of V41 and V37.
 
 ## V83 · A second app no film has shown
 
@@ -80,4 +82,4 @@ Draw the poster yourself, with no person who looks real. First read PhotoCraft's
 ## Delivered or closed
 
 - **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**: passed. Seventeen against six. **D01** and **D02**: passed.
-- No new split chats. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.
+- A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

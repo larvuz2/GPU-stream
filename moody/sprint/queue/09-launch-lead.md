@@ -6,7 +6,7 @@
 
 # Queue: Launch lead
 
-Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -34,7 +34,7 @@ Ads are not yours: they have an owner.
 
 ## L40 · Spanish for V71, V70, V65, V59, and V80
 
-As the Editor's posts come (`posts.md` on `claude/sprint-08-editor`). Change only what is wrong.
+And V69, V72, V73: the eight newest in `posts.md` on `claude/sprint-08-editor`. Gus posts them, so this comes first. Change only what is wrong.
 
 ## L38 · Facts for V85, the starlings
 
@@ -43,6 +43,10 @@ Two sources each: that a starling in a flock goes by about the nearest six or se
 ## L39 · Facts for V86, the coast
 
 Two sources each: that the measured length of a coast grows as the ruler shrinks; whose finding it is (Richardson, Mandelbrot 1967); and how to say it without "infinite", if that is not fair of a real coast.
+
+## L41 · Facts for V89, Cleopatra
+
+Two sources each: the years of the Great Pyramid, of Cleopatra's life, and of the first landing on the Moon; the two distances, with how sure the first one is; and a wording that stays true for the whole range of dates. With what not to say.
 
 ## L22 · The home page and the rest, once the patch is live
 

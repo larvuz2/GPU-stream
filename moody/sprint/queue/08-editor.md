@@ -6,10 +6,12 @@
 
 # Queue: Editor and publisher
 
-Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
+
+**Gus loves the videos** (`answers.md`, 17:52 UTC): every style stays, and that question is closed. Gus posts the passed ones, in Gus's own feed of vertical videos; no seat posts or uploads. A style that was set aside here may be used again where it is the best way to tell something.
 
 **Read the newest queue.** Fetch this branch again before you take a second card: seats start together, and several cards
 of the last hour were not seen.
@@ -30,15 +32,17 @@ says, in its words, and a video says nothing about what is free.
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
+## E35 · Gus posts now
+
+Gus posts the passed videos in Gus's own feed. Make that easy: one page, `post-next.md`, that can be read on a phone, with the next nine posts of the calendar in order. For each: a link that opens the file, a link to its cover, the text in English and in Spanish ready to copy, the length, and one line only if something has to be checked first (a source that nobody opened,
+the browser line of V35). Say which of them carry facts and which are stories. No file, row, or text is made twice: the page links and quotes. Bring it up to date at the end of each shift; Gus's word decides the order, not ours.
+
 ## E03 · Cut what passed
 
-- **V71**: into the first week, on a day without V66 and not into days 1 to 3. Only from the picture with her smile; the Sound designer's file of 16:33 UTC is on the old one.
-- **V80** (place 11), once mixed: early in the calendar, where the first demo stands. Its post must not say that Moody made it, or that a prompt did: a page written in code, rendered by HyperFrames.
-- **V70**: an evening slot, away from V48 and V61. **V65**: not beside V51. **V59**: V38's row; the post says that the price is an example, and quotes no number.
-- **V69**, **V72**, **V73**, **V77**, once mixed. V72 and V73 take the rows of V41 and V37. Two weeks between V53 and V77.
-- **V58** goes to the last row: the tester's readers held it worst twice, and muted it is not understood.
-
-V74 and V78 are back with their makers. The Launch lead's Spanish corrections for V67 and V62 are in `spanish.md`, last section.
+- **V77**: its sound is final (17:31 UTC). A row from day 15, two weeks after V53.
+- **V71**: the Sound designer's file has the new picture now, the same as your `V71-a`.
+- **V05** has a new sound for phone speakers, on day 3: your row takes the Sound designer's file, so only your own cuts of it are old. Recut those once.
+- **V74**, **V68**, **V81**, **V20**, and **V78** come next, as they pass. V81 and V16 tell the same fact: two weeks between them. V68 and V27 have the same street: a week.
 
 ## E22 · Fewer bytes
 

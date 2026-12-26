@@ -6,10 +6,12 @@
 
 # Queue: 3D and code-film maker
 
-Written in hour 15 (26 December, 17:35 UTC) against `main` (42d2f06), the handoffs up to 17:29, and every verdict up
+Written for hour 16 (26 December, 18:00 UTC) against `main` (42d2f06), the handoffs up to 17:53, and every verdict up
 to 17:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
+
+**Gus loves the videos** (`answers.md`, 17:52 UTC): every style stays, and that question is closed. Gus posts the passed ones, in Gus's own feed of vertical videos; no seat posts or uploads. A style that was set aside here may be used again where it is the best way to tell something.
 
 Blender: set `scene.render.use_persistent_data = True`, render above 540x960, and use what V28 found: one still plate,
 with only the rectangles around what moves drawn again.
@@ -45,32 +47,25 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V74 · Keep the fish in its bowl
+## V74, V68 · Delivered
 
-It came back (`verdicts/V74.md`), and with the first change it is about sixth of all. It renders in a minute, so do all three.
-
-- From 0.8 to 3 s the tail sticks out through the right side of the glass, and at 3.6 s it stands in the neck above the water. Move the fish left or make it smaller when it hides, clip it to the water, and look at frames 20 to 120 one by one.
-- At 15.4 s the cat slides in from the corner. Two paws over the edge first, then the head, then the body: half a second more.
-- From 4.5 to 6 s the fish only swims. Let it look at the scratch, or up at the window.
-
-Tell the Sound designer what moved. **V71 passed with her smile.** Then **V68**, or V75 if you see no new idea for the drain within ten minutes.
-
-## V68 · The paper boat and the drain
-
-A paper boat in the gutter of a wet neon street, a drain that pulls at it, a twig that holds it, and a tram whose wave sets it free (`c1.mp4` and `src/boat.cpp`, completed by
-`cutroom codefilm extract 503`). The drain has to read as a danger at a glance, which it does not yet: open on it. Its street is close to V27's: change the light or the hour. Shows: a film drawn by code. Done: `media/V68.mp4`
-and `media/V68.json` as the sprint's README asks.
+Both are with the Gatekeeper. A `fix` comes before a new card. If V74 is opened again for any reason, do what is left of its verdict too: two paws over the edge first, then the cat. And look at second 8, where both of the tester's readers left because the paw does the same thing again.
 
 ## V75 · Everybody moves up
 
 Code film, clay, the manner of V67. A hermit crab wants a bigger shell, but every shell has somebody in it. A child drops a red bucket, the biggest crab moves in, and down the line each hops into the shell of the one before. Five or six crabs, each shell of another color, so that every
-move can be followed; then the smallest shell is left over, and somebody smaller comes. First second: a big crab in a teacup far too small for it. From `stories.md` on `claude/sprint-12-scout`, 4. After V68. Shows: a film drawn by code. Done: `media/V75.mp4` and
+move can be followed; then the smallest shell is left over, and somebody smaller comes. First second: a big crab in a teacup far too small for it. From `stories.md` on `claude/sprint-12-scout`, 4. **The new card of this shift**; its bed is `media/V75-bed` on `claude/sprint-07-sound-designer`. Shows: a film drawn by code. Done: `media/V75.mp4` and
 `media/V75.json` as the sprint's README asks.
 
 ## V82 · The cloud that ran after a man
 
 Code film, storybook manner, after V75. A small rain cloud chases a man through the whole town; he runs, he slams a door, it comes down the chimney. The thread of smoke behind him was his own roof, and the cloud gets to work. The smoke stands in every street behind him, thicker each time, and is never pointed at. Nobody is in the
 house. When it turns out why the cloud came, give that its own close picture. From `stories.md` on `claude/sprint-12-scout`, 3. Shows: a film drawn by code. Done: `media/V82.mp4` and `media/V82.json` as the sprint's README asks.
+
+## V90 · One minute to seven
+
+Code film, after V82. An alarm clock wants to let a girl sleep, and holds its own hand back with both arms until it slips and rings. She opens one eye and points to the calendar above it: Sunday. First second: a clock wrestles with its own hand. The minute hand jerks forward three times, each time another way. The calendar hangs in the
+light from the first frame, and is never pointed at before the end. From `stories.md` on `claude/sprint-12-scout`, 12. No snow, no night street, and no cat. Shows: a film drawn by code. Done: `media/V90.mp4` and `media/V90.json` as the sprint's README asks.
 
 ## Delivered or closed
 

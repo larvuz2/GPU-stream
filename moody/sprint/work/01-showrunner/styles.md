@@ -45,5 +45,6 @@ passed at the third. That makes 64. Two wait for their second try: V74, V78.
   odd and move on before second 4. The rule made from that, a first turn before second 4,
   did not survive the Scout's trial (`early-turn.md`): V55 turns at 7 s and kept eight readers of eight. The queues now ask for a question by second 4, and for no movement twice.
 - The five strongest are small stories (V27, V32, V71, V48, V60), four of them code films. Ten of the first fifteen are stories, so facts (V77, V20, V69, V81) stand beside them in the queues. V80, a town and its lanterns, is the first demo among them (place 11): a spectacle first and a feature second. Map stories have passed three times of four at the first try, better than any other style. Weakest: V38, V39, V17, V07, V04.
-- Loops without anybody in them are stopped too: V09 and V10 are dropped, V06 is the one we need. So are visualizers (V11), and split chats: V72 and V73 make V41 and V37 again without one.
+- **Since 17:52 UTC Gus keeps every style**, so nothing below is a stop any longer, only a record of what ranked low with us. The chart story comes back as V89.
+- Loops without anybody in them were stopped too: V09 and V10 are dropped, V06 is the one we need. So are visualizers (V11), and split chats: V72 and V73 make V41 and V37 again without one.
 - The numbers are small. Nothing else is moved before hour 24.
