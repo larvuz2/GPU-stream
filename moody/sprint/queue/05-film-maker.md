@@ -18,7 +18,7 @@ with only the rectangles around what moves drawn again.
 **The rules for every new film, shortened at 21:33 UTC.** They replace the longer text that stood here; nothing in them is new but the two marked so.
 
 1. **The invitation.** Just before "moody.tools", one spoken line of 6 to 16 words, in the captions too, over a living picture and never over a logo card. It says that one makes a video like this by chatting, and it grows out of this film: it could stand in no other. Each card names its **angle**
-   (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (chat, tell, message, ask). "A film like this" is used up, and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
+   (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (chat, tell, message, ask). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
@@ -46,13 +46,9 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 
 I looked at five frames, in the run, at the door, and in the room: closed fists, no finger. The sound is the finished one, bit for bit. With the Gatekeeper. Quick and clean, thank you.
 
-## V94 · First of all: the lock
+## V94 · Delivered again
 
-Your new line of 21:28 UTC crossed with two notes on it. `verdicts/V94.md`, and L52 in the Launch lead's handoff:
-
-1. **"No camera fits in a lock" has to go.** Cameras made for keyways exist, so it is false; and neither of the tester's readers knew who had spoken of a camera. The Gatekeeper and I had both said that it may stay: we were wrong, the source wins. Write a whole new invitation: an occasion the viewer has, what comes back, and that one chats.
-2. **"Inside this lock"**, not "your lock"; and "lifts them wrong", not "lifts them all wrong".
-3. **Two seconds less at the end**: let the cat walk in while the invitation is spoken.
+"Ever been locked out? Chat that night into a cartoon.": an occasion the viewer has, and true. Two seconds shorter. With the Gatekeeper.
 
 ## V98 · Delivered
 

@@ -36,15 +36,15 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G46 · Four come back, and one hand
 
-Only the changes you asked for. V92 (21:36 UTC), V95 (21:39), and V97 (21:35, its size and the brain still open) are there:
+Only the changes you asked for. All are there; in V97 (21:35) the smaller mouse and the brain are still open:
 
 1. **V82**, the hand, before anything else. It is there since 21:43 UTC, with the finished sound under it: the sound is the same stream as before, compared by MD5. The five frames I saw have closed fists. If it passes, it is final at once.
-2. **V92**, **V94**, **V97**: the new last lines. In V94 "No camera fits in a lock" has to go too: the Launch lead found that cameras for keyways exist, so **your "it is a good line, and true" is corrected**, and mine with it. If the line is still there, it is a `fix`.
+2. **V92**, **V94** (21:46 UTC), **V97**: the new last lines. In V94 "No camera fits in a lock" is gone as well: the Launch lead found that cameras for keyways exist, so your "it is a good line, and true" is corrected, and mine with it.
 3. **V95**, the ear.
 4. **V97** as it stands since 21:35 UTC has the mouse farther to the right, some 665 pixels from the nose: my old card asked for it, and it helps. Do not send it back for that.
 5. **Hands and shapes in what has passed.** You looked at nine films again. Before they are posted, the same look at the rest of the fifteen: V67, V68, V70, V74, V75, V85, V86, V87. I saw a dozen frames each of V67, V70, and V87: no such hand. In V67, near 8 s, the snail bends down over the edge and is only a bent orange body for a moment: weigh whether a stranger sees a snail. I would leave it.
 
-Then the new ones: **V99** (`claude/sprint-06-demo-maker`, 21:36), the word behind the mountain, made in the real PhotoCraft. Judge the version of 21:44 or newer. To weigh: only SNOW was set in PhotoCraft, and the later words are drawn by our own code from its mask; its `.json` says so. Does the film? **V98** (`claude/sprint-05-film-maker`, 21:40), the falling cat and the office chair: in the chair scene the cat seems to hover above its shadow. And **V93**, if it is delivered.
+Then the new ones: **V99** (`claude/sprint-06-demo-maker`, 21:36), the word behind the mountain, made in the real PhotoCraft. Judge the version of 21:44 or newer. To weigh: only SNOW was set in PhotoCraft, and the later words are drawn by our own code from its mask; its `.json` says so. Does the film? **V79** (`claude/sprint-04-motion-designer`, 21:49), the bridge: its last line begins "No camera", as V88's does, and the maker is asked for another. **V98** (`claude/sprint-05-film-maker`, 21:40), the falling cat and the office chair: in the chair scene the cat seems to hover above its shadow. And **V93**, if it is delivered.
 
 You found the hand in the cover, after three of us had looked at the film, and said so: that is worth more than the pass was. Enlarging hands, ears, and faces is in the makers' queues now.
 
