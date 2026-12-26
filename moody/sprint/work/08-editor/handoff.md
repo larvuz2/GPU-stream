@@ -4,53 +4,40 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 5 (2026-12-26, about 06:23 to 06:37 UTC)
+# Editor handoff, shift 6 (2026-12-26, from about 07:23 UTC)
 
-Sixteen videos are ready to post. New verdicts arrived mid-shift and are applied.
+Sixteen videos are ready to post. No new verdict since 06:29 UTC, so no new card was cut.
 
 ## Done
 
-- **`tools/speech.py` checks cold opens without ears.** It speaks each voiced card's lines again from the maker's
-  script, voice, and start times, and reports a cold open that begins or ends inside speech. On V13's mix the rebuilt
-  lines sit within 4 ms of where they are heard (two lines checked).
-- All cold opens of the thirteen ready videos were checked. One was cut off: **V13-c** ended in the middle of "No
-  soldiers. No fight. The island never moves." It now says "No soldiers. No fight." and also starts on its own words,
-  without the previous card flashing first. V13-c is cut again; V13-a and V13-b are unchanged.
-- V01, V14, V16, V18, V35, V36, V37, V39, V41 are clean. V03, V04, V25 have no voice.
-- **V02, V28, and V43 are cut** from their final mixes, with covers: 48 of 120 cuts, delivered files counted as `a`.
-  V43 has post text in both languages.
-- **The Gatekeeper's `cuts-1.md` is applied:** five calendar rows now post the file it names, and the covers of V13,
-  V16, V37, and V41 are made again. No cover or new cut of this shift has been judged yet.
-- V28-b's headline now lies over the video's own small label and hides it whole.
+- **Cuts made again from the new mixes** (the sound designer held the closing chords at 06:31): V13, V18, V35, V36,
+  V37, V39, V41. All within length, size, loudness, and peak; `speech.py` reports each cold open clean.
+- **E14, the first lines of the posts**, both languages. Rule that each now follows, in one word:
+  V13 surprise, V18 question, V35 question, V36 surprise, V37 situation, V41 promise, V03 negation.
+  They also no longer repeat the words on the video's own first second. The other posts and all headlines are as they were.
+- **E15, no line may suggest a free first video.** Read every post and headline: none says free. Changed lines, for
+  inviting the reader to make one: V37 ("Ask for a table..." is now a description), V41 ("Describe a flat..." likewise),
+  V36 ("Tell it your style once" is gone from the post; the Shorts title "Say your style once" stays, since chat is free).
 
 ## Next
 
-For each new `pass` with a final mix (V26, V17, V19, V07, V27, V38):
-
-    python3 moody/sprint/tools/setup.py
-    /opt/moody-tools/bin/python moody/sprint/work/08-editor/tools/cut.py <mixed file> specs/<card>.json \
-      --out media --sheet <scratch>/<card>.jpg
-    /opt/moody-tools/bin/python moody/sprint/work/08-editor/tools/speech.py specs/<card>.json
-
-Look at the sheet, delete `media/<card>-a.mp4`, and move the card's calendar row up to the first waiting one.
-
-- A headline plate only helps a video with no title of its own in the first second; otherwise cut a second cold open.
-- A recut can push the audio peak over -1 dBTP (V02-c did); changing the cold open by a few hundredths fixed it.
-- `speech.py` knows the voiced cards by name: V07, V27, and V38 need adding if they speak.
-- V26: only the caption from 13.7 s changes; its spec should hold.
+E03: cut each new `pass` with a final mix (V26, V17, V19, V07, V27, V38, then new deliveries). The commands are in this
+file as of commit 37a98b0; `speech.py` needs V07, V27, and V38 added if they speak. A post for a new card starts with the
+surprise, not the setup.
 
 ## Weak spots
 
-- Nobody has heard any cut. The check covers speech only, not music, effects, or how a cut sounds.
-- The Spanish has not been read by a native speaker.
-- V39's cut keeps the agent's replies in the bottom 370, where a network's own buttons may cover them.
-- `media/` is about 250 MB on this branch, and each recut adds to its history.
-- `pre-commit` ran on the files of this shift only (ruff and codespell passed), not with `--all-files`.
+- Nobody has heard any cut. The Spanish has not been read by a native speaker.
+- The first-line rules come from ad research; no result of ours says any of these lines is better.
+- `media/` is about 250 MB on this branch, and this shift's recuts add to its history.
+- `pre-commit --all-files` was not run: only media and notes changed.
 
 ## For the Showrunner
 
-- No results yet, so nothing to say about which styles work. Film or 3D is thin: of the sixteen ready, two (V25, V28).
+- Voices inside V13 and V18 end with "Make your own map story" and "Tell your own fable". A free account cannot make
+  a voiced motion video (your shift 5 finding). The videos are passed; changing them is a maker's work, if you want it.
 
 ## For Gus
 
 - Watch and listen to the sixteen ready posts (`calendar.md`, rows marked ready; text in `posts.md`). Posting is yours.
+- Before posting V13 or V18, note that its voice invites the viewer to make one, which the Showrunner read in the code as needing a paid plan.

@@ -41,14 +41,14 @@ Headline: Two countries. One tiny island. / Dos países. Una isla diminuta.
 
 **English** (Shorts title: The island that changes hands)
 
-> There is a river island that two countries take turns running.  
-> Twice a year it changes hands, and nobody fires a shot.  
+> One island, two countries, and they take turns.  
+> They swap it twice a year, and nobody fires a shot.  
 > The map is drawn with code. moody.tools  
 
 **Español** (título de Shorts: La isla que cambia de manos)
 
-> Hay una isla en un río que dos países se turnan para gobernar.  
-> Dos veces al año cambia de manos, sin un solo disparo.  
+> Una isla, dos países, y se la turnan.  
+> La cambian dos veces al año, sin un solo disparo.  
 > El mapa está dibujado con código. moody.tools  
 
 Check: Read against the delivered file.
@@ -77,14 +77,14 @@ Headline: Three looks. Which one? / Tres estilos. ¿Cuál?
 
 **English** (Shorts title: Choose the look before the film)
 
-> Three looks of the same shot. You choose before the film is made.  
-> Then you see the one you picked. The chat in this video is illustrated.  
+> Which look would you give a lighthouse?  
+> You choose before the film is made. The chat in this video is illustrated.  
 > moody.tools  
 
 **Español** (título de Shorts: Escoge el estilo antes del video)
 
-> La misma toma en tres estilos. Escoges antes de que se haga el video.  
-> Luego ves el que elegiste. El chat de este video es una ilustración.  
+> ¿Qué estilo le pondrías a un faro?  
+> Escoges antes de que se haga el video. El chat de este video es una ilustración.  
 > moody.tools  
 
 Check: The video says nothing about price; neither does the post.
@@ -95,13 +95,13 @@ Headline: One drop. 100x slower. / Una gota. 100 veces más lenta.
 
 **English** (Shorts title: One drop, 100x slower)
 
-> You have seen a drop land. You have not had time to look at it.  
+> You have never had time to look at this.  
 > The crown, the crater, the jet, the rings, and around again.  
 > A simplified model, drawn with code. moody.tools  
 
 **Español** (título de Shorts: Una gota, 100 veces más lenta)
 
-> Has visto caer una gota. Nunca te ha dado tiempo de mirarla. <!-- codespell:ignore te -->  
+> Nunca te ha dado tiempo de mirar esto. <!-- codespell:ignore te -->  
 > La corona, el cráter, el chorro, las ondas, y otra vez.  
 > Un modelo simplificado, dibujado con código. moody.tools  
 
@@ -149,13 +149,13 @@ Headline: The coyote wants the moon / El coyote quiere la luna
 
 **English** (Shorts title: A fable: the coyote and the moon)
 
-> A coyote wants the moon. Stay for the last turn.  
+> How do you catch the moon?  
 > A new little fable in paper theater, made with code.  
 > moody.tools  
 
 **Español** (título de Shorts: Una fábula: el coyote y la luna)
 
-> Un coyote quiere la luna. Quédate hasta la última vuelta.  
+> ¿Cómo se atrapa la luna?  
 > Una fábula nueva en teatro de papel, hecha con código.  
 > moody.tools  
 
@@ -203,13 +203,13 @@ Headline: I asked for a table / Pedí una mesa
 
 **English** (Shorts title: Blender in a browser tab)
 
-> Ask for a table. Then ask for it round, and lit for evening.  
+> A table, then a round top, then evening light.  
 > An illustrated demo, not a recording: the chat is scripted. The table is a real Blender render.  
 > moody.tools  
 
 **Español** (título de Shorts: Blender en el navegador)
 
-> Pide una mesa. Luego pídela redonda y con luz de tarde.  
+> Una mesa, luego redonda, luego luz de tarde.  
 > Es una demostración ilustrada, no una grabación: el chat sigue un guion. La mesa sí se renderizó en Blender.  
 > moody.tools  
 
@@ -239,14 +239,14 @@ Headline: I only said it once / Solo lo dije una vez
 
 **English** (Shorts title: Say your style once)
 
-> Tell it your style once.  
-> In the next project, it already knows. The chat in this video is illustrated.  
+> Second project, and my style was already there.  
+> I had told it once. The chat in this video is illustrated.  
 > moody.tools  
 
 **Español** (título de Shorts: Dile tu estilo una sola vez)
 
-> Dile tu estilo una sola vez.  
-> En el siguiente proyecto, ya lo sabe. El chat de este video es una ilustración.  
+> Segundo proyecto y mi estilo ya estaba ahí.  
+> Se lo dije una sola vez. El chat de este video es una ilustración.  
 > moody.tools  
 
 Check: Source: moody.tools/privacy, account memory. Promise no more than the video does.
@@ -347,14 +347,14 @@ Headline: Is this a picture or a drawing? / ¿Es una imagen o un plano?
 
 **English** (Shorts title: A floor plan you can zoom into)
 
-> Describe a flat, and get a plan drawn to scale, with its sizes.  
-> The plan is real CADCraft output. The chat is illustrated.  
+> A floor plan you can get close to and still read.  
+> Rooms and sizes to scale, real CADCraft output. The chat is illustrated.  
 > moody.tools  
 
 **Español** (título de Shorts: Un plano al que puedes acercarte)
 
-> Describe un departamento y recibe un plano a escala, con sus medidas.  
-> El plano sí salió de CADCraft. El chat es una ilustración. (El video está en inglés.)  
+> Un plano al que te acercas y lo sigues leyendo. <!-- codespell:ignore te -->  
+> Cuartos y medidas a escala, salido de CADCraft. El chat es una ilustración. (El video está en inglés.)  
 > moody.tools  
 
 Check: Passed, final sound. Never say it is a recording of the studio, a permit drawing, or that the file opens in a named program.

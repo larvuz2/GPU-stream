@@ -3,7 +3,7 @@
     "opening": "a",
     "file": "V36-a.mp4",
     "seconds": 15.6,
-    "bytes": 5904257,
+    "bytes": 5906013,
     "lufs": -14.1,
     "peak_dbtp": -1.9,
     "misses": []
@@ -12,7 +12,7 @@
     "opening": "b",
     "file": "V36-b.mp4",
     "seconds": 15.6,
-    "bytes": 7288109,
+    "bytes": 7287664,
     "lufs": -14.1,
     "peak_dbtp": -1.9,
     "misses": []
@@ -21,9 +21,9 @@
     "opening": "c",
     "file": "V36-c.mp4",
     "seconds": 17.42,
-    "bytes": 8061550,
+    "bytes": 8063471,
     "lufs": -14.2,
-    "peak_dbtp": -2.0,
+    "peak_dbtp": -1.9,
     "misses": []
   }
 ]
