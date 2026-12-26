@@ -161,6 +161,10 @@ servers and browsers by accident: a compositor that needs `LD_LIBRARY_PATH` gets
 `/proc/<pid>/environ` (`E2E_WORKDIR`, `XDG_RUNTIME_DIR`, `DISPLAY`) and end that pid or its group, since the
 desktop session's own compositor and sound server share the host.
 
+A change to Moody's own files alone (`moody/`, `addons/modal/`, and the few beside them that
+`.github/workflows/moody.yaml` lists) starts that workflow's short lint and none of the engine's builds and tests.
+Nothing on GitHub runs Moody's own suites (`moody/README.md`), so they run before the push.
+
 ## Threat model, scanner, and fuzzing
 
 `.oss-scanner/` serves Anthropic's OSS Scanner. `threat_model.md` states what Selkies does, its principals from any
