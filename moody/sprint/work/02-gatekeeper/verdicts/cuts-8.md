@@ -14,3 +14,4 @@ Judged on 2026-12-26 at `0f5522a` of `claude/sprint-08-editor` and `934a7c0` of 
 - **One opening each for V32, V53, and V57: right.** All three begin with their best question.
 - **The first nine (`E26-grid.jpg`): pass.** No two neighbors look alike. V01's small numbers cannot be read at this size, but the clock and its plate can.
 - **The calendar: one change.** V60 waits on day 11 and V55 stands on day 4. Swap them: V60 is the stronger film, and a week still lies between the two.
+- **The mixes of V06, V08, and V31 at `4ceeccf` are final.** Each picture is the one that passed, bit for bit. -14.0 or -14.1 LUFS, peaks from -2.0 to -2.1 dBTP, no silence.
