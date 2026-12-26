@@ -60,7 +60,7 @@ void mainImage(out vec4 color, in vec2 frag) {
     // A faint shaft of light from the surface, the same at every act boundary.
     float light = smoothstep(-0.2, 0.95, p.y) * (0.6 + 0.4 * (0.5 + 0.5 * gradientNoise(vec2(p.x * 7.0 + p.y * 1.6, 3.0))));
     // The light lives only in the pour: a page a title stands on, and the act's boundary, are the exact color.
-    float shine = 0.10 * light * smoothstep(0.1, 0.8, u) * (1.0 - smoothstep(2.4, 3.4, u));
+    float shine = 0.10 * light * smoothstep(0.1, 0.8, u) * (1.0 - smoothstep(2.4, 3.4, u)) * (act == 2 ? 0.0 : 1.0); // cream stays cream
     vec3 col = water * (1.0 + shine);
 
     // Once the pour has settled nothing is left to trace.

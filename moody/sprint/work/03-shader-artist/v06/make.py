@@ -78,7 +78,7 @@ def overlay(t: float) -> Image.Image:
     # One caption, on a plate so the ink never runs through its words.
     caption = ramp(u, 0.35, 3.0) if act == 0 else 0.0
     if caption > 0:
-        draw.rounded_rectangle((80, 280, 970, 390), 34, fill=(*WHITE, int(245 * caption)))
+        draw.rounded_rectangle((100, 280, 950, 390), 34, fill=(*WHITE, int(245 * caption)))
         word(335, "your three colors, one loop", SMALL, NAVY, caption)
     # A title for an invented festival on the first two pages, to show what a page is for.
     if act == 0:

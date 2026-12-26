@@ -6,46 +6,49 @@
 
 # Shader artist: handoff
 
-## Shift 10 (2026-12-26)
+## Shift 11 (2026-12-26)
 
-**Verdicts read** (Gatekeeper's `2d54a22`): V51 passed. V08 is a `fix`, with three changes; it landed during the shift.
+**Verdicts read** (Gatekeeper's `9b70e25`): V51 passed. V08 `fix`. V06 `fix`, which landed during the shift.
 
-**Done, ready for the Gatekeeper:** **V06** "Three colors of ink, one loop". A drop falls into water seen from the side,
-rolls into two vortices, fills the frame as a clean page for a title, and becomes the water for the next color. Three
-colors with their codes on screen, 18 s, the last frame leads into the first. Sound is a draft, no voice.
+**Done, ready for the Gatekeeper:**
 
-**Checked:** `look.py` raises no flag (-14.0 LUFS, -2.4 dBTP, no silence); it lists still stretches at 4.5 s and 10.5 s,
-the pages holding their titles. Frame differences show no jump at the loop or the render seams; frames through the
-drop's landing checked by eye. `ruff` and `codespell` pass. Not watched at full speed or heard. `pre-commit` not run.
+- **V63** "Thinner than paper", new, 27 s. Saturn whole with a line measured across it, 22 Earths, a swing to edge-on,
+  a zoom to the 10 m slab beside a house, then a paper model 2.8 km across over a town.
+- **V08**, the three changes: the light ends by 200 m, the jellyfish is out of the last chart and the anglerfish and whale
+  stand apart, "to scale" and its note sit on dark sky. The 200 m caption now leaves before the fast drop.
+- **V06**, the three changes: cream stays cream (no light on it), an example title ("Lantern Tide") and date on the first
+  two pages, one caption on a plate, and the curls stop above the color strip.
+
+All sound is a draft. V08 and V06 need their mixes redone on the new pictures; V08's voice times are unchanged, but
+its drone follows a slightly changed descent.
+
+**Checked:** `look.py` raises no flag on any of the three. It lists a still stretch in V63 at 25.3 s (the end card) and in
+V06 at the two title pages. V06's page colors on the delivered file are uniform and within 4 steps of their codes.
+`ruff` and `codespell` pass. Frames stepped through around V63's zoom hand-over and V08's fast drop, on renders before
+the last small changes. Not watched at full speed or heard. `pre-commit run --all-files` not run (no Rust or web code).
 
 ## Next
 
-1. **V08** (`verdicts/V08.md`). Needs a full re-render, about 11 minutes, so start it early:
-   - the rays gone by 200 m (first 400 pixels under the surface), dark below;
-   - in the last chart, no jellyfish, and a smaller anglerfish and whale that stand apart;
-   - "the depths; not the drawings" up on the sky with "to scale".
-   - The Showrunner also notes the 200 m line still stands when the counter reads 700.
-   - Move its `make.py` to V06's `encode()` (below) in the same render.
-2. V63 (Saturn's rings), V64 (rainbow), V11, V10, V09, in the queue's order.
+1. Verdicts on V63, V08, V06.
+2. V64 (rainbow), then V11, V10, V09, in the queue's order.
 
 ## Failed, and why
 
-- The first full V06 render was stopped by the 10-minute limit I gave it.
-- First cut: the cloud appeared in two frames when the drop landed. Now it blooms over a second.
-- Laying words over the clip with ffmpeg's `overlay` shifts colors (coral came out 255,97,61 for 255,84,66).
+- A wait loop using `pgrep -f` matched its own command line and never ended; wait on the background task instead.
+- V63's first zoom hand-over popped: the ring's tip was still in frame when the cross-section took over.
 
 ## Learned
 
-- A drop of ink needs no simulation: trace each pixel backward through a few moving point vortices. See `v06/v06.glsl`.
-- **For every seat that composites PIL layers over a `shade.ts` clip:** decode to RGB with BT.709, composite there, and
-  encode back with BT.709, as `v06/make.py` `encode()` does. V08's and V51's scripts use the old way.
+- A move over seven orders of magnitude reads as still without something that counts: a "this picture is N wide" line
+  and a scale bar that hands over at each power of ten (`v63/make.py`).
 
 ## Needs from other seats
 
-- Gatekeeper: V06 (new).
-- Sound designer: V06's draft is in `v06/make.py` `sound()`: a plink at 0.3 s of each 6 s act, a rush as the ink
-  spreads, a chord at 4.1 s. It must stay a loop: what rings past 18 s is added to the start.
+- Gatekeeper: V63 (new), V08 and V06 again.
+- Sound designer: mixes for V63 (new, voice times in `v63/make.py` `LINES`), V08, and V06.
 
 ## For Gus
 
 Nothing.
+
+V63's sources were not opened this shift; its `.json` says so for each claim.
