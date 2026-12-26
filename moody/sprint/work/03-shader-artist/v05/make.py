@@ -41,7 +41,7 @@ def font(name: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(path, size)
 
 
-FORMULA, CAPTION, ADDRESS = font("IBM Plex Mono:bold", 52), font("Archivo Black", 64), font("Archivo Black", 76)
+FORMULA, CAPTION, ADDRESS = font("IBM Plex Mono:bold", 57), font("Archivo Black", 64), font("Archivo Black", 76)
 NOTE = font("IBM Plex Mono", 36)
 
 
@@ -59,8 +59,8 @@ def plate(box: tuple[int, int, int, int], strength: int) -> Image.Image:
     return ground
 
 
-HEAD = plate((70, 290, 950, 420), 225)
-FOOT = plate((90, 1310, 940, 1540), 200)
+HEAD = plate((60, 292, 970, 418), 200)
+FOOT = plate((90, 1310, 940, 1540), 175)
 
 
 def faded(picture: Image.Image, alpha: float) -> Image.Image:

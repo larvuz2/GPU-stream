@@ -85,8 +85,8 @@ void shot(float t, out float el, out float az, out float dist, out float aim) {
     float up = ease(7.6, 11.0, t);
     float down = ease(17.0, 20.5, t);
     el = mix(mix(0.50 - 0.04 * ease(0.0, 7.0, t), 1.5655, up), 0.36, down);
-    az = 0.62 + 0.085 * min(t, 7.6) + (0.785 * 2.0 - 0.62 - 0.085 * 7.6) * up + 0.06 * max(t - 17.0, 0.0);
-    dist = mix(mix(36.0 - 1.9 * min(t, 7.6), 82.0 + 1.2 * max(t - 11.0, 0.0), up), 27.0 + 0.7 * max(t - 20.0, 0.0), down);
+    az = 0.62 + 0.085 * min(t, 7.6) + (0.785 * 2.0 - 0.62 - 0.085 * 7.6) * up + 0.055 * clamp(t - 10.0, 0.0, 7.0) + 0.06 * max(t - 17.0, 0.0);
+    dist = mix(mix(29.0 - 1.35 * min(t, 7.6), 80.0 + 2.2 * max(t - 11.0, 0.0), up), 27.0 + 0.7 * max(t - 20.0, 0.0), down);
     aim = mix(mix(1.2, 0.0, up), 2.4, down);
 }
 
