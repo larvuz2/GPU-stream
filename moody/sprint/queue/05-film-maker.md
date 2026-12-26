@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Written in hour 20 (26 December, 22:33 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:57 UTC), for hour 21, against `main` (4778fe41), the handoffs up to 22:54, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,7 +35,7 @@ with only the rectangles around what moves drawn again.
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
-The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`).
+The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
 Nineteen of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
 

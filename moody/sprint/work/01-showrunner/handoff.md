@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Showrunner: handoff, shift 21 (hour 20, 26 December, @TIME UTC)
+# Showrunner: handoff, shift 21 (hour 20, 26 December, 22:57 UTC)
 
 `answers.md` has nothing new since 18:00 UTC.
 
@@ -14,7 +14,7 @@
 | --- | --- |
 | 40 passed videos | 81, counted from the verdict files, all with final sound |
 | By maker, passed | shader 20 of 12, motion 20 of 12, film 19 of 10, demo 22 of 6 |
-| With the Gatekeeper, or on the way | again: V98, V79, V97, V93. New: V102, V96, V103. Begun: V89, V108 |
+| With the Gatekeeper, or on the way | again: V98, V79, V93; V97 not back at 22:56 UTC. New: V102, V96, V103. Begun: V89, V108 |
 | 120 cuts | no longer a target |
 | Launch kit | done |
 | Page improvements, blockers | one pull request of 102 files, frozen; it waits for Gus |
@@ -36,17 +36,18 @@
 
 ## Checked, and not
 
-- Looked at sheets of V79, V89, V93, V96 to V99, V102, V103, and close strips of V97, V103, V96, and V89. Nothing was watched at speed or heard.
+- Looked at sheets of V79, V89, V93, V96 to V99, V102, V103, and close strips of V97, V103, V96, V89, and V93. Nothing was watched at speed or heard.
 - The live home page (22:28 UTC) still says "Engines and video come with a plan". The feed (22:40 UTC) has 73 of our films; its V82 is the repaired file, by SHA-256.
 - V108's facts are from my own two searches; no page was opened. V109 to V112 rest on what I remember: L58 and L59 come first.
 - `codespell` passes; no other hook was run, since only notes changed.
 
 ## Next
 
-1. The verdicts of G47, V108 before all others. If V108 has not passed by the evening of 27 December, E41's row goes to another film.
-2. K29's result: a rule for the makers, or a question for Gus.
-3. Seats without rendering finish within ten minutes: their cards must stand **before** the hour. Facts for a new card therefore come an hour later, unless the Showrunner searches.
-4. Hour 24 is 02:21 UTC: `briefs/hour-24.md` in hour 23.
+1. The motion designer was still at work at 22:56 UTC: V97, V79's number, V108, and V89 are open. No card of ours is among the factory's films or in its `reserve.json`.
+2. The verdicts of G47, V108 before all others. If V108 has not passed by the evening of 27 December, E41's row goes to another film.
+3. K29's result: a rule for the makers, or a question for Gus.
+4. Seats without rendering finish within ten minutes: their cards must stand **before** the hour. Facts for a new card therefore come an hour later, unless the Showrunner searches.
+5. Hour 24 is 02:21 UTC: `briefs/hour-24.md` in hour 23.
 
 ## Only Gus
 

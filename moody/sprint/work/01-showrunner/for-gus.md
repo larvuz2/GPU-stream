@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date in hour 20 (26 December, DATE UTC). Eighty-one videos have passed; the target was forty. All have their final sound. Four more go back to their makers for small things. The most valuable first. Links open the file on its branch.
+Brought up to date in hour 20 (26 December, 22:57 UTC). Eighty-one videos have passed; the target was forty. All have their final sound. Four more went back to their makers for small things, and three new ones are delivered. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 

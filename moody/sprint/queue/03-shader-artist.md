@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written in hour 20 (26 December, 22:33 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:57 UTC), for hour 21, against `main` (4778fe41), the handoffs up to 22:54, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -36,21 +36,15 @@ reads.
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
-The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`).
+The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`, and `reserve.json` since 22:35 UTC).
 
 **Two methods won a blind trial** and are written up in `moody/skills/shaders/references/fast-motion-and-loops.md` on
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V93 · Two changes, and it passes
+## V93 · Delivered again
 
-`verdicts/V93.md`: "the explanation is excellent". First, before any new card:
-
-1. **Do not answer your own question.** Leave the labels "star" and "planet" out up there at 3 s. The middle explains, and the ring at 21 s is the answer.
-2. **The invitation.** "Type: what is that light over my roof?" can be heard as a search, and a question typed alone gets words back, not a film (the Launch lead, L52). The Launch lead's line is new by the ledger: **"Ask a chat for a film about the light over your roof."** Or one of your own that asks for a film. Voice, caption, and `cta`; the phone may show the same words.
-3. "a planet" lies on the upper edge of the safe area, and "low" with its star in the strip at the right. And if it is cheap: one smile at the end.
-
-Leave the purple half second and the phone.
+No labels before the answer, "Tell a chat: make me a film about the light over my roof", and a child that smiles at the end: with the Gatekeeper. Leave it, unless it comes back.
 
 ## V92 · Passed
 

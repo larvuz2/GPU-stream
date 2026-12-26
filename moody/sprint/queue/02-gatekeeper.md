@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written in hour 20 (26 December, 22:33 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:57 UTC), for hour 21, against `main` (4778fe41), the handoffs up to 22:54, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -38,7 +38,7 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 G46 is done: five passed and four sent back in seven minutes, and your three hand checks found a blink nobody else had seen. Now, the changes you asked for only:
 
-1. **V98** (22:45 UTC), the blink and the shadow. **V79** (22:42 UTC): the invitation and the truck are new and good, but the stone still wore its number from 4 to 13 s when I looked; take the newest. **V97**, 12 to 16 s, and **V93**, the two labels and the invitation, as they come; the Launch lead found, too, that a question typed alone gets words back and no film.
+1. **V98** (22:45 UTC), the blink and the shadow. **V79** (22:42 UTC): the invitation and the truck are new and good, but the stone still wore its number from 4 to 13 s when I looked; take the newest. **V93** (22:54 UTC): the two labels are gone, the invitation asks a chat for a film, and the child smiles. **V97**, 12 to 16 s, as it comes: it was not there at 22:56 UTC.
 2. **V108**, the country that skipped a Friday, before any other new film: it has a date, 30 December.
 3. **V102**, butter side down (`claude/sprint-05-film-maker`, 22:45 UTC): I would put it high.
 4. **V96**, the thunder (`claude/sprint-03-shader-artist`, 22:45 UTC), and **V103**, the whistle (`claude/sprint-06-demo-maker`, 22:40 UTC). Both makers are asked for small changes, V103's mosquito above all, which should fall when its needle breaks: so judge these two **last, from the 15th minute of the hour on**, in their newest version.
