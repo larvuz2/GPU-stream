@@ -147,7 +147,7 @@ def encode_sound(source: Path, out: Path, bitrate: str = "192k") -> Path:
     off: it has each player draw noise of its own, whose peaks no
     measurement holds. `RuntimeError` where FFmpeg fails.
     """
-    gain, shaped = 0.0, "anull"
+    gain, shaped = 0.0, "volume=0dB"
     for tried in range(ENCODE_TRIES):
         sound = ["-af", shaped, "-c:a", "aac", "-b:a", bitrate, "-aac_pns", "0"]
         _ffmpeg(["-y", "-i", source, "-map", "0:v?", "-map", "0:a", "-c:v", "copy", *sound, "-movflags", "+faststart", out])
