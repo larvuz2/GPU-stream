@@ -6,7 +6,7 @@
 
 # Post text, drafts
 
-V01, V02, V03, V04, V13, V14, V16, V17, V18, V19, V25, V26, V28, V35, V36, V37, V39, and V41 were checked against the delivered or
+V01, V02, V03, V04, V13, V14, V16, V17, V18, V19, V25, V26, V27, V28, V30, V35, V36, V37, V39, V41, V42, and the other passed videos were checked against the delivered or
 draft files; the rest were written before their videos existed. When a video passes, read its `.json` and contact sheet again, cut any line the video does
 not show, and only then move the text into the calendar. Spanish is Mexican (tú), and not yet read by a native speaker.
 Copy from the rendered page: the source carries spell-checker comments on some Spanish lines.
@@ -181,21 +181,21 @@ Check: Passed, final sound. Never say Blender is free.
 
 ## V27 · Neon rain, a taxi waits
 
-Headline: Who is the taxi waiting for? / ¿A quién espera el taxi?
+Headline: Who called a taxi at 3 a.m.? / ¿Quién pidió un taxi a las 3 a.m.?
 
-**English** (Shorts title: Neon rain: a taxi waits)
+**English** (Shorts title: Who called the taxi?)
 
-> Neon, rain, and a taxi that has not left yet.  
-> A tiny film with no camera and no footage, only code.  
-> moody.tools  
+> Guess who called a taxi at 3 a.m.  
+> Neon, rain, one door, and a passenger nobody expects.  
+> A film drawn in code. moody.tools  
 
-**Español** (título de Shorts: Lluvia de neón: un taxi espera)
+**Español** (título de Shorts: ¿Quién pidió el taxi?)
 
-> Neón, lluvia y un taxi que todavía no arranca.  
-> Una película chiquita sin cámara ni metraje, puro código.  
-> moody.tools  
+> Adivina quién pidió un taxi a las 3 de la mañana.  
+> Neón, lluvia, una puerta y un pasajero que nadie espera.  
+> Una película dibujada con código. moody.tools  
 
-Check: Match the ending the video has.
+Check: Read against the passed video. The dog is the surprise: do not name it.
 
 ## V37 · Blender in a tab
 
@@ -378,3 +378,92 @@ Headline: the video's own title; no plate
 Check: Passed, final sound. The facts were checked in search results only (`V43.json`); if a comment asks about the
 count of 22, one Wikipedia article says 16 by another grouping.
 
+## V07 · See the beat coming
+
+Headline: You can see the drums coming / Puedes ver venir la batería
+
+**English** (Shorts title: See the beat before you hear it)
+
+> You see each drum hit before you hear it.  
+> Every ring is a kick. Watch the tunnel right before the drums stop.  
+> This video was drawn in code. moody.tools  
+
+**Español** (título de Shorts: Ve el ritmo antes de oírlo)
+
+> Ves cada golpe de batería antes de escucharlo.  
+> Cada anillo es un bombo. Mira el túnel justo antes de que la batería pare.  
+> Este video está dibujado con código. moody.tools  
+
+Check: Read against the passed video; no voice.
+
+## V12 · The last seconds before totality
+
+Headline: The Sun breaks into beads / El Sol se rompe en cuentas
+
+**English** (Shorts title: The last seconds of a total eclipse)
+
+> The last sliver of Sun breaks into beads, because the Moon's edge is not smooth.  
+> Then one bead is left: the diamond ring. Glasses stay on until it is gone.  
+> Drawn in code. moody.tools  
+
+**Español** (título de Shorts: Los últimos segundos de un eclipse total)
+
+> Lo último del Sol se rompe en cuentas, porque la orilla de la Luna no es lisa.  
+> Luego queda una sola: el anillo de diamante. No te quites los lentes hasta que desaparezca. <!-- codespell:ignore te -->  
+> Dibujado con código. moody.tools  
+
+Check: Read against the passed video. Keep the safety line.
+
+## V21 · Three words that used to mean the opposite
+
+Headline: Terrific used to be bad news / Terrific era una mala noticia
+
+**English** (Shorts title: These words used to mean the opposite)
+
+> "Terrific" used to be very bad news.  
+> Three English words that flipped their meaning. Which one fooled you?  
+> moody.tools  
+
+**Español** (título de Shorts: Estas palabras significaban lo contrario)
+
+> En inglés, "terrific" era una pésima noticia.  
+> Tres palabras en inglés que le dieron la vuelta a su significado. ¿Cuál te engañó? <!-- codespell:ignore te -->  
+> moody.tools  
+
+Check: Read against the passed video. The facts rest on search results only (Gatekeeper, shift 7).
+
+## V30 · One more pancake
+
+Headline: There is always room for one more / Siempre cabe uno más
+
+**English** (Shorts title: One more pancake)
+
+> The chef says "one more". The mouse is not ready.  
+> A tiny pancake film, drawn in code.  
+> moody.tools  
+
+**Español** (título de Shorts: Un hot cake más)
+
+> El chef dice "uno más". El ratón no está listo.  
+> Una película chiquita de hot cakes, dibujada con código.  
+> moody.tools  
+
+Check: Read against the passed video; no voice.
+
+## V42 · A game you can play in the tab
+
+Headline: That coin is too high / Esa moneda está muy alta
+
+**English** (Shorts title: I asked to jump higher)
+
+> That coin was too high, so I asked to jump higher.  
+> A game running in a browser tab, changed by asking for it.  
+> moody.tools  
+
+**Español** (título de Shorts: Pedí saltar más alto)
+
+> Esa moneda estaba muy alta, así que pedí saltar más alto.  
+> Un juego que corre en una pestaña del navegador y cambia cuando se lo pides.  
+> moody.tools  
+
+Check: Read against the passed video. Say nothing about price or what is free.
