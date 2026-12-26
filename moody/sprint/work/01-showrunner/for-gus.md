@@ -6,11 +6,11 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 3 (26 December, 05:27 UTC). The most valuable first. Links open the file on its branch.
+Brought up to date at hour 3 (26 December, 05:31 UTC). The most valuable first. Links open the file on its branch.
 
 ## 1. The look of the first four videos, at 06:21 UTC, 26 December
 
-All four have passed: [briefs/hour-4.md](briefs/hour-4.md).
+All four have passed, and nine more with them: [briefs/hour-4.md](briefs/hour-4.md).
 
 **Recommendation:** answer each with keep, change, or stop this style. Listen too: no agent here can hear, only
 measure.

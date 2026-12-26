@@ -7,11 +7,12 @@
 # Hour 4: the first four videos
 
 **All four have passed, with their final sound.** Two passed at the first try, two after the Gatekeeper's changes.
-This is the last update before the gate at 06:21 UTC, 26 December (checked at 05:27).
+This is the last update before the gate at 06:21 UTC, 26 December (checked at 05:31).
 
 **What we ask of you:** for each, one word: keep, change, or stop this style. The rest of each maker's queue follows
-it. All seven videos that have passed play on one private page: [passed
-videos](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r).
+it. Thirteen videos have
+passed by now, seven of them with their final sound. They play on one private page:
+[passed videos](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r).
 
 | Video | What it tests | Watch |
 | --- | --- | --- |
@@ -19,9 +20,6 @@ videos](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r).
 | **V25** One street, six looks, 24 s | Films drawn in code | [V25.mp4](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V25.mp4) |
 | **V35** Pick the look first, 18.4 s | A demo of Moody itself | [V35.mp4](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V35.mp4) |
 | **V13** The island that changes hands, 22.2 s | Map stories | [V13.mp4](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V13.mp4) |
-
-Watch V13 from this table: until the Gatekeeper swaps the file, the page may still play it with its draft sound. The
-pictures are the same.
 
 ## What to look for
 
