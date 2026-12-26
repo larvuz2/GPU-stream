@@ -39,8 +39,12 @@ static float hash(int a, int b = 0) {
 }
 
 static std::vector<C> img(size_t(W) * H);
-static float CX0 = 0, CY0 = 0, CX1 = W, CY1 = H;   // the clip rectangle
-static void clip(float x0 = 0, float y0 = 0, float x1 = W, float y1 = H) { CX0 = x0, CY0 = y0, CX1 = x1, CY1 = y1; }
+static float CX0 = 0, CY0 = 0, CX1 = W, CY1 = H;   // the clip rectangle, on screen
+static float ZOOM = 1, FX = 540, FY = 960;   // the camera: how much it magnifies, and the point that stays put
+static float scr(float w, float f) { return f + (w - f) * ZOOM; }   // world to screen
+static float wld(float s, float f) { return f + (s - f) / ZOOM; }   // screen to world
+static void clip(float x0, float y0, float x1, float y1) { CX0 = scr(x0, FX), CY0 = scr(y0, FY), CX1 = scr(x1, FX), CY1 = scr(y1, FY); }
+static void clip() { CX0 = 0, CY0 = 0, CX1 = W, CY1 = H; }
 
 static float SQX = 540, SQK = 1;   // a horizontal squash about SQX, with which a shape turns around
 // Paints where the distance function is negative, anti-aliased over `soft` pixels, inside a bounding box.
@@ -48,16 +52,17 @@ template <typename D, typename S>
 static void paint(float x0, float y0, float x1, float y1, D dist, S shade, float alpha = 1, float soft = 1.2f) {
     if (alpha <= 0) return;
     x0 = SQX + (x0 - SQX) * SQK, x1 = SQX + (x1 - SQX) * SQK;
-    int ax = std::max(int(CX0), int(x0 - soft - 1)), bx = std::min(int(CX1), int(x1 + soft + 2));
-    int ay = std::max(int(CY0), int(y0 - soft - 1)), by = std::min(int(CY1), int(y1 + soft + 2));
+    int ax = std::max(int(std::max(CX0, 0.f)), int(scr(x0, FX) - soft - 1)), bx = std::min(int(std::min(CX1, float(W))), int(scr(x1, FX) + soft + 2));
+    int ay = std::max(int(std::max(CY0, 0.f)), int(scr(y0, FY) - soft - 1)), by = std::min(int(std::min(CY1, float(H))), int(scr(y1, FY) + soft + 2));
+    if (bx <= ax || by <= ay) return;
 #pragma omp parallel for schedule(static) if ((bx - ax) * (by - ay) > 20000)
     for (int y = ay; y < by; ++y)
         for (int x = ax; x < bx; ++x) {
-            float u = SQX + (x + .5f - SQX) / SQK;
-            float a = clamp01(.5f - dist(u, y + .5f) * SQK / soft) * alpha;
+            float u = SQX + (wld(x + .5f, FX) - SQX) / SQK, v = wld(y + .5f, FY);
+            float a = clamp01(.5f - dist(u, v) * SQK * ZOOM / soft) * alpha;
             if (a > 0) {
                 C& p = img[size_t(y) * W + x];
-                p = mix(p, shade(u, y + .5f), a);
+                p = mix(p, shade(u, v), a);
             }
         }
 }
@@ -103,8 +108,9 @@ static void tri(float ax, float ay, float bx, float by, float cx, float cy, C c,
 // Added light, falling off from a center.
 static void glow(float cx, float cy, float r, C c, float amount) {
     if (amount <= 0) return;
-    int ax = std::max(int(CX0), int(cx - r * 2)), bx = std::min(int(CX1), int(cx + r * 2));
-    int ay = std::max(int(CY0), int(cy - r * 2)), by = std::min(int(CY1), int(cy + r * 2));
+    cx = scr(cx, FX), cy = scr(cy, FY), r *= ZOOM;
+    int ax = std::max(0, int(cx - r * 2)), bx = std::min(W, int(cx + r * 2));
+    int ay = std::max(0, int(cy - r * 2)), by = std::min(H, int(cy + r * 2));
 #pragma omp parallel for
     for (int y = ay; y < by; ++y)
         for (int x = ax; x < bx; ++x) {
@@ -114,6 +120,7 @@ static void glow(float cx, float cy, float r, C c, float amount) {
             p = {p.r + c.r * k * (1 - p.r * .6f), p.g + c.g * k * (1 - p.g * .6f), p.b + c.b * k * (1 - p.b * .6f)};
         }
 }
+
 // ---- Keys ------------------------------------------------------------------------------------------------------
 struct K { float t, v; };
 // The value at `t` of a list of keys, eased from each to the next.
@@ -408,12 +415,13 @@ static Beam beam(float t) {
 static void night(Beam b) {
 #pragma omp parallel for
     for (int y = 0; y < H; ++y)
-        for (int x = 0; x < W; ++x) {
+        for (int sx = 0; sx < W; ++sx) {
+            float x = wld(float(sx), FX), wy = wld(float(y), FY);
             float flat = 1 + 1.6f * smooth(1100, 1600, b.y);
-            float d = std::hypot(x - b.x, (y - b.y) * flat) / b.r;
+            float d = std::hypot(x - b.x, (wy - b.y) * flat) / b.r;
             float lit = 1 - smooth(.78f, 1.12f, d), ring = std::exp(-std::pow((d - .9f) / .07f, 2.f)) * .06f;
-            float moon = .12f * std::exp(-std::pow((x + y * .55f - 1100) / 330.f, 2.f));
-            C& p = img[size_t(y) * W + x];
+            float moon = .12f * std::exp(-std::pow((x + wy * .55f - 1100) / 330.f, 2.f));
+            C& p = img[size_t(y) * W + sx];
             p = {p.r * mixf(.50f + moon, 1.18f, lit) + ring, p.g * mixf(.57f + moon, 1.10f, lit) + ring,
                  p.b * mixf(.90f + moon, .98f, lit) + ring * .5f};
         }
@@ -425,12 +433,13 @@ static void cone(float ax, float ay, Beam b) {
     float ux = dx / len, uy = dy / len;
 #pragma omp parallel for
     for (int y = 0; y < H; ++y)
-        for (int x = 0; x < W; ++x) {
-            float along = (x - ax) * ux + (y - ay) * uy;
+        for (int sx = 0; sx < W; ++sx) {
+            float x = wld(float(sx), FX), wy = wld(float(y), FY);
+            float along = (x - ax) * ux + (wy - ay) * uy;
             if (along <= 0 || along >= len) continue;
-            float across = std::fabs((x - ax) * -uy + (y - ay) * ux), half = 16 + (b.r * .85f - 16) * along / len;
+            float across = std::fabs((x - ax) * -uy + (wy - ay) * ux), half = 16 + (b.r * .85f - 16) * along / len;
             float k = (1 - smooth(.55f, 1.f, across / half)) * .13f * (1 - .7f * along / len);
-            C& p = img[size_t(y) * W + x];
+            C& p = img[size_t(y) * W + sx];
             p = {p.r + k, p.g + k * .9f, p.b + k * .6f};
         }
 }
@@ -532,6 +541,10 @@ static void drawGuard(float t, Beam b) {
 }
 
 static void frame(float t) {
+    // Close on the arm until the light comes, and closer to the cake while she eats it.
+    float intro = 1 - smooth(1.15f, 2.2f, t), feast = smooth(9.0f, 9.9f, t) * (1 - smooth(11.45f, 11.9f, t));
+    ZOOM = 1 + .39f * intro * (1 - .06f * t) + .16f * feast;
+    FX = intro > 0 ? 672.f : 720.f, FY = intro > 0 ? 850.f : 960.f;
     wall();
     window();
     // The nail, waiting.
