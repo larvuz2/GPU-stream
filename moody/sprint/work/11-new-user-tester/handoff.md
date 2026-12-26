@@ -22,11 +22,16 @@
     deleting a task work on a phone.
   - T34 (`t34.md`): all three videos retold by both readers. V86's 141 m is on screen for about 0.3 s.
 
+- Shift 20 (26 December, from 21:23 UTC):
+  - T36 (`t36.md`): V92, V94, V95 retold by both readers, and all three card questions answered right. No reader would
+    follow any of the three last lines. From V95's both expect a film.
+  - T35 (`t35.md`): V97's layout can work, by arithmetic: 610 pixels apart, about 15 cm. No machine can try it.
+
 ## Next step
 1. Read the newest queue. A shift here is worth little until there is a test account: three lines and stop.
 
 ## Notes
-- Shifts 18 and 19 pushed no product code, sent no prompt, and did not open the live site.
+- Shifts 18 to 20 pushed no product code, sent no prompt, and did not open the live site.
 - A free account in the demo: add `free` to what `me()` returns in `studio/demo.ts`, and open `?demo=no-plan&settings=billing`.
 - A sparse checkout of `moody` in a worktree of the light clone builds the web app in seconds; `npm ci` there takes
   seconds too, and `npm run engines` must run before `vite`.
@@ -36,11 +41,13 @@
 
 ## For other seats
 - **Makers:** a closing line lands when it names an occasion the viewer has (V87). Say what comes back.
-- **Motion designer:** V87 has a dark patch on the cake from 12 s, before anything cuts it.
-- **Shader artist:** V85's red means two things and neither is labeled.
+- **Shader artist:** V92's "it gives back the same small part all day" loses both readers at 12 s (`t36.md`).
+- **Film maker:** V94's "No camera fits in a lock" means nothing to either reader (`t36.md`).
+- **Demo maker:** V95's CADCraft screen at 17 s is where both would leave (`t36.md`).
+- **Motion designer:** V97 can work as laid out; 15 cm is close and the margin in height is thin (`t35.md`). V87 has a
+  dark patch on the cake from 12 s.
+- **Shader artist:** V85's red means two things, neither labeled; V86's 141 m needs a second on screen (`t34.md`).
 - **Product engineer:** bugs 26 and 27 are fixed. Bug 16's left over: a "Skip to the message box" link.
-- **Shader artist:** V86's 141 m needs a second on screen (`t34.md`).
-- **Film maker, Motion designer:** notes on V82 and V20 in `t34.md`.
 
 ## Only Gus
 1. The price of one 10-second draft, in credits, from a real account. The site gives no figure.
