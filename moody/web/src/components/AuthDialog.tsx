@@ -15,7 +15,8 @@
  * one button; the read starts when the page mounts the dialog, and until it answers the dialog
  * shows its title and nothing in the place of the ways, which then appear. A build without a
  * Supabase project has no form to offer, so the dialog says that sign-ups open soon rather than
- * showing one that cannot work.
+ * showing one that cannot work. Google and GitHub, where both are on, share one row, so that the
+ * button under the email form stays in view on a short screen.
  *
  * The studio opens the same form for a visitor who wrote a first prompt before signing in
  * (`guest`, `studio/GuestStudio.tsx`): with the wordmark over a title and a line of its own, low
@@ -420,9 +421,10 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
 
   const disabled = busy !== null;
   const providers = ways !== null && (ways.google || ways.github);
+  const paired = ways !== null && ways.google && ways.github;
   const problem =
     error === null ? null : (
-      <p className="notice notice-bad" role="alert">
+      <p className="notice notice-bad col-span-full" role="alert">
         <TriangleAlert className="mt-0.5 size-4 flex-none" aria-hidden="true" />
         <span>{error}</span>
       </p>
@@ -453,10 +455,11 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
 
       <div ref={offered}>
         {providers ? (
-          <div className="mt-6 grid gap-2.5">
+          <div className={cx('mt-6 grid gap-2.5', paired && 'grid-cols-2')}>
             {ways.google ? (
               <ProviderButton
-                label="Continue with Google"
+                provider="Google"
+                paired={paired}
                 busy={busy === 'google'}
                 disabled={disabled}
                 onClick={() => {
@@ -468,7 +471,8 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
             ) : null}
             {ways.github ? (
               <ProviderButton
-                label="Continue with GitHub"
+                provider="GitHub"
+                paired={paired}
                 busy={busy === 'github'}
                 disabled={disabled}
                 onClick={() => {
@@ -613,8 +617,10 @@ function LegalNote() {
 
 /** Props of {@link ProviderButton}. */
 interface ProviderButtonProps {
-  /** The button's text. */
-  label: string;
+  /** The provider's name. */
+  provider: string;
+  /** Whether it shares its row with another provider's, which leaves room for the name alone. */
+  paired: boolean;
   /** Whether this provider's sign-in is under way. */
   busy: boolean;
   /** Whether any sign-in is under way, which holds every button. */
@@ -626,16 +632,22 @@ interface ProviderButtonProps {
 }
 
 /**
- * Renders a "Continue with" button.
+ * Renders a "Continue with" button, which a screen reader hears in full where only the name shows.
  *
  * @param props The component's props.
  * @returns The button.
  */
-function ProviderButton({ label, busy, disabled, onClick, children }: ProviderButtonProps) {
+function ProviderButton({ provider, paired, busy, disabled, onClick, children }: ProviderButtonProps) {
   return (
-    <button type="button" className="btn btn-ghost h-12 w-full" disabled={disabled} onClick={onClick}>
+    <button
+      type="button"
+      className="btn btn-ghost h-12 w-full"
+      aria-label={`Continue with ${provider}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
       {busy ? <span className="spinner" aria-hidden="true" /> : children}
-      {label}
+      {paired ? provider : `Continue with ${provider}`}
     </button>
   );
 }
