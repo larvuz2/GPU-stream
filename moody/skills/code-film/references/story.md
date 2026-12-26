@@ -12,7 +12,7 @@ does not: someone arrives, something goes wrong, it ends. The look stays the stu
 
 ## Vertical is drawn, not cropped
 
-`cutroom codefilm` always draws 16:9, but a study's own program takes a width and a height. Of 24
+`cutroom codefilm` draws 16:9 (unless its `render` lists a `--height`), but a study's own program takes a width and a height. Of 24
 studies tried at random 23 built, and all 23 drew one frame at 288 by 512 as a whole vertical picture. Proof
 yours before you count on it. Draw it with `draw.py` below; a crop of a wide film loses its sides.
 

@@ -33,7 +33,7 @@ which version acts. The limits the Gatekeeper asked for are in. A word that spli
 ![Three words that act](gus/acting-word.jpg)
 
 **Tried by agents that had never seen them (first and fourth)**: four agents got only the skills and a request. All four found the right page by themselves, and three made a good
-clip; the neon city is the best. The smoke looked like rock, because its agent left the recipe. What confused them is repaired. `K20.md` has it all.
+clip; the neon city is the best. The smoke looked like rock, because its agent left the recipe. What confused them is repaired. `fresh-agents.md` has it all.
 
 ![Six frames in a row at the end of a slow stretch, and six as it surges](trials/fresh-agents/s1.jpg)
 

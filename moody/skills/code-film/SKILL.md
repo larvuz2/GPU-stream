@@ -155,12 +155,14 @@ film`, said first.
   not imported. A logo is redrawn as simple shapes, and only the person's own.
 - **Lettering is limited.** Some styles draw a few block letters as neon or wire (`word`); a
   title or a line of words is set afterwards by the edit (`cutroom edit NAME set 1 --text`).
-- **`cutroom codefilm` draws 16:9 only.** A study's own program draws other shapes, a vertical film among them, once its camera is
-  set for it: [references/story.md](references/story.md). A crop in the edit (`cutroom edit NAME size 1080x1920`, then
-  `cutroom edit NAME set 1 --fill`) is quicker and loses the sides: say so before.
+- **16:9 only.** The studies are composed for 16:9. A vertical film is a crop in the edit
+  (`cutroom edit NAME size 1080x1920`, then `cutroom edit NAME set 1 --fill`), which loses the
+  sides: say so before.
 - **Six seconds a study.** A study draws frames 0 to 143. A longer film is several adapted
   studies joined by `cutroom edit`, or one program of your own with its own timeline (`--solo`,
   references/adapting.md).
+- **A story of the person's own can be drawn tall, not cropped.** Its own program takes the height too, once its camera is set for
+  it: [references/story.md](references/story.md).
 - **No close human faces or hands.** The figures are sculpted from simple solids and read at a
   distance; a speaking face, a hand gripping a tool, or a person's likeness close up is the
   `cinematic` or `animated-short` skill's work. references/upstream/motion.md is upstream's craft

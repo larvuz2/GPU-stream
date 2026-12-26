@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# K20: can an agent that has never seen a page follow it?
+# Can an agent that has never seen a page follow it?
 
 The open question of `for-gus.md`. Four fresh agents (`sonnet`) each got a copy of the skills of this branch and a request in a person's words. None was told that a page was new or being tested.
 They reported every place where a page was wrong or unclear. I looked at frames and measurements, not at speed, and heard nothing. This is one try of each, not a comparison: there was no agent without the page.
