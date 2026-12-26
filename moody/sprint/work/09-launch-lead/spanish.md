@@ -64,3 +64,17 @@ For the Editor. Read in `posts.md` against its English; no video was watched for
   `Cortar, jalar, empujar, nogal. Renderizado en Blender; el chat sigue un guion.`
 - "(El video está en inglés.)" is on 20 of the 47 posts and missing from 27. The file's head already says the videos
   speak English: put the line on every Spanish post whose video has English voice or words, or on none.
+
+# V66, V61, V63, and V58 (L33, 26 December, about 16:30 UTC)
+
+For the Editor. Read in `posts.md` against its English; no video was watched for this, and no native speaker has read it.
+
+| Card | Where | Now | Better | Why |
+|---|---|---|---|---|
+| V61 | post line 2 | La espera toda la noche y trata de quedarle a quien se sienta. Un cuento inventado. | Espera toda la noche y se prueba con cada persona que se sienta, a ver si le queda. Un cuento inventado. | "La espera" reads as "waits for her" or "the wait"; "trata de quedarle" is translated. |
+| V63 | post line 2 | Un modelo tan delgado como el papel tendría que medir casi 3 km de ancho. | En una maqueta delgada como una hoja de papel, los anillos medirían casi 3 km de ancho. | A scale model is a "maqueta", and the line now says what is 3 km wide. |
+| V58 | post line 1 | Un sintetizador para tu teclado MIDI; luego "hazlo más cálido" y "ponle eco". | Un sintetizador para tu teclado MIDI. Luego le pides "hazlo más cálido" y "ponle eco". | Without a verb, "luego" and two commands read as instructions to the reader. <!-- codespell:ignore tu,le --> |
+
+- **V66:** no change.
+- **V58** names Chrome or Edge in both languages, and leaves out Safari, iPhone, and iPad in both: keep it so.
+- V58 alone of the four lacks "(El video está en inglés.)": it goes with the note on that line above.

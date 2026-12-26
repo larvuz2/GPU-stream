@@ -65,13 +65,17 @@ frame.
 
 ### 2. Shadows and maps that move
 
-Motion graphics, drawn in code: each piece moves on cue with the voice or the music. These need a plan.
+Motion graphics, drawn in code: each piece moves on cue with the voice or the music. Making one needs a plan. The
+button under each of these starts something a free account may make instead: a 3D scene on the same subject, with a
+picture and the `.blend` file.
 
 | card | Caption | Prompt under it | Start |
 | --- | --- | --- | --- |
-| V53 | **This church drove across town.** Map Story, with a synthetic voice: Kiruna, Sweden, 2025. Map data: Natural Earth. | A vertical map story about a wooden church that was driven across a town in Sweden, and why it had to move | animation, Motion graphics, style `mo-map` |
-| V24 | **Someone is knocking from inside.** Shadow Play, with a synthetic voice. A made-up tale. | A vertical shadow play: something knocks from inside an egg, and later something much bigger knocks at the door | animation, Motion graphics, style `mo-shadow` |
-| V13 | **The island that changes hands.** Map Story, with a synthetic voice. Map data: Natural Earth. | A vertical map story about a river island that two countries take turns to run | animation, Motion graphics, style `mo-map` |
+| V53 | **This church drove across town.** Map Story, with a synthetic voice: Kiruna, Sweden, 2025. Map data: Natural Earth. | Make a low-poly wooden church riding on a long flatbed trailer in Blender. Show me a picture of it and give me the .blend file. | art, 3D object |
+| V24 | **Someone is knocking from inside.** Shadow Play, with a synthetic voice. A made-up tale. | Make a speckled egg in a dark room in Blender, with one crack that light comes out of. Show me a picture of it and give me the .blend file. | art, 3D object |
+| V13 | **The island that changes hands.** Map Story, with a synthetic voice. Map data: Natural Earth. | Make a small low-poly island in the middle of a river, with a bank on each side, in Blender. Show me a picture of it and give me the .blend file. | art, 3D object |
+
+Under each of the three prompts, in place of no line: `A 3D scene, not the film: free to start. The film's motion graphics need a plan.`
 
 ### Spare
 
@@ -94,10 +98,16 @@ Not on the page.
 - **Are these from a video model?** No. No video or image model made any of the nine: the pictures are drawn by code. The voices are synthetic.
 - **Will mine look the same?** No. The same prompt gives a different result, and you steer it from there.
 - **What can I make for free?** `A new account has 300 free credits.` (the number read from the catalog), then
-  `FREE_VIDEO` of `site/content/free.ts`, as it stands on `main`. Then: `The motion graphics above need a plan.`
+  `FREE_VIDEO` of `site/content/free.ts`, as it stands on `main`. Then: `Making motion graphics like the three above needs a plan. Their buttons start a 3D scene instead.`
 
 ## For the Gatekeeper and the builder
 
+- **L35 (bug 25).** The three motion-graphics buttons now open `art`, `3D object`, with no style. The source is
+  `AGENT_BLENDER` in `site/content/free.ts`: any account's agent makes 3D work on its own computer and gives the `.blend`
+  file and pictures. The prompts take the shape of the catalog's own start "Make a low-poly car I can edit in Blender".
+  `PageFilm` needs a way to show the line under those three prompts, and `updated` moves.
+- The other six prompts are unchanged. Nobody has seen what a free account gets from them; two ask for 20 and 25
+  seconds, and only the *generated* free video is held to 10.
 - Not seen working: no prompt above was sent to Moody, so none is shown to give a video like the one above it. Before
   the page ships, someone with an account should send the nine and drop the ones that lead nowhere near.
 - A free account has not been seen making a code film or a shader film, so the page says nothing about their cost.
