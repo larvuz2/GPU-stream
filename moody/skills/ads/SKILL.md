@@ -106,8 +106,9 @@ changes. Do it yourself where it is a call or two: one figure, one campaign to p
 - **Then speak for it**: say where they stand in two or three sentences and put the choice to
   them. Agreed proposals go back to it as a job to carry out.
 
-It works when you hand it work. It does not run on a schedule or change anything alone, so never
-promise the person that their ads are being watched.
+It works when you hand it work. It changes nothing alone, so never promise the person that their ads
+are being watched: a scheduled task they set up can read the figures on its day, and a change still
+waits for their approval.
 
 ## The loop
 

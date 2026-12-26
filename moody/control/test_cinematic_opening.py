@@ -29,7 +29,7 @@ from test_genui import checked, written_cards
 REFERENCES = skills_directory() / "cinematic" / "references"
 PAGE = REFERENCES / "development.md"
 # The most lines of the page, which is read whole before a film's first card
-PAGE_LINES = 230
+PAGE_LINES = 255
 LAST_REPLY = "\n## Reply 3"
 # What every picture after the key picture says beside the style picture it attaches
 DOUBLE_REFERENCE = ("Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its "
@@ -87,10 +87,10 @@ def test_a_reference_is_kept_approved_with_what_it_is_in_the_call_that_makes_it(
     assert emotions["tag"] == f"{emotions['metadata']['variant_of']}-emotions", "one picture holds every feeling"
 
 
-def test_the_first_reply_is_a_brief_to_read_and_the_look_card_with_no_picture():
+def test_the_first_reply_reads_what_is_trending_then_shows_a_brief_and_the_look_card_with_no_picture():
     text = page()
     first = text[text.index("## Reply 1") : text.index("## Reply 2")]
-    assert not whole_calls(first), "nothing is made before the look is picked"
+    assert {tool for tool, _ in whole_calls(first)} == {"treg_call"}, "what is trending is read, and nothing is made, before the look is picked"
     brief, look, _ = written_cards(PAGE)
     assert not {"submit", "waits", "media"} & brief.keys(), "the brief is read and never asks"
     assert look["waits"] is True and look["submit"]
@@ -100,10 +100,10 @@ def test_the_first_reply_is_a_brief_to_read_and_the_look_card_with_no_picture():
         checked(card)
 
 
-def test_the_film_card_shows_and_locks_what_the_calls_beside_it_make_on_quick():
+def test_the_film_card_shows_and_locks_what_the_calls_beside_it_make_at_1k():
     text = page()
     made = [arguments for tool, arguments in whole_calls(text) if tool == "generate_image"]
-    assert made and all(one["model"] == "quick" and "count" not in one for one in made), "one of each, in seconds"
+    assert made and all("model" not in one and one["resolution"] == "1K" and "count" not in one for one in made), "one of each"
     key, *faces = made
     look_line = key["save_to"]["description"]
     assert key["save_to"]["tag"] == STYLE_TAG and "references" not in key and look_line in key["prompt"]

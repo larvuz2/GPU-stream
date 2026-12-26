@@ -1567,4 +1567,341 @@
       padding-block: 0.25rem;
     }
   }
+
+  /* The Agent view: a switch, a slider with its number, and rows that open */
+  .admin-agent-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .admin-toggle {
+    position: relative;
+    flex: none;
+    width: 2.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: var(--color-ink-700);
+    transition: background-color 0.15s ease;
+  }
+
+  .admin-toggle::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0.15rem;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 999px;
+    background: var(--color-muted);
+    transform: translateY(-50%);
+    transition: left 0.15s ease;
+  }
+
+  .admin-toggle[aria-checked='true'] {
+    border-color: var(--color-lime);
+    background: var(--color-lime);
+  }
+
+  .admin-toggle[aria-checked='true']::after {
+    left: 1.1rem;
+    background: var(--color-ink-950);
+  }
+
+  .admin-slider {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .admin-slider input[type='range'] {
+    width: 9rem;
+    min-width: 0;
+    flex: 1 1 9rem;
+    accent-color: var(--color-lime);
+  }
+
+  .admin-slider input[type='number'] {
+    width: 6.5rem;
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .admin-slider .admin-sub {
+    min-width: 2.75rem;
+  }
+
+  .admin-pick {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .admin-pick > .admin-sub {
+    white-space: nowrap;
+  }
+
+  .admin-item-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.6rem 0.85rem;
+    padding-block: 0.65rem;
+  }
+
+  .admin-item-row > :nth-child(3) {
+    grid-column: 2;
+  }
+
+  @media (min-width: 900px) {
+    .admin-item-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .admin-item-row > :nth-child(3) {
+      grid-column: auto;
+    }
+  }
+
+  .admin-way[data-off='true'] .admin-way-open {
+    opacity: 0.55;
+  }
+
+  .admin-item-line {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .admin-item-detail {
+    display: flex;
+    max-width: 52rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 0.25rem 0 1.1rem 3.1rem;
+  }
+
+  .admin-item-detail > .admin-form-field {
+    width: 100%;
+  }
+
+  @media (max-width: 639px) {
+    .admin-item-detail {
+      padding-left: 0;
+    }
+  }
+
+  .admin-tag {
+    display: inline-flex;
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.3rem;
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .admin-tag[data-lit='true'] {
+    border-color: var(--color-lime);
+    color: var(--color-lime);
+  }
+
+  .admin-words {
+    height: auto;
+    padding-block: 0.6rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  @media (min-width: 640px) {
+    .admin-words {
+      font-size: 0.875rem;
+    }
+  }
+
+  .admin-said {
+    color: var(--color-soft);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .admin-prompt {
+    max-height: 24rem;
+    overflow: auto;
+    margin-top: 0.4rem;
+    color: var(--color-soft);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .admin-agent-panel summary,
+  .admin-savebar summary {
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .admin-dial {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 2rem;
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .admin-dial > :first-child {
+    max-width: 40rem;
+    flex: 1 1 18rem;
+  }
+
+  .admin-dial-control {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .admin-has {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.75rem;
+  }
+
+  .admin-has dt {
+    font-size: 0.8125rem;
+  }
+
+  .admin-has dd {
+    margin-top: 0.2rem;
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .admin-steps {
+    display: flex;
+    flex-direction: column;
+    counter-reset: step;
+  }
+
+  .admin-steps > li {
+    position: relative;
+    padding: 0 0 1.25rem 2.25rem;
+    counter-increment: step;
+  }
+
+  .admin-steps > li::before {
+    content: counter(step);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1.25rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .admin-steps .admin-way-what {
+    max-width: 46rem;
+    margin-block: 0.2rem;
+  }
+
+  .admin-step-link {
+    font-size: 0.8125rem;
+  }
+
+  .admin-order {
+    padding-left: 1.75rem;
+    list-style: decimal;
+  }
+
+  .admin-scores {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+  }
+
+  .admin-scores > li {
+    display: grid;
+    gap: 0.2rem 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .admin-scores > li {
+      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  .admin-score {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .admin-score-bar {
+    height: 0.5rem;
+    flex: 1;
+  }
+
+  .admin-score-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 0 0.2rem 0.2rem 0;
+    background: var(--admin-mark);
+  }
+
+  .admin-score-number {
+    min-width: 7rem;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* What is not saved stays in reach at the foot of the page */
+  .admin-savebar {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.75rem;
+    background: var(--color-ink-800);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  }
+
+  .admin-savebar details {
+    max-height: 40vh;
+    flex: 1 1 14rem;
+    overflow: auto;
+  }
+
+  .admin-savebar .field {
+    max-width: 24rem;
+    flex: 1 1 14rem;
+  }
+
+  .admin-savebar .admin-form-refused {
+    flex-basis: 100%;
+  }
 }

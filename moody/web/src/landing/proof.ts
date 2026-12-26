@@ -5,12 +5,12 @@
  */
 
 /**
- * The big numbers of the landing page's proof band.
+ * The big numbers of the proof band, on the home page (`Proof.tsx`) and the video page
+ * (`VideoLanding.tsx`).
  *
- * PLACEHOLDERS: every figure here except the count of models is invented for the page's layout,
- * not measured, and is to be replaced by the owner with real figures before the page is promoted.
- * They are kept modest on purpose. This file is their one home: the band (`Proof.tsx`) reads them
- * from here and says nothing of its own, so replacing a figure is one edit.
+ * Only figures measured from the live service belong here. While there are none the list is empty
+ * and neither page shows a band; adding figures brings it back on both. The bands are laid out for
+ * four.
  * @module
  */
 
@@ -23,9 +23,4 @@ export interface ProofFigure {
 }
 
 /** The figures, in the order they are shown. */
-export const PROOF: readonly ProofFigure[] = [
-  { value: '48,000+', label: 'images, clips, and songs made' },
-  { value: '6,500+', label: 'projects started' },
-  { value: '12,000+', label: 'hours of cloud GPU time' },
-  { value: '3', label: 'leading AI models, working together' },
-];
+export const PROOF: readonly ProofFigure[] = [];

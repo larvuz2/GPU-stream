@@ -63,13 +63,9 @@ import app as control
 HERE = Path(__file__).resolve().parent
 # Where the test modules stand in the image: beside a copy of the catalog, as they stand to it in the repository
 SUITE = Path("/root/suite")
-TESTS = (
-    "conftest.py",
-    "test_api.py",
-    "test_loop.py",
-    "scripted_api.py",
-    "scripted_loop.py",
-)
+# Every module here that the deployment's image does not carry, so that the list cannot fall behind what the suites
+# import; in the container, which has none of them, it is empty
+TESTS = tuple(sorted({path.name for path in HERE.glob("*.py")} - {*control.MODULES, "app.py", "trial.py"}))
 PYTEST = "pytest==9.1.1"
 # Where a turn's working directory is made, on both machines: the loop keys a session by that path
 LOOP_ROOT = "/tmp/moody-trial-loop"

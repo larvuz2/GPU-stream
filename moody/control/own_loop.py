@@ -12,7 +12,7 @@ given, the events it writes, and how it closes are shared with the SDK's loop
 (`turn.py`), so the page draws a turn of either the same way; what is here is
 the part the SDK's child process does there.
 
-What the model is offered (`OwnTurn.definitions`): Moody's tools by their own
+What the model is offered (`definitions`): Moody's tools by their own
 names, and three of the loop's, by the names the SDK gives them because the
 system prompt and the skills say "the Skill tool", "the Read tool", and "the
 Agent tool". `Skill` opens one of the skills the project is offered, listed in
@@ -22,7 +22,12 @@ reads a file under an offered skill's directory and nothing else: the path,
 under `/skills/<name>/` or relative to the base of the skill opened last, is
 mapped to the skill's own directory, made canonical, and has to stay under it
 (`located`, `turn.inside`), so a link or a `..` out of a skill reads nothing.
-`Agent` hands a job to a subagent. Web search and fetch, where the model's
+`Agent` hands a job to a subagent. Where the operator has tools found on
+demand (`turn.ToolSpec.searched`), a request carries the others and
+`ToolSearch` (`tool_search.py`), and one found is in every request after; the
+ones the conversation already used are there from the turn's start. Each one
+brought changes what a request begins with, so the provider reads that one
+anew rather than from its cache. Web search and fetch, where the model's
 provider runs them (`can` holds `search` and `fetch`), are the provider's
 server tools (`Request.server_tools`): they run on the provider's machines,
 never this one, so no address the model names is fetched from here.
@@ -110,6 +115,7 @@ import posixpath
 import time
 import traceback
 import uuid
+from collections.abc import Collection
 from contextlib import aclosing
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -118,6 +124,7 @@ from typing import Any, Callable
 import anyio
 import jsonschema
 
+import tool_search
 from definitions import prose
 from history import UNFINISHED, History, calls_of, rendered, results, text_part, user, words
 from models import CHATGPT, MOODY, Model
@@ -160,6 +167,7 @@ from turn import (
 # The loop's own tools, by the names the model knows them by
 SKILL_TOOL = BUILT_INS["skill"].name
 READ_TOOL = BUILT_INS["read"].name
+SEARCH_TOOL = BUILT_INS["tool_search"].name
 SUBAGENT_TOOL = "Agent"
 # Where the skills a turn is offered are, as the model is told of them: `/skills/<name>/...`
 SKILLS_ROOT = "/skills"
@@ -222,6 +230,8 @@ class OwnSettings:
     effort: str
     # What the agent's own requests ask for instead while a production's ideas are being found (`agent.opening_effort`)
     opening_effort: str
+    # What its subagents ask for (`agent.helper_effort`)
+    helper_effort: str
     thinking: bool
     budget_usd: float
     turn_limit: int
@@ -415,6 +425,102 @@ def read_lines(path: Path, offset: int, limit: int) -> tuple[bool, str]:
     return True, "\n".join(shown)
 
 
+def definitions(job: Job, names: Collection[str], skills: Collection[str], spawns: bool) -> list[ToolDefinition]:
+    """The tools of an actor as the model is told of them: Moody's it has, then `Skill` and `Read`, then `Agent`, and the search where some are left out."""
+    specs = {spec.name: spec for spec in job.tools}
+    offered = [ToolDefinition(name, specs[name].description, specs[name].input_schema) for name in names if name in specs]
+    if skills:
+        offered += [skill_tool(job, skills), read_tool()]
+    if spawns and job.subagents:
+        offered.append(agent_tool(job))
+    if spawns and any(spec.searched for spec in job.tools):
+        offered.append(search_tool(job))
+    return offered
+
+
+def skill_tool(job: Job, skills: Collection[str]) -> ToolDefinition:
+    """`Skill`, which lists the skills an actor has, each by its name and what it is for, on one line."""
+    listed = "\n".join(f"- {skill.name}: {' '.join(skill.description.split())}" for skill in job.skills if skill.name in skills)
+    return ToolDefinition(
+        SKILL_TOOL,
+        "Open one of your skills: it answers with the skill's text, which holds the craft and the commands of the "
+        "work it covers, and the base directory its reference files are under, which you read with the Read tool. "
+        f"Open a skill before the work it covers, not before. Your skills:\n{listed}",
+        {
+            "type": "object",
+            "properties": {
+                "skill": {"type": "string", "enum": list(skills), "description": "The skill's name."}
+            },
+            "required": ["skill"],
+        },
+    )
+
+
+def read_tool() -> ToolDefinition:
+    """`Read`, which reads a file of a skill and nothing else."""
+    return ToolDefinition(
+        READ_TOOL,
+        "Read a file of one of your skills: a reference its text names, by its path under the skill's base "
+        f"directory (`{SKILLS_ROOT}/<skill>/...`), or relative to the base of the skill you opened last. It reads "
+        "nothing else. The lines come numbered from 1; read a long file in parts with offset and limit.",
+        {
+            "type": "object",
+            "properties": {
+                "file_path": {"type": "string", "description": "The file's path."},
+                "offset": {"type": "integer", "minimum": 1, "description": "The line to start at."},
+                "limit": {"type": "integer", "minimum": 1, "description": "How many lines to read."},
+            },
+            "required": ["file_path"],
+        },
+    )
+
+
+def agent_tool(job: Job) -> ToolDefinition:
+    """`Agent`, which hands a job to one of the subagents the project is offered, each listed with what it does."""
+    listed = "\n".join(f"- {subagent.name}: {subagent.description}" for subagent in job.subagents)
+    return ToolDefinition(
+        SUBAGENT_TOOL,
+        "Hand one self-contained job to a subagent. It works with its own tools and comes back with a report that "
+        "only you see. It knows nothing of this conversation, so the prompt has to stand on its own. Several "
+        f"calls in one reply run at the same time. The subagents:\n{listed}",
+        {
+            "type": "object",
+            "properties": {
+                "subagent_type": {
+                    "type": "string",
+                    "enum": [subagent.name for subagent in job.subagents],
+                    "description": "Which subagent does the job.",
+                },
+                "description": {
+                    "type": "string",
+                    "description": "The job in a few words, which the person sees on the subagent's card.",
+                },
+                "prompt": {"type": "string", "description": "The job, whole, as the subagent reads it."},
+            },
+            "required": ["subagent_type", "description", "prompt"],
+        },
+    )
+
+
+def search_tool(job: Job) -> ToolDefinition:
+    """`ToolSearch`, which brings the tools a request leaves out, listed with what each does (`tool_search.described`)."""
+    return ToolDefinition(
+        SEARCH_TOOL,
+        tool_search.described([spec for spec in job.tools if spec.searched]),
+        {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "What you want done, or select: and names."},
+                "max_results": {
+                    "type": "integer", "minimum": 1, "maximum": tool_search.FOUND_MOST,
+                    "description": f"The most tools to bring; {tool_search.FOUND} when left out.",
+                },
+            },
+            "required": ["query"],
+        },
+    )
+
+
 class OwnTurn(BaseTurn):
     """One turn on Moody's own loop: its model, its conversation, its calls, and the events it becomes.
 
@@ -452,6 +558,8 @@ class OwnTurn(BaseTurn):
         self.tier = tier
         self.known = known
         self.specs = {spec.name: spec for spec in job.tools}
+        # The tools a request leaves out until the agent finds them (`search`)
+        self.searched = [spec.name for spec in job.tools if spec.searched]
         self.unasked = frozenset(job.unasked)
         self.subagents = {subagent.name: subagent for subagent in job.subagents}
         # The skills offered by name, and the directory each one's files are read from
@@ -461,12 +569,13 @@ class OwnTurn(BaseTurn):
             agent_id=None,
             system=job.system,
             model=settings.model,
-            tools=self.definitions(list(self.specs), self.skills, spawns=True),
+            tools=definitions(job, [name for name in self.specs if name not in self.searched], self.skills, spawns=True),
             server_tools=frozenset(SERVER_TOOLS),
             skills=self.skills,
             conversation=conversation,
             messages=list(messages),
         )
+        self.bring(self.main, list(dict.fromkeys(call["name"] for message in messages for call in calls_of(message))))
         self.cost = 0.0
         self.uncached_tokens = 0
         self.cache_read_tokens = 0
@@ -487,83 +596,6 @@ class OwnTurn(BaseTurn):
 
     # What the model is offered
 
-    def definitions(
-        self, names: list[str], skills: dict[str, Path], spawns: bool
-    ) -> list[ToolDefinition]:
-        """The tools of an actor as the model is told of them: Moody's it has, then `Skill` and `Read`, then `Agent`."""
-        offered = [
-            ToolDefinition(spec.name, spec.description, spec.input_schema)
-            for name in names
-            if (spec := self.specs.get(name)) is not None
-        ]
-        if skills:
-            offered += [self.skill_tool(skills), self.read_tool()]
-        if spawns and self.subagents:
-            offered.append(self.agent_tool())
-        return offered
-
-    def skill_tool(self, skills: dict[str, Path]) -> ToolDefinition:
-        """`Skill`, which lists the skills an actor has, each by its name and what it is for, on one line."""
-        listed = "\n".join(f"- {name}: {' '.join(self.offered[name].description.split())}" for name in skills)
-        return ToolDefinition(
-            SKILL_TOOL,
-            "Open one of your skills: it answers with the skill's text, which holds the craft and the commands of the "
-            "work it covers, and the base directory its reference files are under, which you read with the Read tool. "
-            f"Open a skill before the work it covers, not before. Your skills:\n{listed}",
-            {
-                "type": "object",
-                "properties": {
-                    "skill": {"type": "string", "enum": list(skills), "description": "The skill's name."}
-                },
-                "required": ["skill"],
-            },
-        )
-
-    @staticmethod
-    def read_tool() -> ToolDefinition:
-        """`Read`, which reads a file of a skill and nothing else."""
-        return ToolDefinition(
-            READ_TOOL,
-            "Read a file of one of your skills: a reference its text names, by its path under the skill's base "
-            f"directory (`{SKILLS_ROOT}/<skill>/...`), or relative to the base of the skill you opened last. It reads "
-            "nothing else. The lines come numbered from 1; read a long file in parts with offset and limit.",
-            {
-                "type": "object",
-                "properties": {
-                    "file_path": {"type": "string", "description": "The file's path."},
-                    "offset": {"type": "integer", "minimum": 1, "description": "The line to start at."},
-                    "limit": {"type": "integer", "minimum": 1, "description": "How many lines to read."},
-                },
-                "required": ["file_path"],
-            },
-        )
-
-    def agent_tool(self) -> ToolDefinition:
-        """`Agent`, which hands a job to one of the subagents the project is offered, each listed with what it does."""
-        listed = "\n".join(f"- {name}: {subagent.description}" for name, subagent in self.subagents.items())
-        return ToolDefinition(
-            SUBAGENT_TOOL,
-            "Hand one self-contained job to a subagent. It works with its own tools and comes back with a report that "
-            "only you see. It knows nothing of this conversation, so the prompt has to stand on its own. Several "
-            f"calls in one reply run at the same time. The subagents:\n{listed}",
-            {
-                "type": "object",
-                "properties": {
-                    "subagent_type": {
-                        "type": "string",
-                        "enum": list(self.subagents),
-                        "description": "Which subagent does the job.",
-                    },
-                    "description": {
-                        "type": "string",
-                        "description": "The job in a few words, which the person sees on the subagent's card.",
-                    },
-                    "prompt": {"type": "string", "description": "The job, whole, as the subagent reads it."},
-                },
-                "required": ["subagent_type", "description", "prompt"],
-            },
-        )
-
     def request(self, actor: Actor, model: Model) -> Request:
         """The request that asks an actor's model for its next reply: the conversation as it stands.
 
@@ -577,7 +609,7 @@ class OwnTurn(BaseTurn):
             messages=seen_by(actor.messages, model),
             tools=actor.tools,
             server_tools=frozenset(tool for tool in actor.server_tools if SERVER_CAN[tool] in model.can),
-            effort=self.settings.opening_effort if opening else self.settings.effort,
+            effort=self.settings.helper_effort if actor.agent_id else self.settings.opening_effort if opening else self.settings.effort,
             thinking=self.settings.thinking and "thinking" in model.can,
             compact=self.settings.context_tokens if "compaction" in model.can else 0,
         )
@@ -1128,6 +1160,9 @@ class OwnTurn(BaseTurn):
         if name == READ_TOOL:
             built = BUILT_INS["read"]
             return "read", built.title(arguments), built.activity, None
+        if name == SEARCH_TOOL:
+            built = BUILT_INS["tool_search"]
+            return "tool_search", built.title(arguments), built.activity, None
         try:
             title = await anyio.to_thread.run_sync(self.host.title, self.turn, name, arguments)
         except Exception:
@@ -1143,7 +1178,8 @@ class OwnTurn(BaseTurn):
     async def call(self, actor: Actor, call: ToolCallPart) -> ToolResultPart:
         """Run one call of an actor's that is not a subagent's job, with its start and end, and return its result.
 
-        A call of a tool the actor was not offered is answered and not shown,
+        A call of a tool the actor was not offered is answered and not shown
+        (one it was to search for is brought instead, since it named it right),
         as is a read of a path outside the skills; any other call shows from
         its start, and one whose input is wrong or the person did not approve
         ends there, failed. One of the agent's own that would end the turn
@@ -1151,7 +1187,7 @@ class OwnTurn(BaseTurn):
         and not shown either (`BaseTurn.withheld`).
         """
         name, arguments, call_id, agent_id = call["name"], call["arguments"], call["id"], actor.agent_id
-        if name not in actor.offered:
+        if name not in actor.offered and not self.bring(actor, [name]):
             return failure(call_id, f"There is no tool {name}.")
         problem = self.invalid(actor, call)
         source = None
@@ -1169,6 +1205,8 @@ class OwnTurn(BaseTurn):
             await self.cards.doing(agent_id, "confused", problem)
             await self.end_call(call_id, False, summary_of(problem))
             return failure(call_id, problem)
+        if name == SEARCH_TOOL:
+            return await self.search(actor, call_id, arguments)
         if name == SKILL_TOOL:
             return await self.open_skill(actor, call_id, arguments["skill"])
         if source is not None:
@@ -1186,6 +1224,32 @@ class OwnTurn(BaseTurn):
         if outcome.ends_turn and agent_id is None:
             actor.ending.add(call_id)
         return {"type": "tool_result", "id": call_id, "content": result_parts(outcome.content), "is_error": not outcome.ok}
+
+    def bring(self, actor: Actor, names: list[str]) -> list[str]:
+        """Put tools the agent is to search for in its requests from the next on, and return those that are there now.
+
+        They go after what it has, in the order found, so a request begins as
+        the one before it did as far as it can. A subagent has every tool of
+        its definition already.
+        """
+        if actor.agent_id is not None:
+            return []
+        there = [name for name in names if name in self.searched]
+        actor.tools = actor.tools + definitions(self.job, [name for name in there if name not in actor.offered], (), spawns=False)
+        return there
+
+    async def search(self, actor: Actor, call_id: str, arguments: dict[str, Any]) -> ToolResultPart:
+        """Find tools by what they do or by name (`tool_search.find`) and bring them (`bring`)."""
+        found = tool_search.find(
+            str(arguments["query"]), [self.specs[name] for name in self.searched], int(arguments.get("max_results", tool_search.FOUND))
+        )
+        there = self.bring(actor, [spec.name for spec in found])
+        said = (
+            f"Within reach from your next step: {', '.join(there)}." if there
+            else "No tool of yours is near that. Search in other words, or by name."
+        )
+        await self.end_call(call_id, True, summary_of(said))
+        return {"type": "tool_result", "id": call_id, "content": [text_part(said)], "is_error": False}
 
     async def open_skill(self, actor: Actor, call_id: str, name: str) -> ToolResultPart:
         """Open a skill: its text and its base directory, which the actor's relative reads are taken from from now on.
@@ -1245,7 +1309,7 @@ class OwnTurn(BaseTurn):
                 agent_id=agent_id,
                 system=subagent.prompt,
                 model=self.tier(self.settings.model, subagent.tier),
-                tools=self.definitions(list(subagent.tools), skills, spawns=False),
+                tools=definitions(self.job, subagent.tools, skills, spawns=False),
                 server_tools=frozenset(tool for tool in SERVER_TOOLS if tool in subagent.tools),
                 skills=skills,
                 conversation=History(parent.conversation.store, parent.conversation.session, f"agents/{agent_id}"),

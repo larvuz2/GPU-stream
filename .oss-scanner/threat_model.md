@@ -197,6 +197,18 @@
   that needs a decoder the frame does not load), every picture a RIFF WebP, and every size within its bound. A
   model that passes can still be hostile to a parser it reaches; the frame that parses it holds no credential of
   Moody's beyond the studio page's own origin, as with any model the generators return.
+- Moody's scheduled tasks (`moody/control/schedule.py`; the migration `20270109000000_scheduled_tasks.sql`; the routes
+  `GET /v1/schedule`, `GET /v1/schedule/{id}/runs`, `POST /v1/projects/{id}/schedule`, `PATCH` and `DELETE
+  /v1/schedule/{id}`, `POST /v1/schedule/{id}/run`; the agent's `schedule` tool): work of a project that starts with
+  nobody there. Its principal is the project's owner, by whose account every task and run is found (404 otherwise);
+  row-level security is on with no policy, and the functions are executable by the service role alone. What a run may
+  do unasked, posting to named socials of its own project and generating video, is granted by the owner alone: on the
+  page, or on an approval card each time the agent makes such a task, changes what it does or when, resumes it, or
+  runs it now (`Agent.schedule_approved`). A run posts at most once to each named social, claimed in the database
+  before the post is sent (`moody_scheduled_post`), makes no task and widens none, and is refused at once whatever
+  else needs the owner. The instructions are the owner's or the agent's words, not consent to anything beyond that
+  grant, and what a run reads on the way stays untrusted. What it can cost is bounded by the account's credits, an
+  hour between runs, 20 active tasks an account, and the pause after three failures or 30 days without the owner.
 - Moody's take cards (`moody/control/takes.py`, `Agent.tool_show_take`, `Agent.approved_take`, `Sessions.checked_takes`,
   `Sessions.take_preview`; the route `POST /v1/projects/{id}/takes/preview`; a `take` card's answer on
   `POST /v1/projects/{id}/messages`): no video is generated until the project's owner approves its take. The preview
@@ -206,6 +218,16 @@
   An answer is checked the same way before its turn starts, and is an approval only of the content hash of the takes it
   carries; `generate_video` refuses a take whose content as it stands in the log no unspent approval covers, so neither
   a model's call nor a crafted message from another principal makes a video the owner did not approve.
+- Moody's choice of video and image models (`moody/control/media_models.py`; the route `GET /v1/media/models`, the
+  settings `video_model` and `image_model` of `PATCH /v1/me`): the route answers any signed-in account, takes no input,
+  and reads only the provider's public catalog, at most once an hour. A saved choice is the person's own text: it is
+  held to a preset's name or the form of a catalog id (`generation.is_endpoint`, so it cannot name a host or leave the
+  path) on every read, and is saved only where the catalog lists it and its schema takes the call it would be sent; a
+  call is priced before it runs. It changes only what that person's own calls are made with and charged.
+- Moody's finishing of a draft (`Agent.tool_finish_draft`): it takes no id from the model, only a tag or take id, and
+  uses the draft id recorded in the same project's own log (past the hour, signs for the upscaler the file that call
+  kept), so no other project's or account's draft can be made or billed. The id is not sent to the page. It is charged
+  as any video, under the turn's own approval and budget.
 - Moody's fit to storage's cap (`moody/control/fitting.py`, `Sessions.fitted`, `Sessions.put_file`; the setting
   `MOODY_STORAGE_FILE_MB`): a video or a sound over the cap, whether a provider generated it or a person uploaded it, is
   encoded again by ffmpeg before it is stored, as `look` reads a file (`looking.py`): as `nobody`, with an empty
@@ -851,13 +873,13 @@
   and the `meta-ads.mcp.pipeboard.co` and `google-ads.mcp.pipeboard.co` MCP servers, `API_URL` and `MCP_URLS`):
   never to the page, the agent, a machine, or a host a person or the model writes. A deployment without the key
   offers no ads at all: `/v1/health` names no way, connecting is refused with a 503, a sync only lists, and the agent
-  is not offered the tool. With the key, who may reach Pipeboard is narrower than any signed-in account while
-  `MOODY_ADS_FOR` is `team`, which it is unless set: only an account whose address the operator named
-  (`MOODY_TEAM_EMAILS`) connects or syncs one, or has an agent with the tool; `everyone` opens both to every signed-in
-  account, and any other word stops the service from starting. `Sessions.ads_open` is the one check, asked on every
-  connect and sync and every call of the agent's that reaches a platform, so an account that leaves the team loses
-  them at once; it goes on listing and forgetting the accounts it connected, which ask nothing of Pipeboard. Others
-  get what a deployment without the key gives, in the same words; `/v1/health`, which knows no person, still names the
+  is not offered the tool. With the key, every signed-in account connects and syncs ad accounts of its own projects and
+  has an agent with the tool: `MOODY_ADS_FOR` is `everyone` unless set, by the owner's decision. `team` narrows that
+  to an account whose address the operator named (`MOODY_TEAM_EMAILS`), and any other word stops the service from
+  starting. `Sessions.ads_open` is the one check, asked on every
+  connect and sync and every call of the agent's that reaches a platform, so where ads are kept to the team an account
+  that leaves it loses them at once; it goes on listing and forgetting the accounts it connected, which ask nothing of
+  Pipeboard, and the others get what a deployment without the key gives, in the same words; `/v1/health`, which knows no person, still names the
   deployment's ways, and `GET /v1/me` says whether they are for the account. A project's ad accounts live under one Pipeboard user made for the project (`moody-<project id>`), whose
   Pipeboard id is stored on the project's own row (`ad_profiles`); every request names that stored id, read from a
   project the caller owns (each route loads the project as the caller's first, 404 for another's, and a disconnect
@@ -970,6 +992,13 @@
   stored, answers the bundled list of ways video and music are made, with their sources, and the models on offer.
   It reads no user's data. A link a person pastes is matched against the list and never fetched, and the admin page
   makes a link only of an `https` address.
+- The agent's controls (`moody/control/controls.py`, `moody/control/workings.py`,
+  `moody/supabase/migrations/20270108000000_agent_controls.sql`): `GET` and `PUT /v1/admin/agent`,
+  `GET /v1/admin/agent/history`, `POST /v1/admin/agent/preview`, and `POST /v1/admin/agent/ask`, all behind the admin
+  password. A document is checked whole against fixed bounds before it is kept and read leniently by a turn; it cannot
+  loosen a tool that always asks the person, an account's own limits, or credits. A try runs no tool, and `ask` is one
+  model request at the deployment's cost. Counts of use are read from the log's titles, never a message's words. The
+  table is the service role's alone, and rows are only added.
 
 ## Components that matter most / least
 - Most: authentication and role checks (a viewer or slot token must never reach input, files, the clipboard or

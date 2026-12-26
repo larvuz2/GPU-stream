@@ -8,8 +8,8 @@
  * AI generation: images, image editing, art, video, music, voices, and sound effects.
  *
  * The models and their limits are the presets of `moody/control/generation.py` (`IMAGE_MODELS`,
- * `VIDEO_MODELS`, `AUDIO_MODELS`, and the limits beside them), and what a page says of a price is
- * how that module and the agent settle one: fal's price for the call, plus the margin of what it
+ * `VIDEO_PRESETS`, `AUDIO_MODELS`, and the limits beside them), and what a page says of a price is
+ * how that module and the agent settle one: the provider's price for the call, plus the margin of what it
  * makes. Every figure of credits, margins, and plans is read from the catalog here, so a page
  * cannot drift from what the product charges.
  * @module
@@ -89,12 +89,12 @@ export const generatePages: readonly ContentPage[] = [
     slug: 'ai-image-generator',
     cluster: 'generate',
     keyword: 'ai image generator',
-    title: `AI Image Generator: Nano Banana Pro, Muse Image 2 | ${brand} AI`,
+    title: `AI Image Generator: Nano Banana and Muse Image | ${brand} AI`,
     description:
-      'Generate images from text with Nano Banana Pro or Muse Image 2, guided by up to 14 reference images, then finish them in layers or turn them into video.',
+      'Generate images from text with Nano Banana 2, Nano Banana Pro, or Muse Image 2, guided by reference images, then finish them in layers or make them move.',
     eyebrow: 'AI images',
     h1: 'An AI image generator with a studio around it',
-    lede: `${brand} is an AI image generator inside a creative studio: describe a picture, or attach up to 14 reference images, and its agent generates it with Google’s Nano Banana Pro or Meta’s Muse Image 2, then carries it on into PhotoCraft for layers and retouching, or into a video, a storyboard, or a 3D scene.`,
+    lede: `${brand} is an AI image generator inside a creative studio: describe a picture, or attach up to 14 reference images, and its agent generates it with Google’s Nano Banana 2, or another image model you choose, then carries it on into PhotoCraft for layers and retouching, or into a video, a storyboard, or a 3D scene.`,
     start: {
       discipline: 'art',
       placeholder: 'A ceramic coffee cup on wet slate, morning window light, 4:5 for Instagram',
@@ -108,15 +108,16 @@ export const generatePages: readonly ContentPage[] = [
     apps: ['photocraft', 'blender'],
     sections: [
       {
-        heading: 'Text to image with two models, or any model you name',
+        heading: 'Text to image with Nano Banana 2, or a model you choose',
         paragraphs: [
-          'Type what you want to see in plain words. The agent turns it into the prompt a model needs (the subject, the frame and the lens, the light and where it comes from, the style, and the aspect ratio of wherever the picture will be used) and runs it on one of two presets. You can name either one, or let the agent choose: Muse Image 2 for exploring, Nano Banana Pro for the picture you keep.',
+          'Type what you want to see in plain words. The agent turns it into the prompt a model needs (the subject, the frame and the lens, the light and where it comes from, the style, and the aspect ratio of wherever the picture will be used) and runs it on your image model: Nano Banana 2, unless you choose another under Models in Settings. You can also name one in your message.',
         ],
         bullets: [
-          'Nano Banana Pro, from Google: the default, and the stronger of the two. It makes pictures about 2,000 pixels on the long side, as PNG, and takes up to 14 reference images.',
+          'Nano Banana 2, from Google: the default. It makes pictures about 2,000 pixels on the long side, as PNG, and takes up to 14 reference images.',
+          'Nano Banana Pro, from Google: takes up to 14 reference images.',
           'Muse Image 2, from Meta: the quick one, for drafts, directions, and many variations. It takes up to 10 reference images.',
           'One to four images per request, at 21:9, 16:9, 3:2, 4:3, 5:4, 1:1, 4:5, 3:4, 2:3, or 9:16, or at a shape the model picks.',
-          'Any other image model fal.ai carries, a FLUX or a GPT Image model for instance, by name. fal’s catalog holds over a thousand models and changes every week, so the agent searches it live, reads the model’s inputs and price, and runs it with your prompt and references.',
+          'Any other image model, a FLUX or a GPT Image model for instance: choose it from the long, searchable list in Settings, or name it. The catalog behind it holds over a thousand models and changes every week, so the agent can search it live, read a model’s inputs, and run it with your prompt and references.',
         ],
       },
       {
@@ -133,7 +134,7 @@ export const generatePages: readonly ContentPage[] = [
         ],
         bullets: [
           'Layers and retouching in PhotoCraft: type, masks, adjustment layers, cut-outs, and composites, saved as a layered PSD and exported as PNG, JPEG, TIFF, or WebP. The [AI image editor](/ai-image-editor/) page covers what it does.',
-          'A video: the approved picture becomes a reference for a Seedance 2.5 shot, so the character who moves is the one you chose ([image to video](/image-to-video/)).',
+          'A video: the approved picture becomes a reference for a Kling 4.5 shot, so the character who moves is the one you chose ([image to video](/image-to-video/)).',
           'A storyboard: a still for each shot, laid out on a card you put in order before any video is paid for ([AI storyboard generator](/ai-storyboard-generator/)).',
           'A 3D scene: a texture, a backdrop, or a poster on a wall in Blender, or a character picture built into a 3D model for a game ([AI 3D model generator](/ai-3d-model-generator/)).',
         ],
@@ -154,8 +155,8 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'What an AI image costs in credits',
         paragraphs: [
-          `There is no fixed price per picture, because the models are priced by their provider. ${brand} runs them on fal.ai: it asks fal for the model’s price before every call, refuses any call fal gives no price for, and charges a finished image at fal’s price for what was made plus ${brand}’s margin on images (${marginOf('images')}% by default), in credits worth ${CREDIT_VALUE} each.`,
-          `An image runs as soon as you ask for it, and its result says what it cost in credits. Before a batch, such as four directions or a set of product shots, the agent says how many pictures it will make and what they will cost. A new account starts with ${FREE_CREDITS} free credits and no card.`,
+          `There is no fixed price per picture, because the models are priced by their provider. ${brand} asks for the model’s price before every call, refuses any call that has no price, and charges a finished image at that price for what was made plus ${brand}’s margin on images (${marginOf('images')}% by default), in credits worth ${CREDIT_VALUE} each.`,
+          `An image runs as soon as you ask for it, and its result says what it cost in credits. A batch, such as four directions or a set of product shots, runs the same way. A new account starts with ${FREE_CREDITS} free credits and no card.`,
         ],
       },
       {
@@ -176,11 +177,11 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         title: 'Choose from candidates',
-        body: 'It generates a few options at the right aspect ratio, usually on Muse Image 2 to explore, and keeps each in the library under its own tag.',
+        body: 'It generates a few options at the right aspect ratio and keeps each in the library under its own tag.',
       },
       {
         title: 'Refine with references',
-        body: 'The one you pick becomes the reference for the next pictures, made on Nano Banana Pro, so the subject stays the same while the angle, the light, or the setting changes.',
+        body: 'The one you pick becomes the reference for the next pictures, so the subject stays the same while the angle, the light, or the setting changes.',
       },
       {
         title: 'Finish it or move it on',
@@ -194,12 +195,12 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         question: `Which AI image model does ${brand} use?`,
-        answer: `Two presets: Google’s Nano Banana Pro by default, and Meta’s Muse Image 2 where a cheaper draft or many variations make more sense. Name any other image model fal.ai carries and the agent runs that one instead, with your prompt and references. The [models page](/models/) says what each preset is for.`,
+        answer: `Google’s Nano Banana 2, unless you choose another under Models in Settings, from a long, searchable list. You can also name one in your message, such as Nano Banana Pro or Meta’s Muse Image 2. The [models page](/models/) says more.`,
       },
       {
         question: 'Can I use my own photos as references?',
         answer:
-          'Yes. Attach them to a message and each becomes a library entry with a tag. Nano Banana Pro takes up to 14 references in one picture and Muse Image 2 up to 10. The agent writes each tag into the prompt and says what to take from it, such as the face from one photo and the light from another.',
+          'Yes. Attach them to a message and each becomes a library entry with a tag. Nano Banana 2 takes up to 14 references in one picture and Muse Image 2 up to 10. The agent writes each tag into the prompt and says what to take from it, such as the face from one photo and the light from another.',
       },
       {
         question: 'Can an AI image generator put text in the picture?',
@@ -209,12 +210,12 @@ export const generatePages: readonly ContentPage[] = [
       {
         question: 'How long does it take to generate an image?',
         answer:
-          'Seconds for a picture, a little longer for four at once or for a request that carries many references. You can stop the agent at any point, and a generation still waiting in fal’s queue is canceled rather than finished.',
+          'Seconds for a picture, a little longer for four at once or for a request that carries many references. You can stop the agent at any point, and a generation still waiting in the queue is canceled rather than finished.',
       },
       {
         question: 'Do I need a powerful computer?',
         answer:
-          'No. Generating runs on fal’s servers and needs nothing but the studio open in a current Chrome, Edge, Firefox, or Safari. PhotoCraft and Blender run on cloud machines streamed to the tab, so your device only plays the stream. [How the studio works](/creative-ai/) explains the rest.',
+          'No. Generating runs on remote servers and needs nothing but the studio open in a current Chrome, Edge, Firefox, or Safari. PhotoCraft and Blender run on cloud machines streamed to the tab, so your device only plays the stream. [How the studio works](/creative-ai/) explains the rest.',
       },
     ],
     related: [
@@ -227,7 +228,7 @@ export const generatePages: readonly ContentPage[] = [
       'models',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-image-editor',
@@ -238,7 +239,7 @@ export const generatePages: readonly ContentPage[] = [
       'Edit any image by describing the change, with up to 14 reference images, then finish it in PhotoCraft with layers, masks, and retouching you can undo.',
     eyebrow: 'AI image editing',
     h1: 'AI image editor: describe the change, then fine-tune it in layers',
-    lede: `${brand}’s AI image editor works two ways: describe a change and its agent makes it with an edit model, Nano Banana Pro (up to 14 reference images) or Muse Image 2 (up to 10); where the change needs precision, it opens PhotoCraft and makes it with layers, masks, and adjustment layers you can still change.`,
+    lede: `${brand}’s AI image editor works two ways: describe a change and its agent makes it with an edit model, Nano Banana 2 unless you choose another (up to 14 reference images); where the change needs precision, it opens PhotoCraft and makes it with layers, masks, and adjustment layers you can still change.`,
     start: {
       discipline: 'design',
       placeholder: 'Change the sky in this photo to a stormy dusk and keep everything else',
@@ -268,7 +269,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'When an AI edit drifts',
         paragraphs: [
-          `An edit model redraws the whole picture, so it can change what you did not ask it to: a single door comes back as a pair, a face loosens, the words on a label rearrange. The agent shows the original and the edit side by side, says in a line what drifted, and runs it again with that part named first and more exactly, with fewer other references, or on another edit model from fal.ai’s catalog (see [the models ${brand} uses](/models/)). A picture that drifted is not presented as the one you asked for.`,
+          `An edit model redraws the whole picture, so it can change what you did not ask it to: a single door comes back as a pair, a face loosens, the words on a label rearrange. The agent shows the original and the edit side by side, says in a line what drifted, and runs it again with that part named first and more exactly, with fewer other references, or on another edit model (see [the models ${brand} uses](/models/)). A picture that drifted is not presented as the one you asked for.`,
           'Every edited picture also says how it was made: which pictures went in, by tag, the model, and the prompt. That record stays on its library entry, so the next edit starts from it. To make a picture from nothing rather than change one, see the [AI image generator](/ai-image-generator/).',
         ],
       },
@@ -296,7 +297,7 @@ export const generatePages: readonly ContentPage[] = [
         heading: 'Files, costs, and limits',
         paragraphs: [
           'PhotoCraft opens PNG, TIFF, PSD, and EXR renders, and saves layered work as PSD, PSB, ORA, or its own .pcraft, with flat copies as PNG, JPEG, TIFF, WebP, or PDF. It does not read or write AVIF or HEIC, has no SVG export, and delivers RGB with its color profile embedded rather than a printer’s CMYK. Photographs that need developing first go through LightCraft, covered on the [AI photo editor](/ai-photo-editor/) page.',
-          `An AI edit is charged like any generated image: fal’s price for it plus ${brand}’s margin on images, in credits, said in its result. PhotoCraft’s machine is billed by the minute while it runs: it asks your approval with its hourly price before it starts, and shuts itself down after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The agent settles the brief and generates the pictures before it starts one.`,
+          `An AI edit is charged like any generated image: the model’s price for it plus ${brand}’s margin on images, in credits, said in its result. PhotoCraft’s machine is billed by the minute while it runs: it starts when the work needs it and shuts itself down after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The agent settles the brief and generates the pictures before it starts one.`,
         ],
       },
     ],
@@ -322,7 +323,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         question: 'Can AI edit an image from a text description?',
         answer:
-          'Yes. Describe the change in plain words, and the agent runs it on an edit model with your picture as the first reference: Nano Banana Pro by default, Muse Image 2 for cheaper drafts. For changes that have to be exact, such as one color, one mask, or one line of type, it uses PhotoCraft instead.',
+          'Yes. Describe the change in plain words, and the agent runs it on an edit model with your picture as the first reference: Nano Banana 2, unless you choose another. For changes that have to be exact, such as one color, one mask, or one line of type, it uses PhotoCraft instead.',
       },
       {
         question: 'Does editing change my original image?',
@@ -332,7 +333,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         question: 'Can it remove the background from an image?',
         answer:
-          'Yes. PhotoCraft’s Remove Background finds the subject and masks the rest, and the agent refines the edge. A background-removal model from fal.ai’s catalog is another route, run when you ask for it, with its price said first.',
+          'Yes. PhotoCraft’s Remove Background finds the subject and masks the rest, and the agent refines the edge. A background-removal model is another route, run when you ask for it, with its cost said after.',
       },
       {
         question: 'Is there generative fill?',
@@ -358,7 +359,7 @@ export const generatePages: readonly ContentPage[] = [
       'ai-logo-generator',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-photo-editor',
@@ -366,10 +367,10 @@ export const generatePages: readonly ContentPage[] = [
     keyword: 'ai photo editor',
     title: `AI Photo Editor: Retouch, Relight, and Grade | ${brand} AI`,
     description:
-      'Develop, grade, retouch, and relight your photos with an AI agent: LightCraft for raw files, PhotoCraft for retouching, Nano Banana Pro for new light.',
+      'Develop, grade, retouch, and relight your photos with an AI agent: LightCraft for raw files, PhotoCraft for retouching, Nano Banana 2 for new light.',
     eyebrow: 'AI photo editing',
     h1: 'An AI photo editor that develops, retouches, and relights your photos',
-    lede: `${brand} is an AI photo editor where an agent works on your photographs with you: it develops and grades them non-destructively in LightCraft, retouches and cuts them out in PhotoCraft, and, where a change needs pixels the camera never caught, such as new light or a new background, generates them with Nano Banana Pro from your photo.`,
+    lede: `${brand} is an AI photo editor where an agent works on your photographs with you: it develops and grades them non-destructively in LightCraft, retouches and cuts them out in PhotoCraft, and, where a change needs pixels the camera never caught, such as new light or a new background, generates them with Nano Banana 2, or the image model you chose, from your photo.`,
     start: {
       discipline: 'photography',
       placeholder: 'Develop these wedding photos with one warm, soft look',
@@ -400,7 +401,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'Relight a photo or change its background with AI',
         paragraphs: [
-          'New light and a new background are not development: the camera never recorded them, so they are generated. The agent gives your photo to Nano Banana Pro’s edit model as the first reference and writes the prompt in two parts: first what must not change (the face, the pose, the clothes, the camera’s angle and framing), then the change, such as golden-hour light from a window on the left, or a plain warm studio wall.',
+          'New light and a new background are not development: the camera never recorded them, so they are generated. The agent gives your photo to your image model’s edit mode as the first reference and writes the prompt in two parts: first what must not change (the face, the pose, the clothes, the camera’s angle and framing), then the change, such as golden-hour light from a window on the left, or a plain warm studio wall.',
           'The result is a new picture made from yours, so the agent shows it beside the original and checks what generated pictures tend to get wrong: hands, teeth, glasses and earrings that do not match, skin too smooth, a likeness that drifted. Where your own pixels must stay, it takes the other route: it cuts the subject out in PhotoCraft and sets it on a generated background lit to match, with a contact shadow and one grain over both. Product photos follow the same path; see [AI product photography](/ai-product-photography/).',
         ],
       },
@@ -410,7 +411,7 @@ export const generatePages: readonly ContentPage[] = [
         bullets: [
           'Exposure, color, shadow detail, and sharpness are developed in LightCraft from what the file holds. LightCraft has no AI denoise or super resolution, and its masks are rule-based rather than found by a model.',
           'Dust, blemishes, and small distractions are healed in PhotoCraft from the pixels around them.',
-          'Upscaling is a model from fal.ai’s catalog, run when you ask for it, with its price said first. PhotoCraft can enlarge a picture too, but resampling makes it bigger and softer, not more detailed, and the agent says so.',
+          'Upscaling is a separate model, run when you ask for it, with its cost said after. PhotoCraft can enlarge a picture too, but resampling makes it bigger and softer, not more detailed, and the agent says so.',
           'HEIC photos from a phone are not a format either app is known to read, so export JPEGs from the phone or convert them first.',
         ],
       },
@@ -473,7 +474,7 @@ export const generatePages: readonly ContentPage[] = [
       'models',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-art-generator',
@@ -484,7 +485,7 @@ export const generatePages: readonly ContentPage[] = [
       'Make illustration, concept art, and painterly pieces with an AI art director: styles from your references, consistent characters, finished in PhotoCraft.',
     eyebrow: 'AI art',
     h1: 'AI art generator with an art director built in',
-    lede: `${brand} is an AI art generator that starts with the look: its agent proposes two or three visual directions as style frames, you choose one, and every piece after it, from character sheets to finished illustrations, is generated with Nano Banana Pro or Muse Image 2 against your references, then finished in PhotoCraft or built in 3D in Blender.`,
+    lede: `${brand} is an AI art generator that starts with the look: its agent proposes two or three visual directions as style frames, you choose one, and every piece after it, from character sheets to finished illustrations, is generated with Nano Banana 2, or the image model you choose, against your references, then finished in PhotoCraft or built in 3D in Blender.`,
     start: {
       discipline: 'art',
       format: 'Illustration',
@@ -502,14 +503,14 @@ export const generatePages: readonly ContentPage[] = [
         heading: 'Start from a direction, not a lucky prompt',
         paragraphs: [
           'Ask for art and the agent first shows you ways it could look. An art direction agent makes two or three directions that differ in idea, not in detail: hand-drawn 2D against painted against stylized 3D, say, rather than three shades of one. Each comes with a name, a style line, and one style frame of the same moment, so you compare looks rather than subjects.',
-          'The style line is one sentence of at most 25 words, naming the medium first and then the palette, the light, and the texture. Once you choose, it is refined into the project’s look and ends every prompt after it, which is what makes the tenth picture belong with the first. Directions are explored on Muse Image 2, the cheaper model; the look you keep is made on Nano Banana Pro.',
+          'The style line is one sentence of at most 25 words, naming the medium first and then the palette, the light, and the texture. Once you choose, it is refined into the project’s look and ends every prompt after it, which is what makes the tenth picture belong with the first.',
         ],
       },
       {
         heading: 'AI art styles from references, not from names',
         paragraphs: [
           'Style lines describe qualities. They do not name a living artist, a studio, or another work, and the agent will not prompt with one: it describes what you like about it instead, such as flat fields of color, a dry-brush edge, or a palette of rust and slate.',
-          'The surest way to a style is to show it. Attach your own sketches, paintings, or a mood board, and the agent passes them as references, up to 14 on Nano Banana Pro, and says in the prompt what to take from each: “the palette of @ref-harbor, not its subject”, or “the line weight of @sketch-03”.',
+          'The surest way to a style is to show it. Attach your own sketches, paintings, or a mood board, and the agent passes them as references, up to 14 on Nano Banana 2, and says in the prompt what to take from each: “the palette of @ref-harbor, not its subject”, or “the line weight of @sketch-03”.',
         ],
       },
       {
@@ -519,7 +520,7 @@ export const generatePages: readonly ContentPage[] = [
           'Illustration: finished pieces at the shape they will be used, a cover at 2:3, a spread at 3:2, with any type set afterward in PhotoCraft.',
           'Concept art: two to four candidate looks for a character, your pick turned into a turnaround sheet (front, three-quarter, profile, back), a face close-up, and the variants the story needs; places as empty plates; props on plain ground.',
           'Painting: painterly pieces from a style line and your references, finished in PhotoCraft with a grade and grain over everything, and open there for you to paint over by hand.',
-          'A 3D object: a picture of one object, whole and seen from the front, becomes a 3D model through an image-to-3D model on fal.ai, after your approval of its price, and is finished in Blender. See the [AI 3D model generator](/ai-3d-model-generator/).',
+          'A 3D object: a picture of one object, whole and seen from the front, becomes a 3D model through an image-to-3D model and is finished in Blender. See the [AI 3D model generator](/ai-3d-model-generator/).',
         ],
       },
       {
@@ -542,7 +543,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'What AI art costs',
         paragraphs: [
-          `Each picture is charged at fal.ai’s price for it plus ${brand}’s margin on images, in credits, and its result says the figure. Directions run on the cheaper model, and the agent says what a batch will cost before it starts one. PhotoCraft and Blender run on cloud machines billed by the minute, started only when the work needs them.`,
+          `Each picture is charged at the model’s price for it plus ${brand}’s margin on images, in credits, and its result says the figure. PhotoCraft and Blender run on cloud machines billed by the minute, started only when the work needs them.`,
         ],
       },
     ],
@@ -561,7 +562,7 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         title: 'Make and finish the pieces',
-        body: 'The finals run on Nano Banana Pro with the approved entries as references, then PhotoCraft adds type, grade, and grain.',
+        body: 'The finals are generated with the approved entries as references, then PhotoCraft adds type, grade, and grain.',
       },
     ],
     faq: [
@@ -572,17 +573,17 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI art generator?',
-        answer: `${brand} starts you with free credits rather than a free tier: ${FREE_CREDITS} credits for a new account, with no card. Each picture’s cost is shown in its result, and directions run on the cheaper Muse Image 2, so the credits go further while you explore.`,
+        answer: `${brand} starts you with free credits rather than a free tier: ${FREE_CREDITS} credits for a new account, with no card. Each picture’s cost is shown in its result, so you see what you are spending while you explore.`,
       },
       {
         question: 'Can I keep the same character across many images?',
         answer:
-          'Yes. That is what the library is for: an approved turnaround sheet is the reference every later picture uses, and up to 14 references can go into one picture on Nano Banana Pro. The [AI image generator](/ai-image-generator/) page covers references in more detail.',
+          'Yes. That is what the library is for: an approved turnaround sheet is the reference every later picture uses, and up to 14 references can go into one picture on Nano Banana 2. The [AI image generator](/ai-image-generator/) page covers references in more detail.',
       },
       {
         question: 'Can AI art become a 3D model or an animation?',
         answer:
-          'Both. A picture of one object or character, drawn whole and from the front, can be built into a 3D model and finished in Blender, and approved characters and places can be animated in video with Seedance 2.5.',
+          'Both. A picture of one object or character, drawn whole and from the front, can be built into a 3D model and finished in Blender, and approved characters and places can be animated in video with Kling 4.5.',
       },
       {
         question: 'Can I paint on the AI art myself?',
@@ -599,18 +600,18 @@ export const generatePages: readonly ContentPage[] = [
       'ai-storyboard-generator',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-video-generator',
     cluster: 'generate',
     keyword: 'ai video generator',
-    title: `AI Video Generator: Seedance 2.5, Then the Edit | ${brand} AI`,
+    title: `AI Video Generator: Kling 4.5, Then the Edit | ${brand} AI`,
     description:
-      'Generate AI video with Seedance 2.5 from text and up to 30 references, in 4 to 30 second clips up to 1080p, then cut them into a film with sound.',
+      'Generate AI video with Kling 4.5 from text and reference pictures: 480p drafts of 3 to 43 seconds, made in 1080p, then cut into a film with sound.',
     eyebrow: 'AI video',
     h1: 'An AI video generator that also cuts the film',
-    lede: `${brand} is an AI video generator that does not stop at the clip: its agent generates shots with ByteDance’s Seedance 2.5 (standard, fast, or draft; 4 to 14 seconds, or up to 30 on fast; 480p to 1080p; up to 30 references), keeps every take in your project’s library, and cuts them into a film with sound in the Cut Room or FilmCraft.`,
+    lede: `${brand} is an AI video generator that does not stop at the clip: its agent generates shots with Kling 4.5 (3 to 43 seconds, up to 9 reference pictures, a 480p draft first and then 1080p), or with another video model you choose, keeps every take in your project’s library, and cuts them into a film with sound in the Cut Room or FilmCraft.`,
     start: {
       discipline: 'media',
       placeholder: 'A one-minute short about a lighthouse keeper who finds a message in a bottle',
@@ -624,28 +625,28 @@ export const generatePages: readonly ContentPage[] = [
     apps: ['cutroom', 'filmcraft'],
     sections: [
       {
-        heading: 'Seedance 2.5 standard, fast, and draft',
+        heading: 'Kling 4.5 drafts, then 1080p',
         paragraphs: [
-          'Every shot runs on one of three settings of Seedance 2.5, ByteDance’s video model, and the agent picks the one the step calls for:',
+          'Every shot is made with your video model. That is Kling 4.5, unless you choose another:',
         ],
         bullets: [
-          'Standard: the reference-to-video model, at 480p, 720p (the default), or 1080p, in clips of 4 to 14 seconds. For working shots and finals.',
-          'Fast: Seedance 2.5 Flash, quicker and cheaper, at 480p or 720p, in clips of 4 to 30 seconds. For longer takes and quick iterations.',
-          'Draft: Seedance 2.5’s own 480p preview, 4 to 14 seconds. For testing whether a look holds in motion before paying for the shot.',
+          'Draft first: 3 to 43 seconds at 480p, guided by up to 9 reference pictures, always with sound.',
+          'Then full quality: for an hour after a draft, the same video can be made in 1080p in full quality. Later, the draft can still be enlarged to 1080p.',
+          'Another model: choose it under Models in Settings, from a long, searchable list, or name one in your message. Happy Wan and ByteDance’s Seedance 2.5 are on it.',
           'Aspect ratios 21:9, 16:9, 4:3, 1:1, 3:4, and 9:16, or one the model picks.',
         ],
       },
       {
-        heading: 'Consistent characters with up to 30 references',
+        heading: 'Consistent characters with reference pictures',
         paragraphs: [
-          'A generated video drifts when the model has only words. In a project, every character, place, prop, and product is a library entry with an approved picture, and a shot names the ones in frame as references, up to 30 per clip. The model reads them by position: pictures as @Image1 and @Image2, an earlier take as @Video1, a track as @Audio1. Two to four per shot is the working range.',
-          'A shot that has to flow out of the one before takes that take as a reference, so the motion and the light carry across the cut; the seconds of the referenced take are billed along with the new ones. Name another video model fal.ai carries, a Kling or a Veo model for instance, and the agent finds it in fal’s catalog, reads its inputs and price, and runs it with the same prompt and references.',
+          'A generated video drifts when the model has only words. In a project, every character, place, prop, and product is a library entry with an approved picture, and a shot names the ones in frame as references, up to 9 per clip on Kling 4.5. The model reads them by position, as @Image1 and @Image2. Two to four per shot is the working range.',
+          'A shot that has to flow out of the one before takes that take as a reference, so the motion and the light carry across the cut. Kling 4.5 takes pictures only, so the agent makes that shot with Happy Wan, and the seconds of the referenced take are billed along with the new ones.',
         ],
       },
       {
         heading: 'AI video with sound',
         paragraphs: [
-          'Seedance 2.5 generates sound with each shot: ambience, effects, and lip-synced speech. Write the line in the prompt as it should be spoken, and that production sound becomes the dialogue track in the edit. It cannot be changed afterward without generating the shot again, so dialogue is settled in the script first. Music, a narrator, and extra effects come later, from the [AI music generator](/ai-music-generator/) and its siblings, or from your own files.',
+          'Kling 4.5 generates sound with each shot: ambience, effects, and lip-synced speech. Write the line in the prompt as it should be spoken, and that production sound becomes the dialogue track in the edit. It cannot be changed afterward without generating the shot again, so dialogue is settled in the script first. Music, a narrator, and extra effects come later, from the [AI music generator](/ai-music-generator/) and its siblings, or from your own files.',
         ],
       },
       {
@@ -658,17 +659,17 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'What AI video costs, and when you are asked',
         paragraphs: [
-          `Seedance bills a clip by its pixels and its length, so a second at 1080p costs more than a second at 720p, and 720p more than 480p. ${brand} charges fal.ai’s price for the call plus its margin on video (${marginOf('videos')}% by default), in credits worth ${CREDIT_VALUE} each.`,
-          'Every video waits for your approval before it runs. The card names the model, the length, the resolution, and the estimated cost in credits; you can approve it once, or always for that project, and take the “always” back in the Environment panel. The agent always gives a length, since a clip left to choose its own has no price until it is made, and it locks a film’s shot list with its total cost before generating the shots.',
+          `A clip is priced by its length and its resolution, so a second at 1080p costs more than a second at 480p. ${brand} charges the model’s price for the call plus its margin on video (${marginOf('videos')}% by default), in credits worth ${CREDIT_VALUE} each.`,
+          'Every video waits for your approval before it runs. The card names the model, the length, the resolution, and the estimated cost in credits; it is made when you press Generate, unless you turned on “Generate videos without asking” in Settings, under Video editing. The agent always gives a length, since a clip left to choose its own has no price until it is made, and it locks a film’s shot list before generating the shots.',
         ],
       },
       {
         heading: 'Limits of AI video generation',
         paragraphs: ['Three things worth knowing before the first shot:'],
         bullets: [
-          'One generation is one camera setup, at most 14 seconds (30 on fast). Longer scenes are several shots, cut together.',
+          'One generation is at most 43 seconds on Kling 4.5. Longer videos are several, cut together.',
           'Faces, hands, and screen direction can drift in motion. The agent can look at frames of a take, but it cannot watch the motion itself, so it tells you what to look for.',
-          'A video takes minutes, not seconds. You can stop the agent, and a clip still waiting in fal’s queue is canceled.',
+          'A video takes minutes, not seconds. You can stop the agent, and a clip still waiting in the queue is canceled.',
         ],
       },
     ],
@@ -683,7 +684,7 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         title: 'Test, then shoot',
-        body: 'Four- or five-second drafts at 480p prove the look in motion; then each shot is generated with its price on the approval card.',
+        body: 'Each shot is drafted at 480p with its price on the card, and the ones you like are then made in 1080p.',
       },
       {
         title: 'Cut it together',
@@ -694,11 +695,11 @@ export const generatePages: readonly ContentPage[] = [
       {
         question: 'How long can an AI video be?',
         answer:
-          'A single generated clip runs 4 to 14 seconds on Seedance 2.5 standard and draft, and up to 30 on fast. A longer video is several shots cut together in the Cut Room or FilmCraft, so its length is the edit’s, not the model’s.',
+          'A single generated clip runs 3 to 43 seconds on Kling 4.5. A longer video is several shots cut together in the Cut Room or FilmCraft, so its length is the edit’s, not the model’s.',
       },
       {
         question: 'Is there a free AI video generator?',
-        answer: `Video comes with a plan; the ${FREE_CREDITS} free credits a new account gets make its first pictures. Video costs more to generate than pictures, so the agent tests at 480p first and asks your approval, with the estimate, before every clip.`,
+        answer: `Video comes with a plan; the ${FREE_CREDITS} free credits a new account gets make its first pictures. Video costs more to generate than pictures, so the agent tests at 480p first and each clip waits on a card with its price.`,
       },
       {
         question: 'Can AI make a whole film?',
@@ -707,7 +708,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         question: 'Does AI-generated video have sound?',
         answer:
-          'Yes. Seedance 2.5 makes ambience, effects, and lip-synced speech with each shot. Music, a narrator, or a specific sound effect is generated separately and laid in the edit.',
+          'Yes. Kling 4.5 makes ambience, effects, and lip-synced speech with each shot. Music, a narrator, or a specific sound effect is generated separately and laid in the edit.',
       },
       {
         question: 'Can I edit my own footage too?',
@@ -716,7 +717,7 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         question: `Which video model does ${brand} use?`,
-        answer: `Seedance 2.5 from ByteDance, in three settings, standard, fast, and draft, chosen per shot. Any other video model fal.ai carries can be named and run instead. The [models page](/models/) explains how ${brand} chooses.`,
+        answer: `Kling 4.5, as a 480p draft that is then made in 1080p, unless you choose another under Models in Settings from a long, searchable list. The [models page](/models/) explains how ${brand} chooses.`,
       },
     ],
     related: [
@@ -729,7 +730,7 @@ export const generatePages: readonly ContentPage[] = [
       'ai-commercial-maker',
       'moody-vs-runway',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'image-to-video',
@@ -737,10 +738,10 @@ export const generatePages: readonly ContentPage[] = [
     keyword: 'image to video',
     title: `Image to Video: Animate Stills With References | ${brand} AI`,
     description:
-      'Turn images into video: up to 30 stills named @Image1, @Image2 in the prompt, animated by Seedance 2.5 into 4 to 30 second clips, then edited into a cut.',
+      'Turn images into video: up to 9 stills named @Image1, @Image2 in the prompt, animated by Kling 4.5 into 3 to 43 second clips, then edited into a cut.',
     eyebrow: 'Image to video',
     h1: 'Image to video: animate your stills, shot by shot',
-    lede: `${brand} turns images into video by handing your stills to ByteDance’s Seedance 2.5 as references: each picture is named in the prompt as @Image1, @Image2, and so on, up to 30 of them, and the prompt says what moves, how the camera moves, and what is heard, for a clip of 4 to 14 seconds, or up to 30 on the fast model.`,
+    lede: `${brand} turns images into video by handing your stills to Kling 4.5 as references: each picture is named in the prompt as @Image1, @Image2, and so on, up to 9 of them, and the prompt says what moves, how the camera moves, and what is heard, for a clip of 3 to 43 seconds.`,
     start: {
       discipline: 'media',
       placeholder: 'Animate this product photo: a slow orbit, 6 seconds, 9:16',
@@ -778,25 +779,25 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'Writing the motion prompt',
         paragraphs: [
-          'An image-to-video prompt is 40 to 120 words in the present tense, in this order: the frame (shot size, angle, lens), the subject and one action with a clear start and end, the place and the light, one camera move, the style line, any dialogue, and the sound. The picture already shows what things look like, so the words go to what changes.',
+          'An image-to-video prompt is written in full, in the present tense, shot by shot: the frame (shot size, angle, lens) and what is in it, the subject’s action with a clear start and end, the light and what moves by itself, how the camera moves, and the sound, with the style line and any dialogue. The picture already shows what things look like, so most of the words go to what changes.',
         ],
         bullets: [
           'Camera moves that steer a shot: static and locked off, push-in, pull-back, pan, tilt, tracking, crane up or down, handheld, orbit, whip pan, and rack focus.',
-          'One action per shot. Several beats from one setup come from one longer take, cut apart in the edit.',
+          'One or two actions per shot. Several beats from one setup come from one longer take, cut apart in the edit.',
           'Normal speed. A slow-motion or sped-up moment you may want to change is generated at normal speed and retimed in the edit.',
         ],
       },
       {
         heading: 'Settings, tests, and cost',
         paragraphs: [
-          'Stills animate on Seedance 2.5 standard at 480p, 720p, or 1080p in 4 to 14 seconds, on fast at 480p or 720p for up to 30 seconds, or as a 480p draft. The aspect ratio follows the delivery: 9:16 for a phone, 16:9 or 21:9 for a film, 1:1 or 3:4 for a feed. The [models page](/models/) sets the presets side by side.',
-          `The first test of a still costs a fraction of a shot: four or five seconds at the lowest resolution, which answers the question that matters early, whether the face and the clothes hold when they move. Each clip then asks your approval with its estimated cost in credits before it runs, charged at fal.ai’s price plus ${brand}’s margin on video. A video among the references adds its own seconds to the bill.`,
+          'Stills animate on Kling 4.5 in 3 to 43 seconds, as a 480p draft that is made in 1080p once you like it. With more than 9 pictures, the agent uses Happy Wan, which takes up to 50. The aspect ratio follows the delivery: 9:16 for a phone, 16:9 or 21:9 for a film, 1:1 or 3:4 for a feed. Another video model can be chosen under Models in Settings.',
+          `The first test of a still costs a fraction of a shot: four or five seconds at the lowest resolution, which answers the question that matters early, whether the face and the clothes hold when they move. Each clip then asks your approval with its estimated cost in credits before it runs, charged at the model’s price plus ${brand}’s margin on video. A video among the references adds its own seconds to the bill.`,
         ],
       },
       {
         heading: 'When the clip has to start on your exact frame',
         paragraphs: [
-          'Seedance 2.5’s reference-to-video takes your pictures as references for who and what is in the shot and how they look; it is not told to open on any one of them. Where a clip must begin exactly on your frame, or a still has to speak a line in sync with a voice, ask for an image-to-video or lip-sync model by name: the agent finds one in fal.ai’s catalog, reads its inputs and price, and runs it after your approval.',
+          'References say who and what is in the shot and how they look; the model is not told to open on any one of them. Where a clip must begin exactly on your frame, say so, and the agent uses an image-to-video model that opens on your picture. Where a still has to speak a line in sync with a recorded voice, ask for a lip-sync model: the agent finds one, reads its inputs, runs it, and says what it cost.',
         ],
       },
       {
@@ -836,7 +837,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         question: 'How many images can I use in one video?',
         answer:
-          'Up to 30 references per clip on Seedance 2.5. In practice two to four work best: the characters in frame, the place, and the one prop the shot is about. Every extra reference competes for the model’s attention.',
+          'Up to 9 pictures per clip on Kling 4.5, and up to 50 on Happy Wan. In practice two to four work best: the characters in frame, the place, and the one prop the shot is about. Every extra reference competes for the model’s attention.',
       },
       {
         question: 'Will the video keep the face from my image?',
@@ -846,12 +847,12 @@ export const generatePages: readonly ContentPage[] = [
       {
         question: 'What resolution and aspect ratio can I get?',
         answer:
-          'Up to 1080p on Seedance 2.5 standard, 720p on fast, and 480p for drafts, at 21:9, 16:9, 4:3, 1:1, 3:4, or 9:16, or at a shape the model picks.',
+          'A 480p draft and then 1080p on Kling 4.5, at 21:9, 16:9, 4:3, 1:1, 3:4, or 9:16, or at a shape the model picks.',
       },
       {
         question: 'Can I add music or a voice to the clip?',
         answer:
-          'Seedance 2.5 already makes ambience, effects, and spoken lines with the picture. For a song, a narrator, or a precise effect, see the [AI music generator](/ai-music-generator/) and the [AI voice generator](/ai-voice-generator/); the agent lays them in the edit.',
+          'Kling 4.5 already makes ambience, effects, and spoken lines with the picture. For a song, a narrator, or a precise effect, see the [AI music generator](/ai-music-generator/) and the [AI voice generator](/ai-voice-generator/); the agent lays them in the edit.',
       },
     ],
     related: [
@@ -864,7 +865,7 @@ export const generatePages: readonly ContentPage[] = [
       'text-to-animation',
       'models',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'text-to-video',
@@ -872,10 +873,10 @@ export const generatePages: readonly ContentPage[] = [
     keyword: 'text to video',
     title: `Text to Video: From a Sentence or a Script | ${brand} AI`,
     description:
-      'Text to video at two scales: one sentence becomes a Seedance 2.5 clip, and a whole script becomes a shot list of consistent shots, cut with sound.',
+      'Text to video at two scales: one sentence becomes a Kling 4.5 clip, and a whole script becomes a shot list of consistent shots, cut with sound.',
     eyebrow: 'Text to video',
     h1: 'Text to video, from one sentence to a whole script',
-    lede: `${brand} turns text into video at two scales: a sentence becomes a 4 to 14 second clip from ByteDance’s Seedance 2.5 (up to 30 seconds on its fast model), and a script becomes a shot list whose shots are generated with the same characters and places in each, then cut together with sound in the Cut Room.`,
+    lede: `${brand} turns text into video at two scales: a sentence becomes a 3 to 43 second clip from Kling 4.5, and a script becomes a shot list whose shots are generated with the same characters and places in each, then cut together with sound in the Cut Room.`,
     start: {
       discipline: 'media',
       format: 'Film & TV',
@@ -892,8 +893,8 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'From a sentence to a clip',
         paragraphs: [
-          'A sentence is enough to start. The agent expands it into the prompt a video model needs, in a fixed order: the frame, the subject and one action with a beginning and an end, the place and its light, one camera move, a style line, any spoken words, and the sound. Typed as “a fox in the snow”, it might reach the model as a wide shot at eye level on a 35mm lens, a red fox trotting across fresh snow at the edge of a birch wood, a slow pan left, soft overcast light, and the crunch of snow under the wind.',
-          'You choose the shape (9:16 for a phone, 16:9 or 21:9 for a screen), the agent sets the length and the resolution, and the clip runs once you approve its card, which shows the estimated cost.',
+          'A sentence is enough to start. The agent expands it into the prompt a video model needs, written in full shot by shot: the frame, the subject and what it does from start to end, the place and its light, how the camera moves, a style line, any spoken words, and the sound. Typed as “a fox in the snow”, it might open on a wide shot at eye level on a 35mm lens, a red fox trotting across fresh snow at the edge of a birch wood, a slow pan left, soft overcast light, and the crunch of snow under the wind.',
+          'You choose the shape (9:16 for a phone, 16:9 or 21:9 for a screen), the agent sets the length and the resolution, and the clip is made when you press Generate on its card, which shows its price.',
         ],
       },
       {
@@ -905,14 +906,14 @@ export const generatePages: readonly ContentPage[] = [
           'Breakdown: every character, place, and prop the script names.',
           'Library: each one designed as a picture you approve, under a tag the shots will use.',
           'Tests: four or five seconds of each main character and place at 480p, to see the look hold in motion.',
-          'Shot list: each shot with its size, angle, lens, move, action, line of dialogue, references, length, resolution, and cost, locked with its total.',
+          'Shot list: each shot with its size, angle, lens, move, action, line of dialogue, references, length, and resolution, and you lock it.',
           'Shots: one take of every shot of a scene, reviewed with you, and retakes only where they are needed.',
         ],
       },
       {
         heading: 'Why text alone is not enough for a story',
         paragraphs: [
-          'Text alone gives a model nothing to hold a face to, so the same character comes out different in every shot. That is why the script’s cast and places become pictures first: each shot passes the ones in frame as references, up to 30, named in the prompt as @Image1 and @Image2, and the face, the coat, and the kitchen stay what you approved. The style line, one sentence that ends every prompt, does the same for the look.',
+          'Text alone gives a model nothing to hold a face to, so the same character comes out different in every shot. That is why the script’s cast and places become pictures first: each shot passes the ones in frame as references, up to 9 on Kling 4.5, named in the prompt as @Image1 and @Image2, and the face, the coat, and the kitchen stay what you approved. The style line, one sentence that ends every prompt, does the same for the look.',
           'Each shot is generated a second longer than its cut at each end, so the edit has handles to trim. Before any video is paid for, the shots can also be seen as a [storyboard](/ai-storyboard-generator/): a still per shot, put in order on a card.',
         ],
       },
@@ -926,7 +927,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'Costs, approvals, and limits',
         paragraphs: [
-          `A clip is charged at fal.ai’s price for it plus ${brand}’s margin on video, in credits, and the price follows the pixels and the seconds: 1080p costs more per second than 480p. A script’s shot list adds every shot up before anything is generated, so you agree the budget once; each clip then asks its own approval, unless you allow them for the project.`,
+          `A clip is charged at the model’s price for it plus ${brand}’s margin on video, in credits, and the price follows the pixels and the seconds: 1080p costs more per second than 480p. Each clip waits on its own card with that price, and its result says about what it cost.`,
         ],
         bullets: [
           'Spoken lines are generated with the picture and lip-synced, and cannot be changed afterward without making the shot again. Lock the dialogue in the script first, or put the words in a voiceover instead.',
@@ -946,7 +947,7 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         title: 'Lock the shot list',
-        body: 'Every shot with its length, resolution, and cost, and the total, before anything is generated.',
+        body: 'Every shot with its length and resolution, before anything is generated.',
       },
       {
         title: 'Generate the shots',
@@ -961,12 +962,12 @@ export const generatePages: readonly ContentPage[] = [
       {
         question: 'Can AI turn a script into a video?',
         answer:
-          'Yes, as a production rather than one generation: the script is broken down, the cast and places are designed and approved, a shot list is locked with its cost, and every shot is generated with the right references and cut together. The [AI film maker](/ai-film-maker/) covers the whole path.',
+          'Yes, as a production rather than one generation: the script is broken down, the cast and places are designed and approved, a shot list is locked, and every shot is generated with the right references and cut together. The [AI film maker](/ai-film-maker/) covers the whole path.',
       },
       {
         question: 'How long can a text to video clip be?',
         answer:
-          'From 4 to 14 seconds on Seedance 2.5 standard and draft, and up to 30 on fast. A longer video is several clips edited together, so its length is set in the edit.',
+          'From 3 to 43 seconds on Kling 4.5. A longer video is several clips edited together, so its length is set in the edit.',
       },
       {
         question: 'Is text to video free?',
@@ -992,7 +993,7 @@ export const generatePages: readonly ContentPage[] = [
       'ai-storyboard-generator',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-music-generator',
@@ -1062,7 +1063,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'What AI music costs',
         paragraphs: [
-          `A song is charged at fal.ai’s price for it plus ${brand}’s margin on sound (${marginOf('sound')}% by default), in credits, and each result says the figure. Before a batch of versions, the agent says how many it will make and what they will cost. SoundCraft’s machine is billed by the minute while it runs and stops itself after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. [The models page](/models/) lists every model the studio uses.`,
+          `A song is charged at the model’s price for it plus ${brand}’s margin on sound (${marginOf('sound')}% by default), in credits, and each result says the figure. After a batch of versions, each result says what it cost. SoundCraft’s machine is billed by the minute while it runs and stops itself after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. [The models page](/models/) lists every model the studio uses.`,
         ],
       },
     ],
@@ -1123,7 +1124,7 @@ export const generatePages: readonly ContentPage[] = [
       'ai-game-maker',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-voice-generator',
@@ -1152,7 +1153,7 @@ export const generatePages: readonly ContentPage[] = [
         heading: 'Text to speech in thirty voices',
         paragraphs: [
           `Gemini 3.8 Flash TTS has thirty voices, each with a name: ${VOICE_LIST}. Kore is the one used when none is chosen. They are the model’s own voices; [the models page](/models/) lists the rest of what ${brand} runs.`,
-          `A spoken line is as long as its words, so there is no length to set: pace is part of the direction. Each request makes one take, and up to four takes run at once. Speech is estimated by the thousand characters spoken, charged at fal.ai’s price plus ${brand}’s margin on sound, in credits, and each result says what it cost.`,
+          `A spoken line is as long as its words, so there is no length to set: pace is part of the direction. Each request makes one take, and up to four takes run at once. Speech is estimated by the thousand characters spoken, charged at the model’s price plus ${brand}’s margin on sound, in credits, and each result says what it cost.`,
         ],
       },
       {
@@ -1178,7 +1179,7 @@ export const generatePages: readonly ContentPage[] = [
         heading: 'AI voiceover for videos, films, and explainers',
         paragraphs: [
           'A voice is usually for picture. In the Cut Room the agent lays the narration on a timeline, a line at a time with its timing written out for subtitles, masters it with a voice chain (a dry, warm preset at -16 LUFS by default), and cuts the footage to the voice: the narration sets the length, and every key word lands on its shot. Music sits about 10 dB under the voice and ducks further while it speaks. FilmCraft takes over where the mix needs tracks.',
-          'A motion-graphics explainer is timed the same way, with each drawn piece arriving on the word that names it ([text to video](/text-to-video/)). Characters who speak inside generated shots are voiced by the video model itself, lip-synced; a generated voice can also be matched to a still or a clip through a lip-sync model in fal.ai’s catalog, after your approval of its price. The [AI video editor](/ai-video-editor/) covers the edit around the voice.',
+          'A motion-graphics explainer is timed the same way, with each drawn piece arriving on the word that names it ([text to video](/text-to-video/)). Characters who speak inside generated shots are voiced by the video model itself, lip-synced; a generated voice can also be matched to a still or a clip through a lip-sync model. The [AI video editor](/ai-video-editor/) covers the edit around the voice.',
         ],
       },
       {
@@ -1241,7 +1242,7 @@ export const generatePages: readonly ContentPage[] = [
       'text-to-animation',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-sound-effects-generator',
@@ -1273,7 +1274,7 @@ export const generatePages: readonly ContentPage[] = [
         bullets: [
           'Length: from half a second to thirty seconds. Give it, or leave it to the model, which then picks a length that suits the sound.',
           'Takes: one to four per request, run at once. Each is kept in the project’s library under a tag a mix, an edit, or a game can name, and a take that does not come back is charged nothing.',
-          `Cost: each take is charged at fal.ai’s price plus ${brand}’s margin on sound, in credits, said in its result; giving a length lets the agent quote it more closely before it runs.`,
+          `Cost: each take is charged at the model’s price plus ${brand}’s margin on sound, in credits, said in its result.`,
         ],
       },
       {
@@ -1292,14 +1293,14 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'Sound effects for video and games',
         paragraphs: [
-          'A Seedance 2.5 shot already carries ambience and effects generated with its picture, and they cannot be changed afterward. A generated effect is for what the shot lacks or what has to land exactly: the door, the hit, the whoosh on a title. Where a whole clip needs sound made from its picture, a video-to-audio model in fal.ai’s catalog can make it, run after your approval of its price.',
+          'A Kling 4.5 shot already carries ambience and effects generated with its picture, and they cannot be changed afterward. A generated effect is for what the shot lacks or what has to land exactly: the door, the hit, the whoosh on a title. Where a whole clip needs sound made from its picture, a video-to-audio model can make it.',
           `In a browser game made in ${brand}, a generated sound becomes one of the game’s files, and a game script plays it on an event: a coin collected, a jump, a door opening. See the [AI game maker](/ai-game-maker/).`,
         ],
       },
       {
         heading: 'Where the work runs',
         paragraphs: [
-          `Generating needs no machine: the takes are made on fal’s servers and play in the conversation. SoundCraft and the Cut Room start on cloud machines only when a mix or an edit needs them, ask your approval with their hourly price first, and shut themselves down after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The Cut Room’s own commands call no paid service, so an edit there costs only its machine’s minutes. [How ${brand} works](/creative-ai/) covers the rest of the studio.`,
+          `Generating needs no machine: the takes are made on remote servers and play in the conversation. SoundCraft and the Cut Room start on cloud machines only when a mix or an edit needs them, are billed by the minute, and shut themselves down after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The Cut Room’s own commands call no paid service, so an edit there costs only its machine’s minutes. [How ${brand} works](/creative-ai/) covers the rest of the studio.`,
         ],
       },
     ],
@@ -1334,7 +1335,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         question: 'Can it add sound effects to my video automatically?',
         answer:
-          'The agent places effects at the moments you name, or that it finds in the cut. To make sound for a whole clip from its picture, it can run a video-to-audio model from fal.ai’s catalog after your approval.',
+          'The agent places effects at the moments you name, or that it finds in the cut. To make sound for a whole clip from its picture, it can run a video-to-audio model.',
       },
       {
         question: 'Can I use the sound effects in a game?',
@@ -1356,6 +1357,6 @@ export const generatePages: readonly ContentPage[] = [
       'ai-film-maker',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
 ];

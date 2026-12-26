@@ -53,13 +53,13 @@ so each has a tag the person and later prompts can name:
 
 ```text
 generate_image(prompt="<the moment, described plainly>. <the style line>", aspect_ratio="<from the brief>",
-  model="quick", save_to={"section": "Look", "name": "<Direction name>", "tag": "@look-<short-name>",
+  resolution="1K", save_to={"section": "Look", "name": "<Direction name>", "tag": "@look-<short-name>",
   "description": "<the style line>"})
 library_upsert(section="Look", name="<Direction name>", tag="@look-<short-name>",
   metadata={"style_line": "...", "medium": "...", "palette": "...", "light": "...", "approved": false})
 ```
 
-- `model: "quick"` for directions, which are explorations. The default model for a refinement.
+- `resolution: "1K"` for directions, which are explorations. Left out, at 2K, for a refinement.
 - Where the brief gives library tags to match (the person's own references), pass them in
   `references`, write each tag in the prompt, and say what to take from it ("the palette of
   @ref-harbor, not its subject"). A tag reaches the model as the newest image of its entry.

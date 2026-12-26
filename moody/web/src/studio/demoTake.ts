@@ -11,21 +11,23 @@
  *
  * - `take`: the first shot, ten seconds of Mara at the glasshouse door in three beats, with its
  *   references, its standing paragraphs, and its price.
- * - `take-sequence`: the whole cold open as one card of three takes on Happy Wan, one of whose
- *   references is a sound with no picture and one an entry with no file yet.
+ * - `take-sequence`: the whole cold open as one card of three takes, two on Kling 4.5 draft and one
+ *   on Happy Wan, one of whose references is a sound with no picture and one an entry with no file
+ *   yet.
  * - `take-answered`: the first shot's card already answered with Generate, and the video made.
  * - `take-acted`: the first shot at twenty seconds on Happy Wan, long enough to make that the card
  *   offers its fast first version, which it switches to; past thirty seconds the offer is two takes,
  *   which the agent is asked for.
- * - `take-packed`: a whole 45-second story on Happy Wan in ten shots, each written in all five parts
- *   (camera, frame, what happens, the world around it, and sound), with its staging and its score.
+ * - `take-packed`: a whole story asked for as 45 seconds, shown as the longest one take runs, 43
+ *   seconds on Kling 4.5 draft, in ten shots, each written in all five parts (camera, frame, what
+ *   happens, the world around it, and sound), with its staging and its score.
  *
  * Generate answers with the made video beside the card, and "Ask for changes" with the take shown
  * again on a fresh card. The prompt and the price the card asks for as it is edited are this
  * module's stand-in for the control plane's (`demoTakePreview`): the same sections, in the same
  * order, as `takes.TimedFamily` writes them (header, references, look, staging, lighting, camera,
- * acting, shots, sound, music, and constraints, an empty part left out), at the demo's price of 9.2 credits a second at 720p,
- * and at waits of the demo's own (`waitOf`).
+ * acting, shots, sound, music, and constraints, an empty part left out), at the demo's own prices and
+ * waits (`waitOf`).
  * The film's library carries statuses in this scene (`takeLibrary`), so the card's chips and its
  * "Add from the library" picker show the approved entries first and leave a rejected one out.
  * @module
@@ -132,7 +134,7 @@ const ROLES = [
   "other",
 ];
 
-/** What a reference on the cinematic preset takes where it has no note of its own, by role, as `takes.CINEMATIC_NOTES` has them. */
+/** What a film take's reference takes where it has no note of its own, by role, as `takes.CINEMATIC_NOTES` has them; every take here is a film's. */
 const CINEMATIC_NOTES: Readonly<Record<string, string>> = {
   character:
     "Their character sheet: face, body, and costume from the front, three-quarter, profile, and back; ignore the plain ground and the layout of the views.",
@@ -143,38 +145,26 @@ const CINEMATIC_NOTES: Readonly<Record<string, string>> = {
   voice: "Voice, pitch, and manner only; ignore its words.",
 };
 
-/** The models the card offers, as `takes.models_offered` has them. */
+/** The frames every Kling and Seedance model takes, `auto` following what it is given. */
+const SHAPES = ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"];
+
+/** The frames Kling takes and the rest, as the card offers each model. */
+const OFFERS = {
+  kling: { seconds: [3, 43], shapes: SHAPES, pictures: 9, clips: 0, sounds: 0, silent: false },
+  wan: { seconds: [2, 45], shapes: SHAPES, pictures: 50, clips: 10, sounds: 10, silent: true },
+  seedance: { seconds: [4, 30], shapes: SHAPES, pictures: 30, clips: 3, sounds: 3, silent: true },
+  muse: { seconds: [4, 30], shapes: SHAPES.filter((shape) => shape !== "auto"), pictures: 20, clips: 0, sounds: 5, silent: false },
+};
+
+/** The models a card may be switched to, in the order the control plane offers them. */
 const MODELS = [
-  {
-    id: "standard",
-    label: "Seedance 2.5",
-    seconds: [4, 30],
-    resolutions: ["480p", "720p", "1080p", "4k"],
-  },
-  {
-    id: "fast",
-    label: "Seedance 2.5 Flash",
-    seconds: [4, 30],
-    resolutions: ["480p", "720p"],
-  },
-  {
-    id: "draft",
-    label: "Seedance 2.5 draft (480p)",
-    seconds: [4, 30],
-    resolutions: ["480p"],
-  },
-  {
-    id: "cinematic",
-    label: "Happy Wan (cinematic)",
-    seconds: [2, 45],
-    resolutions: ["720p", "1080p"],
-  },
-  {
-    id: "long",
-    label: "Muse Video 2 (long)",
-    seconds: [4, 30],
-    resolutions: ["720p"],
-  },
+  { ...OFFERS.kling, id: "kling-draft", label: "Kling 4.5 draft", resolutions: ["480p"], resolution: "480p" },
+  { ...OFFERS.kling, id: "kling", label: "Kling 4.5", resolutions: ["1080p"], resolution: "1080p" },
+  { ...OFFERS.wan, id: "happy-wan", label: "Happy Wan", resolutions: ["480p", "720p", "1080p"], resolution: "720p" },
+  { ...OFFERS.seedance, id: "standard", label: "Seedance 2.5", resolutions: ["480p", "720p", "1080p", "4k"], resolution: "720p" },
+  { ...OFFERS.seedance, id: "fast", label: "Seedance 2.5 Flash", resolutions: ["480p", "720p"], resolution: "720p" },
+  { ...OFFERS.seedance, id: "draft", label: "Seedance 2.5 draft", resolutions: ["480p"], resolution: "480p" },
+  { ...OFFERS.muse, id: "long", label: "Muse Video 2", resolutions: ["720p"], resolution: "720p" },
 ];
 
 /** The demo's credits a second of video, by resolution, at the model's own rate. */
@@ -185,17 +175,20 @@ const PER_SECOND: Readonly<Record<string, number>> = {
   "4k": 41.4,
 };
 
-/** How much less a second costs on each model than on standard. */
+/** How much less a second costs on each model than on Seedance 2.5. */
 const MODEL_RATE: Readonly<Record<string, number>> = {
+  "kling-draft": 0.4,
+  kling: 0.6,
+  "happy-wan": 1.15,
   standard: 1,
   fast: 0.6,
   draft: 0.4,
-  cinematic: 1.15,
-  long: 0.7,
+  long: 0.8,
 };
 
 /** The demo's minutes of waiting a second of Happy Wan, by resolution. */
 const WAIT_PER_SECOND: Readonly<Record<string, number>> = {
+  "480p": 0.36,
   "720p": 0.57,
   "1080p": 1.02,
 };
@@ -206,14 +199,28 @@ const FAST_MINUTES = 2;
 /** The minutes past which the demo's card offers a fast first version. */
 const LONG_MINUTES = 10;
 
+/**
+ * The models that take a take's references, by kind and count, as the control plane lists them for
+ * its card. A voice is a sound and every other reference here a picture.
+ *
+ * @param take The take.
+ * @returns The models.
+ */
+function modelsFor(take: TakeFields): typeof MODELS {
+  const sounds = take.references.filter((reference) => reference.role === "voice").length;
+  return MODELS.filter(
+    (model) => sounds <= model.sounds && take.references.length - sounds <= model.pictures,
+  );
+}
+
 /** The take the agent shows. */
 const TAKE: TakeFields = {
   take_id: "cold-open-1",
   title: "The knock",
-  model: "standard",
+  model: "kling-draft",
   duration_seconds: 10,
   aspect_ratio: "9:16",
-  resolution: "720p",
+  resolution: "480p",
   audio: true,
   references: [
     {
@@ -260,7 +267,6 @@ const SEQUENCE: TakeFields[] = [
     ...TAKE,
     title: "The light inside",
     take_id: "cold-open-2",
-    model: "cinematic",
     duration_seconds: 8,
     references: [
       { tag: "@glasshouse", role: "place", note: "" },
@@ -289,7 +295,9 @@ const SEQUENCE: TakeFields[] = [
     ...TAKE,
     title: "Cog answers",
     take_id: "cold-open-3",
-    model: "cinematic",
+    // Its recorded chime is a sound, which Kling does not take.
+    model: "happy-wan",
+    resolution: "720p",
     duration_seconds: 6,
     references: [
       { tag: "@cog", role: "character", note: "" },
@@ -317,16 +325,40 @@ const SEQUENCE: TakeFields[] = [
 ];
 
 /** The first shot at twenty seconds on Happy Wan, which the `take-acted` scene shows. */
-const ACTED: TakeFields = { ...setDuration(TAKE, 20), model: "cinematic" };
+const ACTED: TakeFields = {
+  ...setDuration(TAKE, 20),
+  model: "happy-wan",
+  resolution: "720p",
+};
 
-/** A whole story in 45 seconds, which the `take-packed` scene shows: every shot written in full. */
+/**
+ * The demo's minutes of waiting for a take. A Kling take takes 140 seconds and 12 seconds for
+ * each second sent, which counts the second or two its reference pictures take at the front.
+ *
+ * @param take The take.
+ * @returns The minutes, rounded up, or `undefined` where the model's pace was not measured.
+ */
+function minutesOf(take: TakeFields): number | undefined {
+  if (take.model === "long") {
+    return FAST_MINUTES;
+  }
+  if (take.model === "kling-draft" || take.model === "kling") {
+    const pictures = take.references.filter((reference) => reference.role !== "voice").length;
+    const sent = take.duration_seconds + (pictures > 6 ? 2 : 1);
+    return Math.ceil((140 + 12 * sent) / 60);
+  }
+  const each = take.model === "happy-wan" ? WAIT_PER_SECOND[take.resolution] : undefined;
+  return each === undefined ? undefined : Math.ceil(each * take.duration_seconds);
+}
+
+/** A whole story in one take of 43 seconds, which the `take-packed` scene shows: every shot written in full. */
 const PACKED: TakeFields = {
   take_id: "knocks-back",
   title: "Something knocks back",
-  model: "cinematic",
-  duration_seconds: 45,
+  model: "kling-draft",
+  duration_seconds: 43,
   aspect_ratio: "9:16",
-  resolution: "720p",
+  resolution: "480p",
   audio: true,
   references: [
     {
@@ -452,26 +484,26 @@ const PACKED: TakeFields = {
     },
     {
       start: 36,
-      end: 41,
+      end: 40,
       camera:
         "Medium close on @mara, 50mm, eye level, from across the bench between the two boxes. A slow push in that stops dead when the door slams; focus snaps from her smile to the door behind her.",
       frame:
         "Foreground: the two boxes, one bright, one green, soft at the bottom left and right. Middle center: @mara's face and shoulders, warm. Background center, over her head: the open door and the black path beyond it.",
       action:
-        "0 to 2 s: @mara nudges the two boxes together and smiles down at them. 2 to 3 s: behind her the door swings shut and the latch drops. 3 to 5 s: her smile stops; she does not turn yet, only her eyes move, then her head, slowly, over her left shoulder.",
+        "0 to 2 s: @mara nudges the two boxes together and smiles down at them. 2 to 3 s: behind her the door swings shut and the latch drops. 3 to 4 s: her smile stops; she does not turn yet, only her eyes move, then her head, slowly, over her left shoulder.",
       world:
         "The lamps behind her dim one by one from the back toward the front. Blossoms close again along the right side. Rain returns hard on the roof. Her breath begins to fog although the air was warm, and the loose key swings on its ribbon from her wrist. A petal settles on the lid of the rusted box. The vines overhead sag one by one, a drip swings at the end of a leaf at the top right, and the warm haze thins into cold blue.",
       sound: "The music cut off mid-note, the door slamming, the latch clanking down. Her ribbon creaks as the key swings, and the roof drums harder and harder.",
     },
     {
-      start: 41,
-      end: 45,
+      start: 40,
+      end: 43,
       camera:
         "Over @mara's left shoulder toward the closed door, 65mm, the mirror of the first shot. A slow push past her ear to the fogged pane, landing on the hand outside and holding through the last knock.",
       frame:
         "Foreground left: her shoulder and wet hair, soft. Center: the fogged glass door. Beyond it, right of center: a figure in the same buttoned coat, face hidden by condensation, one fist raised. Top left: the iron lantern, swinging outside.",
       action:
-        "0 to 1 s: @mara holds her breath. 1 to 3 s: the figure outside lifts its fist and knocks three times, exactly as she did. 3 to 4 s: a palm flattens on the glass, and the fog clears around it to show one eye, hers.",
+        "0 to 0.5 s: @mara holds her breath. 0.5 to 2 s: the figure outside lifts its fist and knocks three times, exactly as she did. 2 to 3 s: a palm flattens on the glass, and the fog clears around it to show one eye, hers.",
       world:
         "Condensation spreads inward from the edges of the pane while the palm melts a clear shape at its center. The lantern throws the figure's shadow across @mara and takes it away. The last lamp flickers at the top right. Water runs under the door toward her boots. Beyond the figure the cliff grass whips flat from left to right and the sea flashes pale once. A moth walks up the inside of the pane, pauses at the clear patch, and folds its wings.",
       sound: "Three knocks, evenly spaced, a sharp intake of breath, then only rain. The lantern bracket squeaks outside and water trickles under the door.",
@@ -484,7 +516,7 @@ const PACKED: TakeFields = {
     staging:
       "A narrow glasshouse on a sea cliff at blue hour in a storm, four steps wide and twelve long. The only door is at the near end, opening inward from the path, an iron lantern to its left. A brick aisle runs straight from the door to a wooden potting bench at the far end, a floor-length cloth under it. The left wall holds seed trays on two shelves and the coiled hose; the right wall holds tall plants in tubs, and one hanging lamp swings over the middle of the aisle. Vines cross the pitched glass roof. Beyond the left panes the path and the sea; beyond the right, the dark headland. @mara enters from the door and keeps the left of frame, the bench and pots hold the right, and the camera stays on the seaward side of the aisle.",
     lighting:
-      "The key is one hanging oil lamp over the middle of the aisle, a little above head height, small, amber, and fairly hard; it lights the bench, the brass, and the near side of faces, and leaves the corners under the benches black. Cold blue fill comes through every pane, soft and broad, from the storm sky. The iron lantern outside the door is a low warm practical that rims whoever stands on the sill. Shadows fall long toward the door and swing with the lamp. Damp air puts a faint halo around each flame. From 31 seconds the small lamps among the vines wake and lift the whole house to warm gold; at 36 they die from the back, and by 41 only the blue, the lantern, and one flickering lamp remain.",
+      "The key is one hanging oil lamp over the middle of the aisle, a little above head height, small, amber, and fairly hard; it lights the bench, the brass, and the near side of faces, and leaves the corners under the benches black. Cold blue fill comes through every pane, soft and broad, from the storm sky. The iron lantern outside the door is a low warm practical that rims whoever stands on the sill. Shadows fall long toward the door and swing with the lamp. Damp air puts a faint halo around each flame. From 31 s the small lamps among the vines wake and lift the whole house to warm gold; at 36 s they die from the back, and by 40 s only the blue, the lantern, and one flickering lamp remain.",
     look:
       "The same style in every shot, as the references show it: a warm painted animation feature, soft brush texture on skin, cloth, and brick, clean shapes with a thin darker edge and two or three steps of shading. Brass takes small sharp highlights, wet glass smears and doubles what is behind it, and water keeps painted ripples rather than photographic ones. Deep blues against amber, never washed out. A gentle lens with shallow depth on close shots, slight bloom around flames, and no grain. Characters move on smooth full animation with weight, while rain, leaves, and steam drift at their own pace.",
     camera:
@@ -496,7 +528,7 @@ const PACKED: TakeFields = {
     avoid:
       "No text, subtitles, logos, or watermarks. No morphing, melting, extra limbs or fingers, flicker of the picture, or warping of the panes.",
     music:
-      "0 to 8 s: a single low cello note under the rain, very quiet, with no beat. 8 to 21 s: soft plucked strings, one at a time, slowly quickening, a high glass tone touching in on each new discovery. 21 to 31 s: Cog's four-note tune on a music box, answered off key and a little late, the cello holding beneath. 31 to 36 s: the two boxes in harmony as the strings swell into a warm full chord with the waking lamps. 36 s: everything stops dead with the door. 41 to 45 s: silence, then one low drum hit on the last knock and no tail.",
+      "0 to 8 s: a single low cello note under the rain, very quiet, with no beat. 8 to 21 s: soft plucked strings, one at a time, slowly quickening, a high glass tone touching in on each new discovery. 21 to 31 s: Cog's four-note tune on a music box, answered off key and a little late, the cello holding beneath. 31 to 36 s: the two boxes in harmony as the strings swell into a warm full chord with the waking lamps. 36 s: everything stops dead with the door. 40 to 43 s: silence, then one low drum hit on the last knock and no tail.",
   },
 };
 
@@ -510,24 +542,26 @@ const PACKED: TakeFields = {
 function waitOf(
   take: TakeFields,
 ): Pick<ShownTake, "expected_minutes" | "fast"> {
-  if (take.model === "long") {
-    return { expected_minutes: FAST_MINUTES };
-  }
-  const each = WAIT_PER_SECOND[take.resolution];
-  if (take.model !== "cinematic" || each === undefined) {
+  const minutes = minutesOf(take);
+  if (minutes === undefined) {
     return {};
   }
-  const minutes = Math.ceil(each * take.duration_seconds);
+  // A Kling draft is itself the quick first look, so nothing faster is offered beside one.
+  if (take.model === "long" || take.model === "kling-draft" || minutes <= LONG_MINUTES) {
+    return { expected_minutes: minutes };
+  }
   const parts = Math.ceil(take.duration_seconds / 30);
   const fast: FastFirst = {
     model: "long",
     takes: parts,
     expected_minutes: FAST_MINUTES,
-    switch: parts === 1 && take.audio !== false && take.aspect_ratio !== "auto",
+    switch:
+      parts === 1 &&
+      take.audio !== false &&
+      take.aspect_ratio !== "auto" &&
+      modelsFor(take).some((model) => model.id === "long"),
   };
-  return minutes > LONG_MINUTES
-    ? { expected_minutes: minutes, fast }
-    : { expected_minutes: minutes };
+  return { expected_minutes: minutes, fast };
 }
 
 /**
@@ -578,7 +612,7 @@ function promptOf(
       "REFERENCES",
       ...take.references.map((reference) => {
         const note =
-          (reference.note ?? "") === "" && take.model === "cinematic"
+          (reference.note ?? "") === ""
             ? (CINEMATIC_NOTES[reference.role] ?? "")
             : (reference.note ?? "");
         return `${reference.tag} - ${names.get(reference.tag) ?? reference.tag} (${reference.role}).${note === "" ? "" : ` ${sentence(note)}`}`;
@@ -686,7 +720,7 @@ function shownTake(take: TakeFields, library: readonly Asset[]): ShownTake {
     })),
     headline: `A ${String(take.duration_seconds)}-second video on ${label}, ${take.aspect_ratio} at ${take.resolution}`,
     model_label: label,
-    models: MODELS,
+    models: modelsFor(take),
     prompt: promptOf(take, names),
     family: "timed",
     credits: priceOf(take),
@@ -774,7 +808,7 @@ export function takeOpening(
   const sequence = scene === SEQUENCE_SCENE;
   const packed = scene === PACKED_SCENE;
   const takes = sequence
-    ? [{ ...TAKE, model: "cinematic" }, ...SEQUENCE]
+    ? [TAKE, ...SEQUENCE]
     : [scene === ACTED_SCENE ? ACTED : packed ? PACKED : TAKE];
   const card = takeCard(sequence ? "take-cold-open" : "take-knock", takes, library);
   const asked = sequence
@@ -783,9 +817,9 @@ export function takeOpening(
       ? "Make me a 45-second story at the glasshouse, packed, with a twist at the end."
       : "The boards are approved. Animate the first shot of the cold open.";
   const answering = sequence
-    ? "Here is the cold open before I make it: three takes on Happy Wan. Look them over, then press Generate."
+    ? "Here is the cold open before I make it: three takes, drafts on Kling 4.5, and Happy Wan for the one with Cog’s recorded chime. Look them over, then press Generate."
     : packed
-      ? "Here is the whole story before I make it: 45 seconds, ten shots. Open any shot to change it, then press Generate."
+      ? "Here is the whole story before I make it: 43 seconds, the longest one take runs, in ten shots. Open any shot to change it, then press Generate."
       : `Here is the first shot before I make it: ${String(takes[0]?.duration_seconds)} seconds, three beats. Change anything, then press Generate.`;
   const opening: Scheduled[] = [
     {

@@ -62,7 +62,7 @@ def test_a_cloud_engine_and_a_video_refuse_without_a_plan_and_run_with_one(studi
         assert refused.status_code == 402 and refused.json()["detail"] == PLAN_NEEDED, "the status the page brings up its plans on"
 
     engine = use("engine_start", app="blender", tier="cpu")
-    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p")
+    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p", model="standard")
     model.script(reply(engine, video), reply(say("Both wait on you; here is the shot list meanwhile.")))
     assert message(client, film["id"], "Open Blender and make the coast shot").status_code == 202
     results = tool_results(model.requests[1])
@@ -197,7 +197,7 @@ def test_sign_up_credits_alone_open_the_workspace_but_not_a_cloud_engine_or_a_vi
     assert (me["has_plan"], me["engines_open"]) == (False, False)
     work = use("workspace", command="python3 make_pdf.py", description="Making the PDF")
     engine = use("engine_start", app="blender", tier="cpu")
-    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p")
+    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p", model="standard")
     model.script(reply(work, engine, video), reply(say("The PDF is ready; the engine and the video wait on you.")))
     assert message(client, film["id"], "Make the PDF, open Blender, and make the shot").status_code == 202
     results = tool_results(model.requests[1])
@@ -219,7 +219,7 @@ def test_credits_bought_or_granted_open_cloud_engines_and_video_without_a_plan(s
     assert client.get("/v1/me", headers=auth("alice-token")).json()["engines_open"] is True
     started = client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     assert started.status_code == 200, started.text
-    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p")
+    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p", model="standard")
     model.script(reply(video), reply(say("The shot is made.")))
     assert message(client, film["id"], "Make the coast shot").status_code == 202
     assert not tool_results(model.requests[1])[video["id"]].get("is_error") and len(fal.calls) == 1
@@ -241,7 +241,7 @@ def test_an_account_with_a_plan_opens_engines_video_and_its_workspace_as_before(
     assert (me["has_plan"], me["engines_open"]) == (True, True)
     work = use("workspace", command="ls", description="Listing the files")
     engine = use("engine_start", app="blender", tier="cpu")
-    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p")
+    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p", model="standard")
     model.script(reply(work, engine, video), reply(say("All three ran.")))
     assert message(client, film["id"], "Go").status_code == 202
     results = tool_results(model.requests[1])

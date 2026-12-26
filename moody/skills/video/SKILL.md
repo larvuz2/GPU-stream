@@ -1,6 +1,6 @@
 ---
 name: video
-description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, a generated, acted film of up to three minutes by the cinematic skill, which is also how a social post with no footage is told, as a packed 45-second story, an animated short, their own footage edited by code, or by the movie skill work over three minutes, episodes and series, and work from a production's own library), to open with at most one question (the look, on the look card), to show the script, and to make the video; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you choose topics or moments from what is rising on a platform.
+description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, a generated, acted film of up to three minutes by the cinematic skill, which is also how a social post with no footage is told, as a packed 43-second story that pays off in its first three seconds, an animated short, their own footage edited by code, or by the movie skill work over three minutes, episodes and series, and work from a production's own library), to open with at most one question (the look, on the look card), to show the script, and to make the video; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you write a hook or choose a topic or a moment, from what is trending now.
 disciplines: media, animation
 ---
 
@@ -71,7 +71,7 @@ where a failure would invalidate later work. Keep that take in the finished cut.
 |---|---|---|
 | A short video of a place, a moment, a person, a thing, or a mood, with no story told and no lesson: "a short video of a lighthouse in a storm" | Generated as one take, or a few, in the art style picked ([One clip](#one-clip)) | this one |
 | "Explain X", how something works, a lesson, a tip, facts or numbers, a map, a quote; a short drawn explanation with no actors | Drawn in code in a look from the style catalog. Motion graphics where words, maps, charts, a whiteboard, or paper puppets carry it; a 3D film drawn in code in one of 630 looks where a subject is shown | `motion`; `code-film` |
-| A social media video with no footage and no other form named: "make me a social media video about X" | A packed 45-second story in the genre the ask suggests, chosen by you and said (`intent="film"`); a length they name wins | `cinematic` |
+| A social media video with no footage and no other form named: "make me a social media video about X" | A packed 43-second story in the genre the ask suggests, chosen by you and said (`intent="film"`), its hook from what is trending ([Made for a feed](#made-for-a-feed)); a length they name wins | `cinematic` |
 | A cinematic story or film, a short drama, a trailer, an acted scene with dialogue, an episode of a vertical show: a generated, acted movie of up to three minutes | Generated in long acted takes, in the art style they brought or picked from pictures, vertical unless asked: the default way of `cinematic` | `cinematic` |
 | Short shots or subtitles asked for, a mini film, or the style `mf-photoreal` | Generated short shots with subtitles, in the style chosen (photoreal in `mf-photoreal`) | `cinematic` |
 | An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | `animated-short` |
@@ -86,6 +86,28 @@ that teaches one idea before it sells (a lesson and then the product) is the Par
 [references/parable.md](references/parable.md), made on the drawn or the animated road; any
 other short ad is made on the road its look takes, with the product and its claims as
 [references/commercials.md](references/commercials.md) says.
+
+## Made for a feed
+
+Every video here is made to be posted, so it is judged by a thumb: unless the person says it plays
+somewhere else (a cinema, a class, a wedding, a site), these hold on every road.
+
+- **It pays at once.** The first three seconds show something happening and its result, and a small
+  payoff follows every few seconds, while one large question stays open to the end. No logo, title,
+  greeting, or introduction comes first, save the set opening of a lesson series
+  ([education](references/education.md)). [first-seconds.md](references/first-seconds.md), "The
+  payoff comes at once", has the rule and its test.
+- **Its hook comes from what people are watching now.** Where the subject, the story, or the angle
+  is yours to choose, make the two reads of [radar.md](references/radar.md), "What is trending now,
+  for a hook", in the same message as `media_route` and before any card; they add seconds. Take the
+  situation, the question, the format, or the feeling people respond to, join it to the subject in
+  one plain sentence, and say in a line the hook and what you read. It is never a question to the
+  person.
+- **What is theirs stays theirs.** Their script, story, footage, or approved line is not bent to a
+  trend: offer a trending hook for it once, in a line. One clip of a thing or a place makes no
+  reads; it opens on its strongest instant.
+- **Nothing is forced or invented.** Where no trend fits or a read fails, write the strongest hook
+  of your own, and never say something trends that you did not read.
 
 ## The opening
 
@@ -197,7 +219,7 @@ the work goes past the opening.
 | Kind | What it is | Its short road | Its longer work | Reference |
 |---|---|---|---|---|
 | Film & TV | A story told in scenes | `cinematic` up to three minutes, or `animated-short` | A film over three minutes, a pilot, an episode: `movie` | [references/film-tv.md](references/film-tv.md) |
-| Social Media | Posts made to stop a scroll | A packed 45-second story (`cinematic`); drawn, `animated-short`, or their footage cut by code where the post is that | A page that posts every week | [references/social-media.md](references/social-media.md) |
+| Social Media | Posts made to stop a scroll | A packed 43-second story (`cinematic`); drawn, `animated-short`, or their footage cut by code where the post is that | A page that posts every week | [references/social-media.md](references/social-media.md) |
 | Vertical Shows | A serial drama in vertical episodes | Episode by episode in long takes, each from the last frame of the one before: `cinematic` | A season planned as a whole: `movie` | [references/vertical-shows.md](references/vertical-shows.md) |
 | Commercials | An ad for a product, a brand, or an event, its length to the second | The road its look takes; a Parable ([references/parable.md](references/parable.md)) | A campaign with a brand library: `movie` | [references/commercials.md](references/commercials.md) |
 | Music Videos | Pictures cut to one track | | `movie`, on the track | [references/music-videos.md](references/music-videos.md) |
@@ -212,7 +234,8 @@ A format this table does not list is read as Other.
   have to specify; the `studio` skill's "Keeping the project moving" has the rule and its limits.
 - **Longer work asks more**, one card or question a turn, each easy to answer and with your
   `recommended` option, as the `movie` skill and the kind's reference say.
-- **Choose what to make from the platform's numbers.** Before you pitch topics for a channel, a
+- **Choose what to make from the platform's numbers.** A hook starts from what is trending
+  ([Made for a feed](#made-for-a-feed)). Before you pitch topics for a channel, a
   moment of someone's video, or the questions an explainer answers, read what is rising on the
   topic, a channel's uploads, a video's transcript, and what viewers ask:
   [references/radar.md](references/radar.md) has each as a treg call.
@@ -266,10 +289,13 @@ rejected one only where the person names it; on `model="cinematic"` each charact
 character sheet and every take names its place, and no storyboard panel or style picture is sent),
 its beats second by second (who does what, the camera, what is heard; hook, establishing, turn,
 the end or cliffhanger; what a storyboard panel shows, in words), and the paragraphs that hold for
-the whole clip. A piece of up to 45 seconds is one take; all the takes of one sequence go on one
+the whole clip. A piece of up to 43 seconds is one take; all the takes of one sequence go on one
 card. The turn ends there; when the person
 presses Generate, call `generate_video` with each approved `take` and nothing else, and when they
-ask for changes, show the takes again with the same `take_id`s and only what changes.
+ask for changes, show the takes again with the same `take_id`s and only what changes. Show the drafts, and
+say once, in one plain line, that a Kling 4.5 draft they like can be made in full quality for the
+next hour. Make each one they like in 1080p with `finish_draft` as soon as they say so, and any
+take still a draft before a final cut or an export.
 
 ## What is not possible yet
 

@@ -274,7 +274,7 @@ def test_a_persons_own_turn_still_asks_to_post_and_still_holds_a_video_for_its_t
     assert len(approvals(growing, film["id"])) == 1 and growing.growth.asked == []
     growing.agent.takes_first = True
     cast = film_with_cast(growing)
-    (held,) = turn(growing, cast["id"], use("generate_video", prompt="Mara", references=["@mara"], duration_seconds=5))
+    (held,) = turn(growing, cast["id"], use("generate_video", model="standard", prompt="Mara", references=["@mara"], duration_seconds=5))
     assert TAKE_FIRST in held["content"] and video_runs(growing) == []
 
 
@@ -342,7 +342,7 @@ def test_a_run_makes_a_video_without_a_take_only_while_the_weeks_credits_allow(g
     growing.agent.takes_first = True
     cast = film_with_cast(growing)
     growing.growth.running = True
-    video = dict(prompt="Mara at the door", references=["@mara"], duration_seconds=5)
+    video = dict(prompt="Mara at the door", references=["@mara"], duration_seconds=5, model="standard")
     (made,) = turn(growing, cast["id"], use("generate_video", **video))
     assert not made.get("is_error"), made["content"]
     assert len(video_runs(growing)) == 1
@@ -590,7 +590,7 @@ def test_a_run_posts_what_the_projects_agent_made_and_nothing_uploaded_or_brough
     growing.upload.answer_at_once = {"x": {"success": True, "url": "https://x.com/mara/status/1", "platform_post_id": "1"}}
     keep(growing, cast["id"], "@recording", ("me.mp4", b"a recording", "video/mp4"))
     growing.growth.running = True
-    video = use("generate_video", prompt="Mara at the door", references=["@mara"], duration_seconds=5,
+    video = use("generate_video", model="standard", prompt="Mara at the door", references=["@mara"], duration_seconds=5,
                 save_to={"section": "Cuts", "name": "Door", "tag": "@door"})
 
     def send(tag: str) -> dict[str, Any]:

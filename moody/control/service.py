@@ -200,14 +200,15 @@ Every checkout is on the account's one Stripe customer, made before its first
 holds for it then. A refund or a dispute made in Stripe moves no credits: it
 is recorded and logged for the operator (`settle_payment_reversal`).
 
-Moody mails a customer three times, through Resend (`mail.py`), only where the
+Moody mails a customer four times, through Resend (`mail.py`), only where the
 deployment set Resend's key, the sender, and the site (`Config.mail`): a
 welcome on the first reading of a new profile whose sign-in address the auth
 server says was confirmed (`profile`, `welcome`), a receipt for an invoice
 Stripe holds paid for more than nothing (a plan's first payment, a renewal,
 or a plan change, `settle_invoice`) and for a paid top-up, which makes no
 invoice (`mail_top_up`), and a note for a renewal or a plan change whose
-payment failed (`settle_invoice`). Each goes to the account's own
+payment failed (`settle_invoice`), and a note when a scheduled task paused itself
+or a one-off did not go out (`schedule.notify`). Each goes to the account's own
 address, never one a request names, and at most once for its template and key
 (`mail_once`, `public.mail_sends`), however often its moment comes round.
 """
@@ -230,7 +231,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Callable, Collection, Iterator, Mapping, Protocol
+from typing import TYPE_CHECKING, Any, Callable, Collection, Iterator, Mapping, Protocol, Sequence
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -247,16 +248,19 @@ import growth
 import offers
 import made_with
 import mail
+import media_models
 import memory
 import portrait
 import reading
 import relay
+import schedule
 import signup_source
 import socials
 import styles
 import takes
 import thumbs
 import timeline
+from controls import Controls
 from guest import inbox_key, network_key, secret_hash
 from generation import MADE_GROUPS, CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint, top_models
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
@@ -625,7 +629,7 @@ MAX_AD_ACCOUNTS = 20
 # forgot. Whatever else the column may come to hold is not connected
 AD_ACTIVE = "active"
 AD_FORGOTTEN = "forgotten"
-# Who ads are for on a deployment with Pipeboard's key (`Config.ads_for`): the team alone, or every account
+# Who ads are for on a deployment with Pipeboard's key (`Config.ads_for`): every account, or the team alone
 ADS_FOR_TEAM = "team"
 ADS_FOR_EVERYONE = "everyone"
 # Growth (`growth.py`): the posts judged among, and those read in one round of upkeep or one Refresh, whose reads stop
@@ -1025,8 +1029,9 @@ class Config:
     # Pipeboard's partner key, through which a project connects its Meta Ads and Google Ads accounts and its agent
     # manages them (`pipeboard.py`); unset leaves ads off
     pipeboard_key: str = field(default="", repr=False)
-    # Who ads are for where that key is set (`Sessions.ads_open`): the team (`team_emails`), or every account
-    ads_for: str = ADS_FOR_TEAM
+    # Who ads are for where that key is set (`Sessions.ads_open`): every account, or the team alone (`team_emails`)
+    ads_for: str = ADS_FOR_EVERYONE
+    # Who may have a growth plan run on its own: the team, or every account
     growth_auto_for: str = ADS_FOR_TEAM
     # Signs GitHub's `state` and seals the tokens it grants and a person's own Anthropic key; any long random string
     secret_key: str = field(default="", repr=False)
@@ -1093,6 +1098,8 @@ class Config:
     turn_limit_max: int = 1000
     # How long a step waits for the person's approval before the agent is told to end its turn and ask
     approval_seconds: float = 600
+    # Whether scheduled tasks that are due are run (`schedule.py`)
+    schedule: bool = True
     # Where the loop reaches the Messages API where not Anthropic's own address: a proxy that holds the key. A turn
     # on a person's own key never goes there (`Sessions.own_key`)
     anthropic_base_url: str = ""
@@ -2175,6 +2182,7 @@ class Sessions:
         self.fal_client: Fal | None = None
         # The operator's choice of models as last read from the store (`model_choices`)
         self._model_choices: tuple[float, dict[str, str]] = (0.0, {})
+        self._controls: tuple[float, Controls] = (0.0, Controls())
         # The models the deployment's keys reach, which a person's `agent_model` is one of and a turn runs on
         self.models = models or Models(catalog.data, config)
         # OpenAI's side of a person's own ChatGPT plan, reached only for an account offered it (`chatgpt_offered`); and
@@ -3536,6 +3544,7 @@ class Sessions:
 
         Only what they typed counts. Left out are a message that locked in a
         card, whose words the card gave, the turn a linked repository opens,
+        the turn a scheduled task opens,
         and the messages a turn joins together, each of which has an event of
         its own. So is a note found in an answer the agent offered for a tap,
         in a question or a message from its away work: the page sends a
@@ -3556,7 +3565,7 @@ class Sessions:
         typed = (row["data"] for row in rows if row["kind"] == "user_message")
         return any(
             memory.their_words(text, data["text"])
-            for data in typed if isinstance(data.get("text"), str) and not data.keys() & {"ui", "linked", "messages", "from"}
+            for data in typed if isinstance(data.get("text"), str) and not data.keys() & {"ui", "linked", "messages", "scheduled", "from"}
         )
 
     def skill_proposal(self, user: User, name: str, description: Any, body: Any, deployed: Collection[str]) -> dict[str, Any]:
@@ -3755,12 +3764,17 @@ class Sessions:
         the agent's loop (`AGENT_LOOP_SETTING`) is also one the deployment
         allows (`Config.agent_loops`). A model (kind `model`) is `""`, the
         deployment's default, or a model on offer to the account
-        (`offered_model`).
+        (`offered_model`). A video or image model (kind `media_model`) is held
+        to the form of one and no more (`media_models.well_formed`), since
+        this runs on every request and asks no network: whether it can run is
+        asked when it is saved (`change_me`) and when it is used.
         """
         if setting["kind"] == "toggle":
             return isinstance(value, bool)
         if setting["kind"] == "model":
             return value == "" or (isinstance(value, str) and self.offered_model(value, user_id) is not None)
+        if setting["kind"] == "media_model":
+            return media_models.well_formed(value, setting["makes"])
         if not any(value == option["value"] for option in setting.get("options", [])):
             return False
         return setting["id"] != AGENT_LOOP_SETTING or value in self.config.agent_loops
@@ -3818,6 +3832,8 @@ class Sessions:
             return "true or false"
         if setting["kind"] == "model":
             return "the id of a model GET /v1/agent/models lists"
+        if setting["kind"] == "media_model":
+            return "a model GET /v1/media/models lists"
         return ", ".join(str(option["value"]) for option in setting["options"] if self.offered(setting, option["value"]))
 
     def agent_models(self, user: User) -> dict[str, Any]:
@@ -3876,16 +3892,21 @@ class Sessions:
             ],
         }
 
+    def media_list(self, user: User) -> dict[str, Any]:
+        """The video and image models a person may choose from, and Moody's choice of each (`media_models.listing`)."""
+        return media_models.listing(self.fal())
+
     def limits(self, profile: dict[str, Any]) -> dict[str, Any]:
         """What one turn of this person's may spend on the model and how many steps it may take, and where that comes from.
 
         Each limit is the person's own setting where they made one, else the
-        deployment's default, and in either case no more than the deployment's
+        deployment's default, which the operator may set (`controls`), and in
+        either case no more than the deployment's
         ceiling, which also holds a setting made before the ceiling was
         lowered. `own`, `default`, and `max` are the three it is made from,
         for the page that lets the person change it.
         """
-        config = self.config
+        config = self.controls().applied(self.config)
         ceiling = {"turn_budget_usd": config.turn_budget_max_usd, "turn_limit": config.turn_limit_max}
         default = {"turn_budget_usd": min(config.turn_budget_usd, ceiling["turn_budget_usd"]), "turn_limit": min(config.turn_limit, ceiling["turn_limit"])}
         own = {name: profile.get(name) for name in LIMITS}
@@ -3904,7 +3925,8 @@ class Sessions:
             Refused: 400 for a limit that is not a positive number, a number of steps that is not whole, or
                 one over the deployment's ceiling; for a name that is not text; for settings that are
                 not an object, an id the catalog does not have, or a value not offered here (`offered`):
-                one the catalog does not have, a loop the deployment switched off, or a model not on offer.
+                one the catalog does not have, a loop the deployment switched off, or a model not on offer;
+                for a video or image model that cannot run here (`media_models.check`).
         """
         config = self.config
         kept: dict[str, Any] = {}
@@ -3924,6 +3946,10 @@ class Sessions:
                     raise Refused(400, f"There is no setting {name}.")
                 if value is not None and not self.offered(setting, value, user.id):
                     raise Refused(400, f"{name} is {self.wanted(setting)}, or null for its default.")
+                if value is not None and setting["kind"] == "media_model":
+                    refusal = media_models.check(self.fal(), setting["makes"], value)
+                    if refusal:
+                        raise Refused(400, refusal)
         for name, value in changes.items():
             if name not in LIMITS:
                 continue
@@ -4136,6 +4162,33 @@ class Sessions:
                 log.warning("models: the operator's choice could not be read: %r", error)
         self._model_choices = (time.monotonic() + MARGIN_SECONDS, known)
         return known
+
+    def controls(self) -> Controls:
+        """What the operator sets of the agent (`controls.py`): the newest row of the `agent_controls` table.
+
+        What is read is kept for `MARGIN_SECONDS`, as the margins are, so an
+        operator's change reaches every container within that time, and a turn
+        under way keeps what it began with. A database from before the
+        table's migration has nothing set, and a read that fails otherwise
+        keeps what was last read, so a turn is never refused for it.
+        """
+        until, known = self._controls
+        if until > time.monotonic():
+            return known
+        try:
+            rows = self.store.rows("agent_controls", select="controls", order="id.desc", limit="1")
+            known = Controls.read(rows[0]["controls"]) if rows else Controls()
+        except httpx.HTTPError as error:
+            if isinstance(error, httpx.HTTPStatusError) and self.unmigrated(error):
+                known = Controls()
+            else:
+                log.warning("controls: the operator's settings of the agent could not be read: %r", error)
+        self._controls = (time.monotonic() + MARGIN_SECONDS, known)
+        return known
+
+    def forget_controls(self) -> None:
+        """Read the operator's settings afresh at their next use: this container's operator just changed them."""
+        self._controls = (0.0, self._controls[1])
 
     def forget_model_choices(self) -> None:
         """Read the operator's choices afresh at their next use: this container's operator just changed one."""
@@ -8319,6 +8372,12 @@ class Sessions:
         under (`Agent.keep`), or, kept before it had one, by its file's name
         without the prefix its upload gave it (`stored_name`). Every
         `game` event but each project's newest is served slim (`slim_games`);
+        a call's `draft`, the provider's private id of a video it can finish
+        (`Agent.tool_finish_draft`), is left out;
+        the agent's thoughts and the title of a call of `media_models.MODEL_TOOLS`
+        pass `media_models.shown`, here rather than where they are written, so
+        that sessions already in the log read so too and the log keeps the
+        model's own words;
         a caller that holds the newest already (`game_read`) passes `slim`
         false, so a newer event landing meanwhile cannot slim it.
         """
@@ -8329,6 +8388,15 @@ class Sessions:
         shown = []
         for row in rows:
             event, data = self.public_event(row), row["data"]
+            if row["kind"] == "tool_end" and "draft" in data:
+                data = {key: value for key, value in data.items() if key != "draft"}
+                event["data"] = data
+            worded = "text" if row["kind"] == "thinking" else None
+            if row["kind"] == "tool_start" and data.get("tool") in media_models.MODEL_TOOLS:
+                worded = "title"
+            if worded in data:
+                data = {**data, worded: media_models.shown(data[worded])}
+                event["data"] = data
             held = SIGNED_FILES.get(row["kind"])
             if held in data:
                 items = [
@@ -8690,43 +8758,59 @@ class Sessions:
         """Every tagged entry's name by its tag, which a take's prompt names its references by (`takes.assemble`)."""
         return {row["tag"]: str(row.get("name") or row["tag"]) for row in self.project_assets(project) if row["tag"]}
 
-    def take_history(self, project: dict[str, Any], take_id: str) -> takes.Standing | None:
-        """Where a take stands in the project's log (`takes.standing_of`): its cards and the answers to them, oldest first."""
+    def take_histories(self, project: dict[str, Any], take_ids: Sequence[str]) -> dict[str, takes.Standing | None]:
+        """Where each of these takes stands in the project's log (`takes.standing_of`): its cards and the answers to them, oldest first.
+
+        The log and the library are read once for all of them, and not at all for none.
+        """
+        if not take_ids:
+            return {}
         events = self.store.rows("project_events", project_id=f"eq.{project['id']}", kind="in.(ui,user_message)", order="id.asc")
-        return takes.standing_of(events, take_id, self.take_names(project))
+        names = self.take_names(project)
+        return {take_id: takes.standing_of(events, take_id, names) for take_id in dict.fromkeys(take_ids)}
+
+    def take_history(self, project: dict[str, Any], take_id: str) -> takes.Standing | None:
+        """`take_histories` of one take."""
+        return self.take_histories(project, [take_id])[take_id]
 
     def take_credits(self, fal: Generator, take: takes.Take, rows: list[dict[str, Any]]) -> float | None:
         """What a take will be charged in credits, as the video tool reserves and charges it, or nothing where fal gives no price.
 
         `rows` are its references' entries: their newest files' kinds decide
-        the endpoint (`takes.endpoint_of`), and the length of their newest
-        clips the seconds the cinematic preset bills. The dollars
-        (`takes.quote`) are priced under the margin of videos (`price`), as
-        the generation's charge is.
+        the endpoint (`takes.endpoint_of`), the length of their newest clips
+        the seconds Happy Wan bills, and the number of their pictures the board
+        a Kling film is billed for. The dollars (`takes.quote`) are priced
+        under the margin of videos (`price`), as the generation's charge is.
         """
         newest = [next(iter(row.get("media") or []), {}) for row in rows]
         referenced = any(item.get("kind") in ("image", "video", "audio") for item in newest)
         clips = sum(float(item.get("seconds") or 0) for item in newest if item.get("kind") == "video")
-        _, _, usd = takes.quote(take, fal.price, clips, referenced)
+        _, _, usd = takes.quote(take, fal.price, clips, referenced, takes.reference_counts(rows)[0])
         return None if usd is None or usd <= 0 else self.price("videos", usd)
 
-    def take_said(self, fal: Generator, take: takes.Take, rows: Mapping[str, dict[str, Any]]) -> dict[str, Any]:
-        """What a card says of a take beside the fields the person edits, from its references' entries by tag.
+    def take_said(
+        self, fal: Generator, take: takes.Take, rows: Mapping[str, dict[str, Any]], sent: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """What a card says of a take beside the fields the person edits.
 
-        The exact prompt it would be sent as, what it makes, its price, how
-        many minutes it is expected to take where its model's pace was measured
+        The exact prompt it would be sent as, naming its references by their
+        library entries (`rows`, by tag), what it makes, its price, how many
+        minutes it is expected to take where its model's pace was measured
         (`takes.expected_minutes`), and the fast first version offered beside a
-        long one (`takes.fast_first`). The card as it is written
+        long one (`takes.fast_first`). The price, the wait, and the fast version
+        are read from the entries whose files are sent (`sent`, a film's
+        characters by their sheets). The card as it is written
         (`agent.take_card`) and as the person edits it (`take_preview`) are
         both answered from here, so neither can say what the other does not.
         """
-        minutes, fast = takes.expected_minutes(take), takes.fast_first(take, rows)
+        minutes = takes.expected_minutes(take, takes.reference_counts(sent)[0])
+        fast = takes.fast_first(take, sent)
         return {
             "prompt": takes.assemble(take, {tag: str(row.get("name") or tag) for tag, row in rows.items()}),
             "family": takes.family_for(take.model).name,
             "headline": takes.headline(take),
             "model_label": takes.model_label(take.model),
-            "credits": self.take_credits(fal, take, [rows[tag] for tag in take.tags()]),
+            "credits": self.take_credits(fal, take, sent),
             **({"expected_minutes": minutes} if minutes is not None else {}),
             **({"fast": fast} if fast is not None else {}),
         }
@@ -8741,9 +8825,10 @@ class Sessions:
         nothing is spent. A take that does not read as one is answered with
         what is wrong (`problem`) rather than refused, so the card can say it
         while the person is still typing; so is a take the cinematic route
-        refuses as it stands (`takes.cinematic_refusal`), or the long preset
-        cannot make (`takes.long_refusal`), which the generation would refuse
-        too.
+        refuses as it stands (`takes.cinematic_refusal`), and one its model does
+        not take (`takes.model_refusal`), each of which the generation would
+        refuse too. The take is read against the models its stored card lists,
+        never the request's, and is a film's where that card showed it as one.
 
         Raises:
             Refused: 404 for a project that is not the user's or a card it never showed as takes; 503 where
@@ -8757,17 +8842,26 @@ class Sessions:
         fal = self.fal()
         if fal is None:
             raise Refused(503, "Video generation is not configured on this deployment.")
+        stored = [item for item in card.get("takes") or [] if isinstance(item, dict)]
+        shown_as = next((item for item in stored if isinstance(take, dict) and item.get("take_id") == take.get("take_id")), {})
+        offers = [entry for item in stored for entry in item.get("models") or []]
         try:
-            read = takes.read_take(take)
+            read = takes.read_take(take, offers=offers)
         except takes.Invalid as invalid:
-            return {"problem": invalid.message}
+            return {"problem": media_models.shown(invalid.message)}
+        read = replace(read, film=shown_as.get("film") is True or shown_as.get("model") == takes.CINEMATIC)
         library = self.project_assets(project)
         assets = {row["tag"]: row for row in library if row["tag"]}
         missing = [tag for tag in read.tags() if tag not in assets]
         if missing:
             return {"problem": f"No library entry is tagged {missing[0]}."}
-        refused = takes.cinematic_refusal(read, library) or takes.long_refusal(read, assets)
-        return {"problem": refused} if refused else self.take_said(fal, read, assets)
+        refused = takes.cinematic_refusal(read, library)
+        if refused:
+            return {"problem": refused}
+        sheets = takes.film_stand_ins(read.film, read.model, read.tags(), library)
+        sent = [sheets.get(tag) or assets[tag] for tag in read.tags()]
+        refused = takes.model_refusal(read, sent, offers)
+        return {"problem": refused} if refused else self.take_said(fal, read, assets, sent)
 
     def answer_approval(self, user: User, project_id: str, approval_id: str, decision: str) -> bool:
         """Record the person's answer to an approval the agent of their project waits on; returns whether it stands.
@@ -9902,6 +9996,7 @@ class Sessions:
             # The post is out, and what keeps it has to be reached
             log.warning("when %s was last posted to could not be kept", row["id"], exc_info=True)
             changed = []
+        self.keep_post(row, published.url)
         return (changed[0] if changed else row), published
 
     def rename_social(self, user: User, project_id: str, social_id: str, name: str) -> dict[str, Any]:
@@ -9933,7 +10028,9 @@ class Sessions:
         if files > socials.FILES_MOST:
             raise Refused(400, f"A Discord post carries up to {socials.FILES_MOST} files; this has {files}.")
 
-    def post_social(self, row: dict[str, Any], text: str, files: list[Upload]) -> tuple[dict[str, Any], str | None]:
+    def post_social(
+        self, row: dict[str, Any], text: str, files: list[Upload], keep: bool = True
+    ) -> tuple[dict[str, Any], str | None]:
         """Post through a social, and return its row as it now is and the post's link in Discord.
 
         Raises:
@@ -9953,7 +10050,15 @@ class Sessions:
             "social_accounts", {"last_posted_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{row['id']}"
         )
         channel = str(message.get("channel_id") or row["channel_id"])
-        return (changed[0] if changed else row), socials.message_url(row["guild_id"], channel, message["id"])
+        url = socials.message_url(row["guild_id"], channel, message["id"])
+        if keep:
+            self.keep_post(row, url)
+        return (changed[0] if changed else row), url
+
+    def keep_post(self, row: dict[str, Any], url: str | None) -> None:
+        """Keep the link of a post with the scheduled run that made it, where the project's turn is one (`schedule.note_link`)."""
+        if url:
+            schedule.note_link(self, row["project_id"], {"kind": "post", "label": row["name"], "url": url, "network": row["network"]})
 
     @staticmethod
     def discord_refusal(name: str, error: DiscordError) -> Refused:
@@ -9987,7 +10092,7 @@ class Sessions:
             )
         brand = self.catalog.data["brand"]
         line = f"Connected to {brand}. What the project {project['name']} posts will appear here."
-        posted, url = self.post_social(row, line, [])
+        posted, url = self.post_social(row, line, [], keep=False)
         return {"social": self.social_view(posted), "url": url}
 
     def forget_social_webhook(self, row: dict[str, Any]) -> None:
@@ -11818,7 +11923,8 @@ class Sessions:
         (`moody_claim_queued`). Guest replies past their hour, and their
         admissions past the day they count in, are deleted (`moody_guest_purge`,
         `guest.py`). The voices of accounts deleted since are deleted at their
-        service (`forget_orphans`). Work for people who are away is claimed
+        service (`forget_orphans`). Scheduled tasks that are due start their
+        turns, and runs whose turn ended are closed (`schedule.claim`). Work for people who are away is claimed
         and handed to jobs (`away.claim`), and so are the learning passes over
         what was said since the last (`portrait.claim`). Channels run toward a
         goal have their posts read and their reviews started and closed
@@ -11852,6 +11958,9 @@ class Sessions:
             did["started"] += 1
         did["guest_purged"] = int(self.store.rpc("moody_guest_purge") or 0)
         did["orphans_forgotten"] = self.forget_orphans()
+        # Before the visits to people away, since a task is what the person asked for and takes its project's turn
+        if claimed := schedule.claim(self):
+            did["scheduled"] = claimed
         if claimed := away.claim(self):
             did["away"] = claimed
         if claimed := portrait.claim(self):

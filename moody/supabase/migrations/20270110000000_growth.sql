@@ -439,7 +439,7 @@ select p.user_id, e.project_id, e.id as event_id, e.kind, e.created_at as said_a
 from public.projects p
 join public.project_events e on e.project_id = p.id
 where p.memory and e.kind in ('user_message', 'text', 'ask')
-    and e.data ->> 'agent_id' is null and e.data ->> 'partial' is null and not e.data ? 'messages' and not e.data ? 'linked' and not e.data ? 'from'
+    and e.data ->> 'agent_id' is null and e.data ->> 'partial' is null and not e.data ? 'messages' and not e.data ? 'linked' and not e.data ?| array['scheduled', 'from']
     and (not p.outside_content or (
         e.kind = 'user_message' and not e.data ? 'ui' and not exists (
             select 1
@@ -512,7 +512,7 @@ begin
         from projects p
         cross join lateral (
             select max(e.created_at) as said_at, count(*) as messages from project_events e
-            where e.project_id = p.id and e.kind = 'user_message' and not e.data ? 'messages' and not e.data ? 'from'
+            where e.project_id = p.id and e.kind = 'user_message' and not e.data ? 'messages' and not e.data ?| array['scheduled', 'from']
         ) said
         where p.user_id = person.id
           and (p.turn_id is null or p.turn_seen_at <= now() - make_interval(secs => p_stale_seconds))

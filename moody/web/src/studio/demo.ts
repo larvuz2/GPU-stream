@@ -97,7 +97,7 @@
  * (`demoShapes.ts`), `take` the film with a last turn that showed its first shot as a take card
  * before making it, `take-sequence` the cold open's three shots on one card, `take-answered`
  * the first shot's card answered and made, `take-acted` that shot as a long acted take, whose
- * card offers a fast first version, and `take-packed` a packed 45-second story in ten shots written
+ * card offers a fast first version, and `take-packed` a packed story in one take of ten shots written
  * in full (`demoTake.ts`), and `viewer` the film with a last turn that shows every kind of file the
  * media viewer opens, a board on a card as a session in production showed one, a gallery card, a
  * video, and a PDF (`demoViewer.ts`), and `work` a project for each thing the Screen shows of where
@@ -173,6 +173,10 @@
  * club's channels and its Instagram account, one channel in both, its connect dialog open as the
  * page opens (`main.tsx`): the dialog offers each once, newest first, adds a channel at once, and
  * sends the Instagram account to its sign-in page, as the control plane does.
+ *
+ * Scheduled tasks are on: the film has three, four runs, and their lines in the conversation
+ * (`schedule/demoSchedule.ts`). `?demo=schedule` opens them in full, `?demo=schedule-new` the form of
+ * a new one, and `?demo=schedule-empty` has none.
  *
  * Ad accounts are off, as on a server without the ads service, in every scene but those whose name
  * starts with `ads`, where the server connects Meta Ads and Google Ads through Pipeboard and ads are
@@ -297,12 +301,15 @@ import {
   findSocialNetwork,
   findTier,
   isOwnLicense,
+  mediaKind,
 } from '../lib/catalog';
 import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
 import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply, timelineTimedOut } from './demoTimeline';
 import { AD_ACCOUNTS, demoAds } from './ads/demoAds';
 import { demoGrowth, growthAssets, GROWTH_PROJECT, isGrowthScene } from './growth/demoGrowth';
+import { demoSchedule } from './schedule/demoSchedule';
+import { DEMO_MEDIA_MODELS } from './demoMediaModels';
 import {
   asset,
   DAY,
@@ -724,7 +731,7 @@ function filmPlan(stage: 'opening' | 'answered'): PlanItem[] {
     { id: 'p2', title: 'Build the bible: characters, environments, props', status: 'done' },
     { id: 'p3', title: 'Approve the reference images', status: stage === 'opening' ? 'active' : 'done' },
     { id: 'p4', title: 'Shot list for scene 1', status: stage === 'opening' ? 'pending' : 'active' },
-    { id: 'p5', title: 'Generate the shots with Seedance', status: 'pending' },
+    { id: 'p5', title: 'Generate the shots with Kling 4.5', status: 'pending' },
     { id: 'p6', title: 'Cut, color, and mix in FilmCraft', status: 'pending' },
     { id: 'p7', title: 'Poster in PhotoCraft (coming next)', status: 'blocked' },
   ];
@@ -1031,7 +1038,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
     name: 'test-shot.mp4',
     made_with: DEMO_MADE_WITH_IDS.testShot,
   });
-  madeWith('c5d', 'fal_run', 'Spire City: the lights fail', 'lights-fail.mp4 · 5 s · 1920 × 1080', {
+  madeWith('c5d', 'generate_video', 'Spire City: the lights fail', 'lights-fail.mp4 · 5 s · 854 × 480', {
     kind: 'video',
     url: '/media/preview-boards.mp4',
     thumb_url: '/media/preview-boards-poster.webp',
@@ -1688,7 +1695,7 @@ function filmDeciding(now: number): Scheduled[] {
         data: {
           call_id: 'd-video',
           tool: 'generate_video',
-          title: 'Generating the teaser on cinematic',
+          title: 'Generating the teaser with Kling 4.5',
           activity: 'creating',
           expected_seconds: 510,
         },
@@ -2235,13 +2242,13 @@ const DEMO_MOODY: readonly MoodyGroup[] = [
     id: 'images',
     name: 'Images',
     detail: 'Pictures from words or from references.',
-    models: ['Nano Banana Pro', 'Muse Image 2', 'Nano Banana 3'],
+    models: ['Nano Banana 2', 'Nano Banana Pro', 'Muse Image 2', 'Nano Banana 3'],
   },
   {
     id: 'video',
     name: 'Video',
     detail: 'Shots from words, a picture, or references.',
-    models: ['Seedance 2.5', 'Seedance 2.5 Flash', 'Happy Wan'],
+    models: ['Kling 4.5', 'Seedance 2.5', 'Happy Wan'],
   },
   {
     id: 'sound',
@@ -2602,7 +2609,7 @@ function filmOpening(turn: TurnId, at: (seconds: number) => number): Scheduled[]
         turn_id: turn,
         kind: 'text',
         data: {
-          text: '### Scene 1\n- **1A** Close on @pip’s hands at the bench, the workshop lamp flickering.\n- **1B** The window: Spire City’s towers going dark, block by block.\n- **1C** @beacon on the shelf, cold.\n\nShall I generate 1A to 1C with Seedance, using the references in the library?',
+          text: '### Scene 1\n- **1A** Close on @pip’s hands at the bench, the workshop lamp flickering.\n- **1B** The window: Spire City’s towers going dark, block by block.\n- **1C** @beacon on the shelf, cold.\n\nShall I generate 1A to 1C with Kling 4.5, using the references in the library?',
         },
       },
     },
@@ -3212,8 +3219,42 @@ export function createDemoControlPlane(
     return money.ownKey() === null ? { credits: demoTurnCredits(costUsd) } : { own_key: true };
   }
 
+  if (!scene || scene.startsWith('schedule')) {
+    socials.set('demo-film', [hostedAccount('tiktok', 'demo-social-tiktok-0', new Date(opened - 9 * DAY).toISOString())]);
+  }
+  const scheduleDesk = demoSchedule(scene, opened, {
+    projectName: (projectId) => find(projectId).name,
+    socials: (projectId) => socials.get(projectId) ?? [],
+    assets: (projectId) => libraries.get(projectId) ?? [],
+    seed: (projectId, events) => {
+      // Before the latest request, so that what the agent asked at the end of it still waits.
+      const entries = log(projectId);
+      const latest = entries.findLastIndex((entry) => entry.event.kind === 'user_message');
+      const from = (entries[latest]?.at ?? opened) - events.length * SECOND;
+      entries.splice(
+        latest === -1 ? entries.length : latest,
+        0,
+        ...events.map((entry, index) => ({ ...entry, at: from + index * SECOND })),
+      );
+    },
+    write: (projectId, events) => {
+      // Events of the past are only kept, those to come arrive at their times as a turn's do. An event
+      // is numbered by where it stands in the log, so new ones go at its end, in the order of their times.
+      const now = Date.now();
+      log(projectId).push(...[...events].sort((a, b) => a.at - b.at));
+      for (const entry of events) {
+        if (entry.at > now) {
+          window.setTimeout(() => {
+            apply(projectId, entry);
+          }, entry.at - now);
+        }
+      }
+    },
+  });
+
   const health: Health = {
     ok: true,
+    schedule: !offline && !legacy,
     agent: !offline,
     github: !offline,
     epic: !offline,
@@ -4127,6 +4168,13 @@ export function createDemoControlPlane(
                 }
                 continue;
               }
+              if (setting.kind === 'media_model') {
+                const offered = DEMO_MEDIA_MODELS[mediaKind(setting) ?? 'video'].models;
+                if (value !== null && value !== '' && !offered.some((model) => model.id === value)) {
+                  throw new ApiError(400, 'That model isn’t available any more. Pick another.');
+                }
+                continue;
+              }
               const options = (setting.options ?? []).map((option) => option.value);
               const offered = setting.kind === 'toggle' ? typeof value === 'boolean' : options.some((option) => option === value);
               if (value !== null && !offered) {
@@ -4149,6 +4197,7 @@ export function createDemoControlPlane(
             return me();
           }),
     agentModels: () => (legacy ? missing() : soon(() => agentOffer)),
+    mediaModels: () => (legacy ? missing() : soon(() => DEMO_MEDIA_MODELS)),
     sessionLink: () => Promise.reject(new ApiError(NOT_CONFIGURED, 'The demo has no stream to open.')),
     stopSession: (id) =>
       soon(() => {
@@ -4691,6 +4740,17 @@ export function createDemoControlPlane(
       soon(() => {
         epic = { ...epic, connected: false, login: null, linked: null, detail: null };
       }),
+    schedule: (projectId) => (legacy ? missing() : soon(() => scheduleDesk.list(projectId))),
+    scheduleRuns: (taskId, before) => (legacy ? missing() : soon(() => scheduleDesk.runs(taskId, before))),
+    createScheduled: (projectId, fields) => (legacy ? missing() : soon(() => scheduleDesk.create(projectId, fields))),
+    updateScheduled: (taskId, changes) => (legacy ? missing() : soon(() => scheduleDesk.update(taskId, changes))),
+    runScheduled: (taskId) => (legacy ? missing() : soon(() => scheduleDesk.run(taskId))),
+    deleteScheduled: (taskId) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            scheduleDesk.remove(taskId);
+          }),
     socials: (projectId) => (legacy ? missing() : soon(() => socialsOf(projectId), 300)),
     connectDiscordWebhook: (projectId, url, given) =>
       legacy

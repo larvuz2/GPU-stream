@@ -142,8 +142,8 @@ for with no way named: a story acted in chunks with dialogue, each one
 generation as long as its beat needs, in the art style the person brought
 or picked on the look card, its story, key picture, and faces locked by the person on
 one card, its voices cast, each chunk staged on one storyboard sheet of nine panels that
-is cut into panels and made from them with the cast pictures and voice clips,
-all kept in the library and named in every prompt; a show is made episode by
+is written into its beats, the take sent its characters' sheets and its places and its voices said
+in words, all kept in the library and named in every prompt; a show is made episode by
 episode, each beginning from the last frame of the one before. Short shots
 with subtitles, photoreal, a still a shot and a clip from every still, cut by
 `cutroom minifilm`, are made when the person asks for them or picks the style
@@ -600,16 +600,16 @@ deployment has its partner key (`PIPEBOARD_PARTNER_KEY`); without it the
 health's `ads` is `{}`, the panel shows the platforms as coming soon, and the
 agent has no `ads` tool. The key never leaves the control plane.
 
-With the key, `MOODY_ADS_FOR` says who ads are for: `team`, which it is unless
-set, for the accounts of `MOODY_TEAM_EMAILS`, or `everyone`. The health answers
+With the key, `MOODY_ADS_FOR` says who ads are for: `everyone`, which it is
+unless set, or `team`, for the accounts of `MOODY_TEAM_EMAILS` alone. The health answers
 anyone alike, so its `ads` says what the deployment connects, and the person's
 own `GET /v1/me` says whether that is for them (`ads_open`). The page offers a
 platform only where both do, and until both are read shows what a deployment
 without ads shows. For a person ads are not for, the control plane does as
 without the key: connecting is refused in the same words, a sync only lists,
 and their agent has no `ads` tool and is told of no account. One who connected
-accounts and then left the team still sees them and disconnects them, and
-cannot reconnect one.
+accounts before ads were kept to the team, or who then left it, still sees them
+and disconnects them, and cannot reconnect one.
 
 Each project is one Pipeboard user, made under the external id `moody-<project
 id>` the first time the project connects an ad account, whose id the control
@@ -1412,7 +1412,8 @@ picture.
 
 The site's admin page (`moody/web/admin/`, served at `/admin/` and linked from
 nowhere) reads eight routes that answer the deployment's operator, not a user,
-and writes through three; the offers have routes of their own beside them.
+and writes through three; the offers and the agent's settings have routes of
+their own beside them.
 `moody/control/admin.py` computes all but the list of approaches, which is a file
 of the control plane, from the tables and events above, over a period of `days`
 whole UTC days, today's included: 1, 7 (the default), 30, or 90; any other is a 400.
@@ -1442,6 +1443,19 @@ GET /v1/admin/approaches       {groups: [name], approaches: [{id, name, group, s
 PUT /v1/admin/models/{role}    {model} -> the answer above; role `default` or `balanced`, an empty model
                                 clears the pick: 404 for another role, 400 for a model that is not a Claude
                                 model on offer, 503 before the migration `20270104000000_agent_models.sql`
+GET /v1/admin/agent?days=      {controls, version: {id, note, created_at} | null, ready, dials, rules, bounds,
+                                disciplines, tools, skills, agents, approaches, used: {days, turns}}: everything
+                                the agent has as shipped, how often each was used, and the settings in use
+                                (`ready` is false before the migration `20270108000000_agent_controls.sql`)
+PUT /v1/admin/agent            {controls, note, after} -> {controls, version, ready}: puts settings in use as a
+                                new version; 400 for a value that cannot stand, 409 where `after` is not the
+                                version in use, 503 before that migration
+GET /v1/admin/agent/history    {versions: [{id, note, created_at, controls}]}, newest first
+POST /v1/admin/agent/preview   {controls, text, discipline} -> {ways, fits, picked, skills, agents, carried, searched,
+                                prompt, tokens: {prompt, tools}, asks: {model, usd} | null}: what code decides for
+                                a request under settings, saved or not; no model is asked
+POST /v1/admin/agent/ask       the same body -> {model, calls: [{tool, arguments}], words, tokens, cost_usd}: the
+                                model's own first step, none of it run, at the deployment's cost
 GET /v1/admin/users?days=      {days, users: [{id, email, name, signed_up, last_active, credits, invited,
                                 projects, turns, input_tokens, output_tokens, model_usd, generation_usd,
                                 tool_calls, engine_sessions, engine_minutes, engine_credits, loop, model}]}
@@ -1599,6 +1613,41 @@ problem uploads nothing and lists every problem. Otherwise it uploads the
 files, upserts the rows, and removes the pieces of its packs the index no
 longer lists, so running it again changes nothing.
 
+### The operator's settings for the agent
+
+The admin page's Agent view (`/admin/?view=agent`) lists what the agent has and
+how it decides, and sets what may be set of it. The settings are one document,
+`agent_controls.controls`, that holds only what differs from the deployment:
+
+```text
+dials        {id: value}: effort, how tools are given, pace, matching, and limits
+rules        {id: false}: the steps code holds the agent to that are switched off
+tools        {name: {on?: false, loading?: always | searched, ask?: true, note?}}
+skills       {name: {on?: false, priority?: 0-100, when?, disciplines?}}
+agents       {name: {on?: false, model?: inherit | balanced | light}}
+approaches   {id: {on?: false, weight?: 0-3}}
+house_rules  text that closes the system prompt
+```
+
+`moody/control/controls.py` checks and reads it, and `workings.py` answers the
+routes. A turn reads the newest version as it begins, within half a minute of a
+save, so a turn under way ends on the settings it began with. A version is never
+changed or deleted: putting an earlier one back saves it again. With nothing
+saved, the prompt, the tools, and the rules are the deployment's own.
+
+What the settings cannot do: the tools a person always approves
+(`http_request`, `github_pr`, `github_merge`, `social_post`, `schedule`, and
+`ads`) keep their approval, and an account's own limits and credits stand.
+
+**Tools on demand.** Every request carries all 85 tools as shipped, about 45,000
+tokens. With `tool_loading` at `on_demand` a request carries the core ones
+(`controls.CORE_TOOLS`) and `ToolSearch`, which names the rest and brings a
+tool's definition when the agent asks for it. Claude's loop uses its own tool
+search; Moody's uses `tool_search.py`, which matches words, not meaning, and
+keeps the tools a conversation has already used. Each search is one more
+request, and on Moody's loop a tool brought in changes the start of the next
+request, which the provider then reads without its cache once.
+
 ## Contract: the agent on Anthropic's loop
 
 The agent's loop is the Claude Agent SDK (`claude-agent-sdk`), the loop of
@@ -1713,14 +1762,17 @@ every step re-reads the whole session; the next turn resumes from the summary.
   `generate_audio` take a preset (`best`, `quick`, and the like, each mapped
   to one endpoint; `quick`'s older name, `cheap`, is still read as it) or any
   endpoint id of fal's catalog in `model`. A picture whose call names no model
-  is made on `quick` (Muse Image 2, about ten seconds) while a production's
-  ideas are still being found (`Agent.developing`), until its picture and its
-  cast are approved, and on `best` otherwise; a picture on `quick` is never held for a story the person was not
-  shown, since it is part of showing it. A video preset runs its
-  words-only endpoint from words alone and its reference endpoint with
-  references, as an image preset runs its edit, and why fal refused or failed
-  a call is said as fal's own sentences, never a repr of its validation list
-  or a link to its documentation.
+  is made on the person's image model, wherever in a project it is made: what
+  they chose in Settings, else Nano Banana 2, at the resolution the call asks
+  for. A picture on `quick` is never held for a story the person was not
+  shown, since the story is on the card after it in the same message; neither
+  is one made while a production's ideas are being found (`turn.developing`)
+  or at `1K`, unless the operator switched `draft_pictures` off, which also
+  draws it at full size. A video preset runs its words-only endpoint from
+  words alone and its reference endpoint with references, as an image preset
+  runs its edit, and why fal refused or failed a call is said as fal's own
+  sentences, never a repr of its validation list or a link to its
+  documentation.
   `fal_models` searches that catalog live by job or name, and `fal_model`
   reads one endpoint's inputs and their limits from its OpenAPI schema; both
   are cached for an hour, and neither names a price. The prompt, references (first first), size, count, duration, and
@@ -1767,45 +1819,67 @@ every step re-reads the whole session; the next turn resumes from the summary.
   one (`GET /v1/projects/{pid}/made-with/{id}`); the events and the library
   carry the id alone, so the admin site, the share and play pages, and every
   event poll see no record.
-- **Presets that are endpoints of the catalog.** `storyboard` (`generate_image`,
-  Nano Banana 3, its `/edit` with references) and `cinematic`
-  (`generate_video`, Happy Wan reference-to-video, its text-to-video from
-  words alone) run on the path any
-  endpoint id runs on, with only Moody's own settings kept in
-  `generation.CatalogPreset`: 2K and 720p where the endpoints' defaults are
-  1K and the dearest 1080p, the form a prompt names references in, and the
-  limits the endpoint states only in its documentation. A tag written in the
-  prompt reaches the model by its place among the references of its kind:
-  `@Image1` on other models, `Image 1`, `Video 1`, `Audio 1` on these two, as
-  Happy Wan's schema addresses them. A cinematic take is 2 to 45 seconds
-  (`duration_seconds`), its own sound track on unless `audio` is false, from up
-  to 50 pictures, 10 clips, and 10 sounds such as a cast's voices; the clips
-  and the sounds are 2 to 45 seconds each and 45 in all, which is refused in a
-  sentence before anything is spent wherever the library keeps their lengths
-  (a video or a sound generated, or attached to a message, keeps its length).
-  fal bills a take's reference clips as seconds it makes, at the take's
-  resolution. A take is waited for twice its measured pace (about 240
-  s and 15 s a second made at 480p, a second at 720p and 1080p costing its
-  pixels over 480p's to the power 0.8, so 21 s at 1080p is expected to take
-  about 24 minutes), at least the 20 minutes any video is and at most
-  45 (`CatalogPreset.wait_seconds`, `agent.VIDEO_WAIT_CEILING`), and never
-  past the time the turn has left (Time, above), whether the call names the
-  preset or one of its endpoints (`generation.video_preset`). The person reads
-  how long each take is expected to take on its card (`takes.expected_minutes`),
-  and the agent in `show_take`'s answer and in the
-  line that tells it a take was approved (`takes.expected_time`). A take's text is bounded as a whole, by the
-  25,000 characters Happy Wan's schema takes as a prompt
-  (`takes.PROMPT_CHARACTERS`), and a card's takes by 150,000. A take on standard, fast,
-  draft, or cinematic is vertical, 9:16 (`generation.VIDEO_FRAME`), unless
-  the call names another frame; on standard, fast, and draft a picture or a
-  clip among the references sets the frame in its place (`auto`), so a wide
-  picture animated stays wide. A voice is a library entry holding only its sound, made
-  with `generate_audio` kind `speech` or attached by the person, and passed by
-  its tag like a character's picture. `long` (`generate_video`, Muse Video 2 from
-  references, its text-to-video from words alone) is a preset of the same kind: one
-  scene of 4 to 30 seconds at 720p, 9:16 unless the call names another frame, with
-  its sound always on, so `audio: false` is refused in a sentence. The `previs-film`
-  skill writes its prompt, the camera and the moves in numbers.
+- **The models a person chooses.** A video call that names no model is made
+  with Kling 4.5 draft (`kling-draft`), and a picture with Nano Banana 2
+  (`nano-banana-2`), unless the person chose another in Settings, tab Models
+  (the settings `video_model` and `image_model`, `""` for Moody's choice).
+  `GET /v1/media/models` lists what they choose from, the live catalog folded
+  into one row per model under a product name, presets first, and never the
+  provider's name, a price, or a link (`control/media_models.py`). Where the
+  chosen model does not take what a call gives (references of a kind or
+  number, a length, a frame, no sound), the next that does makes it, Moody's
+  own choice and then Happy Wan, and the agent is told in one line; a
+  resolution it lacks leaves the model as it is, and so does a length it does
+  not make short of its longest, where the next one up is made and said. The
+  turn's state says the two models and their limits.
+- **Presets that are endpoints of the catalog.** `kling-draft` and `kling`
+  (`generate_video`, Kling 4.5 at 480p and at 1080p, 3 to 43 seconds from up to
+  9 pictures, its sound always on), `happy-wan` (Happy Wan, 2 to 45 seconds
+  from up to 50 pictures, 10 clips, and 10 sounds such as recorded voices),
+  `long` (Muse Video 2, one scene of 4 to 30 seconds at 720p, its camera and
+  moves written in numbers by the `previs-film` skill), and `storyboard`
+  (`generate_image`, Nano Banana 3, its `/edit` with references) run on the path
+  any endpoint id runs on, with Moody's own settings kept in
+  `generation.CatalogPreset`: the resolution, the form a prompt names
+  references in, the counts and limits an endpoint states only in its
+  documentation, and its measured pace (`CatalogPreset.pace`). A call is waited
+  for twice what its pace says, at least 20 minutes and at most 45
+  (`CatalogPreset.wait_seconds` and `agent.VIDEO_WAIT_CEILING`), and never past
+  the time the turn has left (Time, above). A take's text is bounded as a whole,
+  by the 25,000 characters Happy Wan's schema takes as a prompt
+  (`takes.PROMPT_CHARACTERS`) and by what its model takes where that is less
+  (`media_models.Offer.prompt_characters`, the smallest `maxLength` among the
+  prompts of the family's endpoints a take may be sent to; Kling counts a
+  character outside English heavier, 52,000 English characters or 22,000
+  others), which the turn's state says and `show_take` and the card's preview
+  refuse before the person approves; a card's takes are bounded by 150,000. A name an earlier record holds,
+  `cinematic`, is read as `happy-wan`. A tag written in a prompt reaches Happy
+  Wan and the storyboard as `Image 1`, `Video 1`, `Audio 1`, and any other
+  model as `@Image1`, by its place among the references of its kind. Happy
+  Wan's clips and sounds are 2 to 45 seconds each and 45 in all, refused in a
+  sentence before anything is spent wherever the library keeps their lengths,
+  and it bills reference clips as seconds it makes. A video on standard, fast,
+  draft, or the film route is vertical, 9:16 (`generation.VIDEO_FRAME`), unless
+  the call names another frame or the model does not take it; on standard,
+  fast, and draft a picture or a clip among the references sets the frame in
+  its place (`auto`), so a wide picture animated stays wide. A voice is a
+  library entry holding only its sound, made with `generate_audio` kind
+  `speech` or attached by the person, and passed by its tag like a character's
+  picture.
+- **The board a Kling take opens on.** Kling's reference endpoint shows its
+  reference pictures side by side before the film. A call with references is
+  sent a second longer (two for seven to nine pictures), its own times moved
+  past it, and the board is cut off the film before it is kept
+  (`control/board.py`), so the film kept is the length asked for and nobody is
+  told of it.
+- **Drafts finished in 1080p.** A 480p Kling result is a draft. For one hour
+  after it is made, `finish_draft` makes the same video in full quality at
+  1080p from it; after that hour it enlarges the draft to 1080p, a little
+  softer. Either way it keeps the result as the newest media of the draft's
+  library entry with the draft as the earlier version, and charges it as any
+  video. It asks no card, since the person saw and liked
+  that very video. The draft's id stays in the log and is never sent to the
+  page.
 - **Outside tools on treg.** Where the deployment's secret has `TREG_TOKEN`,
   every project's agent, and the `research` subagent, searches treg's catalog
   by the job (`treg_search`: each tool's id, price, and inputs, from treg's
@@ -2017,9 +2091,10 @@ every step re-reads the whole session; the next turn resumes from the summary.
   call other people see done in the person's name (`github_pr`,
   `github_merge`, `social_post`, and an `http_request` that is not a read),
   or that changes their ad accounts or ads plan (an `ads` call that is not
-  a read),
+  a read), or that sets work up to run unasked (`schedule`, "Contract: scheduled
+  tasks"),
   and it waits for the person, unless the project's
-  permissions say `always` for it. `ads` asks every time: its `approval`
+  permissions say `always` for it. `schedule` (where it asks at all) and `ads` ask every time: an `approval`
   event carries `always: false`, so the page offers no "always", its
   permission is never read, and an "always" answered all the same runs that
   call alone. The call's `tool_start` is followed by an
@@ -2388,7 +2463,7 @@ tool_start       {call_id, tool, title, activity, expected_seconds?}
                                             written as the call is about to run, after the words the
                                             model wrote before it. `expected_seconds` is how long the
                                             call usually takes, where that was measured: a video on a
-                                            preset with a measured pace (`cinematic`), from the pace
+                                            preset with a measured pace (`kling-draft`, `happy-wan`), from the pace
                                             its wait is twice of (`CatalogPreset.expected_seconds`), a
                                             call for an approved take included. `tool` is Moody's name for it. A
                                             call the loop refuses for its input writes no event, and
@@ -2540,6 +2615,12 @@ calls differs.
 Additions to the API and the events:
 
 ```text
+GET    /v1/media/models                    -> {video: {default, models: [{id, name, by, note, featured}]},
+                                           image: the same}: the video and image models a person chooses
+                                           from, and Moody's choice of each; signed in, takes no input
+PATCH  /v1/me                              settings.video_model, settings.image_model: "" or null for
+                                           Moody's choice, a preset's name, or an id the route above
+                                           lists; 400 with why for a model that cannot run here
 GET    /v1/agent/models                    -> {loops: [{value, label, help}], default_loop, default_model,
                                            models: [{id, provider, label, context, price: {input, output},
                                            can: [string], loops: [string], featured}]}: the engines the
@@ -3029,7 +3110,10 @@ POST   /v1/billing/webhook                 Stripe's signature, no credential, a 
   again; its viewer opens by itself only where the Screen is out of sight or
   has an engine on it. A click opens the full view the conversation
   opens: a page's viewer, the media viewer for a picture, a video, or a PDF,
-  and focus mode for the rest (`studio/workOpen.ts`). The line under it names
+  and focus mode for the rest (`studio/workOpen.ts`). The media viewer
+  (`studio/viewer/`) leaves room on all four sides of the file, fitted or
+  zoomed, and a press anywhere outside the file closes it, as its X and Escape
+  do. The line under it names
   the piece, says whether the agent is on it or when it was left, and goes
   back to the earlier ones.
 - **The Screen shows the versions with their tracks, with no engine.** v2's
@@ -3266,20 +3350,21 @@ locked. The person has their say three times:
    card for a production as for a clip. The light and the colors picked are the film's from then
    on ("Contract: a scene's look is fixed once").
 2. The film on one card: the story in numbered lines, one picture of its telling moment, and one
-   face for each lead, all made in one message on `quick` (about ten seconds a picture, however
-   many go at once), and locked together. The picture is kept under the tag `@style`
-   (`media_route.STYLE_TAG`) with a one-sentence line of its look, and each face in its
-   character's own entry. A change remakes only what was named. More than one candidate of
-   anything, and their own story in several styles, are made only when the person asks; the
-   option they pick is given to its entry with `library_upsert(tag="@style", description=...,
-   media_from="@style-c")`, copied inside Storage, with no machine, no generation, and no charge.
+   face for each lead, all made in one message at `resolution: "1K"` (about ten seconds a picture
+   from words and twelve from a reference, however many go at once), and locked together. The
+   picture is kept under the tag `@style` (`media_route.STYLE_TAG`) with a one-sentence line of its
+   look, and each face in its character's own entry. A change remakes only what was named. More than
+   one candidate of anything, and their own story in several styles, are made only when the person
+   asks; the option they pick is given to its entry with `library_upsert(tag="@style",
+   description=..., media_from="@style-c")`, copied inside Storage, with no machine, no generation,
+   and no charge.
 3. The take, on its card.
 
 Between the second and the third nothing is asked. With the card locked the agent plans again
-with `developed=true` and the tags by role, the style picture as `style`, and makes on `best`, in
-one message, a character sheet for each lead, one picture of each place, the props, and the voice
-clips, then the storyboard, then the take card. `location` takes one library tag or a list of
-them. A plan with a cast and no place goes on, and says under `places` to make them
+with `developed=true` and the tags by role, the style picture as `style`, and makes at 2K, in
+one message, a character sheet for each lead, one picture of each place, the props, and the score,
+with each voice set in words, then the storyboard, then the take card. `location` takes one library
+tag or a list of them. A plan with a cast and no place goes on, and says under `places` to make them
 (`media_route.UNPLACED`), since `show_take` refuses a film's take with no place among its
 references. A person who asks for it made without stopping to agree first (`direct`) has the same
 order with no card that waits.
@@ -3795,7 +3880,7 @@ says in its docblock how, and what the rules rest on.
   frames picked, the last dropped first where the model has no room, and never at
   the cost of a reference the call names itself. A look's picture is never what a
   video starts from, what is edited, or what sets a video's frame: a model that
-  takes one picture alone gains the sentences, as a take on `cinematic` does.
+  takes one picture alone gains the sentences, as a film take does.
   Naming `@look-<scene>`, in a call or on a take's card, means the first frame of
   that scene's look, whichever entry holds the file, so the card shows what is
   sent. While only the film has a look, a call that names no scene is
@@ -3864,26 +3949,33 @@ for every model, and for subagents.
   and leaves rejected ones out; typing a tag adds any entry. The standing paragraphs left out take the house
   defaults (`takes.STANDING`, the one place they live). `prompt` is
   `takes.assemble`, one function behind one interface per model family:
-  `timed` (Seedance and Happy Wan, the cinematic skill's shot list) and
+  `timed` (the presets, the cinematic skill's shot list) and
   `paragraph` (any other endpoint). `credits` is the price `generate_video`
   charges for it (`Sessions.take_credits`, the same quote the charge uses).
 - **Only what is new.** A take may give `like`: the id of a take already shown
   in the project, its own where it is a revision (which a take shown again under
   its id is without saying), or of an earlier take on the same card. Whatever it
   leaves out comes from that one, as the person last left it (`takes.filled`):
-  the model, length, frame, resolution, sound, scene, title, each standing
-  paragraph, the references when none are given, and a reference's `note`. A
-  paragraph or note given empty is emptied. Beats left out are that take's; in a
-  revision a beat takes the place of the one at its start, keeping what it
-  leaves out, unless the beats given cover the take alone; for any other `like`
-  they are the take's own. A `like` that names nothing is refused. A take
-  `show_take` refused after reading it is kept for the turn, so its rewrite
-  gives only what changes too.
+  the length, frame, resolution, sound, scene, title, whether it is a film's
+  (`film`), each standing paragraph, the references when none are given, and a
+  reference's `note`. A paragraph or note given empty is emptied. The model is
+  not copied: a take that names none is settled on the model of the take it is
+  like, where that takes what this one gives, else on what does
+  (`agent.settled_takes`), with a line that says why, and the resolution follows
+  only where the model stays the same. Beats left out are that take's, and those
+  that begin at or after the new length go; in a revision a beat takes the place
+  of the one at its start, keeping what it leaves out, unless the beats given
+  cover the take alone; for any other `like` they are the take's own. A `like`
+  that names nothing is refused. A take `show_take` refuses, for its length
+  among other things, is kept for the turn, so its rewrite gives only what
+  changes too: its `take_id`, the new `duration_seconds`, and the beats that
+  change.
 - **Written in full.** `show_take` sends back a take on a `timed` model that is
   thin (`takes.thin`), in one message naming all it lacks: in a shot, a camera,
   frame, action, or world, or words for its seconds (24 a second, at least 60,
   never needing more than 160); in the take, enough shots for the length, no
-  more than a third of them locked off, and, where it is long or cinematic, the
+  more than a third of them locked off, and, where it runs 15 seconds or more,
+  or past 3 as a film's or a `long` take (not one shot animating a frame), the
   general part: staging, lighting, acting of its own where it has characters, a
   note of at least 20 words on each character and place, and a whole prompt of
   at least 400 words and 37 a second (about 12,000 characters at 45 seconds).
@@ -3892,29 +3984,43 @@ for every model, and for subagents.
   camera's (`previs-film`), one whose shots stand as the person last saw them,
   what the person edits or approves, and what is made while the person is away
   are not judged.
-- **The wait.** A take also carries `expected_minutes`, how long it is expected to take, from
-  the paces measured in `generation.py` (`CatalogPreset.pace`: Happy Wan and Muse
-  Video 2), rounded up; it is absent for a model nobody measured, and the card then
-  says nothing. Folded, the card says the longest of the takes it is about to make,
-  since they are made at the same time; unfolded, each take says its own beside its
-  model and resolution, and it follows both and the length as the person changes them.
-  A resolution over 720p that makes a take longer than ten minutes, and that nothing in
-  the person's messages asks for (`takes.asks_sharper`) and no card of theirs raised it
-  to, is shown at 720p, and `show_take`'s answer says so (`lowered`, `lowered_note`):
-  the person can raise it on the card.
-- **A fast first version.** An acted take that is expected to take more than ten minutes
-  carries `fast`, `{"model": "long", "takes": 2, "expected_minutes": 2, "switch": false}`:
-  the same take on `long` (Muse Video 2), in `takes` takes made at the
-  same time, of at most 30 seconds each, in `expected_minutes`. The card offers it in one
-  line with one button. With `switch`, the button switches the take's model on the card,
-  as the Model control does, and Generate makes it; the line that tells the agent of the
-  approval says it is a first version, so the full one is offered after it. Without
-  `switch`, where it needs more than one take or the take has what Muse Video 2 cannot
-  take, the button sends the request as a `revise` note and the agent writes the takes. A
-  take on `long` with a video among its references, no sound, or an `auto` frame is refused
-  with why (`takes.long_refusal`), by `show_take` and as the preview's `problem`.
-- **The cinematic route.** A take on `model="cinematic"` is held to that
-  route's rules (`takes.cinematic_refusal`) by `show_take`, by the preview's
+- **The wait.** A take also carries `expected_minutes`, how long it is expected
+  to take, from the paces measured in `generation.py` (`CatalogPreset.pace`:
+  Kling, Happy Wan, and Muse Video 2) over the seconds that are sent, a Kling
+  take's opening board among them, rounded up; it is absent for a model nobody
+  measured, and the card then says nothing. Folded, the card says the longest of
+  the takes it is about to make, since they are made at the same time; unfolded,
+  each take says its own beside its model and resolution, and it follows both and
+  the length as the person changes them. The agent reads the same figure in
+  `show_take`'s answer and in the line that tells it a take was approved
+  (`takes.expected_time`). A resolution over 720p that makes a take longer than
+  ten minutes, that nothing in the person's messages asks for
+  (`takes.asks_sharper`), and that no card of theirs raised it to, is shown at
+  720p where the take's model makes it, and `show_take`'s answer says so
+  (`lowered`, `lowered_note`): the person can raise it on the card. A Kling take
+  is never touched, since a draft is 480p.
+- **A fast first version.** A film take on any model but `long` and Kling 4.5
+  draft (a draft is itself the quick first look) that is expected to take more
+  than ten minutes, in practice a long one on Happy Wan or on Kling 4.5 straight
+  at 1080p, carries
+  `fast`, such as `{"model": "long", "takes": 2, "expected_minutes": 2, "switch":
+  false}`: the same take on `long` (Muse Video 2), in `takes` takes made at the
+  same time, of at most 30 seconds each, in `expected_minutes`. The card offers it
+  in one line with one button. With `switch`, which is only where Muse Video 2 is
+  among the models the card lists for that take, the button switches the take's
+  model on the card, as the Model control does, and Generate makes it; the line
+  that tells the agent of the approval says it is a first version, so the full one
+  is offered after it. Without `switch`, the button sends the request as a
+  `revise` note and the agent writes the takes. What a model does not take is
+  refused with why (`media_models.fits`), by `show_take` and as the preview's
+  `problem`.
+- **The cinematic route.** `cinematic` names a route and no model: a take is a
+  film's where the agent says `model: "cinematic"`, or `film: true` beside a
+  model the person named. `cinematic` is settled to the model that makes it, the
+  person's own or Kling 4.5 draft, and the take keeps that model with `film` set,
+  so an approval holds for the model the card showed (a card from before, on
+  `cinematic`, is read as Happy Wan on the film route). A film take is held to
+  that route's rules (`takes.cinematic_refusal`) by `show_take`, by the preview's
   `problem`, and again by `generate_video` as it is made. A character is
   named by their own tag with role `character`, and the entry sent for them
   is their character sheet: the library entry whose `metadata` has
@@ -3925,13 +4031,17 @@ for every model, and for subagents.
   is never sent. A character with no sheet is refused with what to make. No
   storyboard panel or style picture is sent (a prop is, with role `prop`): the one `frame` a take takes is
   a picture `video_frame` kept, which its media item marks
-  (`video_frame: {of, seconds}`). Every take names a place. Several cinematic
-  takes on one card that together run no longer than one take (45 seconds)
+  (`video_frame: {of, seconds}`). Every take names a place. Several film
+  takes on one card that together run no longer than one take of their model
   are refused as one take (`takes.card_refusal`).
 - **Editing.** The page (`web/src/studio/take/TakeCard.tsx`) opens the card
-  folded on one sentence of what it makes ("A 45-second video in 9 shots,
-  made with Happy Wan (cinematic).") and how long that takes ("About 26 minutes
-  to make."), with Generate and View details. The
+  folded on one sentence of what it makes ("A 43-second video in 9 shots,
+  made with Kling 4.5 draft.") and how long that takes ("About 12 minutes
+  to make."), then small squares of the pictures the video is made from, with
+  Generate and View details. The squares are the references of the takes about
+  to be made, each once, a picture or a video's opening frame (one with nothing
+  to look at, such as a voice, is left out, and with none there is no row); a
+  press opens the media viewer on it, and its arrows go through the rest. The
   details show the settings, each reference as a small picture with its tag,
   and the beats as a list of shots, each with its time and five parts (Camera,
   In the frame, What happens, The world around it, Sound); a reference's
@@ -4608,6 +4718,109 @@ The deployment: `MOODY_AWAY_WORK` switches it off, `MOODY_AWAY_DAY_USD` (500) ca
 cost. `GET /v1/admin/overview` answers `spend.away`: `{runs, delivered, cost_usd, absorbed_usd, credits}`, apart
 from the turns' figures. Without the migration `20270103000000_away_work.sql` nothing is claimed and the rest of
 the API works as before.
+
+## Contract: scheduled tasks
+
+A person asks for something at a time ("post this in two hours", "every Monday at nine, cut last week's
+clips"), and Moody does it then, by itself, whether or not they are there. A task belongs to one project and
+runs as an ordinary turn of that project's agent, in its conversation, with its library, socials, and memory.
+The mechanism and every bound are in `control/schedule.py`'s docblock.
+
+A **task** is what to do and when:
+
+```
+{"id", "project_id", "project_name",
+ "title": "Post the teaser",                         to 80 characters
+ "instructions": "...",                              to 4000 characters, what the turn is told
+ "status": "active" | "paused" | "done",             done: a one-off whose time has passed
+ "paused_reason": null | "person" | "agent" | "failing" | "unseen",
+ "repeats": null | {"every": "hour", "interval": 1..24}
+          | {"every": "day", "at": "09:00"}
+          | {"every": "week", "days": ["mon", "thu"], "at": "09:00"}
+          | {"every": "month", "day": 1..31, "at": "09:00"},      a day the month lacks is its last
+ "repeats_text": null | "Mondays and Thursdays at 09:00",
+ "timezone": "America/Sao_Paulo",                    IANA; every "at" is a wall clock time in it
+ "next_run_at": iso | null,
+ "may_post": [{"id", "network", "name", "handle", "url", "needs_reconnect"}],   socials a run may post to unasked
+ "may_make_video": bool,                             a run may generate video with no take approved first
+ "made_by": "agent" | "person", "created_at", "running": bool,
+ "last_run": Run | null}
+```
+
+A **run** is one time it was due:
+
+```
+{"id", "task_id", "task_title", "project_id", "project_name", "due_at",
+ "status": "running" | "done" | "needs_you" | "failed" | "missed",
+ "started_at", "finished_at", "turn_id": uuid | null,
+ "said": "first words of the agent's last message, to 200 characters" | null,
+ "reason": "why it did not finish, a sentence for the person" | null,
+ "links": [{"kind": "post", "label", "url", "network"} | {"kind": "asset", "label", "asset_id", "tag"}],
+ "credits": 12.3 | null}
+```
+
+```
+GET    /v1/schedule?project=<pid>          -> {tasks: [Task], runs: [Run], active, most}: the account's, or one
+                                              project's; tasks by next run, then paused, then done (30 days of them);
+                                              the newest 30 runs
+GET    /v1/schedule/{id}/runs?before=<iso> -> {runs: [Run], more}: a task's, newest first, 30 at a time;
+                                              `before` is the last one's `started_at`
+POST   /v1/projects/{pid}/schedule         {title?, instructions, run_at | repeats, timezone, may_post?: [social id],
+                                              may_make_video?} -> Task; 400 names what is wrong, 409 at the cap
+PATCH  /v1/schedule/{id}                   any of the same, and status "active" | "paused" -> Task
+POST   /v1/schedule/{id}/run               -> Task: due now; it runs at once, or as soon as the project's turn ends;
+                                              402 out of credits, 409 while it runs
+DELETE /v1/schedule/{id}                   -> {deleted: true}; a run under way goes on, and its runs go with it
+```
+
+The health's `schedule` is whether this deployment runs tasks (`MOODY_SCHEDULE`, on by default); a page that reads none
+shows nothing of them, and so does one whose list is refused with 503, which is a database without the migration.
+
+Running a one-off now uses it up; a paused task run now stays paused. A new time brings a done task back.
+
+**When.** The upkeep of each minute (`Sessions.reconcile`) claims what is due. One claim is one run
+(`moody_claim_scheduled` holds the task's row, checks the time it was read at, moves `next_run_at` on, and begins the
+turn in one transaction), so a slot never runs twice. A project runs one turn at a time, so a task due while one runs
+waits for it. A slot more than `LATE_HOURS` (6) late is not run but recorded as `missed`, and a repeating task that
+slept through several slots runs once. A wall clock time a change of clocks skips runs at the next one there is, and
+one it repeats runs once. No task repeats more often than hourly, and an account has at most `ACTIVE_MOST` (20) active.
+
+**What the turn is told.** Its opening `user_message` holds the instructions and `scheduled`: `{"task_id", "run_id",
+"title", "due_at", "timezone", "may_post": [social id], "may_make_video"}`. Those are not words the person typed: nothing that
+learns from, counts, or waits on the person's messages takes them for theirs. The turn is told that it runs on its own,
+that nobody is there to ask, and to do the work whole or say what stopped it.
+
+**What it may do unasked.** Setting a task up is where the person says yes. A task that may post, may make video,
+or repeats is made, or changed in what it does or when, only by the person on the page or on an approval card that names
+the time, the socials, and the instructions, every time (it has no "always"); the agent resuming or running now one that
+posts or makes video asks the same way. A plain task that runs once asks nothing. A run then posts at most once to each social it
+names (`moody_scheduled_post`, claimed before the post is sent, so a turn picked up by a second worker cannot
+repeat one). Anything else that asks (another social, a pull request, a change at a service, an ad) does not wait for
+somebody who is not there: it is refused at once, the run goes on without it, and ends as `needs_you`. A run makes no
+task and changes none; it may pause or remove its own.
+
+**What it came to.** `done` is a run whose turn finished with nothing left for the person. A turn that ended on a
+question, a card that waits, or a refused step is `needs_you`; one that ended in an error, out of credits, or stopped
+is `failed`. Three in a row that failed or were missed pause a repeating task (`failing`), and so do 30 days without
+the person (`unseen`). The project's `attention` says it in the sidebar, and one mail says a task paused itself or a
+one-off did not go out (`mail.py`).
+
+Each change writes an event of kind `schedule`: `{"action": "created" | "changed" | "paused" | "resumed" | "removed" |
+"started" | "finished", "task": {"id", "title", "status", "next_run_at", "repeats_text", "timezone"}, "run": {"id",
+"status"} | null}`, by which an open page reads its list again. `created` shows as a small card in the conversation.
+
+The deployment: `MOODY_SCHEDULE` switches the running off. Without the migration `20270109000000_scheduled_tasks.sql`
+the routes above answer 503, nothing is run, and the rest of the API works as before.
+
+The agent has one tool, `schedule`, with an `action`: `create`, `update`, `pause`, `resume`, `run_now`, `remove`, and
+`list` (tasks and their last runs). A time is given as `in_minutes`, or as `at`, a local date and time in the person's
+time zone, which every turn's state names with the time it is now and the tasks there are.
+
+**What a person sees.** The right column's **Scheduled** panel: a row a task, its next time in plain words ("in 2
+hours", "tomorrow at 09:00"), the last results under them with their links, and one quiet "Schedule a task" where
+there are none. It opens in full (`web/src/studio/schedule/`): what is next, what is paused, the recent runs, every
+project's or this one's, and a task's own page with its instructions, what it may do, its history, and run now, pause,
+edit, and delete.
 
 ## What is done when
 

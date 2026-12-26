@@ -1121,6 +1121,24 @@
       "default": false
     },
     {
+      "id": "video_model",
+      "tab": "Models",
+      "label": "Video model",
+      "help": "Moody makes your films and clips with this model. Kling 4.5 draft makes quick drafts, and Moody makes the ones you like in full quality.",
+      "kind": "media_model",
+      "makes": "video",
+      "default": ""
+    },
+    {
+      "id": "image_model",
+      "tab": "Models",
+      "label": "Image model",
+      "help": "Moody makes your pictures with this model.",
+      "kind": "media_model",
+      "makes": "image",
+      "default": ""
+    },
+    {
       "id": "away_work",
       "tab": "Agent",
       "label": "Work while I'm away",

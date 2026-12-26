@@ -45,7 +45,7 @@ out and write what is heard in each beat; a film that is one take also has its s
 | Music | `generate_audio`, `kind: "music"`. You describe the piece and Moody's music model (MiniMax Music 3) makes it: its length, mood, tempo, and instruments, where it grows, turns, and stops, and "no voice" for an instrumental |
 | Music whose sections must land on given seconds | ElevenLabs Music v2.5 through `fal_run`: a `composition_plan` in place of a prompt, whose `chunks` each give a section's name, its styles, and its exact length (below) |
 | A narrator or a line | `generate_audio`, `kind: "speech"`, a call a line, the direction in `style`; who narrates is [own-voice.md](own-voice.md)'s |
-| People speaking on screen | the video model: the words in quotation marks in the beat, with who says them and how, and each speaker's voice clip as a reference (the `cinematic` skill) |
+| People speaking on screen | the video model: the words in quotation marks in the beat, with who says them and how, each voice described in words, or a recording the person gave as a reference (the `cinematic` skill) |
 | An effect | `generate_audio`, `kind: "sound"`: the source, the action, and the space, in the order they are heard |
 | A clip's own effects and ambience | the video model's sound, written in each beat; for a clip that has none, `fal_models` with the category `video-to-audio` |
 | A real place or thing | `cutroom sounds "rain on a window"`, then `cutroom sounds get`: openly licensed recordings, each with whom to name for it |

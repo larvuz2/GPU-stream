@@ -54,7 +54,8 @@
  * machine about to stop unused or to restart at its limit, which the Screen says in a quiet line;
  * `?demo=web-live`, `?demo=web-updating`, `?demo=web-publishing`, and `?demo=web-failed` open the
  * Unreal game's Share in each state of its link, `?demo=webhook-only` a server that connects
- * Discord by a pasted webhook alone, `?demo=sign-in-unfinished` a hosted network's sign-in page that
+ * Discord by a pasted webhook alone, `?demo=schedule`, `?demo=schedule-new`, and
+ * `?demo=schedule-empty` the film's scheduled tasks (in full, the form of a new one, and none), `?demo=sign-in-unfinished` a hosted network's sign-in page that
  * nobody finishes, `?demo=reconnect` an Instagram account its network stopped taking posts from,
  * `?demo=unreal-license` an account that has yet to agree to Epic's license before publishing an Unreal game,
  * `?demo=unreal-templates` a new Unreal game whose agent offers its templates to start from,
@@ -82,6 +83,7 @@
  * own and the dialog open on the socials the commercial and the game have.
  * @module
  */
+import type { ScheduleView } from './schedule/SchedulePanel';
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles.css';
@@ -296,6 +298,8 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
         : scene === 'socials-elsewhere'
           ? { outcome: 'open', start: { step: 'networks' } }
           : null);
+    const scheduleStart: ScheduleView | null =
+      scene === 'schedule' ? { view: 'list' } : scene === 'schedule-new' ? { view: 'new' } : null;
     const guest = createDemoGuestService(scene);
     const githubReturned = takeGitHubReturn(parameters);
     const epicReturned = takeEpicReturn(parameters);
@@ -310,6 +314,7 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
         githubReturned={githubReturned}
         epicReturned={epicReturned}
         socialReturned={socialReturned}
+        scheduleStart={scheduleStart}
         standIn={DemoScreen}
         onSignOut={() => {
           window.location.assign('/');

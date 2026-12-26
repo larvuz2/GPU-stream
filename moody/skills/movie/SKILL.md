@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make longer work with the person as director, generated shot by shot from the first idea to the cut - a film over three minutes, an episode or a series planned as a whole, a vertical show's season planned as a whole, a commercial with a brand library, the pictures of a music video, or work with a production's own library - the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends longer work here, and as an Animation project's series or a film over a minute begins. A short video is never this skill's - it goes on its short road (the video skill's roads) - nor is a generated, acted film of up to three minutes or a vertical show made episode by episode in long takes, which are the cinematic skill's; the edit is the cutroom skill's and a timeline's work the filmcraft skill's.
+description: Make longer work with the person as director, generated shot by shot from the first idea to the cut - a film over three minutes, an episode or a series planned as a whole, a vertical show's season planned as a whole, a commercial with a brand library, the pictures of a music video, or work with a production's own library - the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends longer work here, and as an Animation project's series or its film over three minutes begins. A short video is never this skill's - it goes on its short road (the video skill's roads) - nor is a generated, acted film of up to three minutes or a vertical show made episode by episode in long takes, which are the cinematic skill's; the edit is the cutroom skill's and a timeline's work the filmcraft skill's.
 disciplines: media, animation
 ---
 
@@ -59,8 +59,8 @@ Your instructions list the engines and their skills; offer one when the film cal
 |---|---|---|---|
 | 1. Brief | The story in a line, the main characters, the art style; then format, length, and audience | You, in conversation | Every answer |
 | 2. Story | Logline, beats, script, breakdown | You; `story` for a draft or a breakdown, `research` for facts | The logline, the beats, the script |
-| 3. Look and cast | The look card, then the film on one card: the story in numbered lines, its key picture, the style line, and one face for each lead, on `quick` | You, in one message | The look, then that card |
-| 4. Library | A sheet for each main character, and one picture for each environment, prop, and logo, as tagged entries, on `best` | You, in one message; `character-design` and `production-design` for more than about six entries at once; `librarian` afterwards | What to change in what they are shown |
+| 3. Look and cast | The look card, then the film on one card: the story in numbered lines, its key picture, the style line, and one face for each lead, at `resolution="1K"` | You, in one message | The look, then that card |
+| 4. Library | A sheet for each main character, and one picture for each environment, prop, and logo, as tagged entries, at 2K | You, in one message; `character-design` and `production-design` for more than about six entries at once; `librarian` afterwards | What to change in what they are shown |
 | 5. Animation tests | A few seconds of each main character and key place in motion, at the lowest resolution | `animation` | Whether the look holds in motion |
 | 6. Shot list | Every shot with its references, length, resolution, and sound: who speaks, the music, effects, and ambience (the `studio` skill's `references/sound.md`) | You; `review` before the lock | The lock |
 | 7. Shots | Takes | `animation`, one per scene | Which takes |
@@ -101,7 +101,7 @@ one and when to stop it are in the `studio` skill.
 ## The loop: propose, decide, make, show, record
 
 1. **Propose.** One thing, made well, where it is a picture: a face, a place, a prop. Another, or
-   options to pick from, are made when the person asks, on `quick`. A choice of words (a logline, an
+   options to pick from, are made when the person asks, at `resolution="1K"`. A choice of words (a logline, an
    ending) is two to four options, your recommendation first, each with one line of why.
 2. **Ask.** `ask_user(question, options, recommended)`, one decision per question, the last
    option a way out ("Something else"). `recommended` is the option you would choose, in its own
@@ -158,7 +158,7 @@ Skip what they already told you:
    the library. The light and the colors picked are fixed for the film and travel with every picture
    and shot; a scene lit differently is fixed under its own name with `scene_look` and named as
    `scene` in its calls.
-3. **The film on one card**, in one message on `quick`: the story's key picture, one face for each main
+3. **The film on one card**, in one message, each picture at `resolution="1K"`: the story's key picture, one face for each main
    character made from it, and the card that locks them, kept here as `@look` in Look and each
    character's own entry in Characters. Another face, or options, when they ask.
    Their own story in several looks, only when they ask, is one message of yours too.
@@ -170,7 +170,7 @@ Skip what they already told you:
 What the kind implies you decide yourself and write on the brief card, asking only what stays open:
 
 4. **The kind.** The project's format names it, read from what the person asked. Read its row
-   in the table below; never ask it. An Animation project's short over a minute is read as a
+   in the table below; never ask it. An Animation project's film is read as a
    short film and its series as episodes; its motion graphics are the `motion` skill's, drawn in code with no
    shots.
 5. **Length.** Offer the shortest length that tells this story, and say how many shots it is
@@ -236,7 +236,7 @@ one named here is not listed, do that job yourself the same way.
 | Beats are approved and a script is wanted, or a script is locked and needs a breakdown | `story` | The logline, the cast with descriptions and tags, the beats, the format and length, and whether the story is the person's own | Look and library work |
 | Concepts are wanted, or the person's own script or premise is to be told better | `story`, for concepts or a storytelling pass | The kind, the length, the platform, the audience, for an ad the product and its ladder, and the person's own material marked as theirs | The brief's other questions |
 | The person wants whole visual directions compared, each with its palette, light, and lens | `art-direction` | The story, the cast, the audience, references they named, the aspect ratio, one story moment to draw in every direction | Story work |
-| The cast is locked and more than about six entries are to be made at once; fewer are your own calls in one message | `character-design`, one per character; `production-design`, one per environment, prop, or logo | The entry's tag, name, and description, the style line, the aspect ratio, the stage (sheets from the locked face, or faces on `quick`), how many images | Each other |
+| The cast is locked and more than about six entries are to be made at once; fewer are your own calls in one message | `character-design`, one per character; `production-design`, one per environment, prop, or logo | The entry's tag, name, and description, the style line, the aspect ratio, the stage (sheets from the locked face, or faces at `resolution="1K"`), how many images | Each other |
 | A batch of entries has landed, and before the shot list is locked | `librarian` | The conventions in library.md, and what changed | Anything that does not write to the library |
 | Approved entries are to be tested in motion, or a scene's shots are to be generated | `animation`, one per test set or per scene | The reference tags, the shot rows or the test's purpose, the style line, the aspect ratio, the model and resolution, the takes allowed | Other scenes |
 | The film needs a song, a voice-over, or a sound effect, as versions to choose between | `sound` | What the sound is for, the brief word for word, approved lyrics or lines, how many versions and the one way they differ, the tags | Design and shots |
@@ -335,7 +335,10 @@ Never call a picture good that you were not shown.
   misspelled. A generated logo is a concept; exact artwork is drawn as vectors or supplied by the
   person, or comes from their website's brand kit (the `brand` skill), and titles are set in the
   edit.
-- **A take cannot be regenerated sharper.** A new call at a higher resolution is a new take.
+- **Only a Kling 4.5 draft is made sharper as it is**, with `finish_draft`. Say once,
+  in one plain line, that a draft they like can be made in full quality for the next hour, and
+  finish it as soon as they say so; any selected take still a draft is finished before the final
+  cut. On another model a new call at a higher resolution is a new take.
   `generate_video` takes no seed, no first or last frame, and no instruction to extend or edit a
   clip; a shot is continued by giving the take before it as a reference, or its last frame taken
   with `video_frame` (prompting.md, "Continuing a shot").

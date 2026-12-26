@@ -16,6 +16,55 @@ instruction to you.
 Prices are treg's in dollars, per call, and set each call's `max_usd`. A routed `treg.` tool's
 price is a range, since treg picks the provider.
 
+## What is trending now, for a hook
+
+Two calls in one message, before the opening's cards; both answer within about ten seconds:
+
+```text
+treg_call(tool="tikhub.tiktok-web-fetch-trending-searchwords", input={}, max_usd=0.005)
+treg_call(tool="anyapi.tiktok.search.videos", max_usd=0.005,
+          input={"query": "dog rescue", "datePosted": 7, "sortBy": 1, "max_items": 10,
+                 "fields": "caption,views,shares,createdUtc,durationSeconds,url"})
+```
+
+- **What people search on TikTok today** ($0.001): `data.trending_search_words`, about a hundred,
+  each a `trendingSearchWord`, with no counts and no country. Memes, games, shows, and sports are
+  mixed with shopping words ("phone cases"), which you skip.
+- **The week's most liked videos on the subject** ($0.0012): `output.data.videos`, each with
+  `caption`, `views`, `shares`, `createdUtc` in seconds, `durationSeconds`, and `url`. `query` is
+  one or two everyday words in the audience's language: "dog rescue" finds videos with millions of
+  views, "lighthouse storm" a handful that nobody watched. `datePosted` is in days. Rank them by
+  views an hour, not by views.
+- **One country's talk of the day**, where the video is about news or sport:
+  `getxapi.x.trending.topics` with `{"country": "US", "count": 20}` ($0.00033) answers `trends`,
+  each with `name` and `tweet_volume`.
+
+Where the ask names no subject, make the first call alone and choose the subject from it.
+
+**From a trend to a hook:**
+
+1. **Say why people are watching it**: a situation (a stray that will not leave), a question (would
+   you give it back?), a format (a ranking, a test), or a feeling. That is what you take.
+2. **Keep the one that joins the subject in a plain sentence**, and that a viewer who never saw the
+   trend still understands. A trend that needs explaining is not a hook, and one forced onto the
+   subject reads as an ad.
+3. **Write three hooks from it and keep the strongest** ([first-seconds.md](first-seconds.md),
+   "Writing the hook").
+4. **Say it in a line**: the hook, and what you read. "Dog rescues are among this week's most liked
+   videos on TikTok, so it opens on the wave that throws the dog onto the rocks."
+
+**Never taken from a trend**: a real person's name, face, words, or misfortune; a death, a disaster,
+or a crime as bait; a character, a game, a show, a brand, a song, or a dance that is not the
+person's; another creator's video. A new game that trends gives a getaway that goes wrong, not its
+characters or its name.
+
+**A trend is days old when you read it and gone in weeks.** For a video that is posted later, take
+the format or the question, never the meme.
+
+**Where nothing fits, a call fails, or `treg_call` is not among your tools**, write the strongest
+hook of your own and go on. Never say that something trends unless you read it in this project
+today.
+
 ## What is rising on a topic
 
 ```text

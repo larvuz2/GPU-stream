@@ -27,14 +27,15 @@ One picture in the piece's shape that the whole piece looks like. Its prompt, in
    watermark."
 
 ```text
-generate_image(model="quick", prompt="<the hero prompt>", aspect_ratio="9:16",
+generate_image(resolution="1K", prompt="<the hero prompt>", aspect_ratio="9:16",
   save_to={"section": "Look", "name": "Hero keyframe", "tag": "@hero"}, look=true)
 ```
 
-One, on `quick`, shown as it lands and made again from the person's word. Where they ask to compare,
+One, on the person's image model (leave `model` out: Nano Banana 2 unless they chose another), at
+`resolution="1K"`, shown as it lands and made again from the person's word. Where they ask to compare,
 three directions go out in one message under tags of their own (`@hero-a`, `-b`, `-c`), and the one
 picked is `@hero` (`library_upsert`'s `media_from`). A piece whose first frame is the keyframe has it
-made once more on `best`, the default model, at 2K, with `@hero` as its reference and the same prompt.
+made once more at 2K (`resolution` left out), with `@hero` as its reference and the same prompt.
 Where the person brought a picture of their own (a character, a
 product, a drawing), it is the first reference and the prompt says what to keep of it.
 

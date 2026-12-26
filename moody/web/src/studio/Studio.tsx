@@ -79,6 +79,7 @@ import { CreditsWayContext, wayFor, type CreditsOffer, type CreditsWay } from '.
 import { useCheckoutReturn } from './billing/useCheckoutReturn';
 import { useMediaQuery, usePreference } from './hooks';
 import { useKeepLastKnown, type Keeping } from './lastKnown';
+import type { ScheduleView } from './schedule/SchedulePanel';
 import { SEND_FIRST, type ProjectDraft } from './deeplink';
 import { GuestHandover } from './GuestStudio';
 import { NewChat } from './NewChat';
@@ -89,7 +90,7 @@ import { SourceQuestion } from './SourceQuestion';
 import { AGENT, BILLING, CONNECTIONS, MEMORY, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
-import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
+import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useMediaModels, useProjects } from './useAccount';
 import { UnrealAgreement } from './UnrealAgreement';
 import { AGENT_OFF, SidebarButton, Workspace, type FirstMessage } from './Workspace';
 
@@ -131,6 +132,8 @@ interface StudioProps {
   epicReturned: EpicReturn;
   /** The outcome of a return from Discord's page or a hosted sign-in page, shown once by the Socials panel of the project open then. */
   socialReturned: SocialReturn;
+  /** What the Scheduled dialog opens on with the first project, which only the demo asks for. */
+  scheduleStart?: ScheduleView | null;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
   /** Whose screen is kept between visits and what the last one left, or absent where none is, as in the demo. */
@@ -194,6 +197,7 @@ export function Studio({
   githubReturned,
   epicReturned,
   socialReturned,
+  scheduleStart,
   standIn,
   keeping,
 }: StudioProps) {
@@ -205,6 +209,7 @@ export function Studio({
   // Held here rather than in a project, so that switching projects does not show the return again.
   const [socialReturn, setSocialReturn] = useState(socialReturned);
   const agent = useAgentChoices(client, restored?.offer ?? null);
+  const media = useMediaModels(client);
   const narrow = useMediaQuery(NARROW);
 
   const [selectedId, setSelectedId] = useState<string | null>(projectInAddress);
@@ -318,7 +323,12 @@ export function Studio({
     window.history.replaceState(null, '', address);
   }, [selected]);
 
+  // A scheduled run asked to be shown in a project, until another project is chosen.
+  const [askedRun, setAskedRun] = useState<{ project: string; run: string } | null>(null);
+  const [startView, setStartView] = useState(scheduleStart ?? null);
   const select = useCallback((id: string): void => {
+    setAskedRun(null);
+    setStartView(null);
     setSelectedId(id);
     setNewChat(null);
     setFocusWanted(false);
@@ -658,6 +668,12 @@ export function Studio({
                 githubReturned={githubReturned}
                 epic={epic}
                 epicReturned={epicReturned}
+                openRun={askedRun?.project === open.id ? askedRun.run : null}
+                onOpenRun={(projectId, runId) => {
+                  select(projectId);
+                  setAskedRun(runId === null ? null : { project: projectId, run: runId });
+                }}
+                scheduleStart={startView}
                 socialReturned={socialReturn}
                 onSocialReturnTaken={takeSocialReturn}
                 focus={focus}
@@ -717,6 +733,7 @@ export function Studio({
             client={client}
             account={account}
             agent={agent}
+            media={media}
             email={email}
             github={github}
             epic={epic}

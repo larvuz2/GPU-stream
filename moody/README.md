@@ -243,11 +243,12 @@ and set:
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | The client ID and secret of the Discord application through which a person picks a channel for a project's socials on Discord's own page (below); without them a channel is connected by its webhook's address. Socials need `MOODY_SECRET_KEY`, which seals each channel's webhook |
 | `UPLOAD_POST_API_KEY` | Upload-Post's API key, through which a project connects and posts to Instagram, TikTok, YouTube, and X (below); without it those networks are not offered. It never leaves the control plane |
 | `PIPEBOARD_PARTNER_KEY` | Pipeboard's partner key, through which a project connects its Meta Ads and Google Ads accounts and its agent reads and manages them (below); without it ads are not offered. It never leaves the control plane |
-| `MOODY_ADS_FOR` | Who those ads are for once the key is set: `team`, the accounts of `MOODY_TEAM_EMAILS`, unless set, or `everyone`. Any other word stops the service from starting |
+| `MOODY_ADS_FOR` | Who those ads are for once the key is set: `everyone`, unless set, or `team`, the accounts of `MOODY_TEAM_EMAILS` alone. Any other word stops the service from starting |
 | `MOODY_GROWTH_AUTO_FOR` | Who may have a growth plan run on its own (`auto`: reviews that make and post videos without asking, within the plan's week): `team`, the accounts of `MOODY_TEAM_EMAILS`, unless set, or `everyone`. Any other word stops the service from starting |
 | `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again, and every person's ChatGPT plan, which they connect again, and every account's secrets, which their agents no longer get until they are set again, and starts the count of who had the free credits anew, since inboxes and networks are kept as hashes under it. Without it, nobody can bring their own key, connect a ChatGPT plan, or keep a secret, and no signed-out first reply is written |
 | `MOODY_TURNSTILE_SECRET`, `MOODY_TURNSTILE_SITE_KEY` | The secret and the public site key of a Cloudflare Turnstile site for the site's domain. With both (and `MOODY_SECRET_KEY`), a signed-out visitor's first prompt is answered before they sign in (`STUDIO.md`); without either, the page asks them to sign in first. The site key is served to the page by `/v1/health` |
 | `MOODY_GUEST_HOUR_CAP`, `MOODY_GUEST_DAY_CAP` | A network's signed-out first replies an hour and a day, `3` and `10` unless set |
+| `MOODY_SCHEDULE` | Whether scheduled tasks that are due are run (`STUDIO.md`), on unless set to `0` or `false` |
 | `MOODY_GUEST_DAY_USD` | What the signed-out first replies may cost across everyone in a day, in dollars, `25` unless set |
 | `MOODY_SIGNUP_GRANTS_PER_NETWORK` | How many new accounts from one network a day are given the sign-up credits, `3` unless set |
 | `MOODY_TEAM_EMAILS` | The accounts, by email and comma-separated, that may start apps of status `team` (Nuke), connect ad accounts while `MOODY_ADS_FOR` is `team`, and connect their own ChatGPT plan (`STUDIO.md`); an account outside the list connects a plan once an operator marks it: `update public.profiles set chatgpt_plan = true where email = '...'` |
@@ -378,7 +379,7 @@ plan for its channel: Moody keeps each Instagram, TikTok, YouTube, and X post,
 reads what the networks say of it 1, 6, 24, and 72 hours and 7 and 28 days
 after, and works out how each kind of video does (`STUDIO.md`, Growth;
 `control/growth.py`). Apply
-[`20270108000000_growth.sql`](supabase/migrations/20270108000000_growth.sql)
+[`20270110000000_growth.sql`](supabase/migrations/20270110000000_growth.sql)
 for it; without it Growth answers that it is not switched on and everything
 else works as before. A plan set to `auto` also starts a review once a day at
 most, which spends the owner's credits within the plan's week; that is open to
@@ -392,9 +393,9 @@ the `moody` secret, with
 [`20270102000000_ads_forgotten.sql`](supabase/migrations/20270102000000_ads_forgotten.sql),
 [`20270105000000_ads_department.sql`](supabase/migrations/20270105000000_ads_department.sql),
 and [`20270106000000_ads_empty_reading.sql`](supabase/migrations/20270106000000_ads_empty_reading.sql)
-applied first; nothing else is registered. The key alone opens ads to the
-team's accounts (`MOODY_TEAM_EMAILS`) and leaves everyone else as if there were
-none; `MOODY_ADS_FOR=everyone` in the same secret opens them to every account.
+applied first; nothing else is registered. The key opens ads to every account;
+`MOODY_ADS_FOR=team` in the same secret keeps them to the team's accounts
+(`MOODY_TEAM_EMAILS`) and leaves everyone else as if there were none.
 Moody makes one Pipeboard user per
 project that connects an ad account (`moody-<project id>`) and keeps its id. A
 person signs in in another tab and the studio reads what they connected once
@@ -640,7 +641,21 @@ as `GET /v1/me`'s `source` does. The operator's users table shows each
 account's row and a tally of the answers (`GET /v1/admin/users`'s `source` and
 `sources`). Without the migration nothing is kept and the page never asks.
 
-**Mail.** Moody mails a customer three times, through Resend
+[`20270108000000_agent_controls.sql`](supabase/migrations/20270108000000_agent_controls.sql)
+keeps what the operator sets of the agent on the admin page's Agent view
+(`STUDIO.md`, The operator's settings for the agent): one row per save in
+`agent_controls`, which nothing changes or deletes after. Without it the agent
+runs as shipped, and the view shows everything and tries requests but cannot
+save.
+
+[`20270109000000_scheduled_tasks.sql`](supabase/migrations/20270109000000_scheduled_tasks.sql)
+adds scheduled tasks (`STUDIO.md`, `control/schedule.py`): what a person asked to
+have done at a time (`scheduled_tasks`) and each time it was due
+(`scheduled_runs`). It can be applied before the control plane that reads it,
+since the one deployed keeps working on it. Without it the scheduled routes answer
+503 and nothing is run.
+
+**Mail.** Moody mails a customer four times, through Resend
 (`control/mail.py`): a welcome when a new account is first read, if the
 auth server holds its sign-in address confirmed; a receipt for every payment of
 more than nothing, of three kinds: a plan's invoice Stripe holds paid (a new
@@ -650,7 +665,7 @@ settled, names the pack as Checkout does ("1,000 Moody credits"), carries no
 invoice number, and links to Billing; and a note when a
 renewal's or a switch's payment fails, with a button to Billing
 (`<site>/app/?settings=billing`); a first payment declined at Checkout gets
-none, since the person is there to see it. Each goes to the account's own
+none, since the person is there to see it; and a note when a scheduled task paused itself or a one-off did not go out (`control/schedule.py`), once for that run. Each goes to the account's own
 sign-in address, and once: a row of `mail_sends` claims each mail by its
 template and its key (the account, the invoice, or the top-up's Checkout)
 before Resend is asked, and
@@ -662,7 +677,7 @@ settling, so its credits are granted whatever mail does, and the next of
 Stripe's deliveries or the person's return to the app tries it again. Every mail is dark like the app, with the
 wordmark at its head (`web/public/logos/moody-mail.png`, served from the site),
 and ends with why it was sent and the postal address (`mail.POSTAL_ADDRESS`).
-To see the three with invented data, run
+To see the four with invented data, run
 `python -c "import mail; mail.write_samples('/tmp/moody-mail')"` in `control/`
 and open the files it writes.
 

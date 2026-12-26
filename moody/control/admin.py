@@ -27,8 +27,12 @@ every one of them:
   prices, and the opening words of a message. Nothing here selects a secret,
   a key, a token, or a Sandbox id, so none can reach an answer; a message is
   read whole and answered only by its opening words (`opening`). Every answer
-  is marked `Cache-Control: no-store` (`api.py`). Every route reads but three,
-  the offers' aside (`offers.py`). One sets the margin of one item of the catalog's `margins`
+  is marked `Cache-Control: no-store` (`api.py`). Every route reads but four,
+  the offers' aside (`offers.py`). One keeps the agent's settings
+  (`PUT /v1/admin/agent`, `workings.py`), which `controls.py` bounds: they can
+  spend more of a turn's budget and drop a step the agent is held to, and can
+  reach no secret, no other limit, and no approval a tool already asks for.
+  One sets the margin of one item of the catalog's `margins`
   (`PUT /v1/admin/pricing/{item}`, `Reports.set_margin`): the percent over
   what a thing cost Moody that its charges add. It is bounded where it is
   taken, an item the catalog names and a percent from 0 to 100 (which the
@@ -39,7 +43,7 @@ every one of them:
   the ledger with the reason `grant`, whose rows are the record of every such
   grant (`Reports.grants`). So the password can raise a balance, by at most
   that much a request, and can lower none or change anything else of an account.
-  The third chooses the default model or the builder model, the `balanced`
+  The last chooses the default model or the builder model, the `balanced`
   tier (`PUT /v1/admin/models/{role}`, `Reports.set_agent_model`): only a
   Claude model on offer (`models.Models`), each of which has a price, so a
   wrong choice costs what that model costs and nothing runs unpriced.
@@ -134,7 +138,7 @@ CLIENTS_REMEMBERED = 10_000
 # The events a turn's figures are read from beyond its message and usage
 TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine")
 # The tools that generate, whose results report what fal estimates they cost
-GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue")
+GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue", "finish_draft")
 # The tools that spend: the generators, and a treg call or a call to a connected service, whose result reports what
 # the service charged where it says
 SPENDERS = (*GENERATORS, "treg_call", "brand_kit", "connector_call")
@@ -333,6 +337,8 @@ class TurnFacts:
     text: str = ""
     # Whether the message locked in a card the agent showed
     card: bool = False
+    # Whether a scheduled task began it, so it says nothing of the person being there
+    scheduled: bool = False
     loop: str = ""
     model: str = ""
     input_tokens: int = 0
@@ -506,7 +512,7 @@ class Period:
             if row["kind"] == "user_message":
                 data = row["data"] if isinstance(row["data"], dict) else {}
                 started = parse_time(row["created_at"]) or self.now
-                found[turn_id] = TurnFacts(turn_id, row["project_id"], started, str(data.get("text") or ""), "ui" in data)
+                found[turn_id] = TurnFacts(turn_id, row["project_id"], started, str(data.get("text") or ""), "ui" in data, "scheduled" in data)
             elif turn_id in found:
                 found[turn_id].take(row)
         return sorted(found.values(), key=lambda turn: turn.started)
@@ -708,6 +714,8 @@ class Reports:
         turns, now = period.turns, period.now
         latest: dict[str, datetime] = {}
         for turn in period.all_turns:
+            if turn.scheduled:
+                continue
             user = period.user_of(turn)
             latest[user] = max(latest.get(user, turn.started), turn.started)
         disciplines = Counter(project["discipline"] for project in period.projects.values())
@@ -731,7 +739,7 @@ class Reports:
                 {
                     "day": day.isoformat(),
                     "turns": len(that_day),
-                    "active_users": len({period.user_of(turn) for turn in that_day}),
+                    "active_users": len({period.user_of(turn) for turn in that_day if not turn.scheduled}),
                     "spend_usd": money(sum(turn.cost_usd for turn in that_day)),
                 }
             )
@@ -849,7 +857,8 @@ class Reports:
             if user_id not in rows:
                 continue
             row = rows[user_id]
-            active(user_id, turn.started)
+            if not turn.scheduled:
+                active(user_id, turn.started)
             if turn.reported:
                 row["loop"], row["model"] = turn.loop or None, turn.model or None
             if period.within(turn.started):

@@ -180,6 +180,14 @@ def test_lip_sync_does_not_repurpose_a_delivery_toggle_as_a_timing_mode():
         media_edit.bind(request, candidate, schema)
 
 
+def test_the_upscaler_is_asked_for_h264_which_a_browser_plays():
+    request = media_edit.request("upscale", {"source_video": "@shot"}, None, {"upscale_factor": 2}, None)
+    candidate = request.candidates[0]
+    inputs = {"video_url": KIND_URL, "upscale_factor": {"type": "number"}, "H264_output": {"type": "boolean"}}
+    settings, _ = media_edit.bind(request, candidate, schema_of(candidate.endpoint, openapi(candidate.endpoint, inputs, [], {"video": FILE})))
+    assert settings["H264_output"] is True
+
+
 @pytest.mark.parametrize(
     ("operation", "roles", "prompt", "controls", "fields"),
     [

@@ -49,10 +49,15 @@ The API is open to any origin. It answers only to a bearer credential, which a
 browser never attaches by itself, so another site's page gains nothing by
 calling it, and the site's own origin need not be known in advance.
 
-The operator's admin page reads eight routes of its own, `GET /v1/admin/overview`,
-`users`, `turns`, `sessions`, `pricing`, `models`, `users/{user_id}/grants`, and
+The operator's admin page reads ten routes of its own, `GET /v1/admin/overview`,
+`users`, `turns`, `sessions`, `pricing`, `models`, `users/{user_id}/grants`,
 `approaches` (every way Moody makes video and music, and the models on offer;
-nothing of a user), and writes three, `PUT /v1/admin/pricing/{item}`, an item's margin, `PUT
+nothing of a user), `agent` (the tools, skills, subagents, and ways the agent
+has, how often each was used, and the operator's settings of them), and
+`agent/history` (those settings' versions). It tries a request on settings not
+saved yet with `POST /v1/admin/agent/preview` and `POST /v1/admin/agent/ask`,
+which run no tool (`workings.py`). It writes four, `PUT /v1/admin/agent`, a new
+version of those settings, `PUT /v1/admin/pricing/{item}`, an item's margin, `PUT
 /v1/admin/models/{role}`, the default or builder model, and `POST
 /v1/admin/users/{user_id}/credits`, credits granted to an account by hand.
 The offers have routes of their own beside them: `GET /v1/admin/offers`, the
@@ -81,8 +86,9 @@ screenshot of the result.
 """
 
 from contextlib import asynccontextmanager
+from functools import cache
 from datetime import datetime
-from typing import Annotated, Any, Callable, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Callable, Literal
 
 import anyio
 import httpx
@@ -102,6 +108,7 @@ import billing
 import genui
 import offers
 import relay
+import schedule
 from catalog import ID_CHARACTERS, QUERY_CHARACTERS
 from catalog import LISTED as CATALOG_LISTED
 from catalog import MOST as CATALOG_MOST
@@ -113,6 +120,9 @@ from models import Model
 from providers import Provider
 from service import MEDIA_LIMIT_BYTES, MISSING, Catalog, Config, Refused, Sessions, User, is_id, moody_capabilities
 from turn import PRIORITIES
+
+if TYPE_CHECKING:
+    from workings import Workings
 
 START_WAIT_SECONDS = 150
 # The longest address a person pastes back from signing in with ChatGPT: OpenAI's loopback return, with its code
@@ -133,6 +143,31 @@ class LinkChoice(BaseModel):
     """What `POST /v1/sessions/{sid}/link` takes, all of it optional: the picture to open, its desktop by default."""
 
     stream: str | None = None
+
+
+class NewTask(BaseModel):
+    """What `POST /v1/projects/{project_id}/schedule` takes: what to do, and one time or how often (`schedule.create`)."""
+
+    title: str | None = None
+    instructions: str | None = None
+    run_at: str | None = None
+    repeats: dict[str, Any] | None = None
+    timezone: str | None = None
+    may_post: list[str] | None = None
+    may_make_video: bool = False
+
+
+class TaskChanges(BaseModel):
+    """What `PATCH /v1/schedule/{id}` takes: any of a new task's fields, and whether it is active or paused."""
+
+    title: str | None = None
+    instructions: str | None = None
+    run_at: str | None = None
+    repeats: dict[str, Any] | None = None
+    timezone: str | None = None
+    may_post: list[str] | None = None
+    may_make_video: bool | None = None
+    status: str | None = None
 
 
 class Presence(BaseModel):
@@ -302,6 +337,26 @@ class ModelChoice(BaseModel):
     """What `PUT /v1/admin/models/{role}` takes: a Claude model's id, or empty to leave the role to the configuration."""
 
     model: str = Field(max_length=80)
+
+
+class ControlsDraft(BaseModel):
+    """What the agent tab sends of the operator's settings: the whole document, saved or not (`controls.py`)."""
+
+    controls: dict[str, Any]
+
+
+class ControlsChange(ControlsDraft):
+    """What `PUT /v1/admin/agent` takes: the document, a note of what changed, and the version it was changed from."""
+
+    note: str = Field(default="", max_length=200)
+    after: int | None = None
+
+
+class TriedRequest(ControlsDraft):
+    """What the two `POST /v1/admin/agent/...` take: a person's words, the kind of project, and the settings to try them on."""
+
+    text: str = Field(max_length=4000)
+    discipline: str = Field(max_length=80)
 
 
 class Grant(BaseModel):
@@ -903,6 +958,8 @@ def create_app(
             "github": config.github and config.supabase,
             "epic": config.epic and config.supabase,
             "generation": config.generation,
+            # Whether scheduled tasks run here (`schedule.py`); a page that reads none shows nothing of them
+            "schedule": config.schedule and config.agent and config.supabase,
             # The ways each social network can be connected here, by network; none where socials are off
             "socials": config.social_ways,
             # The ways each ad platform can be connected here, by platform; none where ads are off
@@ -1147,6 +1204,15 @@ def create_app(
         """
         return service().agent_models(who)
 
+    @app.get("/v1/media/models")
+    def media_list(who: Who) -> dict[str, Any]:
+        """The video and image models a person may choose from (`Sessions.media_list`).
+
+        It reads the model catalog the first time in an hour, which waits on the
+        network, so it is a plain function, which the server runs on a thread.
+        """
+        return service().media_list(who)
+
     @app.get("/v1/sessions")
     def list_sessions(who: Who) -> dict[str, Any]:
         return {"sessions": service().list(who)}
@@ -1265,6 +1331,33 @@ def create_app(
     def get_project(project_id: str, who: Who) -> dict[str, Any]:
         return {"project": service().public_project(service().owned_project(who, project_id))}
 
+    # Scheduled tasks (`schedule.py`)
+
+    @app.get("/v1/schedule")
+    def scheduled(who: Who, project: str | None = None) -> dict[str, Any]:
+        return schedule.listing(service(), who, project)
+
+    @app.get("/v1/schedule/{task_id}/runs")
+    def scheduled_runs(task_id: str, who: Who, before: str | None = None) -> dict[str, Any]:
+        return schedule.runs(service(), who, task_id, before)
+
+    @app.post("/v1/projects/{project_id}/schedule")
+    def schedule_task(project_id: str, body: NewTask, who: Who) -> dict[str, Any]:
+        return schedule.create(service(), who, project_id, body.model_dump(exclude_unset=True), "person")
+
+    @app.patch("/v1/schedule/{task_id}")
+    def change_task(task_id: str, body: TaskChanges, who: Who) -> dict[str, Any]:
+        return schedule.change(service(), who, task_id, body.model_dump(exclude_unset=True), "person")
+
+    @app.post("/v1/schedule/{task_id}/run")
+    def run_task(task_id: str, who: Who) -> dict[str, Any]:
+        return schedule.run_now(service(), who, task_id)
+
+    @app.delete("/v1/schedule/{task_id}")
+    def delete_task(task_id: str, who: Who) -> dict[str, bool]:
+        schedule.remove(service(), who, task_id)
+        return {"deleted": True}
+
     @app.post("/v1/projects/{project_id}/seen")
     def project_seen(project_id: str, who: Who, body: Presence | None = None) -> dict[str, Any]:
         return {"project": service().mark_seen(who, project_id, body.timezone if body else None)}
@@ -1354,7 +1447,8 @@ def create_app(
         `account: true`.
         """
         project = service().owned_project(who, project_id)
-        offered = skills_for(skills, catalog, project["discipline"])
+        tuned = service().controls()
+        offered = skills_for(tuned.skills(skills), catalog, project["discipline"])
         kept = service().turn_memory(who.id, project)
         own = account_skills(kept.skills, skills) if kept is not None else []
         withheld = frozenset(
@@ -1366,7 +1460,7 @@ def create_app(
             "connectors": service().connectors(who, project_id),
             "agents": [
                 {"name": one.name, "title": one.title, "description": one.description}
-                for one in agents_for(agents, derived, offered, catalog, project["discipline"], withheld)
+                for one in tuned.agents(agents_for(agents, derived, offered, catalog, project["discipline"], withheld))
             ],
             "skills": [
                 {"name": skill.name, "description": skill.description, **({"account": True} if skill.account else {})}
@@ -1741,6 +1835,36 @@ def create_app(
         @app.get("/v1/admin/approaches")
         def admin_approaches(admin: Operator) -> dict[str, Any]:
             return approaches.admin_view()
+
+        @cache
+        def workings() -> "Workings":
+            """The agent's definitions as the operator reads and sets them (`workings.py`), made at their first use."""
+            from agent import Agent
+            from loop import sdk_loop
+            from workings import Workings
+
+            return Workings(Agent(service(), sdk_loop, None, skills, agents, derived), providers)
+
+        @app.get("/v1/admin/agent")
+        def admin_agent(admin: Operator, days: int = DEFAULT_PERIOD) -> dict[str, Any]:
+            admin.period(days)
+            return workings().view(days)
+
+        @app.put("/v1/admin/agent")
+        def admin_set_agent(admin: Operator, body: ControlsChange) -> dict[str, Any]:
+            return workings().save(body.controls, body.note, body.after)
+
+        @app.get("/v1/admin/agent/history")
+        def admin_agent_history(admin: Operator) -> dict[str, Any]:
+            return workings().history()
+
+        @app.post("/v1/admin/agent/preview")
+        def admin_agent_preview(admin: Operator, body: TriedRequest) -> dict[str, Any]:
+            return workings().preview(body.text, body.discipline, body.controls)
+
+        @app.post("/v1/admin/agent/ask")
+        def admin_agent_ask(admin: Operator, body: TriedRequest) -> dict[str, Any]:
+            return workings().ask(body.text, body.discipline, body.controls)
 
         @app.put("/v1/admin/models/{role}")
         def admin_set_model(admin: Operator, role: str, body: ModelChoice) -> dict[str, Any]:

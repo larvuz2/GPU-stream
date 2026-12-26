@@ -14,9 +14,11 @@ The models, each checked against its schema on fal
 (`fal.ai/api/openapi/queue/openapi.json?endpoint_id=<id>`), are a short choice
 the agent makes per call:
 
-- Images (`IMAGE_MODELS`): `best`, Google's Nano Banana Pro, from a prompt
-  (`fal-ai/nano-banana-pro`) or guided by up to 14 reference images (its
-  `/edit`); `quick`, Meta's Muse Image 2 (`meta/muse-image-2`, its `/edit`
+- Images (`IMAGE_MODELS`): `nano-banana-2`, Google's Nano Banana 2
+  (`fal-ai/nano-banana-2`, its `/edit` with up to 14 reference images), the
+  default (`DEFAULT_IMAGE_MODEL`); `best`, Google's Nano Banana Pro, from a
+  prompt (`fal-ai/nano-banana-pro`) or guided by up to 14 reference images
+  (its `/edit`); `quick`, Meta's Muse Image 2 (`meta/muse-image-2`, its `/edit`
   with references), a picture in about ten seconds, which takes up to 10
   references and any aspect ratio from 1:4 to 4:1, at a size of its own. An
   `auto` aspect ratio is left out of a quick call, since its field takes only
@@ -58,16 +60,28 @@ the agent makes per call:
   id (`endpoint_input`, below), with only what Moody sets beyond the
   endpoint's own defaults kept here: `storyboard`, Google's Nano Banana 3
   (`google/nano-banana-3`, its `/edit` with references), at 2K where its
-  own default is 1K; `cinematic`, Alibaba's Happy Wan reference-to-video
+  own default is 1K; `kling-draft`, the default video model
+  (`DEFAULT_VIDEO_MODEL`), and `kling`, both Kling 4.5 (`KLING`, or
+  `KLING_WORDS` from words alone), takes of 3 to 43 seconds from up to 9
+  reference images, always with sound, the first at 480p (its draft mode,
+  whose `draft_id` `KLING_FINISH` makes into 1080p) and the second at 1080p;
+  `happy-wan`, Alibaba's Happy Wan reference-to-video
   (`alibaba/happy-wan/reference-to-video`), or its text-to-video from words
-  alone, which the reference endpoint refuses: takes of 2 to 45 seconds from up
-  to 50 reference images, 10 reference videos, and 10 reference sounds (a
+  alone, which the reference endpoint refuses: takes of 2 to 45 seconds from
+  up to 50 reference images, 10 reference videos, and 10 reference sounds (a
   cast's voices), at 720p where its own default is the dearest 1080p, with
   its own sound track unless `audio` is false; `long`, Meta's Muse Video 2
   (`meta/muse-video-2/reference-to-video`), or its text-to-video from words
   alone: takes of 4 to 30 seconds at 720p from up to 20 reference images and 5
   reference sounds, no reference video, always with sound, which the endpoint
   has no switch for.
+
+Kling's reference endpoint opens every film on a board of its reference
+pictures side by side, which no prompt prevents, so a call of it is sent with
+that time at its front (`board.led`, in `Fal.submit`, the one place a
+submission leaves) and the finished film is cut there (`board.trimmed`).
+Everything else (records, prompts, lengths, cards) stays in the film's own
+time; only what is charged counts the board's seconds (`boarded`).
 
 Every image and video model names its references in the prompt by position,
 in the order their URLs are given: `@Image1`, `@Image2`, `@Video1`
@@ -78,10 +92,11 @@ storyboard's names them the same way, plain words being what a model reads
 where its documentation names no form.
 
 The limits a schema states (the most references of a kind, a length's
-bounds) are held by the schema (`endpoint_input`, `checked`); those only
+bounds) are held by the schema (`endpoint_input`, `checked`); a preset
+repeats the kinds and counts it takes (`CatalogPreset.most`) and those only
 its documentation states (how long each reference video or sound may be, and
-all of them together, and how large) are a preset's (`CatalogPreset.limits`,
-`reference_refusal`), each refused in a sentence before anything is spent.
+all of them together, and how large, `CatalogPreset.limits`), each refused in
+a sentence before anything is spent (`reference_refusal`).
 
 What a generation cost is fal's to say. Its pricing API gives each model's
 price per unit (`Fal.prices`), and the answer to a request's result names the
@@ -116,7 +131,9 @@ which lists retired endpoints too, with their status), `Fal.endpoint` reads
 one entry (`?endpoint_id=`), and `Fal.schema` reads an endpoint's OpenAPI
 schema into its fields and outputs (`schema_of`). Each answer, and each price,
 is kept for `CATALOG_SECONDS`, so a turn that searches, reads, and runs asks
-fal once. The catalog and the schemas need no key; a price does.
+fal once. `Fal.listing` reads every active entry of one category, page by page,
+for the list of models a person chooses from (`media_models`). The catalog and
+the schemas need no key; a price does.
 
 An endpoint id is held to `ENDPOINT_ID` before any URL is made of it, and a
 generation tool runs one only where the catalog has it, active, in a category
@@ -156,6 +173,7 @@ import httpx
 import jsonschema
 from referencing.exceptions import Unresolvable
 
+import board
 import fal_queue
 from fal_queue import GenerationStopped as GenerationStopped
 
@@ -163,6 +181,9 @@ PLATFORM_URL = "https://api.fal.ai/v1"
 SCHEMA_URL = "https://fal.ai/api/openapi/queue/openapi.json"
 # How long an answer of fal's catalog (a search, an entry, a schema, a price) is kept before fal is asked again
 CATALOG_SECONDS = 3600.0
+# The most entries of one page of the catalog, and the most pages `Fal.listing` reads of a category
+LISTING_PAGE = 100
+LISTING_PAGES = 20
 # The most answers of the catalog kept at once; past it, the oldest go
 CATALOG_ANSWERS = 1000
 # fal's own hosts, the only ones a call reaches: its APIs, its queue, and its file storage
@@ -238,14 +259,18 @@ PROBLEMS = 8
 LINK = re.compile(r"https?://[^\s'\"]+")
 # The most characters of fal's own account of a failure that a refusal carries
 REASON_CHARS = 600
-# A choice's models: from a prompt alone, and with reference images
+# The model a video, and an image, is made with for a person who chose none
+DEFAULT_VIDEO_MODEL = "kling-draft"
+DEFAULT_IMAGE_MODEL = "nano-banana-2"
+# A choice's models: from a prompt alone, and with reference images, the default first
 IMAGE_MODELS = {
+    "nano-banana-2": ("fal-ai/nano-banana-2", "fal-ai/nano-banana-2/edit"),
     "best": ("fal-ai/nano-banana-pro", "fal-ai/nano-banana-pro/edit"),
     "quick": ("meta/muse-image-2", "meta/muse-image-2/edit"),
 }
 # ByteDance's Seedream 5.5, from words and with references, which no preset runs: named for its records and its perks
 SEEDREAM = ("bytedance/seedream/v5.5/text-to-image", "bytedance/seedream/v5.5/edit")
-IMAGE_REFERENCES = {"best": 14, "quick": 10}
+IMAGE_REFERENCES = {"nano-banana-2": 14, "best": 14, "quick": 10}
 # The names a preset was called by before, each read as the one it is called now: a call or a record of an earlier
 # project that names one still works, and no description lists it
 PRESET_ALIASES = {"cheap": "quick"}
@@ -339,7 +364,8 @@ class Endpoint:
 
     `status` is fal's: `active` runs, anything else (`deprecated`) does not.
     `retires` is the day fal retires an active one, with what replaces it,
-    where fal has said.
+    where fal has said; `date` is the day the catalog gives it, by which the
+    list of models is ordered.
     """
 
     id: str
@@ -348,6 +374,7 @@ class Endpoint:
     description: str
     status: str
     retires: str | None = None
+    date: str | None = None
 
     @classmethod
     def listed(cls, model: dict[str, Any]) -> Endpoint:
@@ -363,6 +390,7 @@ class Endpoint:
             description=one_line(str(metadata.get("description") or "")),
             status=str(metadata.get("status") or "unknown"),
             retires=retires or None,
+            date=str(metadata.get("date") or "")[:10] or None,
         )
 
     def named(self) -> str:
@@ -540,9 +568,18 @@ class CatalogPreset:
     reference videos beside those it makes (`billed_seconds`); and `pace`
     how long fal takes to make a video of it, where that was measured: the
     seconds before anything comes, and those each second made adds at 480p
-    (`expected_seconds`, `wait_seconds`). `always_sound` marks an endpoint that
+    (`expected_seconds`, `wait_seconds`), which `pace_by_pixels` says grows
+    with the frame. `always_sound` marks an endpoint that
     makes every video with sound and has no switch for it, so a call that asks
     for sound is left as it is (`placed`).
+
+    The rest is what the preset is offered as (`media_models.preset_offer`):
+    `label` its name, `seconds` the shortest and longest it makes, `resolutions`
+    those it makes (its default in `defaults`), `shapes` the aspect ratios it
+    takes (empty for any), `prompt_characters` the longest prompt it takes (0
+    where its schema states none), and `most` the most references of each kind, by
+    `image`, `video`, and `audio`: a kind not named is not taken, and an empty
+    dict holds nothing here (`reference_refusal`).
     """
 
     plain: str
@@ -553,6 +590,13 @@ class CatalogPreset:
     second_prices: dict[str, float] | None = None
     pace: tuple[float, float] | None = None
     always_sound: bool = False
+    pace_by_pixels: bool = True
+    label: str = ""
+    seconds: tuple[int, int] = (0, 0)
+    resolutions: tuple[str, ...] = ()
+    shapes: tuple[str, ...] = ()
+    most: dict[str, int] = dataclasses.field(default_factory=dict)
+    prompt_characters: int = 0
 
     def endpoint(self, referenced: bool) -> str:
         """The endpoint a call runs: the one that takes references where it is given any."""
@@ -585,7 +629,9 @@ class CatalogPreset:
         over 480p's raised to `PIXEL_POWER`, which is what the takes measured
         at 1080p show: the pixels alone overstate them by a third. The figure
         is the upper edge of the runs measured, so a call usually ends a
-        little before it. It is what the page shows a call is expected to
+        little before it. A preset whose pace does not grow with the frame
+        (`pace_by_pixels` false, as measured of Kling) is expected the same at
+        every resolution. It is what the page shows a call is expected to
         take, what the agent tells the person (`takes.expected_seconds`), and
         what the wait is a multiple of (`wait_seconds`), so none can drift
         from another.
@@ -594,7 +640,7 @@ class CatalogPreset:
             return None
         start, each = self.pace
         lines = resolution.lower().removesuffix("p")
-        scale = max(1.0, (int(lines) / 480) ** (2 * PIXEL_POWER)) if lines.isdigit() else 1.0
+        scale = max(1.0, (int(lines) / 480) ** (2 * PIXEL_POWER)) if self.pace_by_pixels and lines.isdigit() else 1.0
         return start + each * seconds * scale
 
     def wait_seconds(self, seconds: float, resolution: str, shortest: float, longest: float) -> float:
@@ -611,6 +657,27 @@ class CatalogPreset:
 
 HAPPY_WAN = "alibaba/happy-wan/reference-to-video"
 HAPPY_WAN_WORDS = "alibaba/happy-wan/text-to-video"
+# Kling 4.5: with references, from words alone, from a first (and last) frame, and a 480p draft made into 1080p
+KLING = "kling/v4.5-preview/reference-to-video"
+KLING_WORDS = "kling/v4.5-preview/text-to-video"
+KLING_FRAME = "kling/v4.5-preview/image-to-video"
+KLING_FINISH = "kling/v4.5-preview/draft-to-video"
+# How long Kling takes on fal as measured, for a take (at 480p and straight at 1080p alike) and for finishing a draft. A
+# card is not to promise less than the person will wait, so each starts above its median. A take starts at 140 s and 12 s a
+# second: of 39 drafts of 3 to 45 s, 38 came within its whole minutes, a full 44 s one in 672 s. Finishing starts at 60 s
+# with 11 s a second: two drafts of 6 s finished in 91 s and 109 s, and one of 10 s in 172 s
+KLING_PACE = (140.0, 12.0)
+KLING_FINISH_PACE = (60.0, 11.0)
+# How long enlarging a draft to 1080p takes, as measured: about 13 s and 1 s a second of film
+ENLARGE_PACE = (13.0, 1.0)
+# What Kling publishes it charges a second at each resolution
+KLING_PRICES = {"480p": 0.066, "1080p": 0.246}
+# The longest prompt Kling takes, of English characters and of others, which it counts heavier: the English ones over the
+# first figure and the others over the second may not pass 1 together (`media_models.counted_characters`)
+KLING_PROMPT_CHARACTERS = (52_000, 22_000)
+# The longest film Kling makes here: its 45 less the longest board cut off the front
+KLING_SECONDS = (3, 43)
+KLING_SHAPES = ("auto", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9")
 # How long Happy Wan takes on fal, from submit to result, as measured at 480p: 187 to 265 s for 2 s takes, 221 s for
 # 4 s, and 420 to 466 s for 18 s; a 2 s take at 720p took 246 s, and two 21 s takes at 1080p between about 1,210 and
 # 1,370 s. Every one is within 240 s and 15 s a second made at its pixels' cost (`PIXEL_POWER`)
@@ -628,10 +695,37 @@ MUSE_PACE = (55.0, 1.05)
 TAKE_WAIT_MARGIN = 2.0
 # Presets that are endpoints of fal's catalog, by what they make, beside the presets built here (`IMAGE_MODELS`, `VIDEO_MODELS`)
 IMAGE_PRESETS = {
-    "storyboard": CatalogPreset("google/nano-banana-3", "google/nano-banana-3/edit", {"resolution": IMAGE_RESOLUTION}, SPELLED_NAMES),
+    "storyboard": CatalogPreset(
+        "google/nano-banana-3", "google/nano-banana-3/edit", {"resolution": IMAGE_RESOLUTION}, SPELLED_NAMES,
+        label="Nano Banana 3", resolutions=IMAGE_RESOLUTIONS,
+    ),
 }
+
+
+def kling_preset(label: str, resolution: str) -> CatalogPreset:
+    """Kling 4.5 as a preset at one of its two resolutions, the draft's 480p or the full 1080p."""
+    return CatalogPreset(
+        KLING_WORDS,
+        KLING,
+        {"resolution": resolution, "aspect_ratio": VIDEO_FRAME},
+        second_prices=KLING_PRICES,
+        pace=KLING_PACE,
+        pace_by_pixels=False,
+        always_sound=True,
+        label=label,
+        seconds=KLING_SECONDS,
+        resolutions=(resolution,),
+        shapes=KLING_SHAPES,
+        most={"image": 9},
+        prompt_characters=KLING_PROMPT_CHARACTERS[0],
+    )
+
+
+# `kling-draft` and `kling` run the same endpoints, so a preset looked for by its endpoint needs the resolution
 VIDEO_PRESETS = {
-    "cinematic": CatalogPreset(
+    "kling-draft": kling_preset("Kling 4.5 draft", "480p"),
+    "kling": kling_preset("Kling 4.5", "1080p"),
+    "happy-wan": CatalogPreset(
         HAPPY_WAN_WORDS,
         HAPPY_WAN,
         {"resolution": "720p", "aspect_ratio": VIDEO_FRAME},
@@ -639,6 +733,12 @@ VIDEO_PRESETS = {
         {"video": ReferenceLimit(2, 45, 45, 100 * MEGABYTE), "audio": ReferenceLimit(2, 45, 45, 15 * MEGABYTE)},
         {"480p": 0.05, "720p": 0.10, "1080p": 0.20},
         HAPPY_WAN_PACE,
+        label="Happy Wan",
+        seconds=(2, 45),
+        resolutions=("480p", "720p", "1080p"),
+        shapes=VIDEO_ASPECT_RATIOS,
+        most={"image": 50, "video": 10, "audio": 10},
+        prompt_characters=25_000,
     ),
     "long": CatalogPreset(
         MUSE_WORDS,
@@ -646,23 +746,38 @@ VIDEO_PRESETS = {
         {"resolution": "720p", "aspect_ratio": VIDEO_FRAME},
         pace=MUSE_PACE,
         always_sound=True,
+        label="Muse Video 2",
+        seconds=(4, 30),
+        resolutions=("720p",),
+        shapes=("16:9", "9:16", "1:1", "4:3", "3:4", "21:9"),
+        most={"image": 20, "audio": 5},
     ),
 }
 
 
-def video_preset(model: str) -> CatalogPreset | None:
+def video_preset(model: str, resolution: str | None = None) -> CatalogPreset | None:
     """The catalog preset a video model runs as, by its name or the id of an endpoint it runs, or nothing.
 
     A call may name the endpoint itself (`generate_video` takes any), and fal
     makes the same video in the same time whichever way it was named, so what
-    depends on the endpoint alone, its pace, is read through here.
+    depends on the endpoint alone, its pace, is read through here. Where two
+    presets run one endpoint (`kling-draft` and `kling`), `resolution` picks
+    the one that makes it, and without one the first is meant.
     """
     named = VIDEO_PRESETS.get(model)
-    return named or next((preset for preset in VIDEO_PRESETS.values() if model in (preset.plain, preset.referenced)), None)
+    if named is not None:
+        return named
+    running = [preset for preset in VIDEO_PRESETS.values() if model in (preset.plain, preset.referenced)]
+    return next((preset for preset in running if resolution in preset.resolutions), running[0] if running else None)
 
 
 # What each model the generation tools choose between is called by its maker, by endpoint
 MODEL_NAMES = {
+    KLING: "Kling 4.5",
+    KLING_WORDS: "Kling 4.5",
+    KLING_FRAME: "Kling 4.5",
+    KLING_FINISH: "Kling 4.5",
+    IMAGE_MODELS["nano-banana-2"][0]: "Nano Banana 2",
     IMAGE_MODELS["best"][0]: "Nano Banana Pro",
     IMAGE_MODELS["quick"][0]: "Muse Image 2",
     **dict.fromkeys(SEEDREAM, "Seedream 5.5"),
@@ -698,16 +813,18 @@ def preset_named(name: str) -> str:
 def top_models(made: str) -> list[str]:
     """The top models of what a generation tool makes, by their makers' names, at most `TOP_MODELS`.
 
-    Top is the order the tool reaches for them: its own choices in the order
-    its table lists them, the default first (`IMAGE_MODELS`, `VIDEO_MODELS`,
+    Top is the order the tool reaches for them: the default first
+    (`DEFAULT_VIDEO_MODEL`, `DEFAULT_IMAGE_MODEL`), then its other choices in
+    the order its table lists them (`IMAGE_MODELS`, `VIDEO_MODELS`,
     `AUDIO_MODELS`), then the presets that are endpoints of fal's catalog
-    (`IMAGE_PRESETS`, `VIDEO_PRESETS`). A choice that runs the same endpoint
-    as one before it (the video `draft`) is that model again, so it is not
-    listed twice, and an endpoint `MODEL_NAMES` does not name is left out.
+    (`IMAGE_PRESETS`, `VIDEO_PRESETS`). A choice that is a model already
+    listed (the video `draft`, `kling` beside `kling-draft`) is not listed
+    twice, and an endpoint `MODEL_NAMES` does not name is left out.
     """
     endpoints = {
         "image": [plain for plain, _ in IMAGE_MODELS.values()] + [preset.plain for preset in IMAGE_PRESETS.values()],
-        "video": [plain for plain, _ in VIDEO_MODELS.values()] + [preset.plain for preset in VIDEO_PRESETS.values()],
+        "video": [VIDEO_PRESETS[DEFAULT_VIDEO_MODEL].plain] + [plain for plain, _ in VIDEO_MODELS.values()]
+        + [preset.plain for preset in VIDEO_PRESETS.values()],
         "audio": list(AUDIO_MODELS.values()),
     }.get(made, [])
     names = [MODEL_NAMES[endpoint] for endpoint in endpoints if endpoint in MODEL_NAMES]
@@ -725,16 +842,33 @@ def reference_name(names: str, kind: str, place: int) -> str:
     return names.format(kind=kind.capitalize(), place=place)
 
 
+def listed_words(words: list[str]) -> str:
+    """Words as one phrase with the serial comma: `pictures`, `pictures and sounds`, `pictures, clips, and sounds`."""
+    if len(words) < 3:
+        return " and ".join(words)
+    return f"{', '.join(words[:-1])}, and {words[-1]}"
+
+
 def reference_refusal(preset: CatalogPreset, model: str, given: Iterable[tuple[str, str, float | None, int | None]]) -> str | None:
     """Why a preset does not take these references, in one sentence, or nothing where it takes them.
 
     `given` is each reference's tag, kind, length in seconds where it is
-    known, and size in bytes where it is known. Each of a kind the preset
+    known, and size in bytes where it is known. The kinds and how many of each
+    are held to `CatalogPreset.most`. Each of a kind the preset
     limits (`CatalogPreset.limits`) is held to its size and its length, and
     all of them to their length together; a length not known is fal's to
     check.
     """
     listed = list(given)
+    if preset.most:
+        counts = {kind: sum(of == kind for _, of, _, _ in listed) for kind in REFERENCE_NOUNS}
+        if any(count > preset.most.get(kind, 0) for kind, count in counts.items()):
+            taken = [f"{REFERENCE_NOUNS[kind]}s" for kind in REFERENCE_NOUNS if kind in preset.most]
+            most = listed_words([f"{preset.most[kind]} {REFERENCE_NOUNS[kind]}s" for kind in REFERENCE_NOUNS if kind in preset.most])
+            only = f"{listed_words(taken)} only, " if len(preset.most) < len(REFERENCE_NOUNS) else ""
+            if only and len(preset.most) == 1:
+                most = str(next(iter(preset.most.values())))
+            return f"{preset.label or model} takes {only}at most {most}."
     for kind, limit in preset.limits.items():
         noun = REFERENCE_NOUNS[kind]
         known = 0.0
@@ -780,6 +914,9 @@ class Generator(Protocol):
     def endpoint(self, endpoint: str) -> Endpoint | None:
         """The catalog's entry for an endpoint id, or nothing where fal has none."""
 
+    def listing(self, category: str) -> list[Endpoint]:
+        """Every active entry of one category of fal's catalog."""
+
     def schema(self, endpoint: str) -> Schema:
         """An endpoint's inputs and outputs, from its schema on fal."""
 
@@ -795,9 +932,9 @@ def image_arguments(
 ) -> tuple[str, dict[str, Any]]:
     """The model and the input of an image generation, its references given as URLs.
 
-    `resolution` is the best model's (`IMAGE_RESOLUTIONS`); the quick one has
-    a size of its own, and is sent an aspect ratio only where one is chosen
-    (module docblock).
+    `resolution` is one of `IMAGE_RESOLUTIONS`, for every preset but the quick
+    one, which has a size of its own and is sent an aspect ratio only where one
+    is chosen (module docblock).
     """
     plain, edit = IMAGE_MODELS[choice]
     if choice == "quick":
@@ -810,6 +947,16 @@ def image_arguments(
     if urls:
         arguments["image_urls"] = urls
     return (edit if urls else plain), arguments
+
+
+def boarded(endpoint: str, arguments: dict[str, Any]) -> int:
+    """The pictures a call's film opens on as a board: Kling's reference pictures for its reference endpoint, else none.
+
+    The call is sent longer by their board's time (`board.lead`, `board.led`)
+    and the film cut where it ends (`board.trimmed`); those seconds are billed
+    like any other.
+    """
+    return len(arguments.get("image_urls") or ()) if endpoint == KLING else 0
 
 
 def video_arguments(
@@ -1409,7 +1556,8 @@ def placed(schema: Schema, role: str, value: Any) -> tuple[str, Any] | None:
             raise Unfit(f"{schema.endpoint} makes a length {said} seconds; {value:g} is not.")
         whole = int(seconds) if float(seconds).is_integer() else seconds
         if field.choices is not None:
-            value = next((choice for choice in field.choices if str(choice) == str(whole)), str(whole))
+            # Matched as a number and sent as the schema writes it: `8`, `"8"`, or `"8s"`
+            value = next((choice for choice in field.choices if asked_number(choice) == seconds), str(whole))
         else:
             value = {"integer": round(seconds), "string": str(whole)}.get(field.kind, seconds)
     elif role == "resolution" and field is not None and field.choices is not None:
@@ -1713,9 +1861,16 @@ class Fal:
         return self.resume(self.submit(model, arguments), alive, limit_seconds)
 
     def submit(self, model: str, arguments: dict[str, Any]) -> fal_queue.QueueHandle:
-        """Send a queue submission once and return the private handle to be kept before polling."""
+        """Send a queue submission once and return the private handle to be kept before polling.
+
+        A call whose film opens with a board (`boarded`) is sent with the
+        board's time at its front (`board.led`); the caller's arguments stay
+        in the film's own time.
+        """
         if not is_endpoint(model):
             raise ValueError("The model is not a fal endpoint id.")
+        if boarded(model, arguments):
+            arguments = board.led(arguments)
         try:
             return fal_queue.submit(self.http, model, arguments)
         except fal_queue.QueueError as error:
@@ -1800,6 +1955,30 @@ class Fal:
                 raise CatalogUnreachable(f"fal's catalog answered with something else: {error}") from error
 
         return self.remembered(("models", query or "", category or "", str(limit)), ask)
+
+    def listing(self, category: str) -> list[Endpoint]:
+        """Every active entry of one category, page by page (`LISTING_PAGE` a page, at most `LISTING_PAGES`), kept an hour.
+
+        Raises:
+            CatalogUnreachable: fal did not answer with its catalog.
+        """
+
+        def ask() -> list[Endpoint]:
+            found: list[Endpoint] = []
+            params: dict[str, Any] = {"category": category, "limit": LISTING_PAGE}
+            for _ in range(LISTING_PAGES):
+                listed = self.read(self.http, f"{PLATFORM_URL}/models", params)
+                try:
+                    found += [Endpoint.listed(model) for model in (listed or {}).get("models") or []]
+                    cursor = (listed or {}).get("next_cursor") if (listed or {}).get("has_more") else None
+                except (AttributeError, KeyError, TypeError) as error:
+                    raise CatalogUnreachable(f"fal's catalog answered with something else: {error}") from error
+                if not cursor:
+                    break
+                params = {**params, "cursor": cursor}
+            return [endpoint for endpoint in found if endpoint.status == "active"]
+
+        return self.remembered(("listing", category), ask)
 
     def endpoint(self, endpoint: str) -> Endpoint | None:
         """The catalog's entry for an endpoint id, whatever its status, or nothing where fal has none.

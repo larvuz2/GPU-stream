@@ -1,6 +1,6 @@
 ---
 name: previs-film
-description: Makes a generated film scene whose camera, blocking, and timing are settled first in a rough 3D draft, then written into the prompt as numbers, with a style learned as numbers from videos the person likes. Use it whenever the person says make me a 30-second film scene, I want control of the camera, previs, animatic, block it out first, 3D draft, or like that film I love (in Spanish quiero controlar la cámara, haz un boceto 3D primero, como esa película), or wants camera moves and timing to come out as planned, up to 30 seconds a take with sound and lines. A film made from storyboards and acted takes is cinematic's; a film over three minutes is movie's.
+description: Makes a generated film scene whose camera, blocking, and timing are settled first in a rough 3D draft, then written into the prompt as numbers, up to 30 seconds a take with sound and lines, its style learned as numbers from videos the person brings. Open it only when the person asks to control the camera or to see a 3D draft first: I want control of the camera, previs, animatic, block it out first, 3D draft, camera moves and timing exactly as planned (in Spanish quiero controlar la cámara, haz un boceto 3D primero). A film or a scene asked for without either is cinematic's, one like a film they love included; a film over three minutes is movie's.
 disciplines: all
 ---
 
@@ -20,14 +20,15 @@ the plan and whose moves go the way the draft went.
 
 ## When this applies
 
-A scene or short film of 4 to 30 seconds (longer in parts) where the person cares where the camera
-goes and when things happen, or wants the manner of videos they show you. Say which way you take:
+Only when the person asks to control the camera, or to see the scene in 3D before it is filmed: a
+scene or short film of 4 to 30 seconds (longer in parts). Say which way you take:
 
-- **This one** when the camera and the timing are the point, or one long take with sound and lines.
-- **`cinematic`** when the film lives on acting: a locked cast, voices, storyboards, takes
-  of up to 45 seconds, up to three minutes. Its camera rehearsal is optional and sends the gray
-  video to Happy Wan as motion to trace, which is right when the take should follow the draft's
-  composition closely.
+- **This one** when they asked for the camera or a draft, in any words.
+- **`cinematic`** for every other film or scene of up to three minutes, a 30-second one and one
+  "like that film I love" included: a locked cast, voices, storyboards, takes of up to 43 seconds.
+  Its camera rehearsal is optional and sends the gray video to Happy Wan (`happy-wan`, takes of 2 to
+  45 seconds) as motion to trace, which is right when the take should follow the draft's composition
+  closely.
 - **`movie`** for anything over three minutes or planned as a series.
 - **The WHITEOUT example** in `cinematic` for a reveal built on empty space, weather, and scale: use
   its plan shapes in the draft here.
@@ -107,7 +108,7 @@ will play), the shots, and the lenses yourself, and say them in plain words.
 
 The draft renders in seconds in the workspace. A take takes about a minute for 8 seconds and a
 minute and a half for 18 to 30. `cutroom study` reads ten minutes of video in about a minute.
-Pictures take about ten seconds on `quick` and forty on `best`, however many go at once.
+Pictures take about ten seconds at 1K and under twenty at 2K, however many go at once.
 
 ## What is not possible yet
 

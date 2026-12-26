@@ -349,7 +349,7 @@ export interface SettingOption {
 }
 
 /**
- * A setting of the person's account: a plain switch, a choice, or the model the agent runs on.
+ * A setting of the person's account: a plain switch, a choice, or a model.
  *
  * The control plane reads the same entries: it keeps what a person changed and refuses an id or a
  * value they do not offer, so a new setting is an entry here and the code that reads it.
@@ -364,12 +364,15 @@ export interface Setting {
   /** One line on what it changes. */
   help: string;
   /**
-   * `toggle` for a switch, on or off; `choice` for one of {@link Setting.options}; or `model` for a
-   * model the agent runs on, by its identifier, or the empty string for the deployment's default.
-   * The models a `model` setting offers are the control plane's, not the catalog's, since they
-   * depend on which providers the deployment has a key for (`GET /v1/agent/models`).
+   * `toggle` for a switch, on or off; `choice` for one of {@link Setting.options}; `model` for a
+   * model the agent runs on, by its identifier, or the empty string for the deployment's default;
+   * or `media_model` for the model videos or pictures are made with, or the empty string for
+   * Moody's choice. The models of the last two are the control plane's, not the catalog's, since
+   * they depend on what the deployment can reach (`GET /v1/agent/models`, `GET /v1/media/models`).
    */
   kind: string;
+  /** What a `media_model` setting's model makes, `video` or `image` ({@link mediaKind}). */
+  makes?: string;
   /** What a `choice` offers. */
   options?: SettingOption[];
   /** The value that applies until the person changes it. */
@@ -385,6 +388,16 @@ export interface Setting {
    * setting.
    */
   skills?: Record<string, string>;
+}
+
+/**
+ * What a `media_model` setting's model makes, as the list of the models on offer names it.
+ *
+ * @param setting The setting.
+ * @returns `video` or `image`, or `undefined` where the catalog says neither.
+ */
+export function mediaKind(setting: Setting): 'video' | 'image' | undefined {
+  return setting.makes === 'video' || setting.makes === 'image' ? setting.makes : undefined;
 }
 
 /** A loop the agent can run on: the Claude Agent SDK's, or Moody's own. */
