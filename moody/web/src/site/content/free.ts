@@ -29,11 +29,14 @@ const PARTS = [CLIPS, WINDOW].filter((part) => part !== '').join(', and ');
 /** That the free credits also cover the free video and Blender minutes; `''` with neither. */
 export const FREE_COVER = PARTS === '' ? '' : `The free credits also cover ${PARTS}.`;
 
+/** What the free credits make first, as a phrase. */
+export const FREE_FIRST = clips <= 0 ? 'first pictures' : `first pictures and ${clips === 1 ? 'one short video' : `${clips} short videos`}`;
+
 /** What the free credits are for, after a sentence that names them, where there is room for one line. */
 export const FREE_START =
   clips <= 0
-    ? 'They cover your first pictures; video comes with a plan.'
-    : `They cover your first pictures and ${clips === 1 ? 'one short video' : `${clips} short videos`} with sound; more video comes with a plan.`;
+    ? `They cover your ${FREE_FIRST}; video comes with a plan.`
+    : `They cover your ${FREE_FIRST} with sound; more video comes with a plan.`;
 
 /** How Blender work is made without a machine, which any account has. */
 export const AGENT_BLENDER =

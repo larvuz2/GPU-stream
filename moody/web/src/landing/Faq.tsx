@@ -72,7 +72,7 @@ function questions(): Question[] {
     },
     {
       question: 'How is it billed?',
-      answer: `With credits. A new account starts with ${creditCount(catalog.signup_credits)} free credits and no card. ${FREE_COVER} ${BEYOND_FREE} Plans give ${choiceFormat.format(catalog.plans.map((plan) => `${creditCount(plan.week_credits)} credits a week for ${usd(plan.usd)} a month`))}, and you can top up on it any time with extra credits, used after the week’s allowance. Credits pay for the agent, what it generates, and the machines engines run on by the hour; with your own Claude key in Settings, Anthropic bills you for Claude instead.`,
+      answer: `With credits. A new account starts with ${creditCount(catalog.signup_credits)} free credits and no card. ${FREE_COVER} ${BEYOND_FREE} Plans give ${choiceFormat.format(catalog.plans.map((plan) => `${creditCount(plan.week_credits)} credits a week for ${usd(plan.usd)} a month`))}, and on a plan you can top up any time with extra credits, used after the week’s allowance. Credits pay for the agent, what it generates, and the machines engines run on by the hour; with your own Claude key in Settings, Anthropic bills you for Claude instead.`,
     },
   ];
   for (const app of appsWithStatus('byol')) {

@@ -39,7 +39,7 @@ export const VIDEO_LABEL = 'AI video maker';
 export const VIDEO_TITLE = `AI Video Maker: Type an Idea, Get a Video With Voice | ${brand}`;
 
 /** The page's meta description, at most 160 characters. */
-export const VIDEO_DESCRIPTION = `Type an idea, and ${brand} writes, voices, and animates a short vertical video. Start from seven styles or describe your own. Start free, with no card.`;
+export const VIDEO_DESCRIPTION = `Type an idea, and ${brand} writes, voices, and animates a short vertical video. Start from seven styles or describe your own. Free to start, no card needed.`;
 
 /** When the page's copy last changed, for the sitemap and its structured data. */
 export const VIDEO_UPDATED = '2026-12-09';

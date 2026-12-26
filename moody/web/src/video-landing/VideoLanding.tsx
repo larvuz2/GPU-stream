@@ -23,11 +23,12 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Clapperboard, MessagesSquare, PenLine, Sparkles } from 'lucide-react';
-import { brand } from '../lib/catalog';
+import { brand, catalog } from '../lib/catalog';
+import { creditCount } from '../lib/format';
 import { replaceHash, useHash } from '../lib/hash';
-import { START_FREE } from '../lib/startFree';
 import { PROOF } from '../landing/proof';
 import { artSrcSet } from '../landing/media';
+import { FREE_START } from '../site/content/free';
 import type { SiteData } from '../site/data';
 import { CREATE_HASH, siteLinks } from '../site/links';
 import { SiteShell } from '../site/SiteShell';
@@ -181,7 +182,7 @@ export function VideoLanding({ site }: VideoLandingProps) {
                   </ul>
                 </div>
                 <p className="mt-3 text-sm text-faint">
-                  {START_FREE}
+                  Start with {creditCount(catalog.signup_credits)} free credits, no card needed. {FREE_START}
                 </p>
                 <p className="sr-only" aria-live="polite">
                   {status}

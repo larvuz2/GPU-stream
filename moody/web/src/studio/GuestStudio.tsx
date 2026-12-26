@@ -52,6 +52,7 @@ import { ApiError, type GuestReplyKey, type Project } from '../lib/api';
 import { brand } from '../lib/catalog';
 import { sendsOnEnter } from '../lib/enterKey';
 import type { GuestService } from '../lib/guest';
+import { FREE_FIRST } from '../site/content/free';
 import { ActivityLine, AgentRow, UserMessage } from './Conversation';
 import { keepDraft, returnAddress, SEND_FIRST, type GuestStart, type ProjectDraft } from './deeplink';
 import { useMediaQuery } from './hooks';
@@ -564,8 +565,8 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
         guest={{
           title: written ? 'Sign in to see the rest' : 'Sign in to start your project',
           lede: written
-            ? 'Your project is waiting. New accounts get free credits for their first pictures.'
-            : `${brand} is ready to start on this. New accounts get free credits for their first pictures.`,
+            ? `Your project is waiting. New accounts get free credits for their ${FREE_FIRST}.`
+            : `${brand} is ready to start on this. New accounts get free credits for their ${FREE_FIRST}.`,
           returnTo: demo ? window.location.href : returnAddress(carried),
           onSignedIn: () => {
             onSignedIn(carried);
