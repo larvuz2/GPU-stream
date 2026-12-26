@@ -31,7 +31,7 @@ WHITE, LIME = (255, 255, 255), (198, 255, 61)
 NOTES = ((255, 173, 69), (255, 80, 161), (48, 196, 255), (158, 255, 75))
 HEADS = ((110, "1 loop"), (220, "2 loops"), (330, "3 loops"), (440, "4 loops"))
 CAPTIONS = (
-    (-1.0, 3.3, "pluck a string:|one loop, one note"),
+    (-1.0, 3.3, "one string, one loop:|its lowest note"),
     (3.45, 7.3, "touch the middle:|twice as fast"),
     (7.45, 11.3, "touch a third:|three times as fast"),
     (11.45, 15.6, "touch a quarter:|four times as fast"),
@@ -81,10 +81,10 @@ def overlay(t: float) -> Image.Image:
 
     for on, off, text in CAPTIONS:
         for index, line in enumerate(text.split("|")):
-            word(CENTER_X, 1438 + 78 * index, line, CAPTION, WHITE, ramp(t, on, off))
+            word(CENTER_X, 1398 + 78 * index, line, CAPTION, WHITE, ramp(t, on, off))
     end = ramp(t, 18.85, 99.0)
-    word(CENTER_X, 1438, "Drawn in code.", CAPTION, WHITE, end)
-    word(CENTER_X, 1518, "open moody.tools", ADDRESS, LIME, end)
+    word(CENTER_X, 1398, "Drawn in code.", CAPTION, WHITE, end)
+    word(CENTER_X, 1478, "open moody.tools", ADDRESS, LIME, end)
     return words
 
 
