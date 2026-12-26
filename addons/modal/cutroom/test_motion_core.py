@@ -275,6 +275,17 @@ def test_the_mix_is_as_long_as_the_video_and_takes_music_named_by_a_string(proje
     assert mixes[0] != mixes[1], "music named by a string is laid under the voice"
 
 
+@needs_ffmpeg
+def test_music_plays_on_after_the_voice_ends(project: Path):
+    folder = write_scene(project / "motion" / "tail", [], length=8, music="song.wav")
+    tone(folder / "voice.wav", 3.0)
+    tone(folder / "song.wav", 3.0, 880)
+    with wave.open(str(sound.mix(spec.load(folder), folder / "mix.wav"))) as w:
+        samples = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768
+    after = samples[2 * int(4.5 * sound.SR) : 2 * int(5.5 * sound.SR)]
+    assert np.sqrt(np.mean(after**2)) > 0.001, "the music is heard between the voice's end and its own fade"
+
+
 def test_a_nested_cue_on_a_word_never_said_is_a_problem_not_a_crash(project: Path):
     folder = write_scene(
         project / "motion" / "n",

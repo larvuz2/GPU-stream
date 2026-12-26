@@ -397,8 +397,8 @@ def _mix(scene: Any, out: Path, log: Any) -> None:
     if voice is not None:
         delay = int(round(scene.voice_start / scene.fps * 1000))
         inputs += media(voice)
-        # With music the voice is split, one copy the sidechain that ducks the bed
-        parts.append(f"[{n}:a]aresample={SR},aformat=sample_fmts=fltp:channel_layouts=stereo,adelay={delay}|{delay}" + ("[v0];[v0]asplit=2[voice][key]" if has_music else "[voice]"))
+        # With music the voice is split, one copy the sidechain that ducks the bed, padded since the compressor ends with it
+        parts.append(f"[{n}:a]aresample={SR},aformat=sample_fmts=fltp:channel_layouts=stereo,adelay={delay}|{delay}" + ("[v0];[v0]asplit=2[voice][v1];[v1]apad[key]" if has_music else "[voice]"))
         labels.append("[voice]")
         n += 1
     inputs += ["-i", str(foley)]
