@@ -44,7 +44,7 @@ LINES = [
     (16.3, "Each tooth fits one pin.", [("Each tooth fits one pin.", HIGH)], 18.1),
     (18.6, "Click. Now it can turn.", [("Click. Now it can turn.", HIGH)], 20.6),
     (22.1, "No camera fits in a lock.", [("No camera fits in a lock.", HIGH)], 23.9),
-    (24.1, "Describe a film like this to an AI.", [("Describe a film like this", HIGH), ("to an AI.", HIGH + 100)], 26.3),
+    (24.0, "Chat with an AI, and it draws the film.", [("Chat with an AI,", HIGH), ("and it draws the film.", HIGH + 100)], 26.35),
     (26.45, "Moody dot tools.", [("Open moody.tools", HIGH + 40)], SECONDS),
 ]
 
