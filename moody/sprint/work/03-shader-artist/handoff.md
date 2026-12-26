@@ -24,7 +24,8 @@
 
 **Known limits:** V81's beam colors thin only in the last stretch of the path, and the blue glow of the air
 behind them softens it. Its air is far thicker than real, and the screen does not say "not to scale". The
-second figure on the globe is small. V69's two small notes (the block label at 18 folds, the double column
+second figure on the globe is small. In V78's last two seconds the raised fist lies on the top of the drop's track.
+V69's two small notes (the block label at 18 folds, the double column
 near 13.5 s) are not done; the Gatekeeper asked for them only if it is rendered again.
 
 ## Next
