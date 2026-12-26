@@ -1,14 +1,13 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Write V17's scene beside this file: the planets' years as charts that build, ending on Venus."""
+"""Write V17's scene beside this file: a riddle about a spin, the inner planets' years, and Venus."""
 
 import json
 from pathlib import Path
 
-SOURCE = "NASA Planetary Fact Sheet (NSSDCA)"
-# Inset from the top and the right of the panel, which the apps' own buttons and bars cover.
-AREA = [0.02, 0.07, 0.89, 0.89]
+SOURCE = "Source: NASA Planetary Fact Sheet (NSSDCA), in Earth days"
+GREY, GREEN = [178, 172, 162], [30, 150, 110]
 
 
 def cue(word: str, off: int = 0, nth: int = 0) -> dict:
@@ -16,63 +15,56 @@ def cue(word: str, off: int = 0, nth: int = 0) -> dict:
     return {"word": word, "off": off, "nth": nth}
 
 
-def chart(id: str, kind: str, at, place: str, **more) -> dict:
-    """One chart that stays on its panel to the end."""
-    return {"id": id, "kind": kind, "at": at, "until": "end", "place": place, "area": AREA, **more}
-
-
 def scene() -> dict:
-    """The whole scene."""
+    """The whole scene, held on one shot so that the drawings and the words share screen pixels."""
+    els: list[dict] = []
 
-    def row(label: str, value: float, at: dict) -> dict:
-        return {"label": label, "value": value, "at": at}
+    def add(id: str, kind: str, at, until="end", **more) -> None:
+        els.append({"id": id, "kind": kind, "at": at, "until": until, **more})
 
-    def move(at: dict, view: str) -> dict:
-        return {"at": at, "view": view, "dur": 16, "ease": "smoother"}
+    def text(id: str, at, until, words: str, x: int, y: int, size: int, **more) -> None:
+        add(id, "text", at, until, text=words, screen=[x / 1080, y / 1920], size=size, arrive="cut", leave="cut", sound="none",
+            **{"font": "title", **more})
 
-    def drift(at: dict, panel: str, dur: int) -> dict:
-        """A slow push into a panel, so it never stands still while a number is heard."""
-        return {"at": at, "view": {"at": panel, "zoom": 1.04}, "dur": dur, "ease": "linear"}
+    days, turn, end = cue("mercury", -8), cue("so", -6), cue("chart", -6)
+    named = [cue("mercury"), cue("venus"), cue("earth"), cue("mars")]
 
-    elements = [
-        chart("q", "headline", "start", "hook", kicker="The riddle", per_letter=0.3,
-              text="On one planet, a single *spin* outlasts the *whole year.*"),
-        chart("days", "bars", cue("mercury", -10), "days", kicker="One trip around the Sun", title="A year, in days",
-              source=SOURCE, delay=2, data=[
-                  row("Mercury", 88, cue("mercury")), row("Venus", 225, cue("venus")),
-                  row("Earth", 365, cue("earth")), row("Mars", 687, cue("mars"))]),
-        chart("years", "bars", cue("now", -4), "years", kicker="Farther out", title="A year, in Earth years",
-              source=SOURCE, highlight="Neptune", delay=2, data=[
-                  row("Earth", 1, cue("years", -4)), row("Jupiter", 12, cue("jupiter")),
-                  row("Saturn", 29, cue("saturn")), row("Uranus", 84, cue("uranus")),
-                  row("Neptune", 165, cue("neptune"))]),
-        chart("spin", "compare", cue("slow", -12), "venus", title="Venus", deck="In Earth days", source=SOURCE,
-              change="+18 days",
-              left={"label": "Its year", "value": 225, "at": cue("venus", 0, 1)},
-              right={"label": "One spin", "value": 243, "at": cue("turn", -2)}),
-        chart("end", "headline", cue("chart", -4), "end", kicker="Your turn", per_letter=0.4,
-              text="Chart your own story at *moody.tools*"),
-    ]
-    camera = [
-        {"at": "start", "view": "hook"},
-        drift(cue("on", 8), "hook", 70),
-        move(cue("mercury", -16), "days"),
-        drift(cue("mercury", 2), "days", 210),
-        move(cue("now", -8), "years"),
-        drift(cue("now", 10), "years", 220),
-        move(cue("slow", -16), "venus"),
-        drift(cue("slow", 2), "venus", 100),
-        move(cue("chart", -12), "end"),
-        drift(cue("chart", 6), "end", 120),
-    ]
+    text("hook", "start", days, "On one planet,\na single spin\noutlasts the year.", 515, 440, 82)
+    add("riddle", "riddle", "start", days)
+
+    text("title", days, turn, "One trip around the Sun", 515, 310, 66)
+    add("sky", "orrery", days, turn, center=[515, 750], named=named)
+    rows = (("Mercury", 88, "mercury"), ("Venus", 225, "venus"), ("Earth", 365, "earth"), ("Mars", 687, "mars"))
+    for i, (name, value, word) in enumerate(rows):
+        y = 1180 + i * 82
+        width = round(value / 687 * 520)
+        text(f"n{i}", cue(word), turn, name, 170, y + 24, 42)
+        add(f"b{i}", "bar", cue(word), turn, x=300, y=y, grow=[[cue(word), width]], color=GREEN if name == "Venus" else GREY)
+        text(f"v{i}", cue(word, 14), turn, str(value), 300 + width + 60, y + 24, 48)
+    text("source", days, turn, SOURCE, 515, 1525, 26, font="label")
+
+    text("name", turn, end, "Venus", 515, 320, 110)
+    add("globe", "venus", turn, end, center=[515, 690], r=270)
+    scale = 800 / 243
+    year, spin = round(225 * scale), 800
+    text("yl", turn, end, "Its year: 225 days", 515, 1040, 58)
+    add("yb", "bar", turn, end, x=110, y=1095, h=90, grow=[[cue("venus", 0, 1), year]], color=GREY)
+    text("sl", cue("turn", -4), end, "One spin: 243 days", 515, 1255, 58)
+    add("sb", "bar", cue("turn", -4), end, x=110, y=1310, h=90, dur=30, color=GREEN,
+        grow=[[cue("takes"), year - 40], [cue("eighteen"), spin]])
+    add("edge", "mark", cue("eighteen", -6), end, x=110 + year, y0=1075, y1=1420)
+    text("plus", cue("eighteen", 8), end, "+18 days", 770, 1450, 72, color="accent")
+    text("source2", turn, end, SOURCE, 515, 1520, 24, font="label")
+
+    text("cta", end, "end", "Chart your own\nstory at\nmoody.tools", 515, 500, 104)
+    add("sky2", "orrery", end, center=[515, 1140], size=0.95)
+
     return {
-        "size": "1080x1920", "fps": 30, "voice": "voice.wav", "timing": "timing.json", "voice_start": 0, "tail": 1.3,
-        "music": None, "sounds": "synth", "style": "chart", "cast": {},
-        "world": {"panels": ["hook", "days", "years", "venus", "end"]},
-        "beats": [{"at": "start", "title": "Riddle"}, {"at": cue("mercury"), "title": "Days"},
-                  {"at": cue("now"), "title": "Years"}, {"at": cue("slow"), "title": "Venus"},
-                  {"at": cue("chart"), "title": "Make yours"}],
-        "camera": camera, "elements": elements,
+        "size": "1080x1920", "fps": 30, "voice": "voice.wav", "timing": "timing.json", "voice_start": 0, "tail": 1.0,
+        "music": None, "sounds": "synth", "style": "orbit", "cast": {}, "world": {"panels": ["one"]},
+        "beats": [{"at": "start", "title": "Riddle"}, {"at": cue("mercury"), "title": "Years"},
+                  {"at": cue("so"), "title": "Venus"}, {"at": cue("chart"), "title": "Make yours"}],
+        "camera": [{"at": "start", "view": "one"}], "elements": els,
     }
 
 

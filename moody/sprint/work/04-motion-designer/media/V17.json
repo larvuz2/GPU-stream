@@ -13,19 +13,16 @@
    "source": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/ (search summary only)"
   },
   {
-   "text": "Year in Earth years: Jupiter 12, Saturn 29, Uranus 84, Neptune 165",
-   "source": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/ (search summary only) ; the fact sheet's tropical ratio table gives 163.7 for Neptune, its sidereal period 60,189 days is 164.8 years"
-  },
-  {
    "text": "Chart your own story at moody.tools",
    "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: the Cut Room's styles)"
   }
  ],
  "credits": [
   "Voice: Kokoro (Apache-2.0), am_michael",
-  "Fonts: the chart style's (OFL)"
+  "Fonts: the chart style's (OFL)",
+  "Planets, orbits, and bars drawn in motion/styles/orbit.py"
  ],
- "seconds": 29.2,
+ "seconds": 23.6,
  "sound": "draft",
  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V17"
 }

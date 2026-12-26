@@ -13,9 +13,9 @@
   "Story: written for this video",
   "Voice: Kokoro (Apache-2.0), bm_george",
   "Font: IM Fell English (OFL)",
-  "The coyote is the Cut Room's fox puppet in ochre; hill and pond drawn in layout.py"
+  "The coyote is the Cut Room's fox puppet in ochre; hill, pond, and tumble drawn in motion/styles/fable.py"
  ],
- "seconds": 26.1,
+ "seconds": 25.8,
  "sound": "draft",
  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V18"
 }

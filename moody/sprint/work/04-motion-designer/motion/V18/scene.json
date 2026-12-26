@@ -4,10 +4,10 @@
  "voice": "voice.wav",
  "timing": "timing.json",
  "voice_start": 0,
- "tail": 1.3,
+ "tail": 1.0,
  "music": null,
  "sounds": "synth",
- "style": "theater",
+ "style": "fable",
  "world": {},
  "cast": {
   "c": {
@@ -88,100 +88,9 @@
    },
    "view": {
     "at": "center",
-    "zoom": 1.1
+    "zoom": 1.0
    },
    "dur": 1,
-   "ease": "smoother"
-  },
-  {
-   "at": {
-    "word": "landed",
-    "off": -14,
-    "nth": 0
-   },
-   "view": {
-    "at": "center-0.05",
-    "zoom": 1.1
-   },
-   "dur": 1,
-   "ease": "smoother"
-  },
-  {
-   "at": {
-    "word": "there",
-    "off": 0,
-    "nth": 0
-   },
-   "view": {
-    "at": "center+0.05",
-    "zoom": 1.22
-   },
-   "dur": 50,
-   "ease": "smoother"
-  },
-  {
-   "at": {
-    "word": "pieces",
-    "off": 0,
-    "nth": 0
-   },
-   "view": {
-    "at": "center",
-    "zoom": 1.12
-   },
-   "dur": 24,
-   "ease": "smoother"
-  },
-  {
-   "at": {
-    "word": "sat",
-    "off": 0,
-    "nth": 0
-   },
-   "view": {
-    "at": "center+0.02",
-    "zoom": 1.3
-   },
-   "dur": 70,
-   "ease": "smoother"
-  },
-  {
-   "at": {
-    "word": "some",
-    "off": 0,
-    "nth": 0
-   },
-   "view": {
-    "at": "center",
-    "zoom": 1.12
-   },
-   "dur": 60,
-   "ease": "smoother"
-  },
-  {
-   "at": {
-    "word": "tell",
-    "off": 0,
-    "nth": 0
-   },
-   "view": {
-    "at": "center",
-    "zoom": 1.2
-   },
-   "dur": 40,
-   "ease": "smoother"
-  },
-  {
-   "at": {
-    "word": "dot",
-    "off": 0,
-    "nth": 0
-   },
-   "view": {
-    "at": "center",
-    "zoom": 1.34
-   },
-   "dur": 55,
    "ease": "smoother"
   }
  ],
@@ -211,7 +120,7 @@
    "dur": 16
   },
   {
-   "id": "water",
+   "id": "shore",
    "kind": "scene",
    "at": {
     "word": "landed",
@@ -290,7 +199,7 @@
   },
   {
    "id": "hill",
-   "kind": "prop",
+   "kind": "hill",
    "at": {
     "word": "so",
     "off": -8,
@@ -300,12 +209,7 @@
     "word": "landed",
     "off": -14,
     "nth": 0
-   },
-   "file": "hill.png",
-   "height": 1.15,
-   "place": "center",
-   "arrive": "cut",
-   "sound": "none"
+   }
   },
   {
    "id": "c2",
@@ -317,12 +221,12 @@
    },
    "until": {
     "word": "fell",
-    "off": -1,
+    "off": -6,
     "nth": 0
    },
    "who": "c",
-   "place": "center",
-   "dy": -330,
+   "place": "center+0.0",
+   "dy": -605,
    "actions": [
     {
      "at": {
@@ -331,7 +235,7 @@
       "nth": 0
      },
      "do": "jump",
-     "to": "center"
+     "to": "center+0.05"
     },
     {
      "at": {
@@ -340,121 +244,16 @@
       "nth": 1
      },
      "do": "jump",
-     "to": "center"
+     "to": "center+0.12"
     }
    ]
   },
   {
-   "id": "fall0",
-   "kind": "actor",
+   "id": "fall",
+   "kind": "tumble",
    "at": {
     "word": "fell",
-    "off": -2,
-    "nth": 0
-   },
-   "until": {
-    "word": "fell",
-    "off": 1,
-    "nth": 0
-   },
-   "who": "c",
-   "place": "center+0.1",
-   "dy": -290,
-   "actions": [
-    {
-     "at": {
-      "word": "fell",
-      "off": -2,
-      "nth": 0
-     },
-     "do": "fall"
-    },
-    {
-     "at": {
-      "word": "fell",
-      "off": -2,
-      "nth": 0
-     },
-     "expression": "surprised"
-    }
-   ]
-  },
-  {
-   "id": "fall1",
-   "kind": "actor",
-   "at": {
-    "word": "fell",
-    "off": 1,
-    "nth": 0
-   },
-   "until": {
-    "word": "fell",
-    "off": 4,
-    "nth": 0
-   },
-   "who": "c",
-   "place": "center+0.25",
-   "dy": -210,
-   "actions": [
-    {
-     "at": {
-      "word": "fell",
-      "off": 1,
-      "nth": 0
-     },
-     "do": "fall"
-    },
-    {
-     "at": {
-      "word": "fell",
-      "off": 1,
-      "nth": 0
-     },
-     "expression": "surprised"
-    }
-   ]
-  },
-  {
-   "id": "fall2",
-   "kind": "actor",
-   "at": {
-    "word": "fell",
-    "off": 4,
-    "nth": 0
-   },
-   "until": {
-    "word": "fell",
-    "off": 7,
-    "nth": 0
-   },
-   "who": "c",
-   "place": "center+0.4",
-   "dy": -120,
-   "actions": [
-    {
-     "at": {
-      "word": "fell",
-      "off": 4,
-      "nth": 0
-     },
-     "do": "fall"
-    },
-    {
-     "at": {
-      "word": "fell",
-      "off": 4,
-      "nth": 0
-     },
-     "expression": "surprised"
-    }
-   ]
-  },
-  {
-   "id": "fall3",
-   "kind": "actor",
-   "at": {
-    "word": "fell",
-    "off": 7,
+    "off": -6,
     "nth": 0
    },
    "until": {
@@ -463,13 +262,13 @@
     "nth": 0
    },
    "who": "c",
-   "place": "center+0.5",
-   "dy": 0,
+   "place": "center",
+   "dy": -605,
    "actions": [
     {
      "at": {
       "word": "fell",
-      "off": 7,
+      "off": -6,
       "nth": 0
      },
      "do": "fall"
@@ -477,68 +276,41 @@
     {
      "at": {
       "word": "fell",
-      "off": 7,
+      "off": -6,
       "nth": 0
      },
      "expression": "surprised"
     }
-   ]
+   ],
+   "from_point": [
+    610,
+    790
+   ],
+   "to_point": [
+    930,
+    1720
+   ],
+   "turns": 2
   },
   {
-   "id": "p1",
-   "kind": "prop",
+   "id": "water",
+   "kind": "pond",
    "at": {
     "word": "landed",
     "off": -14,
-    "nth": 0
-   },
-   "until": {
-    "word": "broke",
-    "off": 0,
-    "nth": 0
-   },
-   "file": "pond.png",
-   "height": 1.3,
-   "place": "center+0.35",
-   "dy": -0.3,
-   "arrive": "cut",
-   "sound": "none"
-  },
-  {
-   "id": "p2",
-   "kind": "prop",
-   "at": {
-    "word": "broke",
-    "off": 0,
-    "nth": 0
-   },
-   "until": {
-    "word": "came",
-    "off": -4,
-    "nth": 0
-   },
-   "file": "broken.png",
-   "height": 1.3,
-   "place": "center+0.35",
-   "dy": -0.3,
-   "arrive": "cut",
-   "sound": "pop"
-  },
-  {
-   "id": "p3",
-   "kind": "prop",
-   "at": {
-    "word": "came",
-    "off": -4,
     "nth": 0
    },
    "until": "end",
-   "file": "pond.png",
-   "height": 1.3,
-   "place": "center+0.35",
-   "dy": -0.3,
-   "arrive": "cut",
-   "sound": "pop"
+   "broken": {
+    "word": "broke",
+    "off": 0,
+    "nth": 0
+   },
+   "whole": {
+    "word": "sat",
+    "off": 10,
+    "nth": 0
+   }
   },
   {
    "id": "c3",
@@ -550,10 +322,8 @@
    },
    "until": "end",
    "who": "c",
-   "place": [
-    1200,
-    800
-   ],
+   "place": "center-0.55",
+   "dy": -135,
    "actions": [
     {
      "at": {
@@ -562,7 +332,15 @@
       "nth": 0
      },
      "do": "jump",
-     "to": "center-0.4"
+     "to": "center-0.55"
+    },
+    {
+     "at": {
+      "word": "there",
+      "off": -6,
+      "nth": 0
+     },
+     "face": "right"
     },
     {
      "at": {
@@ -587,7 +365,7 @@
       "nth": 0
      },
      "do": "jump",
-     "to": "center+0.25"
+     "to": "center+0.2"
     },
     {
      "at": {
@@ -596,7 +374,15 @@
       "nth": 0
      },
      "do": "jump",
-     "to": "center-0.4"
+     "to": "center-0.6"
+    },
+    {
+     "at": {
+      "word": "pieces",
+      "off": 14,
+      "nth": 0
+     },
+     "face": "right"
     },
     {
      "at": {
@@ -642,7 +428,9 @@
     "off": -3,
     "nth": 0
    },
-   "text": "A coyote wanted the moon."
+   "text": "A coyote wanted\nthe moon.",
+   "size": 72,
+   "arrive": "cut"
   },
   {
    "id": "t2",
@@ -657,7 +445,8 @@
     "off": -8,
     "nth": 0
    },
-   "text": "Every night he jumped for it, and missed."
+   "text": "Every night he jumped\nfor it, and missed.",
+   "size": 72
   },
   {
    "id": "t3",
@@ -672,7 +461,8 @@
     "off": -8,
     "nth": 1
    },
-   "text": "So he climbed the highest hill."
+   "text": "So he climbed\nthe highest hill.",
+   "size": 72
   },
   {
    "id": "t4",
@@ -687,7 +477,8 @@
     "off": -14,
     "nth": 0
    },
-   "text": "He jumped, and he fell."
+   "text": "He jumped, and he fell.",
+   "size": 72
   },
   {
    "id": "t5",
@@ -702,7 +493,8 @@
     "off": -8,
     "nth": 0
    },
-   "text": "He landed beside a still pond."
+   "text": "He landed beside\na still pond.",
+   "size": 72
   },
   {
    "id": "t6",
@@ -717,7 +509,8 @@
     "off": -8,
     "nth": 0
    },
-   "text": "And there was the moon, right at his paws."
+   "text": "And there was the moon,\nright at his paws.",
+   "size": 64
   },
   {
    "id": "t7",
@@ -732,7 +525,8 @@
     "off": -14,
     "nth": 0
    },
-   "text": "He grabbed it. It broke to pieces."
+   "text": "He grabbed it.\nIt broke to pieces.",
+   "size": 72
   },
   {
    "id": "t8",
@@ -747,7 +541,8 @@
     "off": -5,
     "nth": 0
    },
-   "text": "So he sat very still, and it came back."
+   "text": "So he sat very still,\nand it came back.",
+   "size": 72
   },
   {
    "id": "t9",
@@ -762,7 +557,8 @@
     "off": -5,
     "nth": 0
    },
-   "text": "Some things stay only if you let them be.",
+   "text": "Some things stay only\nif you let them be.",
+   "size": 72,
    "italic": true
   },
   {
@@ -774,7 +570,8 @@
     "nth": 0
    },
    "until": "end",
-   "text": "Tell your own fable at moody.tools"
+   "text": "Tell your own fable\nat moody.tools",
+   "size": 72
   },
   {
    "id": "flies",
