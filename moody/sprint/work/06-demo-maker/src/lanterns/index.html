@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  V80: a lake town from noon to a sky full of lanterns, as one HyperFrames composition. The whole picture is a
+  function of film time through two values: the hour, kept in the CSS property --hour, which the sky, the sun, the
+  light, and the windows are read from, and the lantern clock, the seconds since the first lantern was let go, which
+  runs backward while the hour does. render.sh puts gsap.min.js, words.js, and mix.wav beside this file.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <script src="gsap.min.js"></script>
+    <script src="words.js"></script>
+    <style>
+      :root { --hour: 22; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Inter, sans-serif; }
+      canvas { position: absolute; inset: 0; }
+      .caption { position: absolute; left: 70px; width: 880px; top: 285px; text-align: center; color: #fff;
+        font: 800 72px/1.16 Inter, sans-serif; letter-spacing: -0.01em;
+        text-shadow: 0 3px 6px rgba(10, 8, 30, 0.75), 0 0 34px rgba(10, 8, 30, 0.6); }
+      .caption span { display: inline-block; margin: 0 4px; }
+      #chip { position: absolute; left: 225px; width: 590px; top: 505px; padding: 20px 34px 26px; border-radius: 26px;
+        background: rgba(14, 12, 34, 0.72); color: #fff; font: 700 52px/1.2 "DejaVu Sans Mono", monospace; }
+      #chip b { color: #ffd27a; }
+      #track { position: relative; height: 10px; margin-top: 20px; border-radius: 5px; background: rgba(255, 255, 255, 0.25); }
+      #knob { position: absolute; top: -13px; width: 36px; height: 36px; margin-left: -18px; border-radius: 18px; background: #ffd27a; }
+      #ends { display: flex; justify-content: space-between; margin-top: 16px; font-size: 28px; font-weight: 400; color: #cfd0e8; }
+      #end { position: absolute; left: 70px; width: 880px; top: 640px; text-align: center; color: #fff; }
+      #end p { font: 800 118px/1.1 Inter, sans-serif; text-shadow: 0 4px 30px rgba(10, 8, 30, 0.9); }
+      #small { position: absolute; left: 70px; width: 880px; top: 956px; text-align: center; color: #fff; font-weight: 600;
+        font-size: 32px; text-shadow: 0 2px 4px #000, 0 0 18px #000, 0 0 30px #000; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="16.5" data-width="1080" data-height="1920">
+      <canvas id="scene" width="1080" height="1920"></canvas>
+      <div id="chip"><code>--hour: <b id="value">22.0</b></code>
+        <div id="track"><div id="knob"></div></div>
+        <div id="ends"><span>12:00</span><span>22:00</span></div>
+      </div>
+      <div id="captions"></div>
+      <div id="end"><p>Open<br />moody.tools</p></div>
+      <div id="small">A page written in code, rendered by HyperFrames</div>
+      <audio id="mix" src="mix.wav" data-start="0" data-duration="16.5" data-track-index="1" data-volume="1"></audio>
+    </div>
+    <script src="scene.js"></script>
+  </body>
+</html>
