@@ -6,9 +6,9 @@
 
 # Calendar: two weeks, three posts a day
 
-Sixteen videos are ready for Gus to watch and post (checked 2026-12-26, 06:37 UTC): **V01, V02, V03, V04, V13, V14,
-V16, V18, V25, V28, V35, V36, V37, V39, V41, and V43**, which is days 1 to 5 and the first row of day 6. Every other row
-is waiting.
+Nineteen videos are ready for Gus to watch and post (checked 2026-12-26, about 07:40 UTC): **V01, V02, V03, V04, V13, V14,
+V16, V18, V25, V28, V35, V36, V37, V39, V41, and V43**, which is days 1 to 5 and the first row of day 6, then **V26, V19,
+and V17** in rows 6.3, 7.2, and 8.3. Every other row is waiting. The mixes of those three are final and not yet judged.
 Nobody in the sprint can hear, so listen to a file once before posting it.
 
 - A post is one video with one opening, sent to all four networks. Day 1 is the first day Gus posts. No hour of day is
@@ -42,17 +42,17 @@ Nobody in the sprint can hear, so listen to a file once before posting it.
 | 4 | 2 | demo | V39 | c | `V39-c.mp4` | V39 | TikTok, Reels, Shorts, X | ready | `/` |
 | 4 | 3 | demo | V41 | c | `V41-c.mp4` | V41 | TikTok, Reels, Shorts, X | ready | `/ai-floor-plan-generator/` |
 | 5 | 1 | demo | V37 | c | `V37-c.mp4` | V37 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
-| 5 | 2 | film or 3D | V28 | c | `V28-c.mp4` | V28 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
-| 5 | 3 | shader | V02 | b | `V02-b.mp4` | V02 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 5 | 2 | film or 3D | V28 | b | `V28-b.mp4` | V28 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
+| 5 | 3 | shader | V02 | c | `V02-c.mp4` | V02 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 6 | 1 | story | V43 | c | `V43-c.mp4` | V43 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 6 | 2 | shader | V05 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
-| 6 | 3 | film or 3D | V26 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 6 | 3 | film or 3D | V26 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V26.mp4` | V26 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 7 | 1 | shader | V06 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
-| 7 | 2 | story | V17 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 7 | 2 | story | V19 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V19.mp4` | V19 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 7 | 3 | film or 3D | V30 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 8 | 1 | demo | V40 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 8 | 2 | shader | V08 | c | — | — | TikTok, Reels, Shorts, X | waiting | — |
-| 8 | 3 | story | V19 | b | — | — | TikTok, Reels, Shorts, X | waiting | — |
+| 8 | 3 | story | V17 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V17.mp4` | V17 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 9 | 1 | film or 3D | V31 | c | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 9 | 2 | demo | V38 | a | — | — | TikTok, Reels, Shorts, X | waiting | — |
 | 9 | 3 | shader | V12 | c | — | — | TikTok, Reels, Shorts, X | waiting | — |
@@ -82,10 +82,10 @@ Nobody in the sprint can hear, so listen to a file once before posting it.
 
 | Page | Videos | Reason |
 |---|---|---|
-| `/text-to-animation/` | V01, V02, V03, V04, V14, V43 | It describes motion graphics drawn in code, which is what each of these is |
+| `/text-to-animation/` | V01, V02, V03, V04, V14, V17, V19, V43 | It describes motion graphics drawn in code, which is what each of these is |
 | `/ai-video-maker/` | V13, V16, V18 | It names Map Story, Whiteboard Sketch, and Paper Theater, and shows the sky question |
 | `/ai-film-maker/` | V25, V35 | It says a look is chosen from two or three style frames |
 | `/ai-creative-agent/` | V36 | It says what the agent is; it does not mention memory, which only `/privacy/` does |
 | `/ai-floor-plan-generator/` | V41 | The page for exactly what the video shows |
-| `/blender-online/` | V28, V37 | The page for exactly what the video shows |
+| `/blender-online/` | V26, V28, V37 | The page for exactly what the video shows |
 | `/` | V39 | No page names MIDI, and the music page is about something else |

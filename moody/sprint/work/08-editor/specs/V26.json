@@ -5,18 +5,6 @@
       "id": "a"
     },
     {
-      "id": "b",
-      "headline": "Watch a room\nbuild itself",
-      "until": 2.0,
-      "y": 290,
-      "box": [
-        150,
-        260,
-        930,
-        530
-      ]
-    },
-    {
       "id": "c",
       "cold_open": {
         "from": 8.2,

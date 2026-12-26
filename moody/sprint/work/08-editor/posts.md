@@ -311,35 +311,35 @@ Headline: One spin, longer than a year? / ¿Un giro más largo que un año?
 
 **English** (Shorts title: A spin that outlasts the year)
 
-> On one planet, a single spin takes longer than the whole year.  
-> Guess which before the last chart. Source on screen.  
+> Which planet takes longer to turn once than to circle the Sun?  
+> Guess before the answer. Source on screen.  
 > moody.tools  
 
 **Español** (título de Shorts: Un giro que dura más que el año)
 
-> En un planeta, una sola vuelta sobre sí mismo dura más que todo su año.  
-> Adivina cuál antes de la última gráfica. Fuente en pantalla.  
+> ¿Qué planeta tarda más en girar una vez que en rodear al Sol?  
+> Adivina antes de la respuesta. Fuente en pantalla. (El video está en inglés.)  
 > moody.tools  
 
-Check: Say spin, never day: a Venus solar day is shorter than its year. Verdict `fix`.
+Check: Say spin, never day: a Venus solar day is shorter than its year. Read against the final file's words.
 
 ## V19 · The lighthouse that answered
 
-Headline: Who is signaling her? / ¿Quién le hace señales?
+Headline: Who is signaling her? / ¿Quién le hace señales? <!-- codespell:ignore hace -->
 
 **English** (Shorts title: The empty lighthouse blinked back)
 
-> Nell flashed her lantern at an empty lighthouse. It flashed back.  
+> If an empty lighthouse answered you, would you stay?  
 > A new little shadow story, made with code.  
 > moody.tools  
 
 **Español** (título de Shorts: El faro vacío respondió)
 
-> Nell le hizo señas con su linterna a un faro vacío. El faro contestó. <!-- codespell:ignore hizo -->  
+> Si un faro vacío te contestara, ¿te quedarías? <!-- codespell:ignore te -->  
 > Un cuento nuevo de sombras, hecho con código. (El video está en inglés.)  
 > moody.tools  
 
-Check: Read against the draft; no verdict yet. The line must not say it is a warning.
+Check: Read against the final file's words. The line must not say it is a warning.
 
 ## V41 · A floor plan that is a drawing
 

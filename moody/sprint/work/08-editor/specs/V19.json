@@ -3,30 +3,6 @@
   "openings": [
     {
       "id": "a"
-    },
-    {
-      "id": "b",
-      "headline": "Who is signaling\nher?",
-      "until": 2.0,
-      "y": 285,
-      "box": [
-        150,
-        240,
-        930,
-        500
-      ]
-    },
-    {
-      "id": "c",
-      "headline": "It copies every\nflash",
-      "until": 2.0,
-      "y": 285,
-      "box": [
-        150,
-        240,
-        930,
-        500
-      ]
     }
   ],
   "cover": {

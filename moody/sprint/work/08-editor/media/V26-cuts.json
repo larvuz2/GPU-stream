@@ -1,0 +1,20 @@
+[
+  {
+    "opening": "a",
+    "file": "V26-a.mp4",
+    "seconds": 17.0,
+    "bytes": 4688571,
+    "lufs": -14.1,
+    "peak_dbtp": -2.1,
+    "misses": []
+  },
+  {
+    "opening": "c",
+    "file": "V26-c.mp4",
+    "seconds": 19.0,
+    "bytes": 5604660,
+    "lufs": -14.1,
+    "peak_dbtp": -2.1,
+    "misses": []
+  }
+]

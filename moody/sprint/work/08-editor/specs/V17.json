@@ -3,30 +3,6 @@
   "openings": [
     {
       "id": "a"
-    },
-    {
-      "id": "b",
-      "headline": "One spin, longer\nthan a year?",
-      "until": 2.0,
-      "y": 300,
-      "box": [
-        80,
-        285,
-        950,
-        590
-      ]
-    },
-    {
-      "id": "c",
-      "headline": "Can you guess\nthe planet?",
-      "until": 2.0,
-      "y": 300,
-      "box": [
-        80,
-        285,
-        950,
-        590
-      ]
     }
   ],
   "cover": {
