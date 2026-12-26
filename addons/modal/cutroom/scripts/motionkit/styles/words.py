@@ -440,12 +440,16 @@ def fitted(
     return placed
 
 
-def overshoot_room(ctx: Ctx, p: Placed, mark: str) -> float:
-    """The largest scale a word may arrive at, about its center, before its ink and mark would cross the safe area."""
+def overshoot_room(ctx: Ctx, el: Element, p: Placed, mark: str) -> float:
+    """The largest scale a word may arrive at, about its center, before its ink and mark would cross the safe area or its element's own `box`."""
     r = reach(p, mark)
     cx, cy = p.x + p.width / 2, p.baseline - p.cap / 2
     (x0, y0), (x1, y1), (sx, sy) = ctx.to_screen((r.x0, r.y0)), ctx.to_screen((r.x1, r.y1)), ctx.to_screen((cx, cy))
     safe = ctx.safe
+    if el.get("box"):
+        fx0, fy0, fx1, fy1 = (float(v) for v in el.get("box"))
+        (bx0, by0), (bx1, by1) = ctx.to_screen((fx0 * ctx.W, fy0 * ctx.H)), ctx.to_screen((fx1 * ctx.W, fy1 * ctx.H))
+        safe = Box(max(safe.x0, bx0), max(safe.y0, by0), min(safe.x1, bx1), min(safe.y1, by1))
     room = []
     if sx - x0 > 0:
         room.append((sx - safe.x0) / (sx - x0))
@@ -568,7 +572,7 @@ def draw_words(ctx: Ctx, el: Element, placed: Sequence[Placed], frames: Sequence
         if scale <= 0 or opacity <= 0:
             continue
         if scale > 1:
-            scale = min(scale, max(1.0, overshoot_room(ctx, p, mark)))
+            scale = min(scale, max(1.0, overshoot_room(ctx, el, p, mark)))
         boxed = p.em and mark == "box"
         fill = paper if boxed else em_color if (p.em and mark in ("color", "under", "strike")) else color
         shown = None

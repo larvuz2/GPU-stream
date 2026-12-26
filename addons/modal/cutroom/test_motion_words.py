@@ -130,6 +130,16 @@ def test_each_word_of_a_phrase_lands_on_the_frame_it_is_said():
     assert after.w > before.w or after.h > before.h, "the last word appears when it is said"
 
 
+def test_a_phrase_with_a_box_of_its_own_arrives_inside_it():
+    elements = [{"id": "p", "kind": "phrase", "at": "start", "until": "end", "text": "Discipline is *uncomfortable*", "layout": "stack", "mark": "box", "box": [0.1, 0.3, 0.7, 0.6]}]
+    scene = scene_of(elements)
+    own = core.Box(0.1 * scene.W, 0.3 * scene.H, 0.7 * scene.W, 0.6 * scene.H)
+    el = scene.elements[0]
+    for f in range(el.at, render.settled(scene, el) + 12):
+        box = marks_at(scene, f)[el.id]
+        assert inside(box, own, core.safe_margin(scene.size) * core.BREATH_SHARE), f"frame {f}: {box} leaves {own}"
+
+
 def test_a_typed_line_and_its_caret_keep_inside_the_margin():
     for size in SIZES:
         scene = scene_of([{"id": "t", "kind": "typed", "at": "start", "until": "end", "text": "Discipline is uncomfortable, and it should be."}], size)
