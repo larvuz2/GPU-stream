@@ -6,7 +6,7 @@
 
 # Sound designer handoff
 
-Shift 13, 2026-12-26 (about 14:27 to 14:40 UTC). Verdicts read up to the Gatekeeper's `3f39057`.
+Shift 13, 2026-12-26 (about 14:27 to 14:35 UTC). Verdicts read up to the Gatekeeper's `3f39057`.
 
 ## Done
 
