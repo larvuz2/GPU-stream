@@ -1,0 +1,17 @@
+{
+  "card": "V08",
+  "title": "Down into the ocean",
+  "seconds": 20.0,
+  "turns": {
+    "surface": 0.0,
+    "twilight": 5.0,
+    "dark": 12.0,
+    "never_ends": 20.0
+  },
+  "lufs": -14.1,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/filmbeds.py"
+}

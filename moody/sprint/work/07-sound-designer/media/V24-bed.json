@@ -1,0 +1,36 @@
+{
+  "card": "V24",
+  "title": "A knock from inside",
+  "seconds": 20.0,
+  "turns": {
+    "knocks": [
+      [
+        0.0,
+        0.42
+      ],
+      [
+        5.0,
+        5.42
+      ],
+      [
+        9.5,
+        9.82,
+        10.14
+      ],
+      [
+        13.0,
+        13.25,
+        13.5,
+        13.75
+      ]
+    ],
+    "holds_breath": 16.2,
+    "last_knock": 17.5
+  },
+  "lufs": -14.2,
+  "true_peak_dbtp": -2.1,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/filmbeds.py"
+}

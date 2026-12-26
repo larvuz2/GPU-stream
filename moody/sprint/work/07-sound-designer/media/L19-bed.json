@@ -1,0 +1,53 @@
+{
+  "card": "L19",
+  "title": "Launch film bed",
+  "seconds": 50.3,
+  "turns": [
+    {
+      "at": 0.0,
+      "what": "V35 starts",
+      "bpm_after": 112.5
+    },
+    {
+      "at": 12.8,
+      "what": "join to V37",
+      "bpm_after": 108.2
+    },
+    {
+      "at": 25.0,
+      "what": "join to V41",
+      "bpm_after": 110.7
+    },
+    {
+      "at": 35.3,
+      "what": "join to the street",
+      "bpm_after": 120.0
+    },
+    {
+      "at": 38.3,
+      "what": "look changes",
+      "bpm_after": 120.0
+    },
+    {
+      "at": 41.3,
+      "what": "look changes",
+      "bpm_after": 120.0
+    },
+    {
+      "at": 44.3,
+      "what": "look changes",
+      "bpm_after": 120.0
+    },
+    {
+      "at": 45.8,
+      "what": "end card",
+      "bpm_after": null
+    }
+  ],
+  "lufs": -14.2,
+  "true_peak_dbtp": -2.0,
+  "credits": [
+    "Music: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/l19.py"
+}

@@ -1,0 +1,17 @@
+{
+  "card": "V55",
+  "title": "The robot at the red light",
+  "seconds": 20.0,
+  "turns": {
+    "waiting": 0.0,
+    "green": 13.0,
+    "goes": 13.6,
+    "arrives": 17.4
+  },
+  "lufs": -14.1,
+  "true_peak_dbtp": -1.9,
+  "credits": [
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/filmbeds.py"
+}
