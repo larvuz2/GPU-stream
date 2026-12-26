@@ -25,7 +25,7 @@ other until the cast is locked. (1) The brief card and the look card, in one mes
 already named the style. (2) The film on one card, in
 one message: the story in numbered lines, its key picture kept as `@style`, and one face for each lead,
 all on `quick`. (3) Once it is locked, the references on `best` in one message (a character sheet for each
-lead, a picture of each place, the voice clips, the score), then the storyboard, then the take on
+lead, a picture of each place, the voice clips, and, only for a film of several takes, the score), then the storyboard, then the take on
 its card, with nothing to approve in between. After the take: the edit, the sound, and the delivery.
 `media_route` returns `development` until that card is locked (`developed=true`), or the person asked
 for it made without stopping (`direct=true`: the same order, nothing waits, you choose the style). A
@@ -57,8 +57,22 @@ take's beats. The one frame a take may be sent is the last frame of the take bef
 this and says what to make.
 
 **One generation where it fits.** A piece of up to 45 seconds is one take, its shots as beats,
-never stitched from shorter ones; a longer film is the fewest takes that hold it, each cut where
-a scene changes.
+never stitched from shorter ones, and its music is written into it; a longer film is the fewest
+takes that hold it, each cut where a scene changes, with one score laid in the edit.
+
+**Every shot is written in full.** [Shot writing](references/shot-writing.md) is the one standard
+for any video prompt here: five parts a shot (`camera`, `frame`, `action`, `world`, `sound`), three
+planes, one large action a shot and its reaction (two in a shot of 4 to 5 seconds), two or three
+large things moving by themselves, 10 to 15 shots in 45 seconds, 140 to 220 words a
+shot, and a general part of 1,000 to 1,300 words ahead of them (who each reference is, the look,
+the place, the lighting, the camera, the acting, the music, the constraints): 18,000 to 22,000
+characters at 45 seconds, 13,000 to 17,000 at 30, and 8,000 to 11,000 at 15. Read it before the
+first prompt.
+
+**The general part is written once a film**, on its first take. Every other take, reshoot, and
+episode names that take in `like` and gives only what is new: its shots, with the music and
+continuity that follow them. A change the person asks for is the same: the take's own `take_id` and
+only the shots or paragraphs that change.
 
 The mini-film edit is vertical 1080×1920, 24 fps and 10–90 seconds, with the short-shot recipe normally through
 60 seconds. Use the video skill's custom cut for an incompatible short. Use the scoped workflow for a single shot,
@@ -81,10 +95,10 @@ Both start from the locked opening: the story, `@style`, its look line, and the 
 | What it is | A mini film: quiet, tall, one or two places, two to four people, a few plain lines as subtitles, a last line that turns the story | A cinematic story, a short drama, a trailer, or an episode of a vertical show: the characters act and speak on screen |
 | The unit | A shot of 2 to 4 seconds: a still, then a clip made from it | A take: one generation of up to 45 seconds with its shots, dialogue, and sound |
 | Frame | 1080 by 1920 at 24 frames a second | 9:16, vertical, the default; 16:9, or 21:9 for a scope look, only when the person asks for it or the material is plainly made for a wide screen (a trailer for a cinema, "widescreen", "like a cinema film"); 720p unless asked |
-| Length | The length asked, to about a second; 35 to 65 seconds where none is named | The length asked, to about a second, up to 180 seconds; up to 45 is one take, three minutes four |
+| Length | The length asked, to about a second; 35 to 65 seconds where none is named | The length asked, to about a second, up to 180 seconds; 45, one packed take, where none is named; three minutes is four takes |
 | Voices | Each line generated on its own and laid over a listener, hands, an object, or a wide view | Spoken in the take, from each character's voice clip |
-| The cut | `cutroom minifilm check`, then `build` | The Cut Room's edit: each take cut into its shots, its sound separated into Dialogue and Effects, one score as Music |
-| Read once the cast is locked | [story.md](references/story.md), [casting.md](references/casting.md), [shots.md](references/shots.md), [redo.md](references/redo.md) | [story.md](references/story.md), [casting.md](references/casting.md), [storyboard.md](references/storyboard.md), [prompt.md](references/prompt.md), [movie.md](references/movie.md) |
+| The cut | `cutroom minifilm check`, then `build` | One take: none, it is delivered as it comes, its music in it. Several: the Cut Room's edit, each take cut into its shots, its sound separated into Dialogue and Effects, one score as Music |
+| Read once the cast is locked | [story.md](references/story.md), [casting.md](references/casting.md), [shots.md](references/shots.md), [redo.md](references/redo.md) | [story.md](references/story.md), [casting.md](references/casting.md), [storyboard.md](references/storyboard.md), [shot writing](references/shot-writing.md), [prompt.md](references/prompt.md), [movie.md](references/movie.md) |
 
 **Which way.** A movie in long takes is the default: a cinematic story or
 film, a drama, a trailer, a scene, an episode of a show, or any ask that names no way is a
@@ -209,20 +223,22 @@ movie.md has every call; steps 2 to 4 are one message of parallel calls each.
 | Step | You do | Stored |
 |---|---|---|
 | 1. The opening | The brief and the look card, then the film card with its key picture and a face for each lead, locked (development.md) | `@style`, `@mara` |
-| 2. References | A character sheet for each lead, one picture a place, each prop a hand holds close, a voice clip a speaker, one score at the movie's length (casting.md); `cast.md` with the look line; the takes written out, each shot timed to the second (story.md) | `@mara-sheet`, `@kitchen-night`, `@mara-voice`, `@p1-score`, `cast.md` |
-| 3. Storyboard | One storyboard sheet of nine panels a take, shown, its panels read to write the beats from (storyboard.md) | `@p1-c02-board` |
-| 4. Takes | The take card with every take, its time on it; then every take at once, its beats written from its panels, sent its characters (their sheets), its places, and its voice clips, never a panel, NO MUSIC, at 720p; shown as each lands; a camera rehearsal first only when asked | `@p1-c02` |
-| 5. Assembly | `engine_import` with an `audio_stems` a take; then one `workspace` command: every take added with `--shots --expect --chunk`, the stems, the size, the score, the glimpse, the sheet | `edits/<slug>/` |
-| 6. Review, show | The sheet, unconfirmed cuts first; the glimpse with `preview`, which puts the timeline on the Screen | |
-| 7. Deliver | The full render | `edits/<slug>.mp4` |
+| 2. References | A character sheet for each lead, one picture a place, each prop a hand holds close, a voice clip a speaker, and for several takes one score at the movie's length (casting.md); `cast.md` with the look line; the takes written out, each shot timed to the second (story.md) | `@mara-sheet`, `@kitchen-night`, `@mara-voice`, `@p1-score` (several takes), `cast.md` |
+| 3. Storyboard | One storyboard sheet of nine panels a take, shown, its panels read to write the beats from, with the depth, the world, and the movement added (storyboard.md) | `@p1-c02-board` |
+| 4. Takes | The take card with every take, its time on it; then every take at once, its beats written from its panels, sent its characters (their sheets), its places, and its voice clips, never a panel, at 720p; one take carries its music, several say "No music"; shown as each lands; a camera rehearsal first only when asked | `@p1-c02` |
+| 5. Assembly (several takes only) | `engine_import` with an `audio_stems` a take; then one `workspace` command: every take added with `--shots --expect --chunk`, the stems, the size, the score, the glimpse, the sheet | `edits/<slug>/` |
+| 6. Review, show (several takes only) | The sheet, unconfirmed cuts first; the glimpse with `preview`, which puts the timeline on the Screen | |
+| 7. Deliver | One take: the take itself, inspected, with no score and no edit (movie.md, "A film that is one take"). Several: the full render | `@p1-c01`, or `edits/<slug>.mp4` |
 
 **A take** is one stretch of story that one generation plays, its shots cut inside it. A piece
 that fits in 45 seconds is one take, whatever its shots; a longer one is cut into the fewest takes
 that hold it, each break where a scene changes, never to make takes shorter. Its prompt always
-has the same structure: the header line, REFERENCES, LOOK, STAGING, ACTING (a
+has the same structure: the header line, REFERENCES (who or what each
+is), LOOK, STAGING, LIGHTING, CAMERA, ACTING (a
 goal, an obstacle, and a physical tactic for every character), SHOTS (numbered, timed to the
-second, a lens and a camera move each, in real film grammar), DIALOGUE, SOUND (no music),
-CONSTRAINTS. The person is not asked to read it.
+second, each with its camera, frame, action, and world in full), SOUND (by shot, lines in full),
+MUSIC (one take: the score by seconds; several: none, and "No music"), CONSTRAINTS. The person is
+not asked to read it.
 
 **The plan and the prompt agree.** The plan's shot starts are the SHOTS' seconds and what
 `add --shots --expect` is given, which reports each cut found near its time as `confirmed`.
@@ -243,8 +259,8 @@ casting.md has the recipes of both ways.
 
 ## Continuity
 
-Every shot and take names the same cast tags, places, and voices, with the same "take this,
-ignore that" lines; the place is said in the same words in every shot of it; each character
+Every shot and take names the same cast tags, places, and voices, with the same reference lines
+and the same general part; the place is said in the same words in every shot of it; each character
 keeps the same side of the frame, take after take; the same room tone and weather are named on
 both sides of a join. Every jump in time in a short-shot film has its time card (story.md).
 A show's episodes share one `cast.md`, `@style`, cast, voices, plates, and look line; each episode
@@ -286,22 +302,28 @@ Check silently; fix what fails before you call, and say only what the person mus
   its props, and its voices.
 - **Every picture** attaches `@style` and says the look line word for word; a take says the look
   line in LOOK and does not attach `@style`.
-- **The fixed light and colors** are added to a picture or a take by itself: write no other light
-  or palette into its prompt. A scene lit differently names its `scene`; a character sheet, a prop
-  on a plain ground, or a logo says `scene="none"`.
+- **The fixed light and colors** are added to a picture or a take by itself: write no other
+  palette, grade, or exposure into its prompt. A shot's `world` still says where that light comes
+  from, what it falls on, and how it moves or changes. A scene lit differently names its `scene`;
+  a character sheet, a prop on a plain ground, or a logo says `scene="none"`.
 - **Short shots**: the still asks for no writing; every shot but at most the last has its clip, and `"still":
-  true` is on the last shot alone, or nowhere; the clip's prompt is one small motion and the
-  motion rules, its length at least 4 seconds and at least the shot's, `audio` false
+  true` is on the last shot alone, or nowhere; the clip's prompt is its motion in every plane (one small
+  main motion, a second behind or before it, and things moving by themselves) and the motion rules, its length at least 4 seconds and at least the shot's, `audio` false
   with the score's or a line's tag as `silent_because`, since it is cut to them; a shot with a line shows a listener, hands, an object,
   or a wide view, never the speaker's mouth.
 - **A movie's takes**: every character is named by their tag, role `character`, and has a
   character sheet; at least one place is attached, role `place`; every speaking character's
-  voice is attached and named in DIALOGUE;
+  voice is attached and named beside their line in that shot's `sound`;
   every character has a goal, an obstacle, a physical tactic, and a fixed side of the frame;
-  every shot has seconds, a size, an angle, a lens, and a camera move, its starts the same as
-  the plan's, and the seconds add up to `duration_seconds`; the header carries the length and
-  the number of shots; NO MUSIC is in SOUND and in CONSTRAINTS; no storyboard panel is attached,
-  each panel's staging and camera written into its shot's beat; the previous end frame only where
+  the general part is written in full on the first take and taken by the others with `like`: each reference's `note` says who or what
+  it is, `staging` maps the place, `lighting` names every source and how it changes, and `acting` is
+  written for these characters; every shot has seconds, a `camera` (size, angle, lens, move), a `frame`
+  in planes, an `action` of one or two large things and their reaction, its causes drawn and its
+  sides as `staging` gives them, a `world` with two or three large things moving, and a `sound`, 140 to 220 words
+  over the first four (80 or more for an insert of 2 seconds or less), its starts the same as the plan's, and the seconds add up to
+  `duration_seconds`; no more than a third of the shots are locked off; a film of one take has its
+  `music` by seconds, a film of several has none and says "No music" in `avoid`; no storyboard panel
+  is attached, each panel's staging and camera written into its shot's beat; the previous end frame only where
   it continues an action or opens the next episode; a piece that fits in 45 seconds is one take.
 
 ## Time
@@ -310,22 +332,27 @@ How long each step takes is in shots.md ("Time") and movie.md ("Time"). Before e
 with `show_take`, every take of the batch on one card. Leave the resolution at the preset's 720p unless the person asks
 for higher, which multiplies the wait. Before you send a take, say its wait in minutes: the time the approval's message
 and `show_take`'s `expected_time` give, else what those sections say, never "a few minutes". The card's
-references are the characters and places the library marks approved (a character's sheet is what is sent), never one it
-marks rejected unless the person names it. Each beat is a shot of SHOTS with its seconds, written for the person to
-read and edit: who, by tag, does what where and how they act it; the camera's size, lens, move, and speed; what is
-heard, a line of dialogue in full:
+marks rejected unless the person names it.
 
-```text
-0-4 s hook: @mara's hand freezes on the locket. Insert, 100mm, locked off. A clock ticks.
-4-12 s establishing: the kitchen at night, @jonas in the doorway. Wide, 24mm, slow push-in.
-12-30 s the argument: he wants the locket back; she will not look at him. Two-shot, 50mm, held.
-30-38 s turn: she opens it, and the photo is not hers. Close-up, 85mm, rack focus to the photo.
-38-45 s cliffhanger: a knock at the door behind him. Medium, 35mm, whip pan to the door.
+**The card is the prompt.** What a beat says is what the video model is sent, so write it for the
+model in full; the card folds the detail for the person. A beat is one shot in its five parts
+([shot writing](references/shot-writing.md)):
+
+```json
+{"start": 8, "end": 12,
+ "camera": "Close-up on @mara, 85mm, eye level, from behind the kettle at bottom left; a slow push-in that ends on her eyes, then a rack focus back to the steam rising in the foreground.",
+ "frame": "Foreground bottom left, soft and huge: the kettle's spout. Center: @mara's face, upper middle, facing right, sharp. Top right, far: the back door's frosted pane with a tall shadow in it. Top left: the pendant lamp's enamel rim. Middle left: a tea towel on its hook beside a row of blue cups. Bottom center: her fist on the scrubbed counter, the locket chain hanging from it.",
+ "action": "0 to 1.5 s her eyes slide to the door, then her head follows. Her fist closes; the chain stops swinging a beat later. At 2 s she draws the fist off the counter into her coat pocket and lifts her chin. Behind her the shadow grows, halts, and raises one hand to knock. Her mouth opens a moment before she finds the words.",
+ "world": "The pendant's warm key from upper left lights one cheek and leaves the other to the window's blue, flickering once. Steam curls off the spout to the right; rain crawls down the pane behind in uneven runs; the tea towel stirs late in the draft.",
+ "sound": "Rain, the kettle beginning to hiss, the chain's tick on wood, two knocks at the door at 2.5 s. @mara (@mara-voice, flat, not loud): \"It's open.\""}
 ```
 
-The take's standing paragraphs carry LOOK (the style's line word for word), the camera discipline, the acting, the
-continuity, and what to avoid (NO MUSIC among it). The card's details show the exact prompt; nothing is made until
-the person presses Generate, and then `generate_video` with the take's `take_id` sends it as approved.
+The take's standing paragraphs, the general part, carry `look` (the style's line word for word),
+`staging` (the place as a map), `lighting` (every source and how it changes), `camera`, `acting`,
+`music` (a film of one take, by seconds), `continuity`, and `avoid` (two sentences; "No music" only
+where `music` is empty). Each reference's `note` says who or what it is. The card's details show the exact prompt; nothing
+is made until the person presses Generate, and then `generate_video` with the take's `take_id` sends it
+as approved.
 
 ## What is not possible yet
 
@@ -347,7 +374,9 @@ the person presses Generate, and then `generate_video` with the take's `take_id`
   thing (prompt.md, "Fixing a take").
 - **A cut that changes only color, not brightness, is not found** at assembly; it stays at its
   planned time, unconfirmed, and is checked in the sheet.
-- **Music generated in a take cannot be removed**; that is why every prompt says NO MUSIC twice.
+- **Music in a take is part of its sound.** `audio_stems` with `music: true` separates it only
+  roughly, so a film of several takes says "No music" in each, and a one-take film's score is
+  written as it should stay.
 - **Upscaling preserves the take** where requested, with detail inferred by the model.
   A higher native resolution requires a new generation and can change the performance.
 - **Writing drawn in a picture is unreliable.** Titles, time cards, captions, and a mark are set

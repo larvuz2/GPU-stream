@@ -25,6 +25,10 @@ frame of the following shot the same number as that end.
 | s01 | 0–48 | 34 mm gentle push | Traveler and bag on screen right, open platform on left | She is alone |
 | s02 | 48–72 | 65 mm locked, near the bag | Her hand closes on the strap as a light crosses behind her | Something has arrived |
 
+The plan settles geometry and timing with simple shapes, so its cells are short. The take made
+from it is written in full, each shot with its frame in planes and its living world
+([shot writing](shot-writing.md)).
+
 Check that a crew could put the camera where the plan places it. Keep screen
 direction and eyelines consistent. Add a familiar prop at a known size when
 a subject needs scale. Leave clear space for motion to enter. Use contrast and

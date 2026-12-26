@@ -30,6 +30,13 @@ Every prompt repeats the character's description word for word and ends with the
 word for word. These images exist so that every later picture and shot shows the same character,
 so sameness and clarity matter more than drama.
 
+A later picture keeps only what these show, so write each in full from the brief's description: age,
+build, skin, hair, eyes, brows, two unmistakable marks, bearing and resting expression, and the
+costume from head to shoe, each piece by cut, cloth, color, fastening, and wear. Say what sets this
+character apart in outline and main color, so they read at phone size. What you add to the
+description goes in your report, and then stays word for word in every prompt. Garments are plain:
+end each prompt with "Every garment is plain and unmarked: no maker's patch, label, tag, or badge."
+
 ## How references work
 
 - `references` takes library tags. A tag sends the newest image of its entry, in the order of
@@ -52,6 +59,12 @@ generate_image(model="quick", prompt="Portrait of <description>. <what makes thi
   save_to={"section": "Archive", "name": "<Name>, look A", "tag": "<tag>-look-a"})
 ```
 
+The description and the difference are 60 to 90 words together, like these for one keeper: "A
+head-and-shoulders portrait of Edda, a wiry, weathered woman of 61: narrow square shoulders,
+wind-browned skin, deeply lined, short gray hair cropped unevenly above the ears, pale gray eyes,
+straight heavy brows, a white scar splitting her left eyebrow, a dark mole high on her right
+cheekbone, the high ribbed collar of a navy sweater. Chin level, mouth shut, dry and watchful."
+
 Use the section the brief names for candidates, and Archive without one. `quick` makes them in
 seconds, so the person sees them at once; the sheets are made from the picked one on the default
 model.
@@ -68,10 +81,18 @@ which is Characters where the brief names none.
 
    ```text
    generate_image(prompt="Character turnaround sheet of <picked tag>, the same character as the reference, full body,
-     four views side by side on a plain mid-gray background: front, three-quarter left, profile left, back.
-     <the clothes> in every view. Even soft light, no text, no props. <style line>",
+     four views side by side on a plain mid-gray background, one figure in each: front, three-quarter left, profile
+     left, back. The same in every view: <face, marks, hair, build>; <the costume head to shoe>; <the hands>; <what
+     they carry>. Even soft light, no text, no other props. <style line>",
      references=["<picked tag>"], aspect_ratio="16:9", save_to={"tag": "<tag>"})
    ```
+
+   The costume and hands, written out: "a navy ribbed wool sweater with a high collar, gray patches
+   sewn on both elbows, the cuffs frayed; a brown leather belt with three iron keys on a ring at her
+   right hip; slate-gray canvas trousers, pale at the knees; thick undyed socks turned over plain,
+   smooth black rubber boots. Large hands for her frame, red knuckles, short nails, a thin silver
+   ring on the left little finger." Height is said in words ("small, 1.6 m tall"), with
+   no second figure.
 
 2. **The face**, as its own entry, with the character's tag as the reference: a close-up
    portrait, three-quarter view, every feature the same as the reference.

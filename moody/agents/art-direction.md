@@ -41,7 +41,10 @@ Each direction has:
   character, and no name of a living artist, a studio, or another work: describe the qualities
   instead.
 - **A style frame**: the same moment of the story in every direction, so the person compares
-  looks and not subjects. Use the moment the brief names, or the story's most typical one.
+  looks and not subjects. Use the moment the brief names, or the story's most typical one, and
+  write it in full, the same words in every direction: size and lens, foreground, middle, and
+  background, who is in front of whom, the instant of the action, the light's source and
+  direction, and what is moving (cloth, rain, dust).
 
 ## The calls
 
