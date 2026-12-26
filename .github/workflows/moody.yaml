@@ -113,7 +113,9 @@ jobs:
           # The Cut Room's packages are not the control plane's to have: beside
           # them its client decodes Brotli, and it finds a Whisper to listen with
           - name: Workspace tools
-            tests: addons/modal
+            tests: addons/modal --ignore=addons/modal/cutroom/test_listen.py --ignore=addons/modal/cutroom/test_look.py
+            # These time what a page plays in Chrome, which a render beside them delays
+            alone: addons/modal/cutroom/test_listen.py addons/modal/cutroom/test_look.py
             packages: -r addons/modal/cutroom/python.lock
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -139,3 +141,10 @@ jobs:
         run: |
           read -ra tests <<< "${TESTS}"
           python3 -m pytest -q -n auto --dist worksteal -rs --durations=10 "${tests[@]}"
+      - name: Run the tests that keep time
+        if: matrix.alone && !cancelled()
+        env:
+          TESTS: ${{ matrix.alone }}
+        run: |
+          read -ra tests <<< "${TESTS}"
+          python3 -m pytest -q -rs --durations=5 "${tests[@]}"
