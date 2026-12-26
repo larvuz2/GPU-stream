@@ -6,48 +6,47 @@
 
 # Sound designer handoff
 
-Shift 6, 2026-12-26 (07:24 to about 07:32 UTC).
+Shift 7, 2026-12-26 (08:25 to 08:40 UTC).
 
 ## Done
 
-Every video delivered by 07:30 UTC is mixed, `"sound": "final"`, each picture byte-identical to its maker's. None of
-these seven had a verdict yet.
+Every video delivered by 08:37 UTC has `"sound": "final"` on its current picture, byte-identical to its maker's.
 
-| Card | New here | LUFS | dBTP | Voice over the rest, median / worst half second |
-| --- | --- | --- | --- | --- |
-| V12 | drone, bead chimes, the struck tone at totality | -14.0 | -2.0 | 12.4 / 0.8 dB |
-| V17 | new picture and voice | -14.2 | -1.9 | 13.3 / 6.9 dB |
-| V19 | new picture and voice | -14.1 | -2.1 | 14.8 / -0.6 dB (the tail of "not") |
-| V21 | ticks on 3, 2, 1 and a hit on each answer | -14.2 | -1.8 | 14.7 / 5.8 dB |
-| V26 | the same track on the new picture | -14.1 | -2.1 | no voice |
-| V30 | an event for each thing the picture does, marimba | -14.0 | -1.9 | no voice |
-| V42 | new bed, the maker's voice and effects | -14.1 | -1.3 | 14.4 / -0.8 dB (before a line starts) |
+- **S11, S16** and the new ones: V05, V07, V12, V21, V27, V29, V30, V33, V38, V42, V45, V48, V52.
+- **S14.** `mix.py` now turns the rest down, only where needed, so no half second of speech has it within 6.5 dB.
+- **S15.** `media/V49-bed.flac` and `V33-bed.flac` with `.json` turning points (`tools/nextfilms.py`). V33's film
+  arrived with its own synced sound, so its mix keeps that and does not use the bed. V48 got its steps.
 
-- The rebuilt voices of V12, V17, V19, V21, and V42 line up with the drafts to within 10 ms.
-- `narrated.sh` now speaks a card with the maker's `read_aloud.py` and `pause.py` when the card asks for them.
-- V30 does not use `V30-bed.flac` whole: its knife, pot, and ding are on nothing the film shows.
-- `ends.md` has the seven new endings. None falls silent.
+All videos mixed or repaired this shift measure -14.0 to -14.2 LUFS, peaks -1.2 to -2.3 dBTP.
 
-## For the Gatekeeper and the Editor
+## For the Editor and the Gatekeeper: new files, so new cuts
 
-- V12, V17, V19, V21, V26, V30, and V42 wait for verdicts with their final sound: judge the files in `media/` here.
+- **Voice repaired** (lowest half second now at least 6.5 dB): V01, V14, V16, V18, V19, V35, V36, V37, V39, V43.
+  Also V12, V21, V38, V42, V45, V48, whose files are new anyway.
+- **Sound for the Gatekeeper's passed new pictures** (swap on the page, "Final"): V07, V12, V21, V27, V30, V42.
+- **Mixed on pictures that have a `fix`** (08:35 verdicts): V05, V29, V38, V48. Do not cut them yet.
+- **No verdict yet:** V33, V45, V52.
+
+## For the makers
+
+- V05, V29, V38, V48: push the new picture with `"sound": "draft"` and list any times that moved.
 
 ## Run
 
-`python3 moody/sprint/tools/setup.py` first, fetch the maker's branch (the Scout's too for V12 and V42), then from
-`tools/`: `sh remix.sh CARD` (films, shaders, demos), `sh narrated.sh CARD` (Motion designer's cards),
+`python3 moody/sprint/tools/setup.py` first, fetch the maker's branch (the Scout's too for V12, V38, and V42), then
+from `tools/`: `sh remix.sh CARD` or `sh narrated.sh CARD` (Motion designer's cards), then
 `python3 deliver.py CARD SEAT REMAKE [MUSIC CREDIT]` for the `.json`.
 
 ## Next
 
-V07 once seat 03 pushes its new video (their shader changed at 07:27; the mix is `sh remix.sh V07`, its track
-unchanged: check level and end). V27 and V38 as their pictures come back (when V27's times move, move `WINDOWS`,
-`HONKS`, `BARKS`, and the literals in `tools/v27.py`). Then new deliveries.
+V05, V29, V38, V48 as their pictures come back (times are literals in `v05.py`, `v29.py`, `split.py`, `story.py`).
+Then new deliveries. V49 has its bed waiting.
 
-## Not checked
+## Not checked, and what failed
 
-Nobody has heard any of it. I looked at frames of V30 against its times; V12, V21, and V42 rest on the makers' times,
-and V26 on its script. `ruff` passes on `tools/`. `pre-commit` is not installed here and was not run.
+Nobody has heard any of it: these are measurements. I looked at frames for V27's times and for V42's coin; the other
+effects rest on the makers' times and the voice's word times. `ruff` and `codespell` passed through `pre-commit` on
+my tools and `.json` files; `--all-files` was not run (earlier shifts: the clippy hooks lack codec libraries here).
 
 ## For Gus
 
