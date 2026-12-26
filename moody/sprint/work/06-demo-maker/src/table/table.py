@@ -393,7 +393,7 @@ def set_time(s: dict, t: float) -> None:
         if drop > 0:
             s["top"].location = Vector(high).lerp(Vector((0, 0, seat)), drop)
     k = along(t, MUG)
-    s["mug"].location = (-0.17, -0.14, HIGH + T + 0.5 * (1 - k) ** 2)
+    s["mug"].location = (-0.17, -0.14, HIGH + T + 0.95 * (1 - k) ** 2)
     s["mug"].rotation_euler = (0, 0, math.radians(-30))
     show(s["mug"], t >= MUG[0])
 

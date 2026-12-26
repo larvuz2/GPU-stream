@@ -85,12 +85,12 @@ def main() -> None:
     lines = json.loads((sound / "words.json").read_text())
     film = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-framerate", str(FPS), "-i", str(frames / "f%04d.png"), "-vf",
-         "nlmeans=s=2.6:p=5:r=9,scale=1080:1920:flags=lanczos,unsharp=5:5:0.4", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+         "nlmeans=s=3.4:p=5:r=9,hqdn3d=3:3:6:6,scale=1080:1920:flags=lanczos,unsharp=5:5:0.4", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
         stdout=subprocess.PIPE)
     encode = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-         "-i", str(sound / "mix.wav"), "-af", "loudnorm=I=-14:TP=-2:LRA=9", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
-         "-c:v", "libx264", "-crf", "21", "-preset", "medium", "-pix_fmt", "yuv420p", "-shortest", "-movflags", "+faststart", out],
+         "-i", str(sound / "mix.wav"), "-af", "acompressor=threshold=-18dB:ratio=3:attack=5:release=80:makeup=4,loudnorm=I=-14:TP=-2:LRA=7,volume=1.6dB,alimiter=limit=0.76:level=false", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
+         "-c:v", "libx264", "-crf", "27", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-shortest", "-movflags", "+faststart", out],
         stdin=subprocess.PIPE)
     for n in range(FRAMES):
         raw = film.stdout.read(W * H * 3)
