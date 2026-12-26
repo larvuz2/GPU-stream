@@ -184,7 +184,7 @@ index 5bacacf..fc19883 100644
  );
  
 +/** The line under a prompt that starts a 3D scene, beside a film made with motion graphics. */
-+const SCENE_NOTE = 'A 3D scene, not the film: free to start. The film’s motion graphics need a plan.';
++const SCENE_NOTE = 'A 3D scene, not the film. The film’s motion graphics need a plan.';
 +
  /** The cluster's pages, in the order its hub and the footer list them. */
  export const filmPages: readonly ContentPage[] = [

@@ -38,7 +38,7 @@ If none of these has moved, a shift here is not worth running.
 
 ## Needed from others
 
-- **Gatekeeper**: `pages/videos.md` again (section 2 is new, with its line under three prompts), and the page's picture.
+- **Gatekeeper**: the videos page's picture (`shots/s15-notes.jpg`); your changed line of `texts-11.md` is in the patch.
 - **Launch lead**: `ready.md`, "P35", point 4, names three small differences from your text.
 - **New-user tester**: bugs 22 to 24 on the branch, and 25 on the videos page, with the patch applied and the script run.
 - **Editor**: once the page is live, posts could lead to `/videos/`. V25 should link to `/text-to-animation/`.
