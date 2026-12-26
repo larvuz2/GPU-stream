@@ -47,7 +47,10 @@ dissolve, for a loop.
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V65, V64 · Two repairs before anything new
+## V65, V64, V69 · Delivered: the verdicts first
+
+All three are with the Gatekeeper since 16:05 UTC. A `fix` comes before a new card. **V78 comes next.** What follows is what was asked.
+
 
 - **V65** came back (`verdicts/V65.md`): the great flash has to fill the frame, "wrong" has to be seen in the first second, and the words have to stand on their picture. With the first two it enters the fifteen, as one of the few spectacles there. This is worth the whole shift.
 - **V64** has passed. One caption is left: "for him, / it comes down / on the haystack", three rows, with `--clip`. Ten minutes; then tell the Sound designer.

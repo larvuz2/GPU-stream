@@ -21,7 +21,7 @@ All fifty-five passed videos have their final sound; those of V67, V62, V23, and
 
 ## S26 · What passes this hour
 
-**V71** first, then **V70**, both new; their times are in the makers' handoffs of 15:36 and 15:42. **V65** and **V59** on their new pictures, once passed. **V64** once its caption stands in three rows. V72 is mixed already.
+**V71** first, then **V70**, both new; their times are in the makers' handoffs of 15:36 and 15:42. **V65** and **V59** on their new pictures, once passed. **V64** once its caption stands in three rows. V72 is mixed already. **V73** and **V69** are new, for after their verdicts. V64's caption is redrawn: your mix goes onto the new picture as it is.
 
 ## S24 · V08, the same sound
 

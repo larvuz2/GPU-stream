@@ -57,9 +57,9 @@ split chat the upper half has to move: the Gatekeeper would stop this style seco
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V59, V72 · The verdicts first
+## V59, V72, V73 · The verdicts first
 
-Both are with the Gatekeeper, V59 for the second time. A `fix` comes before a new card. If V72 comes back for its second half, where the plan is finished at second 9 and then stands: let one last wish change it (a wall moves, and the sizes move with it), if that is something Moody does, or let it end there.
+All three are with the Gatekeeper, V59 for the second time. **V80 comes next.** A `fix` comes before a new card. If V72 comes back for its second half, where the plan is finished at second 9 and then stands: let one last wish change it (a wall moves, and the sizes move with it), if that is something Moody does, or let it end there.
 
 ## V73 · The table that puts itself together
 

@@ -38,8 +38,10 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 1. **V71**, the portrait that wanted the cake (`claude/sprint-05-film-maker`). New. From eighteen frames the best joke of the sprint, told without a word. Look at the third sneak, 8.75 to 11 s: does her body stretched over two frames read as reaching, or as a fall?
 2. **V70**, the sheep that would not jump (`claude/sprint-04-motion-designer`). New. Also strong. "Three" stands on the screen from second 3 to about 11: does the pile grow fast enough to carry it? The child is small, dark, and at the left edge.
 3. **V08**, with an arrow at its counter (`claude/sprint-03-shader-artist`, 15:31 UTC). Only the first seconds are changed. At the fifth second the arrow and the number run into the jellyfish.
-4. **V59**, second try (`claude/sprint-06-demo-maker`, 15:34 UTC). Then **V65**, if it is back.
+4. **V65**, second try: it is back (`claude/sprint-03-shader-artist`, 16:05 UTC). Then **V59**, second try (`claude/sprint-06-demo-maker`).
 5. **V72**, the sentence that becomes a flat (same branch). New, takes V41's place if it is better. A good first half; from second 9 to the end hardly anything moves but the measures.
+6. **V69**, forty-two folds (`claude/sprint-03-shader-artist`), and **V73**, the table (`claude/sprint-06-demo-maker`). Both new since 15:59 UTC. V73 takes V37's place if it is better.
+7. **V64**: only its last caption was redrawn; look at 6.0 to 9.3 s.
 
 Give each its place in `ranking-2.md`, or "not among the fifteen", and the second at which a stranger would leave.
 
