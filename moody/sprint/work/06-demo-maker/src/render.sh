@@ -2,7 +2,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# Renders V35, V36, V37, or V39: sh render.sh <v35|v36|v37|v39> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
+# Renders V35, V36, V37, V39, or V41: sh render.sh <v35|v36|v37|v39|v41> <scratch folder> [render.ts arguments]. The split-chat renderer is copied
 # beside itself with this folder's ad and shaders, since it loads an ad from its own folder; the copy
 # is removed afterwards. Needs `npm ci` in moody/web and moody/sprint/tools/setup.py.
 set -eu
@@ -40,6 +40,19 @@ elif [ "$card" = v36 ]; then
 elif [ "$card" = v39 ]; then
   NODE_PATH=$(npm root -g) node "$here/scenes/shoot.ts" "$work/frames" 18.4
   ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/synth.mp4"
+elif [ "$card" = v41 ]; then
+  # CADCraft 0.20.1, the release the studio installs (addons/modal/sandbox.py), checked against its hash.
+  cad="$work/cadcraft"
+  if [ ! -x "$cad/root/usr/bin/cadcraft-cli" ]; then
+    mkdir -p "$cad/root"
+    curl -sSfL -o "$cad/cadcraft.deb" https://github.com/storytold/cadcraft/releases/download/v0.20.1/cadcraft-0.20.1-linux-x86_64.deb
+    echo "8e6ad1f487d6cd44dbcb73cd88ef1efb52252a2071094f2c23a468a641a06faa  $cad/cadcraft.deb" | sha256sum -c -
+    dpkg-deb -x "$cad/cadcraft.deb" "$cad/root"
+  fi
+  /opt/moody-tools/bin/python -I "$here/floorplan/make.py" "$cad/root/usr/bin/cadcraft-cli" "$here/../media/V41-drawing" "$work/layers"
+  NODE_PATH=$(npm root -g) node "$here/floorplan/shoot.ts" "$work/layers" "$work/frames" 15.6
+  ffmpeg -v error -y -framerate 30 -i "$work/frames/f%04d.png" -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/plan.mp4"
+  ffmpeg -v error -y -loop 1 -framerate 30 -i "$work/frames/still.png" -t 4 -c:v libx264 -crf 14 -pix_fmt yuv420p "$media/clips/hero.mp4"
 else
   /opt/moody-tools/bin/python -I "$here/scenes/table.py" "$work/frames" 9000
   /opt/moody-tools/bin/python -I "$here/scenes/table.py" "$work/frames"
