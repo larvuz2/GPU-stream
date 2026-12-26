@@ -343,6 +343,23 @@ subagent has only where its definition writes the tool's name (`tool`'s
 `by_name`): the ads specialist's does. The spend is billed by Meta or Google
 to the person's own account; no call is charged in credits yet (`ads_charge`).
 
+Where the deployment can post to a channel (`Sessions.growth_open`), the agent
+runs a project toward a goal with one tool, `growth` (`tool_growth`): it reads
+the overview, writes theories, labels posts, and proposes the plan on a card.
+Each post `social_post` sends through Upload-Post is kept with its label
+(`Agent.growth_recorded`).
+
+A turn Moody began itself to work on a channel is a run (`Turn.unattended`):
+nobody is there to answer, and its message is not the person's words. A post
+and every spend of it run only where `Sessions.growth_allows` says so. It has
+the tools of `RUN_TOOLS` alone (`Agent.run_gate`), and what would ask or wait is
+refused at once (`Agent.run_approved`, `Agent.wait_for_approval`). It is given
+none of the account's secrets (`Turn.secrets`), its machines only while the
+plan allows a spend (`Turn.machine_in_run`), of treg's tools those that make
+media or read data (`treg_run_safe`), and its model no more than what is left of
+the week (`Agent.work`). A post of it carries only what this project's agent
+made (`MADE_HERE`, `Agent.run_files`).
+
 The agent reads a brand's public identity from a website address the person
 gives (`tool_brand_kit`, `brand.py`): the address is reduced to a bare
 hostname, which alone reaches treg, as the input of two of its catalog tools,
@@ -797,6 +814,62 @@ ADS_ARGUMENT_SAID = 80
 # What a treg call may spend unless the agent says more, and the most it may say: a lookup costs a fraction of a cent,
 # a generation dollars
 TREG_DEFAULT_USD = 0.2
+# What `growth` does (`Agent.tool_growth`)
+GROWTH_ACTIONS = ("read", "refresh", "plan", "theory", "label")
+# What of the plan `growth` may propose; `mode` only back to `ask`, since `auto` is the person's to set
+GROWTH_PLAN_FIELDS = ("objective", "metric", "target", "networks", "lanes", "posts_per_week", "credits_per_week", "mode", "notes")
+GROWTH_AUTO = "Only the person turns on auto, in the Growth panel's plan form. Propose the other fields."
+# What a subagent that would write growth's records is told
+GROWTH_MAIN = "The project's agent keeps the growth plan, theories, and labels. Put what you propose in your report."
+# How many of the newest, best, and worst posts `growth`'s `read` shows, and of its theories
+GROWTH_POSTS_SHOWN = 5
+GROWTH_THEORIES_SHOWN = 12
+# What a call of a run is refused with where only the person could answer it, or where it would be theirs to decide
+RUN_REFUSED = (
+    "This turn is a growth run: the person is not here, so this did not run and nothing waits for them. Go on without "
+    "it, and say in your report what they would have to do."
+)
+RUN_NO_UNREAL = "A growth run works no Unreal machine: it holds the person's GitHub access. Go on without it."
+RUN_NO_LANE = "In a growth run a post names its lane: give growth with the lane, hook, and theory."
+RUN_UNKEPT = "A post of this run could not be recorded or confirmed, so the week's count is not known: post nothing more in it."
+RUN_UNPRICED = (
+    "This call's price is not known before it is made, so a run cannot make it: give what sets the price "
+    "(duration_seconds, resolution), or choose another model."
+)
+RUN_DISCORD = "A growth run posts only to the plan's Instagram, TikTok, YouTube, and X accounts, whose numbers can be read."
+RUN_NOT_LIBRARY = "In a growth run a post takes files from the library only: keep the file with library_keep first."
+RUN_NOT_MADE = (
+    "A growth run posts only what this project's agent made, and {name} of {tag} is not known to be that. Post a video "
+    "or picture generated, rendered, or cut here, or words alone on X."
+)
+RUN_OUTSIDE = (
+    "A growth run calls only outside tools that make media or read data, and treg's catalog does not say {tool} is one, "
+    "so it did not run."
+)
+# The tools a run may use, subagents' too; every other, one added later among them, is refused (`Agent.run_gate`). They
+# read the library, the project, and catalogs, make media, work a machine to draw or cut it, and post it; `ads` and
+# `growth` among them only read (`Agent.run_approved`)
+RUN_TOOLS = frozenset({
+    "library_list", "library_look", "library_read", "credits", "media_route", "fal_models", "fal_model",
+    "video_styles", "scene_look", "catalog_search", "treg_search", "treg_tool", "growth", "ads", "update_plan",
+    "set_library_sections", "library_upsert", "video_frame", "cinematic_guide", "shader_check", "shader_render",
+    "generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo",
+    "shot_dialogue", "brand_kit", "treg_call",
+    "workspace", "engine_start", "engine_list", "engine_stop", "engine_exec", "engine_call", "filmcraft",
+    "engine_files", "engine_import", "engine_send", "engine_screenshot", "engine_show", "library_keep", "preview",
+    "social_post",
+})
+# The tools of `RUN_TOOLS` that work a machine by their name, asked of the plan before they run; any other call that
+# reaches a machine is asked where it reaches it (`Agent.engine_sandbox`)
+RUN_MACHINES = frozenset({"workspace", "engine_start", "engine_exec", "engine_call", "filmcraft"})
+# What marks a media item as made by a project's agent, its value the project's id, so a copy brought to another
+# project does not count there; a run posts nothing else (`Agent.run_files`)
+MADE_HERE = "made_here"
+# The tools whose kept results are what the agent made
+MADE_TOOLS = frozenset({
+    "generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo",
+    "shot_dialogue",
+})
 # The tools that spend the person's credits on a provider of Moody's, each refused before it reaches the provider at a
 # balance of nothing (`Turn.spent_out`); `connector_call` is refused where the relay counts it (`Sessions.connector_admit`)
 SPENDING_TOOLS = frozenset({
@@ -3454,6 +3527,16 @@ TOOLS = [
                     },
                 },
             },
+            "growth": {
+                "type": "object",
+                "description": "For an Instagram, TikTok, YouTube, or X post of a project with a growth plan: what the post "
+                "is, kept with it so its numbers can be compared.",
+                "properties": {
+                    "lane": {"type": "string", "description": "One of the plan's lanes."},
+                    "hook": {"type": "string", "description": "The video's first line, as said or shown."},
+                    "theory": {"type": "string", "description": "The id of the theory this video tests."},
+                },
+            },
         },
         ["social"],
         activity="processing", approval="ask", main_only=True,
@@ -3534,6 +3617,75 @@ TOOLS = [
         ["action"],
         activity="processing", approval="ask", by_name=True, always=False,
         outside=True,
+    ),
+    tool(
+        "growth",
+        "The project's channel run toward a goal: its plan, the posts `social_post` kept with what each network said of "
+        "them, the lanes and their share of the next batch, the theories of why viewers left, and their verdicts. `read` "
+        "is free: the plan, the week, progress, the lanes, the best, worst, and newest posts with where viewers left, and "
+        "the theories; with post_id, that post whole with its curve. `refresh` reads the networks afresh first. `plan` "
+        "reads the plan, or with `plan` proposes fields, which the person approves; a first plan needs objective, metric, "
+        "networks, lanes, posts_per_week, and credits_per_week; you cannot set mode auto, which the person turns on in "
+        "the Growth panel. `theory` writes one (`theory`), or retires one (`theory_id` and `note`). "
+        "`label` sets a kept post's lane, hook, and theory. A figure that is absent was not given by the network and is "
+        "never 0. Every figure is the network's or worked out of them in code: never supply or estimate one, and never "
+        "say a theory held, which the code decides.",
+        {
+            "action": {"type": "string", "enum": list(GROWTH_ACTIONS)},
+            "post_id": {"type": "string", "description": "read: one post whole. label: the post to label."},
+            "plan": {
+                "type": "object",
+                "description": "plan: the fields to set, after settling them with the person; the others stay as they are.",
+                "properties": {
+                    "objective": {"type": "string", "description": "What the person wants of the channel, in their own words."},
+                    "metric": {
+                        "type": "string",
+                        "enum": ["views", "profile_visits", "followers", "shares", "saves", "comments"],
+                        "description": "What decides which video did better.",
+                    },
+                    "target": {"type": "number", "description": "A figure for the metric over 28 days, only one the person gave."},
+                    "networks": {"type": "array", "items": {"type": "string", "enum": list(uploadpost.NETWORKS)}},
+                    "lanes": {
+                        "type": "array", "minItems": 1, "maxItems": 6,
+                        "description": "The kinds of video the channel makes.",
+                        "items": {
+                            "type": "object",
+                            "properties": {"name": {"type": "string"}, "note": {"type": "string"}},
+                            "required": ["name"],
+                        },
+                    },
+                    "posts_per_week": {"type": "integer", "minimum": 1, "maximum": 50},
+                    "credits_per_week": {"type": "number", "minimum": 0},
+                    "mode": {"type": "string", "enum": ["ask"]},
+                    "notes": {"type": "string", "description": "What the person said to avoid or prefer."},
+                },
+            },
+            "theory": {
+                "type": "object",
+                "description": "theory: a new one, testable by one change to the next videos.",
+                "properties": {
+                    "claim": {"type": "string", "description": "What you think loses or keeps viewers, in one sentence."},
+                    "because": {"type": "string", "description": "What in the numbers and on the frames it rests on."},
+                    "post_ids": {**STRINGS, "description": "The posts it rests on."},
+                    "second": {"type": "integer", "minimum": 0, "description": "The second of those videos it is about."},
+                    "test": {"type": "string", "description": "The one change that tests it."},
+                },
+                "required": ["claim", "because", "test"],
+            },
+            "theory_id": {"type": "string", "description": "theory: the one to retire."},
+            "note": {"type": "string", "description": "theory: why it is retired."},
+            "label": {
+                "type": "object",
+                "description": "label: what the post is.",
+                "properties": {
+                    "lane": {"type": "string", "description": "One of the plan's lanes."},
+                    "hook": {"type": "string", "description": "Its first line, as said or shown."},
+                    "theory": {"type": "string", "description": "The id of the theory it tests."},
+                },
+            },
+        },
+        ["action"],
+        activity="analyzing", approval="ask", by_name=True, always=False,
     ),
     tool(
         "github_read",
@@ -3891,14 +4043,18 @@ def withheld(error: BaseException) -> Unmarked | None:
     return next((found for inner in grouped if (found := withheld(inner)) is not None), None)
 
 
-def withheld_tools(config: Config, ads_open: bool) -> frozenset[str]:
+def withheld_tools(config: Config, ads_open: bool, growth_open: bool = False) -> frozenset[str]:
     """The tools a person's agent is not offered, because what they reach is not configured here or not for them.
 
     `ads` reaches Pipeboard, which `ads_open` says is for the person
     (`Sessions.ads_open`); where it is not, there is no such tool, rather than
-    one that refuses every call. `brand_kit` likewise reaches treg alone (`Config.treg_token`).
+    one that refuses every call. `growth` needs a channel to post to and read
+    (`growth_open`, `Sessions.growth_open`), and `brand_kit` reaches treg alone
+    (`Config.treg_token`).
     """
     withheld = set() if ads_open else {"ads"}
+    if not growth_open:
+        withheld.add("growth")
     if not config.outside_tools:
         withheld.add("brand_kit")
     return frozenset(withheld)
@@ -4260,6 +4416,11 @@ def guide_source(sessions: Sessions) -> GuideSource:
     return GuideSource(sessions)
 
 
+def moodys(message: dict[str, Any]) -> bool:
+    """Whether a `user_message` event's data is Moody's own, the message that begins a growth run, and not the person's words."""
+    return message.get("from") == "growth"
+
+
 def said_line(event: dict[str, Any]) -> str | None:
     """An event of a project's log as one line of what was said there, or none for an event that is not told.
 
@@ -4275,7 +4436,8 @@ def said_line(event: dict[str, Any]) -> str | None:
     if data.get("agent_id") or data.get("partial") or data.get("messages"):
         return None
     if event["kind"] == "user_message":
-        return f"The person: {data.get('text', '')}"
+        who = "Moody, starting a growth run" if moodys(data) else "The person"
+        return f"{who}: {data.get('text', '')}"
     if event["kind"] == "text":
         words = without_mistakes(data.get("text", ""))
         return f"You: {words}" if words else None
@@ -4399,6 +4561,141 @@ def unreal_mcp_catalog(path: Path = UNREAL_MCP_CATALOG) -> dict[str, Any]:
 def first_line(text: str) -> str:
     """A description's first line."""
     return (text or "").strip().splitlines()[0] if (text or "").strip() else ""
+
+
+GROWTH_FIELD_TITLES = {
+    "objective": "Objective", "metric": "Judged by", "target": "Target over 28 days", "networks": "Posts to",
+    "lanes": "Lanes", "posts_per_week": "Posts a week", "credits_per_week": "Credits a week", "mode": "Mode", "notes": "Notes",
+}
+
+
+def treg_run_safe(endpoint: dict[str, Any]) -> bool:
+    """Whether a treg tool may be called unattended, by its catalog entry: it makes media or reads data.
+
+    The catalog's `kind` is `data` or `routed` for those, while one that acts
+    (`action`: a post, a message), or works on the account (`account`,
+    `utility`), says so; one on a connected account (`scope` `own_account`),
+    a method that replaces or deletes, and a tool that drives a browser or an
+    agent on a page, which could do anything there, are refused too, as is
+    an entry that names no kind or method.
+    """
+    words = set(re.split(r"[^a-z0-9]+", str(endpoint.get("id") or "").lower()))
+    return (
+        endpoint.get("kind") in ("data", "routed")
+        and endpoint.get("scope") != "own_account"
+        and str(endpoint.get("method") or "").upper() in ("GET", "POST")
+        and not words & {"agent", "browser"}
+    )
+
+
+def treg_generates(endpoint: dict[str, Any]) -> bool:
+    """Whether a treg tool generates pictures or video, so that the files it gives are made here and not fetched."""
+    said = f"{endpoint.get('id') or ''}.{endpoint.get('platform') or ''}".lower().split(".")
+    return bool({"image-gen", "video-gen"} & set(said))
+
+
+def growth_proposes(arguments: dict[str, Any]) -> bool:
+    """Whether a `growth` call proposes plan fields, the one thing of it the person approves."""
+    return arguments.get("action") == "plan" and arguments.get("plan") is not None
+
+
+def growth_fields(given: Any) -> dict[str, Any]:
+    """The plan fields a proposal sets, the others staying as kept (`Sessions.growth_set_plan`).
+
+    Raises:
+        Refused: 400 for no fields, a field a proposal cannot set, or `mode` `auto`, which only the person sets.
+    """
+    if not isinstance(given, dict) or not given:
+        raise Refused(400, "`plan` is an object of the fields to set.")
+    if given.get("mode") == "auto":
+        raise Refused(400, GROWTH_AUTO)
+    unknown = [key for key in given if key not in GROWTH_PLAN_FIELDS]
+    if unknown:
+        raise Refused(400, f"`plan` has no {', '.join(unknown)}; its fields are {', '.join(GROWTH_PLAN_FIELDS)}.")
+    return given
+
+
+def growth_said(value: Any) -> str:
+    """A plan field's value as its approval card writes it."""
+    if isinstance(value, list):
+        return ", ".join(
+            f"{one['name']} ({one['note']})" if isinstance(one, dict) and one.get("note")
+            else str(one.get("name") if isinstance(one, dict) else one)
+            for one in value
+        )
+    return "none" if value is None else f"{value:g}" if isinstance(value, float) else str(value)
+
+
+def growth_batch(shares: list[float], size: int) -> list[int]:
+    """How many of `size` videos each share is, by largest remainder, so the counts add up to the batch."""
+    total = sum(shares)
+    if total <= 0:
+        return [0] * len(shares)
+    exact = [share / total * size for share in shares]
+    counts = [int(one) for one in exact]
+    for index in sorted(range(len(exact)), key=lambda at: exact[at] - counts[at], reverse=True)[: size - sum(counts)]:
+        counts[index] += 1
+    return counts
+
+
+def growth_post(post: dict[str, Any]) -> dict[str, Any]:
+    """One post as `growth`'s `read` shows it: its label, where it stands, and the figures the network gave, without its curve."""
+    kept = ("id", "network", "posted_at", "tag", "seconds", "lane", "hook", "theory_id", "status", "judged", "ratio", "opening", "drop")
+    shown = {key: post[key] for key in kept if post.get(key) not in (None, "")}
+    if post.get("title") or post.get("caption"):
+        shown["title"] = str(post.get("title") or post.get("caption"))[:80]
+    figures = {key: value for key, value in (post.get("metrics") or {}).items() if value is not None}
+    if figures:
+        shown["metrics"] = figures
+    if post.get("sources"):
+        shown["sources"] = post["sources"]
+    return shown
+
+
+def growth_read(overview: dict[str, Any]) -> dict[str, Any]:
+    """The overview as a model reads it: the plan, the lanes with their place in the next batch, the telling posts, and the theories.
+
+    The posts are the newest, and the best and worst by `ratio` of those that
+    have one; each is told once. A batch is the plan's `posts_per_week`.
+    """
+    plan, posts = overview["plan"], overview["posts"]
+    newest = sorted(posts, key=lambda post: post["posted_at"], reverse=True)[:GROWTH_POSTS_SHOWN]
+    ranked = sorted((post for post in posts if post.get("ratio") is not None), key=lambda post: post["ratio"], reverse=True)
+    best = ranked[:GROWTH_POSTS_SHOWN]
+    worst = ranked[len(best):][-GROWTH_POSTS_SHOWN:]
+    lanes = [dict(lane) for lane in overview["lanes"]]
+    if plan and lanes:
+        for lane, count in zip(lanes, growth_batch([lane["share"] for lane in lanes], plan["posts_per_week"]), strict=True):
+            lane["videos_of_next_batch"] = count
+    theories = [one for one in overview["theories"] if one["status"] != "dropped"][:GROWTH_THEORIES_SHOWN]
+    told: dict[str, dict[str, Any]] = {}
+    for post in (*best, *worst, *newest):
+        told.setdefault(post["id"], growth_post(post))
+    return {
+        "note": "A figure that is absent was not given by the network; it is not 0. A post is judged from 48 hours old.",
+        "connected": overview["connected"],
+        "plan": plan,
+        "week": overview["week"],
+        "progress": overview["progress"],
+        "lanes": lanes,
+        "posts_kept": len(posts),
+        "best": [post["id"] for post in best],
+        "worst": [post["id"] for post in reversed(worst)],
+        "newest": [post["id"] for post in newest],
+        "posts": list(told.values()),
+        "theories": theories,
+    }
+
+
+def growth_title(arguments: dict[str, Any]) -> str:
+    """The line a `growth` call shows the person."""
+    return {
+        "read": "Reading how the videos did",
+        "refresh": "Reading the networks again",
+        "plan": "Setting the growth plan" if arguments.get("plan") is not None else "Reading the growth plan",
+        "theory": "Retiring a theory" if arguments.get("theory_id") else "Writing a theory",
+        "label": "Labeling a post",
+    }.get(str(arguments.get("action") or ""), "Working on the channel")
 
 
 def ads_title(arguments: dict[str, Any]) -> str:
@@ -5143,6 +5440,12 @@ class Turn:
         self.settings: dict[str, Any] = profile["settings"]
         # Whether ads are for its person (`Sessions.ads_open`), which each call that reaches a platform asks again
         self.ads_open: bool = profile["ads_open"]
+        # Whether the deployment can run a channel toward a goal (`Sessions.growth_open`), and whether this turn is a run
+        # Moody began itself, where nobody is there to answer (`Agent.converse` also learns it from the turn's message)
+        self.growth_open: bool = sessions.growth_open()
+        self.unattended: bool = self.growth_open and sessions.growth_run_of(turn_id) is not None
+        # Set where a post of this turn went out and could not be recorded, so a run cannot count what it has posted
+        self.unkept_post = False
         # What the ad platforms answered this turn, which a figure kept has to be in (`Agent.ads_recorded`)
         self.ads_answers = ads_plan.Answers()
         # What the person could spend as the turn began, which bounds what its model may cost on Moody's key (`Agent.work`)
@@ -5517,11 +5820,13 @@ class Turn:
         never charges a share the balance does not hold.
 
         Raises:
-            Refused: 402 where what is left cannot pay what the call will be charged.
+            Refused: 402 where what is left cannot pay what the call will be charged, and as `held_to_run`
+                does in a run.
         """
         reference = reference or self.call_reference()
         credits = self.sessions.price(item, cost_usd) if cost_usd is not None and cost_usd > 0 else 0.0
         with self.spending:
+            self.held_to_run(item, credits, cost_usd, reference)
             if hold is not None and float(hold.get("held") or 0) > 0:
                 self.holds[reference] = hold
                 wanted, held = float(hold.get("wanted") or 0), float(hold["held"])
@@ -5537,6 +5842,42 @@ class Turn:
             if self.left() <= 0:
                 raise Refused(402, OUT_OF_CREDITS_CALL)
             self.reserved[reference] = credits
+
+    def run_allows(self, kind: str, *, network: str = "", lane: str = "", credits: float = 0.0) -> tuple[bool, str]:
+        """Whether this run may post or spend now, and why not (`Sessions.growth_allows`), asked each time so a pause holds at once.
+
+        A yes takes one of the week's posts, or holds these credits against
+        the week's, so it is asked once, right before what it allows.
+        """
+        return self.sessions.growth_allows(self.project_id, self.turn_id, kind, network=network, lane=lane, credits=credits)
+
+    def machine_in_run(self) -> None:
+        """Refuse a run a machine once its plan is paused or the week's credits are spent.
+
+        Raises:
+            Refused: 409 with why.
+        """
+        if self.unattended:
+            allowed, why = self.run_allows("video")
+            if not allowed:
+                raise Refused(409, why)
+
+    def held_to_run(self, item: str, credits: float, priced_cost: float | None, reference: str) -> None:
+        """Refuse what a run may not spend, whose price `Sessions.growth_allows` then holds against the week's credits.
+
+        Raises:
+            Refused: 409 where `Sessions.growth_allows` says no, or the call's price is not known; the perk room
+                held for the call is given back.
+        """
+        if not self.unattended:
+            return
+        if priced_cost is None:
+            allowed, why = False, RUN_UNPRICED
+        else:
+            allowed, why = self.run_allows("video", credits=credits)
+        if not allowed:
+            self.sessions.perk_release(reference)
+            raise Refused(409, why)
 
     def release(self) -> None:
         """Drop what the call running on this thread reserved and was not charged, its parts' too, and give back its perk holds.
@@ -5576,12 +5917,14 @@ class Turn:
         A command or a request reads them as it starts, so one the person
         deleted or replaced is gone from, or changed in, the next; a value
         read once is still redacted for the rest of the turn, since what an
-        earlier command printed may come back in a later answer.
+        earlier command printed may come back in a later answer. A run is
+        given none, since nobody watches what it does with them; they are
+        read all the same, to be redacted where an earlier turn left one.
         """
         values = self.sessions.secret_values(self.user.id)
         with self.secrets_lock:
             self.secrets_seen.update({value: name for name, value in values.items()})
-        return values
+        return {} if self.unattended else values
 
     def redact(self, text: str) -> str:
         """A text with every value of the account's secrets this turn has read put as `[secret:NAME]` (`account_secrets.redact`)."""
@@ -5793,7 +6136,8 @@ class Agent:
             return
         said = opening[0]["data"]
         turn.arrived = moment_of(opening[0])
-        turn.questioned = bool(ASKING.search(said.get("text", "")))
+        turn.unattended = turn.unattended or moodys(said)
+        turn.questioned = not moodys(said) and bool(ASKING.search(said.get("text", "")))
         turn.resumed = self.picked_up(turn)
         for event_id in said.get("messages", []):
             turn.event("message_read", {"event_id": event_id})
@@ -5889,7 +6233,9 @@ class Agent:
         What the turn's model may cost is the person's limit, and on Moody's
         key also what their credits pay for (`Sessions.turn_cap`); a turn on
         the person's own Anthropic key or ChatGPT plan is `on_own_key`, and
-        charged no credits for its model. A turn the
+        charged no credits for its model. In a run on Moody's key the limit is
+        no more than what is left of the week's credits of the plan
+        (`Sessions.growth_left`). A turn the
         balance pays nothing of stops before it asks the model, with the
         error that says the credits ran out.
 
@@ -5901,9 +6247,11 @@ class Agent:
         loop, model = self.chosen(turn)
         own_key = turn.own_key if model.provider == ANTHROPIC else None
         turn.on_own_key = own_key is not None or model.provider == CHATGPT
-        cap = await anyio.to_thread.run_sync(
-            self.sessions.turn_cap, float(turn.limits["turn_budget_usd"]), turn.credits, turn.on_own_key
-        )
+        limit = float(turn.limits["turn_budget_usd"])
+        if turn.unattended and not turn.on_own_key:
+            left = await anyio.to_thread.run_sync(self.sessions.growth_left, turn.project_id)
+            limit = min(limit, left * catalog.credit_usd)
+        cap = await anyio.to_thread.run_sync(self.sessions.turn_cap, limit, turn.credits, turn.on_own_key)
         if cap[0] <= 0:
             # A turn on Moody's key that the balance pays nothing of never asks the model; the loops weigh a cap after a step, so the first would run
             await anyio.to_thread.run_sync(turn.event, "error", dict(CREDITS_STOPPED))
@@ -5912,12 +6260,13 @@ class Agent:
         offered = skills_for(self.skills, catalog, project["discipline"])
         own = account_skills(turn.memory.skills, self.skills) if turn.memory is not None else []
         store = Transcript(self.store, turn.project_id)
-        withheld = withheld_tools(config, turn.ads_open) | (MEMORY_TOOLS if turn.memory is None else frozenset())
+        withheld = withheld_tools(config, turn.ads_open, turn.growth_open) | (MEMORY_TOOLS if turn.memory is None else frozenset())
         served = {name: definition for name, definition in SPECS.items() if name not in withheld}
         unasked = [
             name
             for name, definition in served.items()
-            if definition["approval"] != APPROVAL_ASK or (definition["always"] and project["permissions"].get(name) == ALWAYS)
+            if definition["approval"] != APPROVAL_ASK
+            or (not turn.unattended and definition["always"] and project["permissions"].get(name) == ALWAYS)
         ]
         activities = {name: definition["activity"] for name, definition in SPECS.items()}
 
@@ -6671,6 +7020,7 @@ class Agent:
                 f"GitHub: {linked}",
                 self.socials_state(turn),
                 *self.ads_state(turn),
+                *self.growth_state(turn),
                 self.secrets_state(turn),
                 *(GENERATION_STATE if self.generator else ["Generation: not configured on this deployment"]),
                 f"Outside tools (treg): {'available' if self.treg else 'not configured on this deployment'}",
@@ -6987,6 +7337,7 @@ class Agent:
             turn.actor.fal_jobs, turn.actor.fal_references, turn.actor.fal_take_references = [], {}, []
             turn.actor.fal_digests, turn.actor.fal_pending, turn.actor.fal_unsettled = {}, False, False
             turn.actor.media_attempt, turn.actor.media_duration = None, None
+            turn.actor.treg_made = False
             media_began = time.monotonic()
             media_terminal_failure = False
             try:
@@ -6999,6 +7350,8 @@ class Agent:
                     raise Refused(402, OUT_OF_CREDITS_CALL)
                 if name in PLAN_TOOLS:
                     self.sessions.paid_needed(turn.user)
+                if turn.unattended:
+                    self.run_gate(turn, name, arguments)
                 if name in OUTSIDE_TOOLS:
                     turn.took_in(name)
                 given = {key: value for key, value in arguments.items() if not (key == "description" and name in TITLED)}
@@ -7154,13 +7507,19 @@ class Agent:
         not answering) runs nothing and is told why. A change without a
         `reason`, and a plan with a field that cannot stand, are refused
         before the person is asked anything. A change the person declined, or
-        did not answer, is logged as that (`ads_outcome`).
+        did not answer, is logged as that (`ads_outcome`). A `growth` call asks
+        only where it proposes plan fields (`growth_approved`), and in a run
+        nothing is asked (`run_approved`).
         """
         definition = SPECS.get(name)
         if definition is None:
             return False, f"There is no tool {name}."
         if definition["approval"] != APPROVAL_ASK or (name == "http_request" and str(arguments.get("method") or "GET").upper() in relay.READS):
             return True, ""
+        if turn.unattended:
+            return self.run_approved(turn, name, arguments, agent_id)
+        if name == "growth":
+            return self.growth_approved(turn, name, arguments, agent_id)
         if name == "ads":
             if self.held(turn, name, agent_id):
                 return False, HELD_CALL.format(name=name)
@@ -7183,7 +7542,12 @@ class Agent:
     def wait_for_approval(
         self, turn: Turn, name: str, arguments: dict[str, Any], agent_id: str | None, detail: str, lasting: bool,
     ) -> tuple[bool, str]:
-        """Record an approval request and wait for the person's answer or expiry."""
+        """Record an approval request and wait for the person's answer or expiry.
+
+        A run records none and is refused at once, since nobody is there to answer.
+        """
+        if turn.unattended:
+            return False, RUN_REFUSED
         approval_id = uuid.uuid4().hex
         asked = {"approval_id": approval_id, "tool": name, "title": self.title(turn, name, arguments), "detail": detail}
         if not lasting:
@@ -7209,6 +7573,87 @@ class Agent:
                 "were about to do and why, and ask them to say when to go ahead. Do not call this again in this turn."
             )
         return False, APPROVAL_DECLINED
+
+    def run_approved(self, turn: Turn, name: str, arguments: dict[str, Any], agent_id: str | None) -> tuple[bool, str]:
+        """Decide, in a run, a call that asks the person anywhere else: nothing waits for them.
+
+        What only reads runs, and a post goes on where `post_refusal` finds
+        nothing against it, to be asked of `Sessions.growth_allows` once, right
+        before it is sent. Everything else (an ad change, a write of `http_request`, GitHub, a
+        plan) is refused at once, whatever "always" stands in the project's
+        permissions.
+        """
+        if self.held(turn, name, agent_id):
+            return False, HELD_CALL.format(name=name)
+        try:
+            if name == "social_post":
+                why = self.post_refusal(turn, self.sessions.social_row(turn.user.id, turn.project_id, str(arguments.get("social") or "")), arguments.get("growth"))
+                return not why, why
+            if name == "growth" and not growth_proposes(arguments):
+                return True, ""
+            if name == "ads" and self.ads_reads(turn, arguments):
+                return True, ""
+        except Refused as refused:
+            return False, refused.message
+        return False, RUN_REFUSED
+
+    def post_refusal(self, turn: Turn, row: dict[str, Any], label: Any) -> str:
+        """What keeps a run from posting to this social with this label before the plan is asked, or nothing.
+
+        A run posts through Upload-Post alone, names a lane, and posts no more
+        once a post of its own could not be recorded.
+        """
+        if turn.unkept_post:
+            return RUN_UNKEPT
+        if row["via"] != uploadpost.VIA:
+            return RUN_DISCORD
+        return "" if isinstance(label, dict) and str(label.get("lane") or "").strip() else RUN_NO_LANE
+
+    def run_gate(self, turn: Turn, name: str, arguments: dict[str, Any]) -> None:
+        """Refuse, before a run's call runs, every tool not of `RUN_TOOLS`, and a spend or a machine it may not have.
+
+        A spend with a price known beforehand is held to it as well where it is
+        reserved (`Turn.held_to_run`); a machine and an outside tool reserve
+        none, so this is what stops them once the plan is paused or the week's
+        credits are spent.
+
+        Raises:
+            Refused: 409 with why.
+        """
+        if name not in RUN_TOOLS:
+            raise Refused(409, RUN_REFUSED)
+        if name in RUN_MACHINES or name in SPENDING_TOOLS and not (name == "media_edit" and arguments.get("preflight") is True):
+            turn.machine_in_run()
+
+    def growth_approved(self, turn: Turn, name: str, arguments: dict[str, Any], agent_id: str | None) -> tuple[bool, str]:
+        """Decide a `growth` call in a person's turn: only proposing plan fields asks, on a card with no "always"."""
+        if self.held(turn, name, agent_id):
+            return False, HELD_CALL.format(name=name)
+        if not growth_proposes(arguments):
+            return True, ""
+        if agent_id:
+            return False, GROWTH_MAIN
+        try:
+            detail = self.growth_card(turn, arguments["plan"])
+        except Refused as refused:
+            return False, refused.message
+        return self.wait_for_approval(turn, name, arguments, agent_id, detail, False)
+
+    def growth_card(self, turn: Turn, given: Any) -> str:
+        """What the person is asked of a proposed plan: each field with what it was, and that auto stays theirs to set.
+
+        Raises:
+            Refused: 400 as `growth_fields` does, and as `Sessions.growth_overview` does.
+        """
+        fields = growth_fields(given)
+        kept = self.sessions.growth_overview(turn.user, turn.project_id)["plan"] or {}
+        lines = ["Sets this project's growth plan." if not kept else "Changes this project's growth plan."]
+        for key, value in fields.items():
+            was = f" (was {growth_said(kept[key])})" if key in kept and kept[key] not in (None, value) else ""
+            lines.append(f"{GROWTH_FIELD_TITLES[key]}: {growth_said(value)}{was}.")
+        if kept.get("mode") == "auto" and "mode" not in fields:
+            lines.append("The plan is on auto, so runs will work to these figures.")
+        return " ".join(lines)
 
     @staticmethod
     def approval_detail(name: str, arguments: dict[str, Any]) -> str:
@@ -7443,6 +7888,7 @@ class Agent:
             "github_merge": f"Merging the pull request {hub}",
             "social_post": f"Posting to {posted_to}",
             "ads": ads_title(arguments),
+            "growth": growth_title(arguments),
             "github_read": f"Reading {arguments.get('path', '') or 'the repository'} from "
             f"{'the agent' if arguments.get('ref') == 'agent' else 'the default'} branch {hub}",
             "unreal_assets": f"Listing the Unreal project's {arguments.get('kind') or 'assets'}"
@@ -7931,7 +8377,7 @@ class Agent:
         events = self.store.every(
             "project_events", project_id=f"eq.{turn.project_id}", kind="in.(ui,user_message)", order="id.asc"
         )
-        if video_look.settled_in(events):
+        if video_look.settled_in([event for event in events if not moodys(event["data"])]):
             turn.look_settled = True
             return False
         library = {row["tag"]: row for row in self.sessions.project_assets(turn.project)}
@@ -8258,6 +8704,8 @@ class Agent:
         messages = self.store.every("project_events", **within, kind="eq.user_message", order="id.asc")
         said = []
         for event in messages:
+            if moodys(event["data"]):
+                continue
             value = (event["data"].get("ui") or {}).get("value")
             answer = value.get("note") if isinstance(value, dict) and "takes" in value else value
             said.append("\n".join(strings_of([event["data"].get("text"), answer])))
@@ -8275,8 +8723,11 @@ class Agent:
         A click on the recommendation counts as one too, which costs the
         question asked again with no recommendation. A card the person
         changed before locking it in (`touched`), a recording put in one of
-        its slots among them, is their own answer.
+        its slots among them, is their own answer. A run's message is Moody's,
+        so it is never the person's answer to anything.
         """
+        if turn.unattended:
+            return True
         opening = self.store.rows("project_events", turn_id=f"eq.{turn.turn_id}", kind="eq.user_message", order="id.asc", limit="1")
         if not opening:
             return False
@@ -8933,7 +9384,8 @@ class Agent:
         unless `fetch` says how (treg's results, `treg.Treg.download`).
         Each file carries the id of the record of what the call sent fal
         (`made_with`), where the call ran on fal and its record was kept
-        (`submitted`).
+        (`submitted`), and what a tool that makes media kept is marked as this
+        project's agent's (`MADE_HERE`).
 
         Storage keeps a file over its cap made smaller (`Sessions.fitted`).
         One it does not keep (`NotKept`) is named in `left` like a file too
@@ -8954,6 +9406,8 @@ class Agent:
         limit = self.sessions.config.library_file_limit_bytes
         project = turn.project
         made = made_with_mark(turn)
+        if getattr(turn.actor, "tool", None) in MADE_TOOLS or getattr(turn.actor, "treg_made", False):
+            made[MADE_HERE] = turn.project_id
         scene = getattr(turn.actor, "look_scene", None)
         if scene:
             made = {**made, looks.MADE_IN: scene, looks.KEY_MARK: getattr(turn.actor, "look_key", "")}
@@ -9588,8 +10042,11 @@ class Agent:
         return self.generated("video", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
 
     def asks_before_video(self, turn: Turn) -> bool:
-        """Whether a video waits for a take the person approved: always, unless they turned it off (`TAKE_SETTING`)."""
-        return self.takes_first and not turn.settings.get(TAKE_SETTING)
+        """Whether a video waits for a take the person approved: always, unless they turned it off (`TAKE_SETTING`).
+
+        In a run nobody is there to approve one: `Turn.held_to_run` bounds what it spends instead.
+        """
+        return self.takes_first and not turn.settings.get(TAKE_SETTING) and not turn.unattended
 
     def tool_show_take(self, turn: Turn, title: str, takes: list[dict[str, Any]], look: str = "") -> Result:
         """Show the takes of one video or one sequence on a card the person edits and approves, and end the turn on it.
@@ -12137,6 +12594,7 @@ class Agent:
         urls, fetch = self.treg_files(treg, called, save_to is not None, sent)
         target = self.written_entry(turn, save_to, found) if save_to and urls else found
         stem = ((target or {}).get("tag") or tool.rsplit(".", 1)[-1]).lstrip("@")
+        turn.actor.treg_made = treg_generates(treg.entry(tool).get("endpoint") or {})
         kept_in, media, _ = self.keep(turn, urls, target, stem, left, fetch) if urls else (target, [], [])
         answer: Any = called.result if called.task and not called.pending else called.body
         if isinstance(answer, dict) and "output" in answer and "raw" in answer:
@@ -12401,10 +12859,12 @@ class Agent:
         what treg answers it cost is charged under the item of what the tool
         makes (`treg_item`), once under `reference` (the call's own unless
         given, `Turn.charged`), and given back where a task fails. The price
-        is `None` where nothing was charged.
+        is `None` where nothing was charged. A growth run holds the price of
+        `max_usd`, past which treg refuses, against the week's credits before
+        the call (`Turn.run_allows`), so no call takes a run past its cap.
 
         Raises:
-            Refused: 413 for uploads larger than one call sends; the call's refusal with treg's status (402 where
+            Refused: 409 in a run for a tool that is not `treg_run_safe`, or whose week cannot pay `max_usd`; 413 for uploads larger than one call sends; the call's refusal with treg's status (402 where
                 it would cost more than `max_usd`), nothing charged; 503 where treg did not answer.
             PlanNeeded: a video tool, for an account without a plan or credits bought or granted.
         """
@@ -12412,8 +12872,14 @@ class Agent:
         charged: list[float | None] = []
         try:
             item = self.treg_item(tool)
+            if turn.unattended and not treg_run_safe(treg.entry(tool).get("endpoint") or {}):
+                raise Refused(409, RUN_OUTSIDE.format(tool=tool))
             if item == "videos":
                 self.sessions.paid_needed(turn.user)
+            if turn.unattended:
+                allowed, why = turn.run_allows("video", credits=self.sessions.price(item, max_usd))
+                if not allowed:
+                    raise Refused(409, why)
             called = treg.call(
                 tool, given, max_usd, meta, turn.alive, TREG_WAIT_SECONDS, uploads=uploads or [], extra_headers=extra,
                 answered=lambda answer: charged.append(turn.charged(item, answer.cost_usd, reference)),
@@ -12836,8 +13302,10 @@ class Agent:
 
         Raises:
             Refused: 404 for an engine that is not this project's, 409 for one that is not running or
-                that runs in the person's browser, and as `running_workspace` does.
+                that runs in the person's browser, a run's Unreal machine, which was cloned with the person's
+                    GitHub token, as `Turn.machine_in_run` does, and as `running_workspace` does.
         """
+        turn.machine_in_run()
         if engine_id == WORKSPACE_ID:
             row = self.running_workspace(turn)
             return row, row["sandbox_id"]
@@ -12846,6 +13314,8 @@ class Agent:
         row = self.sessions.project_engine(turn.user, turn.project_id, engine_id)
         if row["status"] != "running":
             raise Refused(409, f"That engine is {row['status']}, not running.")
+        if turn.unattended and row["app"] == "unreal":
+            raise Refused(409, RUN_NO_UNREAL)
         return row, row["sandbox_id"]
 
     def running_workspace(self, turn: Turn) -> dict[str, Any]:
@@ -12903,6 +13373,8 @@ class Agent:
             Refused: as `Sessions.start` does.
             TurnStopped: for a turn the person stopped while it waited.
         """
+        if turn.unattended and app == "unreal":
+            raise Refused(409, RUN_NO_UNREAL)
         engine = self.sessions.start_engine(turn.user, turn.project_id, app, tier, "auto")
         turn.event("engine", {"engine": engine})
         return self.awaited_engine(turn, engine)
@@ -13920,7 +14392,7 @@ class Agent:
             data = self.sessions.launcher.read_file(sandbox, f"{folder}/{inside}", limit)
         except ValueError:
             raise Refused(413, f"{inside} grew past the {readable_size(limit)} the library keeps from an engine while it was read. {stays}") from None
-        return self.kept(turn, inside, data, save_to, entry, asked)
+        return self.kept(turn, inside, data, save_to, entry, asked, made=True)
 
     def keeping_in(self, turn: Turn, save_to: dict[str, Any]) -> dict[str, Any] | None:
         """The entry `library_keep` keeps a file in, as far as it is known before the file is read.
@@ -13942,7 +14414,8 @@ class Agent:
         return found
 
     def kept(
-        self, turn: Turn, inside: str, data: bytes, save_to: dict[str, Any], entry: dict[str, Any] | None, asked: bool = False
+        self, turn: Turn, inside: str, data: bytes, save_to: dict[str, Any], entry: dict[str, Any] | None, asked: bool = False,
+        made: bool = False,
     ) -> Result:
         """Store a file an engine made as the newest media of an entry, and tell the model and the page what was kept.
 
@@ -13967,6 +14440,8 @@ class Agent:
         name = PurePosixPath(inside).name
         content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
         facts = reading.facts(data, name, content_type, typed_kind(content_type))
+        if made and not self.copy_of_another(turn, len(data)):
+            facts[MADE_HERE] = turn.project_id
         row = self.sessions.store_media(turn.project, self.written_entry(turn, save_to, entry), data, content_type, name, facts)
         turn.event("library", {"asset": self.sessions.kept_asset(row), **({"asked": True} if asked else {})})
         item = row["media"][0]
@@ -14365,7 +14840,10 @@ class Agent:
         filename = f"{stem}-{played_seconds:g}s.mp4" if clip else f"{stem}-{at:g}s.png"
         content_type = "video/mp4" if clip else "image/png"
         facts = {**reading.facts(made.data, filename, content_type, "video"), "seconds": round(played_seconds, 2)} if clip else {}
-        row = self.sessions.store_media(turn.project, self.written_entry(turn, save_to, entry), made.data, content_type, filename, facts)
+        row = self.sessions.store_media(
+            turn.project, self.written_entry(turn, save_to, entry), made.data, content_type, filename,
+            {**facts, MADE_HERE: turn.project_id},
+        )
         turn.event("library", {"asset": self.sessions.kept_asset(row)})
         answer: dict[str, Any] = {
             "tag": row["tag"],
@@ -14877,7 +15355,7 @@ class Agent:
             "It stays where it is in the app. Export something lighter and keep that, or make the export on a cloud "
             "engine, where engine_send carries large files between machines.",
         )
-        return self.kept(turn, inside, data, save_to, entry, asked)
+        return self.kept(turn, inside, data, save_to, entry, asked, made=True)
 
     def browser_engine_send(
         self, turn: Turn, from_engine_id: str, to_engine_id: str, path: str = "", to_path: str | None = None
@@ -15288,6 +15766,7 @@ class Agent:
         files: list[dict[str, Any]] | None = None,
         title: str = "",
         privacy: str = "public",
+        growth: dict[str, Any] | None = None,
     ) -> Result:
         """Post to one of the project's socials, with files from the library or the project's folder.
 
@@ -15297,7 +15776,7 @@ class Agent:
         what Discord takes (`Sessions.check_post`) before any file is read and
         goes through its webhook (`Sessions.post_social`); an Instagram,
         TikTok, YouTube, or X post through the project's Upload-Post profile
-        (`social_post_upload_post`).
+        (`social_post_upload_post`), where its `growth` label is kept with it.
 
         Raises:
             Refused: 404 for an id that is none of the project's socials, naming those that are; and as
@@ -15310,7 +15789,9 @@ class Agent:
             raise Refused(404, f"No social of this project has the id {social}; connected: {connected or 'none'}.") from missing
         given = files or []
         if row["via"] == uploadpost.VIA:
-            return self.social_post_upload_post(turn, row, text, given, title, privacy)
+            return self.social_post_upload_post(turn, row, text, given, title, privacy, growth)
+        if turn.unattended:
+            raise Refused(409, RUN_DISCORD)
         self.sessions.check_post(text, len(given))
         named = [{**one, "field": f"files[{index}]"} for index, one in enumerate(given)]
         uploads = self.treg_uploads(turn, named, socials.UPLOAD_MOST_BYTES)
@@ -15321,7 +15802,8 @@ class Agent:
         return Result(json.dumps(said), f"Posted to {posted['name']}")
 
     def social_post_upload_post(
-        self, turn: Turn, row: dict[str, Any], text: str, given: list[dict[str, Any]], title: str, privacy: str
+        self, turn: Turn, row: dict[str, Any], text: str, given: list[dict[str, Any]], title: str, privacy: str,
+        label: dict[str, Any] | None = None,
     ) -> Result:
         """Post to an Instagram, TikTok, YouTube, or X social through the project's Upload-Post profile.
 
@@ -15331,27 +15813,122 @@ class Agent:
         read, and an X post may carry no file at all; the files are then read whole up to
         `uploadpost.UPLOAD_MOST_BYTES`. A post Upload-Post is still publishing
         when the tool stops waiting is reported as accepted, with its request
-        id, which is no failure.
+        id, which is no failure. A post that went out is kept for growth
+        (`growth_recorded`). In a run, whether it may go is asked here, once the
+        files are read and right before it is sent, so a pause made meanwhile
+        stops it; a run sends only the library's files that this project's
+        agent made (`run_files`). A post that may be out though nothing says so
+        (`uploadpost.MaybePosted`) is kept for growth as one still publishing
+        and is not sent again; one surely not sent gives the run its post back
+        (`Sessions.growth_unslot`).
 
         Raises:
-            Refused: as `Sessions.check_upload_post`, `Sessions.post_upload_post`, `social_file_name`, and
+            Refused: 409 for a post a run may not send; and as `Sessions.check_upload_post`, `Sessions.post_upload_post`, `social_file_name`, and
                 `treg_uploads` do.
         """
         network = row["network"]
         self.sessions.check_upload_post(row, [self.social_file_name(turn, one) for one in given], text, title, privacy)
         named = [{**one, "field": f"files[{index}]"} for index, one in enumerate(given)]
+        if turn.unattended:
+            named = self.run_files(turn, named)
         uploads = self.treg_uploads(turn, named, uploadpost.UPLOAD_MOST_BYTES)
-        posted, published = self.sessions.post_upload_post(
-            row, text, title, privacy, [uploadpost.Upload(one.name, one.data, one.media_type) for one in uploads]
-        )
+        if turn.unattended:
+            why = self.post_refusal(turn, row, label)
+            if not why:
+                _, why = turn.run_allows("post", network=network, lane=str(label["lane"]).strip())
+            if why:
+                raise Refused(409, why)
+        try:
+            posted, published = self.sessions.post_upload_post(
+                row, text, title, privacy, [uploadpost.Upload(one.name, one.data, one.media_type) for one in uploads]
+            )
+        except uploadpost.MaybePosted as unconfirmed:
+            # It may be out, so it counts as a post still publishing, and is never sent again on this word
+            if turn.growth_open:
+                self.growth_recorded(turn, row, uploadpost.Published(None, True, ""), text, title, given, label)
+            turn.unkept_post = True
+            raise Refused(unconfirmed.status, f"{unconfirmed.message} Do not send it again.") from unconfirmed
+        except Refused:
+            # It surely did not go out, so the post the run was allowed is its to make still
+            if turn.unattended:
+                self.sessions.growth_unslot(turn.project_id, turn.turn_id)
+            raise
+        kept = self.growth_recorded(turn, posted, published, text, title, given, label) if turn.growth_open else {}
         said: dict[str, Any] = {"posted_to": posted["name"], "network": network, "url": published.url,
                                 "files": [one.name for one in uploads]}
+        said |= kept
         where = f"{posted['name']} on {NETWORK_TITLES[network]}"
         if published.pending:
             said |= {"status": "publishing", "request_id": published.request_id,
                      "note": f"{NETWORK_TITLES[network]} accepted the post and is still publishing it; it appears there once done."}
             return Result(json.dumps(said), f"Sent to {where}, still publishing")
         return Result(json.dumps(said), f"Posted to {where}")
+
+    def growth_recorded(
+        self, turn: Turn, row: dict[str, Any], published: uploadpost.Published, caption: str, title: str,
+        given: list[dict[str, Any]], label: dict[str, Any] | None,
+    ) -> dict[str, Any]:
+        """Keep a sent post for growth (`Sessions.growth_posted`), and say the record's id for the post's answer.
+
+        The post carries the first video entry it names, else the first entry.
+        It is already sent, so nothing here fails it; a post that could not be
+        kept is said so, and a run posts no more (`Turn.unkept_post`).
+        """
+        try:
+            asset, item = None, None
+            for one in given:
+                if not one.get("tag"):
+                    continue
+                (entry,) = self.sessions.assets_by_tags(turn.project, [str(one["tag"])])
+                media = [m for m in entry["media"] if m["name"] == str(one.get("name") or "").strip()] or entry["media"]
+                if media and (asset is None or (media[0]["kind"] == "video" and item["kind"] != "video")):
+                    asset, item = entry, media[0]
+            kept = self.sessions.growth_posted(
+                turn.project_id, row, published, caption=caption, title=title,
+                asset_id=asset["id"] if asset else None, tag=asset["tag"] if asset else None,
+                seconds=float(item["seconds"]) if item and item.get("seconds") else None,
+                label={key: str(value).strip() for key, value in (label or {}).items() if str(value or "").strip()},
+                turn_id=turn.turn_id,
+            )
+        except Exception:
+            log.warning("a post of project %s could not be kept for growth", turn.project_id, exc_info=True)
+            kept = None
+        if kept is None:
+            turn.unkept_post = True
+            return {"growth_note": "It was sent, but could not be recorded for growth. Do not send it again."}
+        return {"growth_post_id": kept["id"]}
+
+    def run_files(self, turn: Turn, files: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """A run's post's files, each held to a library file this project's agent made, and named as the one checked.
+
+        Raises:
+            Refused: 409 for a file of an engine, or one not marked `MADE_HERE` for this project (the person's own
+                upload, one brought from another project, one of a tool that only reads); and as `social_file_name` does.
+        """
+        checked = []
+        for one in files:
+            if not one.get("tag"):
+                raise Refused(409, RUN_NOT_LIBRARY)
+            name = self.social_file_name(turn, one)
+            (row,) = self.sessions.assets_by_tags(turn.project, [str(one["tag"])])
+            item = next(m for m in row["media"] if m["name"] == name)
+            if item.get(MADE_HERE) != turn.project_id:
+                raise Refused(409, RUN_NOT_MADE.format(name=name, tag=row["tag"]))
+            checked.append({**one, "name": name})
+        return checked
+
+    def copy_of_another(self, turn: Turn, size: int) -> bool:
+        """Whether a file of this many bytes is as large as a library file the agent did not make here.
+
+        A file kept from a machine may be the person's own upload, put there
+        and kept again unchanged, so one of its size is not marked as made.
+        """
+        return any(
+            size in (item.get("size"), item.get("fitted_from"))
+            for row in self.sessions.project_assets(turn.project)
+            for item in row["media"]
+            if item.get(MADE_HERE) != turn.project_id
+        )
 
     def social_file_name(self, turn: Turn, given: dict[str, Any]) -> str:
         """The name of a file a post names, without reading it: a library entry's media's, or the path's last part.
@@ -15685,6 +16262,97 @@ class Agent:
         said = {"kept": len(kept["campaigns"]), "totals": ads_plan.metrics(kept["campaigns"]), "currency": kept["currency"],
                 "compared_with": {"since": since.isoformat(), "until": until.isoformat()}}
         return Result(json.dumps(said), f"Kept {ADS_PLATFORMS[platform]} figures, {kept['since']} to {kept['until']}")
+
+    # Growth
+
+    def growth_state(self, turn: Turn) -> list[str]:
+        """The project state's lines of growth: the plan in a line with the week so far, and that this turn is a run where it is one.
+
+        A project with no plan is told nothing, as `ads_state` tells a project
+        that advertises nothing.
+        """
+        lines = [
+            "This turn is a growth run that Moody started itself: the person is not here, and its message is not their "
+            "words. A post that names its lane, and video, run without asking while the plan allows; whatever else would "
+            "ask them is refused. Put no question or card to them; end with a short report of what you did and found."
+        ] if turn.unattended else []
+        if not turn.growth_open:
+            return lines
+        try:
+            known = self.sessions.growth_overview(turn.user, turn.project_id)
+        except Exception:  # a line of the state that could not be read is no reason to fail the turn
+            log.warning("the growth plan of project %s could not be read", turn.project_id, exc_info=True)
+            return lines
+        plan, week = known["plan"], known.get("week")
+        if plan is None:
+            return lines
+        return [
+            f"Growth plan (growth reads it): {plan['objective']}, judged by {plan['metric'].replace('_', ' ')}; "
+            f"{plan['posts_per_week']} posts and {plan['credits_per_week']:g} credits a week on {', '.join(plan['networks'])}; "
+            f"mode {plan['mode']}{', paused' if plan['paused'] else ''}. This week: {week['posts']} posts, "
+            f"{week['credits']:g} credits.",
+            *lines,
+        ]
+
+    def tool_growth(
+        self,
+        turn: Turn,
+        action: str,
+        post_id: str | None = None,
+        plan: dict[str, Any] | None = None,
+        theory: dict[str, Any] | None = None,
+        theory_id: str | None = None,
+        note: str | None = None,
+        label: dict[str, Any] | None = None,
+    ) -> Result:
+        """Read the channel's figures, or write the plan, a theory, or a post's label.
+
+        Every figure answered is the overview's (`Sessions.growth_overview`);
+        nothing is worked out here but how many videos of a week's batch each
+        lane's share is (`growth_batch`). Whether a plan proposal asked first is
+        `approved`'s.
+
+        Raises:
+            Refused: 503 where the deployment has no channel to read; 400 for an action or a field that is
+                missing; 409 for a subagent that would write; and as the `Sessions` calls do.
+        """
+        if not turn.growth_open:
+            raise Refused(503, "Posting to socials is not configured on this deployment, so there is no channel to grow.")
+        if action not in GROWTH_ACTIONS:
+            raise Refused(400, f"`action` is one of {', '.join(GROWTH_ACTIONS)}.")
+        writes = action in ("theory", "label") or (action == "plan" and plan is not None)
+        if writes and getattr(turn.actor, "agent_id", None):
+            raise Refused(409, GROWTH_MAIN)
+        user, project_id = turn.user, turn.project_id
+        if action in ("read", "refresh"):
+            fresh = self.sessions.growth_refresh if action == "refresh" else self.sessions.growth_overview
+            overview = fresh(user, project_id)
+            if post_id:
+                post = next((one for one in overview["posts"] if one["id"] == post_id), None)
+                if post is None:
+                    raise Refused(404, f"No kept post has the id {post_id}.")
+                return Result(json.dumps(post, ensure_ascii=False)[:OUTPUT_LIMIT], "Read a post")
+            said = growth_read(overview)
+            return Result(json.dumps(said, ensure_ascii=False)[:OUTPUT_LIMIT], f"Read {len(overview['posts'])} posts")
+        if action == "plan":
+            if plan is None:
+                overview = self.sessions.growth_overview(user, project_id)
+                kept = {"plan": overview["plan"], "week": overview["week"], "connected": overview["connected"]}
+                return Result(json.dumps(kept, ensure_ascii=False), "Read the growth plan")
+            overview = self.sessions.growth_set_plan(user, project_id, growth_fields(plan), by_agent=True)
+            return Result(json.dumps({"plan": overview["plan"]}, ensure_ascii=False), "Set the growth plan")
+        if action == "label":
+            if not post_id or not label:
+                raise Refused(400, "`label` needs post_id and label.")
+            done = self.sessions.growth_label(user, project_id, post_id, label)
+            return Result(json.dumps(done, ensure_ascii=False)[:OUTPUT_LIMIT], "Labeled a post")
+        if theory_id:
+            done = self.sessions.growth_drop_theory(user, project_id, theory_id, (note or "").strip())
+            return Result(json.dumps(done, ensure_ascii=False)[:OUTPUT_LIMIT], "Retired a theory")
+        if not theory:
+            raise Refused(400, "`theory` needs `theory`, the new one, or `theory_id` with `note`, the one to retire.")
+        done = self.sessions.growth_theory(user, project_id, theory)
+        return Result(json.dumps(done, ensure_ascii=False)[:OUTPUT_LIMIT], "Wrote a theory")
 
     # Unreal Engine
 

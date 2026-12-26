@@ -34,12 +34,12 @@ export function platformName(platform: string): string {
 }
 
 /**
- * Quotes words that came from a platform.
+ * Quotes words that came from a platform, which the Growth requests do too.
  *
  * @param words The words.
  * @returns Them on one line between quotes, any quote inside made single.
  */
-function quoted(words: string): string {
+export function quoted(words: string): string {
   return `"${words.replace(/\s+/g, ' ').trim().replaceAll('"', "'")}"`;
 }
 

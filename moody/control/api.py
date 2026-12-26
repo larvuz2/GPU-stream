@@ -280,6 +280,12 @@ class OfferSettings(Strict):
     default_interval: str
 
 
+class GrowthPause(Strict):
+    """What `POST /v1/projects/{pid}/growth/pause` takes."""
+
+    paused: bool
+
+
 class BillingSync(BaseModel):
     """What `POST /v1/billing/sync` takes: the checkout the page came back from, where it came back from one."""
 
@@ -1281,7 +1287,7 @@ def create_app(
 
     @app.post("/v1/projects/{project_id}/engines")
     def start_engine(project_id: str, body: NewEngine, who: Who) -> dict[str, Any]:
-        return {"engine": service().start_engine(who, project_id, body.app, body.tier, body.region)}
+        return {"engine": service().start_engine(who, project_id, body.app, body.tier, body.region, by_person=True)}
 
     @app.get("/v1/projects/{project_id}/engines/{session_id}/clock")
     def engine_clock(project_id: str, session_id: str, who: Who) -> dict[str, Any]:
@@ -1351,7 +1357,11 @@ def create_app(
         offered = skills_for(skills, catalog, project["discipline"])
         kept = service().turn_memory(who.id, project)
         own = account_skills(kept.skills, skills) if kept is not None else []
-        withheld = frozenset() if service().ads_open(service().profile(who)) else frozenset({"ads"})
+        withheld = frozenset(
+            name for name, offered_here in (
+                ("ads", service().ads_open(service().profile(who))), ("growth", service().growth_open()),
+            ) if not offered_here
+        )
         return {
             "connectors": service().connectors(who, project_id),
             "agents": [
@@ -1425,7 +1435,7 @@ def create_app(
     @app.post("/v1/projects/{project_id}/unreal/editor", status_code=202)
     def open_unreal_editor(project_id: str, who: Who, body: EditorTier | None = None) -> dict[str, Any]:
         """Open the Unreal Editor: hand the project's Unreal Engine over to a machine with a GPU, or start one there (`Sessions.open_unreal_editor`)."""
-        return service().open_unreal_editor(who, project_id, body.tier if body else None)
+        return service().open_unreal_editor(who, project_id, body.tier if body else None, by_person=True)
 
     @app.delete("/v1/projects/{project_id}/unreal/editor", status_code=202)
     def close_unreal_editor(project_id: str, who: Who) -> dict[str, Any]:
@@ -1636,6 +1646,29 @@ def create_app(
     def disconnect_ad(project_id: str, ad_id: str, who: Who) -> Response:
         service().disconnect_ad(who, project_id, ad_id)
         return Response(status_code=204)
+
+    # Growth: the channel run toward a goal (STUDIO.md, Growth). The plan's body is taken whole and checked by
+    # `growth.plan_of`, whose refusals are the 400 the page shows
+
+    @app.get("/v1/projects/{project_id}/growth")
+    def growth_overview(project_id: str, who: Who) -> dict[str, Any]:
+        return service().growth_overview(who, project_id)
+
+    @app.put("/v1/projects/{project_id}/growth/plan")
+    def set_growth_plan(project_id: str, body: dict[str, Any], who: Who) -> dict[str, Any]:
+        return service().growth_set_plan(who, project_id, body)
+
+    @app.delete("/v1/projects/{project_id}/growth/plan", status_code=204)
+    def forget_growth_plan(project_id: str, who: Who) -> None:
+        service().growth_forget_plan(who, project_id)
+
+    @app.post("/v1/projects/{project_id}/growth/pause")
+    def pause_growth(project_id: str, body: GrowthPause, who: Who) -> dict[str, Any]:
+        return service().growth_pause(who, project_id, body.paused)
+
+    @app.post("/v1/projects/{project_id}/growth/refresh")
+    def refresh_growth(project_id: str, who: Who) -> dict[str, Any]:
+        return service().growth_refresh(who, project_id)
 
     @app.get("/v1/projects/{project_id}/ads/plan")
     def get_ads_plan(project_id: str, who: Who) -> dict[str, Any]:

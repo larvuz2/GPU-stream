@@ -593,7 +593,8 @@ def waiting_question(newest: dict[str, Any] | None) -> str:
 def unanswered_visits(sessions: Sessions, project_id: str) -> list[dict[str, Any]]:
     """The events of the visits to a project since the person last wrote there, newest first."""
     said = sessions.store.rows(
-        "project_events", project_id=f"eq.{project_id}", kind="eq.user_message", select="id", order="id.desc", limit="1"
+        "project_events", project_id=f"eq.{project_id}", kind="eq.user_message", select="id", order="id.desc", limit="1",
+        **{"data->>from": "is.null"},
     )
     after = {"id": f"gt.{said[0]['id']}"} if said else {}
     return sessions.store.rows(
@@ -629,7 +630,7 @@ def digest(sessions: Sessions, project: dict[str, Any], assets: list[dict[str, A
         lines += ["Library entries the project is built from, newest last:", *entries[-DIGEST_ENTRIES:]]
     newest = store.rows(
         "project_events", project_id=f"eq.{project['id']}", kind="in.(user_message,text,ask,ui)",
-        **{"data->>agent_id": "is.null", "data->>partial": "is.null", "data->>messages": "is.null"},
+        **{"data->>agent_id": "is.null", "data->>partial": "is.null", "data->>messages": "is.null", "data->>from": "is.null"},
         order="id.desc", limit=str(DIGEST_MESSAGES),
     )
     said: list[str] = []
@@ -1002,13 +1003,13 @@ def zone_name(value: Any) -> str | None:
 
 
 def said_by(sessions: Sessions, user_id: str, limit: int, **filters: str) -> list[dict[str, Any]]:
-    """When the person wrote, newest first, across their projects written in last."""
+    """When the person wrote, newest first, across their projects written in last; a growth run's message is not theirs."""
     projects = sessions.store.rows("projects", user_id=f"eq.{user_id}", select="id", order="updated_at.desc", limit="100")
     if not projects:
         return []
     return sessions.store.rows(
         "project_events", project_id=f"in.({','.join(row['id'] for row in projects)})", kind="eq.user_message",
-        select="created_at", order="id.desc", limit=str(limit), **filters,
+        select="created_at", order="id.desc", limit=str(limit), **{"data->>from": "is.null"}, **filters,
     )
 
 

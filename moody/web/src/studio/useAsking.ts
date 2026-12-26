@@ -5,7 +5,7 @@
  */
 
 /**
- * How the Ads panel and the dashboard ask Moody for something: the request goes into the chat as the
+ * How the Ads and Growth panels and their dashboards ask Moody for something: the request goes into the chat as the
  * person's own message, by the path a typed one takes.
  *
  * Where it cannot go out now (a turn is running, whose agent may be waiting on an approval, or the
@@ -15,8 +15,8 @@
  * @module
  */
 import { useCallback, useState } from 'react';
-import { brand } from '../../lib/catalog';
-import { describeError } from '../messages';
+import { brand } from '../lib/catalog';
+import { describeError } from './messages';
 
 /** What asking needs of the workspace. */
 interface AskWay {

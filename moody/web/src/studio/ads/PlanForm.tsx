@@ -134,7 +134,7 @@ export function PlanForm({ plan, accounts, onSave }: PlanFormProps) {
   return (
     <form
       noValidate
-      className="ads-plan"
+      className="plan-form"
       onSubmit={(event: SyntheticEvent) => {
         event.preventDefault();
         void save();
@@ -144,7 +144,7 @@ export function PlanForm({ plan, accounts, onSave }: PlanFormProps) {
         <label htmlFor={`${id}-objective`}>Objective</label>
         <textarea
           id={`${id}-objective`}
-          className="field ads-area"
+          className="field plan-area"
           rows={2}
           maxLength={AD_OBJECTIVE_LIMIT}
           placeholder="What the ads are for, in your own words"
@@ -245,7 +245,7 @@ export function PlanForm({ plan, accounts, onSave }: PlanFormProps) {
         <label htmlFor={`${id}-notes`}>Notes</label>
         <textarea
           id={`${id}-notes`}
-          className="field ads-area"
+          className="field plan-area"
           rows={3}
           maxLength={AD_NOTES_LIMIT}
           placeholder="What to avoid or prefer"

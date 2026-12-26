@@ -43,6 +43,13 @@ The count is the text's length in code points, where X weighs some characters
 X posts unless the deployment's plan has its X Links add-on, so a post's links
 may not appear.
 
+What a post did is read from `/api/uploadposts/post-analytics/{request_id}`, filtered to the one network
+(`UploadPost.post_analytics`), or, for a post with no request id, from the same path with `?platform_post_id=` and
+the profile. Upload-Post asks the platform live, caches the answer for 5 minutes, and allows 100 such reads in 5
+minutes (a 429 past that). A post it does not know yet, or has not published yet, is no error: a TikTok draft has no
+post id until its creator publishes it, and a network that would not give its figures says so in
+`post_metrics_error` beside the ids.
+
 Upload-Post's refusals come back as `UploadPostError` with its status, what it
 said (its `message` or `error`, never the advice it appends for agents), and
 its `error_code` where it gave one; an answer that is not JSON is a 502.
@@ -50,11 +57,13 @@ its `error_code` where it gave one; an answer that is not JSON is a 502.
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any, NamedTuple
+from urllib.parse import quote
 
 import httpx
 
@@ -69,6 +78,8 @@ VIA = "upload-post"
 PROFILE_PREFIX = "moody-"
 # How long one request may take: a post's files go up in it
 REQUEST_SECONDS = 600.0
+# A read of a post's status or analytics, which nothing but the answer waits on
+READ_SECONDS = 10.0
 # How often a post's status is read, and how long the tool waits for it before saying it is still publishing
 POLL_SECONDS = 5.0
 WAIT_SECONDS = 180.0
@@ -112,6 +123,8 @@ PROFILE_LIMIT = "PROFILE_LIMIT_REACHED"
 X_DAILY_LIMIT = frozenset({"x_daily_write_limit", "x_daily_budget_reached"})
 X_UNKNOWN_OUTCOME = frozenset({"x_unknown_outcome", "x_write_outcome_unknown"})
 
+log = logging.getLogger("socials")
+
 
 class UploadPostError(Exception):
     """A request Upload-Post refused or did not answer as it should, with its status, what it said, and its code."""
@@ -121,6 +134,16 @@ class UploadPostError(Exception):
         self.status = status
         self.message = message
         self.code = code
+
+
+class MaybePosted(UploadPostError):
+    """A post Upload-Post may have taken, though nothing says what came of it, so it is not to be sent again unchecked.
+
+    The upload's own request failed in a way that leaves that open (no answer
+    once it was sent, a 5xx, or an answer that says neither), or the network
+    did not confirm it (`X_UNKNOWN_OUTCOME`). A request that never reached
+    Upload-Post, and one it refused, are not this.
+    """
 
 
 @dataclass(frozen=True)
@@ -145,6 +168,25 @@ class Upload(NamedTuple):
     name: str
     data: bytes
     media_type: str
+
+
+@dataclass(frozen=True)
+class PostAnalytics:
+    """What Upload-Post says of one post on one network.
+
+    `post_metrics` is the network's own object, `None` where it gave none,
+    and `error` why (`post_metrics_error`). `failed` is why the network did
+    not publish the post, empty for one that it did or has not yet.
+    `original_publish_id` is TikTok's id of the upload, which a draft has
+    before it has a post id.
+    """
+
+    platform_post_id: str
+    url: str | None
+    post_metrics: dict[str, Any] | None
+    error: str
+    failed: str
+    original_publish_id: str
 
 
 @dataclass(frozen=True)
@@ -271,7 +313,7 @@ def _refusal(response: httpx.Response, service: str = "Upload-Post") -> UploadPo
             found = body.get("message") or body.get("error") or body.get("detail") or ""
             said = found if isinstance(found, str) else ""
             code = str(body.get("error_code") or "")
-    except ValueError:
+    except (ValueError, RecursionError):
         pass
     return UploadPostError(response.status_code, said or response.reason_phrase or f"{service} refused the request.", code)
 
@@ -284,7 +326,7 @@ def _answer(response: httpx.Response) -> dict[str, Any]:
     """
     try:
         body = response.json()
-    except ValueError as error:
+    except (ValueError, RecursionError) as error:
         raise UploadPostError(502, "Upload-Post answered with something other than JSON.") from error
     if not isinstance(body, dict):
         raise UploadPostError(502, "Upload-Post answered with something other than an object.")
@@ -307,6 +349,11 @@ def _account(network: str, found: Any) -> Account | None:
         display_name=" ".join(shown.split()),
         needs_reconnect=found.get("reauth_required") is True,
     )
+
+
+def _says(result: Any) -> bool:
+    """Whether a platform's result says what came of the post: that it succeeded, failed, or was skipped."""
+    return isinstance(result, dict) and (isinstance(result.get("success"), bool) or result.get("skipped") is True)
 
 
 def _link(result: dict[str, Any]) -> str | None:
@@ -427,54 +474,146 @@ class UploadPost:
         if response.is_error and response.status_code != 404:
             raise _refusal(response)
 
+    def post_analytics(
+        self, username: str, network: str, request_id: str = "", platform_post_id: str = ""
+    ) -> PostAnalytics | None:
+        """What a post did on one network, by its upload's request id, else by the platform's id of it.
+
+        Returns:
+            Nothing for a post Upload-Post does not know yet (404), has no
+            entry for on this network yet, or was given neither id.
+
+        Raises:
+            UploadPostError: Upload-Post's refusal, 429 past its reads in 5 minutes, or 502 for an answer that is not one.
+            httpx.HTTPError: Upload-Post did not answer.
+        """
+        if request_id:
+            response = self.http.get(
+                f"/uploadposts/post-analytics/{quote(request_id, safe='')}", params={"platform": network}, timeout=READ_SECONDS
+            )
+        elif platform_post_id:
+            response = self.http.get(
+                "/uploadposts/post-analytics",
+                params={"platform_post_id": platform_post_id, "platform": network, "user": username},
+                timeout=READ_SECONDS,
+            )
+        else:
+            return None
+        if response.status_code == 404:
+            return None
+        platforms = self._sent(response).get("platforms")
+        found = platforms.get(network) if isinstance(platforms, dict) else None
+        if not isinstance(found, dict):
+            return None
+
+        def said(key: str) -> str:
+            value = found.get(key)
+            text = value if isinstance(value, str) else str(value) if isinstance(value, int) else ""
+            return text.replace("\0", "")
+
+        url = found.get("post_url")
+        metrics = found.get("post_metrics")
+        return PostAnalytics(
+            platform_post_id=said("platform_post_id")[:200],
+            url=url[:2000] if isinstance(url, str) and url.startswith("https://") and "/@_/" not in url and "\0" not in url else None,
+            post_metrics=metrics if isinstance(metrics, dict) else None,
+            error=said("post_metrics_error")[:500],
+            failed=said("error_message")[:500] if found.get("success") is False else "",
+            original_publish_id=said("original_publish_id")[:200],
+        )
+
     def publish(self, username: str, network: str, files: list[Upload], fields: dict[str, str], kind: str) -> Published:
         """Post to a profile's account of one network, and wait up to `WAIT_SECONDS` for what came of it.
 
         `kind` is what `check_post` said of the post: a video and images go up
         in a multipart form, and text alone as the form's fields.
 
+        Once Upload-Post has taken the upload and given its request id, only the
+        network's own refusal is raised: a status that cannot be read leaves
+        the post pending under that id, to be settled by a later read.
+
         Raises:
-            UploadPostError: Upload-Post's refusal of the upload, 502 for the network's refusal of the post (what it
-                said, and its `error_code`), or 502 for an answer that is neither.
-            httpx.HTTPError: Upload-Post did not answer.
+            UploadPostError: Upload-Post's refusal of the upload, or the network's refusal of the post (502, what it
+                said, and its `error_code`).
+            MaybePosted: the post may be out though nothing says so (its own docblock).
+            httpx.HTTPError: the upload never reached Upload-Post.
         """
         form = {"user": username, "platform[]": network, "async_upload": "true", **fields}
-        if kind == TEXT:
-            sent = self.http.post(ENDPOINTS[TEXT], data=form)
-        else:
-            parts = (
-                [("video", (files[0].name, files[0].data, files[0].media_type))]
-                if kind == VIDEO
-                else [("photos[]", (one.name, one.data, one.media_type)) for one in files]
-            )
-            sent = self.http.post(ENDPOINTS[kind], data=form, files=parts)
-        answered = self._sent(sent)
-        results = answered.get("results")
-        if isinstance(results, dict) and network in results:
-            return Published(self._outcome(network, results[network]), False, str(answered.get("request_id") or ""))
+        try:
+            if kind == TEXT:
+                sent = self.http.post(ENDPOINTS[TEXT], data=form)
+            else:
+                parts = (
+                    [("video", (files[0].name, files[0].data, files[0].media_type))]
+                    if kind == VIDEO
+                    else [("photos[]", (one.name, one.data, one.media_type)) for one in files]
+                )
+                sent = self.http.post(ENDPOINTS[kind], data=form, files=parts)
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout):
+            raise
+        except httpx.HTTPError as error:
+            raise MaybePosted(502, "Upload-Post did not answer after the post was sent.") from error
+        if sent.is_error and sent.status_code < 500:
+            raise _refusal(sent)
+        if sent.is_error:
+            refused = _refusal(sent)
+            raise MaybePosted(refused.status, refused.message, refused.code)
+        try:
+            answered = _answer(sent)
+        except UploadPostError as error:
+            raise MaybePosted(error.status, error.message) from error
         request_id = answered.get("request_id")
-        if not isinstance(request_id, str) or not request_id:
-            raise UploadPostError(502, "Upload-Post did not say what came of the post.")
+        request_id = request_id if isinstance(request_id, str) else ""
+        results = answered.get("results")
+        if isinstance(results, dict) and _says(results.get(network)):
+            return Published(self._outcome(network, results[network]), False, request_id)
+        if not request_id:
+            raise MaybePosted(502, "Upload-Post did not say what came of the post.")
         return self.wait(request_id, network)
+
+    def result_of(self, request_id: str, network: str) -> dict[str, Any] | None:
+        """One read of a post's status: the network's result once the upload is done, else nothing.
+
+        A result says `success`. An upload that failed with no entry for the
+        network answers one that says it did not succeed, with Upload-Post's
+        words.
+
+        Raises:
+            UploadPostError: Upload-Post's refusal of the read, or an answer that is not one.
+            httpx.HTTPError: Upload-Post did not answer.
+        """
+        response = self.http.get("/uploadposts/status", params={"request_id": request_id}, timeout=READ_SECONDS)
+        if response.status_code == 404:
+            return None
+        status = self._sent(response)
+        state = str(status.get("status") or "")
+        if state not in DONE:
+            return None
+        results = status.get("results") if isinstance(status.get("results"), list) else []
+        mine = next((one for one in results if isinstance(one, dict) and one.get("platform") == network), None)
+        if mine is None and state == "failed":
+            said = status.get("message") or f"Upload-Post did not post it to {TITLES[network]}."
+            return {"success": False, "error": str(said)}
+        return mine if _says(mine) else None
 
     def wait(self, request_id: str, network: str) -> Published:
         """Read a post's status every `POLL_SECONDS` until it is done or `WAIT_SECONDS` have gone by.
 
+        A read that fails is read again until then, and what never reads is a
+        post still publishing.
+
         Raises:
-            UploadPostError: as `publish` does.
-            httpx.HTTPError: Upload-Post did not answer.
+            UploadPostError: the network's refusal of the post.
+            MaybePosted: the network did not confirm it (`X_UNKNOWN_OUTCOME`).
         """
         until = self.clock() + WAIT_SECONDS
         while True:
-            response = self.http.get("/uploadposts/status", params={"request_id": request_id})
-            status = self._sent(response) if response.status_code != 404 else {"status": "pending"}
-            state = str(status.get("status") or "")
-            if state in DONE:
-                results = status.get("results") if isinstance(status.get("results"), list) else []
-                mine = next((one for one in results if isinstance(one, dict) and one.get("platform") == network), None)
-                if mine is None:
-                    said = str(status.get("message") or f"Upload-Post did not post it to {TITLES[network]}.")
-                    raise UploadPostError(502, said)
+            try:
+                mine = self.result_of(request_id, network)
+            except (UploadPostError, httpx.HTTPError, ValueError, RecursionError) as error:
+                log.warning("the status of upload %s could not be read: %s", request_id, error)
+                mine = None
+            if mine is not None:
                 return Published(self._outcome(network, mine), False, request_id)
             if self.clock() + POLL_SECONDS > until:
                 return Published(None, True, request_id)
@@ -487,5 +626,7 @@ class UploadPost:
             raise UploadPostError(502, f"Upload-Post did not say what came of the post to {TITLES[network]}.")
         if result.get("success") is not True or result.get("skipped") is True:
             said = result.get("error") or result.get("message") or f"{TITLES[network]} did not take the post."
-            raise UploadPostError(502, f"{TITLES[network]} refused the post: {said}", str(result.get("error_code") or ""))
+            code = str(result.get("error_code") or "")
+            refused = MaybePosted if code in X_UNKNOWN_OUTCOME else UploadPostError
+            raise refused(502, f"{TITLES[network]} refused the post: {said}", code)
         return _link(result)

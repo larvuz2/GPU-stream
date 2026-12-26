@@ -38,6 +38,7 @@ import {
 import { platformName } from './requests';
 import type { Department } from './useDepartment';
 import '../connections.css';
+import '../dashboard.css';
 import './ads.css';
 
 /** How often the age of a reading follows the clock, in milliseconds. */
@@ -75,7 +76,7 @@ export function BudgetBar({ period, overview }: BudgetBarProps) {
           {part === null ? unspentText(overview) : over ? `${part}, over budget` : part}
         </p>
       </div>
-      <div className="ads-bar mt-2" aria-hidden="true">
+      <div className="meter mt-2" aria-hidden="true">
         <div data-over={over} style={{ width: `${Math.min(1, Math.max(0, share ?? 0)) * 100}%` }} />
       </div>
       <p className="mt-1.5 text-xs text-faint tabular-nums">Budget for {spanText(period.since, period.until)}</p>
@@ -142,7 +143,7 @@ export function StatTile({ metric, totals, previous, currency, first = false, no
   const before = previous?.[metric] ?? null;
   const change = changeOf(metric, value, before);
   return (
-    <div className="ads-tile">
+    <div className="figure-tile">
       <dt className="truncate text-xs text-muted" title={METRIC_NAMES[metric]}>
         {METRIC_NAMES[metric]}
       </dt>
@@ -206,12 +207,12 @@ export function ReadTime({ at }: ReadTimeProps) {
 
 /** Props of {@link ReadFailure}. */
 interface ReadFailureProps {
-  /** The project's ads, read again on a press. */
-  department: Department;
+  /** The read's failure and the way to read again, as the Ads and Growth departments have them. */
+  department: Pick<Department, 'error' | 'reload'>;
 }
 
 /**
- * Renders why the last read of the project's ads failed, in a line with "Try again".
+ * Renders why the last read of a dashboard's figures failed, in a line with "Try again".
  *
  * @param props The component's props.
  * @returns The line, or nothing where it went through.
@@ -271,7 +272,7 @@ interface StatusChipProps {
  */
 export function StatusChip({ status }: StatusChipProps) {
   return (
-    <span className="ads-chip" data-quiet={status !== 'active'}>
+    <span className="status-chip" data-quiet={status !== 'active'}>
       <span className={cx('dot', STATUS_DOTS[status])} aria-hidden="true" />
       {STATUS_NAMES[status]}
     </span>
@@ -292,7 +293,7 @@ interface OutcomeChipProps {
  */
 export function OutcomeChip({ outcome }: OutcomeChipProps) {
   return (
-    <span className="ads-chip" data-quiet={outcome === 'declined' || outcome === 'expired'}>
+    <span className="status-chip" data-quiet={outcome === 'declined' || outcome === 'expired'}>
       <span className={cx('dot', OUTCOME_DOTS[outcome])} aria-hidden="true" />
       {OUTCOME_NAMES[outcome]}
     </span>

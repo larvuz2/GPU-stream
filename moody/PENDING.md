@@ -41,6 +41,21 @@ docblock, which also lists what is not yet observed).
   that takes another word for an account found and not yet switched on; nothing is charged in credits (`ads_charge` in
   `control/agent.py` is where a call's charge goes).
 
+## Growth
+
+A channel run toward a goal (`STUDIO.md`, Growth): the plan, the posts and their readings, theories, and the reviews
+`auto` starts. It works where `UPLOAD_POST_API_KEY` is set; `auto` is for the team's accounts until
+`MOODY_GROWTH_AUTO_FOR` is `everyone`.
+
+- **Waits on:**
+  1. Apply `20270108000000_growth.sql`, then deploy the control plane and the site.
+  2. From a team account, post to a connected TikTok, Instagram, and YouTube, and see what Upload-Post's post
+     analytics answers for each: which metrics arrive, the curve's shape, and how soon (`control/uploadpost.py`,
+     `control/growth.py`, written from its documentation; no real reading has been observed). X's metric names
+     are the least certain.
+  3. Set a plan to `auto` with a small week, and watch one review start, post, and close.
+- **Not built:** paid promotion of a post from a review (every ad change asks), and Discord, which gives no numbers.
+
 ## Mail through Resend
 
 The welcome, the receipt, and the failed payment's note (`control/mail.py`) are deployed switched off: without

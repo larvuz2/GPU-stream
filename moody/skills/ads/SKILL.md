@@ -24,7 +24,8 @@ change, or to launch, pause, edit, or promote something with Meta Ads (Facebook 
 Google Ads. Making the picture, video, or words of an ad is the work of the project's other skills
 (`photocraft`, `video`, `motion`); this skill takes the finished creative to the platform.
 
-Not here: posting to a page or a feed for free is `social_post`'s, not an ad. Ads on any other
+Not here: posting to a page or a feed for free is `social_post`'s, not an ad. Running a channel toward a
+goal with free posts is the `growth` skill, which brings a proven video here to be promoted. Ads on any other
 platform (TikTok, LinkedIn, X) are not connected: say so, and offer what you can do instead, such
 as the creative and a written plan for them to set up themselves.
 

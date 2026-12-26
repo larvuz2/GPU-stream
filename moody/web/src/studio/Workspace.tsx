@@ -9,7 +9,7 @@
  * the Screen, then Environment (engines, repositories, and what the agent works with) right under
  * it, then Socials (where this project's agent posts, each connected in this project alone:
  * `SocialsPanel.tsx`, `useSocials.ts`, with the ad accounts its agent manages under them: `useAds.ts`),
- * then Ads, the plan and the figures of those accounts, which opens a dashboard over the window (`ads/AdsPanel.tsx`),
+ * then Growth, the channel run toward a goal (`growth/GrowthPanel.tsx`), then Ads, the plan and the figures of those accounts, which opens a dashboard over the window (`ads/AdsPanel.tsx`),
  * then the Subagents while one works, then the Latest (the newest version of
  * the piece, once the session has shown one and while the Screen shows something else) and the
  * Library, which starts folded.
@@ -97,8 +97,8 @@ import { AUTO_REGION, asksKind, brand, findDiscipline, projectGame } from '../li
 import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
 import { adWaysFor } from './adConnect';
 import { AdsPanel } from './ads/AdsPanel';
-import { AskNote } from './ads/AskNote';
-import { useAsking } from './ads/useAsking';
+import { AskNote } from './AskNote';
+import { useAsking } from './useAsking';
 import { useDepartment } from './ads/useDepartment';
 import { ArtifactViewer } from './ArtifactViewer';
 import { pageAddress, pageInAddress, withoutPage } from './artifactTab';
@@ -112,6 +112,8 @@ import { FileLinks } from './FileLink';
 import { ViewerHost } from './viewer/ViewerHost';
 import { MadeWithViews } from './MadeWith';
 import { FoldsContext, useFolds } from './folds';
+import { GrowthPanel } from './growth/GrowthPanel';
+import { useGrowth } from './growth/useGrowth';
 import { useNow } from './hooks';
 import { LatestBody } from './LatestPanel';
 import { libraryLeads } from './leads';
@@ -152,7 +154,7 @@ import { takeServices } from './take/context';
 import { workNow, workPage, workPlace } from './work';
 
 /** A module of the right column, by the id it folds under. */
-type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'ads' | 'library';
+type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'growth' | 'ads' | 'library';
 
 /** A picture of an engine, as the person or the agent put it on screen. */
 interface Picked {
@@ -317,6 +319,9 @@ export function Workspace(props: WorkspaceProps) {
   const running = data.running;
   const adsOn = Object.values(adWaysFor(account.health, account.me)).some((ways) => ways.length > 0);
   const department = useDepartment(client, project.id, adsOn, running);
+  const growth = useGrowth(client, project.id, running);
+  // Counts the presses of "Connect a social" outside the Socials panel, which opens its dialog at each
+  const [connectRequest, setConnectRequest] = useState(0);
   useEffect(() => {
     onRunning?.(running);
   }, [onRunning, running]);
@@ -484,7 +489,7 @@ export function Workspace(props: WorkspaceProps) {
   const attaching = useAttachments(data.attach, data.deleteAsset, account.health?.media_limit_bytes ?? null);
   const [dropping, setDropping] = useState(false);
   const { onPaneCollapsed } = props;
-  const adsAsks = useAsking({
+  const asks = useAsking({
     send: data.send,
     running,
     canSend: blocked === null && (props.onHeld ?? null) === null,
@@ -845,7 +850,7 @@ export function Workspace(props: WorkspaceProps) {
               agent={props.agent}
               typed={typed}
             />
-            <AskNote note={adsAsks.note} />
+            <AskNote note={asks.note} />
             <Composer
               value={draft}
               onChange={(value) => {
@@ -1020,12 +1025,24 @@ export function Workspace(props: WorkspaceProps) {
                 open={unfolded('socials')}
                 onToggle={toggle('socials')}
                 returned={props.socialReturned}
+                connectRequest={connectRequest}
                 onReturnTaken={props.onSocialReturnTaken}
                 onReveal={() => {
                   reveal('socials', socialsRef);
                 }}
               />
             </div>
+            <GrowthPanel
+              growth={growth}
+              assets={data.library?.assets ?? []}
+              projectName={project.name}
+              open={unfolded('growth')}
+              onToggle={toggle('growth')}
+              onAsk={asks.ask}
+              onConnect={() => {
+                setConnectRequest((count) => count + 1);
+              }}
+            />
             <AdsPanel
               department={department}
               ads={ads}
@@ -1033,7 +1050,7 @@ export function Workspace(props: WorkspaceProps) {
               projectName={project.name}
               open={unfolded('ads')}
               onToggle={toggle('ads')}
-              onAsk={adsAsks.ask}
+              onAsk={asks.ask}
             />
             {working.length === 0 ? null : (
               <div ref={workingRef}>

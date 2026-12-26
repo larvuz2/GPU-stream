@@ -144,6 +144,8 @@ interface SocialsPanelProps {
   onReturnTaken: () => void;
   /** Unfolds the panel and shows the right column, as a return from Discord does. */
   onReveal: () => void;
+  /** A count that grows each time something outside the panel asks to connect a social, which opens the dialog. */
+  connectRequest: number;
 }
 
 /**
@@ -178,11 +180,17 @@ export function SocialsPanel({
   returned,
   onReturnTaken,
   onReveal,
+  connectRequest,
 }: SocialsPanelProps) {
   const [opened, setOpened] = useState<ConnectStart | null>(() => startFrom(returned));
   const [arrival, setArrival] = useState<Arrival | null>(() =>
     returned?.outcome === 'returned' ? { network: returned.network, phase: 'checking' } : null,
   );
+  const [requested, setRequested] = useState(connectRequest);
+  if (connectRequest !== requested) {
+    setRequested(connectRequest);
+    setOpened({ step: 'networks' });
+  }
   const adConnect = useAdConnect(ads, returned?.outcome === 'ads' ? returned.platform : null);
   const adArrival = adConnect.arrival;
   // The control that opened the dialog, which takes the focus back as it closes unless it is gone

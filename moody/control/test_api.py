@@ -249,6 +249,15 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "project_events": {"data": {}, "turn_id": None},
     "away_runs": {"status": "claimed", "held": 0, "cost_usd": 0, "credits": 0, "plan": None, "event_id": None, "finished_at": None},
     "agent_transcripts": {"subpath": "", "uuid": None},
+    "growth_plans": {"target": None, "mode": "ask", "paused": False, "notes": ""},
+    "growth_posts": {
+        "social_id": None, "request_id": "", "platform_post_id": "", "url": None, "title": "", "caption": "", "asset_id": None,
+        "tag": None, "seconds": None, "lane": "", "hook": "", "theory_id": None, "status": "publishing", "turn_id": None,
+        "next_read_at": None, "tried_at": None,
+    },
+    "growth_readings": {"curve": [], "sources": []},
+    "growth_theories": {"because": "", "post_ids": [], "second": None, "status": "testing", "note": "", "closed_at": None},
+    "growth_runs": {"turn_id": None, "status": "running", "ended_at": None, "credits": 0, "held": 0, "slots": [], "machines": [], "summary": ""},
     "social_accounts": {
         "channel_id": "", "guild_id": "", "guild_name": "", "last_posted_at": None, "handle": "", "needs_reconnect": False,
     },
@@ -392,7 +401,8 @@ class FakeStore:
                     "credit_ledger", "margins", "agent_models", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts",
                     "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
-                    "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", *OFFER_TABLES,
+                    "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", "growth_plans", "growth_posts", "growth_readings",
+                    "growth_theories", "growth_runs", *OFFER_TABLES,
                 )
             },
         }
@@ -423,6 +433,7 @@ class FakeStore:
         self.serial = Counter()
         self.clock = Counter()
         self.asking = RowLock()
+        self.growing = RowLock()
         self.fal_claiming = RowLock()
         # How many times the perks' room was read (`moody_perk_room`), one call per generation's check
         self.perk_reads = 0
@@ -441,7 +452,7 @@ class FakeStore:
             "moody_perk_room", "moody_perk_hold", "moody_perk_release", "moody_perk_charge",
         )) or (function in MEMORY_FUNCTIONS and MEMORY_FUNCTIONS[function] in self.absent) or (
             function in ("moody_claim_away", "moody_finish_away") and "away_runs" in self.absent
-        ):
+        ) or (function.startswith("moody_growth_") and "growth_plans" in self.absent):
             raise httpx.HTTPStatusError(
                 f"Could not find the function public.{function}", request=httpx.Request("POST", f"/rest/v1/rpc/{function}"),
                 response=httpx.Response(404, json={"code": "PGRST202"}),
@@ -1142,6 +1153,180 @@ class FakeStore:
         self.insert("project_events", {"project_id": p_project, "turn_id": turn, "kind": "user_message", "data": opening})
         return turn
 
+    # Growth's functions (`20270108000000_growth.sql`)
+
+    def growth_claim(self, posts: list[dict[str, Any]], limit: int, **changes: Any) -> list[dict[str, Any]]:
+        for post in posts[:limit]:
+            post.update(changes)
+        return copy.deepcopy(posts[:limit])
+
+    def moody_growth_claim_readings(self, p_limit: int, p_lease_seconds: int) -> list[dict[str, Any]]:
+        planned = {row["project_id"] for row in self.tables["growth_plans"].values()}
+        due = sorted(
+            (post for post in self.tables["growth_posts"].values()
+             if post["next_read_at"] and datetime.fromisoformat(post["next_read_at"]) <= moment()
+             and post["status"] != "failed" and post["project_id"] in planned),
+            key=lambda post: post["next_read_at"],
+        )
+        lease = (moment() + timedelta(seconds=p_lease_seconds)).isoformat()
+        return self.growth_claim(due, p_limit, next_read_at=lease, tried_at=moment().isoformat())
+
+    def moody_growth_claim_refresh(self, p_project: str, p_since: str, p_fresh_seconds: int, p_limit: int) -> list[dict[str, Any]]:
+        stale = moment() - timedelta(seconds=p_fresh_seconds)
+        wanted = sorted(
+            (post for post in self.tables["growth_posts"].values()
+             if post["project_id"] == p_project and post["status"] != "failed"
+             and datetime.fromisoformat(post["posted_at"]) >= datetime.fromisoformat(p_since)
+             and (post["tried_at"] is None or datetime.fromisoformat(post["tried_at"]) < stale)),
+            key=lambda post: post["posted_at"], reverse=True,
+        )
+        return self.growth_claim(wanted, p_limit, tried_at=moment().isoformat())
+
+    def moody_growth_spent(self, p_run: str, p_since: str | None = None) -> float:
+        run = self.tables["growth_runs"][p_run]
+        owner = self.tables["projects"][run["project_id"]]["user_id"]
+        since = datetime.fromisoformat(run["at"])
+        since = max(since, datetime.fromisoformat(p_since)) if p_since else since
+        total = 0.0
+        for row in self.tables["credit_ledger"].values():
+            at = datetime.fromisoformat(row["created_at"])
+            if row["user_id"] != owner or at < since:
+                continue
+            during = row.get("project_id") == run["project_id"] and (
+                run["ended_at"] is None or at <= datetime.fromisoformat(run["ended_at"])
+            )
+            if (during or (run["turn_id"] and run["turn_id"] in str(row.get("reference")))
+                    or row.get("session_id") in run["machines"]):
+                total += float(row.get("allowance") or 0) - float(row["delta"])
+        return round(max(total, 0.0), 3)
+
+    def growth_runs_since(self, project_id: str, since: str) -> list[dict[str, Any]]:
+        after = datetime.fromisoformat(since) - timedelta(days=7)
+        return [
+            run for run in self.tables["growth_runs"].values()
+            if run["project_id"] == project_id and datetime.fromisoformat(run["at"]) >= after
+        ]
+
+    def moody_growth_week(self, p_project: str, p_since: str) -> list[dict[str, Any]]:
+        found = []
+        for run in self.growth_runs_since(p_project, p_since):
+            total, week = self.moody_growth_spent(run["id"]), self.moody_growth_spent(run["id"], p_since)
+            found.append({
+                "id": run["id"], "credits": total, "week": week,
+                "counted": max(week, run["held"] - (total - week)) if run["status"] == "running" else week,
+                "posts": sum(datetime.fromisoformat(slot) >= datetime.fromisoformat(p_since) for slot in run["slots"]),
+            })
+        return found
+
+    def growth_alive(self, project: dict[str, Any] | None, stale_seconds: int) -> bool:
+        return bool(project and project["turn_id"]) and (
+            moment() - datetime.fromisoformat(project["turn_seen_at"]) < timedelta(seconds=stale_seconds)
+        )
+
+    def growth_auto_plan(self, project_id: str) -> dict[str, Any] | None:
+        return next(
+            (plan for plan in self.tables["growth_plans"].values()
+             if plan["project_id"] == project_id and plan["mode"] == "auto" and not plan["paused"]), None
+        )
+
+    def moody_growth_claim_run(self, p_project: str, p_stale_seconds: int) -> str | None:
+        with self.growing:
+            if not self.growth_auto_plan(p_project) or self.growth_alive(self.tables["projects"].get(p_project), p_stale_seconds):
+                return None
+            for run in self.tables["growth_runs"].values():
+                if run["project_id"] == p_project and (
+                    run["status"] == "running" or datetime.fromisoformat(run["at"]).date() == moment().date()
+                ):
+                    return None
+            return self.insert("growth_runs", {"project_id": p_project, "at": moment().isoformat()})["id"]
+
+    def moody_growth_begin_run(self, p_run: str, p_user: str, p_text: str, p_stale_seconds: int) -> str | None:
+        run = self.tables["growth_runs"].get(p_run)
+        if run is None or run["status"] != "running" or run["turn_id"] or not self.growth_auto_plan(run["project_id"]):
+            return None
+        project = self.tables["projects"].get(run["project_id"])
+        if project is None or project["user_id"] != p_user or self.growth_alive(project, p_stale_seconds):
+            return None
+        attention = project.get("attention")
+        turn = self.moody_begin_turn(run["project_id"], p_user, p_text, p_stale_seconds)
+        (opening,) = [row for row in self.tables["project_events"].values() if row["turn_id"] == turn and row["kind"] == "user_message"]
+        opening["data"] = {**opening["data"], "from": "growth", "run_id": p_run}
+        project["attention"] = attention
+        run["turn_id"] = turn
+        return turn
+
+    def moody_growth_allow(
+        self, p_project: str, p_turn: str, p_kind: str, p_network: str, p_lane: str, p_credits: float,
+        p_week_since: str, p_stale_seconds: int,
+    ) -> str:
+        with self.growing:
+            plan = next((row for row in self.tables["growth_plans"].values() if row["project_id"] == p_project), None)
+            run = next((row for row in self.tables["growth_runs"].values()
+                        if row["project_id"] == p_project and row["turn_id"] == p_turn and row["status"] == "running"), None)
+            project = self.tables["projects"].get(p_project)
+            if plan is None or run is None:
+                return "no_run"
+            if plan["paused"]:
+                return "paused"
+            if plan["mode"] != "auto":
+                return "not_auto"
+            if not self.growth_alive(project, p_stale_seconds) or project["turn_id"] != p_turn or project["stop_requested"]:
+                return "no_run"
+            if any(e["turn_id"] == p_turn and e["kind"] == "user_message" and e["data"].get("queued")
+                   for e in self.tables["project_events"].values()):
+                return "wrote"
+            if p_network and p_network not in plan["networks"]:
+                return "network"
+            if p_lane and p_lane not in [lane["name"] for lane in plan["lanes"]]:
+                return "lane"
+            if p_kind == "post":
+                if not p_network or not p_lane:
+                    return "network" if not p_network else "lane"
+                since = datetime.fromisoformat(p_week_since)
+                posts = sum(
+                    post["project_id"] == p_project and post["status"] != "failed"
+                    and datetime.fromisoformat(post["posted_at"]) >= since for post in self.tables["growth_posts"].values()
+                )
+                posts += sum(
+                    datetime.fromisoformat(slot) >= since for one in self.tables["growth_runs"].values()
+                    if one["project_id"] == p_project for slot in one["slots"]
+                )
+                if posts >= plan["posts_per_week"]:
+                    return "posts"
+                run["slots"] = [*run["slots"], moment().isoformat()]
+                return ""
+            total = self.moody_growth_spent(run["id"])
+            charged = self.moody_growth_spent(run["id"], p_week_since)
+            mine = max(charged, run["held"] - (total - charged))
+            others = sum(
+                self.moody_growth_spent(one["id"], p_week_since)
+                for one in self.growth_runs_since(p_project, p_week_since) if one["id"] != run["id"]
+            )
+            if others + charged >= plan["credits_per_week"] or others + mine + p_credits > plan["credits_per_week"]:
+                return "credits"
+            run["held"] = total - charged + mine + p_credits
+            return ""
+
+    def moody_growth_keep_machine(self, p_project: str, p_session: str, p_replaces: str | None = None) -> None:
+        project = self.tables["projects"].get(p_project)
+        for run in self.tables["growth_runs"].values():
+            if run["project_id"] != p_project or run["status"] != "running" or p_session in run["machines"]:
+                continue
+            if (project["turn_id"] == run["turn_id"]) if p_replaces is None else p_replaces in run["machines"]:
+                run["machines"] = [*run["machines"], p_session]
+
+    def moody_growth_release(self, p_project: str, p_turn: str) -> None:
+        for run in self.tables["growth_runs"].values():
+            if run["project_id"] == p_project and run["turn_id"] == p_turn:
+                run["slots"] = run["slots"][1:]
+
+    def moody_growth_close_run(self, p_run: str, p_status: str, p_summary: str, p_ended: str) -> None:
+        run = self.tables["growth_runs"].get(p_run)
+        if run is None or run["status"] != "running":
+            return
+        run["ended_at"] = p_ended
+        run.update(status=p_status, summary=p_summary[:500], credits=self.moody_growth_spent(p_run), held=0)
+
     def moody_save_memory(self, p_user: str, p_id: str | None, p_kind: str, p_text: str, p_origin: str,
                           p_project: str | None) -> dict[str, Any]:
         """The migration's write of a memory: its cap and its ownership held under the profile's lock, which it needs."""
@@ -1639,6 +1824,10 @@ class FakeStore:
             all(old[key] == row[key] for key in ("project_id", "turn_id", "call_id"))
             or any(row.get(key) and old.get(key) == row[key] for key in ("generation_id", "job_id"))
             for old in self.tables[table].values()
+        ):
+            raise Taken(table)
+        if table == "growth_posts" and row["request_id"] and any(
+            all(old[key] == row[key] for key in ("project_id", "network", "request_id")) for old in self.tables[table].values()
         ):
             raise Taken(table)
         if table == "generation_inputs" and row.get("media_job_id") and any(
@@ -2505,8 +2694,8 @@ def config(**changes: Any) -> Config:
 
 
 # The string fields of `Config` that hold no secret, which its `repr` may show; every other is a key, token, password,
-# or signing secret. `agent_loop` and `ads_for` are refused unless they name what there is, so they keep their
-# defaults in the test below.
+# or signing secret. `agent_loop`, `ads_for`, and `growth_auto_for` are refused unless they name what there is, so they
+# keep their defaults in the test below.
 CONFIG_SHOWN = {
     "supabase_url", "site_url", "agent_model", "agent_loop", "github_app_client_id", "github_app_slug", "epic_client_id",
     "discord_client_id", "turnstile_site_key", "api_url", "play_url", "agent_effort", "opening_effort", "agent_fallback_model",
@@ -2515,7 +2704,7 @@ CONFIG_SHOWN = {
 
 
 def test_the_repr_of_a_configuration_shows_none_of_its_secrets():
-    marked = {one.name: f"marker-{one.name}" for one in fields(Config) if one.type == "str" and one.name not in ("agent_loop", "ads_for")}
+    marked = {one.name: f"marker-{one.name}" for one in fields(Config) if one.type == "str" and one.name not in ("agent_loop", "ads_for", "growth_auto_for")}
     shown = repr(config(**marked))
     leaked = sorted(name for name, marker in marked.items() if name not in CONFIG_SHOWN and marker in shown)
     assert not leaked, f"give each secret field repr=False: {leaked}"
@@ -5788,7 +5977,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     assert "Kind: Film & TV" in said(requests[0])[1], "which kind the project is, is its state: it can be chosen after the project is made"
     assert "SKILL-TEXT" not in prompt, "no skill's text is in the prompt: the loop loads one when the work calls for it"
     assert all(r["system"] == requests[0]["system"] for r in requests)
-    assert requests[0]["tools"] == ["Agent", "WebSearch", "WebFetch", "Skill", "Read", *(f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit"))]
+    assert requests[0]["tools"] == ["Agent", "WebSearch", "WebFetch", "Skill", "Read", *(f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit", "growth"))]
     words, state = said(requests[0])
     assert words == "Make a film about Mara" and "Library sections: Characters, Environments, Props" in state
     assert "What was said in this project before" not in state, "a project's first turn has nothing before it"
@@ -8894,9 +9083,9 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "github_pr", "github_merge", "social_post", "http_request", "ads"}, (
+        "github_pr", "github_merge", "social_post", "http_request", "ads", "growth"}, (
         "only what others see done in the person's name, or what changes their ads, asks; spending never does")
-    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads"], "an ad change asks every time"
+    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads", "growth"], "an ad change and a plan proposal ask every time"
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "media_route", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
@@ -8906,7 +9095,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "unreal_templates",
         "memory_save", "memory_forget", "memory_list", "skill_save",
         "sessions_list", "session_read", "session_look", "session_bring"]
-    assert [name for name, definition in SPECS.items() if definition["by_name"]] == ["ads"], "a subagent has it only where its definition writes its name"
+    assert [name for name, definition in SPECS.items() if definition["by_name"]] == ["ads", "growth"], "a subagent has it only where its definition writes its name"
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):
@@ -8917,7 +9106,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     model.script(reply(say("Hello.")))
     message(client, film["id"], "Hi")
     served = model.clients[0].tools
-    assert list(served) == [f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit")], "ads only where Pipeboard's key is set, brand_kit only where treg is"
+    assert list(served) == [f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit", "growth")], "ads only where Pipeboard's key is set, growth only where Upload-Post's is, brand_kit only where treg is"
     listing, stopping = served[f"{PREFIX}library_list"], served[f"{PREFIX}engine_stop"]
     assert listing["inputSchema"] == SPECS["library_list"]["input_schema"] and listing["description"] == SPECS["library_list"]["description"]
     assert listing["annotations"]["readOnlyHint"] is True and stopping["annotations"]["readOnlyHint"] is False
@@ -11206,7 +11395,7 @@ def test_the_agent_leads_on_the_stronger_model_and_every_subagent_that_builds_ru
     skills = read_skills(skills_directory())
     agents, derived = read_agents(agents_directory()), operators(agents_directory(), CATALOG, skills)
     tiers = {agent.name: agent.model for agent in agents}
-    assert {name for name, tier in tiers.items() if tier == "inherit"} == {"story", "art-direction", "composer", "review", "ads"}, "an idea or a verdict"
+    assert {name for name, tier in tiers.items() if tier == "inherit"} == {"story", "art-direction", "composer", "review", "ads", "growth"}, "an idea or a verdict"
     assert all(agent.model == "balanced" for agent in derived), "an engine's agent builds from a brief"
     # A builder writes a game's scripts and world, and leaves the person, the publishing, and the generating to others
     builder = next(agent for agent in agents if agent.name == "builder")

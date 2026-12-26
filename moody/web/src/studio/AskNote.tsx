@@ -5,11 +5,11 @@
  */
 
 /**
- * The line over the message box that says why a request of the Ads panel or the dashboard waits in it
+ * The line over the message box that says why a request of the Ads or Growth panel or dashboard waits in it
  * (`useAsking.ts`).
  * @module
  */
-import { Notice } from '../Notice';
+import { Notice } from './Notice';
 
 /** Props of {@link AskNote}. */
 interface AskNoteProps {

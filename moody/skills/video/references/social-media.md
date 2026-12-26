@@ -129,8 +129,8 @@ from them, and replace any of them with the rule your person gives.
 | 6. Cut | 1080 by 1920: the kept parts joined with jump cuts and fitted to the voice, the hook on screen, captions word by word, voice over the bed | The operator | Nothing |
 | 7. Check | The engine's check, then your own look at frame 1 and a sheet of frames | The operator, then you | Nothing |
 | 8. Show | A delivery card with nothing to choose, kept with `library_keep`, the words to post beside it, and what they have to judge by ear | You | Whether it posts, and what to change |
-| 9. Post | The person posts it. You record it | The person | When and where |
-| 10. Learn | Their numbers, read back at set times | You | What to test next |
+| 9. Post | The person posts it, or asks you to (`social_post`). You record it | The person, or you on their word | When and where |
+| 10. Learn | Its numbers, read back at set times (a channel run toward a goal: the `growth` skill) | You | What to test next |
 
 The engine's own skill (`cutroom` or `hyperframes`, whichever the state names) has every
 command of steps 2, 3, 6, and 7. Hand them to the engine's operator as one job per clip, or one
@@ -253,7 +253,9 @@ file states none. Where it matters, hand `research` the platform and the questio
 
 ## What each post teaches
 
-A page improves by what its own posts did, never by guesses.
+A page improves by what its own posts did, never by guesses. Where the project posts to Instagram,
+TikTok, YouTube, or X through Moody and the `growth` tool is among yours, the `growth` skill records and
+reads the posts by itself: use it in place of the steps below, which are for numbers the person brings.
 
 - **Record every post when it goes out**, as a library entry in a Posts section:
 

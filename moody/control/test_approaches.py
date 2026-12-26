@@ -34,7 +34,7 @@ COMMANDS = skills_directory().parents[1] / "addons" / "modal" / "cutroom" / "scr
 SCRIPTS = {"inspect": "inspect_media"}
 # Moody's skills that make no video or music: every other folder has to be a way's skill
 OTHER_SKILLS = {
-    "ads", "brand", "cadcraft", "cards", "games", "lightcraft", "photocraft", "seeing", "storytelling", "vectorcraft",
+    "ads", "brand", "cadcraft", "cards", "games", "growth", "lightcraft", "photocraft", "seeing", "storytelling", "vectorcraft",
     "walkable-worlds",
 }
 

@@ -244,6 +244,7 @@ and set:
 | `UPLOAD_POST_API_KEY` | Upload-Post's API key, through which a project connects and posts to Instagram, TikTok, YouTube, and X (below); without it those networks are not offered. It never leaves the control plane |
 | `PIPEBOARD_PARTNER_KEY` | Pipeboard's partner key, through which a project connects its Meta Ads and Google Ads accounts and its agent reads and manages them (below); without it ads are not offered. It never leaves the control plane |
 | `MOODY_ADS_FOR` | Who those ads are for once the key is set: `team`, the accounts of `MOODY_TEAM_EMAILS`, unless set, or `everyone`. Any other word stops the service from starting |
+| `MOODY_GROWTH_AUTO_FOR` | Who may have a growth plan run on its own (`auto`: reviews that make and post videos without asking, within the plan's week): `team`, the accounts of `MOODY_TEAM_EMAILS`, unless set, or `everyone`. Any other word stops the service from starting |
 | `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again, and every person's ChatGPT plan, which they connect again, and every account's secrets, which their agents no longer get until they are set again, and starts the count of who had the free credits anew, since inboxes and networks are kept as hashes under it. Without it, nobody can bring their own key, connect a ChatGPT plan, or keep a secret, and no signed-out first reply is written |
 | `MOODY_TURNSTILE_SECRET`, `MOODY_TURNSTILE_SITE_KEY` | The secret and the public site key of a Cloudflare Turnstile site for the site's domain. With both (and `MOODY_SECRET_KEY`), a signed-out visitor's first prompt is answered before they sign in (`STUDIO.md`); without either, the page asks them to sign in first. The site key is served to the page by `/v1/health` |
 | `MOODY_GUEST_HOUR_CAP`, `MOODY_GUEST_DAY_CAP` | A network's signed-out first replies an hour and a day, `3` and `10` unless set |
@@ -371,6 +372,17 @@ decides which networks a profile may connect (TikTok, for one, is not on every
 plan), which Upload-Post's own refusal says, and how many X posts a day it
 allows; Upload-Post also strips links from X posts unless the plan has its X
 Links add-on.
+
+**Growth.** With `UPLOAD_POST_API_KEY` set, a project that posts can keep a
+plan for its channel: Moody keeps each Instagram, TikTok, YouTube, and X post,
+reads what the networks say of it 1, 6, 24, and 72 hours and 7 and 28 days
+after, and works out how each kind of video does (`STUDIO.md`, Growth;
+`control/growth.py`). Apply
+[`20270108000000_growth.sql`](supabase/migrations/20270108000000_growth.sql)
+for it; without it Growth answers that it is not switched on and everything
+else works as before. A plan set to `auto` also starts a review once a day at
+most, which spends the owner's credits within the plan's week; that is open to
+the team's accounts alone until `MOODY_GROWTH_AUTO_FOR=everyone`.
 
 **Meta Ads and Google Ads.** The Socials panel's Ads group connects these
 through [Pipeboard](https://pipeboard.co)'s Partner Program, which holds the

@@ -243,6 +243,7 @@ import billing
 import chatgpt_plan
 import fitting
 import genui
+import growth
 import offers
 import made_with
 import mail
@@ -318,6 +319,8 @@ CLONING_ELSEWHERE = (
 # so the agent says once, plainly, what could not run, that it waits on them, and what it does instead, and never
 # talks about money; of what opens it, it says only that and that the page shows how. The agent's own workspace is
 # not among them (`Sessions.workspace`), so a file it builds with code, a PDF among them, is always its to make
+# What a program on a machine is told of a paid call while a growth run bears on its project (`Sessions.growth_room`)
+RUN_MACHINE_CALL = "A growth run makes and reads with its agent's own tools: a program on a machine calls no paid service in one."
 OUT_OF_CREDITS_CALL = (
     "This step did not run, and the page is showing the person why. Do not mention credits, prices, plans, or "
     "budgets. Say in one line that this step is waiting on them, make no more calls that need it, and go on with what "
@@ -625,6 +628,37 @@ AD_FORGOTTEN = "forgotten"
 # Who ads are for on a deployment with Pipeboard's key (`Config.ads_for`): the team alone, or every account
 ADS_FOR_TEAM = "team"
 ADS_FOR_EVERYONE = "everyone"
+# Growth (`growth.py`): the posts judged among, and those read in one round of upkeep or one Refresh, whose reads stop
+# after `GROWTH_ROUND_SECONDS`; Upload-Post answers 100 reads in 5 minutes
+GROWTH_POSTS_READ = 500
+GROWTH_READS_A_ROUND = 10
+GROWTH_REFRESH_MOST = 40
+GROWTH_ROUND_SECONDS = 40.0
+# How long a claimed reading is left before it is due again, how fresh Refresh leaves a post, how long a claimed run may
+# take to have its turn, and the runs one round of upkeep starts
+GROWTH_LEASE_SECONDS = 3600
+GROWTH_FRESH_SECONDS = 15 * 60
+GROWTH_START_SECONDS = 600
+GROWTH_RUNS_A_ROUND = 3
+# The credits of the week a run needs left to start: about a dollar, the least a short clip with its sound costs, so no
+# run starts that can only read and then stop at the first video
+GROWTH_RUN_LEAST = 100.0
+GROWTH_OFF = "Growth is not switched on here yet."
+GROWTH_PLAN_FIELDS = (
+    "objective", "metric", "target", "networks", "lanes", "posts_per_week", "credits_per_week", "mode", "paused", "notes",
+)
+GROWTH_UNCHECKED = "Growth could not check this, so ask the person."
+# Why an unattended run may not go on, by the code the database answers (`moody_growth_allow`)
+GROWTH_NOT_ALLOWED = {
+    "no_run": "This turn is not a growth run, so ask the person.",
+    "paused": "The plan is paused, so ask the person.",
+    "not_auto": "The plan asks before each video and post.",
+    "wrote": "The person wrote during this review, so nothing more goes out without them. End your turn, and ask in it.",
+    "network": "That network is not one of the plan's, so ask the person.",
+    "lane": "A post made without asking names one of the plan's lanes.",
+    "posts": "This week's posts are used up, so ask the person.",
+    "credits": "That is past this week's credits for the plan, so ask the person.",
+}
 # The most a call of an ad platform's tool may carry as its arguments, as JSON
 AD_ARGUMENTS_MOST_BYTES = 64 * 1024
 BRANCH_NAME = re.compile(r"[A-Za-z0-9._/-]{1,250}")
@@ -689,6 +723,20 @@ class Refused(Exception):
         self.status = status
         self.message = message
         self.summary = message if summary is None else summary
+
+
+class PostUnconfirmed(Refused, uploadpost.MaybePosted):
+    """A post refused because nothing confirms it, which may be out all the same (`uploadpost.MaybePosted`).
+
+    It is both, so a caller that reports refusals reports it, and one that
+    counts what went out catches it as the post that may have.
+    """
+
+    def __init__(self, status: int, message: str, code: str = "") -> None:
+        Exception.__init__(self, message)
+        self.status = status
+        self.message = self.summary = message
+        self.code = code
 
 
 class NotKept(Refused):
@@ -979,6 +1027,7 @@ class Config:
     pipeboard_key: str = field(default="", repr=False)
     # Who ads are for where that key is set (`Sessions.ads_open`): the team (`team_emails`), or every account
     ads_for: str = ADS_FOR_TEAM
+    growth_auto_for: str = ADS_FOR_TEAM
     # Signs GitHub's `state` and seals the tokens it grants and a person's own Anthropic key; any long random string
     secret_key: str = field(default="", repr=False)
     # The accounts, by email in lowercase, that may start apps of status `team`
@@ -1084,6 +1133,8 @@ class Config:
             raise ValueError("MOODY_MEDIA_RANKING_PERCENT must be a whole number from 0 through 100")
         if self.ads_for not in (ADS_FOR_TEAM, ADS_FOR_EVERYONE):
             raise ValueError(f"MOODY_ADS_FOR is {self.ads_for!r}; it is {ADS_FOR_TEAM} or {ADS_FOR_EVERYONE}")
+        if self.growth_auto_for not in (ADS_FOR_TEAM, ADS_FOR_EVERYONE):
+            raise ValueError(f"MOODY_GROWTH_AUTO_FOR is {self.growth_auto_for!r}; it is {ADS_FOR_TEAM} or {ADS_FOR_EVERYONE}")
         if min(self.turn_budget_usd, self.turn_budget_max_usd) <= 0:
             raise ValueError("MOODY_TURN_BUDGET_USD and MOODY_TURN_BUDGET_MAX_USD are positive numbers of dollars")
         if min(self.turn_limit, self.turn_limit_max) <= 0:
@@ -1823,6 +1874,15 @@ def style_of(style: str) -> str | None:
     if found is None:
         raise Refused(400, "Unknown video style.")
     return found["id"]
+
+
+def missing_in_database(error: httpx.HTTPStatusError) -> bool:
+    """Whether the Data API refused a call for a table or function a migration has yet to make."""
+    try:
+        code = error.response.json().get("code")
+    except (ValueError, AttributeError):
+        return False
+    return code in ("PGRST205", "PGRST202")
 
 
 def is_id(value: str) -> bool:
@@ -3496,7 +3556,7 @@ class Sessions:
         typed = (row["data"] for row in rows if row["kind"] == "user_message")
         return any(
             memory.their_words(text, data["text"])
-            for data in typed if isinstance(data.get("text"), str) and not data.keys() & {"ui", "linked", "messages"}
+            for data in typed if isinstance(data.get("text"), str) and not data.keys() & {"ui", "linked", "messages", "from"}
         )
 
     def skill_proposal(self, user: User, name: str, description: Any, body: Any, deployed: Collection[str]) -> dict[str, Any]:
@@ -6079,10 +6139,18 @@ class Sessions:
         """What one of the project's engines reports of its clone (`clone_state`)."""
         return self.clone_state(self.project_engine(user, project_id, session_id))
 
-    def start_engine(self, user: User, project_id: str, app: str, tier: str, region: str) -> dict[str, Any]:
-        """Start an engine for the user's project: a session that opens in the project's folder (`start`)."""
+    def start_engine(
+        self, user: User, project_id: str, app: str, tier: str, region: str, by_person: bool = False
+    ) -> dict[str, Any]:
+        """Start an engine for the user's project: a session that opens in the project's folder (`start`).
+
+        `by_person` is the page's start, which no growth run stops.
+        """
         row = self.owned_project(user, project_id)
-        return self.start(user, app, tier, region, project_id=row["id"])
+        engine = self.start(user, app, tier, region, project_id=row["id"])
+        if not by_person:
+            self.growth_keep_machine(row["id"], engine["id"])
+        return engine
 
     def project_engine(self, user: User, project_id: str, session_id: str) -> dict[str, Any]:
         """One of the project's engines.
@@ -6232,8 +6300,10 @@ class Sessions:
             if refused.message == Store.REFUSALS["insufficient_credits"][1]:
                 raise Refused(402, OUT_OF_CREDITS_CALL) from None
             raise
-        if row["id"] == asked and row["status"] == "starting":
-            self.jobs.start(row["id"])
+        if row["id"] == asked:
+            self.growth_keep_machine(project["id"], row["id"])
+            if row["status"] == "starting":
+                self.jobs.start(row["id"])
         return row
 
     def workspace_row(self, user: User, session_id: str) -> dict[str, Any]:
@@ -6878,7 +6948,9 @@ class Sessions:
 
     # An Unreal project's hand-over between its machine without a picture and its machine with the editor's
 
-    def open_unreal_editor(self, user: User, project_id: str, tier: str | None = None) -> dict[str, Any]:
+    def open_unreal_editor(
+        self, user: User, project_id: str, tier: str | None = None, by_person: bool = False
+    ) -> dict[str, Any]:
         """Open the Unreal Editor for an Unreal project: hand it over to a machine with a GPU, or start one there.
 
         Unreal Engine runs on a machine without a GPU unless the person wants
@@ -6902,7 +6974,10 @@ class Sessions:
                 still starting, or where no machine with a GPU is switched on; 400 for a tier without a
                 GPU; as `startable` and `start` do; 502 where the hand-over's job could not start.
         """
-        return self.request_handover(user, project_id, PICTURE_STREAM, tier)
+        opened = self.request_handover(user, project_id, PICTURE_STREAM, tier)
+        if opened["handover"] is None and not by_person:
+            self.growth_keep_machine(project_id, opened["engine"]["id"])
+        return opened
 
     def close_unreal_editor(self, user: User, project_id: str) -> dict[str, Any]:
         """Close the Unreal Editor: hand the project back to Unreal Engine's machine without a picture, as `open_unreal_editor` hands it over.
@@ -7120,6 +7195,7 @@ class Sessions:
             started = self.start(user, "unreal", record["tier"], "auto", project_id)
         except Refused as refused:
             return self.handover_step(project_id, record, "failed", error=refused.message)
+        self.growth_keep_machine(project_id, started["id"], replaces=record["from_engine_id"])
         record = self.handover_step(project_id, record, "starting", engine_id=started["id"])
         self.add_event(project_id, None, "engine", {"engine": started})
         running = self.handover_running(user, started)
@@ -9643,9 +9719,14 @@ class Sessions:
         if error.code in uploadpost.X_DAILY_LIMIT:
             return Refused(429, "X's daily post limit is reached, so nothing was sent. Post it again after midnight UTC.")
         if error.code in uploadpost.X_UNKNOWN_OUTCOME:
-            return Refused(
+            return PostUnconfirmed(
                 502, "X did not confirm the post: it may or may not have gone out. Check the account on X before posting "
-                "again, or it may appear twice."
+                "again, or it may appear twice.", error.code
+            )
+        if isinstance(error, uploadpost.MaybePosted):
+            return PostUnconfirmed(
+                502, "Upload-Post did not confirm the post: it may or may not have gone out. Check the account before "
+                "posting again, or it may appear twice.", error.code
             )
         if error.status == 401:
             return Refused(502, "Upload-Post refused this deployment's key. Ask its operator to check UPLOAD_POST_API_KEY.")
@@ -9805,6 +9886,7 @@ class Sessions:
 
         Raises:
             Refused: as `check_upload_post` does, and as `upload_post_refusal` says.
+            PostUnconfirmed: the post may have gone out (`uploadpost.MaybePosted`).
         """
         kind = self.check_upload_post(row, [one.name for one in files], text, title, privacy)
         fields = uploadpost.post_fields(row["network"], kind, text, title, privacy)
@@ -9812,9 +9894,14 @@ class Sessions:
             published = self.upload_post.publish(uploadpost.profile_name(row["project_id"]), row["network"], files, fields, kind)
         except (UploadPostError, httpx.HTTPError) as error:
             raise self.upload_post_refusal(error) from error
-        changed = self.store.update(
-            "social_accounts", {"last_posted_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{row['id']}"
-        )
+        try:
+            changed = self.store.update(
+                "social_accounts", {"last_posted_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{row['id']}"
+            )
+        except Exception:
+            # The post is out, and what keeps it has to be reached
+            log.warning("when %s was last posted to could not be kept", row["id"], exc_info=True)
+            changed = []
         return (changed[0] if changed else row), published
 
     def rename_social(self, user: User, project_id: str, social_id: str, name: str) -> dict[str, Any]:
@@ -10566,6 +10653,641 @@ class Sessions:
         project = self.owned_project(user, project_id)
         self.store.insert("ads_snapshots", {"project_id": project["id"], "read_at": now(), **reading})
 
+    # Growth: a channel run toward a goal (`growth.py`)
+
+    def growth_open(self) -> bool:
+        """Whether the deployment can post to a channel and read it, which is having Upload-Post."""
+        return bool(self.config.upload_post_key)
+
+    def growth_auto_open(self, profile: dict[str, Any]) -> bool:
+        """Whether an account may have a plan run on its own (`auto`): growth is open, and for everyone or the team it is on."""
+        return self.growth_open() and (self.config.growth_auto_for == ADS_FOR_EVERYONE or self.on_team(profile))
+
+    @contextmanager
+    def growth_tables(self) -> Iterator[None]:
+        """Answer a database without the growth migration as growth being off, leaving the rest of the API as it was.
+
+        Raises:
+            Refused: 503 where a growth table or function is missing.
+        """
+        try:
+            yield
+        except httpx.HTTPStatusError as error:
+            if missing_in_database(error):
+                raise Refused(503, GROWTH_OFF) from error
+            raise
+
+    def growth_plan_row(self, project_id: str) -> dict[str, Any] | None:
+        """A project's plan as kept, or nothing."""
+        rows = self.store.rows("growth_plans", project_id=f"eq.{project_id}")
+        return rows[0] if rows else None
+
+    def growth_post_rows(self, project_id: str) -> list[dict[str, Any]]:
+        """A project's newest `GROWTH_POSTS_READ` posts, newest first: what is listed and what posts are judged among."""
+        return self.store.rows(
+            "growth_posts", project_id=f"eq.{project_id}", order="posted_at.desc", limit=str(GROWTH_POSTS_READ)
+        )
+
+    def growth_judged(self, project_id: str, posts: list[dict[str, Any]] | None = None) -> growth.Judged:
+        """A project's posts judged on its plan's metric (`growth.Judged`)."""
+        plan = self.growth_plan_row(project_id)
+        return growth.Judged(
+            self.growth_post_rows(project_id) if posts is None else posts,
+            self.store.every("growth_readings", project_id=f"eq.{project_id}", order="at.asc"),
+            plan["metric"] if plan else None,
+        )
+
+    def growth_week_start(self) -> datetime:
+        """When this week began: Monday, in UTC."""
+        since, _ = growth.week_of(datetime.now(timezone.utc).date())
+        return datetime.combine(since, datetime.min.time(), timezone.utc)
+
+    def growth_week(self, project_id: str) -> list[dict[str, Any]]:
+        """The runs that bear on this week, each `{id, credits, week, counted, posts}` (`moody_growth_week`).
+
+        `credits` is all a run charged, `week` what of it was charged since
+        Monday, `counted` what it counts to the week's cap, and `posts` the
+        posts it was allowed this week that none was kept for.
+        """
+        return self.store.rpc("moody_growth_week", p_project=project_id, p_since=self.growth_week_start().isoformat()) or []
+
+    def growth_overview(self, user: User, project_id: str) -> dict[str, Any]:
+        """The overview `GET /v1/projects/{id}/growth` answers (`growth.overview`).
+
+        Raises:
+            Refused: 404 for a project that is not the user's, 503 without the migration.
+        """
+        project = self.owned_project(user, project_id)
+        with self.growth_tables():
+            week = self.growth_week(project["id"])
+            charged = {one["id"]: float(one["credits"]) for one in week}
+            week_credits = sum(float(one["week"]) for one in week)
+            runs = self.store.rows(
+                "growth_runs", project_id=f"eq.{project['id']}", order="at.desc", limit=str(growth.RUNS_SHOWN)
+            )
+            connected = [
+                row["network"] for row in self.social_rows(user.id, project["id"]) if row["via"] == uploadpost.VIA
+            ]
+            return growth.overview(
+                plan=growth.plan_view(self.growth_plan_row(project["id"])),
+                posts=self.growth_post_rows(project["id"]),
+                readings=self.store.every("growth_readings", project_id=f"eq.{project['id']}", order="at.asc"),
+                theories=self.store.rows(
+                    "growth_theories", project_id=f"eq.{project['id']}", order="made_at.desc",
+                    limit=str(growth.THEORIES_SHOWN),
+                ),
+                runs=[{**run, "credits": charged.get(run["id"], run["credits"])} for run in runs],
+                connected=connected,
+                auto_open=self.growth_auto_open(self.profile(user)),
+                week_credits=week_credits,
+                now=datetime.now(timezone.utc),
+            )
+
+    def growth_set_plan(self, user: User, project_id: str, fields: dict[str, Any], by_agent: bool = False) -> dict[str, Any]:
+        """Keep the plan of one of the user's projects and answer the overview.
+
+        Where a plan exists, the fields given replace its own and the rest
+        stay, `mode` and `paused` never written unless given, so a pause made
+        meanwhile stands. A plan given a pause or `ask` stops a run under way
+        (`growth_stop_run`). `by_agent` is the agent's tool, which may set neither `auto` nor
+        an end to a pause: both are the person's alone.
+
+        Raises:
+            Refused: 503 where growth is off, 404 for a project that is not the user's, 403 for what the agent may
+                not set and for `auto` where it is not open to the account, 400 for a field out of its range.
+        """
+        if not self.growth_open():
+            raise Refused(503, GROWTH_OFF)
+        project = self.owned_project(user, project_id)
+        with self.growth_tables():
+            kept = growth.plan_view(self.growth_plan_row(project["id"]))
+            given = {
+                name: value for name, value in fields.items()
+                if name in GROWTH_PLAN_FIELDS and (value is not None or name == "target")
+            }
+            if by_agent:
+                if given.get("mode") == growth.AUTO:
+                    raise Refused(403, "Only the person sets a plan to run on its own, from the Growth panel's form.")
+                if kept and kept["paused"] and given.get("paused") is False:
+                    raise Refused(403, "Only the person ends a pause, from the Growth panel.")
+            if given.get("mode") == growth.AUTO and not self.growth_auto_open(self.profile(user)):
+                raise Refused(403, "Running on its own is not open to this account yet.")
+            try:
+                plan = growth.plan_of({**{name: kept[name] for name in GROWTH_PLAN_FIELDS if kept}, **given})
+            except growth.PlanError as error:
+                raise Refused(400, str(error)) from error
+            changes = {name: value for name, value in plan.items() if name in given or name not in ("mode", "paused")}
+            if not (kept and self.store.update("growth_plans", {**changes, "updated_at": now()}, project_id=f"eq.{project['id']}")):
+                self.store.upsert("growth_plans", {"project_id": project["id"], **plan, "updated_at": now()}, "project_id")
+            if given.get("paused") is True or given.get("mode") == growth.ASK:
+                self.growth_stop_run(user.id, project["id"])
+        return self.growth_overview(user, project["id"])
+
+    def growth_forget_plan(self, user: User, project_id: str) -> None:
+        """Forget the plan of one of the user's projects, stopping a run under way; its posts, readings, and theories stay.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, 503 without the migration.
+        """
+        project = self.owned_project(user, project_id)
+        with self.growth_tables():
+            self.store.delete("growth_plans", project_id=f"eq.{project['id']}")
+            self.growth_stop_run(user.id, project["id"])
+
+    def growth_pause(self, user: User, project_id: str, paused: bool) -> dict[str, Any]:
+        """Pause or resume the plan, a pause stopping a run under way (`growth_stop_run`), and answer the overview.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, 409 with no plan, 503 without the migration.
+        """
+        project = self.owned_project(user, project_id)
+        with self.growth_tables():
+            if not self.store.update("growth_plans", {"paused": paused, "updated_at": now()}, project_id=f"eq.{project['id']}"):
+                raise Refused(409, "There is no plan to pause yet.")
+            if paused:
+                self.growth_stop_run(user.id, project["id"])
+        return self.growth_overview(user, project["id"])
+
+    def growth_stop_run(self, user_id: str, project_id: str) -> None:
+        """Ask the turn of the project's running run to stop, as the person's stop does; a person's own turn goes on."""
+        for run in self.store.rows("growth_runs", project_id=f"eq.{project_id}", status="eq.running"):
+            project = self.store.rows("projects", id=f"eq.{project_id}")
+            if project and run.get("turn_id") and project[0].get("turn_id") == run["turn_id"]:
+                self.store.rpc("moody_stop_turn", p_project=project_id, p_user=user_id, p_stale_seconds=TURN_STALE_SECONDS)
+
+    def growth_refresh(self, user: User, project_id: str) -> dict[str, Any]:
+        """Read the posts of the last 28 days not read in the last 15 minutes, and answer the overview.
+
+        At most `GROWTH_REFRESH_MOST` are read, and none past Upload-Post's
+        429; one it does not answer for is left as it was.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, 409 with no Upload-Post account connected, 503 where
+                growth is off.
+        """
+        if not self.growth_open():
+            raise Refused(503, GROWTH_OFF)
+        project = self.owned_project(user, project_id)
+        if not any(row["via"] == uploadpost.VIA for row in self.social_rows(user.id, project["id"])):
+            raise Refused(409, "Connect an Instagram, TikTok, YouTube, or X account to this project first.")
+        with self.growth_tables():
+            since = datetime.now(timezone.utc) - timedelta(days=growth.PROGRESS_DAYS)
+            claimed = self.store.rpc(
+                "moody_growth_claim_refresh", p_project=project["id"], p_since=since.isoformat(),
+                p_fresh_seconds=GROWTH_FRESH_SECONDS, p_limit=GROWTH_REFRESH_MOST,
+            )
+            self.growth_read(claimed or [])
+            self.growth_settle(project["id"])
+        return self.growth_overview(user, project["id"])
+
+    def growth_read(self, posts: list[dict[str, Any]]) -> int:
+        """Read each of these posts from its network and keep what it said; returns how many were read.
+
+        It stops at Upload-Post's 429 and after `GROWTH_ROUND_SECONDS`. A post
+        that cannot be read, whatever its answer was, is logged and left to be
+        read again, and the others are read.
+        """
+        read = 0
+        until = time.monotonic() + GROWTH_ROUND_SECONDS
+        for post in posts:
+            if time.monotonic() > until:
+                break
+            try:
+                self.growth_read_post(post)
+                read += 1
+            except Exception as error:
+                log.warning("post %s of project %s could not be read: %s", post["id"], post["project_id"], error)
+                if isinstance(error, UploadPostError) and error.status == 429:
+                    break
+                if datetime.now(timezone.utc) - growth.moment(post["posted_at"]) > growth.READ_AFTER[-1] + timedelta(days=2):
+                    self.store.update("growth_posts", {"next_read_at": None}, id=f"eq.{post['id']}")
+        return read
+
+    def growth_read_post(self, post: dict[str, Any]) -> None:
+        """Keep one reading of a post, with its ids, link, and status as Upload-Post now has them, and set its next read.
+
+        A post Upload-Post does not know yet, or with no figure to give, keeps
+        no reading. One the network did not publish is marked `failed` and
+        read no more: for a post still publishing that the analytics say
+        nothing of, the upload's status says which (`UploadPost.result_of`).
+
+        Raises:
+            UploadPostError: Upload-Post's refusal.
+            httpx.HTTPError: Upload-Post did not answer.
+        """
+        found = self.upload_post.post_analytics(
+            uploadpost.profile_name(post["project_id"]), post["network"], post.get("request_id") or "",
+            post.get("platform_post_id") or "",
+        )
+        moment = datetime.now(timezone.utc)
+        upcoming = growth.next_read(post["posted_at"], moment)
+        changes: dict[str, Any] = {"next_read_at": upcoming.isoformat() if upcoming else None}
+        if found is not None and found.failed:
+            changes = {"status": "failed", "next_read_at": None}
+        elif found is not None:
+            if found.platform_post_id:
+                changes["platform_post_id"] = found.platform_post_id
+            if found.url:
+                changes["url"] = found.url
+            if found.platform_post_id or found.url or found.post_metrics:
+                changes["status"] = "live"
+            said = growth.normalize(post["network"], found.post_metrics)
+            if said["curve"] or any(value is not None for value in said["metrics"].values()):
+                self.store.insert(
+                    "growth_readings",
+                    {"project_id": post["project_id"], "post_id": post["id"], "at": moment.isoformat(), **said},
+                )
+        if post.get("status") == "publishing" and "status" not in changes and post.get("request_id"):
+            result = self.upload_post.result_of(post["request_id"], post["network"])
+            if result is not None:
+                if result.get("success") is True and not result.get("skipped"):
+                    changes["status"] = "live"
+                else:
+                    changes = {"status": "failed", "next_read_at": None}
+        self.store.update("growth_posts", changes, id=f"eq.{post['id']}")
+
+    def growth_settle(self, project_id: str) -> None:
+        """Keep each open theory's status as the numbers now have it (`growth.verdict`), dating when it first closed."""
+        theories = self.store.rows("growth_theories", project_id=f"eq.{project_id}", status="neq.dropped")
+        if not theories:
+            return
+        judged = self.growth_judged(project_id)
+        for theory in theories:
+            status = judged.verdict_of(theory)[0]
+            if status != theory["status"]:
+                closed = None if status == "testing" else theory.get("closed_at") or now()
+                self.store.update(
+                    "growth_theories", {"status": status, "closed_at": closed}, id=f"eq.{theory['id']}", status="neq.dropped"
+                )
+
+    def growth_posted(
+        self, project_id: str, row: dict[str, Any], published: uploadpost.Published, *, caption: str, title: str,
+        asset_id: str | None, tag: str | None, seconds: float | None, label: dict[str, Any], turn_id: str | None,
+    ) -> dict[str, Any] | None:
+        """Keep a post that went out, to be read on the schedule, and count it as one of the week's.
+
+        `row` is the `social_accounts` row posted through, and `label` is
+        `{lane, hook, theory}`; a field of it that cannot be kept is left out.
+        Returns the post as the overview lists it, or nothing for a Discord
+        post, which has no numbers, and where it could not be kept: the post is
+        out either way, so this never raises.
+        """
+        try:
+            if row.get("via") != uploadpost.VIA or row.get("network") not in uploadpost.NETWORKS:
+                return None
+            kept: dict[str, Any] = {}
+            for field_name, value in (label or {}).items():
+                try:
+                    kept.update(growth.label_of({field_name: value}))
+                except growth.PlanError:
+                    log.warning("the %s of a post in project %s could not be kept", field_name, project_id)
+            if kept.get("theory_id") and not self.store.rows(
+                "growth_theories", id=f"eq.{kept['theory_id']}", project_id=f"eq.{project_id}"
+            ):
+                del kept["theory_id"]
+            posted = datetime.now(timezone.utc)
+            record = {
+                "project_id": project_id, "social_id": row.get("id"), "network": row["network"],
+                "request_id": published.request_id[:200], "url": published.url,
+                "status": "publishing" if published.pending else "live", "posted_at": posted.isoformat(),
+                "title": title.replace("\0", "")[:200], "caption": caption.replace("\0", "")[:5000],
+                "asset_id": asset_id if asset_id and is_id(asset_id) else None, "tag": tag[:100] if tag else None,
+                "seconds": growth.number(seconds), "turn_id": turn_id,
+                "next_read_at": (posted + growth.READ_AFTER[0]).isoformat() if published.request_id else None, **kept,
+            }
+            try:
+                stored = self.store.insert("growth_posts", record)
+                if turn_id:
+                    self.store.rpc("moody_growth_release", p_project=project_id, p_turn=turn_id)
+            except Taken:
+                stored = self.store.rows(
+                    "growth_posts", project_id=f"eq.{project_id}", network=f"eq.{row['network']}",
+                    request_id=f"eq.{record['request_id']}",
+                )[0]
+            return growth.post_view(stored, growth.Judged([stored], [], None))
+        except Exception:
+            log.warning("a post of project %s went out and could not be kept", project_id, exc_info=True)
+            return None
+
+    def growth_unslot(self, project_id: str, turn_id: str) -> None:
+        """Give back the week's post a run was allowed for one that surely did not go out; this never raises.
+
+        A post that was kept gives its slot back itself (`growth_posted`), and
+        one that may have gone out (`uploadpost.MaybePosted`) keeps it.
+        """
+        try:
+            self.store.rpc("moody_growth_release", p_project=project_id, p_turn=turn_id)
+        except Exception:
+            log.warning("the post slot of turn %s could not be given back", turn_id, exc_info=True)
+
+    def growth_left(self, project_id: str) -> float:
+        """The credits left of this week's for the plan, what is charged and what is held counted; 0 with no plan or unread."""
+        try:
+            plan = self.growth_plan_row(project_id)
+            if plan is None:
+                return 0.0
+            counted = sum(float(one["counted"]) for one in self.growth_week(project_id))
+            return max(float(plan["credits_per_week"]) - counted, 0.0)
+        except Exception:
+            log.warning("the growth credits left of project %s could not be read", project_id, exc_info=True)
+            return 0.0
+
+    def growth_label(self, user: User, project_id: str, post_id: str, label: dict[str, Any]) -> dict[str, Any]:
+        """Set what of `{lane, hook, theory}` is given on a kept post, and return the post as the overview lists it.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, or a post or theory that is not the project's, 400 for
+                a field that cannot be kept, 503 without the migration.
+        """
+        project = self.owned_project(user, project_id)
+        with self.growth_tables():
+            mine = {"project_id": f"eq.{project['id']}"}
+            rows = self.store.rows("growth_posts", id=f"eq.{post_id}", **mine) if is_id(post_id) else []
+            if not rows:
+                raise Refused(404, "No such post.")
+            try:
+                changes = growth.label_of(label)
+            except growth.PlanError as error:
+                raise Refused(400, str(error)) from error
+            if changes.get("theory_id") and not self.store.rows("growth_theories", id=f"eq.{changes['theory_id']}", **mine):
+                raise Refused(404, "No such theory.")
+            if changes:
+                rows = self.store.update("growth_posts", changes, id=f"eq.{post_id}")
+                self.growth_settle(project["id"])
+            judged = self.growth_judged(project["id"])
+            return growth.post_view(rows[0], judged)
+
+    def growth_theory_view(self, project_id: str, theory: dict[str, Any]) -> dict[str, Any]:
+        """A theory as the overview lists it, with its status as the numbers now have it."""
+        judged = self.growth_judged(project_id)
+        status, carrying, others, ratio = judged.verdict_of(theory)
+        return {
+            "id": theory["id"], "claim": theory["claim"], "because": theory["because"], "post_ids": theory["post_ids"],
+            "second": theory.get("second"), "test": theory["test"], "status": status, "with": carrying, "without": others,
+            "ratio": None if ratio is None else round(ratio, 4), "made_at": theory["made_at"],
+            "closed_at": theory.get("closed_at"), "note": theory["note"],
+        }
+
+    def growth_theory(self, user: User, project_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+        """Write a theory from `{claim, because, post_ids, second, test}` and return it as the overview lists it.
+
+        Raises:
+            Refused: 404 for a project that is not the user's or a post that is not the project's, 400 for a field
+                that cannot be kept, 503 where growth is off.
+        """
+        if not self.growth_open():
+            raise Refused(503, GROWTH_OFF)
+        project = self.owned_project(user, project_id)
+        try:
+            theory = growth.theory_of(fields)
+        except growth.PlanError as error:
+            raise Refused(400, str(error)) from error
+        with self.growth_tables():
+            if theory["post_ids"]:
+                found = self.store.rows(
+                    "growth_posts", project_id=f"eq.{project['id']}", id=f"in.({','.join(theory['post_ids'])})", select="id"
+                )
+                if len(found) != len(theory["post_ids"]):
+                    raise Refused(404, "A post the theory rests on is not one of this project's.")
+            kept = self.store.insert(
+                "growth_theories",
+                {"project_id": project["id"], **theory, "status": "testing", "note": "", "made_at": now(), "closed_at": None},
+            )
+            return self.growth_theory_view(project["id"], kept)
+
+    def growth_drop_theory(self, user: User, project_id: str, theory_id: str, note: str) -> dict[str, Any]:
+        """Retire a theory, with why, and return it as the overview lists it.
+
+        Raises:
+            Refused: 404 for a project that is not the user's or a theory that is not the project's, 503 without the
+                migration.
+        """
+        project = self.owned_project(user, project_id)
+        with self.growth_tables():
+            changed = (
+                self.store.update(
+                    "growth_theories",
+                    {"status": "dropped", "note": str(note or "").replace("\0", "").strip()[: growth.NOTE_MOST], "closed_at": now()},
+                    id=f"eq.{theory_id}", project_id=f"eq.{project['id']}",
+                )
+                if is_id(theory_id)
+                else []
+            )
+            if not changed:
+                raise Refused(404, "No such theory.")
+            return self.growth_theory_view(project["id"], changed[0])
+
+    def growth_run_of(self, turn_id: str) -> dict[str, Any] | None:
+        """The run a turn is, as `{id, project_id, turn_id, status, at}`, or nothing, also where it cannot be read."""
+        if not turn_id or not is_id(turn_id):
+            return None
+        try:
+            rows = self.store.rows("growth_runs", turn_id=f"eq.{turn_id}")
+        except Exception:
+            log.warning("whether turn %s is a growth run could not be read", turn_id, exc_info=True)
+            return None
+        return {name: rows[0][name] for name in ("id", "project_id", "turn_id", "status", "at")} if rows else None
+
+    def growth_allows(
+        self, project_id: str, turn_id: str, kind: str, *, network: str = "", lane: str = "", credits: float = 0.0
+    ) -> tuple[bool, str]:
+        """Whether an unattended run may post (`kind` `"post"`) or make a video (`"video"`) now without asking, and why not.
+
+        It is true only for the live turn of a running run whose plan is
+        `auto` and not paused, whose owner `auto` is open to, on a network and
+        lane of the plan (both needed for a post), under the week's posts, or
+        with these credits under the week's credits. A post allowed counts to
+        the week until it is kept (`growth_posted`) or given back
+        (`growth_unslot`). A person writing into the
+        run ends that: they are there to be asked. A true answer for a post
+        takes one of the week's posts, and for a video holds its credits, so
+        ask once, right before the call. Anything that fails answers no.
+        """
+        try:
+            run = self.growth_run_of(turn_id)
+            if run is None or run["project_id"] != project_id or not self.growth_open():
+                return False, GROWTH_NOT_ALLOWED["no_run"]
+            projects = self.store.rows("projects", id=f"eq.{project_id}")
+            profiles = self.store.rows("profiles", id=f"eq.{projects[0]['user_id']}") if projects else []
+            if not profiles or not self.growth_auto_open(profiles[0]):
+                return False, GROWTH_NOT_ALLOWED["not_auto"]
+            code = self.store.rpc(
+                "moody_growth_allow", p_project=project_id, p_turn=turn_id, p_kind=kind, p_network=network,
+                p_lane=lane, p_credits=float(credits), p_week_since=self.growth_week_start().isoformat(),
+                p_stale_seconds=TURN_STALE_SECONDS,
+            )
+            return (True, "") if code == "" else (False, GROWTH_NOT_ALLOWED.get(code, GROWTH_UNCHECKED))
+        except Exception:
+            log.warning("whether run turn %s may %s could not be checked", turn_id, kind, exc_info=True)
+            return False, GROWTH_UNCHECKED
+
+    def growth_reconcile(self) -> dict[str, int]:
+        """One round of growth's upkeep; returns what it did, by kind. Without the migration it logs and does nothing.
+
+        It closes the runs whose turn ended, starts the day's runs that are
+        due, and then reads the posts due (`GROWTH_READS_A_ROUND`, leased so
+        two workers never read one twice), last, since Upload-Post's answers
+        take as long as they take.
+        """
+        if not self.growth_open():
+            return {}
+        did: dict[str, int] = {}
+        for name, step in (("closed", self.growth_close_runs), ("runs", self.growth_start_runs), ("read", self.growth_read_due)):
+            try:
+                if count := step():
+                    did[name] = count
+            except Exception:
+                log.warning("growth's upkeep could not %s", name, exc_info=True)
+        return did
+
+    def growth_read_due(self) -> int:
+        """Read the posts whose time has come, then settle the theories of their projects; returns how many read."""
+        claimed = self.store.rpc(
+            "moody_growth_claim_readings", p_limit=GROWTH_READS_A_ROUND, p_lease_seconds=GROWTH_LEASE_SECONDS
+        ) or []
+        read = self.growth_read(claimed)
+        for project_id in {post["project_id"] for post in claimed}:
+            self.growth_settle(project_id)
+        return read
+
+    def growth_close_runs(self) -> int:
+        """Close each running run whose turn ended, with its outcome, last words, and charges; returns how many.
+
+        A run whose turn never started within `GROWTH_START_SECONDS` failed,
+        as did one whose turn ended with an error or stopped answering.
+        """
+        closed = 0
+        for run in self.store.rows("growth_runs", status="eq.running"):
+            turn_id = run.get("turn_id")
+            if not turn_id:
+                if datetime.now(timezone.utc) - growth.moment(run["at"]) < timedelta(seconds=GROWTH_START_SECONDS):
+                    continue
+                self.growth_close(run["id"], "failed", "", now())
+                closed += 1
+                continue
+            project = self.store.rows("projects", id=f"eq.{run['project_id']}")
+            if project and project[0].get("turn_id") == turn_id and self.turn_running(project[0]):
+                continue
+            events = self.store.rows(
+                "project_events", turn_id=f"eq.{turn_id}", kind="in.(text,error,turn_end)", order="id.asc"
+            )
+            ended = next((event["created_at"] for event in events if event["kind"] == "turn_end"), None)
+            said = next(
+                (
+                    event["data"].get("text", "") for event in reversed(events)
+                    if event["kind"] == "text" and not event["data"].get("agent_id") and not event["data"].get("partial")
+                ),
+                "",
+            )
+            failed = ended is None or any(event["kind"] == "error" for event in events)
+            self.growth_close(run["id"], "failed" if failed else "done", " ".join(said.split()), ended or now())
+            closed += 1
+        return closed
+
+    def growth_close(self, run_id: str, status: str, summary: str, ended: str) -> None:
+        """Stop the machines a run started, and close it (`moody_growth_close_run`).
+
+        A machine's time until it stops is the run's, counted by its session
+        (`moody_growth_spent`); one that ran before the run is left running.
+        """
+        for run in self.store.rows("growth_runs", id=f"eq.{run_id}", status="eq.running"):
+            machines = run.get("machines") or []
+            if not machines:
+                continue
+            for session in self.store.rows("sessions", id=f"in.({','.join(machines)})", status=f"in.({','.join(OPEN)})"):
+                self.stop_row(session)
+        self.store.rpc(
+            "moody_growth_close_run", p_run=run_id, p_status=status, p_summary=summary[: growth.SUMMARY_MOST], p_ended=ended
+        )
+
+    def growth_keep_machine(self, project_id: str, session_id: str, replaces: str | None = None) -> None:
+        """Keep a machine that was started as the running run's, to stop as it closes; this never raises.
+
+        It is the run's where the run's turn is the project's, or, for a
+        machine that takes another's place (`replaces`), where that one was.
+        Whoever calls this for a start asked for it by the agent: a person's
+        own start is never passed here.
+        """
+        try:
+            self.store.rpc("moody_growth_keep_machine", p_project=project_id, p_session=session_id, p_replaces=replaces)
+        except httpx.HTTPStatusError as error:
+            if not missing_in_database(error):
+                log.warning("machine %s could not be kept as a run's", session_id, exc_info=True)
+        except Exception:
+            log.warning("machine %s could not be kept as a run's", session_id, exc_info=True)
+
+    def growth_start_runs(self) -> int:
+        """Start the day's run of each project that is due one, at most `GROWTH_RUNS_A_ROUND`; returns how many started.
+
+        Due is an `auto` plan not paused, with its owner still open to `auto`,
+        no turn running, no run yet today, credits to run on,
+        `GROWTH_RUN_LEAST` of the week's credits left, and something to do: a post judged since the last
+        run, or fewer posts out this week than planned.
+        """
+        if not self.config.agent:
+            return 0
+        today = datetime.combine(datetime.now(timezone.utc).date(), datetime.min.time(), timezone.utc)
+        ran = {row["project_id"] for row in self.store.rows("growth_runs", at=f"gte.{today.isoformat()}", select="project_id")}
+        started = 0
+        for plan in self.store.every("growth_plans", mode=f"eq.{growth.AUTO}", paused="eq.false", order="project_id.asc"):
+            if started >= GROWTH_RUNS_A_ROUND:
+                break
+            if plan["project_id"] in ran:
+                continue
+            try:
+                started += self.growth_start_run(plan)
+            except Exception:
+                log.warning("the growth run of project %s could not be started", plan["project_id"], exc_info=True)
+        return started
+
+    def growth_start_run(self, plan: dict[str, Any]) -> bool:
+        """Start a run of one plan's project where it is due, as a person's message starts a turn; whether one started.
+
+        Every guard of a message stands: the agent on, credits or the person's
+        own model, and one turn at a time, which the database holds.
+        """
+        projects = self.store.rows("projects", id=f"eq.{plan['project_id']}")
+        if not projects or self.turn_running(projects[0]):
+            return False
+        project = projects[0]
+        profiles = self.store.rows("profiles", id=f"eq.{project['user_id']}")
+        if not profiles or not self.growth_auto_open(profiles[0]):
+            return False
+        user = User(id=project["user_id"], email=profiles[0].get("email") or "")
+        runs = self.growth_week(project["id"])
+        if float(plan["credits_per_week"]) - sum(float(one["counted"]) for one in runs) < GROWTH_RUN_LEAST:
+            return False
+        posts = self.growth_post_rows(project["id"])
+        week = self.growth_week_start()
+        out = sum(post["status"] != "failed" and growth.moment(post["posted_at"]) >= week for post in posts)
+        out += sum(int(one["posts"]) for one in runs)
+        if out >= plan["posts_per_week"]:
+            last = self.store.rows("growth_runs", project_id=f"eq.{project['id']}", order="at.desc", limit="1")
+            judged = self.growth_judged(project["id"], posts)
+            since = growth.moment(last[0]["at"]) if last else None
+            if not any(since is None or growth.moment(reading["at"]) > since for reading in judged.judging.values()):
+                return False
+        profile = self.profile(user)
+        if self.spendable(self.usage(profile)) <= 0 and not self.runs_on_own_key(profile):
+            return False
+        run_id = self.store.rpc("moody_growth_claim_run", p_project=project["id"], p_stale_seconds=TURN_STALE_SECONDS)
+        if not run_id:
+            return False
+        turn_id = self.store.rpc(
+            "moody_growth_begin_run", p_run=run_id, p_user=user.id, p_text=growth.RUN_MESSAGE,
+            p_stale_seconds=TURN_STALE_SECONDS,
+        )
+        if not turn_id:
+            # A message or a pause came first: the day's run is not used up
+            self.store.delete("growth_runs", id=f"eq.{run_id}")
+            return False
+        try:
+            self.run_turn(project["id"], turn_id)
+        except Refused:
+            self.growth_close(run_id, "failed", "", now())
+            return False
+        return True
+
     # Jobs
 
     def successor(self, ended: dict[str, Any]) -> bool:
@@ -10599,6 +11321,7 @@ class Sessions:
                 },
             )
             return False
+        self.growth_keep_machine(project_id, engine["id"], replaces=ended["id"])
         self.add_event(project_id, None, "engine", {"engine": engine})
         return True
 
@@ -10745,6 +11468,12 @@ class Sessions:
             return admitted
         if self.balance(user_id) <= 0:
             raise Refused(402, OUT_OF_CREDITS_CALL)
+        if project_id and (method != "GET" or target.cap_header):
+            room = self.growth_room(project_id)
+            if room is not None and session_id:
+                raise Refused(403, RUN_MACHINE_CALL)
+            if room is not None:
+                most_usd = min(most_usd, room / self.price(spending_item(target.name, joined), 1.0))
         micro = 1_000_000
         totals = self.store.rpc(
             "moody_connector_reserve",
@@ -10780,6 +11509,39 @@ class Sessions:
         admitted.makes = relay.made(target, method, joined)
         admitted.lists = relay.listing(target, method, joined)
         return admitted
+
+    def growth_room(self, project_id: str) -> float | None:
+        """The credits a paid call of a project may still cost where a growth run bears on it; nothing where none does.
+
+        A run bears on every call of its project, a machine's and the agent's,
+        while it runs, unless a person's own turn is the one under way. A
+        machine's paid call is then refused altogether (`connector_admit`):
+        what a run may ask of an outside service is judged where its agent
+        asks (`agent.RUN_TOOLS`), which a program on a machine goes around.
+        What a run may still cost here is what the week's cap has left after
+        what was charged; a call that takes a ceiling is sent no more.
+
+        Raises:
+            Refused: 403 where `growth_allows` says the run may not spend.
+        """
+        try:
+            runs = self.store.rows("growth_runs", project_id=f"eq.{project_id}", status="eq.running")
+        except httpx.HTTPStatusError as error:
+            if missing_in_database(error):
+                return None
+            raise
+        if not runs or not runs[0].get("turn_id"):
+            return None
+        turn_id = runs[0]["turn_id"]
+        project = self.store.rows("projects", id=f"eq.{project_id}")
+        if project and project[0].get("turn_id") != turn_id and self.turn_running(project[0]):
+            return None
+        allowed, why = self.growth_allows(project_id, turn_id, "video")
+        if not allowed:
+            raise Refused(403, f"A growth run may not spend this: {why}")
+        plan = self.growth_plan_row(project_id)
+        charged = sum(float(one["week"]) for one in self.growth_week(project_id))
+        return max(float(plan["credits_per_week"]) - charged, 0.0) if plan else 0.0
 
     def connector_names_owned(
         self,
@@ -11058,7 +11820,9 @@ class Sessions:
         `guest.py`). The voices of accounts deleted since are deleted at their
         service (`forget_orphans`). Work for people who are away is claimed
         and handed to jobs (`away.claim`), and so are the learning passes over
-        what was said since the last (`portrait.claim`).
+        what was said since the last (`portrait.claim`). Channels run toward a
+        goal have their posts read and their reviews started and closed
+        (`growth_reconcile`).
         """
         did = {"ended": 0, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 0}
         for session in self.store.rows("sessions", status="eq.running"):
@@ -11092,6 +11856,8 @@ class Sessions:
             did["away"] = claimed
         if claimed := portrait.claim(self):
             did["learning"] = claimed
+        if grown := self.growth_reconcile():
+            did["growth"] = sum(grown.values())
         return did
 
     def forget_orphans(self) -> int:

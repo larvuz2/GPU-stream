@@ -72,7 +72,8 @@
  * its project and both going with the account, that an account keeps one sign-up source, held to its bounds and going with
  * it, and that the keys a browser holds reach no row and no function, that work for a person who is away is claimed once
  * it is due, one at a time within their daily limit and the deployment's brake, and charged once, never past what it
- * held, with its message, or not at all. Two writes of one account
+ * held, with its message, or not at all, and that a channel's growth claims its readings and its day's run once, holds
+ * a run to its plan's posts and credits, marks its message as not the person's, and goes with its project. Two writes of one account
  * at once are not run here (PGlite has one connection); the profile's row lock the functions take is what holds the caps
  * there. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
@@ -1620,6 +1621,135 @@ check("an account has one connection", /duplicate key/.test(await refused(`inser
   await db.exec("reset role");
 }
 
+// Growth: the plan, posts, readings, theories, and runs, the claims two workers could race for, and the caps of a run.
+{
+  const G = "00000000-0000-0000-0000-0000000000b7";
+  await db.exec(`insert into auth.users values ('${G}','g@x.test')`);
+  await one("select * from moody_ensure_profile($1,$2,$3)", [G, "g@x.test", 1000]);
+  const pg = await one("insert into projects (user_id,name,discipline) values ($1,'Channel','media') returning *", [G]);
+  const lanes = JSON.stringify([{ name: "Suspense", note: "" }]);
+  const planWith = `insert into growth_plans (project_id, objective, metric, networks, lanes, posts_per_week, credits_per_week, mode)
+    values ($1,'More views',$2,$3,$4::jsonb,$5,100,'auto')`;
+  check("a growth plan with another metric, no network, no lane, or no posts is refused",
+    /check constraint/.test(await refused(planWith, [pg.id, "likes", ["tiktok"], lanes, 2]) ?? "")
+    && /check constraint/.test(await refused(planWith, [pg.id, "views", [], lanes, 2]) ?? "")
+    && /check constraint/.test(await refused(planWith, [pg.id, "views", ["tiktok"], "[]", 2]) ?? "")
+    && /check constraint/.test(await refused(planWith, [pg.id, "views", ["tiktok"], lanes, 0]) ?? ""));
+  check("a project keeps one plan", (await refused(planWith, [pg.id, "views", ["tiktok"], lanes, 2])) === null);
+  await db.query("update projects set attention = 'done' where id = $1", [pg.id]);
+  const claimRun = async (): Promise<unknown> => (await one("select moody_growth_claim_run($1, 120) r", [pg.id])).r;
+  const run = await claimRun();
+  check("a day's run is claimed once", run !== null && (await claimRun()) === null);
+  const turn = (await one("select moody_growth_begin_run($1,$2,'Review',120) r", [run, G])).r;
+  const opening = await one("select data from project_events where turn_id = $1 and kind = 'user_message'", [turn]);
+  check("a run's turn opens with a message marked as Moody's, which leaves the project's attention as it was",
+    (opening.data as Row).from === "growth" && (opening.data as Row).run_id === run
+    && (await one("select attention from projects where id = $1", [pg.id])).attention === "done", opening);
+  check("a run starts no turn while one runs, and only once",
+    (await one("select moody_growth_begin_run($1,$2,'Review',120) r", [run, G])).r === null);
+  const allow = async (kind: string, network: string, lane: string, credits = 0, of: unknown = turn): Promise<string> =>
+    String((await one(`select moody_growth_allow($1,$2,$3,$4,$5,$6, date_trunc('week', now()), 120) r`,
+      [pg.id, of, kind, network, lane, credits])).r);
+  check("only the run's own turn may go on, on the plan's networks and lanes",
+    await allow("post", "tiktok", "Suspense", 0, pg.id) === "no_run" && await allow("post", "youtube", "Suspense") === "network"
+    && await allow("post", "tiktok", "") === "lane" && await allow("post", "tiktok", "Other") === "lane");
+  const both = [await allow("post", "tiktok", "Suspense"), await allow("post", "tiktok", "Suspense"), await allow("post", "tiktok", "Suspense")];
+  check("the week's posts are held one at a time, never past the plan's", both.join() === ",,posts", both);
+  await db.query(`insert into growth_posts (project_id, network, request_id, lane) values ($1,'tiktok','r1','Suspense')`, [pg.id]);
+  await db.query("select moody_growth_release($1,$2)", [pg.id, turn]);
+  check("a post kept takes its slot's place", await allow("post", "tiktok", "Suspense") === "posts");
+  check("a request id is kept once per project and network", await refused(
+    `insert into growth_posts (project_id, network, request_id) values ($1,'tiktok','r1')`, [pg.id]) !== null);
+  const charge = async (credits: number, reference: string, project: unknown = pg.id): Promise<void> => {
+    await db.query("select moody_charge($1,$2,'videos',0.1,$3,$4)", [G, credits, project, reference]);
+  };
+  check("videos are held against the week's credits", await allow("video", "", "", 60) === "" && await allow("video", "", "", 60) === "credits");
+  await charge(70, `tool:${String(turn)}:c1`);
+  check("what the run charged counts, held or spent, whichever is more",
+    await allow("video", "", "", 30) === "" && await allow("video", "", "", 1) === "credits");
+  await db.query("update growth_plans set paused = true where project_id = $1", [pg.id]);
+  check("a pause stops the run at once", await allow("video", "", "", 0) === "paused");
+  await db.query("update growth_plans set paused = false where project_id = $1", [pg.id]);
+  await db.query("update growth_plans set mode = 'ask' where project_id = $1", [pg.id]);
+  check("so does turning it back to ask", await allow("video", "", "", 0) === "not_auto");
+  await db.query("update growth_plans set mode = 'auto', credits_per_week = 1000 where project_id = $1", [pg.id]);
+  await db.query(`insert into project_events (project_id, turn_id, kind, data) values ($1,$2,'user_message','{"text":"stop","queued":true}')`,
+    [pg.id, turn]);
+  check("a person who writes into the run is there to be asked", await allow("video", "", "", 0) === "wrote");
+  await db.query("select moody_end_turn($1,$2)", [pg.id, turn]);
+  check("a turn that ended may do nothing", await allow("video", "", "", 0) === "no_run");
+  await db.query("select moody_growth_close_run($1,'done','Settled.', now())", [run]);
+  await charge(5, "engine-after-the-run");
+  await db.query("select moody_growth_close_run($1,'failed','again', now())", [run]);
+  const closed = await one("select status, summary, credits, held from growth_runs where id = $1", [run]);
+  check("a run is closed once, with what it charged while it ran",
+    closed.status === "done" && closed.summary === "Settled." && Number(closed.credits) === 70 && Number(closed.held) === 0, closed);
+  const week = (await one("select moody_growth_week($1, date_trunc('week', now())) r", [pg.id])).r as Row[];
+  check("the week answers each run's charges", week.length === 1 && Number(week[0]?.counted) === 70, week);
+  check("no second run the same day", await claimRun() === null);
+  await db.query("update growth_runs set slots = array[now()] where id = $1", [run]);
+  const kept = (await one("select moody_growth_week($1, date_trunc('week', now())) r", [pg.id])).r as Row[];
+  check("a post allowed and never kept counts to its week after the run closed", Number(kept[0]?.posts) === 1, kept);
+  await db.query("update growth_runs set slots = '{}' where id = $1", [run]);
+  // A run that began last week and charged on both sides of Monday
+  await db.query("update growth_runs set at = date_trunc('week', now()) - interval '1 hour' where id = $1", [run]);
+  await db.query(`update credit_ledger set created_at = date_trunc('week', now()) - interval '1 minute'
+    where user_id = $1 and reference = $2`, [G, `tool:${String(turn)}:c1`]);
+  await db.query(`insert into credit_ledger (user_id, delta, allowance, reason, reference, created_at)
+    values ($1,-7,0,'agent',$2, date_trunc('week', now()) + interval '1 second')`, [G, `tool:${String(turn)}:c2`]);
+  const split = (await one("select moody_growth_week($1, date_trunc('week', now())) r", [pg.id])).r as Row[];
+  check("a week is charged what was charged in it", Number(split[0]?.week) === 7 && Number(split[0]?.credits) === 77, split);
+
+  const machine = "00000000-0000-0000-0000-00000000b7e1";
+  await db.query(`insert into sessions (id,user_id,app,tier,status,credits_per_minute,project_id)
+    values ($1,$2,'workspace','cpu','running',1,$3)`, [machine, G, pg.id]);
+  await db.query(`update growth_runs set status = 'running', machines = '{}' where id = $1`, [run]);
+  const machines = async (): Promise<number> =>
+    Number((await one("select cardinality(machines) n from growth_runs where id = $1", [run])).n);
+  await db.query("select moody_growth_keep_machine($1,$2)", [pg.id, machine]);
+  check("a machine started outside the run's turn is not the run's", await machines() === 0);
+  await db.query("update projects set turn_id = $2 where id = $1", [pg.id, turn]);
+  await db.query("select moody_growth_keep_machine($1,$2)", [pg.id, machine]);
+  await db.query("select moody_growth_keep_machine($1,$2,$2)", [pg.id, machine]);
+  check("one started in it is, once", await machines() === 1);
+  await db.query("update projects set turn_id = null where id = $1", [pg.id]);
+  const before = Number((await one("select moody_growth_spent($1) r", [run])).r);
+  await db.query(`insert into credit_ledger (user_id, delta, allowance, reason, session_id)
+    values ($1,-3,0,'compute',$2)`, [G, machine]);
+  check("and its time counts to the run", Number((await one("select moody_growth_spent($1) r", [run])).r) === before + 3);
+  await db.query("update growth_runs set status = 'done' where id = $1", [run]);
+
+  check("a run's message is nothing the person said, to what learns and what searches",
+    (await one("select count(*)::int n from moody_shared_words where project_id = $1 and data ? 'from'", [pg.id])).n === 0);
+
+  await db.query("update growth_posts set next_read_at = now() - interval '1 minute' where project_id = $1", [pg.id]);
+  const due = async (): Promise<number> => (await db.query("select * from moody_growth_claim_readings(10, 3600)")).rows.length;
+  check("a due reading is claimed once", await due() === 1 && await due() === 0);
+  const afresh = async (): Promise<number> =>
+    (await db.query("select * from moody_growth_claim_refresh($1, now() - interval '28 days', 900, 40)", [pg.id])).rows.length;
+  check("Refresh leaves a post tried in the last quarter hour", await afresh() === 0);
+  await db.query("update growth_posts set tried_at = now() - interval '1 hour' where project_id = $1", [pg.id]);
+  check("and claims it after", await afresh() === 1);
+  const posted = await one("select id from growth_posts where project_id = $1", [pg.id]);
+  await db.query(`insert into growth_readings (project_id, post_id, metrics) values ($1,$2,'{"views":1}')`, [pg.id, posted.id]);
+  await db.query(`insert into growth_theories (project_id, claim, test) values ($1,'The title loses them','Open on the action')`, [pg.id]);
+
+  await db.exec(migrations[migration("growth")]);
+  check("applying growth's migration again changes nothing",
+    (await one("select count(*)::int n from growth_posts where project_id = $1", [pg.id])).n === 1
+    && (await one("select count(*)::int n from growth_plans where project_id = $1", [pg.id])).n === 1);
+  await db.exec("set role anon");
+  check("a browser's keys reach no growth table or function",
+    /permission denied/.test(await refused("select count(*) from growth_posts") ?? "")
+    && /permission denied/.test(await refused("select moody_growth_claim_run($1,120)", [pg.id]) ?? "")
+    && /permission denied/.test(await refused("select moody_growth_allow($1,$1,'post','x','a',0,now(),1)", [pg.id]) ?? ""));
+  await db.exec("reset role");
+  await db.query("delete from projects where id = $1", [pg.id]);
+  check("a project's growth goes with it", (await one(`select (select count(*) from growth_plans)::int
+    + (select count(*) from growth_posts)::int + (select count(*) from growth_readings)::int
+    + (select count(*) from growth_theories)::int + (select count(*) from growth_runs)::int n`)).n === 0);
+}
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -1638,7 +1768,7 @@ for (const role of ["anon", "authenticated"]) {
     "ad_profiles", "ad_accounts", "ads_plans", "ads_decisions", "ads_snapshots", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
     "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections", "account_memories", "account_skills",
-    "signup_sources", "agent_models"]) {
+    "signup_sources", "agent_models", "growth_plans", "growth_posts", "growth_readings", "growth_theories", "growth_runs"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")

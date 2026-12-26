@@ -722,6 +722,189 @@ plan is the one thing the form saves itself. The page reads the overview as the
 project opens, as the window is come back to, as a turn ends, and as the
 dashboard opens, and on no timer (`moody/web/src/studio/ads/`).
 
+### Growth
+
+A project that posts can be run toward a goal. The person says what they want
+of the channel (more views, more profile visits, more followers) and Moody
+makes videos, posts them, reads how each one held its viewers, writes down why
+it thinks people left, tests that on the next ones, and makes more of what
+works. Every number shown is one a network gave, or is worked out of those in
+code (`control/growth.py`); a model never supplies one.
+
+**The plan** (`growth_plans`, one a project) is the goal: `objective` in the
+person's words, the `metric` that decides (`views`, `profile_visits`,
+`followers`, `shares`, `saves`, or `comments`), an optional `target` for that
+metric over the last 28 days, the `networks` it posts to, 1 to 6 `lanes`,
+`posts_per_week` (1 to 50), `credits_per_week`, `mode`, and `notes`. A lane is
+one kind of video the channel makes, `{name, note}` ("Micro suspense", "One
+fact, one picture"): what is given more weight or less.
+
+**The modes.** `ask`, the default: Moody reads the numbers by itself and
+starts nothing; each video is approved on its take card and each post on its
+approval card, as everywhere. `auto`: Moody also starts reviews by itself, and
+in a run it starts, makes videos and posts them without asking, within
+`posts_per_week` and `credits_per_week`, only on the plan's networks, and only
+for a post that names its lane. Only the person sets `auto`: from the panel's
+form, never through the agent's tool, which can propose every other field on an
+approval card. Pressing Pause, turning it back to `ask`, or deleting the plan
+during a run also asks that run's turn to stop, as the person's Stop does; a
+change that names neither `mode` nor `paused` writes neither. `auto` is open to the team's accounts alone until
+`MOODY_GROWTH_AUTO_FOR` is `everyone` (`Config`, as `MOODY_ADS_FOR` is). Paid
+ads are never part of it: every change to an ad campaign still asks, every time.
+
+**Posts** (`growth_posts`): every post `social_post` sends to Instagram,
+TikTok, YouTube, or X is kept with its request id, the platform's post id once
+known, its link, its caption and title, the library entry it carries, its
+length, and its label: the `lane`, the `hook` (its first line, as said or
+shown), and the `theory` it tests, where the agent gave them. Discord has no
+numbers and is not kept.
+
+Once Upload-Post has taken an upload and given its request id, the post is kept
+whatever the reading of its status does, still publishing, and a later reading
+settles it as live or failed. An upload that fails so that it may have gone out
+all the same (no answer once sent, a 5xx, a network that did not confirm it) is
+said to be that (`uploadpost.MaybePosted`), never that nothing was sent.
+
+**Readings** (`growth_readings`): what a network said of one post at one time,
+through Upload-Post's `GET /uploadposts/post-analytics/{request_id}`. Upkeep
+(`Sessions.reconcile`) reads each post of a project with a plan 1, 6, 24, 72
+hours, and 7 and 28 days after it was posted, a bounded number a round, and the
+panel's Refresh reads the posts of the last 28 days that were not read in the
+last 15 minutes. Reading charges no credits. What each network gives:
+
+| | TikTok | YouTube | Instagram | X |
+|---|---|---|---|---|
+| views, likes, comments | yes | yes | yes | yes |
+| shares, saves | yes | no | yes | what it gives |
+| profile visits, new followers from the post | yes | no | no | no |
+| average seconds watched | yes | yes | where given | no |
+| share who watched to the end | yes | no | no | no |
+| the curve, second by second | yes | no | no | no |
+| skipped in the first seconds | no | no | Reels | no |
+| where viewers came from | yes | no | no | no |
+
+A figure a network did not give is `null`, never 0, and the page says "not
+given by Instagram" rather than showing an empty chart.
+
+**The drop.** From a curve, `growth.drop_of` works out `opening`, the share
+still watching at 3 seconds, and `drop`, the second from there on at which
+the largest part of those still watching left (`{second, lost}`, `lost` the
+part of them), leaving out the last second. Why they left is not in the
+numbers: the agent looks at that second of its own video and says it as a
+theory.
+
+**Judging.** A post is judged by its reading nearest 72 hours old, and not
+before one at least 48 hours old. Its `ratio` is its value of the plan's metric
+over the median of the project's judged posts on the same network, itself
+included, where there are at least 4; otherwise `null`. A **lane**'s `ratio` is
+the median of its posts', and its `share`, how much of the next batch it gets,
+is worked out of them (`growth.shares`): each lane's sum of the logarithms of
+its posts' ratios (each held to 1/8 to 8) over their number plus 3, doubled and
+exponentiated, then scaled to 1 with no lane under `min(0.10, 0.5 / lanes)`.
+So one lucky video moves little, a lane that keeps winning grows, and none is
+starved of the chance to prove itself. `enough` says a lane has 3 judged posts.
+
+**Theories** (`growth_theories`) are the agent's: a `claim` ("The title card at
+0:03 loses them"), `because`, the posts and the second it rests on, a `test`
+("Open on the action, title after 0:06"), and a status. The verdict is code's
+(`growth.verdict`): with at least 3 judged posts that carry the theory and 3
+other judged posts, on ratios, `held` where the median with it is at least 1.15
+times the median without, `failed` at 1/1.15 or below, else `unclear`; before
+that, `testing`. The agent may retire one (`dropped`) and never says that one
+held. A verdict is of a few posts and not an experiment, and the page and the
+agent say "so far".
+
+**Runs** (`growth_runs`). In `auto`, upkeep starts a review once a day at most,
+where the plan is not paused, the project has no turn running, the account has
+credits, at least 100 of the week's credits are left (`GROWTH_RUN_LEAST`, about
+a dollar: the least a short clip with its sound costs), and there is a new judged post since
+the last or less than the week's posts are out. A run is an ordinary turn of
+the project's agent, begun by Moody with a message that says it is one and
+shown in the conversation as such. It reads, settles theories, and makes and
+posts the next videos; what it charges counts to the week's credits. The week
+runs from Monday, in UTC, as the ads plan's, and a charge counts to the week it
+was made in. A post a run was allowed and that was neither kept nor surely
+unsent counts to that week's posts until it ends, whether or not the run has
+closed. While a run is under way, a program on one of its project's machines
+calls no paid service through the relay, and the agent's own paid call is
+refused where the run may no longer spend, unless the person's own turn is the
+one running. The machines a run
+started stop as it closes, their time until then counted to it; one that was
+running before, or that the person started, is left running.
+
+Nobody watches a run, so it is held to what the plan can bound. Its tools are a
+fixed list (`agent.RUN_TOOLS`) and every other is refused, to its subagents too:
+it reads the library and the project, makes media, works a machine to draw or
+cut a video, and posts. It has no connectors, GitHub or game writes, voices,
+memory or skill writes, Unreal tools, cards, `http_request`, or plan or ad
+changes. Its commands and engine calls get none of the account's secrets, and it neither
+starts nor works an Unreal machine, which is cloned with the person's GitHub
+access. A machine, a spend, and a post are each refused once the plan is paused or the
+week's posts or credits are used up, a spend of unknown price always, and its
+model may cost no more than what is left of the week's credits. Of treg's tools
+it calls those the catalog marks as making media or reading data. It posts, from
+the library, only what the project's agent made (generated, rendered, or cut),
+or words alone on X. A post Upload-Post may have taken counts as one, still
+publishing, and is not sent again.
+
+**Routes** (owner only, 404 otherwise):
+
+- `GET /v1/projects/{id}/growth` answers the overview:
+
+  ```
+  {"auto_open": false, "connected": ["tiktok"],
+   "plan": null | {"objective": "...", "metric": "views", "target": 100000 | null, "networks": ["tiktok"],
+     "lanes": [{"name": "Micro suspense", "note": ""}], "posts_per_week": 10, "credits_per_week": 2000,
+     "mode": "ask" | "auto", "paused": false, "notes": "", "created_at": "...", "updated_at": "..."},
+   "week": {"since": "2027-01-04", "until": "2027-01-10", "posts": 6, "credits": 412.5},
+   "progress": {"since": "...", "until": "...", "posts": 20, "read": 18, "value": 61200 | null,
+     "typical": 1900 | null, "typical_before": 1100 | null},
+   "posts": [{"id": "...", "network": "tiktok", "url": "..." | null, "posted_at": "...", "title": "...",
+     "caption": "...", "asset_id": "..." | null, "tag": "@knock" | null, "seconds": 24.0 | null, "lane": "" , "hook": "",
+     "theory_id": null, "status": "publishing" | "live" | "failed", "read_at": null, "judged": false, "ratio": null,
+     "metrics": {"views", "likes", "comments", "shares", "saves", "profile_visits", "followers", "watched_seconds",
+       "finished", "skipped"},
+     "curve": [[1, 0.92], [2, 0.81]], "opening": 0.62 | null, "drop": {"second": 9, "lost": 0.21} | null,
+     "sources": [{"name": "For You", "share": 0.94}]}],
+   "lanes": [{"name": "...", "note": "", "posts": 7, "judged": 6, "ratio": 1.8 | null, "share": 0.55,
+     "share_before": 0.33 | null, "enough": true}],
+   "theories": [{"id": "...", "claim": "...", "because": "...", "post_ids": [], "second": 3 | null, "test": "...",
+     "status": "testing" | "held" | "failed" | "unclear" | "dropped", "with": 4, "without": 9, "ratio": 1.4 | null,
+     "made_at": "...", "closed_at": null, "note": ""}],
+   "runs": [{"id": "...", "at": "...", "turn_id": "..." | null, "status": "running" | "done" | "failed",
+     "credits": 120.0, "summary": ""}]}
+  ```
+
+  Shares, curves, `finished`, `skipped`, `opening`, and `lost` are parts of 1.
+  `progress` is of the last 28 days; `value` is the metric's sum over them and
+  `typical` its median for a judged post, `typical_before` that of the 28 days
+  before. Posts are the newest 60, theories the newest 40, runs the newest 20.
+- `PUT /v1/projects/{id}/growth/plan` with the plan's fields but the two times
+  answers the overview; 400 with what is wrong, 403 for `auto` where it is not
+  open to the account. `DELETE` on the same forgets the plan and keeps the
+  posts, readings, and theories.
+- `POST /v1/projects/{id}/growth/pause` with `{"paused": true}` answers the
+  overview.
+- `POST /v1/projects/{id}/growth/refresh` reads afresh and answers the
+  overview; 409 with no Upload-Post account connected.
+
+**The agent** has one tool, `growth`, offered where the deployment has
+Upload-Post: `read` (the overview in words and figures, free), `refresh`,
+`plan` (reads it, or proposes fields on an approval card with no "always"),
+`theory` (writes one, or drops one), and `label` (a kept post's lane, hook, and
+theory). `social_post` takes the label as `growth: {lane, hook, theory}`. The
+`growth` specialist (`agents/growth.md`) reads the numbers, looks at the second
+where viewers left, and hands back theories and the next batch by the lanes'
+shares; the `growth` skill says how the loop is run. The turn's state says the
+plan in a line, with the week's posts and credits.
+
+**The page** has a Growth panel between Socials and Ads and a dashboard over
+the window (`web/src/studio/growth/`): the goal and progress, a wall of the
+posts sized by how they did, one post's curve with the drop marked on its
+frame, the lanes with their share of the next batch, the theories, and the
+plan's form. Its buttons send a message in the chat, as the Ads panel's do, but
+for the plan's form, Pause, and Refresh.
+
 ## Contract: the control plane's API
 
 Every route takes the Supabase access token (`Authorization: Bearer`), as the

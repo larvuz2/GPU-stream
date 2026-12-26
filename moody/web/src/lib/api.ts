@@ -71,6 +71,7 @@ import {
   type AdsPlan,
   type AdsPlanFields,
 } from './adsDepartment';
+import { isGrowthOverview, type GrowthOverview, type GrowthPlanFields } from './growth';
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from './narrow';
 import {
   isMemory,
@@ -3060,6 +3061,19 @@ export interface ControlPlane {
   adsOverview(projectId: string): Promise<AdsOverview>;
   /** Reads at most `limit` (up to 50) of a project's ads decisions, newest first, those older than the one named `before`. */
   adsDecisions(projectId: string, before: string | undefined, limit: number): Promise<AdsDecisionPage>;
+  /** Reads a project's channel: the plan, the posts and their numbers, the lanes, the theories, and the runs. */
+  growth(projectId: string): Promise<GrowthOverview>;
+  /**
+   * Sets a project's growth plan and answers the overview. Rejects with 400 and a sentence saying what
+   * is wrong, and with 403 for `auto` where it is not open to the account.
+   */
+  saveGrowthPlan(projectId: string, plan: GrowthPlanFields): Promise<GrowthOverview>;
+  /** Forgets a project's growth plan, keeping its posts, readings, and theories. */
+  deleteGrowthPlan(projectId: string): Promise<void>;
+  /** Holds or releases a project's growth plan and answers the overview. */
+  pauseGrowth(projectId: string, paused: boolean): Promise<GrowthOverview>;
+  /** Reads the posts' numbers afresh and answers the overview. Rejects with 409 with no account to read through. */
+  refreshGrowth(projectId: string): Promise<GrowthOverview>;
   /** Tells the control plane, and through it the agent, what became of an app in the person's tab. */
   browserState(projectId: string, app: string, state: BrowserState, error?: string): Promise<void>;
   /**
@@ -5231,6 +5245,15 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
    */
   const adsPath = (projectId: string, rest = ''): string => projectPath(projectId, `/ads${rest}`);
 
+  /**
+   * Builds the path of a route of a project's growth.
+   *
+   * @param projectId The project.
+   * @param rest What follows the project's growth path, with its leading slash.
+   * @returns The path.
+   */
+  const growthPath = (projectId: string, rest = ''): string => projectPath(projectId, `/growth${rest}`);
+
   return {
     health: async () => toHealth(expect(await request('GET', '/v1/health', undefined, false), isHealthReport)),
     me: async () => expect(await request('GET', '/v1/me'), isMe),
@@ -5507,6 +5530,15 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       const query = new URLSearchParams({ ...(before === undefined ? {} : { before }), limit: String(limit) });
       return expect(await request('GET', adsPath(projectId, `/decisions?${query.toString()}`)), isAdsDecisionPage);
     },
+    growth: async (projectId) => expect(await request('GET', growthPath(projectId)), isGrowthOverview),
+    saveGrowthPlan: async (projectId, plan) =>
+      expect(await request('PUT', growthPath(projectId, '/plan'), plan), isGrowthOverview),
+    deleteGrowthPlan: async (projectId) => {
+      await request('DELETE', growthPath(projectId, '/plan'));
+    },
+    pauseGrowth: async (projectId, paused) =>
+      expect(await request('POST', growthPath(projectId, '/pause'), { paused }), isGrowthOverview),
+    refreshGrowth: async (projectId) => expect(await request('POST', growthPath(projectId, '/refresh')), isGrowthOverview),
     browserState: async (projectId, app, state, error) => {
       await request(
         'POST',
