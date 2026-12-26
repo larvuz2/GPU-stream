@@ -25,12 +25,12 @@ something travels with the camera (a paper bird, a drop of water).
 
 ## Making it
 
-From references on `cinematic`, one take of up to 45 seconds, the place keyframes in the order
-the camera reaches them. Give each place its seconds, and say how each join happens: the camera
+From references on `cinematic`, one take of up to 43 seconds, the place keyframes in the order
+the camera reaches them, at most 9 pictures in all. Give each place its seconds, and say how each join happens: the camera
 dives into an object that becomes the next place, or a shape in one place matches a shape in the
 next. Each place has something near, something far, and things moving of their own. One kind of
 camera move throughout (a forward glide, a slow spiral). A piece longer than
-45 seconds is two takes, the second starting from the last frame of the first
+43 seconds is two takes, the second starting from the last frame of the first
 (`video_frame(tag, at="last", save_to=...)`), cut in the Cut Room.
 
 ## An example

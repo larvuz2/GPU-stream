@@ -206,6 +206,16 @@
   An answer is checked the same way before its turn starts, and is an approval only of the content hash of the takes it
   carries; `generate_video` refuses a take whose content as it stands in the log no unspent approval covers, so neither
   a model's call nor a crafted message from another principal makes a video the owner did not approve.
+- Moody's choice of video and image models (`moody/control/media_models.py`; the route `GET /v1/media/models`, the
+  settings `video_model` and `image_model` of `PATCH /v1/me`): the route answers any signed-in account, takes no input,
+  and reads only the provider's public catalog, at most once an hour. A saved choice is the person's own text: it is
+  held to a preset's name or the form of a catalog id (`generation.is_endpoint`, so it cannot name a host or leave the
+  path) on every read, and is saved only where the catalog lists it and its schema takes the call it would be sent; a
+  call is priced before it runs. It changes only what that person's own calls are made with and charged.
+- Moody's finishing of a draft (`Agent.tool_finish_draft`): it takes no id from the model, only a tag or take id, and
+  uses the draft id recorded in the same project's own log (past the hour, signs for the upscaler the file that call
+  kept), so no other project's or account's draft can be made or billed. The id is not sent to the page. It is charged
+  as any video, under the turn's own approval and budget.
 - Moody's fit to storage's cap (`moody/control/fitting.py`, `Sessions.fitted`, `Sessions.put_file`; the setting
   `MOODY_STORAGE_FILE_MB`): a video or a sound over the cap, whether a provider generated it or a person uploaded it, is
   encoded again by ffmpeg before it is stored, as `look` reads a file (`looking.py`): as `nobody`, with an empty
@@ -970,6 +980,13 @@
   stored, answers the bundled list of ways video and music are made, with their sources, and the models on offer.
   It reads no user's data. A link a person pastes is matched against the list and never fetched, and the admin page
   makes a link only of an `https` address.
+- The agent's controls (`moody/control/controls.py`, `moody/control/workings.py`,
+  `moody/supabase/migrations/20270108000000_agent_controls.sql`): `GET` and `PUT /v1/admin/agent`,
+  `GET /v1/admin/agent/history`, `POST /v1/admin/agent/preview`, and `POST /v1/admin/agent/ask`, all behind the admin
+  password. A document is checked whole against fixed bounds before it is kept and read leniently by a turn; it cannot
+  loosen a tool that always asks the person, an account's own limits, or credits. A try runs no tool, and `ask` is one
+  model request at the deployment's cost. Counts of use are read from the log's titles, never a message's words. The
+  table is the service role's alone, and rows are only added.
 
 ## Components that matter most / least
 - Most: authentication and role checks (a viewer or slot token must never reach input, files, the clipboard or

@@ -80,13 +80,14 @@ Every beat has five written parts, in this order.
 
 - The place (rain on glass, a far road).
 - Each effect tied to something seen, at its moment.
-- A line of dialogue in full: the speaker's tag, the voice tag, how it is said, and the words. A
-  character with no voice in the library has one made before the take, or makes only wordless sounds.
-  At about two and a half words a second it must fit the shot.
+- A line of dialogue in full: the speaker's tag, their voice in words (the same words for every
+  line and take; with a recording the person gave, its tag), how it is said, and the words.
+  At about two and a half words a second it must fit the shot. When two lines in a film begin
+  alike or echo each other, word them differently, because the model repeats the first.
 
 | Weak | In full |
 |---|---|
-| "Rain and dialogue." | "Rain ticking on the pane; the paper scraping off the table as her hand drags it; the handle's small click at 2 s. @nora (@nora-voice, under her breath, too fast): \"It's only a bill.\"" |
+| "Rain and dialogue." | "Rain ticking on the pane; the paper scraping off the table as her hand drags it; the handle's small click at 2 s. @nora (a young woman, light and breathy; under her breath, too fast): \"It's only a bill.\"" |
 
 ## The frame as a map
 
@@ -137,7 +138,7 @@ flickers. A **locked-off shot is alive inside**: the camera holds still and the 
 - **A small event the story needs is the whole of its own close shot**, or it is not seen.
 - A character never "is" anything: say what their body does.
 - **Times** fix the order where it matters, counted from the shot's own start: "0 to 1 s", "at 2.4
-  s", "on the last half second". Only the `music` paragraph counts from the start of the take.
+  s", "on the last half second". The `music` and `lighting` paragraphs count from the start of the take.
 - **Cross the frame** with a named start and end: "enters bottom right, passes in front of her,
   exits middle left".
 
@@ -177,7 +178,7 @@ light comes from, what it falls on, and how it moves.
 
 - **Sound is tied to what is seen**: every effect belongs to a thing in the frame or just
   outside it, and lands when it is seen.
-- **A piece that is one take** (up to 45 seconds) is scored inside the take. The `music`
+- **A piece that is one take** (up to 43 seconds, 45 on Happy Wan) is scored inside the take. The `music`
   paragraph is written by seconds: instruments, mood, tempo, where it builds, where it stops
   dead, the last hit. "0 to 11 s: a lone plucked bass, slow; 11 to 30 s: brushes join and it
   quickens; 30 s: everything stops; 41 s: one low piano note, then silence."
@@ -287,6 +288,8 @@ held, new information every shot, and a last shot that lands.
 - **The general part**: 1,000 to 1,300 words. With one or two characters, write the staging, the
   lighting, and the acting toward the top of their sizes.
 - **The most a prompt holds** is 25,000 characters; leave room below it.
+- **A model that takes a short prompt** (an older Kling, Hailuo, or Vidu they chose: 2,000 to
+  5,000 characters) gets the shots first, then the look and who each reference is.
 - **A one-shot take** keeps one beat, its action and camera described in phases with times.
 - **A shorter piece** keeps the same words a shot and has fewer shots.
 
@@ -330,7 +333,7 @@ references.
   "frame": "Foreground left, soft: the back of his shoulder, brown collar flicking. Center right, sharp: Lena, facing left, black hair across her mouth. Top right: harbor lights, small and blurred. Bottom: the wet rail, his hand a finger's width from hers. Middle left, far: a deckhand coiling rope.",
   "action": "0 to 2 s her eyes drop to their hands on the rail, then she draws the wet hair off her mouth with the whole of her left hand and looks out at the water, chin raised. At 3 s she slides her right hand along the rail until it covers his; his shoulder rises with one breath and stays up, and his head turns toward her. 4 s she speaks without looking at him, the corner of her mouth fighting a smile.",
   "world": "A low warm deck lamp, upper left, lights her cheek and his ear; the sea behind darkens from blue to slate. Her long scarf streams out to the right, lifting across the harbor lights; the wake slides past right to left in broad white seams.",
-  "sound": "Engine thrum through the deck, water along the hull, the scarf snapping. @lena (@lena-voice, quiet, almost lost in the wind): \"You could miss your stop.\""
+  "sound": "Engine thrum through the deck, water along the hull, the scarf snapping. @lena (a young woman, low and soft; quiet, almost lost in the wind): \"You could miss your stop.\""
 }
 ```
 
@@ -344,7 +347,7 @@ references.
   "frame": "Center: Pim sprinting left, a three-tier cake box in both arms, chin over the top. Top: striped awnings and paper pennants rushing past. Foreground bottom, streaking: orange crates and a sack of onions. Background right: @aunt-vera on a delivery tricycle, standing on the pedals, gaining. Far left: two men carry a pane of glass into the path, their legs seen through it.",
   "action": "0 to 2 s Pim throws his weight back, drops to his knees, and slides under the pane of glass on his shins, both arms stretched high to keep the box level, eyes on the lid. 2.5 s he springs up, running again, chin clamping the top tier. 3 s Vera swerves through the orange crates, leaning hard, and fruit bounces across the street behind him; he glances back and grins.",
   "world": "Hard late sun from the left stripes everything through the awnings, his face flashing bright and dark. The striped awnings billow above; grill smoke rolls left to right, against the chase; a flock of pigeons bursts up in front of him and clears to the top of the frame.",
-  "sound": "Slapping soles, the tricycle bell, oranges thumping, the men shouting. @pim (@pim-voice, breathless, cheerful): \"Coming through! It's three tiers!\""
+  "sound": "Slapping soles, the tricycle bell, oranges thumping, the men shouting. @pim (a young man, high and quick; breathless, cheerful): \"Coming through! It's three tiers!\""
 }
 ```
 
@@ -355,7 +358,7 @@ references.
   "start": 24,
   "end": 26,
   "camera": "Insert, 100mm macro, straight down on a hotel desk; a very slow push to the key hooks, racking from fingertip to paper tag.",
-  "frame": "Center: the brass hook, its tag still swinging on a loop of green thread. Bottom left, soft: @marek's knuckles on an open ledger Top left: three empty hooks furred with dust.",
+  "frame": "Center: the brass hook, its tag still swinging on a loop of green thread. Bottom left, soft: @marek's knuckles on an open ledger. Top left: three empty hooks furred with dust.",
   "action": "0 to 1 s his hand comes in from bottom left and catches the swinging tag between finger and thumb. 1.2 s he flips it over: the back is clean.",
   "world": "Green lamplight from the right cuts across the hooks and leaves the drawer below black; the swaying lamp slides it off the tag and back.",
   "sound": "The tag's dry tick on brass, the ledger creaking under his wrist, a lift cable humming far above."

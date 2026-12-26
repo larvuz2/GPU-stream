@@ -306,8 +306,8 @@ and this skill's runs:
 - **Speech to text** is off in release builds (gaps.md G19): no Transcribe, text-based editing,
   or automatic captions; build captions from the script.
 - **Generative tools** Premiere has (Generative Extend, Object Mask, Firefly media) do not
-  exist (G12); Seedance's extension and editing tasks are the studio's equivalent, outside the
-  editor.
+  exist (G12); a video model's extension and editing of a clip (`shot_redo`, `media_edit`) are
+  the studio's equivalent, outside the editor.
 - **Auto Reframe** is a per-clip heuristic effect (`auto_reframe`), not a sequence command;
   reframe cutdowns by nesting and positioning instead.
 - **Timeline fade handles** are proposed (PR #1635), not merged: fades are transitions at free

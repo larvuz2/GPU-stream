@@ -107,7 +107,7 @@ export const gamePages: readonly ContentPage[] = [
         heading: 'Play as your own character',
         paragraphs: [
           'The game opens by asking who you want to play as. Name or describe the character (“a fox in a red scarf”, “a tin robot”, “my dog Biscuit”) or upload a picture of them. The agent first draws one clean picture to the rules a 3D build needs: one character, the whole body from head to feet, seen from the front, in a relaxed A-pose with the arms away from the body, on a plain light background, holding nothing. A photo or a busy drawing is redrawn that way, with yours kept as the reference.',
-          `Then it builds the character in 3D from that picture: a model with its own skeleton and ${CLIPS} clips, which the game swaps in for the picture when it is ready, usually within a few minutes. You approve the build first, on a card that shows its price in credits. While it builds, the picture stands in the world and you can already run around with it. How the skeleton gets there is on the [AI rigging](/ai-rigging/) page.`,
+          `Then it builds the character in 3D from that picture: a model with its own skeleton and ${CLIPS} clips, which the game swaps in for the picture when it is ready, usually within a few minutes. The build runs on its own and says what it cost in credits. While it builds, the picture stands in the world and you can already run around with it. How the skeleton gets there is on the [AI rigging](/ai-rigging/) page.`,
         ],
       },
       {
@@ -116,7 +116,7 @@ export const gamePages: readonly ContentPage[] = [
         bullets: [
           'The look: sky, horizon, fog, sunlight and where it comes from, the floor, its grid, and a glow for neon, so “make it a rainy night” is one change.',
           `Things in the world: blocks, ramps, spheres, columns, cones, rings, lights, and standing pictures, up to ${THINGS} things and ${LIGHTS} lights, each with its color, metal, roughness, and opacity, and a spin or a bob if you like.`,
-          'Models from a picture: a statue, a car, or a creature, built in 3D from one generated image and placed where you say, priced on its card before it runs.',
+          'Models from a picture: a statue, a car, or a creature, built in 3D from one generated image and placed where you say, with its cost said once it is built.',
           `Rules: coins and a score, a moving platform, a switch that opens a gate, an enemy, a goal, written as up to ${SCRIPTS} small scripts that run inside the game.`,
           'Sound: music and effects from audio files you generate, and short tones for pickups and switches.',
           'The feel: walking and running speed, acceleration, braking, jump height, gravity, control in the air, the dash, the character’s height, and where the camera sits.',
@@ -149,7 +149,7 @@ export const gamePages: readonly ContentPage[] = [
     ],
     steps: [
       { title: 'Start a Three.js game', body: 'Type your idea in the prompt box, or start a Games project and pick Three.js game. It is playable on the Screen at once.' },
-      { title: 'Say who you play as', body: 'Describe your character or upload a picture. The agent draws a clean version and asks you to approve the 3D build at its price.' },
+      { title: 'Say who you play as', body: 'Describe your character or upload a picture. The agent draws a clean version and builds it in 3D.' },
       { title: 'Ask for the world and rules', body: 'Name the place, the mood, and what there is to do. Each change lands in the running game, and the agent says what you will find.' },
       { title: 'Tune the feel', body: 'Say how it should feel to play, such as faster, floatier, or with the camera closer, and play again.' },
       { title: 'Share the link', body: 'Press Share at the top of the Screen and send the link. Anyone can play it in a browser without signing in.' },
@@ -157,7 +157,7 @@ export const gamePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free AI game maker?',
-        answer: `${brand} starts every new account with ${FREE_CREDITS} and no card. The Three.js game runs in your browser, so the game itself needs no cloud machine; credits pay for the agent’s work, the pictures it generates, and each 3D build, which you approve with its price first. When the starting credits run out, ${PLANS_FROM}.`,
+        answer: `${brand} starts every new account with ${FREE_CREDITS} and no card. The Three.js game runs in your browser, so the game itself needs no cloud machine; credits pay for the agent’s work, the pictures it generates, and each 3D build. When the starting credits run out, ${PLANS_FROM}.`,
       },
       {
         question: 'Do I need to know how to code?',
@@ -190,7 +190,7 @@ export const gamePages: readonly ContentPage[] = [
       'blender-mcp',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'make-a-game-with-ai',
@@ -200,7 +200,7 @@ export const gamePages: readonly ContentPage[] = [
     description: `How to make a game with AI in ${brand}: start a Three.js game, describe your character, ask for the world and rules, and share a link. No code needed.`,
     eyebrow: 'How to',
     h1: 'How to make a game with AI, step by step, without writing code',
-    lede: `To make a game with AI in ${brand}, start a Three.js game, tell the agent who your character is, and ask for the world and rules you want in plain words. The agent draws the character, builds it in 3D, writes the game’s scripts, and changes the game in your browser while you play it; you approve anything that costs credits, and you share the result with a link.`,
+    lede: `To make a game with AI in ${brand}, start a Three.js game, tell the agent who your character is, and ask for the world and rules you want in plain words. The agent draws the character, builds it in 3D, writes the game’s scripts, and changes the game in your browser while you play it; you see what each step cost, and you share the result with a link.`,
     start: {
       discipline: 'games',
       format: 'Three.js game',
@@ -226,7 +226,7 @@ export const gamePages: readonly ContentPage[] = [
         paragraphs: ['Making a game here is a conversation in which you direct and the agent builds. The split holds at every step:'],
         bullets: [
           'You decide who the character is, what the world looks like, what there is to do, how it should feel, and when it is done.',
-          'You approve every step that spends credits on a build, such as the character’s 3D model or a model of a prop, on a card that shows the price before anything runs.',
+          'Each step that spends credits on a build, such as the character’s 3D model or a model of a prop, says what it cost.',
           'The agent makes the clean character picture, starts the 3D build, sets the world’s look, places things, writes the scripts for rules and sound, tunes the numbers, and checks its work against a picture of the game.',
           'You play: the game is on your screen the whole time, so you judge each change by playing it and say what to change next.',
         ],
@@ -242,7 +242,7 @@ export const gamePages: readonly ContentPage[] = [
         heading: 'Step 2: describe your character, or upload a picture',
         paragraphs: [
           'Write a few words (“a tin robot on one wheel”, “a frog knight with a leaf cape”) or add a picture. The agent turns either into one clean picture, because the 3D model is made from everything in it:',
-          `Then it asks you to approve the build, with its price. What comes back is your character as a 3D model with a skeleton and ${CLIPS} clips, and it replaces the picture in the game on its own, usually within a few minutes. Until then the picture stands in for it, hopping as you move, so you never wait to play.`,
+          `Then it builds it and says what that cost. What comes back is your character as a 3D model with a skeleton and ${CLIPS} clips, and it replaces the picture in the game on its own, usually within a few minutes. Until then the picture stands in for it, hopping as you move, so you never wait to play.`,
         ],
         bullets: [
           'One character, since a second figure would become part of the first.',
@@ -257,7 +257,7 @@ export const gamePages: readonly ContentPage[] = [
         bullets: [
           '“Make it a neon city at night”: the sky darkens, colors and lights change, and the glow turns on, all in one change.',
           '“Put a disco ball over the start”: a mirrored sphere that spins, made of shapes, so it needs no generation and appears at once.',
-          '“Add a statue of my cat next to the stairs”: a picture of it, then a 3D model built from that picture and placed there, once you approve its price.',
+          '“Add a statue of my cat next to the stairs”: a picture of it, then a 3D model built from that picture and placed there.',
           '“Coins to collect and a score”: a short script that places the coins, counts them, and shows the score at the top of the screen.',
           '“A platform that moves between the two towers”: a script that moves it and carries you along when you stand on it.',
           `“Add some music”: a track from the [AI music generator](/ai-music-generator/), looped in the game by a script, and pickups that play a [generated sound effect](/ai-sound-effects-generator/).`,
@@ -279,7 +279,7 @@ export const gamePages: readonly ContentPage[] = [
     ],
     steps: [
       { title: 'Start the project', body: 'Pick Games, then Three.js game. The game is playable at once.' },
-      { title: 'Name your character', body: 'Describe them or upload a picture, then approve the 3D build at its price.' },
+      { title: 'Name your character', body: 'Describe them or upload a picture, and the agent builds them in 3D.' },
       { title: 'Ask for changes', body: 'Say what the world, the rules, and the sound should be, one request at a time.' },
       { title: 'Play and tune', body: 'Play each change, and describe how it should feel when it does not feel right yet.' },
       { title: 'Share', body: 'Press Share and send the link to anyone.' },
@@ -287,7 +287,7 @@ export const gamePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Can I make a game with AI for free?',
-        answer: `New accounts start with ${FREE_CREDITS} and no card. The game runs in your browser, so the game itself needs no machine rented while you work on it; credits pay for the agent’s turns, the pictures it generates, and the 3D builds you approve. With your own Anthropic key in Settings, Anthropic bills you for the agent’s Claude model instead. After the starting credits, ${PLANS_FROM}.`,
+        answer: `New accounts start with ${FREE_CREDITS} and no card. The game runs in your browser, so the game itself needs no machine rented while you work on it; credits pay for the agent’s turns, the pictures it generates, and the 3D builds. With your own Anthropic key in Settings, Anthropic bills you for the agent’s Claude model instead. After the starting credits, ${PLANS_FROM}.`,
       },
       {
         question: 'How long does it take to make a game with AI?',
@@ -320,7 +320,7 @@ export const gamePages: readonly ContentPage[] = [
       'ai-sound-effects-generator',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-3d-model-generator',
@@ -330,7 +330,7 @@ export const gamePages: readonly ContentPage[] = [
     description: `Generate 3D models from text or images: ${brand}’s agent builds them in Blender or runs image-to-3D models, then exports GLB, FBX, OBJ, STL, or USD.`,
     eyebrow: 'AI 3D models',
     h1: 'AI 3D model generator: from words or pictures to a model you can open in Blender',
-    lede: `${brand} generates 3D models in two ways: its agent builds the model in ${versioned('blender')} on a cloud machine by writing Python, at real size and from your words and reference pictures, or it runs a text-to-3D or image-to-3D model from fal’s catalog with your approval and finishes the result in Blender. Either way you keep the .blend and get files to use elsewhere, such as GLB, FBX, OBJ, STL, or USD.`,
+    lede: `${brand} generates 3D models in two ways: its agent builds the model in ${versioned('blender')} on a cloud machine by writing Python, at real size and from your words and reference pictures, or it runs a text-to-3D or image-to-3D model and finishes the result in Blender. Either way you keep the .blend and get files to use elsewhere, such as GLB, FBX, OBJ, STL, or USD.`,
     start: {
       discipline: 'art',
       format: '3D object',
@@ -356,7 +356,7 @@ export const gamePages: readonly ContentPage[] = [
         heading: 'Text to 3D: describe it, see it, then build it',
         paragraphs: [
           'Start with words: “a weathered wooden treasure chest with iron bands, 60 cm wide”. The agent usually makes pictures of it first with image generation, because a picture is quick to change and settles the design before any 3D work. Once you pick one, the model is built from it, by script in Blender or with a 3D model that works from the picture.',
-          'fal’s catalog holds text-to-3D and image-to-3D models from several makers and gains new ones every week, so the agent searches it for the job rather than picking from memory, reads the model’s inputs and price, and asks you to approve the run on a card with that price. You can also name a model you want, and the agent finds and runs that one.',
+          'The model catalog holds text-to-3D and image-to-3D models from several makers and gains new ones every week, so the agent searches it for the job rather than picking from memory, reads the model’s inputs, runs it, and says what it cost. You can also name a model you want, and the agent finds and runs that one.',
         ],
       },
       {
@@ -413,11 +413,11 @@ export const gamePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free AI 3D model generator?',
-        answer: `New accounts start with ${FREE_CREDITS} and no card. A Blender machine is billed by the minute it runs, at its tier’s rate, and a text-to-3D or image-to-3D run is priced by its model, shown on a card before you approve it. When the starting credits run out, ${PLANS_FROM}.`,
+        answer: `New accounts start with ${FREE_CREDITS} and no card. A Blender machine is billed by the minute it runs, at its tier’s rate, and a text-to-3D or image-to-3D run is priced by its model, and said once it is made. When the starting credits run out, ${PLANS_FROM}.`,
       },
       {
         question: 'Can AI turn a photo into a 3D model?',
-        answer: 'Yes, with an image-to-3D model run from fal’s catalog. It sees only what the photo shows, so the back and hidden sides are inferred: a clean, whole view on a plain background works best, and several views of the same object work better. The agent then checks the result in Blender and sets its real scale before export.',
+        answer: 'Yes, with an image-to-3D model. It sees only what the photo shows, so the back and hidden sides are inferred: a clean, whole view on a plain background works best, and several views of the same object work better. The agent then checks the result in Blender and sets its real scale before export.',
       },
       {
         question: 'What is the difference between text to 3D and image to 3D?',
@@ -446,7 +446,7 @@ export const gamePages: readonly ContentPage[] = [
       'ai-image-generator',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'pixel-art-generator',
@@ -473,7 +473,7 @@ export const gamePages: readonly ContentPage[] = [
       {
         heading: 'How the AI pixel art generator works',
         paragraphs: [
-          'Describe what you want and how it should look: the subject, the view (side-on, top-down, or isometric), the size of the grid (16 by 16, 32 by 32, 64 by 64), the number of colors, and whether it has an outline. The pictures come from Google’s Nano Banana Pro, guided by up to 14 reference images, or Meta’s Muse Image 2, guided by up to 10; any other image model in fal’s catalog can be run when you name it. A picture takes seconds, and you pick from the results.',
+          'Describe what you want and how it should look: the subject, the view (side-on, top-down, or isometric), the size of the grid (16 by 16, 32 by 32, 64 by 64), the number of colors, and whether it has an outline. The pictures come from Google’s Nano Banana 2, guided by up to 14 reference images; you can choose another image model in Settings, or name one. A picture takes seconds, and you pick from the results.',
           `References keep a style and a character steady. A sprite or a palette you already have goes into the project’s library under a tag, and every later prompt names it, so a new pose or a new enemy is drawn in the same hand. The [AI image generator](/ai-image-generator/) page covers the image models in more depth.`,
         ],
       },
@@ -565,7 +565,7 @@ export const gamePages: readonly ContentPage[] = [
       'ai-art-generator',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-texture-generator',
@@ -665,7 +665,7 @@ export const gamePages: readonly ContentPage[] = [
       },
       {
         question: 'What resolution are the textures?',
-        answer: 'Baked maps are the size you choose; 1024 or 2048 pixels square suits most game assets. A generated picture is around two thousand pixels on its long side, and the agent can enlarge one with an upscale model from fal’s catalog when you need more.',
+        answer: 'Baked maps are the size you choose; 1024 or 2048 pixels square suits most game assets. A generated picture is around two thousand pixels on its long side, and the agent can enlarge one with an upscale model when you need more.',
       },
       {
         question: 'Can I use these textures in Unity or Unreal Engine?',
@@ -685,7 +685,7 @@ export const gamePages: readonly ContentPage[] = [
       'unreal-engine-online',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-rigging',
@@ -712,7 +712,7 @@ export const gamePages: readonly ContentPage[] = [
       {
         heading: 'Auto rigging a game character from one picture',
         paragraphs: [
-          'In a Three.js game, the character you describe or upload is drawn as one clean picture and built into a rigged, animated model by an image-to-3D service in a single step, which you approve with its price. The game plays its clips as you move: standing idle, walking at a light push of the stick, running, and jumping.',
+          'In a Three.js game, the character you describe or upload is drawn as one clean picture and built into a rigged, animated model by an image-to-3D service in a single step, with its cost said after. The game plays its clips as you move: standing idle, walking at a light push of the stick, running, and jumping.',
           `The picture decides whether the rig works. The skeleton is fitted to the limbs the build can tell apart, so the arms must be held away from the body in a relaxed A-pose; arms against the sides fuse to the body and cannot swing. Anything held in a hand fuses to it, and feet that are cut off are guessed. When a model comes back without its skeleton, the game shows a figure that slides instead of walking, and the agent says so and offers a cleaner picture. The guide to [making a game with AI](/make-a-game-with-ai/) covers the rest of that game.`,
         ],
       },
@@ -734,7 +734,7 @@ export const gamePages: readonly ContentPage[] = [
       {
         heading: 'Rigging models made with image to 3D',
         paragraphs: [
-          `In a Games project of the kind Game assets, a character goes from a picture to a 3D model through an image-to-3D model in fal’s catalog and is finished in Blender. Some models in that catalog return a mesh that is already rigged, and the agent can search for one and run it with your approval at its listed price; otherwise the Blender rig above is the next step. Either way, a generated mesh needs checking where it bends, since its surface was not laid out with joints in mind. The [AI 3D model generator](/ai-3d-model-generator/) page covers how those models are made.`,
+          `In a Games project of the kind Game assets, a character goes from a picture to a 3D model through an image-to-3D model and is finished in Blender. Some models in the catalog return a mesh that is already rigged, and the agent can search for one and run it; otherwise the Blender rig above is the next step. Either way, a generated mesh needs checking where it bends, since its surface was not laid out with joints in mind. The [AI 3D model generator](/ai-3d-model-generator/) page covers how those models are made.`,
         ],
       },
       {
@@ -777,7 +777,7 @@ export const gamePages: readonly ContentPage[] = [
       },
       {
         question: 'Is AI rigging free?',
-        answer: `New accounts start with ${FREE_CREDITS} and no card. A game character’s build is priced on its card before it runs, and rigging in Blender runs on a machine billed by the minute. When the starting credits run out, ${PLANS_FROM}.`,
+        answer: `New accounts start with ${FREE_CREDITS} and no card. A game character’s build says what it cost, and rigging in Blender runs on a machine billed by the minute. When the starting credits run out, ${PLANS_FROM}.`,
       },
       {
         question: 'Which file format should I use for a rigged character?',
@@ -806,6 +806,6 @@ export const gamePages: readonly ContentPage[] = [
       'unreal-engine-online',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
 ];

@@ -22,7 +22,7 @@ import pytest
 
 import takes
 from agent import DETAIL_HELD, MADE_ITEMS, TAKE_FIRST, TAKE_MADE, TAKE_SETTING, credits_said, replace_tags
-from generation import VIDEO_MODELS, VIDEO_PRESETS
+from generation import KLING, VIDEO_MODELS, VIDEO_PRESETS
 from guide_spec import WRITTEN_CAMERA
 from test_api import ALICE, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio, use
 from test_own_loop import moody, on, stand_in
@@ -82,7 +82,7 @@ def test_a_take_is_held_to_a_timeline_that_covers_its_length_with_no_gap_or_over
     stranger = copy.deepcopy(beats)
     stranger[1]["action"] = "@jonas waits outside."
     assert "names @jonas, which is not among the take's references" in refused(beats=stranger)
-    assert "runs a whole number of seconds, 4 to 30 on standard" in refused(duration_seconds=40)
+    assert "runs a whole number of seconds, 4 to 30 on Seedance 2.5" in refused(duration_seconds=40)
     assert "runs a whole number of seconds, 2 to 45 on cinematic" not in refused(duration_seconds=40, model="cinematic", beats=beats)
     assert takes.read_take(door()).standing_text("avoid") == takes.STANDING_DEFAULTS["avoid"], "a paragraph left out is the house's"
 
@@ -317,7 +317,8 @@ def test_a_thin_take_is_sent_back_once_in_a_turn_and_then_shown_as_given(studio)
 
 def test_what_a_take_leaves_out_comes_from_the_one_it_is_like_and_what_it_gives_empty_is_emptied():
     earlier = takes.read_take(written_in_full()).as_data()
-    assert takes.filled({"take_id": "door"}, earlier) == {key: value for key, value in earlier.items() if value is not None}
+    kept = {key: value for key, value in earlier.items() if value is not None and key != "model"}
+    assert takes.filled({"take_id": "door"}, earlier) == kept, "the model is settled, not copied"
     revised = takes.filled({"take_id": "door", "standing": {"music": "", "staging": None}, "references": [{"tag": "Mara"}],
                             "beats": [{"start": 3, "sound": ""}]}, earlier)
     assert revised["standing"]["music"] == "" and revised["standing"]["staging"] == STAGING
@@ -405,6 +406,9 @@ def test_every_take_written_out_in_the_skills_reads_is_written_in_full_and_says_
                 take = takes.read_take(raw)
                 assert takes.thin(take) is None, f"{name}: {takes.thin(take)}"
                 assert take.says_sound(), f"{name}: {take.take_id} says nothing of what is heard"
+                # As the default model makes it where a take names none: a film on Kling's draft, at its lengths
+                film = takes.read_take({**raw, "model": raw.get("model") or "kling-draft", "film": True})
+                assert takes.thin(film) is None, f"{name}: {takes.thin(film)}"
     assert not missing, f"missing: {', '.join(missing)}"
 
 
@@ -525,7 +529,7 @@ def test_asking_for_changes_tells_the_agent_what_to_revise_and_the_takes_as_the_
     assert ended(client, film["id"])[-1]["ok"] is False, "changes asked for are no approval"
 
 
-def test_the_person_who_turned_asking_off_gets_videos_without_a_take_and_a_video_endpoint_through_fal_run_is_held_like_the_rest(studio):
+def test_the_person_who_turned_asking_off_gets_videos_without_a_take_and_a_video_endpoint_through_fal_run_is_held_like_the_rest(studio, fal_catalog):
     client, model = studio.client, studio.model
     studio.agent.takes_first = True
     film = film_with_cast(studio)
@@ -536,7 +540,8 @@ def test_the_person_who_turned_asking_off_gets_videos_without_a_take_and_a_video
     assert client.patch("/v1/me", headers=auth("alice-token"), json={"settings": {TAKE_SETTING: True}}).status_code == 200
     model.script(reply(use("generate_video", prompt="Mara at the door", references=["@mara"], duration_seconds=5)), reply(say("Made.")))
     message(client, film["id"], "Animate Mara")
-    assert ended(client, film["id"])[-1]["ok"] is True and len(video_runs(studio)) == 1
+    assert ended(client, film["id"])[-1]["ok"] is True
+    assert [body["image_urls"] for endpoint, body in fal_catalog.runs if endpoint == KLING], "made on the default model"
 
 
 def test_the_card_previews_an_edited_take_with_the_prompt_and_price_it_would_be_sent_and_charged_at(studio):
@@ -602,8 +607,7 @@ def test_an_approved_take_is_waited_for_by_its_pace_and_the_agent_is_told_how_lo
         return running(handle, alive, limit_seconds)
 
     monkeypatch.setattr(agent.generator, "resume", run)
-    cinematic = VIDEO_PRESETS["cinematic"]
-    for made_by in ("cinematic", cinematic.referenced):
+    for made_by in ("happy-wan", VIDEO_PRESETS["happy-wan"].referenced):
         sharp = door(model=made_by, duration_seconds=21, resolution="1080p", references=[{"tag": "@kitchen", "role": "place"}],
                      beats=[{"start": 0, "end": 21, "action": "Rain runs down the window of @kitchen.",
                              "camera": "Wide shot, 24mm, locked off", "sound": "Rain on the glass."}])
@@ -715,7 +719,7 @@ def test_a_cinematic_take_is_refused_a_character_without_a_sheet_a_storyboard_pa
     nowhere[0]["action"] = "@mara freezes at the counter, her thumb on the locket."
     unplaced = refusal(references=[character], beats=nowhere)
     assert unplaced and "add the place's tag with role place" in unplaced
-    assert "make one picture of it on best" in unplaced and "options only where the person asks" in unplaced
+    assert "make one picture of it, in the film's style" in unplaced and "options only where the person asks" in unplaced
     untagged = [{**beat, "action": "She waits by the door."} for beat in door()["beats"]]
     named = refusal(references=[{"tag": "@mara-sheet-2026-01-01", "role": "character"}, place], beats=untagged)
     assert named and "name the character, @mara" in named
@@ -782,6 +786,11 @@ def acted(seconds: int, **changed: Any) -> dict[str, Any]:
     })
 
 
+def long_acted(**changed: Any) -> dict[str, Any]:
+    """A 45-second film take on Happy Wan, named: Kling makes at most 43."""
+    return acted(45, model="happy-wan", film=True, **changed)
+
+
 def previewed(studio: SimpleNamespace, film: dict[str, Any], card: dict[str, Any], take: dict[str, Any]) -> dict[str, Any]:
     """What the card is told of a take as the person edits it."""
     return studio.client.post(f"/v1/projects/{film['id']}/takes/preview", headers=auth("alice-token"),
@@ -813,7 +822,7 @@ def pacing(studio, fal_catalog) -> SimpleNamespace:
 
 def test_the_card_says_how_long_a_take_takes_and_follows_the_length_the_resolution_and_the_model(pacing):
     film = film_with_cast(pacing)
-    card, _ = shown_card(pacing, film, "The kitchen in the rain", acted(45), door(take_id="knock"))
+    card, _ = shown_card(pacing, film, "The kitchen in the rain", long_acted(), door(take_id="knock"))
     paced, unmeasured = card["takes"]
     assert paced["expected_minutes"] == 26 and "expected_minutes" not in unmeasured, "a model nobody measured says nothing"
     asked = lambda **changed: previewed(pacing, film, card, acted(**{"seconds": 45, **changed})).get("expected_minutes")
@@ -825,7 +834,7 @@ def test_the_card_says_how_long_a_take_takes_and_follows_the_length_the_resoluti
 def test_a_long_acted_take_is_offered_as_a_fast_first_version_the_card_switches_to_or_the_agent_writes_in_parts(pacing):
     film = film_with_cast(pacing)
     entry(pacing, film, "@walk", "The walk", kind="video")
-    card, _ = shown_card(pacing, film, "The kitchen in the rain", acted(45))
+    card, _ = shown_card(pacing, film, "The kitchen in the rain", long_acted())
     assert card["takes"][0]["fast"] == {"model": "long", "takes": 2, "expected_minutes": 2, "switch": False}, "two takes, which the agent writes"
     offered = lambda **changed: previewed(pacing, film, card, acted(**{"seconds": 20, **changed})).get("fast")
     assert offered() == {"model": "long", "takes": 1, "expected_minutes": 2, "switch": True}
@@ -853,11 +862,14 @@ def test_a_take_on_the_long_preset_says_what_it_cannot_take_before_it_is_approve
 
 def test_a_fast_version_switched_to_on_the_card_is_told_to_the_agent_as_one_and_the_full_one_as_still_to_offer(pacing):
     film = film_with_cast(pacing)
+    chosen = pacing.client.patch("/v1/me", headers=auth("alice-token"), json={"settings": {"video_model": "happy-wan"}})
+    assert chosen.status_code == 200
     card, _ = shown_card(pacing, film, "The kitchen in the rain", acted(20))
+    assert card["takes"][0]["model"] == "happy-wan" and card["takes"][0]["fast"]["switch"] is True
     pacing.model.script(reply(say("Making it.")))
     assert lock(pacing, film, card, generate(acted(20, model="long"))).status_code == 202
     words, _ = said(pacing.model.requests[-1])
-    assert "door is a fast first version of the take you showed on cinematic" in words and "offer the full version" in words
+    assert "door is a fast first version of the take you showed on happy-wan" in words and "offer the full version" in words
     assert "door about 2 minutes" in words
     pacing.model.script(reply(say("Making it.")))
     lock(pacing, film, card, generate(acted(20)))
@@ -866,7 +878,7 @@ def test_a_fast_version_switched_to_on_the_card_is_told_to_the_agent_as_one_and_
 
 def test_a_resolution_nobody_asked_for_comes_down_to_720p_where_it_makes_a_take_long_and_the_agent_is_told(pacing):
     film = film_with_cast(pacing)
-    card, answer = shown_card(pacing, film, "The kitchen in the rain", acted(45, resolution="1080p"), door(take_id="knock", resolution="1080p"))
+    card, answer = shown_card(pacing, film, "The kitchen in the rain", long_acted(resolution="1080p"), door(take_id="knock", resolution="1080p"))
     assert [take["resolution"] for take in card["takes"]] == ["720p", "1080p"], "a model nobody measured is left as it is"
     assert answer["lowered"] == {"door": "1080p"} and "They can raise it on the card" in answer["lowered_note"]
     assert answer["expected_time"] == {"door": "about 26 minutes"}
@@ -875,17 +887,33 @@ def test_a_resolution_nobody_asked_for_comes_down_to_720p_where_it_makes_a_take_
     raised = card["takes"][0] | {"resolution": "1080p"}
     pacing.model.script(reply(say("Revising.")))
     lock(pacing, film, card, {"action": "revise", "takes": [raised], "approve": [], "note": "Slower."})
-    card, answer = shown_card(pacing, film, "Go on", acted(45, resolution="1080p"))
+    card, answer = shown_card(pacing, film, "Go on", long_acted(resolution="1080p"))
+    assert card["takes"][0]["resolution"] == "1080p" and "lowered" not in answer
+
+
+def test_a_kling_film_takes_card_says_its_wait_over_the_seconds_sent_and_offers_no_fast_version(pacing):
+    film = film_with_cast(pacing)
+    card, answer = shown_card(pacing, film, "The kitchen in the rain", acted(25))
+    (take,) = card["takes"]
+    assert (take["model"], take["film"]) == ("kling-draft", True)
+    assert take["expected_minutes"] == 8 and answer["expected_time"] == {"door": "about 8 minutes"}, "26 s are sent: the board's one too"
+    assert "fast" not in take
+
+
+def test_a_kling_take_is_never_brought_down_to_a_resolution_it_does_not_make(pacing, monkeypatch):
+    monkeypatch.setattr(takes, "LONG_WAIT", 0)
+    film = film_with_cast(pacing)
+    card, answer = shown_card(pacing, film, "The kitchen in the rain", acted(20, model="kling", resolution="1080p"))
     assert card["takes"][0]["resolution"] == "1080p" and "lowered" not in answer
 
 
 def test_a_resolution_the_person_asked_for_or_that_costs_no_long_wait_stays(pacing):
     film = film_with_cast(pacing)
-    card, answer = shown_card(pacing, film, "The kitchen in the rain", acted(6, resolution="1080p"))
+    card, answer = shown_card(pacing, film, "The kitchen in the rain", acted(6, model="happy-wan", resolution="1080p"))
     assert card["takes"][0]["resolution"] == "1080p" and "lowered" not in answer, "eight minutes is no long wait"
     pacing.model.script(reply(say("Claro.")))
     message(pacing.client, film["id"], "Hazla en alta resolución")
-    card, answer = shown_card(pacing, film, "Go on", acted(45, resolution="1080p"))
+    card, answer = shown_card(pacing, film, "Go on", long_acted(resolution="1080p"))
     assert card["takes"][0]["resolution"] == "1080p" and "lowered" not in answer
 
 
@@ -911,3 +939,13 @@ def test_a_finished_video_comes_back_with_what_to_do_now_show_it_name_one_flaw_a
     assert ended(pacing.client, film["id"])[-1]["ok"] is True
     told = str(pacing.model.requests[-1])
     assert told.count(TAKE_MADE) == 1 and "at most one flaw" in TAKE_MADE and "only what they ask for" in TAKE_MADE
+
+
+def test_a_long_film_is_offered_a_fast_first_version_unless_it_is_already_a_draft():
+    def offered(model: str) -> dict[str, Any] | None:
+        take = takes.read_take(acted(43, model=model, film=True))
+        assert takes.long_to_make(take, 1), "long enough to be offered one"
+        return takes.fast_first(take, [])
+
+    assert offered("kling-draft") is None
+    assert offered("kling") is not None and offered("happy-wan") is not None

@@ -92,7 +92,7 @@ def test_incompatible_delivery_and_model_constraints_disqualify_the_default():
     assert resolve("film", direct=True, seconds=60, aspect_ratio="16:9")["route"] == "custom_cut"
     assert resolve("film", direct=True, seconds=180)["route"] == "acted"
     assert resolve("film", seconds=181, developed=True)["route"] == "production"
-    assert resolve("clip", seconds=31)["next"] == "fal_models"
+    assert resolve("clip", seconds=44)["next"] == "fal_models"
     assert resolve("music", seconds=301)["next"] == "fal_models"
     assert resolve("image", resolution="8K")["next"] == "fal_models"
     assert resolve("image", model="best")["model"] == "best"
@@ -290,13 +290,13 @@ def test_the_development_answer_sends_the_agent_to_the_skills_reference_before_a
 def test_the_story_its_picture_and_the_faces_are_locked_on_one_card_and_the_places_are_made_after_it():
     check = resolve("film", seconds=30)["check"]
     locked = check.index("one card with the story, that picture, and the faces")
-    assert check.index("on the look card") < check.index("quick") < check.index("the leads' faces, one each") < locked < check.index("developed=true")
+    assert check.index("on the look card") < check.index("one picture of their story") < check.index("the leads' faces, one each") < locked < check.index("developed=true")
     assert "place" not in check and "options" not in check and "a time" not in check, "nothing else is asked before the take"
     developed = PROPERTIES["developed"]["description"]
     assert all(said in developed for said in ("locked the card", "story", "faces", "key picture", "art style"))
     assert "place" not in developed and "options" not in developed
     production = resolve("film", seconds=240, developed=True)["check"]
-    assert production.index("faces") < production.index("places on best") < production.index("storyboard") < production.index("nothing to approve")
+    assert production.index("faces") < production.index("the places,") < production.index("storyboard") < production.index("nothing to approve")
     for intent in ("film", "commercial"):
         said = WORKFLOWS[intent]
         assert said.index("look card") < said.index("faces on one card") < said.index("references") < said.index("storyboard") < said.index("takes")
@@ -332,7 +332,7 @@ DEVELOPED_ROUTES = [
     (dict(intent="film", seconds=240), "production"),
     (dict(intent="film", model="vendor/model"), "check_pin"),
     (dict(intent="film", model="My named model"), "find_pin"),
-    (dict(intent="film", model="cinematic"), "check_pin"),
+    (dict(intent="film", model="cinematic", seconds=20), "minifilm"),
     (dict(intent="commercial", on_camera=True, seconds=15), "acted"),
     (dict(intent="commercial", seconds=15, aspect_ratio="4:5"), "spot"),
     (dict(intent="commercial", seconds=8, aspect_ratio="16:9", media={"product": "@jar"}), "spot"),
@@ -350,7 +350,7 @@ def test_a_developed_or_direct_production_reaches_the_route_its_delivery_selects
 
 def test_a_plan_whose_look_is_open_leads_with_the_card_of_the_styles_its_video_takes():
     clip = look_first(resolve("clip", seconds=8))
-    assert (clip["next"], clip["then"], clip["model"]) == ("show_ui", "generate_video", "standard")
+    assert (clip["next"], clip["then"]) == ("show_ui", "generate_video") and "model" not in clip, "the person's own model makes it"
     assert clip["first"]["show_ui"] == video_look.card()
     assert look_first(resolve("clip", media={"cast": ["@mara"]}))["first"]["show_ui"]["components"]["scene"] == "person"
 
@@ -454,7 +454,7 @@ def test_a_film_developed_with_its_cast_and_no_place_goes_on_and_is_told_to_make
     unplaced = resolve("film", seconds=20, developed=True, media=cast)
     assert (unplaced["route"], unplaced["skill"]) == ("minifilm", "cinematic")
     said = unplaced["places"]
-    assert "Every take is sent its place" in said and "one picture of each place" in said and "on best" in said and STYLE_TAG in said
+    assert "Every take is sent its place" in said and "one picture of each place" in said and "best" not in said and STYLE_TAG in said
     assert "Options of a place only when the person asks" in said
     assert resolve("film", seconds=240, developed=True, media=cast)["places"] == said, "a longer film is told the same"
     placed = resolve("film", seconds=20, developed=True, media={**cast, "location": "@harbor"})

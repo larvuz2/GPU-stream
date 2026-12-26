@@ -81,7 +81,7 @@ def test_a_generation_storage_refuses_ends_in_plain_words_without_its_address_an
     studio.store.profiles[ALICE.id]["credits"] = 100_000
     fal_catalog.files[".mp4"] = b"a long take " * 400
     studio.store.file_cap = 1000
-    take = use("generate_video", prompt="A quiet coast at dawn", model="cinematic", duration_seconds=4,
+    take = use("generate_video", prompt="A quiet coast at dawn", model="happy-wan", duration_seconds=4,
                save_to={"section": "Shots", "name": "The coast", "tag": "@coast"})
     model.script(reply(take), reply(say("Saving failed.")))
     message(client, film["id"], "The coast at dawn")
@@ -93,7 +93,7 @@ def test_a_generation_storage_refuses_ends_in_plain_words_without_its_address_an
     assert len(videos()) == 1, "what fal made is charged once it is made"
 
     studio.store.file_cap = None
-    again = use("generate_video", prompt="A quiet coast at dawn", model="cinematic", duration_seconds=4,
+    again = use("generate_video", prompt="A quiet coast at dawn", model="happy-wan", duration_seconds=4,
                 save_to={"section": "Shots", "name": "The coast", "tag": "@coast"})
     model.script(reply(again), reply(say("Saved.")))
     message(client, film["id"], "Try again")

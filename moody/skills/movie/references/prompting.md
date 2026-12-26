@@ -121,7 +121,7 @@ to make in the edit, generate at normal speed and retime there.
 
 ## Stills: worked prompts
 
-**A character's face** (`references: ["@look"]` for its style only, `model: "quick"`,
+**A character's face** (`references: ["@look"]` for its style only, `resolution: "1K"`,
 `aspect_ratio: "3:4"`, one call a character, saved into `@mara`):
 
 ```text
@@ -171,7 +171,7 @@ here, it will drift in video.
 
 ## Shots: worked prompts
 
-**Drama, establishing** (`["@mara", "@kitchen-night"]`, 6 s, 9:16, 720p):
+**Drama, establishing** (`["@mara", "@kitchen-night"]`, 6 s, 9:16):
 
 ```text
 Wide shot, 24mm, eye level, from the hall through the kitchen doorway; a slow push-in that ends
@@ -198,7 +198,7 @@ Rain drives right to left behind him; the wind swings the door in behind his sho
 and blue, soft film grain. Rain loud through the open door, water ticking on the mat.
 ```
 
-**Reaction close-up** (`["@mara", "@locket"]`, 5 s, 1080p):
+**Reaction close-up** (`["@mara", "@locket"]`, 5 s):
 
 ```text
 Close-up, slightly low angle, 85mm, shallow depth of field, from just above the counter; a slow
@@ -212,7 +212,7 @@ across the background from left to right. Cinematic, muted amber and blue,
 soft film grain. Rain on glass, the chain's tick on wood.
 ```
 
-**Vertical show hook** (`["@ava", "@ballroom"]`, 5 s, 9:16, 720p):
+**Vertical show hook** (`["@ava", "@ballroom"]`, 5 s, 9:16):
 
 ```text
 Close-up, eye level, 50mm, vertical frame; a short snap push-in as the wine lands, then still.
@@ -225,7 +225,7 @@ from the swaying chandelier sweeps across the satin; far dancers drift right to 
 saturated drama look. The music of the glasses and chatter drops to silence; a single gasp.
 ```
 
-**Commercial hero** (`["@bottle", "@studio-sweep"]`, 5 s, 9:16, 1080p):
+**Commercial hero** (`["@bottle", "@studio-sweep"]`, 5 s, 9:16):
 
 ```text
 Close-up product shot, three-quarter front, 100mm macro, a little below the cap; a slow orbit left

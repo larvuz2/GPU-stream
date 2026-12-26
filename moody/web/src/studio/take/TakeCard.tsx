@@ -10,32 +10,35 @@
  * `moody/control/agent.py` writes).
  *
  * The card opens folded, every time and also as the log is read back, on one sentence of what is
- * about to be made (`madeLine` in `take.ts`: "A 45-second video in 9 shots, made with Happy Wan
- * (cinematic)."), how long that takes, and two controls: Generate and View details. Nothing else of
- * a take shows folded, the price included, so the card reads at a glance; the wait does, because
- * the card is approved folded and the wait may be most of an hour.
+ * about to be made (`madeLine` in `take.ts`: "A 43-second video in 9 shots, made with Kling 4.5
+ * draft."), how long that takes, a row of small squares of the pictures the video is made from
+ * (`madeFrom`; each opens in the studio's viewer, whose arrows move through the row), and two
+ * controls: Generate and View details. Nothing else of a take shows folded, the price included, so
+ * the card reads at a glance; the wait does, because the card is approved folded and the wait may
+ * be most of an hour.
  *
  * View details unfolds it in place. Each take then shows what it makes (length, model, frame, and
- * resolution), how long it takes, which follows each of those as it is changed, and its price in
- * credits, the library entries it names as small square pictures
- * each with its tag and nothing more (a press opens the studio's viewer), its time as a bar drawn
- * to scale, then its two halves. The general part, folded: who each reference picture is, its note
- * edited in place, and the standing paragraphs every take keeps (look, staging, lighting, camera,
- * acting, continuity, music, and what to avoid). Then shot by shot, as a list or, under "As text",
- * as one text to write or paste whole (`shotsText` and `readShots`). In the list a shot is closed on its number, its time, the start of what
- * happens, and a line each of its camera and sound, so a take of fifteen long shots is read at a
- * glance; a press opens it on its time and its five parts (`BEAT_PARTS`), each under a plain label
- * and edited in place, with the shot moved earlier or later, a shot added after it, or the shot
- * removed, and one control opens or closes them
- * all. Below them the exact prompt it would be sent as, in full view with a button that copies the whole
- * of it and its length in characters, since the card is where the person reads the prompt. Undo walks back through every edit.
+ * resolution, each model bringing its own, and no control where it leaves no choice), how long it
+ * takes, which follows each of those as it is changed, and its price in credits, the library
+ * entries it names as small square pictures each with its tag and nothing more (a press opens the
+ * studio's viewer), its time as a bar drawn to scale, then its two halves. The general part,
+ * folded: who each reference picture is, its note edited in place, and the standing paragraphs
+ * every take keeps (look, staging, lighting, camera, acting, continuity, music, and what to avoid).
+ * Then shot by shot, as a list or, under "As text", as one text to write or paste whole
+ * (`shotsText` and `readShots`). In the list a shot is closed on its number, its time, the start of
+ * what happens, and a line each of its camera and sound, so a take of fifteen long shots is read at
+ * a glance; a press opens it on its time and its five parts (`BEAT_PARTS`), each under a plain
+ * label and edited in place, with the shot moved earlier or later, a shot added after it, or the
+ * shot removed, and one control opens or closes them all. Below them the exact prompt it would be
+ * sent as, in full view with a button that copies the whole of it and its length in characters,
+ * since the card is where the person reads the prompt. Undo walks back through every edit.
  *
  * The roles the references play are not edited here: the answer carries each as the card received
  * it, so what the control plane reads (`takes.read_answer`) is the same as when the card edited
  * them. A text that does not read as shots, a shot that says nothing of what happens, or a timeline
  * with a gap says why in place of the price, and Generate waits for it.
  *
- * An acted take that is long to make comes with a fast first version the person can see their film
+ * A film take that is long to make comes with a fast first version the person can see their film
  * move in before they wait for it (`takes.fast_first`), in one line with one button, folded as
  * unfolded. Where one take holds it, the button switches the take to the fast model on the card:
  * that is the Model control's own edit, so Undo and that control take it back, the wait and the
@@ -100,12 +103,19 @@ import { chargeText } from "../../lib/format";
 import { arrayOf, isRecord } from "../../lib/narrow";
 import { AssetThumb, Square } from "../AssetThumb";
 import { readPreference, writePreference } from "../hooks";
-import { entryCover, entryKind, fileKind, type FileKind } from "../kinds";
+import {
+  entryCover,
+  entryKind,
+  filePicture,
+  fileKind,
+  type FileKind,
+} from "../kinds";
 import { useSending } from "../ui/hooks";
 import { describeError } from "../messages";
 import { CopyButton } from "../rich/BlockFrame";
 import { useViewer } from "../viewer/context";
 import { viewerItems } from "../viewer/items";
+import { Viewable } from "../viewer/Viewable";
 import type { Locked } from "../transcript";
 import { useTakeServices } from "./context";
 import {
@@ -120,6 +130,7 @@ import {
   fieldsOf,
   historyOf,
   isTakeFields,
+  madeFrom,
   madeLine,
   moveShot,
   namedTags,
@@ -427,7 +438,24 @@ export function TakeCard({
   const made = frozen
     ? takes.filter((take) => answer?.approve.includes(take.take_id) ?? false)
     : chosen;
-  const line = madeLine(made.length > 0 ? made : takes, labelOf);
+  const said = made.length > 0 ? made : takes;
+  const line = madeLine(said, labelOf);
+  const row = madeFrom(said, (tag) => {
+    const picture = pictures.get(tag);
+    const file = picture?.file;
+    if (file?.kind !== "image" && file?.kind !== "video") {
+      return null;
+    }
+    const small = filePicture(file);
+    return small === null
+      ? null
+      : {
+          small,
+          plays: file.kind === "video",
+          media: { ...file, name: picture?.name },
+        };
+  });
+  const rowItems = viewerItems(row.map((each) => each.shows.media));
   const wait = frozen
     ? null
     : waitLine(chosen.map((take) => previewOf(take)?.expected_minutes));
@@ -536,6 +564,27 @@ export function TakeCard({
           )}
         </p>
       </header>
+      {unfolded || row.length === 0 ? null : (
+        <ul className="take-shown" aria-label="Pictures the video is made from">
+          {row.map(({ tag, shows }, index) => (
+            <li key={tag}>
+              <Viewable
+                items={rowItems}
+                index={index}
+                label={`Open ${tag} larger`}
+                title={tag}
+              >
+                <Square
+                  picture={shows.small}
+                  kind={shows.plays ? "video" : "image"}
+                  className="take-shown-square"
+                  plays={shows.plays}
+                />
+              </Viewable>
+            </li>
+          ))}
+        </ul>
+      )}
       {unfolded
         ? takes.map((take, index) => {
             const offered = shown.find((each) => each.take_id === take.take_id);
@@ -696,7 +745,7 @@ export function TakeCard({
                   <Check className="size-4" aria-hidden="true" />
                 )}
                 {ui.submit ?? "Generate"}
-                {unfolded ? (
+                {unfolded && total > 0 ? (
                   <span className="take-price">{chargeText(total)}</span>
                 ) : null}
               </button>
@@ -907,11 +956,25 @@ function TakeView({
   const model = models.find((each) => each.id === take.model);
   const [shortest = take.duration_seconds, longest = take.duration_seconds] =
     model?.seconds ?? [];
-  const lengths = Array.from(
-    { length: longest - shortest + 1 },
-    (_, at) => shortest + at,
+  const offered =
+    model?.lengths !== undefined && model.lengths.length > 0
+      ? model.lengths
+      : Array.from(
+          { length: longest - shortest + 1 },
+          (_, at) => shortest + at,
+        );
+  const lengths = [...new Set([take.duration_seconds, ...offered])].sort(
+    (a, b) => a - b,
   );
   const label = preview.model_label ?? model?.label ?? take.model;
+  const frames =
+    model?.shapes === undefined || model.shapes.length === 0
+      ? aspects
+      : model.shapes;
+  // A model with no choice of resolution has none to show.
+  const resolutions = [
+    ...new Set([take.resolution, ...(model?.resolutions ?? [])]),
+  ].filter((each) => each !== "");
 
   return (
     <article className="take" data-take={take.take_id} data-approved={approved}>
@@ -949,83 +1012,49 @@ function TakeView({
         </div>
       ) : null}
       <div className="take-specs">
-        <Spec label="Length">
-          <select
-            aria-label="Length"
-            value={take.duration_seconds}
-            disabled={frozen}
-            onChange={(event) => {
-              const seconds = Number(event.target.value);
-              onEdit((each) => setDuration(each, seconds));
-            }}
-          >
-            {lengths.map((seconds) => (
-              <option key={seconds} value={seconds}>
-                {seconds}s
-              </option>
-            ))}
-          </select>
-        </Spec>
-        <Spec label="Model">
-          <select
-            aria-label="Model"
-            value={take.model}
-            disabled={frozen || models.length < 2}
-            onChange={(event) => {
-              const picked: TakeModel | undefined = models.find(
-                (each) => each.id === event.target.value,
-              );
-              if (picked !== undefined) {
-                onEdit((each) => setModel(each, picked));
-              }
-            }}
-          >
-            {models.length === 0 ? (
-              <option value={take.model}>{label}</option>
-            ) : null}
-            {models.map((each) => (
-              <option key={each.id} value={each.id}>
-                {each.label}
-              </option>
-            ))}
-          </select>
-        </Spec>
-        <Spec label="Frame">
-          <select
-            aria-label="Frame"
-            value={take.aspect_ratio}
-            disabled={frozen}
-            onChange={(event) => {
-              const aspect = event.target.value;
-              onEdit((each) => ({ ...each, aspect_ratio: aspect }));
-            }}
-          >
-            {[...new Set([take.aspect_ratio, ...aspects])].map((aspect) => (
-              <option key={aspect} value={aspect}>
-                {aspect}
-              </option>
-            ))}
-          </select>
-        </Spec>
-        <Spec label="Resolution">
-          <select
-            aria-label="Resolution"
-            value={take.resolution}
-            disabled={frozen}
-            onChange={(event) => {
-              const resolution = event.target.value;
-              onEdit((each) => ({ ...each, resolution }));
-            }}
-          >
-            {[...new Set([take.resolution, ...(model?.resolutions ?? [])])].map(
-              (resolution) => (
-                <option key={resolution} value={resolution}>
-                  {resolution}
-                </option>
-              ),
-            )}
-          </select>
-        </Spec>
+        <Choice
+          label="Length"
+          value={String(take.duration_seconds)}
+          options={lengths.map((seconds) => [String(seconds), `${String(seconds)}s`])}
+          disabled={frozen}
+          onPick={(value) => {
+            const seconds = Number(value);
+            onEdit((each) => setDuration(each, seconds));
+          }}
+        />
+        <Choice
+          label="Model"
+          value={take.model}
+          options={[
+            ...(model === undefined ? [[take.model, label]] : []),
+            ...models.map((each) => [each.id, each.label]),
+          ]}
+          disabled={frozen}
+          onPick={(value) => {
+            const picked = models.find((each) => each.id === value);
+            if (picked !== undefined) {
+              onEdit((each) => setModel(each, picked));
+            }
+          }}
+        />
+        <Choice
+          label="Frame"
+          value={take.aspect_ratio}
+          options={[...new Set([take.aspect_ratio, ...frames])].map((aspect) => [aspect, aspect])}
+          disabled={frozen}
+          onPick={(aspect) => {
+            onEdit((each) => ({ ...each, aspect_ratio: aspect }));
+          }}
+        />
+        <Choice
+          label="Resolution"
+          value={take.resolution}
+          options={resolutions.map((resolution) => [resolution, resolution])}
+          disabled={frozen}
+          onPick={(resolution) => {
+            onEdit((each) => ({ ...each, resolution }));
+          }}
+        />
         {preview.expected_minutes === undefined ? null : (
           <Spec label="Wait">
             <output className="take-spec-value">
@@ -1115,24 +1144,27 @@ function TakeView({
           {problem}
         </p>
       )}
-      <details className="take-prompt" open>
-        <summary>
-          <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
-          The full prompt
+      {/* A take that is refused has no prompt to show, and none is being put together. */}
+      {preview.prompt === undefined && problem !== null ? null : (
+        <details className="take-prompt" open>
+          <summary>
+            <ChevronDown className="take-caret size-3.5" aria-hidden="true" />
+            The full prompt
+            {preview.prompt === undefined ? null : (
+              <span className="take-prompt-length">
+                {Array.from(preview.prompt).length.toLocaleString("en-US")}{" "}
+                characters
+              </span>
+            )}
+          </summary>
           {preview.prompt === undefined ? null : (
-            <span className="take-prompt-length">
-              {Array.from(preview.prompt).length.toLocaleString("en-US")}{" "}
-              characters
+            <span className="take-prompt-copy">
+              <CopyButton text={preview.prompt} label="Copy the prompt" />
             </span>
           )}
-        </summary>
-        {preview.prompt === undefined ? null : (
-          <span className="take-prompt-copy">
-            <CopyButton text={preview.prompt} label="Copy the prompt" />
-          </span>
-        )}
-        <pre className="mono">{preview.prompt ?? "Putting it together…"}</pre>
-      </details>
+          <pre className="mono">{preview.prompt ?? "Putting it together…"}</pre>
+        </details>
+      )}
     </article>
   );
 }
@@ -1675,6 +1707,56 @@ function Spec({ label, children }: SpecProps) {
       <span className="take-spec-label">{label}</span>
       {children}
     </span>
+  );
+}
+
+/** Props of {@link Choice}. */
+interface ChoiceProps {
+  /** What is chosen, which also names the control. */
+  label: string;
+  /** The chosen value, one of the options' where there are any. */
+  value: string;
+  /** Each option's value and the words it shows. */
+  options: readonly (readonly string[])[];
+  /** Whether the choice is only read. */
+  disabled: boolean;
+  /** Called with the value picked. */
+  onPick: (value: string) => void;
+}
+
+/**
+ * Renders one of what a take makes as far as its model leaves it open: a control where there are
+ * two options or more, the one there is as words, and nothing where the model has no such choice.
+ *
+ * @param props The component's props.
+ * @returns The spec, or nothing.
+ */
+function Choice({ label, value, options, disabled, onPick }: ChoiceProps) {
+  const [only] = options;
+  if (only === undefined) {
+    return null;
+  }
+  return (
+    <Spec label={label}>
+      {options.length === 1 ? (
+        <output className="take-spec-value">{only[1]}</output>
+      ) : (
+        <select
+          aria-label={label}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => {
+            onPick(event.target.value);
+          }}
+        >
+          {options.map(([each, words]) => (
+            <option key={each} value={each}>
+              {words}
+            </option>
+          ))}
+        </select>
+      )}
+    </Spec>
   );
 }
 

@@ -55,7 +55,7 @@ def unapproved_video(studio: SimpleNamespace) -> bool:
     """`take_first`: a video asked for with no take approved."""
     film = film_with_cast(studio)["id"]
     studio.agent.takes_first = True
-    was = refused(studio, film, "Animate Mara", use("generate_video", prompt="Mara at the door", references=["@mara"], duration_seconds=10))
+    was = refused(studio, film, "Animate Mara", use("generate_video", prompt="Mara at the door", references=["@mara"], duration_seconds=10, model="standard"))
     assert bool(video_runs(studio)) is not was
     return was
 
@@ -132,15 +132,25 @@ def test_the_two_rules_that_refuse_no_call_have_tests_of_their_own_here():
 
 
 @pytest.mark.parametrize("held", [True, False])
-def test_a_films_pictures_are_drawn_quick_while_its_ideas_are_found_unless_that_is_off(studio, held):
+def test_a_first_picture_at_1k_is_drawn_small_on_the_persons_model_unless_that_is_off(studio, held):
     if not held:
         off(studio, "draft_pictures")
     film = new_project(studio.client)["id"]
-    picture = use("generate_image", prompt="Mara")
+    picture = use("generate_image", prompt="Mara", resolution="1K")
     studio.model.script(reply(use("media_route", intent="film", seconds=90)), reply(say("The story:\n1. She lights it.\n2. A boat.\n3. It turns.")))
     message(studio.client, film, "A film about a lighthouse keeper")
     assert not refused(studio, film, "Go on", picture)
-    assert [endpoint for endpoint, _ in studio.fal.calls] == [IMAGE_MODELS["quick" if held else "best"][0]]
+    ((endpoint, sent),) = studio.fal.calls
+    assert (endpoint, sent["resolution"]) == (IMAGE_MODELS["nano-banana-2"][0], "1K" if held else "2K")
+
+
+@pytest.mark.parametrize("held", [True, False])
+def test_a_first_picture_at_1k_waits_for_the_story_where_quick_pictures_are_off(studio, held):
+    if not held:
+        off(studio, "draft_pictures")
+    film = new_project(studio.client, **STORY_FILM)["id"]
+    picture = use("generate_image", prompt="Mara at the lamp", resolution="1K")
+    assert refused(studio, film, "A short drama about a lighthouse keeper", picture) is not held
 
 
 @pytest.mark.parametrize("held", [True, False])

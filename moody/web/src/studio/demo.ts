@@ -97,7 +97,7 @@
  * (`demoShapes.ts`), `take` the film with a last turn that showed its first shot as a take card
  * before making it, `take-sequence` the cold open's three shots on one card, `take-answered`
  * the first shot's card answered and made, `take-acted` that shot as a long acted take, whose
- * card offers a fast first version, and `take-packed` a packed 45-second story in ten shots written
+ * card offers a fast first version, and `take-packed` a packed story in one take of ten shots written
  * in full (`demoTake.ts`), and `viewer` the film with a last turn that shows every kind of file the
  * media viewer opens, a board on a card as a session in production showed one, a gallery card, a
  * video, and a PDF (`demoViewer.ts`), and `work` a project for each thing the Screen shows of where
@@ -295,11 +295,13 @@ import {
   findSocialNetwork,
   findTier,
   isOwnLicense,
+  mediaKind,
 } from '../lib/catalog';
 import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
 import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply, timelineTimedOut } from './demoTimeline';
 import { AD_ACCOUNTS, demoAds } from './ads/demoAds';
+import { DEMO_MEDIA_MODELS } from './demoMediaModels';
 import {
   asset,
   DAY,
@@ -721,7 +723,7 @@ function filmPlan(stage: 'opening' | 'answered'): PlanItem[] {
     { id: 'p2', title: 'Build the bible: characters, environments, props', status: 'done' },
     { id: 'p3', title: 'Approve the reference images', status: stage === 'opening' ? 'active' : 'done' },
     { id: 'p4', title: 'Shot list for scene 1', status: stage === 'opening' ? 'pending' : 'active' },
-    { id: 'p5', title: 'Generate the shots with Seedance', status: 'pending' },
+    { id: 'p5', title: 'Generate the shots with Kling 4.5', status: 'pending' },
     { id: 'p6', title: 'Cut, color, and mix in FilmCraft', status: 'pending' },
     { id: 'p7', title: 'Poster in PhotoCraft (coming next)', status: 'blocked' },
   ];
@@ -1028,7 +1030,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
     name: 'test-shot.mp4',
     made_with: DEMO_MADE_WITH_IDS.testShot,
   });
-  madeWith('c5d', 'fal_run', 'Spire City: the lights fail', 'lights-fail.mp4 · 5 s · 1920 × 1080', {
+  madeWith('c5d', 'generate_video', 'Spire City: the lights fail', 'lights-fail.mp4 · 5 s · 854 × 480', {
     kind: 'video',
     url: '/media/preview-boards.mp4',
     thumb_url: '/media/preview-boards-poster.webp',
@@ -1685,7 +1687,7 @@ function filmDeciding(now: number): Scheduled[] {
         data: {
           call_id: 'd-video',
           tool: 'generate_video',
-          title: 'Generating the teaser on cinematic',
+          title: 'Generating the teaser with Kling 4.5',
           activity: 'creating',
           expected_seconds: 510,
         },
@@ -2232,13 +2234,13 @@ const DEMO_MOODY: readonly MoodyGroup[] = [
     id: 'images',
     name: 'Images',
     detail: 'Pictures from words or from references.',
-    models: ['Nano Banana Pro', 'Muse Image 2', 'Nano Banana 3'],
+    models: ['Nano Banana 2', 'Nano Banana Pro', 'Muse Image 2', 'Nano Banana 3'],
   },
   {
     id: 'video',
     name: 'Video',
     detail: 'Shots from words, a picture, or references.',
-    models: ['Seedance 2.5', 'Seedance 2.5 Flash', 'Happy Wan'],
+    models: ['Kling 4.5', 'Seedance 2.5', 'Happy Wan'],
   },
   {
     id: 'sound',
@@ -2599,7 +2601,7 @@ function filmOpening(turn: TurnId, at: (seconds: number) => number): Scheduled[]
         turn_id: turn,
         kind: 'text',
         data: {
-          text: '### Scene 1\n- **1A** Close on @pip’s hands at the bench, the workshop lamp flickering.\n- **1B** The window: Spire City’s towers going dark, block by block.\n- **1C** @beacon on the shelf, cold.\n\nShall I generate 1A to 1C with Seedance, using the references in the library?',
+          text: '### Scene 1\n- **1A** Close on @pip’s hands at the bench, the workshop lamp flickering.\n- **1B** The window: Spire City’s towers going dark, block by block.\n- **1C** @beacon on the shelf, cold.\n\nShall I generate 1A to 1C with Kling 4.5, using the references in the library?',
         },
       },
     },
@@ -4102,6 +4104,13 @@ export function createDemoControlPlane(
                 }
                 continue;
               }
+              if (setting.kind === 'media_model') {
+                const offered = DEMO_MEDIA_MODELS[mediaKind(setting) ?? 'video'].models;
+                if (value !== null && value !== '' && !offered.some((model) => model.id === value)) {
+                  throw new ApiError(400, 'That model isn’t available any more. Pick another.');
+                }
+                continue;
+              }
               const options = (setting.options ?? []).map((option) => option.value);
               const offered = setting.kind === 'toggle' ? typeof value === 'boolean' : options.some((option) => option === value);
               if (value !== null && !offered) {
@@ -4124,6 +4133,7 @@ export function createDemoControlPlane(
             return me();
           }),
     agentModels: () => (legacy ? missing() : soon(() => agentOffer)),
+    mediaModels: () => (legacy ? missing() : soon(() => DEMO_MEDIA_MODELS)),
     sessionLink: () => Promise.reject(new ApiError(NOT_CONFIGURED, 'The demo has no stream to open.')),
     stopSession: (id) =>
       soon(() => {

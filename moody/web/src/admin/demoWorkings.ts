@@ -216,7 +216,7 @@ export const DEMO_WORKINGS: Workings = {
       id: 'measured_percent',
       group: 'Picking a way',
       label: 'Projects that follow measured results',
-      help: 'The share of projects where the generation model is picked by how it did before, not by the shipped order.',
+      help: 'The share of projects where the generation model is picked by how it did before, not by the shipped order. A model a person chose in Settings always stands.',
       kind: 'number',
       shipped: 0,
       least: 0,
@@ -310,8 +310,8 @@ export const DEMO_WORKINGS: Workings = {
     {
       id: 'draft_pictures',
       label: 'Quick pictures while finding ideas',
-      help: "Until a film's story and cast are approved, pictures are drawn on the fast model.",
-      off: 'Every picture is drawn on the best model, slower and at a higher price.',
+      help: "Until a film's story and cast are approved, pictures are drawn small, which is quicker.",
+      off: 'Every picture is drawn at full size, slower and at a higher price.',
     },
   ],
   bounds: {
@@ -364,7 +364,7 @@ export const DEMO_WORKINGS: Workings = {
     },
     {
       name: 'generate_image',
-      description: 'Generate images on fal, with a preset or any fal endpoint that makes images.',
+      description: "Generate images with the person's image model, a preset, or any image model of the catalog.",
       activity: 'creating',
       tokens: 879,
       reads: false,
@@ -655,10 +655,10 @@ export const DEMO_WORKINGS: Workings = {
       id: 'long-takes-film',
       name: 'Acted film in long takes',
       group: 'cinema',
-      what: 'A generated, acted film of up to three minutes with dialogue, made in takes of up to 45 seconds and cut into shots.',
+      what: 'A generated, acted film of up to three minutes with dialogue, made in takes of up to 43 seconds and cut into shots.',
       good_for: 'Short dramas, cinematic stories, and trailers where characters act and speak.',
       skill: 'cinematic',
-      models: ['cinematic', 'storyboard', 'best'],
+      models: ['kling-draft', 'happy-wan', 'storyboard', 'nano-banana-2'],
     },
     {
       id: 'vertical-episodes',
@@ -667,7 +667,7 @@ export const DEMO_WORKINGS: Workings = {
       what: 'A serial drama in vertical episodes, each one begun from the last frame of the one before.',
       good_for: 'Series for phone feeds where the same cast comes back in every episode.',
       skill: 'cinematic',
-      models: ['cinematic'],
+      models: ['kling-draft'],
     },
     {
       id: 'short-shots-film',
@@ -676,7 +676,7 @@ export const DEMO_WORKINGS: Workings = {
       what: 'A quiet vertical film of 10 to 90 seconds: a still for every shot, a clip from every still, and a few subtitled lines.',
       good_for: 'Small stories with a turn at the end, told without long acting takes.',
       skill: 'cinematic',
-      models: ['best', 'bytedance/seedance-2.5/image-to-video'],
+      models: ['nano-banana-2', 'bytedance/seedance-2.5/image-to-video'],
     },
     {
       id: 'one-take-clip',
@@ -685,7 +685,7 @@ export const DEMO_WORKINGS: Workings = {
       what: 'A short video of one place, moment, person, or thing, made as a single take in an art style you pick.',
       good_for: 'A lighthouse in a storm, a product turning, a picture brought to life.',
       skill: 'video',
-      models: ['standard', 'fast', 'draft'],
+      models: ['kling-draft'],
     },
     {
       id: 'animated-story',
@@ -694,7 +694,7 @@ export const DEMO_WORKINGS: Workings = {
       what: 'A painted or 3D character story of 20 to 45 seconds, with the look locked in stills before anything moves.',
       good_for: 'Feed-length stories, character pieces, and physics or action moments.',
       skill: 'animated-short',
-      models: ['standard', 'cinematic', 'best'],
+      models: ['kling-draft', 'nano-banana-2'],
     },
     {
       id: 'motion-graphics',
