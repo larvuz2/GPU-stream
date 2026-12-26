@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "typeRoots": ["../../../web/node_modules/@types"],
+    "types": ["node"],
+    "paths": {
+      "react": ["../../../web/node_modules/@types/react"],
+      "react/*": ["../../../web/node_modules/@types/react/*"],
+      "react-dom": ["../../../web/node_modules/@types/react-dom"],
+      "react-dom/*": ["../../../web/node_modules/@types/react-dom/*"],
+      "lucide-react": ["../../../web/node_modules/lucide-react"]
+    }
+  },
+  "include": ["../../../web/node_modules/vite/client.d.ts", "../../../web/src/**/*.d.ts", "ads", "src", "config.ts", "render.ts", "browser.ts", "shade.ts", "server.ts", "mix.ts", "load.ts", "script.ts", "vite.config.ts"]
+}
