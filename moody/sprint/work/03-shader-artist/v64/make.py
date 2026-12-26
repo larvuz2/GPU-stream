@@ -31,6 +31,8 @@ SHADE = ROOT / "moody/marketing/ads/split-chat/shade.ts"
 READER = "origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py"
 FPS, SECONDS, RATE = 30, 26.6, 48000
 TEXT_X = 515
+# When the frame splits in two, and the top of the band of a story frame that each half shows.
+SPLIT_AT, SPLIT_TOP = 24.2, 640
 WHITE, LIME, PALE = (255, 255, 255), (198, 255, 61), (185, 200, 230)
 HERS, HIS = (255, 209, 26), (51, 217, 255)
 # The shader's world, in meters: the sun's height, the rain's distance, how far apart the two stand, and an eye.
@@ -41,7 +43,7 @@ LINES = (
     (3.4, "Her friend stands ten steps away.", "her friend stands|ten steps away"),
     (6.2, "For him, it comes down on the haystack.", "for him, it comes down|on the haystack"),
     (9.3, "Each of them has their own raindrops:", "each of them has|their own raindrops:"),
-    (11.8, "the ones forty-two degrees around the shadow of their own head.", "the ones 42° around|the shadow of|their own head"),
+    (11.8, "the ones forty-two degrees around the shadow of their own head.", "42° around the shadow|of their own head"),
     (16.4, "So he walks to where she stood.", "so he walks to|where she stood"),
     (18.9, "And there it is, by the tree.", "and there it is,|by the tree"),
     (21.2, "But not with her drops. Those have already fallen.", "but not with her drops.|those have already fallen"),
@@ -74,7 +76,7 @@ def angle_inset(alpha: float) -> Image.Image:
     """A side view of her, with true angles: sunlight from behind, the line to her head's shadow, a drop 42 degrees off it."""
     sheet = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(sheet)
-    draw.rounded_rectangle((90, 330, 940, 730), 28, fill=(5, 8, 18, 215))
+    draw.rounded_rectangle((90, 330, 940, 730), 28, fill=(5, 8, 18, 250))
     eye = np.array((295.0, 560.0))
     down = np.array((math.cos(SUN), math.sin(SUN)))
     rise = math.radians(41.5) - SUN
@@ -116,7 +118,8 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
     word(TEXT_X, 300, "what she sees", SMALL, HERS, ramp(t, -1.0, 4.2, 0.3))
     word(TEXT_X, 300, "what he sees", SMALL, HIS, ramp(t, 5.4, 9.2, 0.3))
     word(TEXT_X, 300, "what he sees", SMALL, HIS, ramp(t, 16.5, 20.8, 0.3))
-    word(TEXT_X, 300, "what he sees", SMALL, HIS, ramp(t, 24.9, 99.0, 0.3))
+    word(TEXT_X, 290, "hers: by the tree", SMALL, HERS, ramp(t, 24.5, 99.0, 0.3))
+    word(TEXT_X, 1100, "his: on the haystack", SMALL, HIS, ramp(t, 24.5, 99.0, 0.3))
 
     again = ramp(t, 21.6, 24.3, 0.3)
     word(230, 960, "her drops", SMALL, HERS, ramp(t, 10.8, 15.7, 0.3))
@@ -132,13 +135,13 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
             continue
         rows = caption.split("|")
         # Beside the figure in the story view, centered in the high one.
-        under = TEXT_X if 9.2 <= start < 16.0 or 21.0 <= start < 24.0 else 600
+        under = TEXT_X if 9.2 <= start < 16.0 or 21.0 <= start < 24.0 else 660
         following = LINES[index + 1][0] if index + 1 < len(LINES) else SECONDS
         off = min(spoken[index] + 0.5, following - 0.05)
         for row, text in enumerate(rows):
             word(under, 1462 - 36 * (len(rows) - 1) + 72 * row, text, CAPTION, WHITE, ramp(t, start - 0.1 if index else -1.0, off, 0.1))
-    word(600, 1420, "Drawn in code.", CAPTION, WHITE, ramp(t, 24.5, 99.0))
-    word(600, 1505, "open moody.tools", ADDRESS, LIME, ramp(t, 24.65, 99.0))
+    word(TEXT_X, 908, "Drawn in code.", CAPTION, WHITE, ramp(t, 24.5, 99.0))
+    word(TEXT_X, 992, "open moody.tools", ADDRESS, LIME, ramp(t, 24.65, 99.0))
     return picture
 
 
@@ -226,8 +229,23 @@ def encode(clip: Path, mix: Path, spoken: list[float]) -> None:
         stdin=subprocess.PIPE,
     )
     assert decoder.stdout is not None and encoder.stdin is not None
+    # The end shows both bows at once: her view above, his below, from frames of the two story views.
+    hers: list[Image.Image] = []
+    his: list[Image.Image] = []
     for index in range(int(SECONDS * FPS)):
         picture = Image.frombytes("RGB", (1080, 1920), decoder.stdout.read(1080 * 1920 * 3)).convert("RGBA")
+        t = index / FPS
+        if 0.8 <= t < 3.2:
+            hers.append(picture.crop((0, SPLIT_TOP, 1080, SPLIT_TOP + 960)))
+        if 6.6 <= t < 9.0:
+            his.append(picture.crop((0, SPLIT_TOP, 1080, SPLIT_TOP + 960)))
+        if t >= SPLIT_AT:
+            step = min(index - round(SPLIT_AT * FPS), len(hers) - 1, len(his) - 1)
+            split = Image.new("RGBA", picture.size)
+            split.paste(hers[step], (0, 0))
+            split.paste(his[step], (0, 960))
+            ImageDraw.Draw(split).rectangle((0, 855, 1080, 1050), fill=(3, 5, 12, 255))
+            picture = Image.blend(picture, split, min(1.0, (t - SPLIT_AT) / 0.35))
         picture.alpha_composite(overlay(index / FPS, spoken))
         encoder.stdin.write(picture.convert("RGB").tobytes())
     encoder.stdin.close()

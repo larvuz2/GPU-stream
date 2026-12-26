@@ -54,7 +54,7 @@ struct Camera { vec3 at, right, up, ahead; float spread; };
 
 Camera camera(float t) {
     float h = high(t);
-    vec3 story = vec3(eyeX(t) - 0.6, 1.9, -2.6);
+    vec3 story = vec3(eyeX(t) - 0.75, 1.9, -3.4);
     float yaw = radians(27.0), pitch = radians(10.0);
     vec3 at = mix(story, vec3(3.0, 8.5, -16.0), h);
     float y = mix(yaw, radians(1.5), h), p = mix(pitch, radians(2.5), h);
@@ -81,13 +81,22 @@ float line3(Camera c, vec2 uv, vec3 a, vec3 b, float width) {
     return 1.0 - smoothstep(width - 0.0015, width + 0.0015, segment(uv, p.xy, q.xy));
 }
 
-// A person seen from behind, standing at x: coverage.
-float person(vec2 q, float x) {
-    vec2 p = q - vec2(x, 0.0);
-    float head = length(p - vec2(0.0, 1.55)) - 0.2;
-    float body = segment(p, vec2(0.0, 1.2), vec2(0.0, 0.75)) - 0.25;
-    float legs = min(segment(p, vec2(-0.1, 0.7), vec2(-0.15, 0.08)), segment(p, vec2(0.1, 0.7), vec2(0.15, 0.08))) - 0.09;
-    return min(head, min(body, legs));
+// A person in a hooded raincoat seen from behind: `q` from the feet, `size` their height against 1.7 m,
+// `toward` where the arm points once `raise` is 1. Returns the coverage of coat and arm, legs, and face.
+vec3 person(vec2 q, float size, vec2 toward, float raise) {
+    vec2 p = q / size;
+    float hood = min(length(p - vec2(0.0, 1.53)) - 0.21, segment(p, vec2(0.0, 1.62), vec2(-0.06, 1.77)) - 0.07);
+    float w = mix(0.34, 0.19, clamp((p.y - 0.6) / 0.7, 0.0, 1.0));
+    float coat = max(abs(p.x) - w, max(0.6 - p.y, p.y - 1.28));
+    coat = min(coat, segment(p, vec2(-0.08, 1.24), vec2(0.08, 1.24)) - 0.13);
+    vec2 shoulder = vec2(0.17, 1.22);
+    vec2 reach = normalize(mix(vec2(0.22, -1.0), normalize(toward - shoulder * size), raise));
+    vec2 hand = shoulder + reach * 0.66;
+    float arm = min(segment(p, shoulder, hand) - 0.085, segment(p, vec2(-0.18, 1.22), vec2(-0.33, 0.72)) - 0.08);
+    float tip = min(length(p - hand - reach * 0.07) - 0.065, segment(p, hand, hand + reach * 0.2) - 0.026 * raise);
+    float legs = min(segment(p, vec2(-0.11, 0.66), vec2(-0.14, 0.09)), segment(p, vec2(0.11, 0.66), vec2(0.14, 0.09))) - 0.085;
+    float face = max(length(p - vec2(0.09, 1.51)) - 0.14, hood + 0.035);
+    return vec3(min(hood, min(coat, arm)) * size, min(legs, tip) * size, max(face, -(p.x - 0.11)) * size);
 }
 
 vec3 storyBow(vec3 col, vec3 rd, float amount) {
@@ -256,20 +265,26 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         col = mix(col, who == 0 ? HERS : HIS, on * (1.0 - ease(0.008, 0.012, abs(length(d) - pulse))));
     }
 
-    // The two, nearest last.
+    // The two, nearest last. An arm points at what the line of sight to its landmark crosses.
     for (int who = 0; who < 2; who++) {
         float x = who == 0 ? herX(t) : hisX(t);
         if (abs(rd.z) < 1e-4) continue;
         float dist = -c.at.z / rd.z;
         if (dist <= 0.0) continue;
-        vec2 q = (c.at + rd * dist).xy;
-        float d = person(q, x);
+        vec2 q = (c.at + rd * dist).xy - vec2(x, 0.0);
+        float size = who == 0 ? 0.95 : 1.08;
+        vec3 mark = who == 0 ? vec3(TREE_X, 6.0, CURTAIN) : vec3(t < 16.0 ? STACK_X : TREE_X, t < 16.0 ? 2.5 : 6.0, CURTAIN);
+        vec2 toward = (c.at + (mark - c.at) * (-c.at.z / (mark.z - c.at.z))).xy - vec2(x, 0.0);
+        float raise = who == 0 ? ease(0.15, 0.75, t) * (1.0 - ease(3.3, 3.9, t))
+                               : ease(6.3, 6.9, t) * (1.0 - ease(8.9, 9.4, t)) + ease(19.0, 19.5, t) * (1.0 - ease(20.6, 21.0, t));
+        vec3 d = person(q, size, toward, raise);
         float aa = dist * c.spread * px;
         vec3 coat = (who == 0 ? HERS : HIS) * (0.55 + 0.25 * ease(0.5, 1.6, q.y));
-        if (q.y < 0.72) coat = vec3(0.03, 0.04, 0.06);
-        if (length(q - vec2(x, 1.55)) < 0.2) coat = who == 0 ? HERS * 0.85 : vec3(0.08, 0.05, 0.03);
-        col = mix(col, vec3(0.02), 1.0 - ease(0.025, 0.025 + aa, d));
-        col = mix(col, coat, 1.0 - ease(-aa, aa, d));
+        float out_ = min(d.x, d.y);
+        col = mix(col, vec3(0.02), 1.0 - ease(0.025, 0.025 + aa, out_));
+        col = mix(col, coat, 1.0 - ease(-aa, aa, d.x));
+        col = mix(col, vec3(0.62, 0.42, 0.30), 1.0 - ease(-aa, aa, d.z));
+        col = mix(col, d.y < d.x && q.y > 0.9 * size ? vec3(0.62, 0.42, 0.30) : vec3(0.03, 0.04, 0.06), (1.0 - ease(-aa, aa, d.y)) * step(0.0, d.x));
     }
 
     col *= 1.0 - 0.18 * dot(uv * vec2(0.9, 0.45), uv * vec2(0.9, 0.45));

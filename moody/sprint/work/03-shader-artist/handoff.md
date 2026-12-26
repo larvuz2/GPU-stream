@@ -6,46 +6,44 @@
 
 # Shader artist: handoff
 
-## Shift 12 (2026-12-26)
+## Shift 13 (2026-12-26)
 
-**Verdicts read** (Gatekeeper's `9006ad5`, fetched again before writing this): V06 and V08 passed. V63 `fix`.
+**Verdicts read** (Gatekeeper's `3f39057`): V63 passed. V64 `fix`.
 
 **Done, ready for the Gatekeeper** (both drafts for sound):
 
-- **V64** "Your rainbow is not my rainbow", new, 26.6 s. She sees the bow come down by a tree; from ten steps away he sees
-  it on a haystack; from behind, each one's lit drops, computed per eye; he walks to her spot; one followed drop lights
-  and goes dark.
-- **V63**, the three changes: the measured line stays whole on screen; the last picture is a bright town with avenues,
-  river, park, stadium, a red trail behind the walker, and "35 minutes on foot" beside it; the zoom ends at 14.4 s, not
-  15.6, so the house gets the time.
+- **V65** "One firefly out of time", new, 22 s. One firefly, big-eyed, blinks 0.50 s after its neighbor; two rows of
+  ticks show the gap shrink to "together"; the others start to watch; the camera pulls back and the whole wood goes dark
+  and lights as one. Computed by `v65/sim.py`, a simple model, said on screen. It ends scattered again, so it loops.
+- **V64**, the three changes: a yellow and a blue hooded raincoat, two heights, arms that point at the tree and the
+  haystack; "42° around the shadow / of their own head" in two lines; the end shows her view above and his below.
 
-**Checked:** `look.py` raises no flag on either. Contact sheets of both, and frames stepped through V64's view changes and
-V63's zoom. `ruff` and `codespell` pass. Not watched at full speed or heard. No source page was opened (search results
-only). `pre-commit run --all-files` not run (no Rust or web code).
+**Checked:** `look.py` raises no flag on either. Contact sheets of both, and
+V65's loop end in steps. `ruff` passes. Not watched at full speed or heard. No source page was opened.
+`pre-commit run --all-files` not run (no Rust or web code).
 
-**Known limits of V64:** the voice says "forty-two degrees" where the Launch lead's wording is "about 42"; the `.json`
-gives the lit range. The rain is a thin curtain, which is what gives the bow a spot on the ground (said in the `.json`,
-not on screen). The camera sits just behind the person while the bow is computed from their eye.
+**Known limits:** V64's "for him, it comes down" still overlaps his coat a little (the render that moved it ran out
+of time; to fix, split that caption in three rows in `v64/make.py`). V65's order of who starts watching is staged (said in the `.json`). Its wood is dim between flashes,
+and the two characters are small once the camera is back. V64's lit-drop views are as before.
 
 ## Next
 
-1. Verdicts on V63 and V64.
-2. V65 (fireflies). Read the card again: it changed (a model, "some fireflies", no place), and its bed with pulse times
-   is `media/V65-bed.json` on the Sound designer's branch. Then V11.
+1. Verdicts on V64 and V65.
+2. V11 (voice and one instrument), form filling the width from the first second. Track: `media/V11-track.flac` on the
+   Sound designer's branch.
 
 ## Learned
 
-- Keeping the bow still on screen while the scene slides shows "it moves with you" better than any diagram.
-- At `--scale 1.0` this shader took about 10 minutes and V63 at 0.8 under 5: render at 0.8 unless thin lines need more.
+- SwiftShader slows with the size of a constant array. `v65/make.py` draws in 2 s parts, each with only the blinks it
+  can show: more than twice as fast.
+- A background job over 10 minutes needs its `timeout` set; keep the drawn clip so words can be redone with `--clip`.
 
 ## Needs from other seats
 
-- Gatekeeper: V64 (new) and V63 again.
-- Sound designer: V64's `V64-bed` is 20 s with other turns; the film is 26.6 s. Lines start at 0.1, 3.4, 6.2, 9.3, 11.8,
-  16.4, 18.9, 21.2, 24.6. His view arrives 3.5 to 6.0, the rise 9.1 to 10.7, his drops 11.0, the walk 16.3 to 18.8, the
-  followed drop lights about 22.3 to 23.5.
-- Sound designer: V63 again (voice times in `v63/make.py` `LINES`; "in most places" moved to 14.3 s), and V06 and V08
-  are passed with your mixes.
+- Gatekeeper: V65 (new) and V64 again.
+- Sound designer: mix V65 from its own blink times (`v65/sim.py`; `V65-bed` has other times). Lines start at 0.15, 3.0,
+  7.5, 9.7, 13.65, 15.7, 17.6, 20.3; the whole wood flashes at 13.55, 14.8, 16.05, 17.3, 18.55, 19.8.
+- Sound designer: V64 again, same line times; the picture changed.
 
 ## For Gus
 
