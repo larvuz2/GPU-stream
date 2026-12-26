@@ -1,0 +1,150 @@
+{
+ "picture": "picture-30.mp4",
+ "music": "music.wav",
+ "effects": "effects.wav",
+ "voice": "af_heart",
+ "speed": 1.0,
+ "music_under": 12,
+ "cover_at": 1.8,
+ "caption": {
+  "font": "Archivo Black",
+  "size": 60,
+  "color": "#fff6e6",
+  "box": "#241a2ee0",
+  "y": 1358,
+  "accent": "#ffc53d"
+ },
+ "lines": [
+  {
+   "at": 0.1,
+   "say": "This traffic jam is a ghost. Nobody crashed."
+  },
+  {
+   "at": 0.1,
+   "show": "This *traffic jam*|is a *ghost.*",
+   "until": 1.86
+  },
+  {
+   "at": 1.92,
+   "show": "*Nobody* crashed.",
+   "until": 3.1
+  },
+  {
+   "at": 3.55,
+   "say": "Twenty-two cars in a circle, told to drive steady."
+  },
+  {
+   "at": 3.55,
+   "show": "*22 cars* in a circle,",
+   "until": 5.26,
+   "y": 1400
+  },
+  {
+   "at": 5.32,
+   "show": "told to *drive steady.*",
+   "until": 6.75,
+   "y": 1400
+  },
+  {
+   "at": 7.1,
+   "say": "But one slows, the next slows more, the next one stops."
+  },
+  {
+   "at": 7.1,
+   "show": "But one *slows,*",
+   "until": 8.14
+  },
+  {
+   "at": 8.2,
+   "show": "the next *slows more,*",
+   "until": 9.26
+  },
+  {
+   "at": 9.31,
+   "show": "the next one *stops.*",
+   "until": 10.7
+  },
+  {
+   "at": 11.3,
+   "say": "The cars go forward, but the jam goes backward."
+  },
+  {
+   "at": 11.3,
+   "show": "The cars go *forward,*",
+   "until": 12.5,
+   "y": 1400
+  },
+  {
+   "at": 12.56,
+   "show": "but the jam goes *backward.*",
+   "until": 14.5,
+   "size": 52,
+   "y": 1400
+  },
+  {
+   "at": 15.2,
+   "say": "It feeds on brake lights. So starve it."
+  },
+  {
+   "at": 15.2,
+   "show": "It feeds on|*brake lights.*",
+   "until": 16.56
+  },
+  {
+   "at": 16.62,
+   "show": "So *starve it.*",
+   "until": 17.75,
+   "y": 1440
+  },
+  {
+   "at": 17.9,
+   "say": "Leave a big gap, ease off early."
+  },
+  {
+   "at": 17.9,
+   "show": "Leave a *big gap,*",
+   "until": 18.87,
+   "y": 1440
+  },
+  {
+   "at": 18.92,
+   "show": "*ease off early.*",
+   "until": 20.1,
+   "y": 1440
+  },
+  {
+   "at": 21.3,
+   "say": "One steady robot car calmed twenty humans."
+  },
+  {
+   "at": 21.3,
+   "show": "One steady *robot car*",
+   "until": 22.58,
+   "y": 1462
+  },
+  {
+   "at": 22.62,
+   "show": "calmed *twenty humans.*",
+   "until": 24.1,
+   "y": 1462
+  },
+  {
+   "at": 24.4,
+   "say": "I bet your printer's ghost is meaner. Make its film in a chat."
+  },
+  {
+   "at": 24.4,
+   "show": "I bet your *printer's*|ghost is *meaner.*",
+   "until": 26.4
+  },
+  {
+   "at": 26.45,
+   "show": "Make its film|*in a chat.*",
+   "until": 28.0
+  },
+  {
+   "at": 28.3,
+   "say": "moody dot tools."
+  }
+ ]
+}

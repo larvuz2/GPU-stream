@@ -1,0 +1,58 @@
+{
+ "id": "moody-factory-jam-is-a-ghost",
+ "title": "This traffic jam is a ghost",
+ "about": "A jam with no crash is a ghost made of brake lights: it crawls backward from car to car until somebody leaves a gap.",
+ "kind": "film",
+ "cta": {
+  "angle": "dare",
+  "words": "I bet your printer's ghost is meaner. Make its film in a chat.",
+  "at": 24.4
+ },
+ "takeaway": "After this, you know why a jam can appear with no crash and no roadworks, and what you can do so that you are less likely to pass it on: leave a big gap and ease off early.",
+ "sources": [
+  {
+   "claim": "22 cars on a circular track, told to drive steadily, still made a jam",
+   "url": "https://www.sciencedaily.com/releases/2008/03/080304075707.htm",
+   "says": "Opened by the reviewer. Researchers in Japan put 22 cars on a circular track of 230 m and asked the drivers to go steadily at 30 km/h. The flow was free at first; then small changes of speed ran around the track and led to brief standstills. Gentle braking adds up and rushes back over the drivers like a wave."
+  },
+  {
+   "claim": "Jams form without a bottleneck, and the jam travels against the traffic",
+   "url": "https://ir.library.osaka-u.ac.jp/repo/ouka/all/93261/NewJPhys_15_103034.pdf",
+   "says": "Read in full text by the reviewer. The same group (New Journal of Physics 15, 103034): jams emerge at a certain high density 'even in the absence of bottlenecks', and jam clusters 'propagate in the direction opposite to that of the motion of the cars', at about 20 km/h in their test."
+  },
+  {
+   "claim": "Leaving room makes you less likely to pass the wave on",
+   "url": "https://news.mit.edu/2013/algorithm-could-mitigate-freeway-backups-1028",
+   "says": "Opened by the reviewer. Changes in speed are magnified as they pass through a lane. A car that stays roughly halfway between the ones in front and behind does not have to slow down as sharply and is less likely to pass a disruption back. 'Less likely', so the film and the post never promise that a gap ends every jam."
+  },
+  {
+   "claim": "Leave a gap, drive smoothly (second source for the driving advice)",
+   "url": "https://theconversation.com/dont-change-lanes-the-maths-of-holiday-traffic-jams-287389",
+   "says": "Opened by the reviewer. A mathematician at the University of Warwick explains stop-start waves that travel backward while every vehicle moves forward, and advises keeping a safe following distance and accelerating and braking smoothly."
+  },
+  {
+   "claim": "Ease off early instead of braking",
+   "url": "https://rac.co.uk/drive/advice/driving-advice/traffic-jams-what-causes-them",
+   "says": "Opened by the reviewer. The RAC describes phantom jams as a chain reaction set off by braking, and advises looking further ahead and lifting off the accelerator rather than braking, when appropriate. It says nothing about the gap; the two sources above carry that."
+  },
+  {
+   "claim": "One steady robot car calmed twenty human drivers",
+   "url": "https://grainger.illinois.edu/news/stories/29357",
+   "says": "Opened by the reviewer. In field experiments in Tucson, Arizona, one autonomous car circled a track with at least 20 human-driven cars; by controlling its pace the researchers smoothed the traffic for all of them. The study: arxiv.org/abs/1705.01693, with waves dampened by controlling a single vehicle."
+  }
+ ],
+ "caption": {
+  "en": {
+   "title": "This traffic jam is a ghost",
+   "text": "No crash, no roadworks, and still you stand there. A small slowdown grows from car to car and crawls backward down the road. Leave a big gap and ease off early, and you are less likely to pass it on. Drawn in code: moody.tools"
+  },
+  "es": {
+   "title": "Este atasco es un fantasma",
+   "text": "Sin choque, sin obras, y aun así no avanzas. Un pequeño frenazo crece de coche en coche y viaja hacia atrás por la carretera. Deja un buen hueco y levanta el pie con tiempo: así es menos probable que se lo pases al de atrás. Dibujado con código: moody.tools"
+  }
+ },
+ "note": "A gap makes a driver less likely to pass a jam on. Never promise that it ends every jam.",
+ "gate": {
+  "verdict": "pass"
+ }
+}
