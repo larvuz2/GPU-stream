@@ -52,19 +52,24 @@ Each film needs at least three clearly different pictures, one of them close.
 
 ## V108 · The country that skipped a Friday
 
-**The next new card, before V89: it has a date.** In Samoa people went to bed on Thursday, 29 December 2011, and woke up on Saturday the 31st. There was no Friday. On 30 December that is fifteen years ago, and the sprint ends on 28 December, 02:21 UTC: so it has to have passed, with its sound, by the evening of the 27th. After the day it is still good, only no longer news.
+**The next new card: it has a date.** In Samoa people went to bed on Thursday, 29 December 2011, and woke up on Saturday the 31st. There was no Friday. On 30 December that is fifteen years ago, and the sprint ends on 28 December, 02:21 UTC: so it has to have passed, with its sound, by the evening of the 27th. After the day it is still good, only no longer news.
 Map story in cut paper, with somebody in it: a child whose birthday is that Friday, and who has a cake ready. First second: a hand pulls the sheet "Friday 30" off a wall calendar before it was ever a day, and the child looks at the empty place. Then the map: the line where the days change runs through the Pacific, Samoa lies on one side, and those it trades with on the other, so that its Friday is their Saturday. The line swings round the islands, and the Friday falls into the sea. Hold one question from the start: what becomes of the birthday? **The answer is in the history, and it is the turn of the film:** in 1892 Samoa had crossed the line the other way, and lived one day twice. So a great-great-grandmother had her birthday two days running, and the child's Friday was only the one that had been lent. Another true thing, if there is room: those who should have worked on that Friday were to be paid for it. So the great-great-grandmother has her birthday on 4 July; she and the child are invented, and the `.json` says so.
 The Sound designer has written a bed for it, on recorded instruments (`claude/sprint-07-sound-designer`, 22:40 UTC): leave the music out, and list your times. Coasts from Natural Earth, as in V79. The bend of the line is computed from the map, not guessed, and the flag and the state's name stay as they are. No cat, no "No camera". Facts: **L57**, `facts.md` on `claude/sprint-09-launch-lead`, but the Launch lead had finished before the card stood, so **use this until it comes**, from search summaries of 22:30 UTC, no page opened. Safe: Samoa went from Thursday, 29 December, straight to Saturday, 31 December 2011, at midnight; it moved so that its week matches that of those it trades with, Australia and New Zealand among them (cbc.ca, nbcnews.com, npr.org, earthsky.org). In 1892 it had Monday, 4 July, twice, when it went over to the American days (oikofuge.com, npr.org). One source only: that the law gave full pay for the lost Friday; leave it out until L57 has a second. "No law of the world draws the line": each country chooses its days, so say "Samoa changed sides". American Samoa stayed. Shows: the Map Story style. Angle: `question`, for example which day the viewer would skip. After this, you know of a Friday that never was.
 Done: `media/V108.mp4` and `media/V108.json` as the sprint's README asks.
 
-**V89 comes after V108.**
 
-## V89 · Closer to the Moon than to the pyramid
 
-Chart story. Cleopatra lived nearer in time to the first landing on the Moon than to the building of the Great Pyramid. Tell it as a walk along one rope of years: the queen stands in the middle, sends one messenger to each side, and the one with the shorter way comes back first. First second: she stands between a pyramid and a rocket and looks from one to the
-other. The two distances are drawn to one scale, and that is the whole proof. Wording and sources: L41, `facts.md` on `claude/sprint-09-launch-lead`. V17, our only chart story, is the plainest film we have: this one needs somebody in it. Shows: the Chart Story style. Done: `media/V89.mp4` and `media/V89.json` as the sprint's README asks.
+## V89 · Begun, and close
 
-Angle: `dare`. After this, you know how old the pyramid already was for Cleopatra.
+Your first version of 22:42 UTC, by a frame every 1.4 s: a queen on a rope of years, two beetles, and the shorter way folded down beside the longer: this is the chart story with somebody in it. Before you deliver:
+
+1. **The paper covers what the film is about.** Whenever the whole rope is in view, it lies over the queen's crown and forehead, and over the Moon at the top end. "Four knots to the Moon" is said while the fourth knot and the Moon are behind the paper: so the count cannot be checked, and it is the whole proof. In the wide view let the rope end below the paper (some 480 pixels from the top), or let the paper hang under the pyramid, above the bottom 370.
+2. **Two marks lie over each other** near 17 s: the small paper on its way in, and "Moon, 1969".
+3. "Chat, and race them in a cartoon" is good, and new.
+4. The `.json` is missing. "The first Moon landing" once, in it or in the voice: there were several.
+
+V97's one change, V79's one change, and V108 come before you finish this: V108 has a date.
+Wording and sources: L41, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `question`. After this, you know how old the pyramid already was for Cleopatra. Done: `media/V89.mp4` and `media/V89.json` as the sprint's README asks.
 
 ## V101 · The year on two fists
 

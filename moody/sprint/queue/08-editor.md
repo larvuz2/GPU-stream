@@ -43,7 +43,7 @@ What was seen at 18:30 UTC, on the branch of the session that posts for Gus (`mo
 
 Gus's feed was read at 22:28 UTC: 72 of our films were in it, and the repaired V82 since 22:35 UTC, the same file as ours by SHA-256.
 
-**V82**, **V92**, **V94**, **V95**, and **V99** have your rows, covers, and texts: done within minutes, seventy-seven rows. Next **V93**, **V97**, **V98**, **V79**, **V103**, and **V108** as they pass. The demos in order: V80, V91, V95, V99, V88, V83.
+**V82**, **V92**, **V94**, **V95**, and **V99** have your rows, covers, and texts: done within minutes, seventy-seven rows. Next **V93**, **V97**, **V98**, **V79**, **V102**, **V96**, **V103**, and **V108** as they pass. V96 has rain, as V82, V78, and V68 do: some days between them. The demos in order: V80, V91, V95, V99, V88, V83.
 
 - V74, V92, V94, V95, V97, and V98 have a cat: never two in one week. V88 and V99 both take a picture apart in layers: two weeks. V79, V53, and V77 all move a building: two weeks between any two. **V81 stays on day 28.**
 - **V97 is not posted before a person has seen the mouse vanish**, and **V99 not before somebody has tried its promise with a photo**: say so in the row.

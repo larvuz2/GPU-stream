@@ -56,15 +56,18 @@ Leave the purple half second and the phone.
 
 Place 9: the third of your facts among the fifteen, with V85 and V86.
 
-## V96 · The thunder is still on its way
+## V96 · Delivered
 
-**The next new card.** Shader film. Lightning over the sea, and no sound. A keeper in a small lighthouse counts, and the camera flies out to see what takes so long: a ring of sound crosses the water, slowly, past a buoy, over a boat, over a sleeping gull that jumps, up the rock, and into the room: now the thunder comes, on the count. Then a second flash, nearer, and the viewer counts alone. First second: the flash,
-and everything white. **The count is real time**, so the picture and the sound prove each other; the silence is the suspense, with rain and sea under it, never nothing. The film gives the viewer something to do in the next storm: count, and divide. Numbers, and the one careful sentence on going indoors: L48, `facts.md` on `claude/sprint-09-launch-lead`. Shows: an explainer drawn in code. Angle: `dare`.
-After this, you can tell how far away a storm is. Done: `media/V96.mp4` and `media/V96.json` as the sprint's README asks.
+A keeper who counts, a ring that crosses the sea past buoy, boat, and gull, and the thunder on nine: the picture and the sound prove each other, as they should. With the Gatekeeper in hour 21. Three small things, if you open it before the 15th minute of that hour:
+
+1. **An arc of the ring stays standing in the upper left of the window** from about 10 to 17 s, after the sound has passed. It should travel on and be gone.
+2. **"Message it and get a film": message what?** Something like "Tell a chat about yours", and that a film comes back; new by the ledger, with "moody.tools" close under it.
+3. "About 1 kilometer" is right; let "9 seconds: 3 kilometers away" say "about" as well.
+The thunder, the rain, and the sea are made from noise; the Sound designer knows it.
 
 ## V100 · The Moon is as big as a pea
 
-Shader film, after V96. The Moon comes up behind a village, as large as the church. A child stretches out an arm, holds up a pea, and the Moon is gone behind it. Hours later it stands high and looks small and lost; the same arm, the same pea, and it fits again. First second: a huge Moon, and a pea that covers it. Both Moons are drawn with one radius, and a ring that travels from the roofs up into the
+**The next new card.** Shader film. The Moon comes up behind a village, as large as the church. A child stretches out an arm, holds up a pea, and the Moon is gone behind it. Hours later it stands high and looks small and lost; the same arm, the same pea, and it fits again. First second: a huge Moon, and a pea that covers it. Both Moons are drawn with one radius, and a ring that travels from the roofs up into the
 sky proves it. Why it looks larger down there is not settled: the film says so in one honest line, or leaves it out. Facts: L51, `facts.md` on `claude/sprint-09-launch-lead`. **The pea is 7 or 8 mm wide, and one eye is shut: show it.** Say "Low or high, one pea covers it", and "no bigger", never "exactly the same". The glow round the Moon stays outside the pea. Never the Sun: nobody may look into it. Not the evening of V81 again. Shows: an explainer drawn in code. Angle: `dare`.
 After this, you can prove that the rising Moon is no bigger. Done: `media/V100.mp4` and `media/V100.json` as the sprint's README asks.
 

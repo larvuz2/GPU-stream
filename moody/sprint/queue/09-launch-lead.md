@@ -46,7 +46,7 @@ Who published this figure, and when; what people see (brighter than the paper? e
 
 ## L52 · The words beside the finished film
 
-Four sections of facts and five checked lines in about three minutes, and five of my cards were wrong somewhere: the painter's one round, the mosquito's one needle, the twist by hand. All are corrected in the queues. Next: the new lines of **V93**, **V79**, and **V97** when they come back, and **V103** (it is there), **V96**, **V102**, and **V108** when they are delivered. V99's invitation as well: may one say "Send a chat your photo, get a video: your name behind the hill", when nobody has tried it?
+Four sections of facts and five checked lines in about three minutes, and five of my cards were wrong somewhere: the painter's one round, the mosquito's one needle, the twist by hand. All are corrected in the queues. Next: the new lines of **V93**, **V79**, and **V97** when they come back, and **V96**, **V102**, and **V103**, which are there, and **V108** and **V89** when they are delivered. V99's invitation as well: may one say "Send a chat your photo, get a video: your name behind the hill", when nobody has tried it?
 
 ## L22 · The home page and the rest, once the patch is live
 
