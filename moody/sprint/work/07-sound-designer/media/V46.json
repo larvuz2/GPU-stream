@@ -1,0 +1,37 @@
+{
+  "card": "V46",
+  "title": "Why your voice sounds strange in a recording",
+  "style": "sketch",
+  "feature": "Motion graphics: the Whiteboard Sketch style",
+  "claims": [
+    {
+      "text": "When you talk you hear yourself two ways: through the air and through the bones of your head",
+      "source": "https://www.scientificamerican.com/article/why-does-my-voice-sound-different/ (search summary only) ; https://theconversation.com/why-do-we-hate-the-sound-of-our-own-voices-158376 (search summary only)"
+    },
+    {
+      "text": "The bones can make you sound deeper (worded as 'can': how much bone adds depends on the sound and the pitch)",
+      "source": "https://www.scientificamerican.com/article/why-does-my-voice-sound-different/ (search summary only) ; https://pmc.ncbi.nlm.nih.gov/articles/PMC9929504 (search summary only)"
+    },
+    {
+      "text": "A microphone only gets the air, so on playback that depth goes missing, and your friends never heard it",
+      "source": "https://www.popsci.com/science/why-your-voice-sounds-weird-on-recordings/ (search summary only) ; https://theconversation.com/why-do-we-hate-the-sound-of-our-own-voices-158376 (search summary only)"
+    },
+    {
+      "text": "The strange voice is close to the one your friends know (close, not the same: a microphone and a speaker color it too)",
+      "source": "https://whyy.org/segments/why-do-our-recorded-voices-sound-strange-to-us/ (search summary only) ; https://www.popsci.com/science/why-your-voice-sounds-weird-on-recordings/ (search summary only)"
+    },
+    {
+      "text": "Open moody.tools",
+      "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Whiteboard Sketch among the Cut Room's styles)"
+    }
+  ],
+  "credits": [
+    "Voice: Kokoro (Apache-2.0), af_heart",
+    "Fonts: Caveat, Caveat Brush (OFL)",
+    "Icons: the Cut Room's line icon library",
+    "Music and effects: synthesized in code by the Sound designer"
+  ],
+  "seconds": 20.3,
+  "sound": "final",
+  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/07-sound-designer/tools/narrated.sh V46"
+}

@@ -94,9 +94,12 @@ SECTIONS = {
     "V45": [("", 0, ("E2", "B3", "E4", "G4", "B4")), ("nobody", 0, ("C2", "C4", "E4", "G4", "B4")),
             ("cross", 1, ("A1", "A3", "C4", "E4", "A4")), ("inside", 0, ("B1", "B3", "D4", "F#4", "B4")),
             ("so", 0, ("G2", "B3", "D4", "G4", "B4")), ("this", 0, ("E2", "B3", "E4", "G#4", "B4"))],
+    "V46": [("", 0, ("D2", "A3", "D4", "F4", "A4")), ("when", 0, ("A#1", "A#3", "D4", "F4", "A4")),
+            ("a", 0, ("G1", "A#3", "D4", "G4", "A#4")), ("but", 0, ("A1", "A3", "C#4", "E4", "A4")),
+            ("the", 3, ("F2", "A3", "C4", "F4", "A4")), ("open", 0, ("D2", "A3", "D4", "F#4", "A4"))],
 }
 # Seconds between the plucked notes of each card's figure.
-STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4, "V19": 0.55, "V21": 0.25, "V48": 0.55, "V45": 0.4}
+STEPS = {"V46": 0.29, "V16": 0.3, "V17": 0.273, "V18": 0.4, "V19": 0.55, "V21": 0.25, "V48": 0.55, "V45": 0.4}
 
 
 # V19's blinks, on the words and frames of the card's `layout.py`: the lighthouse's ring, the lantern's click.
@@ -119,12 +122,18 @@ def draws(word: str, nth: int, first: int, count: int, apart: int, gain: float =
 
 
 CUES = {
+    # V46: the phone's playback, a pop at the ear, a stroke for each way in, the eraser, and two matching tones.
+    "V46": [("playback", "recorded", 0, 0, -9), ("pop", "two", 0, 0, -8), ("stroke", "air", 0, -2, -9),
+            ("stroke", "bones", 0, -2, -9), ("whoosh", "microphone", 0, -6, -12), ("stroke", "only", 0, 0, -9),
+            ("write", "depth", 0, -4, -8), ("whoosh", "friends", 0, -8, -11), ("tick", "heard", 0, -4, -2),
+            ("playback", "strange", 1, -4, -13), ("tone", "close", 0, -2, -10), ("tone", "close", 0, 8, -10),
+            ("bell", "moody", 0, -3, -11)],
     # V45: a pin for each find, a string for each line drawn to it, the locker, the note, and the train.
     "V45": [("stamp", "ticket", 0, -4, -9), ("stamp", "key", 0, -4, -9), ("stamp", "map", 0, -4, -9),
             ("whoosh", "nobody", 0, -3, -11), ("p0", "nobody", 0, 2, -12), ("p1", "drops", 0, 0, -12),
             ("p2", "accident", 0, 0, -12), ("stamp", "wall", 0, -6, -11), ("switch", "opens", 0, -2, -3),
             ("hit", "opens", 0, 0, -12), ("stamp", "note", 0, -4, -10), ("shimmer", "whales", 0, -6, -12),
-            ("switch", "saturday", 0, -2, -4), ("whoosh", "train", 1, 2, -10), ("splash", "train", 1, 14, -15),
+            ("switch", "saturday", 0, -2, -4), ("splash", "train", 1, 10, -12), ("water", "train", 1, 14, -3),
             ("bell", "moody", 0, -3, -11)],
     # V48: the giant's weight, the candle, and three steps down from heavy to tiny before the mouse.
     "V48": [("rumble", "giant", 0, 8, -15), ("hit", "ears", 0, -4, -12), ("whoosh", "raised", 0, 4, -12),
@@ -181,6 +190,13 @@ def extras() -> dict[str, np.ndarray]:
     rumble = (noise(3.2, 30, 160, 38) + synth.stereo(synth.sine(46 + 5 * growl, growl)) * 0.6) * swell[:, None]
     sounds |= {"rumble": rumble, "grow": glide(70, 150, 1.4, 0.3), "shrink": glide(260, 1100, 2.6, 0.25),
                "squeak": np.concatenate([glide(2100, 2900, 0.09, 0.3), glide(2400, 3200, 0.11, 0.3)])}
+    phone = np.concatenate([glide(880, 880, 0.09, 0.25), glide(1320, 1320, 0.12, 0.25)])
+    run = synth.seconds(2.3)
+    water = noise(2.3, 250, 3000, 39) * (np.exp(-run / 2.2) * np.minimum(1, run * 6) * np.minimum(1, (2.3 - run) * 3))[:, None] * 0.6
+    drops = np.random.default_rng(40)
+    for i, start in enumerate(np.arange(0.35, 2.1, 0.16)):
+        synth.place(water, glide(600 + 90 * (i % 4), 1300 + 110 * (i % 3), 0.05, 0.1), float(start + drops.uniform(0, 0.07)))
+    sounds |= {"playback": phone, "pop": glide(520, 180, 0.07, 0.45), "tone": synth.bell(hz("E5"), 0.9), "water": water}
     sounds |= {f"p{i}": synth.bell(hz(note), 1.2) for i, note in enumerate(("E5", "G5", "B5", "D6"))}
     return sounds
 
@@ -228,11 +244,23 @@ def main() -> None:
         return said[word][nth]
 
     music = bed(card, length, at)
-    soundfile.write(folder / "bed.flac", music / np.abs(music).max() * 0.5, RATE, subtype="PCM_16")
     own = extras()
+    cues = []
+    if card == "V45":
+        # The whale rises with no words: the music leaves it to the water.
+        t = synth.seconds(length)
+        out, back = at("train", 1) + 2 / 30, at("this", 0) - 0.15
+        music *= (1 - np.clip((t - out + 0.3) / 0.3, 0, 1) * np.clip((back - t) / 0.3 + 1, 0, 1))[: len(music), None]
+    if card == "V46":
+        # The low hum of the bone path grows until the eraser takes it.
+        start, stop = at("bones", 1), at("depth", 0) - 4 / 30
+        t = synth.seconds(stop - start)
+        level = (t / t[-1]) ** 0.7 * np.minimum(1, (t[-1] - t) / 0.08)
+        own["hum"] = synth.stereo((synth.sine(98.0, t) + 0.5 * synth.sine(196.0, t)) * level) * 0.3
+        cues.append({"file": "hum.wav", "at": round(start, 3), "gain": -6})
+    soundfile.write(folder / "bed.flac", music / np.abs(music).max() * 0.5, RATE, subtype="PCM_16")
     for name, sound in own.items():
         synth.write(folder / f"{name}.wav", sound)
-    cues = []
     for effect, word, nth, frames, gain in CUES[card]:
         cue = {"file": f"{effect}.wav"} if effect in own else {"effect": effect}
         lead = synth.EFFECTS[effect][1] if effect in synth.EFFECTS else 0.0
