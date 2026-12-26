@@ -1,0 +1,38 @@
+{
+  "card": "V91",
+  "title": "Three pictures and one face",
+  "style": "A drawn face at a rainy window, cut against soup, an empty chair, and a wet dog, then the cut shown on FilmCraft's timeline",
+  "feature": "FilmCraft, the video editor in Moody: cutting pictures together on a timeline",
+  "claims": [
+    {
+      "text": "This face is hungry, misses someone, wants to help",
+      "source": "what the viewer reads into it; the film then says the face never changed. Not a claim about Moody"
+    },
+    {
+      "text": "Here it is in FilmCraft",
+      "source": "src/window/cut.py: FilmCraft 0.20.1, the release the studio installs, cut and exported the first 12 seconds; the Timeline shot is its own panel, photographed after each step. moody.tools/ai-video-editor/; moody/catalog.json: filmcraft is available"
+    },
+    {
+      "text": "Only the middle picture changes. The face never did",
+      "source": "all three faces are the same stretch of one clip; frames of FilmCraft's export compare as identical"
+    },
+    {
+      "text": "Send a photo of a face, and chat it into three films",
+      "source": "moody/skills/filmcraft/SKILL.md: the agent cuts in FilmCraft as the person directs, so one face photo can be cut against three pictures. Not recorded with a real account"
+    }
+  ],
+  "credits": [
+    "Voice: synthetic, read_aloud.py",
+    "Pictures and effects drawn and made in code",
+    "Music: MuseScore General soundfont (MIT): harp, upright bass, played by the factory's band.py; knocks from sonic-pi-samples (CC0); rain: filtered noise"
+  ],
+  "takeaway": "After this, you can put a feeling on a face without touching it.",
+  "cta": {
+    "angle": "swap",
+    "words": "Send a photo of a face, and chat it into three films.",
+    "at": 22.8
+  },
+  "seconds": 28.9,
+  "sound": "final",
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/07-sound-designer/tools/drawnbeds.py V91 <empty work folder>"
+}

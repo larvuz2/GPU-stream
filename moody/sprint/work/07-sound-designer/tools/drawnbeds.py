@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Final sound for V20, V82, V86, and V91: voice and music apart, the music turned down under the voice, picture untouched.
+"""Final sound for V20, V82, V86, V91, V92, and V95: voice and music apart, the music turned down under the voice, picture untouched.
 
-    /opt/moody-tools/bin/python drawnbeds.py V20|V82|V86|V91 <empty work folder>
+    /opt/moody-tools/bin/python drawnbeds.py V20|V82|V86|V91|V92|V95 <empty work folder>
 
 Needs `python3 moody/sprint/tools/setup.py` and the factory's `tools/setup.sh` run once, and a light clone of this
 repository at `/tmp/sprint`, from which the maker's code and picture and the factory's tools are read. The result
@@ -12,8 +12,10 @@ is `<work>/<card>.mp4`, with `bed.wav` and `voice.wav` beside it for `scorecheck
 V20 had no music: a steel guitar walks, a recorder follows the line across the map, and both stop for the wet
 ruler. V82 keeps its maker's score, rain, fire, and voice. V86 had no music: the elephant is a marimba, the child and
 the ant a kalimba, low and then high, over an upright bass and the soundfont's surf. V91 had no music: a harp and
-an upright bass play the same four seconds, sample for sample, under each of the three pictures, so that the
-music, like the face, adds nothing to one that it does not add to the others.
+an upright bass play the same four seconds, sample for sample, under each of the three pictures, and the same short
+figure under each turn of the closing game, so that the music, like the face, adds nothing to one that it does not
+add to the others. V92 keeps its maker's sounds, with a few felt piano notes on what is seen. V95 keeps its maker's
+effects: a banjo works on the part, and an accordion holds a chord where the picture rests.
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ from scipy.signal import butter, resample_poly, sosfilt
 from makeroom import main as mix
 
 CLONE = "/tmp/sprint"
-SEATS = {"V20": "04-motion-designer", "V82": "05-film-maker", "V86": "03-shader-artist", "V91": "06-demo-maker"}
+SEATS = {"V20": "04-motion-designer", "V82": "05-film-maker", "V86": "03-shader-artist", "V91": "06-demo-maker", "V92": "03-shader-artist", "V95": "06-demo-maker"}
 
 
 def checkout(work: Path, card: str) -> tuple[Path, Path, Path]:
@@ -137,37 +139,109 @@ def v91(maker: Path, work: Path) -> tuple[np.ndarray, np.ndarray]:
     film = importlib.import_module("film")
     count = round(film.END * band.RATE)
 
-    b = band.Band(bpm=60, seed=91, room=0.3, loose=0.6)
-    b.play("harp", [(0.05, 0.9, "C3", 0.4), (1.05, 0.9, "G3", 0.3), (2.05, 0.9, "D4", 0.32), (3.05, 0.9, "G3", 0.28)], pan=0.2)
-    b.play("upright bass", [(0.05, 3.2, "C2", 0.35)], pan=-0.2)
-    four = b.render(4.0)
-    four *= np.minimum(1.0, (len(four) - np.arange(len(four))) / (0.05 * band.RATE))[:, None]
+    def figure(seconds: float, seed: int, notes: list, low: str) -> np.ndarray:
+        """One harp figure over a held bass, faded out at `seconds`."""
+        b = band.Band(bpm=60, seed=seed, room=0.3, loose=0.6)
+        b.play("harp", notes, pan=0.2)
+        b.play("upright bass", [(0.05, seconds - 0.4, low, 0.35)], pan=-0.2)
+        sound = b.render(seconds)
+        return sound * np.minimum(1.0, (len(sound) - np.arange(len(sound))) / (0.05 * band.RATE))[:, None]
+
+    four = figure(4.0, 91, [(0.05, 0.9, "C3", 0.4), (1.05, 0.9, "G3", 0.3), (2.05, 0.9, "D4", 0.32), (3.05, 0.9, "G3", 0.28)], "C2")
+    turn = figure(film.GAME, 93, [(0.02, 0.6, "G3", 0.36), (film.PICTURE, 0.8, "D4", 0.3)], "G1")
     bed = np.zeros((count, 2))
-    for start in range(0, 24, 4):
-        band.place(bed, four, start)
-    end = band.Band(bpm=60, seed=92, room=0.4)
-    end.play("harp", [(0.0, 2.2, ["C3", "G3", "D4"], 0.45)], pan=0.2)
-    end.play("upright bass", [(0.0, 2.2, "C2", 0.45)], pan=-0.2)
-    band.place(bed, end.render(2.3), 25.3)
+    # the pictures are answered at 0.9, 4.9, and 8.9 s; the same figure runs on until the closing game
+    answer = film.OPEN - film.SKIP
+    for start in (answer + 4 * i for i in range(6)):
+        if start < film.CLOSE:
+            band.place(bed, four[: round((film.CLOSE - start) * band.RATE)], start)
+    for i in range(len(film.NEW)):
+        band.place(bed, turn, film.CLOSE + i * film.GAME)
+    opening = band.Band(bpm=60, seed=94, room=0.35)
+    opening.play("harp", [(0.0, 0.9, "G3", 0.34)], pan=0.2)
+    band.place(bed, opening.render(answer), 0.02)
+    last = film.CLOSE + len(film.NEW) * film.GAME
+    closing = band.Band(bpm=60, seed=92, room=0.4)
+    closing.play("harp", [(0.0, film.END - last - 0.1, ["C3", "G3", "D4"], 0.45)], pan=0.2)
+    closing.play("upright bass", [(0.0, film.END - last - 0.1, "C2", 0.45)], pan=-0.2)
+    band.place(bed, closing.render(film.END - last), last)
 
     noise = np.random.default_rng(91).standard_normal((count, 2))
-    bed += sosfilt(butter(2, (500, 6000), "bandpass", fs=band.RATE, output="sos"), noise, axis=0) * 0.012
+    bed += sosfilt(butter(4, (500, 4000), "bandpass", fs=band.RATE, output="sos"), noise, axis=0) * 0.006
 
     def knock(at: float, pitch: float, gain: float) -> None:
         band.place(bed, band.level(band.hit("drum_tom_mid_soft", pitch, 0.2), -20), at, gain)
 
     for pair in range(3):
-        knock(pair * 4 + 1.6, 1.1, -5)
-        if pair:
-            knock(pair * 4, 0.9, -5)
+        knock(answer + pair * 4 + 1.6, 1.1, -5)
+        knock(max(film.OPEN, answer + pair * 4), 0.9, -5)
     for at, step, _ in film.STEPS:
         knock(film.TIMELINE + at, 2.4 if step % 2 else 1.7, -3)
     for column in range(3):
         knock(film.TRIPTYCH + 0.25 + column * 0.12, 1.4 + 0.25 * column, -5)
-    knock(film.CLOSE, 0.9, -4)
+        knock(film.CLOSE + column * film.GAME, 0.9, -5)
+        knock(film.CLOSE + column * film.GAME + film.PICTURE, 1.1, -5)
 
     voice = np.zeros((count, 2))
     lines = {"voice": "af_heart", "speed": 1.05, "lines": [{"at": at, "say": say} for at, say, _ in film.LINES]}
+    for line, sound in assemble.spoken(lines, work):
+        band.place(voice, np.repeat(sound[:, None], 2, 1) if sound.ndim == 1 else sound, line["at"])
+    voice = sosfilt(butter(2, 75, "highpass", fs=band.RATE, output="sos"), voice, axis=0)
+    voice *= 0.6 / np.abs(voice).max()
+    return bed, voice
+
+
+def v92(maker: Path, work: Path) -> tuple[np.ndarray, np.ndarray]:
+    """The maker's chain, breeze, birds, and crickets, a few felt piano notes, and their voice."""
+    import band
+
+    sys.path.insert(0, str(maker / "v92"))
+    os.environ["SPRINT_CLONE"] = CLONE
+    make = importlib.import_module("make")
+    said = make.speak(work)[0]
+    unit = (said / np.abs(said).max())[:, None]
+    # the maker's `sound` returns its effects with the voice on top at 0.75
+    effects = 0.8 * (make.sound(said) - 0.75 * unit)
+    b = band.Band(bpm=60, seed=92, room=0.4, loose=0.7)
+    b.play("felt piano", [(1.9, 0.6, "E4", 0.34), (2.55, 1.6, "B4", 0.3),
+                          (4.8, 1.6, "A4", 0.26),
+                          (9.45, 0.5, "C5", 0.3), (9.75, 0.5, "E5", 0.3), (10.05, 2.0, "G5", 0.32),
+                          (12.9, 1.4, "E4", 0.3), (14.75, 2.0, ["A2", "E3", "C4"], 0.4),
+                          (19.1, 0.7, "G4", 0.3), (19.95, 0.3, "D5", 0.34), (20.25, 1.6, "E5", 0.34),
+                          (25.2, 2.3, ["C3", "G3", "E4"], 0.38), (25.9, 1.6, "D5", 0.28)])
+    bed = effects + b.render(make.SECONDS)
+    return bed, np.repeat(0.6 * unit, 2, 1)
+
+
+def v95(maker: Path, work: Path) -> tuple[np.ndarray, np.ndarray]:
+    """The maker's effects, a banjo and an accordion on what moves, and their lines spoken again."""
+    import assemble
+    import band
+
+    sys.path.insert(0, str(maker / "src/cradle"))
+    film = importlib.import_module("film")
+    film.effects(work)
+    effects = soundfile.read(work / "effects.wav", always_2d=True)[0]
+    b = band.Band(bpm=60, seed=95, room=0.3)
+    # the phone does not fit
+    b.play("banjo", [(0.05, 0.4, "G3", 0.45), (0.45, 0.5, "D3", 0.4), (1.05, 0.9, "C#3", 0.45),
+                     (2.3, 0.6, "G3", 0.3), (3.6, 0.6, "C#4", 0.3),
+                     # one number changes, and the walls follow
+                     (5.55, 0.3, "D4", 0.45)], pan=0.2)
+    b.play("banjo", [(6.9 + 0.35 * i, 0.3, n, 0.3 + 0.015 * i) for i, n in enumerate("G3 A3 B3 D4 E4 G4 A4 B4".split())], pan=0.2)
+    b.play("accordion", [(10.6, 2.0, ["G3", "B3"], 0.3), (12.95, 1.8, ["C4", "E4"], 0.32)], pan=-0.25, gain=-7, swell=0.3)
+    # a tablet, then a cat: the same climb, each higher
+    b.play("banjo", [(15.5 + 0.21 * i, 0.2, ("G3", "B3", "D4", "G4")[i % 4], 0.26 + 0.02 * i) for i in range(8)], pan=0.2)
+    b.play("banjo", [(18.7 + 0.2 * i, 0.2, ("B3", "D4", "G4", "B4")[i % 4], 0.3 + 0.02 * i) for i in range(6)], pan=0.2)
+    b.play("accordion", [(20.5, 2.4, ["C3", "G3"], 0.3), (23.0, 2.2, ["D3", "A3"], 0.3)], pan=-0.25, gain=-7, swell=0.3)
+    b.play("banjo", [(25.4, 0.4, "D4", 0.45), (25.8, 1.4, ["G3", "B3", "G4"], 0.5)], pan=0.2)
+    b.play("upright bass", [(0.05, 2.0, "G1", 0.45), (5.55, 1.3, "D2", 0.45), (6.9, 2.8, "G1", 0.5), (12.95, 1.8, "C2", 0.45),
+                            (15.5, 1.7, "D2", 0.45), (18.7, 1.4, "E2", 0.45), (25.8, 1.5, "G1", 0.55)], pan=-0.15)
+    bed = b.render(film.END)
+    bed += effects[: len(bed)]
+
+    voice = np.zeros_like(bed)
+    lines = {"voice": "af_heart", "speed": 1.08, "lines": [{"at": at, "say": say} for at, say, _ in film.LINES]}
     for line, sound in assemble.spoken(lines, work):
         band.place(voice, np.repeat(sound[:, None], 2, 1) if sound.ndim == 1 else sound, line["at"])
     voice = sosfilt(butter(2, 75, "highpass", fs=band.RATE, output="sos"), voice, axis=0)
@@ -226,7 +300,7 @@ def main(card: str, work: Path) -> None:
     work = work.resolve()
     maker, factory, film = checkout(work, card)
     sys.path.insert(0, str(factory))
-    bed, voice = {"V20": v20, "V82": v82, "V86": v86, "V91": v91}[card](maker, work)
+    bed, voice = {"V20": v20, "V82": v82, "V86": v86, "V91": v91, "V92": v92, "V95": v95}[card](maker, work)
     with tempfile.TemporaryDirectory() as name:
         raw_bed, raw_voice = Path(name) / "bed.wav", Path(name) / "voice.wav"
         soundfile.write(raw_bed, bed, 48000, subtype="FLOAT")
