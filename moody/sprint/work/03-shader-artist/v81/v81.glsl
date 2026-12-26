@@ -165,8 +165,9 @@ vec3 globe(vec2 p, float t, float theta, float front, float shed, float other) {
         vec3 scattered = light * RAYLEIGH / RAYLEIGH.b;
         // The light that gets through dusk colors the air it crosses.
         vec3 through = light * (1.0 - light.b) * 0.55;
-        color += (scattered * 1.55 + through) * pow(density, 0.6) * 1.05;
+        color += (scattered * 1.55 + through) * pow(density, 0.6) * 1.05 * (1.0 - smoothstep(CENTER.y - 40.0, CENTER.y + 150.0, p.y));
     }
+    color += vec3(0.06, 0.09, 0.18) * cover(abs(rad - R - 5.0) - 3.0, 1.5) * smoothstep(CENTER.y - 40.0, CENTER.y + 120.0, p.y);
     if (rad < R) {
         // The planet turns under the light: the ground turns with the viewer.
         float c = cos(theta), s = sin(theta);
@@ -185,16 +186,25 @@ vec3 globe(vec2 p, float t, float theta, float front, float shed, float other) {
     vec2 me = onGlobe(theta, R);
     float x = p.x - me.x;
     float endY = me.y - 40.0 * cos(theta);
+    float side_ = R * sin(theta);
+    float startY = CENTER.y - sqrt((R + H) * (R + H) - side_ * side_);
+    // How much of its air the light has for this viewer, against the most it ever has, at sunset.
+    float most = crossed(vec2(CENTER.x - R, CENTER.y));
+    float amount = crossed(me) / most;
+    // A dark lane behind the beam, so that a color that is gone is seen to be gone.
+    if (p.y < endY) color *= 1.0 - 0.7 * cover(abs(x) - 62.0, 12.0) * smoothstep(0.0, 25.0, front - p.y) * smoothstep(startY - 60.0, startY, p.y);
     if (abs(x) < 57.0 && p.y < endY) {
         int i = clamp(int((x + 54.0) / 18.0), 0, 5);
         float offset = -45.0 + 18.0 * float(i);
-        float depth = crossed(vec2(me.x, p.y)); // One ray: the colors differ only in what the air takes.
+        // Spread evenly along the measured path, where the real air takes most at the very end, so that the
+        // colors are seen to go one after another.
+        float along = clamp((p.y - startY) / (endY - startY), 0.0, 1.0);
         float share = pow(0.55 / WAVE[i], 4.0);
-        float left = exp(-share * DEPTH * 2.0 * depth);
+        float left = exp(-1.12 * share / pow(0.55 / 0.66, 4.0) * amount * along);
         // A color thins away as the air takes it.
-        float stripe = cover(abs(x - offset) - 7.5 * smoothstep(0.02, 0.55, left), 1.0) * smoothstep(0.0, 25.0, front - p.y);
+        float stripe = cover(abs(x - offset) - 7.5 * smoothstep(0.12, 0.5, left), 1.0) * smoothstep(0.0, 25.0, front - p.y);
         float flow = 0.82 + 0.18 * sin(p.y * 0.05 - t * 14.0 + float(i));
-        color = mix(color, HUE[i] * flow * 1.05, stripe * sqrt(left));
+        color = mix(color, HUE[i] * flow * 1.05, stripe * smoothstep(0.13, 0.21, left));
     }
     // What falls out of the beam: each mote leaves where the blue was lost and drifts off it.
     if (shed > 0.0) {
@@ -202,7 +212,7 @@ vec3 globe(vec2 p, float t, float theta, float front, float shed, float other) {
         for (int k = 0; k < 90; k++) {
             float seed = float(k) * 7.31;
             float born = hash(seed);
-            float from = endY - born * born * 0.62 * (130.0 + 330.0 * sin(theta));
+            float from = mix(startY, endY, 0.08 + 0.55 * born);
             if (from > lowest) continue;
             float age = fract(t * (0.35 + 0.25 * hash(seed + 1.0)) + hash(seed + 2.0));
             float dir = hash(seed + 3.0) < 0.5 ? -1.0 : 1.0;

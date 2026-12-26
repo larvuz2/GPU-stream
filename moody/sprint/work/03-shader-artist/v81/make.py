@@ -44,7 +44,7 @@ LINES = (
     (12.8, "Air throws blue around the most, so it drops out on the way.", "air scatters blue most,|so it drops out on the way"),
     (16.1, "What is left for you is red.", "what is left for you|is red"),
     (18.45, "And the blue you lost?", "and the blue you lost?"),
-    (21.05, "It is somebody else's blue sky.", "somebody else's|blue sky"),
+    (21.05, "Some of it is somebody else's blue sky.", "some of it is somebody|else's blue sky"),
     (23.35, "Open moody dot tools.", ""),
 )
 
@@ -83,6 +83,7 @@ def overlay(t: float, spoken: list[float]) -> Image.Image:
         off = min(spoken[index] + 0.5, following - 0.05)
         for row, text in enumerate(rows):
             word(TEXT_X, 1490 - 66 * (len(rows) - 1) + 66 * row, text, CAPTION, WHITE, ramp(t, start - 0.1 if index else -1.0, off, 0.1))
+    word(TEXT_X, 300, "not to scale", CAPTION, WHITE, 0.8 * (ramp(t, 7.4, 16.0) + ramp(t, 18.3, 21.0)))
     word(TEXT_X, 1440, "Drawn in code.", CAPTION, WHITE, ramp(t, 23.1, 99.0))
     word(TEXT_X, 1520, "open moody.tools", ADDRESS, LIME, ramp(t, 23.2, 99.0))
     return picture
