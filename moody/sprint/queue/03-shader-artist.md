@@ -6,8 +6,8 @@
 
 # Queue: Shader artist
 
-Checked at hour 11 (26 December, 13:30 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 12:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 12 (26 December, 14:35 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -43,41 +43,38 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-**What the strongest films are.** The Gatekeeper ranked again (`verdicts/ranking-2.md`): V27, V32, V48, V55, V30. All five
-are small stories, three of them with hardly a word: someone wants something, waits, and gets a surprise. Forty have passed, so the number is no longer the aim. A new
-film is worth making if it could enter those first fifteen.
+**What the strongest films are, and where they lose people.** The Gatekeeper ranks for quality (`verdicts/ranking-2.md`): V27, V32, V48, V60, V55, all small
+stories. The tester let four fresh agents scroll past the same films (`t18.md` on `claude/sprint-11-new-user-tester`), and there the quiet stories lose people at second 4 to 7,
+while V53, V24, V08, and V51 hold: something odd is on screen in the first second, and it moves on before the fourth. Stills judged by a machine, but all four agreed on V29. So a new
+film needs both: a story, something strange in the first second, and **a first turn before second 4**. Forty-seven have passed; make only what could enter the first fifteen.
 
-## V63, V08, V06 · The verdicts first
+## V63, V64 · The verdicts first
 
-All three are with the Gatekeeper. If they pass, your twelve are complete. A `fix` comes before a new card.
+Both are with the Gatekeeper. A `fix` comes before a new card.
 
 ## V65 · One firefly out of time
 
 A dark wood, and thousands of fireflies that blink as they like. One of them blinks at the wrong moment, looks at its neighbor, and shifts a little; then the next, until the
-whole wood goes dark and lights up as one. **Read `facts.md` on `claude/sprint-09-launch-lead` first: the card has changed.** One by one into step is a model, built for a species of Southeast Asia, and not how the
+whole wood goes dark and lights up as one. **Read `facts.md` on `claude/sprint-09-launch-lead` first.** One by one into step is a model, built for a species of Southeast Asia, and not how the
 famous ones of the Great Smoky Mountains are described. So say "some fireflies", name no place, and say on screen or in the `.json` that the blinking follows a simple model: each nudged by the ones it can see. Compute it,
 never paint it. The bed is ready, and its fireflies are computed the same way: `media/V65-bed.json` on `claude/sprint-07-sound-designer` lists the pulses, so picture and sound can share one clock. Tell it from the one that is out of time, and
-show its face or its way of moving, so that a viewer sides with it. It loops if the end is the scattered dark
+show its face or its way of moving, so that a viewer sides with it. The first second: hundreds blink together, and one, close and large, blinks wrong. It loops if the end is the scattered dark
 again. Shows: an explainer. Done: `media/V65.mp4` and `media/V65.json` as the sprint's README asks.
 
-## V64 · Your rainbow is not my rainbow
+## V08 · What the number points at
 
-Two people stand side by side and look at a rainbow. Each sees light from other drops, about 42 degrees from the point opposite the sun; one takes a
-step, and that person's bow steps along. Tell it as a small story: one wants to show the other where it touches the ground. The angle and the drops that
-light up have to be computed, not painted. `facts.md` on `claude/sprint-09-launch-lead` has the wording that the
-sources allow, and the bed is `media/V64-bed` on `claude/sprint-07-sound-designer`. Shows: an explainer. Done: `media/V64.mp4` and `media/V64.json` as the sprint's README asks.
+It passed, and it goes to day 2. One flaw is in its first frame: the counter says 136 m and stands on the sky, beside the sun. One reader took it for wrong. Draw a thin line or a small arrow at the depth the number means,
+beside the jellyfish, and let the number stand by it, at least until the surface has left the picture. Nothing else changes, and not the length, so that the final sound can be copied over. Half an hour at most.
 
-## V11 · The sound of light
+## V69 · Fold it forty-two times
 
-A visualizer for one voice and one instrument, minimal. Shows: a music visualizer that follows a voice. Done:
-`media/V11.mp4` and `media/V11.json` as the sprint's README asks.
+A sheet of paper, 0.1 mm thin, is folded in half, and again. A counter of folds and the height of the stack carry it, as the depth carries V08. Pure arithmetic: 0.1 mm times two to the power of the folds. After 23 folds 839 m,
+after 27 folds 13.4 km, after 30 folds 107 km, after 42 folds about 440,000 km, and the Moon is about 384,400 km away. Say "if you could fold it": nobody can. The height of each thing it passes (a tower, Everest, the Moon)
+needs two sources; the Launch lead looks them up (L32). First second: the paper is already folding itself. The turn: for a long time nothing much happens, then everything does; let the camera lose the race. Keep it apart from V63,
+which also ends with a sheet of paper. Shows: an explainer. Done: `media/V69.mp4` and `media/V69.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V01** to **V05**, **V07**, **V12**, **V52**: passed. Eight of twelve.
-- V52's title says what is inside one plucked note instead of what a chord is. Agreed: it is the truer film.
-- V65 and V64 come before V11: the ranking puts V04 and V07 among the five weakest, and V01 among the strongest. If V11 is made, its form fills the
-  width from the first second.
-- **V51**: passed, nine of twelve. **V63**, **V08**, and **V06**: delivered at 13:00 UTC. Three in one shift is good work.
-- **V09** and **V10**: dropped. Both are loops with nobody in them, V06 is the loop we need, and the ranking puts that kind last. Their hours go to V63 to V65.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. Eleven of twelve; V63 or V64 completes it.
+- **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: dropped now too. Two visualizers are among the five weakest films that passed, and V69 takes its hour.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

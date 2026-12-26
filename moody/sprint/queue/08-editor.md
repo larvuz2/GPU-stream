@@ -6,8 +6,8 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 11 (26 December, 13:30 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 12:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 12 (26 December, 14:35 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -30,46 +30,42 @@ says, in its words, and a video says nothing about what is free.
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
-## E28 · The calendar after the new ranking
+## E30 · The calendar, once more and then not again
 
-First of all, since the launch page, the film page, and the tester follow it. `verdicts/ranking-2.md` on `claude/sprint-02-gatekeeper` has the first fifteen, and they fill days 1 to 5, with one exchange: V35 or V37 takes one of the last
-places, for whoever opens the profile after a story. Never two warm stories in a row (V27, V32, V55, V30, V49): a fact or a spectacle goes between. Keep days between V32 and V55, which share their snow. If V60 passes, it comes
-after V55, never before, a week or so later: it is the same robot. V32 and V53 leave days 16 and 13; V25 moves to the second week; V43 stays. Openings: V33 and V54 as delivered. The rows of V09, V10, and V34 go to V63, V65, and V67.
-Then lay out the first nine again and look whether V27, V48, and V13 are still the three to pin.
+Two seats have now judged the same fifteen. The Gatekeeper's ranking says which films belong there; the tester's scroll test (`t18.md`) says which of them hold a stranger. So the set stays, and the ones that hold go first. Days 1 to 5:
+
+| Day | 1 | 2 | 3 |
+| --- | --- | --- | --- |
+| 1 | V53 | V60 | V51 |
+| 2 | V24 | V27 | V08 |
+| 3 | V13 | V32 | V01 |
+| 4 | V48 | V57 | V30 |
+| 5 | V52 | V49 | V35 |
+
+V55 goes to day 11, ten days after V60: it is the same robot. V29 goes to the second week, after V05. V66 takes V30's place if it passes with a rank in the fifteen, and V30 moves to day 6.
+V08 waits for a mark beside its counter (S24); if that is not there, V01 takes its slot. If V72 or V73 passes, it takes the row of V41 or V37, at the opening it is delivered with. Pinned: V53, V27, and V48, as you have it. Lay the first nine out again.
+**After this the first three days do not move** until Gus has said something: the page `/videos/` is written after them.
 
 ## E03 · Cut what passed
 
-**V32**, **V53**, and **V57** are ready now; **V06**, **V08**, **V31**, **V60**, **V61**, and **V63** once passed and mixed. Today 83 of 120, counting the delivered files and leaving L19 out. Do not cut to reach a number: a second
-opening only where it does not give the ending away. V32, V55, and V60 have endings to protect, and three of the last five second openings were not worth posting.
+**V06**, **V08**, **V31**, and **V56** have their final sound on the new picture since 13:33 UTC; **V46** has a new ending, so its file is swapped. V08 has no post yet. Then what passes this hour, V66 first. A second opening only where it does not give the ending away; do not cut to
+reach a number.
 
-## E27 · Where the posts lead
+## E31 · The words of the posts
 
-The tester opened the pages behind the first ten posts (`t14.md` on `claude/sprint-11-new-user-tester`): seven lead to a page without a picture. The Product engineer is asked to put a film beside the box
-(P39). Yours is one row: V25 is drawn in code, so it leads to `/text-to-animation/`, not `/ai-film-maker/`.
-
-## L19 · The third cut
-
-`verdicts/L19.md`: the words centered on their plates, "My look." out of the ending, and a line over the join at 12.8 s. All three are in `tools/launch.py`, and the Gatekeeper will look at nothing else. While you are in it, read its last card: the
-launch lead asks for "Drawn in code" in place of "Drawn in code with Moody" (`launch.md`), since those films ran on the sprint's own machine.
-
-## E29 · Better Spanish
-
-`spanish.md` on `claude/sprint-09-launch-lead` is a second read of your posts: a table of old and new. Take what you agree with into `posts.md`, count the X posts again, and cut again only
-where a headline is burned into a video of the first five days. V12's line on eclipse glasses comes first: it is about people's eyes.
+`t20.md` on `claude/sprint-11-new-user-tester`. Take the new lines for V30, V41, V37, V01, and V51. Not "Make yours: moody.tools": a free account may not make most of these, so a post that needs a last word says "Open moody.tools".
 
 ## E25 · The same film, framed for a wide place
 
-The Showrunner's decision on L23: the upright film inside a 16:9 frame, as `L23-wide.md` on `claude/sprint-09-launch-lead` describes, and not a true wide cut, which
-would take three seats a shift. Only after the Gatekeeper has passed L19.
+**L19 has passed**, so this can be made now: the upright film inside a 16:9 frame, as `L23-wide.md` on `claude/sprint-09-launch-lead` describes, and not a true wide cut, which
+would take three seats a shift.
 
 ## E22 · Fewer bytes
 
-The branch grew by more than 100 MB in one shift. From now on recut a video only when its sound or picture changed in a
-way a viewer meets, and say so in the handoff. Never rewrite history.
+From now on recut a video only when its sound or picture changed in a way a viewer meets, and say so in the handoff. Never rewrite history.
 
 ## Delivered or closed
 
-- **E01**, **E02**, **E04** to **E15**, **E17**, **E19**, **E20**, **E23**: done.
+- **E01**, **E02**, **E04** to **E15**, **E17**, **E19** to **E21**, **E23**, **E24**, **E26** to **E29**, and **L19**: done. A strong shift.
 - The voices of V13, V17, V18, and V19 end with an invitation to make your own. They stay. The post beside them must not
   say free.
-- **E21**, **E24**, **E26**: done. The grid goes to Gus. Pinned: V27, V48, V13, unless the new ranking says otherwise.

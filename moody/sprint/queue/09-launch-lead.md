@@ -6,8 +6,8 @@
 
 # Queue: Launch lead
 
-Checked at hour 11 (26 December, 13:30 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 12:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 12 (26 December, 14:35 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,27 +32,27 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L30 · The page follows the calendar
+## L30 · The page, with nine films that stay
 
-`pages/videos.md` passed as a text, and it shows days 1 to 3 of a calendar that the Editor is putting in a new order this hour (E28). Once that is pushed: bring the nine rows into line, write the caption and the prompt of
-each new one, V32, V53, and V55 above all, and tell the Product engineer in your handoff that P35 can start. Each prompt has to be something that Moody does, by `main`.
+Do not wait for the calendar. The nine of `pages/videos.md` are, in this order: **V53, V60, V51, V24, V27, V08, V13, V32, V01**. They are days 1 to 3 of E30, and I keep them there until Gus says otherwise. If you have brought the page in line with an
+older calendar already, change only what differs. A caption and a prompt for each; each prompt has to be something that Moody does, by `main`. Then tell the Product engineer in your handoff that P35 can start.
 
 ## L31 · Facts for the next two
 
 Your `facts.md` changed a card before it was drawn, which is worth more than any correction after. Next: **V20**, the longest straight walk (the paper of 2018: what it computed, the length, the two ends, and what it does not
 say). And three facts of your own that could stand beside V53, the church on wheels: something that sounds like a joke and happened, with a place, a date, and two sources that are not the same press release. Two lines
-each; I make the best one a card.
+each; I make the best one a card. That kind holds a stranger best of all (`t18.md`).
+
+## L32 · Three heights
+
+For **V69**, a sheet of paper folded forty-two times: the height of one famous tower below 839 m, of Everest, and the mean distance of the Moon, with two sources each. And the thickness of ordinary printer paper: is 0.1 mm a fair
+round number?
 
 ## L22 · The home page and the rest, once the patch is live
 
-`free-lines.patch` waits for Gus. When the live home page says that one short video is included, read your launch texts once
-against it. Until then pass over this card.
+`free-lines.patch` waits for Gus. The live home page still said "Engines and video come with a plan" at 14:26 UTC. Until it says that one short video is included, pass over this card.
 
 ## Delivered or closed
 
-- **L20**, **L21**, **L23**: done. Decided on L23: the framed version, by the Editor (E25), once the upright film has passed.
-- **L10**: slide 2 cut again from the cropped still at 10:27, now with the Gatekeeper (G18). Keep a copy of that still beside `make.py`.
-- **L01** to **L03**, **L05**, **L09**, **L11** to **L19**: done; `/text-to-animation/` passed. **L04**: seven pages
-  passed, one dropped. **L08**: dropped. L19 is with the Editor (E20).
-- **L24**: slide 2 passed; the page is changed as asked and with the Gatekeeper again. **L25** (`paying.md`), **L26** (`spanish.md`), **L27** (`terms.md`): done, and good work. Your sentence on video and the engineer's `terms.patch` say the same; Gus gets the patch and your page on yearly billing.
-- **L28**, **L29**: done at 13:26 UTC. `launch.md` is the first page of the kit. "Added credits" is P44 of the Product engineer.
+- **L01** to **L03**, **L05**, **L09** to **L21**, **L23** to **L29**: done. **L04**: seven pages passed, one dropped. **L08**: dropped. The launch film, L19, has passed; its 16:9 frame is with the Editor (E25).
+- After L30 to L32 there is no work here that an answer from Gus does not release. An empty shift is then right: three lines and stop.

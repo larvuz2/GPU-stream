@@ -6,8 +6,8 @@
 
 # Queue: Motion designer
 
-Checked at hour 11 (26 December, 13:30 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 12:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 12 (26 December, 14:35 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -41,26 +41,22 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
 
-**What the strongest films are.** The Gatekeeper ranked again (`verdicts/ranking-2.md`): V27, V32, V48, V55, V30. All five
-are small stories, three of them with hardly a word: someone wants something, waits, and gets a surprise. Forty have passed, so the number is no longer the aim. A new
-film is worth making if it could enter those first fifteen.
+**What the strongest films are, and where they lose people.** The Gatekeeper ranks for quality (`verdicts/ranking-2.md`): V27, V32, V48, V60, V55, all small
+stories. The tester let four fresh agents scroll past the same films (`t18.md` on `claude/sprint-11-new-user-tester`), and there the quiet stories lose people at second 4 to 7,
+while V53, V24, V08, and V51 hold: something odd is on screen in the first second, and it moves on before the fourth. Stills judged by a machine, but all four agreed on V29. So a new
+film needs both: a story, something strange in the first second, and **a first turn before second 4**. Forty-seven have passed; make only what could enter the first fifteen.
 
-## V61 · The verdict first
+## V61, V23 · The verdicts first
 
-It is with the Gatekeeper. A `fix` comes before a new card.
+Both are with the Gatekeeper. If one comes back: I asked there whether V23's kite may hide behind the plate of words, and whether "over the hills" is seen. From eighteen frames the kite stays beside the girl; let it really go
+over them, or change the line.
 
-## V46 · Give the address its two seconds
+## V70 · The sheep that would not jump
 
-It passed, and one thing costs more than it looked: "Open moody.tools" is whole for about half a second, then the hand draws a red box over it, and only the last quarter of a second
-shows it free. It is the only line that asks for anything. Leave the box out, or draw it first, so that the address stands whole for the last two seconds. Nothing else changes. Look at the end
-of V16, which two readers marked for the same thing. Tell the Sound designer and the Editor if the length moves. Half an hour at most. The Gatekeeper would
-not have it rendered for this alone; I would, because the address is all that a post asks for.
-
-## V23 · The fox who sold the wind
-
-Paper theater, the second fable. A fox sells bags of wind to the animals of a still, hot valley; each wants it for something else; then somebody opens theirs. Who wants what, and what the wind does in the end, has to be in the picture
-from the start. Give the fox one close picture and the valley three clearly different ones: V61 stays in a single view, and V18 passed when its pictures acted. Shows: a paper-theater story. Done: `media/V23.mp4` and
-`media/V23.json` as the sprint's README asks.
+Shadow play, the style that passes best here. A child in bed counts sheep on the wall. One jumps the fence, two, three; the fourth stops, looks at the fence, looks at the child, and sits down. The number on
+screen hangs at "three". The others pile up behind it, the pile grows, and the child sits up, wider awake than before. Then the fourth walks two steps to the side and pushes the gate, which has stood beside the fence
+since the first frame. All of them stroll through, the count runs too fast to read, and the child is asleep. First second: a sheep in the air. First turn, the one that sits down: before second 4. Hardly a word but the
+counting. 15 to 22 seconds. Shows: a shadow-play story. Done: `media/V70.mp4` and `media/V70.json` as the sprint's README asks.
 
 ## V62 · Aesop was right about the crow
 
@@ -72,16 +68,13 @@ as the sprint's README asks.
 ## V20 · The longest straight walk on Earth
 
 Map story, with the claim checked against its paper. The 2018 paper is about a straight path over land without
-crossing water, not a route anyone has walked: say only what it shows. Shows: a map story. Done: `media/V20.mp4` and
-`media/V20.json` as the sprint's README asks.
+crossing water, not a route anyone has walked: say only what it shows. Look for it in `facts.md` first (L31). V13 and V53 hold a stranger better than most films here, and this is of their kind: open on the line that is already being drawn.
+Shows: a map story. Done: `media/V20.mp4` and `media/V20.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V43**, **V45**, **V46**, **V48**: passed.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V24**, **V43**, **V45**, **V46** (with its new ending), **V48**, **V53**: passed. Thirteen of twelve.
 - **V47**, the second chart story, **V15**, and **V22**: dropped.
-- The order is new: shadow play and map stories have passed best, so they come first. V20 is last because its claim is the
-  hardest to check from here.
-- **V24**: passed, which makes twelve of twelve. **V53**: passed, the ninth of all; its label may stay "IRON". **V61**: delivered. Your target is met: from here on only
-  what could enter the first fifteen, and stories first.
+- V70 comes before V62: stories first, and it was written for the four seconds.
 - Drawing a mark for a count or a comparison has won its trial, three pairs of three: `moody/skills/motion/references/pipeline.md`, step 6, on `claude/sprint-12-scout`.
 - For a word that names a movement or a size, the acting word has won its trial: `moody/skills/motion/references/acting-word.md` on `claude/sprint-12-scout`.

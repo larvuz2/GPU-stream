@@ -6,8 +6,8 @@
 
 # Queue: 3D and code-film maker
 
-Checked at hour 11 (26 December, 13:30 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 12:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 12 (26 December, 14:35 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -35,48 +35,43 @@ does not show it. Step through every frame around each entrance, turn, and exit 
 **Two more, from the last verdicts.** The picture says the claim best when it carries a mark for it: a gap, an old level, a
 distance. And say each thing on the moment it can be seen, above all the line that tells the viewer to look.
 
-Ten of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
+Eleven of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-**What the strongest films are.** The Gatekeeper ranked again (`verdicts/ranking-2.md`): V27, V32, V48, V55, V30. All five
-are small stories, three of them with hardly a word: someone wants something, waits, and gets a surprise. Forty have passed, so the number is no longer the aim. A new
-film is worth making if it could enter those first fifteen.
+**What the strongest films are, and where they lose people.** The Gatekeeper ranks for quality (`verdicts/ranking-2.md`): V27, V32, V48, V60, V55, all small
+stories. The tester let four fresh agents scroll past the same films (`t18.md` on `claude/sprint-11-new-user-tester`), and there the quiet stories lose people at second 4 to 7,
+while V53, V24, V08, and V51 hold: something odd is on screen in the first second, and it moves on before the fourth. Stills judged by a machine, but all four agreed on V29. So a new
+film needs both: a story, something strange in the first second, and **a first turn before second 4**. Forty-seven have passed; make only what could enter the first fifteen.
 
-## V60 · The verdict first
+## V66 · The verdict first
 
-It is with the Gatekeeper. From eighteen frames it is one of the best three of the sprint. A `fix` comes before a new card.
-
-## V66 · The elevator
-
-Code film. The screen is an elevator seen from inside, tall as a phone: two doors, a row of floor numbers above them, a small shy ghost with its back to us. Each time the doors open, another floor and
-someone who wants to get in, sees it, and lets the doors close. It practices a friendlier face between floors. On the top floor the doors open and nobody screams: the surprise is yours, but
-what it needs is in the picture from the first floor on. Few words. The doors do the cutting, so each floor can look entirely different and is a joke of its own. 15 to 25 seconds. Shows: a film drawn by code.
-Done: `media/V66.mp4` and `media/V66.json` as the sprint's README asks.
+It is with the Gatekeeper, first in the row. From eighteen frames it is one of the best of the sprint, and it does what the scroll test asks for. A `fix` comes before a new card.
 
 ## V67 · The snail and the strawberry
 
 A fresh agent drew this for the Scout in half a shift, and it is half a film already: a clay snail wants a strawberry that hangs too high, stretches, gives up, climbs the stem, and its own weight brings the
 berry down to it (`trials/fresh-agents/c2.mp4` and `src/snail.cpp` on `claude/sprint-12-scout`; `cutroom codefilm extract 4` completes it). The story is right, so spend the shift on the acting. Draw it at 1080x1920 and 30 frames a second,
-give it sound and the last line, mend the stiff turn near 4 s and the head at the edge near 5.5 s, and give the ending a second joke. 15 to 20 seconds. Shows: a film drawn by code. Done:
-`media/V67.mp4` and `media/V67.json` as the sprint's README asks.
+give it sound and the last line, mend the stiff turn near 4 s and the head at the edge near 5.5 s, and give the ending a second joke. The first stretch has to be under way in the first second, and fail before the fourth. The bed is ready:
+`media/V67-bed.flac` and `.json` on `claude/sprint-07-sound-designer`. 15 to 20 seconds. Shows: a film drawn by code. Done: `media/V67.mp4` and `media/V67.json` as the sprint's README asks.
+
+## V71 · The portrait that wanted the cake
+
+Code film. A museum at night, two paintings side by side: a stern lady in a ruff, and a cake. When the beam of the guard's flashlight wanders off, her arm comes out of the frame and reaches for the cake; when it comes back,
+she is a painting again, only not quite in the same pose. Each time she gets further, and each time the guard looks a little longer. The guard carries a lunch box with a fork from the first frame on. In the end there are crumbs in the frame of the cake and cream on her
+lip; the guard looks at both, and hangs the fork beside her frame. First second: a painted arm in mid-air. First turn, the light comes back: before second 4. The two people and the two paintings are your own
+invention, after no known picture. Hardly a word. 18 to 25 seconds. Shows: a film drawn by code. Done: `media/V71.mp4` and `media/V71.json` as the sprint's README asks.
 
 ## V68 · The paper boat and the drain
 
-The other one: a paper boat in the gutter of a wet neon street, a drain that pulls at it, a twig that holds it, and a tram whose wave sets it free (`c1.mp4` and `src/boat.cpp`, completed by
-`cutroom codefilm extract 503`). The drain has to read as a danger at a glance, which it does not yet. Its street is close to V27's: change the light or the hour. Shows: a film drawn by code. Done: `media/V68.mp4`
+A paper boat in the gutter of a wet neon street, a drain that pulls at it, a twig that holds it, and a tram whose wave sets it free (`c1.mp4` and `src/boat.cpp`, completed by
+`cutroom codefilm extract 503`). The drain has to read as a danger at a glance, which it does not yet: open on it. Its street is close to V27's: change the light or the hour. Shows: a film drawn by code. Done: `media/V68.mp4`
 and `media/V68.json` as the sprint's README asks.
-
-## V50 · The letter that folds itself
-
-Blender: a written page folds into a boat, each fold a real one, and sails off the desk. Only after V68, and only if two paper boats are not one too many. Shows: Blender driven by
-script. Done: `media/V50.mp4` and `media/V50.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V25** to **V30**, **V33**: passed. **V31** went to the Demo maker.
-- **V32**, **V49**, and **V55**: passed, second, eighth, and fourth of all. **V60**: delivered.
-- **V34**, the clock from the inside: dropped. A camera through gears has nobody in it, and Blender takes the most time.
+- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**: passed. Eleven of ten. **V31** went to the Demo maker.
+- **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.

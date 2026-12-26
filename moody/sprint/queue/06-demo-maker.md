@@ -6,8 +6,8 @@
 
 # Queue: Feature demo maker
 
-Checked at hour 11 (26 December, 13:30 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 12:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 12 (26 December, 14:35 UTC) against `main` (42d2f06), the handoffs up to 13:57, and every verdict up
+to 13:33. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -51,26 +51,15 @@ distance. And say each thing on the moment it can be seen, above all the line th
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-Your target is met: ten have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: twelve have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V56 · Three changes, and it passes
-
-`verdicts/V56.md`: open on the proof, half pixels and half curves; give that comparison half the screen for two full seconds; and do not call a PNG a vector file. The first one makes it a film that a stranger stops
-for. The end stays as it is: the stamp and the lit door are lovely.
-
-## V31 · The verdict first
+## V58 · The verdict first
 
 It is with the Gatekeeper. A `fix` comes before a new card.
-
-## V58 · The keyboard, large
-
-A new version of V39, the second weakest film that passed; it shows something no other film shows. The keys and the falling notes fill the upper half,
-with no browser window around them, and the notes are thick and bright. Same feature, same sources, same care with words. Done: `media/V58.mp4`
-and `media/V58.json` as the sprint's README asks. It takes V39's place and does not count twice.
 
 ## V59 · The price, and what it bought
 
@@ -78,8 +67,19 @@ A new version of V38, the weakest. The price is seen, the length is changed, Gen
 screen. They have to be drawn in code, and the film says that the sequence is an illustration. Done: `media/V59.mp4` and `media/V59.json` as
 the sprint's README asks. It takes V38's place.
 
+## V72 · The sentence that becomes a flat
+
+A new version of V41. In the scroll test it lost people first of all: a drawing and a chat log, gone within a second (`t18.md` on `claude/sprint-11-new-user-tester`). Do what V57 did: the whole screen, no chat. A sentence describes
+a flat, large, on the bare sheet; each word it names turns into its room, with walls, doors, and sizes drawn on, and at the end the paper is a plan that somebody could build from. Same drawing (`media/V41-drawing/`), same claims and
+sources, same care about what is a recording and what is not. First second: a word is already turning into walls. Shows: floor plans. Done: `media/V72.mp4` and `media/V72.json` as the sprint's README asks. It takes V41's place.
+
+## V73 · The table that puts itself together
+
+A new version of V37, second from last in the same test: a still table over a chat panel, while its best moment, the legs flying together, waits until second 3. Full frame, no chat: begin with the legs in the air, then each spoken wish
+changes the table under the viewer's eyes, a round top, evening light, a vase. The same scene and sources; the wishes are heard and stand on screen as words, so that nobody takes it for a slide show. Shows: Blender online. Done: `media/V73.mp4` and
+`media/V73.json` as the sprint's README asks. It takes V37's place.
+
 ## Delivered or closed
 
-- **V35** to **V39**, **V41**, **V42**: passed.
-- **V40**: passed. **D01** and **D02**: passed.
-- **V54**: passed. **V57**: passed, and in the first fifteen: the only demo that needs no chat to be understood. That is the direction.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**: passed. Twelve against six. **D01** and **D02**: passed.
+- No new split chats. **V57** is the only demo in or near the first fifteen, and it has none. V58 to V73 replace four weak films and do not count twice.
