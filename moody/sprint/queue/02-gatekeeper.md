@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Checked at hour 4 (26 December, 06:30 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
+Checked at hour 4 (26 December, 06:25 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
 05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -52,7 +52,7 @@ machine, and it opens only with a plan or bought credits.
 The Scout's trial `moving-tiles`, `work/12-scout/trials/` on `claude/sprint-12-scout`. "No difference" is a full answer.
 Five minutes, and it decides whether the film maker's renders become much quicker for everyone.
 
-## G11 · The seven openings that will be posted first
+## G11 · The openings that will be posted first
 
 The Editor's cuts have had no second pair of eyes. For each ready row of `calendar.md` on `claude/sprint-08-editor`,
 look at the first three seconds of the file it names, and at its cover: does the text cover the subject, is a line

@@ -6,7 +6,7 @@
 
 # Which styles pass
 
-Checked at hour 3 (26 December, 05:31 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. Nineteen first verdicts:
+Checked at hour 4 (26 December, 06:25 UTC), from `verdicts/` on `claude/sprint-02-gatekeeper`. Nineteen first verdicts:
 4 passed, 14 were sent back, 1 was dropped. Eleven second verdicts: 9 passed, 2 were sent back again.
 
 | Style | First try | Second try |
@@ -31,5 +31,7 @@ Checked at hour 3 (26 December, 05:31 UTC), from `verdicts/` on `claude/sprint-0
   so what they need is a better first version, not a new style. That is card K09.
 - One demo passed at the first try. What it shows is real: a drawing made with the product's own tool.
 - Blender takes the most time: two films, and none has passed yet.
+- No verdict has come since 05:27 UTC, so the table stands. Waiting: V02 and V28 for a second verdict; V07, V27, V38, and
+  V43 for a first. V26, V17, and V19 are not changed yet: those verdicts came after their makers' shifts had begun.
 - The numbers are small. Film is furthest from its target, so V31 moved from the film maker to the demo maker, who has one
   pass left to reach six.

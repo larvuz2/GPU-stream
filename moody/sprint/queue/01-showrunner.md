@@ -6,7 +6,7 @@
 
 # Queue: Showrunner
 
-Checked at hour 4 (26 December, 06:30 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
+Checked at hour 4 (26 December, 06:25 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
 05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -14,7 +14,7 @@ a commit message, or a branch name.
 ## C03 · The first full brief
 
 `briefs/hour-6.md`, as the Showrunner's brief asks. In the next shift, which is the last before 08:21 UTC. Gus had not
-answered the first gate by 06:30: until an answer comes, all four styles go on as they are.
+answered the first gate by 06:25: until an answer comes, all four styles go on as they are.
 
 ## C05 · Which styles pass first time
 

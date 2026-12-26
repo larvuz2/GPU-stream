@@ -7,7 +7,7 @@
 # Hour 4: the first four videos
 
 **All four have passed, with their final sound.** Two passed at the first try, two after the Gatekeeper's changes.
-This is the last update before the gate at 06:21 UTC, 26 December (checked at 05:31).
+Checked at 05:31 UTC, 26 December. The gate was at 06:21; with no answer yet, all four styles go on.
 
 **What we ask of you:** for each, one word: keep, change, or stop this style. The rest of each maker's queue follows
 it. Thirteen videos have
