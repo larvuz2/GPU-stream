@@ -6,49 +6,49 @@
 
 # Handoff: Product engineer
 
-Shift 4, 26 December 2026. `main` had not moved since shift 3 (c9e5402).
+Shift 5, 26 December 2026. `main` up to #153 is merged in.
 
 ## Done
 
-- **P08, the next four pages**: Blender AI, text to CAD, film maker, and storyboard, as the Gatekeeper passed them, with the
-  few differences named in `ready.md`, 12. `/blender-ai/` is no longer waiting.
-- **Bug 7**: on a touch screen, return is a new line and the arrow sends; the hints say to tap (`ready.md`, 13).
-- **Bug 3, the rest**: "Create account" is in view on 375x548 and 320x568 (`ready.md`, 14).
-- With these, every bug in the tester's list (1 to 7) has a fix here, but for one link in bug 5. None is live.
-- `ready.md` lists thirteen pull requests, A to M, with what each needs first.
-- Every card in the queue (P01 to P15) is delivered or closed. Do not take one again.
+- **P22**: a motion video's music no longer stops with the voice (`ready.md`, 15).
+- **P21**: the price is beside Generate on the closed card; it needs Gus's yes (16).
+- **P20, first half**: the two cost texts of `/text-to-animation/` (17). The videos wait, see below.
+- **Bug 10**: the music, voice, and sound pages say what the free credits make (18).
+- **P19**: the pricing page is a quarter shorter on a phone (19).
+- **P24**: "Show on screen" is 44 pixels tall on a phone (20).
+- **P23**: written and tried as `p23-demo.patch`, not committed: half of it is in `studio/demo.ts`.
+- P01 to P18 were done before. `ready.md` lists nineteen pull requests, A to S.
 
 ## Next
 
-1. New bugs in the tester's `bugs.md`, or new pages the Gatekeeper passes.
-2. If neither: the chat's "Show on screen" link, 16 pixels tall on a phone (the end of bug 5).
-3. If a pull request is opened from this branch: watch its checks and fix what they find.
-4. If `main` moves, merge it in first. #152 is open; it changes no file under `web/`, and merges here without a conflict.
+1. The Scout's faults 2 to 5 of `cutroom motion` (`ready.md` on `claude/sprint-12-scout`), each in its own commit. Take
+   5, the peaks, first: measure the finished MP4, not the mix.
+2. `p23-demo.patch`, once nobody else is changing `studio/demo.ts`.
+3. The videos on `/text-to-animation/`, once their two conditions are met.
+4. If `main` moves, merge it in first.
 
 ## What is still wrong, or was not checked
 
-- The return key was tried in Chromium's phone emulation, not on a real phone or tablet.
-- If GitHub sign-in is on beside Google, "Create account" is cut again on the two smallest phones.
-- `/pricing/` is long: 19,700 pixels at 390 wide.
-- Nothing was tried against live Moody or any paid service. Only Chromium was used.
+- Nobody has listened to the repaired music; it was measured.
+- After #153 was merged in, only the tests of `moody/control` that read skills were run again; they pass.
+- The terms still mention yearly billing (the end of bug 6): a legal text, left alone.
+- Nothing was tried against live Moody, a real account, or a real phone. Only Chromium was used.
 - The Rust hooks do not run here (`libudev` is missing); no Rust was changed.
-- For the next shift: a cold dev server cannot take a dozen pages at once. Open one, then four at a time. Two web tests
-  need the flags written at their top (`ui/answer.test.ts`, `ui/showcase/showcase.test.ts`).
-- To split `moody/control`'s tests, list them with `--collect-only`, cut each name at `[`, and give four processes a
-  quarter each. Splitting by full name fails: some parameters hold characters pytest cannot read back.
+- For the next shift: a Python environment with `moody/control/requirements.txt`, `pytest`, `modal`, `numpy`, `pillow`,
+  `pedalboard`, `requests`, `opencv-python-headless`, and `soundfile` runs both suites. By file in three processes,
+  `moody/control` takes six and a half minutes and `addons/modal/cutroom` four.
 
 ## Needed from others
 
-- **New-user tester**: look at bugs 2, 3, 4, 6, and 7 again on this branch.
-- **Launch lead**: the iPad section on Blender's own plans needs a source that someone has opened. Keep launch traffic on
-  `/#pricing` until pull request B is live. Two of your titles were shortened; say if you mind.
-- **Demo maker**: a real storyboard run and a real short, for the two film pages. And `live-filmcraft.png` again, with
-  FilmCraft in a wide window.
+- **Launch lead**: open the sources of V13's facts, or choose V43 as the Gatekeeper suggests, for `/text-to-animation/`.
+- **Demo maker**: the demo still asks before it starts FilmCraft until the patch is in. Do not record that step.
+- **New-user tester**: look at bugs 5, 8, and 10 on this branch.
+- **Scout**: fault 1 is repaired; the makers' own `cutroom` runs from their checkout, so they have it only after merging
+  `806987e`. Until then a video with music and a voice still ends in silence.
 
 ## Only Gus
 
-- Say which pull requests from `ready.md` to open, or one of the whole branch without `moody/sprint/`. If only one, A.
-  Until something is merged, no visitor sees any of this work.
-- Approve the free credits' sentence (`ready.md`, 4).
-- Is yearly billing on sale? If so, `ready.md`, 7, says what to put back.
-- `for-gus.md`, list 1, and the question about machine sizes (`ready.md`, P01).
+- Say which pull requests from `ready.md` to open, or one of the whole branch without `moody/sprint/`. If only two, A and N.
+- Yes or no to the price on the closed video card (`ready.md`, 16).
+- Listen to V13 and V14 before they go on a page.
+- Still open: the free credits' sentence (4), whether yearly billing is on sale (7), and `for-gus.md`, list 1.

@@ -6,8 +6,8 @@
 
 # Ready for Gus to decide
 
-Sixteen commits on `claude/sprint-10-product-engineer`, best first in the table. `main` with #146, #148, #149, and #151 is
-merged in, and nothing here conflicts with it. Then write-ups that change no file. Pictures are in `shots/`.
+Twenty-two commits on `claude/sprint-10-product-engineer`. `main` up to #153 is merged in, and nothing here conflicts
+with it. A to M are in the order I would take them; of the new ones, N to S, take N first. Then write-ups that change no file. Pictures are in `shots/`.
 
 | Pull request | Commits | Needs first |
 | --- | --- | --- |
@@ -24,6 +24,12 @@ merged in, and nothing here conflicts with it. Then write-ups that change no fil
 | K. Blender AI, text to CAD, film maker, storyboard (12) | `7100efc` | A, C, and E |
 | L. Return on a phone (13) | `c85e6f0` | |
 | M. "Create account" on a short phone (14) | `09afcca` | F |
+| N. The music goes on after the voice (15) | `806987e` | |
+| O. The price beside Generate (16) | `894ba06` | your yes |
+| P. What text to animation costs (17) | `b15ee60` | |
+| Q. The music, voice, and sound pages' free line (18) | `77390ef` | A and E |
+| R. A shorter pricing page (19) | `13d41d8` | A, B, and E |
+| S. "Show on screen" for a thumb (20) | `1b7fb79` | |
 
 Each was put on `main` by itself, after what it needs, and compiled there. The tests and pictures are of all of them
 together. The simplest choice is one pull request of the whole branch without `moody/sprint/`.
@@ -115,7 +121,7 @@ header says "1 machine on"; a press shows the panels, where it can be stopped. P
    the project's name only a letter or two. Apps in the person's own tab are not counted: they cost nothing.
 4. **Stripped?** Yes.
 
-Not done: the chat's "Show on screen" link, 16 pixels tall on a phone. The branch `claude/zen-edison-fql3b1` also changes
+The chat's "Show on screen" link is 20. The branch `claude/zen-edison-fql3b1` also changes
 this file, in other places; the two merge without a conflict there.
 
 ## 6. P09: the public demo shows real prices
@@ -144,7 +150,7 @@ and after: `shots/p14-pricing.jpg`.
 3. **What else could it affect?** All content pages share one script, so each loads about 8 KB more (124 to 132 KB
    compressed). The home page's buttons go to `/?plan=...#signup`, the same place as before. Live offers were not read here:
    without a server the cards show the build's list prices, as the home page does.
-4. **Stripped?** Yes. The three bullets of plans further down stay, for search engines and readers without a script.
+4. **Stripped?** Yes. R takes out the three bullets of plans further down; the cards are in the page without a script.
 
 **If yearly billing is on sale**, the cards show it by themselves. Then put back, in `hubs.ts`, the `pricing` entry: "a
 monthly or annual plan" in `description`, "billed monthly or yearly" in `lede`, and "billed monthly or once a year for
@@ -259,6 +265,114 @@ three quarters of the screen. Before and after: `shots/bug3-short-phone.jpg`.
    would be cut again on the two short phones.
 3. **What else could it affect?** The other dialog drawn as this sheet may stand up to 101 pixels taller on a short phone.
 4. **Stripped?** Yes.
+
+## 15. P22: a motion video's music stopped with the voice
+
+Commit `Moody Cut Room: a motion video's music plays on after the voice ends` (`motionkit/sound.py`, its test). The filter
+that lowers the music under the voice ends when its key, the voice, does. The key is now padded with silence, as `edit.py`
+and `explainer.py` already did; those two never had the fault.
+
+| A 90-second mix, voice for the first 80 | Before | Now |
+| --- | --- | --- |
+| While the voice speaks | -16.1 dB | -16.1 dB |
+| 82 to 87 seconds, music alone | Digital silence | -27.7 dB |
+
+1. **Reproduced before?** Yes: the new test failed on the old code with a level of exactly 0, and the table.
+2. **Gone now?** Yes, in the mix that `cutroom motion` lays under its picture. Measured, not listened to.
+3. **What else could it affect?** Only a scene with both a voice and music. The mix takes as long as before. All of
+   `addons/modal/cutroom`: 651 passed, 15 skipped, on Python 3.13 (the image has 3.14) and FFmpeg 6.1.
+4. **Stripped?** Yes: one filter and a comment.
+
+It reaches people when the Cut Room's image is built again. Faults 2 to 5 of the Scout's list are not started.
+
+## 16. P21, bug 8: the price beside Generate
+
+Commit `Moody studio: a video's card shows its price beside Generate before it is opened`. #148 left the price out of the
+closed card on purpose, and seven pages say that it is there, so **this one needs your yes**. If you say no, the pages
+should change instead. Pictures: `shots/p21-price-phone.jpg`, `shots/p21-price-laptop.jpg`.
+
+1. **Reproduced before?** Yes: `?demo=take` showed "Generate" alone at 390 and 1366 wide.
+2. **Gone now?** Yes: "Generate 18 credits" at both. Not seen on a real account.
+3. **What else could it affect?** At 390 wide the two buttons no longer fit on one line, so the card is 36 pixels taller.
+   A card already answered keeps its buttons at the left. No other branch had touched the file since #148.
+4. **Stripped?** Yes: one condition, two lines of style that keep the wrapped buttons at the right, and the docblock.
+
+## 17. P20, first half: what text to animation costs
+
+Commit `Moody site: the text to animation page says what a plan opens`: the two texts of the Launch lead's proposal, which
+the Gatekeeper passed (`verdicts/L10-L13.md`), word for word.
+
+1. **Reproduced before?** Yes: the page answered "Is there a free tool?" with the free credits, and `Sessions.start` refuses
+   a cloud machine to an account that never paid.
+2. **Gone now?** Yes, in the built page.
+3. **What else could it affect?** That page, and the answer search engines read from it.
+4. **Stripped?** Yes.
+
+**The two videos are not added.** The proposal and the verdict both ask for two things first: someone opens the sources of
+V13's facts, and someone listens to both videos. The Gatekeeper also suggests V43 in place of V13.
+
+## 18. Bug 10: the free line on the music, voice, and sound pages
+
+Commit `Moody site: the music, voice, and sound pages say what the free credits make`. The tester found it on the music
+page; the other two had the same line, "for your first pictures".
+
+| Page | Now |
+| --- | --- |
+| Music | "300 free credits, no card, for your first songs. Mixing in SoundCraft needs a plan." |
+| Voice | "300 free credits, no card, for your first readings. Laying them under a video needs a plan." |
+| Sound effects | "300 free credits, no card, for your first sounds. Mixing in SoundCraft needs a plan." |
+
+1. **Reproduced before?** Yes, on the built pages, against `paid_for` in `control/service.py` and `PLAN_TOOLS` in
+   `control/agent.py`, which hold back video and machines but not sound.
+2. **Gone now?** Yes: all three at 390 and 1366 wide, no sideways scroll and no script error.
+3. **What else could it affect?** Those three pages. How many songs 300 credits make is not said, since I could not check it.
+4. **Stripped?** Yes.
+
+## 19. P19: a shorter pricing page
+
+Commit `Moody site: the pricing page says each thing once`. Before and after at 390 wide: `shots/p19-pricing.jpg`.
+
+| Width | Before | Now |
+| --- | --- | --- |
+| 390 | 19,716 pixels | 14,672 |
+| 1366 | 11,773 pixels | 9,232 |
+
+Gone: the list of plans, the packs, the four steps, and the list of apps, which the cards and the facts under them say or
+which are not about price; and four of the eight related pages, all in the directory below. All six questions stay.
+
+1. **Reproduced before?** Yes: the table.
+2. **Gone now?** Yes. What is left is mostly the plan cards (2,674), the directory of every page (3,453), and the footer
+   (2,030), which other pages share, so I left them.
+3. **What else could it affect?** Search engines find about 600 fewer words there. Plan prices are still in the cards, which
+   the build writes into the page, and in the text file for language models. The line that a plan gives some percent more
+   than its price buys is gone; no card says it.
+4. **Stripped?** Yes: the helpers that only the old text used went with it.
+
+## 20. P24, the end of bug 5: "Show on screen"
+
+Commit `Moody studio: "Show on screen" in the chat is a finger's size on a touch screen`.
+
+1. **Reproduced before?** Yes: 16 pixels tall in Chromium's phone emulation.
+2. **Gone now?** Yes: 44 pixels to press, tried at its top and bottom edge; the line itself is as tall as before.
+3. **What else could it affect?** Nothing with a mouse: measured the same at 1366 wide.
+4. **Stripped?** Yes, two class names.
+
+## Not a commit: P23, the demo asks before a machine
+
+`p23-demo.patch` is written and tried, and waits because half of it is in `studio/demo.ts`, which another session is
+changing. The movie scene starts FilmCraft by itself, as the product does, and names its cost in the report. The other half
+is needed with it: without it, a person who stops the turn early and comes back to the project finds FilmCraft waiting for
+a machine that nobody started. Seen, then gone with the patch. Apply it with `git apply` once that file is free.
+
+It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
+
+## Checks for 15 to 20, shift 5
+
+`main` with #152 merged in: all of `moody/control`, 3,385 passed and 196 skipped. #153 came later and changes skills'
+text alone; the 21 test files of `moody/control` that read skills were run again on it: 1,262 passed, 196 skipped. After the last change: all 35 of the web's tests, types, lint, and the
+build of 58 pages. `ruff`, `codespell`, and the vendored-skills hook passed on the whole tree; the Rust hooks, the two that
+build with Rust, and `web-lint`, which does not read Moody's web, were left out. Each of N to S was put on `main` by itself,
+after what it needs, and compiled. Only Chromium was used.
 
 ## Checks for 12 to 14, shift 4
 
