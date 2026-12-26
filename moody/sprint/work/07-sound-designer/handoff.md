@@ -43,8 +43,8 @@ V49, V51, V54 as they come back, then new deliveries (V31 is being drawn).
 ## Not checked, and what failed
 
 Nobody has heard any of it: these are measurements. I looked at frames for V45's whale and V51; the other cue times rest
-on the makers' times and the voice's word times. `ruff` passed on `tools/`; `codespell` and `pre-commit` are not installed
-here and were not run. V45's first water was nearly silent by the end of the gap; it is louder now.
+on the makers' times and the voice's word times. `ruff` and `codespell` passed on my folder; `pre-commit` is not installed
+here, so its other hooks were not run. V45's first water was nearly silent by the end of the gap; it is louder now.
 
 ## For Gus
 
