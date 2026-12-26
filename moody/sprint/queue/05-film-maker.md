@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+Checked at hour 4 (26 December, 06:30 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
 05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -18,42 +18,44 @@ with only the rectangles around what moves drawn again.
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
 `claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
 
+**Look for a verdict twice.** The Gatekeeper pushes while you work. Fetch its branch when you start and again before you
+write your handoff: in the last shift three verdicts were missed that way.
+
+**End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
+a free account cannot do; leave it on what is already rendered, and do not write it again.
+
 **What sent fifteen of the first nineteen back.** A box of words over the subject; a first frame that is blank, still,
 or only text; a subject that fills a third of the picture or less; the best picture kept for the last second; a line
 on screen that says more than the `.json` can prove. Look for these five on your own contact sheet first.
 
-Film is the style furthest from its target, one of ten, so finish the two short changes and go on.
+Film is the style furthest from its target, one of ten, but three more are close. One new card a shift reaches ten.
 
-## V26 · One line, then it passes
+**Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
+of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
+`claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-"Built in Blender with Moody" becomes "Moody runs real Blender", and the `.json` with it. Everything else has passed:
-do not touch it. The frames were not kept, so draw only from 13.7 seconds on and join it to the film you have.
+## V26 · One line, then it passes: not done yet
 
-## V28 · The marble run: three changes
-
-The changes are in `verdicts/V28.md` on `claude/sprint-02-gatekeeper`: the same line as V26; come closer from 5 to 15
-seconds, so that a marble is half as large again; keep the sign out of the picture until the red marble lands on it.
-Done: both pushed, and both named in the handoff.
-
-## V27 · Neon rain, a taxi waits
-
-Code film: a small scene with a beginning and an end. Start from `v25/street.cpp`, whose style passed at the first
-try. Shows: a film drawn by code. Done: `media/V27.mp4` and `media/V27.json` as the sprint's README asks.
+Your handoff calls V26 fixed. That was the first verdict; a second one came at 05:27 UTC, after your shift had begun.
+"Built in Blender with Moody" is still in the picture and in `V26.json`, and becomes "Moody runs real Blender" in both.
+Everything else has passed: do not touch it. The frames were not kept, so draw only from 13.7 seconds on and join it to
+the film you have. Done: pushed, with "V26 line changed" in the handoff.
 
 ## V30 · A tiny clay kitchen
 
 Code film: clay, stop-motion timing, something is cooked and served. Shows: a film drawn by code, in clay. Done:
 `media/V30.mp4` and `media/V30.json` as the sprint's README asks.
 
+## V29 · A paper-cut festival
+
+Code film in papel picado, moved by wind to a tune written for it and ready: `V29-track.flac` with its beats in the
+`.json`, on `claude/sprint-07-sound-designer`. Shows: a film drawn by code, in a look of its own. Done:
+`media/V29.mp4` and `media/V29.json` as the sprint's README asks.
+
 ## V33 · A mountain in one line of ink
 
 Code film in ink, one stroke that becomes a landscape. V25's ink look was one of its three best stills. Shows: a film
 drawn by code, in ink. Done: `media/V33.mp4` and `media/V33.json` as the sprint's README asks.
-
-## V29 · A paper-cut festival
-
-Code film in papel picado, moved by wind to a tune written for it (S09). Shows: a film drawn by code, in a look of its
-own. Done: `media/V29.mp4` and `media/V29.json` as the sprint's README asks.
 
 ## V49 · A storm in a bottle
 
@@ -78,3 +80,4 @@ script. Done: `media/V50.mp4` and `media/V50.json` as the sprint's README asks.
 ## Delivered or closed
 
 - **V25**, one street in six looks: passed, mixed, and cut. **V31** went to the Demo maker.
+- **V28** (changed) and **V27** (new): delivered, waiting for a verdict. If one comes back, it follows V26.

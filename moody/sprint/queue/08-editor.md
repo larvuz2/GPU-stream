@@ -6,46 +6,47 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+Checked at hour 4 (26 December, 06:30 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
 05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 **What not to claim, in any card.** The agent does not quote a price, ask about budgets, or keep a running total. What
-is true: a *video* waits on a card that shows its price in credits, and by default nothing is made until the person
-presses Generate. Do not name a video or image model, and say "cloud machine", never "cloud GPU". The 300 free credits
-pay for conversation, writing, and pictures, not for video or cloud machines, Blender among them: never suggest that a
-first video or Blender is free. A script run on the sprint's own machine was not "built with Moody": write "Moody runs
-real Blender" or "drawn in code".
+is true: a *video* waits on a card, the card shows its price in credits once it is opened, and by default nothing is
+made until the person presses Generate. The agent does not ask before it starts a cloud machine: never show that it
+does. Do not name a video or image model, and say "cloud machine", never "cloud GPU". The 300 free credits pay for
+conversation, writing, and pictures, not for video or cloud machines. Blender and the motion styles run on one: never
+suggest that a first video, a motion-graphics video, or Blender is free. A script run on the sprint's own machine was
+not "built with Moody": write "Moody runs real Blender" or "drawn in code".
 
-**End cards.** "Make yours at moody.tools" or "Open moody.tools", with nothing about free credits under it.
+**End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
+a free account cannot do; leave it on what is already rendered, and do not write it again.
 
 ## E03 · Cut what passes
 
-Every new `verdict: pass` with a final mix, the best first. Seven videos are cut: 21 of 120, with the seven delivered
-files counted as opening `a`.
+Every new `verdict: pass` with a final mix, the best first. Thirteen videos are cut: 39 of 120, with the delivered files
+counted as opening `a`. Next, once each has passed: V28, V02, V27, V43, V38, V26. V28's and V02's specs are older than
+their pictures.
 
-## E10 · Specs again for changed pictures
+## E13 · The openings the Gatekeeper sends back
 
-V04, V16, V18, V37, and V39 have passed on their changed pictures. Set the times from the makers' files; the cuts
-follow their mix, which the Sound designer has first in the queue. V26, V28, and V17 after they pass.
+`verdicts/cuts-1.md` on `claude/sprint-02-gatekeeper`, when it is there: repair what it names before you cut anything
+new. These are the first files Gus will post.
 
-## E09 · Specs and words for what is new
+## E14 · The first line, read against Moody's own rules
 
-V41, which has passed, then V02 and V19, which are being changed: three openings, a cover, and the words in
-`posts.md`. V02's post repeats only what its `.json` proves. V41's may not say that the file opens in a named program,
-nor call it a permit drawing. V37's may not say "free".
+`main` now has rules for a video's first seconds, each with its source:
+`moody/skills/video/references/first-seconds.md`, and `social-media.md` beside it. Hold the thirteen ready posts and
+headlines against them. Rewrite those that open with a setup instead of the surprise, name the rule in one word, and
+leave the rest alone. No search for trends, and no claim the video does not make.
 
-## E11 · Where each post leads
+## E15 · What a post promises
 
-A post for V01 that opens the home page asks a stranger to start again. For each of the seven ready posts, name the
-page of moody.tools it should lead to, with a reason in one line, and put it in the calendar. The Launch lead has
-proposed pages for search (`pages/` on its branch); use only what is live today.
-
-## E12 · Rows for the rest
-
-V42, V46, V47, V48, V50, and V51 have no row. Give each one, or say which weaker card gives up its place.
+A person who comes from a motion-graphics or Blender video needs a plan before they can make one. Read all posts and
+headlines once with that in mind: no line may let a stranger think that the first one is free, in English or in Spanish.
+Done: the list of changed lines in the handoff.
 
 ## Delivered or closed
 
-- **E01**, **E02**, **E04** to **E08**: done.
+- **E01**, **E02**, **E04** to **E12**: done. V01, V03, V04, V13, V14, V16, V18, V25, V35, V36, V37, V39, and V41 are
+  cut.

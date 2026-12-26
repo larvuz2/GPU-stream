@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+Checked at hour 4 (26 December, 06:30 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
 05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -17,6 +17,12 @@ on two independent search results at least, and the `.json` says so.
 **Pace.** A `fix` comes before any new card; a second `fix` on one card is worth one more try, not two. Then one new
 card a shift, and the rest of the shift on making it better: run `look.py` (`work/02-gatekeeper/tools/` on
 `claude/sprint-02-gatekeeper`) and fix what it and `bar.md` show before you deliver.
+
+**Look for a verdict twice.** The Gatekeeper pushes while you work. Fetch its branch when you start and again before you
+write your handoff: in the last shift three verdicts were missed that way.
+
+**End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
+a free account cannot do; leave it on what is already rendered, and do not write it again.
 
 **What sent fifteen of the first nineteen back.** A box of words over the subject; a first frame that is blank, still,
 or only text; a subject that fills a third of the picture or less; the best picture kept for the last second; a line
@@ -32,18 +38,13 @@ Both styles have their next card below. Each film needs at least three clearly d
 
 `verdicts/V17.md` on `claude/sprint-02-gatekeeper`: the small planet in the hook is orange, not blue; "+18 days" stays
 for three seconds, with the time taken from Mercury; the source line and the title move 20 pixels left. It is dropped
-if the answer is still under two seconds.
+if the answer is still under two seconds. The verdict came after your last shift had begun, so neither this nor V19 is
+done yet: both come before anything new.
 
 ## V19 · Three changes
 
 `verdicts/V19.md`: she stands on the rock's flat top; the two lines say where she runs; the lighthouse blinks while
 the lantern goes under and she looks at it.
-
-## V43 · The town where the border runs through the houses
-
-Map story: Baarle, on the border of Belgium and the Netherlands. V13's sketch over a map, now with a street and a
-front door that decides the country. Check every claim twice, above all the one about front doors. Shows: a map story,
-a style that passed. Done: `media/V43.mp4` and `media/V43.json` as the sprint's README asks.
 
 ## V21 · Three words that used to mean the opposite
 
@@ -92,5 +93,6 @@ Shadow play, 20 seconds of suspense, no gore. Only once V19 or V48 has passed. S
 
 ## Delivered or closed
 
-- **V13**, **V14**: passed, mixed, and cut. **V16**, **V18**: passed at the second try.
+- **V13**, **V14**: passed, mixed, and cut. **V16**, **V18**: passed at the second try, mixed, and cut.
+- **V43**: delivered, waiting for its verdict.
 - **V15**: dropped, and **V22** with it. V45 takes their place.

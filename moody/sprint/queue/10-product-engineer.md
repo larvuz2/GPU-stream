@@ -6,43 +6,52 @@
 
 # Queue: Product engineer
 
-Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+Checked at hour 4 (26 December, 06:30 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
 05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 Another session is changing `studio/Workspace.tsx`, `studio/Dashboard.tsx`, `studio/demo.ts`, `studio/ads/`,
-`studio/growth/`, and `control/agent.py`; pull request #152 changes the skills `cinematic`, `movie`, `previs-film`,
-`storytelling`, and `video`, and `control/approaches.json`. Change nothing there. If `main` has moved, merge it first.
+`studio/growth/`, and `control/agent.py`; pull request #153 changes the skills `studio`, `cutroom`, and `video`, and
+`agents/sound.md`. Change nothing there. `main` has moved: #152 is in it, and merges into your branch without a
+conflict. Merge it first, and run the tests it touches again.
 
-## P16 · The four pages that passed since
+## P22 · A motion video loses its music when the voice stops
 
-`/ai-film-maker/`, `/blender-ai/`, `/text-to-cad/`, and `/ai-storyboard-generator/`, from the Launch lead's `pages/`
-with the exact old and new text, and the second round of `verdicts/L04.md`. Two corrections come from that verdict:
-`/blender-ai/` says "a plan or bought credits", and the storyboard page names no image model. "From $20 a month" uses
-the constant. With the three you built, seven pages are ready where the sprint asked for six. Done: one commit, in
-`ready.md` with the four answers.
+A fault in the product, found by the Scout and described with its figures in `ready.md` on `claude/sprint-12-scout`
+("For `addons/`", 1): in `addons/modal/cutroom/scripts/motionkit/sound.py`, the filter that lowers the music under the
+voice ends with the voice, so the rest of the video is silent. Whoever makes a motion video with a voice and music gets
+that ending. Reproduce it, repair it, and add a test that fails on the old code. If you have time, faults 2 to 5 of the
+same list, each in its own commit. Done: in `ready.md` with the four answers.
 
-## P17 · On a phone, return sends half a message
+## P21 · The price beside Generate
 
-Bug 7 of the tester's list: `studio/Composer.tsx`, `landing/PromptBox.tsx`, and the hint in `studio/Conversation.tsx`.
-On a touch screen, return adds a line, the arrow sends, and the hint says to tap an answer. Ask the browser about the
-pointer, not the width: a narrow window on a laptop keeps Enter. The new hint needs its translations if the studio has
-any.
+Bug 8 of the tester's list: seven pages say that a video's card shows its price, and the card shows it only once it is
+opened. #148 left it out on purpose, so this is Gus's choice. Prepare it so that a yes is enough: the price beside
+Generate on the closed card in `studio/take/TakeCard.tsx`, in its own commit, with a picture before and after at 390 and
+1366 wide. Look first whether another branch is changing that file.
 
-## P18 · "Create account" on the smallest phones
+## P20 · Videos on `/text-to-animation/`
 
-What is left of bug 3: at 375x548 the button is still cut. If the form cannot fit, say in the sheet that it scrolls.
+When `pages/text-to-animation.md` has a pass (G10). Its two corrected lines about cost come first and in their own
+commit, since the page now lets a reader think that free credits make a motion-graphics video. Then the videos:
+posters first, nothing heavy before the person presses play.
+
+## P23 · The demo asks where the product does not
+
+Bug 9: `studio/demoMovie.ts` stops to ask before it starts a cloud machine, and by the code the product does not. Make
+the demo do what the product does. If the file is among those another session is changing, write down the change and
+leave it.
+
+## P24 · "Show on screen", big enough for a thumb
+
+The rest of bug 5: the link in the chat is 16 pixels tall on a phone.
 
 ## P19 · Shorten the pricing page
 
 19,700 pixels at 390 wide, and the text repeats the cards that now stand above it. Take out what the cards say, keep
 the answers. Text only, in its own commit.
 
-## P20 · Videos on `/text-to-animation/`
-
-When the Launch lead's proposal (L13) has a pass (G10): posters first, nothing heavy before the person presses play.
-
 ## Delivered or closed
 
-- **P01** to **P15**: done. **P07** is live; the rest wait for Gus as pull requests A to J of `ready.md`.
+- **P01** to **P18**: done. **P07** is live; the rest wait for Gus as pull requests A to M of `ready.md`.

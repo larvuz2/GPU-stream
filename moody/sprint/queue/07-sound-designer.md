@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Checked at hour 3 (26 December, 05:31 UTC) against `main` (c9e5402), the handoffs of shift 3, and every verdict up to
+Checked at hour 4 (26 December, 06:30 UTC) against `main` (d0bf100), the handoffs of shift 4, and every verdict up to
 05:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -14,28 +14,28 @@ a commit message, or a branch name.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S03 · Six that have passed
+## S11 · New pictures, the likeliest to pass first
 
-1. **V04**: the same track, new picture. Check that the camera's moves still meet the hits near 4 and 10 s.
-2. **V41**, new.
-3. **V37** (new times, 16.3 s) and **V39** (voice unchanged; the music is the instrument itself, so keep it).
-4. **V16** (19.2 s) and **V18** (25.8 s): both drafts fall silent for the last second, and the mix has to carry
-   through it.
+No passed picture is without its mix, so for once do not wait for the verdict. **V28** (new picture, last caption and
+camera; the times are the same), **V02** (27.4 s now, and the lines moved: `LINES` in `v02/make.py`), **V27** (your bed
+under its events; the times are in the film maker's handoff), **V43** (a pop for each of the 22 pieces, a door; silent
+from 26 s as drafted), **V38**. For **V07** check level and end only: its sound is your track. If a verdict arrives
+while you work, a passed picture goes first. **V26**, **V17**, and **V19** still change: wait for them.
 
-**V02**, **V17**, **V19**, **V26**, and **V28** wait for their pictures.
+## S12 · The last second of every final
 
-## S09 · Two pieces of music the film maker needs
+Thirteen finals are about to be posted, and a loop on a phone runs the end into the beginning. Measure the last second
+and the first half second of each: does it cut off, fall silent, or jump in level? Repair what does. Done: a table in
+your folder, and the repaired files named for the Editor.
 
-A tune for **V29**, the paper-cut festival: 20 to 25 seconds, bright, made for paper that moves in wind, no borrowed
-melody. A bed of rain and a distant city for **V27**. Each with beats and levels in a `.json`, as for the visualizers.
-When the pile is done. Done: `media/V29-track.flac`, `media/V27-bed.flac`, and their `.json`.
+## S13 · Music and sound for the next films
 
-## S10 · The bed called tense, on a phone
-
-You say it is mostly bass and may be faint on a phone. Give it a middle, as you did for V07, and measure what is left
-above 200 Hz. Done: the new `bed-tense.flac`, with both figures in the handoff.
+A short bed with small kitchen sounds for **V30**, the clay kitchen (stop-motion timing, 12 pictures a second); one
+struck and slowly fading tone for **V12**, the eclipse, that opens at totality; and for **V52** the notes of one string,
+whole, halved, in thirds, and in quarters, each with its time and frequency in the `.json`. All synthesized. Done: three
+`.flac` files, each with its `.json`.
 
 ## Delivered or closed
 
-- **S01**, **S02**, **S04**, **S05**, **S06**, **S07**: done. Final: **V01**, **V03**, **V13**, **V14**, **V25**,
-  **V35**, **V36**.
+- **S01** to **S07**, **S09**, **S10**: done. Every passed video has its final mix. **V29**'s tune and **V27**'s bed are
+  ready.
