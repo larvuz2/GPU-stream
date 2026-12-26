@@ -3,13 +3,14 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 //
 // V29, "One paper bird": papel picado banners in the wind. A bird cut into the biggest banner tugs at its bridges, a
-// gust tears it out, it climbs past the other banners, and the last gust brings a bird out of every one of them.
+// gust tears it out, it climbs past the other banners, turning over like paper, and the last gust brings a bird out of every one of them.
 //
 // Everything is flat paper drawn from signed distances. A sheet is a distance function in its own coordinates (negative
 // on paper); coverage is that distance measured against a pixel, and its shadow is the same function read at an offset
 // with a wider edge, so a hole that is punched is punched in the light too, after recipe 286 of C++ 3D Styles
 // (petergpt and contributors, MIT). The wind moves a sheet by bending the coordinates it is read at. The gusts fall at
-// 0, 7.5 and 15.5 s and the last chord at 20 s, where the track written for this film puts them.
+// 0, 7.5, and 13.5 s and the last chord at 18 s: where the track written for this film puts them, less the two
+// seconds `make.py` cuts from its climb.
 //
 //   paper FIRST COUNT > frames.rgb     (30 fps, 1080x1920, packed RGB)
 #include <algorithm>
@@ -90,9 +91,9 @@ float bird(V2 p, float flap, bool blink = false) {
 // How hard the wind blows: a breeze, and three gusts that hit at once and die away.
 float wind(float t) {
     float g = .35f;
-    for (float at : {0.f, 7.5f, 15.5f})
+    for (float at : {0.f, 7.5f, 13.5f})
         if (t >= at - .15f) g += smooth(at - .15f, at + .15f, t) * std::exp(-std::max(0.f, t - at) * .75f) * 1.15f;
-    return g * (1 - .75f * smooth(20.f, 21.5f, t));
+    return g * (1 - .75f * smooth(18.f, 19.5f, t));
 }
 // The wind summed over time, so that a gust speeds the flutter up without ever jumping its phase.
 float phase(float t) {
@@ -173,7 +174,7 @@ float banner(V2 p, const Flag& f, float t) {
         cut(circle(q, {0, 0}, 58));
         cut(std::max(std::fabs(std::sin(3 * a)) * r - 7, std::max(80 - r, r - 190)));
     } else { // the hole a bird left, or has not left yet
-        float open = t < 15.5f + .12f * (f.seed % 6) ? 0 : 1;
+        float open = t < 13.5f + .12f * (f.seed % 6) ? 0 : 1;
         float b = bird(q * (1 / 1.08f), .45f) * 1.08f;
         cut(open ? window : std::max(window, -b));
     }
@@ -272,13 +273,23 @@ void string_line(Canvas& c, const Cam& cam, float y_world, float sag) {
 }
 
 // A free bird: a sheet of its own, turned to `angle` and `size` pixels to a bird unit.
-void flyer(Canvas& c, V2 at, float size, float angle, float flap, int color, int facing, float lift, bool blink = false) {
+// One paper bird. `facing` runs from 1 (to the right) to -1: between them the sheet is seen at a slant, narrowing to its
+// edge and opening again on the other side, its shadow with it.
+void flyer(Canvas& c, V2 at, float size, float angle, float flap, int color, float facing, float lift, bool blink = false) {
     float r = 280 * size, ca = std::cos(angle), sa = std::sin(angle);
+    const float wide = std::max(.06f, std::fabs(facing)), side = facing < 0 ? -1.f : 1.f;
     if (at.x + r < 0 || at.x - r > W || at.y + r < 0 || at.y - r > H) return;
     auto sdf = [&](V2 s) {
         V2 p = (s - at) * (1 / size);
-        V2 q{(p.x * ca + p.y * sa) * facing, -p.x * sa + p.y * ca};
-        return bird(q, flap, blink) * size;
+        V2 q{(p.x * ca + p.y * sa) * side / wide, -p.x * sa + p.y * ca};
+        float d = bird(q, flap, blink);
+        if (wide < .999f) {
+            // The squeeze bends distances; dividing by the slope brings the edge back to one pixel.
+            float gx = (bird(q + V2{.5f, 0}, flap, blink) - d) * 2 / wide, gy = (bird(q + V2{0, .5f}, flap, blink) - d) * 2;
+            float slope = std::sqrt(gx * gx + gy * gy);
+            d = slope > .2f ? d / slope : d * wide;
+        }
+        return d * size;
     };
     lay(c, int(at.x - r), int(at.y - r), int(at.x + r), int(at.y + r), sdf, rgb(color), .32f, lift);
 }
@@ -308,7 +319,7 @@ std::vector<Flag> rows() {
 }
 
 void sky(Canvas& c, const Cam& cam, float t) {
-    float dusk = smooth(13, 19, t);
+    float dusk = smooth(11, 17, t);
 #pragma omp parallel for
     for (int y = 0; y < H; ++y) {
         float v = float(y) / H;
@@ -353,9 +364,9 @@ void sky(Canvas& c, const Cam& cam, float t) {
 // Where the hero bird is once it is out, in world units, and how big.
 V2 hero_path(float t) {
     struct K { float t; V2 p; };
-    static const K keys[] = {{7.5f, {550, 900}}, {8.3f, {690, 800}}, {9.5f, {340, 420}},  {11.0f, {730, -160}},
-                             {12.5f, {370, -760}}, {14.0f, {690, -1340}}, {15.5f, {540, -1760}}, {18.0f, {560, -1900}},
-                             {20.0f, {540, -1840}}, {22.0f, {540, -1835}}};
+    static const K keys[] = {{7.5f, {550, 900}}, {8.3f, {690, 800}}, {9.5f, {340, 420}},  {10.7f, {500, -300}},
+                             {12.0f, {640, -1050}}, {13.5f, {540, -1760}}, {16.0f, {560, -1900}}, {18.0f, {540, -1840}},
+                             {20.0f, {540, -1835}}};
     const int n = sizeof keys / sizeof keys[0];
     if (t <= keys[0].t) return keys[0].p;
     for (int i = 0; i + 1 < n; ++i)
@@ -366,6 +377,14 @@ V2 hero_path(float t) {
             return (p1 * 2 + (p2 - p0) * u + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * u2 + (p1 * 3 - p0 - p2 * 3 + p3) * u3) * .5f;
         }
     return keys[n - 1].p;
+}
+
+// Which way the hero faces once out: it turns twice in the climb, each turn six frames long.
+float heading(float t) {
+    float f = 1;
+    f *= std::cos(PI * clamp01((t - 8.55f) / .2f));
+    f *= std::cos(PI * clamp01((t - 9.85f) / .2f));
+    return f;
 }
 
 Cam camera(float t) {
@@ -382,7 +401,7 @@ Cam camera(float t) {
         V2 lead = hero_path(t + .25f);
         float follow = smooth(7.5f, 9.0f, t);
         c.at = {540 + (lead.x - 540) * .25f * follow, 900 + (lead.y - 900) * follow + 60 * follow};
-        c.zoom = 1.32f - .48f * out + .1f * smooth(18.0f, 21.0f, t);
+        c.zoom = 1.32f - .48f * out + .1f * smooth(16.0f, 19.0f, t);
     }
     return c;
 }
@@ -419,26 +438,26 @@ void frame(int n, std::vector<uint8_t>& out) {
         V2 p = hero_path(t), v = hero_path(t + .05f) - hero_path(t - .05f);
         float pop = smooth(7.5f, 8.1f, t);
         if (t < 7.75f) p = p + V2{0, -30 * std::sin((t - 7.5f) * 4 * PI)};
-        int facing = v.x >= -6 || t > 15.2f ? 1 : -1;
+        float facing = heading(t);
         float angle = std::clamp(std::atan2(v.y, std::fabs(v.x) + 30) * .6f, -.55f, .4f) * facing;
-        float flap = std::sin((t - 7.5f) * 2 * PI * (t < 20 ? 3 : 1.5f));
+        float flap = std::sin((t - 7.5f) * 2 * PI * (t < 18 ? 3 : 1.5f));
         float start = 1.1f * HERO.w / 760 * cam.zoom;
-        float size = t < 8.6f ? start + (1.55f - start) * smooth(7.5f, 8.6f, t) : 1.55f - .15f * smooth(9, 11, t) + .1f * smooth(15.5f, 17, t);
-        flyer(c, cam.screen(p + V2{0, t > 15.5f ? bob : 0}), size, angle, flap, 0xfff6ea, facing, 30 + 40 * pop);
+        float size = t < 8.6f ? start + (1.55f - start) * smooth(7.5f, 8.6f, t) : 1.55f - .15f * smooth(9, 11, t) + .1f * smooth(13.5f, 15, t);
+        flyer(c, cam.screen(p + V2{0, t > 13.5f ? bob : 0}), size, angle, flap, 0xfff6ea, facing, 30 + 40 * pop);
     }
     // A bird from every banner that had a hole, then more on the wind, wheeling around the hero.
-    if (t >= 15.5f) {
+    if (t >= 13.5f) {
         V2 centre = cam.screen(hero_path(t));
         for (int i = 0; i < 46; ++i) {
-            float born = 15.5f + .045f * i, age = t - born;
+            float born = 13.5f + .045f * i, age = t - born;
             if (age < 0) continue;
             float go = smooth(0, 1.6f, age);
-            float ring = 250 + 600 * hash(i, 3), a = i * 2.39996f + (t - 15.5f) * (.9f - .35f * hash(i, 4)) * (1 - .8f * smooth(19.6f, 21, t));
+            float ring = 250 + 600 * hash(i, 3), a = i * 2.39996f + (t - 13.5f) * (.9f - .35f * hash(i, 4)) * (1 - .8f * smooth(17.6f, 19, t));
             V2 to = centre + V2{std::cos(a) * ring * .9f, std::sin(a) * ring * 1.35f};
             V2 from{540 + (hash(i, 5) - .5f) * 1300, 300 + 1700 * hash(i, 6)};
             V2 p = from + (to - from) * go;
             float flap = std::sin((t * (2.5f + hash(i, 7)) + hash(i, 8)) * 2 * PI);
-            int facing = -std::sin(a) >= 0 ? 1 : -1;
+            float facing = std::clamp(-std::sin(a) * 6, -1.f, 1.f);
             flyer(c, p, .24f + .3f * hash(i, 9), .2f * std::sin(a * 2), flap, INK[i % 8], facing, 20 + 30 * hash(i, 10));
         }
     }

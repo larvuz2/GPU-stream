@@ -15,9 +15,9 @@
  ],
  "credits": [
   "C++ 3D Styles by petergpt and contributors (MIT); Archivo Black (OFL); no outside models, textures, or sounds.",
-  "Music: V29-track, synthesized in code by the Sound designer"
+  "Music: V29-track, synthesized in code by the Sound designer, two seconds of its climb cut out"
  ],
- "seconds": 22,
+ "seconds": 20,
  "sound": "draft",
  "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v29/make.py"
 }

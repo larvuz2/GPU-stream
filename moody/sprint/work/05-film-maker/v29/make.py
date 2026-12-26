@@ -6,8 +6,8 @@
     git fetch origin claude/sprint-07-sound-designer
     /opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v29/make.py
 
-22 s at 30 fps. The captions are drawn with V25's `pill`, from its `make.py`. The track is the Sound designer's
-`V29-track.flac`, read from its branch, so that it is not copied into this one.
+20 s at 30 fps. The captions are drawn with V25's `pill`, from its `make.py`. The track is the Sound designer's
+`V29-track.flac`, read from its branch, so that it is not copied into this one; `CUT` takes two seconds out of it.
 """
 
 import importlib.util
@@ -20,10 +20,13 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "media" / "V29.mp4"
 TRACK = "origin/claude/sprint-07-sound-designer:moody/sprint/work/07-sound-designer/media/V29-track.flac"
-W, H, FPS, SECONDS = 1080, 1920, 30, 22
+W, H, FPS, SECONDS = 1080, 1920, 30, 20
 CAPTIONS = [(0.0, 3.4, "One paper bird", 290, 92), (0.0, 3.4, "wants out.", 430, 92), (5.2, 7.2, "Almost...", 290, 84), (8.3, 10.2, "There it goes.", 290, 84),
-            (16.2, 18.4, "Now they all want out.", 290, 72), (18.8, 22.0, "Moody draws films", 280, 84),
-            (19.2, 22.0, "in code", 430, 84), (19.6, 22.0, "Open moody.tools", 1390, 70)]
+            (14.2, 16.4, "Now they all want out.", 290, 72), (16.8, 20.0, "Moody draws films", 280, 84),
+            (17.2, 20.0, "in code", 430, 84), (17.6, 20.0, "Open moody.tools", 1390, 70)]
+# Two seconds of the climb, a whole bar of the track, are left out of it: the beat and the gust stay where the picture is.
+CUT = ("[1:a]asplit[a][b];[a]atrim=0:11.015[head];[b]atrim=12.985,asetpts=PTS-STARTPTS[tail];"
+       "[head][tail]acrossfade=d=0.03[sound]")
 
 _spec = importlib.util.spec_from_file_location("v25", HERE.parent / "v25" / "make.py")
 v25 = importlib.util.module_from_spec(_spec)
@@ -53,7 +56,8 @@ def main() -> None:
         renderer = subprocess.Popen([str(binary), "0", str(SECONDS * FPS)], stdout=subprocess.PIPE)
         encoder = subprocess.Popen(
             ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-             "-i", str(track), "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "slow", "-crf",
+             "-i", str(track), "-filter_complex", CUT, "-map", "0:v", "-map", "[sound]", "-vf",
+             "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "slow", "-crf",
              "22", "-maxrate", "3900k", "-bufsize", "7800k", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
              "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags",
              "+faststart", str(OUT)],
