@@ -17,8 +17,18 @@ python=/opt/moody-tools/bin/python
 dir=moody/sprint/work/04-motion-designer
 git -C "$repo" show "$from:$dir/media/$card.mp4" > "$work/draft.mp4"
 for file in script.txt speed voice-name; do git -C "$repo" show "$from:$dir/motion/$card/$file" > "$work/$file"; done
-"$python" "$repo/moody/sprint/tools/say.py" "$work/script.txt" --out "$work/voice" \
+speak="$repo/moody/sprint/tools/say.py"
+if git -C "$repo" cat-file -e "$from:$dir/motion/$card/read-aloud" 2>/dev/null; then
+    git -C "$repo" show "$from:$dir/read_aloud.py" > "$work/read_aloud.py"
+    speak="$work/read_aloud.py"
+fi
+"$python" "$speak" "$work/script.txt" --out "$work/voice" \
     --voice "$(cat "$work/voice-name")" --speed "$(cat "$work/speed")" --gap 0.14
+if git -C "$repo" cat-file -e "$from:$dir/motion/$card/pause" 2>/dev/null; then
+    git -C "$repo" show "$from:$dir/motion/$card/pause" > "$work/pause"
+    git -C "$repo" show "$from:$dir/pause.py" > "$work/pause.py"
+    "$python" "$work/pause.py" "$work"
+fi
 if [ -f "$here/$script" ]; then
     "$python" "$here/$script" "$work/voice.motion.json" "$work"
 else

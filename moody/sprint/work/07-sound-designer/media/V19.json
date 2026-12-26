@@ -13,10 +13,9 @@
     "Story: written for this video",
     "Voice: Kokoro (Apache-2.0), bm_george",
     "Font: IM Fell English (OFL)",
-    "Shadow Play stage and puppet: the Cut Room; lighthouse, lantern, and tide drawn in motion/styles/lamp.py",
-    "Music and effects: Sound designer (tools/story.py), synthesized"
+    "Shadow Play stage and puppet: the Cut Room; lighthouse, lantern, and tide drawn in motion/styles/lamp.py"
   ],
-  "seconds": 29.4,
+  "seconds": 29.3,
   "sound": "final",
   "remake": "sh moody/sprint/work/07-sound-designer/tools/narrated.sh V19"
 }

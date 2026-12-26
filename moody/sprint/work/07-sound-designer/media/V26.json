@@ -9,13 +9,12 @@
       "source": "v26/room.py builds every object and move in Blender 5.3 (bpy)."
     },
     {
-      "text": "Built in Blender with Moody",
-      "source": "moody.tools' Blender app: moody/catalog.json lists blender as available; moody/skills/blender. The public page was not opened from this machine."
+      "text": "Moody runs real Blender",
+      "source": "https://moody.tools/blender-online/, as the Gatekeeper's V26 verdict reports the live page. This film itself was built by v26/room.py on the sprint's machine."
     }
   ],
   "credits": [
-    "Blender (GPL); no outside models, textures, or sounds.",
-    "Music and effects: Sound designer (tools/v26.py), synthesized"
+    "Blender (GPL); no outside models, textures, or sounds."
   ],
   "seconds": 17,
   "sound": "final",

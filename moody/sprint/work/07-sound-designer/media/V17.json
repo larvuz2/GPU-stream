@@ -20,8 +20,7 @@
   "credits": [
     "Voice: Kokoro (Apache-2.0), am_michael",
     "Fonts: the chart style's (OFL)",
-    "Planets, orbits, and bars drawn in motion/styles/orbit.py",
-    "Music and effects: Sound designer (tools/story.py), synthesized"
+    "Planets, orbits, and bars drawn in motion/styles/orbit.py"
   ],
   "seconds": 23.6,
   "sound": "final",

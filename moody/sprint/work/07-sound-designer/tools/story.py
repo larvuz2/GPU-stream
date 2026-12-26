@@ -92,6 +92,7 @@ STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4, "V19": 0.55}
 # V19's blinks, on the words and frames of the card's `layout.py`: the lighthouse's ring, the lantern's click.
 TOWER = [("empty", 0, (2,)), ("blinked", 0, (0, 11)), ("fun", 0, (4,)), ("blinked", 1, (2, 13)), ("so", 0, (0, 10, 20)),
          ("faster", 0, (-4, 6, 14)), ("faster", 1, (-4, 3, 9, 15, 21)), ("tide", 0, (0, 20)), ("ran", 0, (4, 22, 40)),
+         ("lantern", 0, (-2, 16)), ("sank", 0, (4,)), ("under", 0, (8,)), ("waves", 0, (2, 20)),
          ("warning", 0, (-2, 12)), ("moody", 0, (4,))]
 LANTERN = [("the", 0, (0,)), ("flashed", 0, (2,)), ("flashed", 1, (0, 11)), ("flashed", 2, (-2, 7, 16))]
 
@@ -123,9 +124,9 @@ CUES = {
             ("hit", "fell", 0, 18, -12), ("whoosh", "he", 4, -14, -12), ("jump", "landed", 0, 0, -12),
             ("bell", "there", 0, 0, -14), ("splash", "broke", 0, 0, -5), ("shimmer", "came", 0, -4, -9),
             ("bell", "some", 0, 0, -14), ("bell", "tell", 0, -2, -12), ("tick", "dot", 0, 0, 0)],
-    "V19": [*[("blink", word, nth, f, -13) for word, nth, frames in TOWER for f in frames],
+    "V19": [*[("blink", word, nth, f, -16 if word == "faster" else -13) for word, nth, frames in TOWER for f in frames],
             *[("switch", word, nth, f, -8) for word, nth, frames in LANTERN for f in frames],
-            ("hit", "stopped", 0, 0, -14), ("whoosh", "turned", 0, -3, -12), ("hit", "cutting", 0, 0, -10),
+            ("hit", "stopped", 0, 0, -14), ("whoosh", "turned", 0, -3, -12), ("hit", "closing", 0, 0, -10),
             ("splash", "ran", 0, -3, -12), ("splash", "sank", 0, 0, -6), ("hit", "warning", 0, 0, -9)],
 }
 
