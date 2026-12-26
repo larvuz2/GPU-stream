@@ -6,7 +6,7 @@
 
 # Ready for Gus to decide
 
-Twelve commits on `claude/sprint-10-product-engineer`, best first in the table. `main` with #146, #148, #149, and #151 is
+Sixteen commits on `claude/sprint-10-product-engineer`, best first in the table. `main` with #146, #148, #149, and #151 is
 merged in, and nothing here conflicts with it. Then write-ups that change no file. Pictures are in `shots/`.
 
 | Pull request | Commits | Needs first |
@@ -21,6 +21,9 @@ merged in, and nothing here conflicts with it. Then write-ups that change no fil
 | H. Sign-up names the plan (8) | `e3c3fc1` | A and G |
 | I. The running machine in the header (5) | `217d149` | |
 | J. The documentation (11) | `5b04b7c` | |
+| K. Blender AI, text to CAD, film maker, storyboard (12) | `7100efc` | A, C, and E |
+| L. Return on a phone (13) | `c85e6f0` | |
+| M. "Create account" on a short phone (14) | `09afcca` | F |
 
 Each was put on `main` by itself, after what it needs, and compiled there. The tests and pictures are of all of them
 together. The simplest choice is one pull request of the whole branch without `moody/sprint/`.
@@ -66,10 +69,10 @@ around the logo and the divider pushed the button past the sheet's end. Pictures
 | 390x664 | 688, cut | 648 | 664 |
 | 1366x650 | 628, cut | 588 | 605 |
 | 1280x640 | 629, cut | 589 | 595 |
-| 375x548 (a small iPhone with its bars) | 659, cut | **619, still cut** | 548 |
+| 375x548 (a small iPhone with its bars) | 659, cut | 619, cut; fixed by 14 | 548 |
 
 1. **Reproduced before?** Yes, measured in Chromium: the table.
-2. **Gone now?** At the three sizes the card names. Not on a 375x548 phone, where "Continue with Google" is in view.
+2. **Gone now?** At the three sizes the card names. The 375x548 phone is 14.
 3. **What else could it affect?** The sheet's own style is untouched, so the other dialog that uses it (how did you find
    us) is as it was. The site's sign-up dialog has 8 pixels less around its divider: its button is in view at 390x664 and
    1366x650, checked with a stand-in for the sign-in service.
@@ -198,6 +201,71 @@ Changed from the proposals:
 
 Commit `Moody docs: what is still not checked, brought up to date`. `p01-docs.patch` without its second item in PENDING,
 which does not belong in a public repository. The table under P01 below is the reason for each line.
+
+## 12. P08: the four pages that passed since
+
+Commit `Moody site: the Blender AI, text to CAD, film maker, and storyboard pages say what a plan opens`, from the Launch
+lead's proposals and the Gatekeeper's second round in `verdicts/L04.md`.
+
+Changed from the proposals:
+
+- **Two titles are shorter**, since a search page cuts long ones: "Text to CAD: A Dimensioned PDF or DXF From Words" and
+  "AI Storyboard Generator: Consistent Frames". The proposed ones ran to about 70 characters with the brand.
+- **Blender AI:** the opening's sentence about generated images and taking the controls is gone; the body says both. With it
+  the opening pushed the prompt box off a phone's first screen.
+- **Storyboard:** the names of image models are out, as the Gatekeeper asked. "The detective in panel one is the detective
+  in panel forty" now says both are drawn from the same picture. The proposal's answer about sketches is joined to the one
+  already there. "How many frames" waits for a real run.
+
+1. **Reproduced before?** Yes: the four pages offered free credits for work that needs a plan, or said it only in an answer
+   far down, against `paid_for` in `control/service.py`.
+2. **Gone now?** Yes: opened at 390 and 1366 wide, no sideways scroll, no script error; the first screens at 390 looked at.
+3. **What else could it affect?** Those four pages, and what a search engine shows for two of them.
+4. **Stripped?** Yes.
+
+## 13. Bug 7: return on a phone
+
+Commit `Moody web: on a touch screen, return starts a new line and the button sends` (`lib/enterKey.ts`, its test). The
+rule was written four times, in the home page's box, the video page's, the visitor's answer, and the chat; it is now once.
+Before and after: `shots/bug7-return.jpg`.
+
+| Pressing return after "one" | Before | Now |
+| --- | --- | --- |
+| Phone: home page, video page, chat | Sent | A new line; the button sends |
+| Laptop: the same three | Sent | Sent |
+| The question's hint on a phone | "Press Enter in the empty message box ..." | "Tap an answer, or write your own below." |
+
+1. **Reproduced before?** Yes, in Chromium's phone emulation on the old code beside the new.
+2. **Gone now?** Yes, the same way. No real phone's keyboard was used, and the visitor's answer box was not pressed.
+3. **What else could it affect?** Every device whose main pointer is a finger. On a tablet with a keyboard, return is also a
+   new line now and Ctrl or Command with it sends; this is held by the test, not tried on a tablet. A laptop with a touch
+   screen reports its trackpad and is as before.
+4. **Stripped?** Yes.
+
+## 14. Bug 3, the rest: "Create account" on a short phone
+
+Commit `Moody studio: the sign-in sheet shows its button on a short phone` (`styles.css`, one value). The sheet stopped at
+three quarters of the screen. Before and after: `shots/bug3-short-phone.jpg`.
+
+| Window | Button's bottom edge, before | Now | The sheet ends at |
+| --- | --- | --- | --- |
+| 375x548 | 619, cut | 518 | 548 |
+| 320x568 | 624, cut | 538 | 568 |
+| 390x664 | 648 | 634 | 664 |
+| 390x844, 1366x650 | in view | unchanged | |
+
+1. **Reproduced before?** Yes: the table. "Before" has pull request F in it; M needs F to reach these numbers.
+2. **Gone now?** Yes, in the demo, with Google and email shown. With GitHub's button as well, about 58 pixels more, it
+   would be cut again on the two short phones.
+3. **What else could it affect?** The other dialog drawn as this sheet may stand up to 101 pixels taller on a short phone.
+4. **Stripped?** Yes.
+
+## Checks for 12 to 14, shift 4
+
+All 35 of the web's tests, one of them new, types, lint, and the build of 58 pages passed. `ruff`, `codespell`, and the
+vendored-skills hook passed on the whole tree. Left out: the Rust hooks, the two hooks that build with Rust, and
+`web-lint`, which does not read Moody's web. `moody/control`'s tests were not run again: no Python and no catalog
+changed. K, L, and M were each put on `main` by themselves, after what they need, and compiled. Only Chromium was used.
 
 ## Checks on the merged tree, shift 3
 
