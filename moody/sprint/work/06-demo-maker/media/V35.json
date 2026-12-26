@@ -14,5 +14,5 @@
   ],
   "seconds": 18.4,
   "sound": "draft",
-  "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh <scratch folder> --out V35.mp4, then ffmpeg -crf 22 to stay under 12 MB"
+  "remake": "sh moody/sprint/work/06-demo-maker/src/render.sh v35 <scratch folder> --out V35.mp4, then ffmpeg -crf 22 to stay under 12 MB"
 }

@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Draft sound of V35, synthesized here: the voice lines at their times, the effects, and the music.
+"""Draft sound of V35 and V36, synthesized here: the voice lines at their times, the effects, and the music.
 
-    /opt/moody-tools/bin/python sound.py <audio folder>
+    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36]
 """
 
 import json
@@ -18,7 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
 from say import MODEL, spread  # noqa: E402
 
 RATE = 48_000
-LINES = [
+LINES = {
+    "v35": [
     (0.1, "A lighthouse waking up a harbor."),
     (3.5, "Paper?"),
     (4.7, "Ink print?"),
@@ -27,15 +28,25 @@ LINES = [
     (11.3, "Same shot. My look."),
     (15.0, "It's on Moody."),
     (16.4, "Go make yours."),
-]
+    ],
+    "v36": [
+        (0.1, "I told it once."),
+        (3.0, "Next day. New project."),
+        (5.4, "A cabin in the mountains."),
+        (8.3, "It already knew."),
+        (11.2, "No reminding it."),
+        (14.6, "It's on Moody."),
+        (16.0, "Go make yours."),
+    ],
+}
 
 
-def voice(folder: Path) -> None:
+def voice(folder: Path, card: str) -> None:
     """Speaks each line and lays it at its time, with the words' times beside it."""
     kokoro = Kokoro(str(MODEL / "kokoro-v1.0.onnx"), str(MODEL / "voices-v1.0.bin"))
     track = np.zeros(24_000 * 20, dtype=np.float32)
     words = []
-    for at, line in LINES:
+    for at, line in LINES[card]:
         audio, rate = kokoro.create(line, voice="af_heart", speed=1.05, lang="en-us")
         loud = np.nonzero(np.abs(audio) > 0.01)[0]
         audio = audio[loud[0] : loud[-1] + 1]
@@ -123,7 +134,7 @@ def main() -> None:
     folder = Path(sys.argv[1])
     for sub in ("voice", "sfx", "music"):
         (folder / sub).mkdir(parents=True, exist_ok=True)
-    voice(folder / "voice")
+    voice(folder / "voice", sys.argv[2] if len(sys.argv) > 2 else "v35")
     for name, sound in effects().items():
         soundfile.write(folder / "sfx" / f"{name}.wav", (sound / np.abs(sound).max() * 0.9).astype(np.float32), RATE)
     bed = music(20)
