@@ -607,6 +607,24 @@ void falcon(Canvas& cv, const Camera& cam, const Body& b) {
 }
 
 /** A ring with a dark edge, for marking one bird against sky or birds. */
+/** A starling as one flat shape of one tone: swept wings, a pointed head, and a forked tail. */
+void silhouette(Canvas& cv, const Camera& cam, const Body& b, Color ink, double alpha) {
+  static const double outline[][2] = {{0.34, 0.0},    {0.20, 0.06},   {0.11, 0.09},  {0.09, 0.25},   {-0.10, 0.52},  {-0.09, 0.24},
+                                      {-0.11, 0.07},  {-0.19, 0.04},  {-0.32, 0.09}, {-0.27, 0.0},   {-0.32, -0.09}, {-0.19, -0.04},
+                                      {-0.11, -0.07}, {-0.09, -0.24}, {-0.10, -0.52}, {0.09, -0.25}, {0.11, -0.09},  {0.20, -0.06}};
+  const double beat = 0.72 * std::sin(b.flap);
+  std::vector<P> poly;
+  for (const auto& k : outline) {
+    const double out = std::abs(k[1]) > 0.07 ? std::abs(k[1]) : 0.0;
+    const double angle = beat * (0.6 + 1.2 * out);
+    P q;
+    double depth;
+    if (!cam.see(b.world(k[0], k[1] * (out > 0 ? std::cos(angle) : 1.0), out * std::sin(angle)), q, depth)) return;
+    poly.push_back(q);
+  }
+  fill(cv, poly, ink, alpha);
+}
+
 void halo(Canvas& cv, P c, double r, Color color, double alpha) {
   if (alpha <= 0) return;
   const int n = 40;
@@ -675,9 +693,19 @@ void render(Canvas& cv, const Flock& f, int leader, int frame) {
   const double to_hero = smooth(7.1, 8.3, t) * (1 - smooth(12.9, 14.0, t));
   const double open = smooth(9.0, 9.9, t);
   const double fit = std::clamp(far * FOCAL / 500.0, 4.5, 14.0);
-  const double dist = std::exp(std::log(1.05) * (1 - open) + std::log(fit) * open);
+  // From the line about turning, the camera keeps its distance and follows little of the climb, so it is seen.
+  const int held_frame = static_cast<int>(10.9 * FPS);
+  const Frame& held = f.frames[std::min(frame, held_frame)];
+  V held_middle = held.p[f.hero] * 3.0;
+  double held_far = 0;
+  for (int j : held.follows) held_middle = held_middle + held.p[j], held_far = std::max(held_far, len(held.p[j] - held.p[f.hero]));
+  held_middle = held_middle * (1.0 / (3 + K));
+  const double stay = smooth(10.9, 11.5, t);
+  const double held_fit = std::clamp(held_far * FOCAL / 500.0, 4.5, 14.0);
+  const double dist = std::exp(std::log(1.05) * (1 - open) + std::log(fit * (1 - stay) + std::min(fit, held_fit * 1.1) * stay) * open);
   const V side = unit(V{0.12, -0.16, -1});
-  const V near_at = mix(hero + unit(now.v[f.hero]) * 0.05, middle, open);
+  V near_at = mix(hero + unit(now.v[f.hero]) * 0.05, middle, open);
+  near_at.y += (held_middle.y - near_at.y) * 0.65 * stay * open;
   const V near_eye = near_at + side * dist;
 
   V eye = wide_eye, at = wide_at;
@@ -689,6 +717,17 @@ void render(Canvas& cv, const Flock& f, int leader, int frame) {
   }
   Camera cam = look(eye, at);
   cam.cy = 880;
+  const double keep = smooth(1.0, 2.4, t) * (1 - smooth(6.4, 7.3, t));
+  if (keep > 0) {
+    P q;
+    double depth;
+    if (cam.see(smoothed(f, frame, leader, 12), q, depth)) {
+      const double over = (q.x - 860) / 40;
+      const double shift = 40 * std::log1p(std::exp(std::min(over, 30.0))) * depth / FOCAL * keep;
+      cam = look(eye + cam.r * shift, at + cam.r * shift);
+      cam.cy = 880;
+    }
+  }
   background(cv, cam, t);
   const std::vector<float> behind = cv.px;
 
@@ -735,7 +774,19 @@ void render(Canvas& cv, const Flock& f, int leader, int frame) {
     ink = mix(ink, mix(Color{255, 244, 206}, Color{232, 66, 62}, smooth(0.0, 0.5, since)), lit * 0.95);
     double glow = 0;
     if (lines > 0 && std::find(now.follows.begin(), now.follows.end(), i) != now.follows.end()) ink = mix(ink, Color{156, 44, 60}, lines * 0.9);
-    starling(cv, cam, pose(now.p[i], now.v[i], now.a[i], span_of(i), flap_of(i)), ink, 1.0, glow);
+    const Body body = pose(now.p[i], now.v[i], now.a[i], span_of(i), flap_of(i));
+    const double plain = named ? 0.0 : smooth(0.15, 0.6, to_hero);
+    if (plain <= 0) {
+      starling(cv, cam, body, ink, 1.0, glow);
+      return;
+    }
+    P c;
+    double away;
+    if (!cam.see(body.at, c, away)) return;
+    const double kept = (hash(i, 21) < 0.4 ? 1.0 : 1.0 - plain) * (1.0 - plain * smooth(1080, 1180, c.y));
+    if (kept <= 0.01) return;
+    if (plain < 1) starling(cv, cam, body, ink, kept * (1 - plain), glow);
+    silhouette(cv, cam, body, ink, kept * plain);
   };
   // The falcon the viewer sees is flown across the picture (place in the frame, then distance), so that it
   // crosses large and against open sky; the flock only knows the path `falcon_at` gives it.
@@ -793,6 +844,24 @@ void render(Canvas& cv, const Flock& f, int leader, int frame) {
   if (next > 0)
     for (int i = 0; i < N; i++)
       if (f.hops[i] == 1 && cam.see(now.p[i], q, depth)) halo(cv, q, 17, {255, 214, 120}, next);
+  const double way = smooth(4.9, 5.4, t) * (1 - smooth(6.8, 7.1, t));
+  if (way > 0) {
+    const V mid = smoothed(f, frame, -1, 6);
+    const V dir = course(t);
+    P a, b;
+    double d;
+    if (cam.see(mid, a, d) && cam.see(mid + dir * 8.0, b, d)) {
+      const double sign = b.x < a.x ? -1.0 : 1.0;
+      const P from{a.x - sign * 130, 330}, to{a.x + sign * 130, 330};
+      for (int pass = 0; pass < 2; pass++) {
+        const Color color = pass == 0 ? Color{40, 24, 44} : Color{255, 248, 226};
+        const double w = pass == 0 ? 11 : 6;
+        stroke(cv, from, to, w, w, color, way);
+        stroke(cv, to, {to.x - sign * 46, to.y - 30}, w, w, color, way);
+        stroke(cv, to, {to.x - sign * 46, to.y + 30}, w, w, color, way);
+      }
+    }
+  }
   reeds(cv, t, 700 * to_hero - 40 * smooth(22, 27, t));
 }
 

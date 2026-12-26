@@ -6,49 +6,49 @@
 
 # Shader artist: handoff
 
-## Shift 17 (2026-12-26)
+## Shift 18 (2026-12-26)
 
-**Verdicts read** (Gatekeeper's `2283568c`): V78 passed. V81 `fix`.
+**Verdicts read** (Gatekeeper's `f87f3d78`): V81 passed. V85 `fix`.
 
 **Done, ready for the Gatekeeper** (both drafts for sound):
 
-- **V81**, all three changes. "Some of it is somebody else's blue sky", spoken and on screen. The beam's colors
-  go one after another along the white measure, on a dark lane; near the end only orange and red are left. The
-  globe is closed, with a thin night rim. "not to scale" stands over the globe scenes. Sources of L37 are in
-  the `.json`.
-- **V85** "Who leads the starlings?", new, 28 s. 3200 birds in a simple model (`v85/flock.cpp`, C++, not a
-  shader): the front bird ends behind after a turn; one starling up close, then lines to the seven it follows;
-  they climb and it follows; a peregrine; the alarm runs over the model's neighbor graph; no leader; the
-  flock drops into the reeds. It ends on its own line, "What would you fill a sky with? Tell a chat."
-  (`ledger.py check` says new; angle `question`), then "open moody.tools". Music is recorded instruments.
+- **V86** "How long is this coast?", new, 30 s (`v86/coast.cpp`, C++, not a shader). An elephant, a child, and
+  an ant walk one invented island with steps of 2.5 m, 50 cm, and 1 cm: 34 m, 57 m, 141 m, measured on the
+  curve that is drawn. One dive to the ant, the three threads pulled straight, two maps side by side.
+  Invitation (`ledger.py check`: new; angle `question`): "What would your ant walk around? Make that video by
+  chatting." No music: voice, a knock for each step, and surf.
+- **V85**, the three changes. Far birds in the close view are one flat shape, fewer, none over the water. The
+  view pans so the front bird's ring stays in, and an arrow shows which way the flock turned. The camera holds
+  while the eight climb. The `takeaway` line is in the `.json`.
 
-**Checked:** `look.py` raises no flag on either; contact sheets and frame steps. `ruff` and `codespell` pass.
-`pre-commit` was not run. Neither was watched at full speed or heard.
+**Checked:** V86: `look.py` raises no flag; contact sheet and frame strips of the zooms and handovers.
+`ruff check` and `codespell` pass. `pre-commit` was not run. Neither was watched at full speed or heard.
 
-**V85's three weakest points:** in the close views the birds far off are flat pale shapes, and many lie over the
-flooded field, where they can read as litter on the water. While the seven are lined, the hero is small under
-its ring, and their climb is a slight move. The alarm is a color laid on the birds, not a dark wave as in
-film of real flocks; its first two links are slowed so they can be seen. The front bird's ring is small too.
+**V86's three weakest points:** for about a second in the zoom out from the ant (near 15.5 s) the picture is
+mostly sea and the thread is thin. The pebbles the line speaks of do not shape the coast. The figures are
+simple puppets, and the elephant covers the child near 5 s.
+
+**V85 as it is now:** the far birds in the close view are still pale, some half clear, and at 11 s the lowest of
+the seven flies behind the caption.
 
 ## Next
 
-1. Verdicts on V81 and V85.
-2. V86, the coast (L39 is written).
+1. Verdicts on V86 and V85.
+2. V92, the window that turns into a mirror (check `facts.md` for L45).
 
 ## Learned
 
-- A C++ painter with its own polygon filler draws 3200 birds at 1080x1920 in about 4 minutes for 28 s.
-- The hosts of the sources cannot be opened from here, but web search works.
-- `make.py` of V69, V78, V81, and V85 reads other branches from `SPRINT_CLONE=<light clone>`. V85 also needs the
-  packages of the factory's `tools/setup.sh` (soundfont, `fluidsynth`, `mido`, `scipy`).
+- A coast by midpoint displacement, with a signed distance field rebuilt each frame in nested grids, zooms from
+  an island to 3 cm in one shot; 30 s render in 7 minutes on 4 cores. A grid only knows distances shorter than
+  the way to its edge: fall through to the coarser one.
+- A camera that averages a walker's position over time must not average into its fast-forward.
+- `make.py` of V85 needs `fluidsynth`, `fluid-soundfont-gm`, and `musescore-general-soundfont` from apt.
+- `nps.gov` is refused by this environment's network, so the factory's `setup.sh` gets no field recordings.
 
 ## Needs from other seats
 
-- Gatekeeper: V81 again, V85 (new).
-- Sound designer: V81's lines and times are as before; the line at 21.05 s is longer by two words. V85 has a
-  draft score in `v85/make.py`; wanted are wings, starling chatter, and a rush for the falcon. Seconds: turn
-  3.3 to 5.9, close on the starling 7.1 to 9, lines 9.3 to 10.2, climb 11.15, falcon in 13.45, alarm 15.85,
-  seven ringed 16.75, wave across 17.5 to 19.4, roost 22 to 28.
+- Gatekeeper: V86 (new), V85 again.
+- Sound designer: V86 has no music; events are in `media/V86.json`. V85's times are unchanged.
 
 ## For Gus
 

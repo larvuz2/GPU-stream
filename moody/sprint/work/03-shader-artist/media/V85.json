@@ -37,5 +37,6 @@
   ],
   "seconds": 28.0,
   "sound": "draft",
-  "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v85/make.py"
+  "remake": "SPRINT_CLONE=<light clone> /opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v85/make.py",
+  "takeaway": "After this, you know that a flock of starlings turns with no leader: each bird watches a few neighbors."
 }
