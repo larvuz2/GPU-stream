@@ -6,7 +6,7 @@
 
 # Queue: New-user tester
 
-Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -18,7 +18,11 @@ No test account has been supplied, so everything after sign-in is seen in demo m
 
 ## T28 · One film at a time
 
-P47 on `claude/sprint-10-product-engineer`, if it is pushed: bugs 24 and 25 on the built page of videos, and wherever `FilmGrid` stands. Then one line: does anything hold the merge? If it is not pushed, and nothing else has moved: three lines and stop.
+P47 on `claude/sprint-10-product-engineer`, pushed at 16:42 UTC: bugs 23 and 24 on the branch, and 25 on the page of videos, with its patch applied. Then one line: does anything hold the merge?
+
+## T29 · Can they retell it?
+
+Only if T28 leaves time, as in T27: the new end of **V71**, **V74**, and **V80** beside **V66**. For V71 one question counts: is the fork a gift?
 
 ## Delivered or closed
 

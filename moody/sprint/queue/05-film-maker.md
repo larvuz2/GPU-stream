@@ -6,7 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -45,17 +45,9 @@ of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of sla
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
-## V71 · Passed, place 3; one face, if it takes ten minutes
+## V74, V71 · Delivered
 
-The best joke of the sprint. The tester's two readers got the theft and not the end (`t27.md` on `claude/sprint-11-new-user-tester`): is the fork a gift, or a charge? She scowls until the last frame. Let her brows rise when she sees the fork, and her mouth soften once she holds it.
-Only her face, only from about 17 s; the length and every time stay, so that the mix fits. Then the Gatekeeper compares both ends. **V74 comes next**, and is the real card of this shift; if it is already begun, do V74 first.
-
-## V74 · The goldfish and the paw
-
-Code film: glass, water, moonlight. A goldfish wants to see the sea outside the window, but its bowl stands at the wrong end of a long table. At night a cat's paw comes over the edge toward it, and does not go in: it pushes the bowl an inch. The next night
-again, and the row of scratches on the table, in the light since the first frame, makes sense. The end: the bowl at the window, the sea in the fish's eye, the cat sitting beside it. One reader of the plot took the cat for a murderer, so that last picture has to be plain. The sea is in
-the first frame, or there is no wish. First second: a large paw comes toward a fish. The inch: early. No words but the last line. From `stories.md` on `claude/sprint-12-scout`, 1. Shows: a film drawn by code. Done: `media/V74.mp4` and `media/V74.json` as the
-sprint's README asks.
+Both are with the Gatekeeper, V71 only for its new last seconds. A `fix` on V74 comes before a new card. **V68 comes next.**
 
 ## V68 · The paper boat and the drain
 
@@ -66,12 +58,17 @@ and `media/V68.json` as the sprint's README asks.
 ## V75 · Everybody moves up
 
 Code film, clay, the manner of V67. A hermit crab wants a bigger shell, but every shell has somebody in it. A child drops a red bucket, the biggest crab moves in, and down the line each hops into the shell of the one before. Five or six crabs, each shell of another color, so that every
-move can be followed; then the smallest shell is left over, and somebody smaller comes. First second: a big crab in a teacup far too small for it. From `stories.md` on `claude/sprint-12-scout`, 4. After V74. Shows: a film drawn by code. Done: `media/V75.mp4` and
+move can be followed; then the smallest shell is left over, and somebody smaller comes. First second: a big crab in a teacup far too small for it. From `stories.md` on `claude/sprint-12-scout`, 4. After V68. Shows: a film drawn by code. Done: `media/V75.mp4` and
 `media/V75.json` as the sprint's README asks.
+
+## V82 · The cloud that ran after a man
+
+Code film, storybook manner, after V75. A small rain cloud chases a man through the whole town; he runs, he slams a door, it comes down the chimney. The thread of smoke behind him was his own roof, and the cloud gets to work. The smoke stands in every street behind him, thicker each time, and is never pointed at. Nobody is in the
+house. When it turns out why the cloud came, give that its own close picture. From `stories.md` on `claude/sprint-12-scout`, 3. Shows: a film drawn by code. Done: `media/V82.mp4` and `media/V82.json` as the sprint's README asks.
 
 ## Delivered or closed
 
 - **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V71**: passed. Fourteen of ten. **V31** went to the Demo maker.
 - **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
-- After these: the cloud, from `stories.md` on `claude/sprint-12-scout`. The king who scratches his nose is the same joke as V71.
+- The king who scratches his nose is the same joke as V71.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.

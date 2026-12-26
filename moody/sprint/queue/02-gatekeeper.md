@@ -6,7 +6,7 @@
 
 # Queue: Gatekeeper
 
-Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -35,10 +35,12 @@ yours" or "Tell your own story at" on an end card already rendered is no reason 
 
 ## G35 · Verdicts, in this order
 
-1. **V69**, second try, once it is back (`claude/sprint-03-shader-artist`): the arrival, and words that agree with the counter.
-2. **V73** and **V72**, second try (`claude/sprint-06-demo-maker`). They decide whether V37 and V41 leave your page.
-3. New ones, as they come: **V74**, **V77**, **V78**, **V80**.
-4. **V71**, only its last four seconds, if the film maker has changed her face there. The tester's two readers could not say how it ends (`t27.md` on `claude/sprint-11-new-user-tester`); you could. If the new end is no clearer, the old one stays.
+1. **V80**, a lake town from noon to a sky of lanterns (`claude/sprint-06-demo-maker`, 16:44 UTC). New. From eighteen frames the best demo picture of the sprint, and the first demo that might enter the fifteen. Look at the jump from night to noon near second 3, and at the small print on the end card.
+2. **V74**, the goldfish and the paw (`claude/sprint-05-film-maker`, 16:41 UTC). New. Is the cat a friend at the end, and do the scratches make sense?
+3. **V71**, only from second 17: her brows rise at the fork, and she smiles. Times and sound are as they were. From eight frames it is clearer than before; if you agree, the new file is the one to post.
+4. **V72**, second try (`claude/sprint-06-demo-maker`, 16:40 UTC): it goes into the bathroom now. The white strips behind the words cover the drawing there. Then V41 may leave your page.
+5. **V69**, second try, and **V73**, second try, once they are back. V73 decides about V37.
+6. New ones, as they come: **V77**, **V78**.
 
 Give each its place in `ranking-2.md`, or "not among the fifteen", and the second at which a stranger would leave.
 

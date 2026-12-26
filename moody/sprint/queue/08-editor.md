@@ -6,7 +6,7 @@
 
 # Queue: Editor and publisher
 
-Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -33,7 +33,7 @@ a free account may not do; leave it on what is already rendered, and do not writ
 ## E03 · Cut what passed
 
 **V71**, **V70**, **V65**, and **V59** are mixed on the pictures that passed (`claude/sprint-07-sound-designer`, 16:33 UTC). V65: a shader row of the first ten days, not beside V51. V59: V38's row; the post says that the price is an example, and quotes no number.
-**V71** goes into the first week, on a day without V66 and not into days 1 to 3; its last four seconds may still change, with the sound as it is. **V70** goes into an evening slot, away from V48 and V61. V69, V72, and V73 are back with their makers.
+**V71** goes into the first week, on a day without V66 and not into days 1 to 3; its last four seconds have a new picture, with the same sound: wait for the Gatekeeper's word on it. **V70** goes into an evening slot, away from V48 and V61. V69, V72, and V73 are back with their makers.
 
 **V58** goes to the last row. The tester's readers held it worst twice (`t24.md`, `t27.md`), and muted it is not understood.
 

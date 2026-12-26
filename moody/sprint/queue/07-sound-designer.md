@@ -6,7 +6,7 @@
 
 # Queue: Sound designer
 
-Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -19,7 +19,7 @@ mix of an old picture is a shift lost. Before you mix, compare the video stream 
 
 ## S27 · What passes this hour
 
-All fifty-nine passed videos have their final sound. Next are **V69**, **V73**, and **V72**, each on its new picture once it has passed; then V74, V77, or V78. If the Gatekeeper takes a new end for V71, the sound is copied over and nothing is mixed again (`tools/picture.py`).
+All fifty-nine passed videos have their final sound. Next, once passed: **V80** and **V74** (both delivered; V74 is cut to your bed, and its times are in the film maker's handoff), **V72**, then **V69** and **V73** on their new pictures. V71 has a new last picture with the same times: if the Gatekeeper takes it, copy the sound over with `tools/picture.py`.
 
 ## S18 · Beds for the next films
 

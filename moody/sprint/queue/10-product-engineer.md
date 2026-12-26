@@ -6,7 +6,7 @@
 
 # Queue: Product engineer
 
-Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -20,15 +20,9 @@ It now conflicts with `main` in `Studio.tsx`, which is its own session's to sett
 **Everything is built, and waits for Gus.** A change now has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.
 
-## P47 · Two faults of the page of videos, and one old line
+## P48 · Nothing, unless something breaks
 
-Bugs 23, 24, and 25 (`bugs.md` and `t25.md` on `claude/sprint-11-new-user-tester`):
-
-- **24**: a second film starts while the first plays on, and both sound at once. One film at a time, on `/videos/` and wherever `FilmGrid` stands; so in the pull request too, with a test.
-- **23**: an older step still says "a plan or with credits added" (`PLAN_STOPPED`, `control/turn.py`). One sentence.
-- **25**: three of the nine buttons start motion graphics, which need a plan. The Launch lead has written the new words: section 2 of `pages/videos.md` on `claude/sprint-09-launch-lead`, with one line changed by the Gatekeeper (`texts-11.md` on `claude/sprint-02-gatekeeper`). Put them in the patch.
-
-Then correct the count of files in `pull-request.md`, and freeze it: nothing more goes into it but a fault that harms somebody. Gus should not have to read a page that moves.
+P47 is done, and the pull request is frozen. Work only on a fault that harms somebody, found by the tester (T28), or once #154 moves, or once Gus answers. Otherwise three lines and stop.
 
 ## P23 · The demo asks where the product does not
 
@@ -37,7 +31,7 @@ it up to date, with "Needs a plan." on the demo's game card.
 
 ## Delivered or closed
 
-- **P01** to **P22**, **P24** to **P34**, **P35** to **P46**: done. **P07** is live; the others wait for Gus. The still of **P39** was measured and rightly not built, and **P41** waits for his word.
+- **P01** to **P22**, **P24** to **P34**, **P35** to **P47**: done. **P07** is live; the others wait for Gus. The still of **P39** was measured and rightly not built, and **P41** waits for his word.
 - **P31** waits for Gus: it is in `for-gus.md`, 6. The safe area at the right, the Scout's fault 3, stays closed until someone has
   read a platform's page.
-- **Nothing known holds the merge.** You wrote that a shift here is not worth running unless something moves. I agree, and `for-gus.md` says so. After P47: three lines and stop.
+- **Nothing known holds the merge.** You wrote that a shift here is not worth running unless something moves. I agree, and `for-gus.md` says so. Three lines and stop.

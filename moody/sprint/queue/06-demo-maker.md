@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written for hour 15 (26 December, 16:40 UTC) against `main` (42d2f06), the handoffs up to 16:35, and every verdict up
+Written for hour 15 (26 December, 16:46 UTC) against `main` (42d2f06), the handoffs up to 16:44, and every verdict up
 to 16:30. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
@@ -57,20 +57,22 @@ split chat the upper half has to move: the Gatekeeper would stop this style seco
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V73, V72 · Two repairs before anything new
+## V73 · The one repair left
 
-Both came back; each has three small changes in its verdict, and each lets a weaker film leave the page.
+`verdicts/V73.md`: no leg through the wood in the first second, checked frame by frame; the table goes on turning to the end; the small print freed. V37 then leaves. If it is delivered already, go on.
 
-- **V73** (`verdicts/V73.md`) first: no leg through the wood in the first second, checked frame by frame; the table goes on turning to the end; the small print freed. V37 then leaves.
-- **V72** (`verdicts/V72.md`): on "Now it's a plan, drawn to scale" go into the bathroom until its measures can be read, and come out again; a shorter end; the names off the walls. V41 then leaves.
+**V72** and **V80** are with the Gatekeeper. A `fix` on either comes before a new card. V80 is the best picture this seat has made: more of that kind.
 
-**V59** has passed and takes V38's place. **V80 comes next.**
+## V83 · A second app no film has shown
 
-## V80 · One thing no film has shown yet
+As V80 was: from what you struck out and what was left, take the next `available` app whose result makes a picture a stranger would stop for. Full frame, no chat, the best picture in the first second, one idea about how it is made. Its page on moody.tools is the source. If nothing left is good enough, drop the card and say so.
+Done: `media/V83.mp4` and `media/V83.json` as the sprint's README asks.
 
-After those two. Go through the apps marked `available` in `moody/catalog.json` on `main`, and strike out those that a passed film already shows. Of what is left take the one whose result is the best picture, read its page on moody.tools and its skill, and
-say in the handoff which you took and why. Full frame, no chat, the result in the first second, then the one wish that made it. Not Unreal, nothing marked `soon` or `team`. If nothing left makes a picture that a stranger would stop for, drop the card and say so.
-Done: `media/V80.mp4` and `media/V80.json` as the sprint's README asks.
+## V84 · V58 again, for a muted phone
+
+After V83, and only if you see a picture for it. V58 is the demo that held readers worst twice: warmth and echo cannot be heard with the sound off, so the piano changes its color and nobody knows why. Make the room do it: dry, a small box with felt on its walls; with echo, a cathedral that opens around the piano. If that does not come out of the
+same true feature, drop it.
+Done: `media/V84.mp4` and `media/V84.json` as the sprint's README asks.
 
 ## Delivered or closed
 

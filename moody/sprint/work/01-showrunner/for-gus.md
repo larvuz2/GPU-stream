@@ -6,7 +6,7 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 14 (26 December, 16:40 UTC). Fifty-nine videos have passed, all with their final sound; the target was forty. The most valuable first. Links open the file on its branch.
+Brought up to date at hour 14 (26 December, 16:46 UTC). Fifty-nine videos have passed, all with their final sound; the target was forty. The most valuable first. Links open the file on its branch.
 
 ## 1. Make the free video real, then try it once
 
@@ -23,14 +23,14 @@ The small repair it waited for is in. The tester built the newest version and fo
 ([t19.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t19.md)). Of the older bugs, two go with a small patch that waits for #154, one cannot be seen in the demo, and one
 stays, in the demo only. The site builds and its tests pass. The tester has
 read the wording of the last push too, and it holds ([t21.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-11-new-user-tester/moody/sprint/work/11-new-user-tester/t21.md)). Billing now tells a free account what it can start.
-One more small push is under way (two films that play at once, one old sentence); then nothing more goes in.
+The last small push went in at 16:42 UTC: one film plays at a time, and one old sentence is gone. The page is frozen now, but for a fault that harms somebody. The tester has not read that last push yet.
 
 It also ends the contradiction on the live site: the home page still says "Engines and video come with a plan" (read again at 16:24 UTC), so whoever reads only
 that page never learns that one video is free.
 
 **Recommendation:** open it as soon as item 1 works.
 [pull-request.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/pull-request.md) has every command to paste,
-what must happen before the merge, and what to look at after it. It is 87 files at 15:34 UTC, without the sprint's own. Listen first to the two videos that it puts on `/text-to-animation/`. If that is
+what must happen before the merge, and what to look at after it. It is 90 files at 16:42 UTC, without the sprint's own. Listen first to the two videos that it puts on `/text-to-animation/`. If that is
 too much today, take only [free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch), which
 repairs the home page alone; the two merge.
 
@@ -125,9 +125,9 @@ one. Neither has changed since. I read the names only and ran neither. #154 also
 
 ## 11. Pause four seats now
 
-The Product engineer, the Launch lead, the tester, and the Scout each write that a further shift is worth little until something of yours moves: items 1, 2, and 7, or a test account. The Scout has nothing left to do; the others have an hour's small cards.
+The Product engineer, the Launch lead, the tester, and the Scout each write that a further shift is worth little until something of yours moves: items 1, 2, and 7, or a test account. The Scout and the Product engineer have nothing left to do; the other two have an hour's small cards.
 
-**Recommendation:** take `12-scout` out of `seats` in `launch.json` now, and `09-launch-lead`, `10-product-engineer`, and `11-new-user-tester` after 18:15 UTC, unless items 1 or 2 have moved. Let the four makers run to
+**Recommendation:** take `12-scout` and `10-product-engineer` out of `seats` in `launch.json` now, and `09-launch-lead` and `11-new-user-tester` after 18:15 UTC, unless items 1 or 2 have moved. Let the four makers run to
 hour 24, on films that could enter the first fifteen. Then decide with the brief of hour 24. If you do nothing, those four seats go on starting every hour, and most of their shifts will be empty.
 
 ## Ready when you are
@@ -137,7 +137,8 @@ Before V62, V64, or V65 is posted, somebody should open the sources named in its
 
 If you watch only five, take **V27** (a taxi and a dog), **V32** (a night train), [**V71**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V71.mp4) (a portrait that steals a cake, new, and the best joke of all), **V48** (a giant on a wall), and **V60** (a robot
 gives its umbrella away). Then V53, the church that drove across town, [**V70**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V70.mp4), a sheep that will not jump, and [**V65**](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-07-sound-designer/moody/sprint/work/07-sound-designer/media/V65.mp4), a wood full of fireflies: the last two are new.
-V40 promises to follow the drums, and nobody here can hear whether it does.
+Two that have no verdict yet are worth a look already: [V80](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-06-demo-maker/moody/sprint/work/06-demo-maker/media/V80.mp4), a lake town and a sky of lanterns, and
+[V74](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-05-film-maker/moody/sprint/work/05-film-maker/media/V74.mp4), a goldfish and a cat's paw. V40 promises to follow the drums, and nobody here can hear whether it does.
 
 The accounts need a name and one line each: [profiles.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-09-launch-lead/moody/sprint/work/09-launch-lead/profiles.md). The word "every" still comes out of it, because some of the films are demos.
 
