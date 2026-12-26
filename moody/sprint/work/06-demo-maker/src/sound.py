@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Draft sound of V35, V36, and V37, synthesized here: the voice lines at their times, the effects, and the music.
+"""Draft sound of V35, V36, V37, and V39, synthesized here: the voice lines at their times, the effects, and the music.
 
-    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37]
+    /opt/moody-tools/bin/python sound.py <audio folder> [v35|v36|v37|v39]
 """
 
 import json
@@ -47,6 +47,15 @@ LINES = {
         (13.3, "Blender, in a browser tab."),
         (15.9, "It's on Moody."),
         (17.2, "Go make yours."),
+    ],
+    "v39": [
+        (0.6, "I play this one."),
+        (3.0, "On my own keyboard."),
+        (5.5, "I asked for it warmer."),
+        (8.6, "Then, an echo."),
+        (11.6, "Made in a chat."),
+        (14.7, "It's on Moody."),
+        (16.2, "Go make yours."),
     ],
 }
 
@@ -112,6 +121,29 @@ def music(seconds: float) -> np.ndarray:
     return out
 
 
+def played() -> np.ndarray:
+    """V39's notes, `scenes/notes.json`, on its synth: bright at first, warmer from 7 s, echoing from 10 s."""
+    notes = json.loads((Path(__file__).parent / "scenes" / "notes.json").read_text(encoding="utf-8"))
+    out = np.zeros(20 * RATE)
+    for at, note, length in notes:
+        freq = 440 * 2 ** ((note - 69) / 12)
+        warm = at >= 7
+        tail = 0.5 if warm else 0.15
+        t = span(length + tail)
+        partials = [(1, 1.0), (2, 0.15)] if warm else [(1, 1.0), (2, 0.5), (3, 0.33), (4, 0.25)]
+        wave = sum(level * np.sin(2 * np.pi * freq * n * t) for n, level in partials)
+        attack = np.minimum(1, t * (40 if warm else 300))
+        wave *= attack * np.exp(-t * 2) * np.minimum(1, (length + tail - t) / tail)
+        for echo in range(3 if at >= 9 else 1):
+            start = at + echo * 0.45
+            if echo and start < 10:
+                continue
+            a = int(start * RATE)
+            b = min(len(out), a + len(wave))
+            out[a:b] += wave[: b - a] * 0.4**echo * (0.6 if note < 53 else 1)
+    return out
+
+
 def effects() -> dict[str, np.ndarray]:
     """Every effect the ad names."""
     typing = np.zeros(int(2.2 * RATE))
@@ -144,10 +176,11 @@ def main() -> None:
     folder = Path(sys.argv[1])
     for sub in ("voice", "sfx", "music"):
         (folder / sub).mkdir(parents=True, exist_ok=True)
-    voice(folder / "voice", sys.argv[2] if len(sys.argv) > 2 else "v35")
+    card = sys.argv[2] if len(sys.argv) > 2 else "v35"
+    voice(folder / "voice", card)
     for name, sound in effects().items():
         soundfile.write(folder / "sfx" / f"{name}.wav", (sound / np.abs(sound).max() * 0.9).astype(np.float32), RATE)
-    bed = music(20)
+    bed = played() if card == "v39" else music(20)
     soundfile.write(folder / "music" / "bed.wav", (bed / np.abs(bed).max() * 0.9).astype(np.float32), RATE)
 
 
