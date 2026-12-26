@@ -1,0 +1,22 @@
+{
+  "card": "V61",
+  "title": "The shadow that missed the bus",
+  "style": "shadow",
+  "feature": "Motion graphics: the Shadow Play style",
+  "claims": [
+    {
+      "text": "Open moody.tools.",
+      "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: the Cut Room's styles)"
+    }
+  ],
+  "credits": [
+    "Story: written for this video",
+    "Voice: Kokoro (Apache-2.0), bf_emma",
+    "Font: IM Fell English (OFL)",
+    "Picture: the Cut Room's motion graphics; figures, bus stop, and bus drawn in motion/styles/lastbus.py",
+    "Sound: synthesized in motion/V61/bed.py"
+  ],
+  "seconds": 24.8,
+  "sound": "final",
+  "remake": "sh moody/sprint/work/07-sound-designer/tools/v61.sh"
+}

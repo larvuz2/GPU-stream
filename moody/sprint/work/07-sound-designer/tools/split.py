@@ -9,7 +9,7 @@
 which are placed here at the times and levels of the card's ad, `src/ads/<card>.ts`. The bed is new: a plucked
 figure at 96 beats a minute with a bass and a kick, loud enough to carry the stretches where nobody speaks, and
 landing on a held chord with three bells on the end card. V35 and V37 go round in A minor and V31, V41, V42, and V54 in C; V36 starts there for
-the first project and turns to C where the second one opens. Two cards bring their own music. V39's is the synth the film
+the first project and turns to C where the second one opens. Some cards bring their own music. V39's and V58's is the synth the film
 shows being played, note for note with the keys that light, so the maker's track is kept and only given a room.
 V40's picture follows the drums of one of the Sound designer's tracks, so that stretch of it is the music.
 """
@@ -90,6 +90,8 @@ CARDS = {
         ("typing", 5.4, -26, 1.4), ("send", 6.85, -18), ("typing", 8.5, -26, 1.2), ("send", 9.75, -18),
         ("boom_logo", 14.6, -14), ("click", 16.8, -11))),
 }
+# V58 is V39's chat and phrase over a new picture of the keys, so its sound is laid out the same way.
+CARDS["V58"] = CARDS["V39"]
 
 
 def bed(card: Card) -> np.ndarray:
@@ -126,10 +128,10 @@ def main() -> None:
     script, video, out = (Path(a).resolve() for a in sys.argv[2:5])
     spoken, effects = (np.zeros((round(card.length * RATE), 2)) for _ in range(2))
     with tempfile.TemporaryDirectory() as folder:
-        # V38's, V40's, V42's, and V54's script imports the Scout's `read_aloud.py` from a `scout` folder two levels above its voice folder.
+        # V38's, V40's, V42's, V54's, and V58's script imports the Scout's `read_aloud.py` from a `scout` folder two levels above its voice folder.
         work = Path(folder) / "audio"
         work.mkdir()
-        if name in ("V31", "V38", "V40", "V42", "V54"):
+        if name in ("V31", "V38", "V40", "V42", "V54", "V58"):
             (Path(folder) / "scout").mkdir()
             shown = subprocess.run(["git", "-C", str(Path(__file__).parent), "show",
                                     "origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py"],
