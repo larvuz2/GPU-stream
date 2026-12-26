@@ -88,8 +88,8 @@ def overlay(t: float, shown: list[tuple[float, float, str]]) -> Image.Image:
     word(CENTER_X, 278, "TOTAL SOLAR ECLIPSE", LABEL, DIM, ramp(t, -1.0, 9.6))
     word(CENTER_X, 278, "GLASSES ON UNTIL THE RING IS GONE", LABEL, WARM, ramp(t, 9.9, 13.6))
     lens = ramp(t, 2.0, 14.0, 0.5)
-    word(218, 1178, "THE MOON'S EDGE ×8", LABEL, WHITE, lens, "lm")
-    word(CENTER_X, 1458, "mountains drawn far taller than life", NOTE, DIM, lens)
+    word(540, 1404, "MOON", LABEL, DIM, lens)
+    word(CENTER_X, 1458, "THE MOON'S EDGE ×8, mountains far taller than life", NOTE, DIM, lens)
     closing = LEAD + 17.0
     for on, off, text in shown:
         if on >= closing:

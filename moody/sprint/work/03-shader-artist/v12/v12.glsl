@@ -108,6 +108,22 @@ vec3 sky(vec2 p, float px, bool lens) {
     return mix(moon, col, outMoon);
 }
 
+// `limb` at the 120 angles `glare` sums over, read off the GPU once: it does not change with time, and
+// working it out in every pixel made a frame several times slower.
+const float EDGE[120] = float[120](
+    1.035991, 1.026058, 1.027373, 1.028798, 1.037075, 1.021999, 1.032155, 1.031252, 1.031310, 1.032543,
+    1.030489, 1.026589, 1.021999, 1.037487, 1.043597, 1.038503, 1.029418, 1.031695, 1.023204, 1.030935,
+    1.028899, 1.041128, 1.026973, 1.029220, 1.041286, 1.021999, 1.030471, 1.031551, 1.031417, 1.032970,
+    1.025072, 1.034936, 1.040145, 1.031173, 1.027297, 1.033458, 1.039001, 1.035085, 1.030065, 1.037945,
+    1.032982, 1.026882, 1.029097, 1.031267, 1.025481, 1.023116, 1.018120, 1.017620, 1.020720, 1.026613,
+    1.032573, 1.037005, 1.032146, 1.030825, 1.034011, 1.033965, 1.029342, 1.025127, 1.021761, 1.021694,
+    1.021675, 1.021590, 1.022115, 1.023732, 1.025399, 1.022789, 1.016075, 1.010414, 1.013066, 1.025359,
+    1.036843, 1.038335, 1.034282, 1.040395, 1.040023, 1.037160, 1.033935, 1.034145, 1.035680, 1.028917,
+    1.028716, 1.035799, 1.039257, 1.036648, 1.035897, 1.038003, 1.024569, 1.026296, 1.032497, 1.036757,
+    1.026424, 1.026513, 1.033101, 1.029210, 1.035525, 1.027974, 1.021999, 1.030324, 1.028835, 1.024291,
+    1.021999, 1.028673, 1.027227, 1.023851, 1.033831, 1.032061, 1.038250, 1.037884, 1.028359, 1.024907,
+    1.021999, 1.035695, 1.035317, 1.026091, 1.031191, 1.032232, 1.037307, 1.034383, 1.032332, 1.035790);
+
 // The glare of every uncovered part of the Sun, seen from `p`; `core` sets how tight it is.
 vec3 glare(vec2 p, float core, float bead) {
     float flux = 0.0, soft = 0.0, hard = 0.0;
@@ -117,7 +133,7 @@ vec3 glare(vec2 p, float core, float bead) {
         float a = sign(u) * u * u * 1.25;
         float da = max(abs(u), 0.01) * 5.0 / float(N);
         vec2 d = vec2(sin(a), -cos(a));
-        float w = clamp(1.0 + CY * cos(a) - limb(a), 0.0, 0.08);
+        float w = clamp(1.0 + CY * cos(a) - EDGE[i], 0.0, 0.08);
         if (w <= 0.0) continue;
         float f = w * da;
         vec2 o = p - d * (1.0 - 0.5 * w);
@@ -139,9 +155,10 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 P = vec2(fragCoord.x, iResolution.y - fragCoord.y) / s;
     CY = moonCenter(iTime);
     DARK = smoothstep(0.034, 0.006, CY);
-    float px = 1.0 / (R * s);
+    float zoom = mix(1.0, 0.68, smoothstep(13.6, 23.5, iTime));   // the camera pulls back through totality
+    float px = 1.0 / (R * zoom * s);
 
-    vec2 p = (P - SUN) * vec2(1.0, -1.0) / R;
+    vec2 p = (P - SUN) * vec2(1.0, -1.0) / (R * zoom);
     vec3 col = sky(p, px, false) + glare(p, 0.00012, 0.55);
 
     // The diamond: a flare where the last valley still shows the Sun.
@@ -171,7 +188,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float line_ = smoothstep(2.6, 0.8, frame_) * step(0.0, inside);
         col = mix(col, vec3(0.45, 0.55, 0.8), line_ * 0.6 * open_);
         if (inside < 1.5) {
-            vec2 w = vec2(l.x * zw, LENS_Y - l.y * zw);
+            vec2 w = vec2(-l.x * zw, LENS_Y + l.y * zw);      // half a turn: the Moon is the ground
             vec3 near_ = sky(w, zw / s, true) + glare(w, 0.00002, 0.0) * 0.4;
             col = mix(col, near_, smoothstep(1.0, -1.0, inside) * open_);
         }
