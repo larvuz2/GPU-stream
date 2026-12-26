@@ -990,7 +990,7 @@ export const filmPages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free AI video editor?',
-        answer: `FilmCraft in your own browser tab runs on no machine and costs no credits for the app; the agent’s turns are charged as usual. The Cut Room and FilmCraft on a cloud machine are charged by the minute, and every account starts with ${START_CREDITS} free credits and no card.`,
+        answer: `FilmCraft in your own browser tab runs on no machine and costs no credits for the app; the agent’s turns are charged as usual. Every account starts with ${START_CREDITS} free credits and no card. The Cut Room and FilmCraft on a cloud machine are charged by the minute and need a plan or added credits.`,
       },
       {
         question: 'Can AI edit my videos automatically?',

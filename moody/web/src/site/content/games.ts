@@ -17,6 +17,7 @@ import game from '../../../../game.json';
 import { brand, catalog, findApp, type Plan } from '../../lib/catalog';
 import { creditCount, usd } from '../../lib/format';
 import type { ContentPage } from '../types';
+import { FREE_MACHINE } from './free';
 
 /** Joins a list the way a sentence does, with the serial comma: `idle, walk, run, and jump`. */
 const listFormat = new Intl.ListFormat('en-US', { type: 'conjunction' });
@@ -177,7 +178,7 @@ export const gamePages: readonly ContentPage[] = [
       },
       {
         question: 'Should I make my game in Three.js or Unreal Engine?',
-        answer: 'Pick Three.js for a game that plays at once in a browser and shares as a link, with no machine of its own to rent while you work on it. Pick Unreal Engine for bigger worlds, Unreal’s templates and tools, or a team’s existing project, on a cloud machine billed by the minute. The [guide to making a game with AI](/make-a-game-with-ai/) walks through the Three.js path step by step.',
+        answer: 'Pick Three.js for a game that plays at once in a browser and shares as a link, with no machine of its own to rent while you work on it. Pick Unreal Engine for bigger worlds, Unreal’s templates and tools, or a team’s existing project, on a cloud machine billed by the minute, which needs a plan or added credits. The [guide to making a game with AI](/make-a-game-with-ai/) walks through the Three.js path step by step.',
       },
       {
         question: 'Can I bring my own art or 3D models?',
@@ -418,7 +419,7 @@ export const gamePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free AI 3D model generator?',
-        answer: `New accounts start with ${FREE_CREDITS} and no card. A Blender machine is billed by the minute it runs, at its tier’s rate, and a text-to-3D or image-to-3D run is priced by its model, and said once it is made. When the starting credits run out, ${PLANS_FROM}.`,
+        answer: `New accounts start with ${FREE_CREDITS} and no card. A Blender machine is billed by the minute it runs, at its tier’s rate, and a text-to-3D or image-to-3D run is priced by its model, and said once it is made. ${FREE_MACHINE} When the starting credits run out, ${PLANS_FROM}.`,
       },
       {
         question: 'Can AI turn a photo into a 3D model?',
@@ -538,7 +539,7 @@ export const gamePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free pixel art generator?',
-        answer: `New accounts start with ${FREE_CREDITS} and no card. Each generated picture is priced as it runs, and the machines the cleanup uses are billed by the minute while they run. When the starting credits run out, ${PLANS_FROM}.`,
+        answer: `New accounts start with ${FREE_CREDITS} and no card. Each generated picture is priced as it runs, and the machines the cleanup uses are billed by the minute while they run. PhotoCraft’s needs a plan or added credits. When the starting credits run out, ${PLANS_FROM}.`,
       },
       {
         question: 'Can AI make sprite sheets?',
@@ -658,7 +659,7 @@ export const gamePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free AI texture generator?',
-        answer: `New accounts start with ${FREE_CREDITS} and no card. A generated picture is priced as it runs, and Blender’s machine is billed by the minute it runs. When the starting credits run out, ${PLANS_FROM}.`,
+        answer: `New accounts start with ${FREE_CREDITS} and no card. A generated picture is priced as it runs, and Blender’s machine is billed by the minute it runs. ${FREE_MACHINE} When the starting credits run out, ${PLANS_FROM}.`,
       },
       {
         question: 'Are AI-generated textures seamless?',
@@ -782,7 +783,7 @@ export const gamePages: readonly ContentPage[] = [
       },
       {
         question: 'Is AI rigging free?',
-        answer: `New accounts start with ${FREE_CREDITS} and no card. A game character’s build says what it cost, and rigging in Blender runs on a machine billed by the minute. When the starting credits run out, ${PLANS_FROM}.`,
+        answer: `New accounts start with ${FREE_CREDITS} and no card. A game character’s build says what it cost, and rigging in Blender runs on a machine billed by the minute. ${FREE_MACHINE} When the starting credits run out, ${PLANS_FROM}.`,
       },
       {
         question: 'Which file format should I use for a rigged character?',

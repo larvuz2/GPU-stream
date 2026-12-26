@@ -27,7 +27,7 @@ import {
 } from '../../lib/catalog';
 import { contextText, creditCount, usd } from '../../lib/format';
 import type { ContentPage } from '../types';
-import { AGENT_BLENDER, BEYOND_FREE, FREE_COVER } from './free';
+import { AGENT_BLENDER, BEYOND_FREE, FREE_COVER, FREE_MACHINE } from './free';
 
 /** Joins names into prose: "A, B, and C". */
 const allOf = new Intl.ListFormat('en-US', { type: 'conjunction' });
@@ -798,7 +798,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Cloud GPU pricing: machine time by tier',
         paragraphs: [
-          `Each of the ${catalog.tiers.length} tiers has a price in whole credits an hour, and a running machine is charged a sixtieth of it each minute. To start one, your balance has to cover a minute of every machine you have open, the new one included; you can run as many at once as it covers. For rendering, see the [Blender render farm](/blender-render-farm/) page; for a GPU desktop without the agent, see the [cloud workstation](/cloud-workstation/) page.`,
+          `Each of the ${catalog.tiers.length} tiers has a price in whole credits an hour, and a running machine is charged a sixtieth of it each minute. To start one, your balance has to cover a minute of every machine you have open, the new one included; you can run as many at once as it covers. ${FREE_MACHINE} For rendering, see the [Blender render farm](/blender-render-farm/) page; for a GPU desktop without the agent, see the [cloud workstation](/cloud-workstation/) page.`,
         ],
         bullets: catalog.tiers.map((tier) => `${tier.name}: ${hardware(tier)}. ${tierUse(tier)}`),
       },

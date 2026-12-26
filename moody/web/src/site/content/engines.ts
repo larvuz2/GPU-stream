@@ -632,7 +632,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Paying for cloud Blender by the minute',
         paragraphs: [
-          `A running machine spends credits each minute at its size’s rate, which the studio shows in credits an hour before you start one, with about how long your balance lasts on it. A credit is worth ${CREDIT_VALUE}, and new accounts start with ${START_CREDITS} free credits. A machine stops itself after ${IDLE_SHUTDOWN_MINUTES} minutes without input or a running job, when your credits run out, or after eight hours at a stretch, when a fresh one takes its place on the same project. Plans and top-ups are on the [pricing page](/pricing/), and [the creative cloud workstation](/cloud-workstation/) page covers the other apps the same machines run.`,
+          `A running machine spends credits each minute at its size’s rate, which the studio shows in credits an hour before you start one, with about how long your balance lasts on it. A credit is worth ${CREDIT_VALUE}, and new accounts start with ${START_CREDITS} free credits. ${FREE_MACHINE} A machine stops itself after ${IDLE_SHUTDOWN_MINUTES} minutes without input or a running job, when your credits run out, or after eight hours at a stretch, when a fresh one takes its place on the same project. Plans and top-ups are on the [pricing page](/pricing/), and [the creative cloud workstation](/cloud-workstation/) page covers the other apps the same machines run.`,
         ],
       },
     ],
@@ -760,7 +760,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'What a cloud render costs',
         paragraphs: [
-          `A render costs the machine’s minutes, nothing per frame. The studio shows each size’s rate in credits an hour before a machine starts, and the glimpse gives the full render’s minutes, so you can work out the cost before saying yes. Credits are worth ${CREDIT_VALUE} each; new accounts start with ${START_CREDITS} free, and plans give more every week. Stop the machine once the frames are in the library. Details are on [pricing](/pricing/), and [cloud Blender](/cloud-blender/) covers the machines themselves.`,
+          `A render costs the machine’s minutes, nothing per frame. The studio shows each size’s rate in credits an hour before a machine starts, and the glimpse gives the full render’s minutes, so you can work out the cost before saying yes. Credits are worth ${CREDIT_VALUE} each; new accounts start with ${START_CREDITS} free, and plans give more every week. ${FREE_MACHINE} Stop the machine once the frames are in the library. Details are on [pricing](/pricing/), and [cloud Blender](/cloud-blender/) covers the machines themselves.`,
         ],
       },
     ],
@@ -1142,7 +1142,7 @@ export const enginePages: readonly ContentPage[] = [
         heading: 'Unreal Engine online: time, cost, and limits',
         paragraphs: [
           `A machine takes about two minutes to be ready, Unreal Engine answers about a minute after it starts, and its shaders go on compiling for minutes after that. Unreal Engine saves everything and quits when the machine stops, whether after ${IDLE_SHUTDOWN_MINUTES} idle minutes, at your word, or at eight hours, and the next start reopens what was open.`,
-          `Machines spend credits by the minute at the rate the studio shows before one starts; new accounts start with ${START_CREDITS} free credits, and the [pricing page](/pricing/) has the plans. The machine runs Linux, so Windows builds of your game are still packaged on your own computers.`,
+          `Machines spend credits by the minute at the rate the studio shows before one starts. Unreal Engine’s machine needs a plan or added credits, since a new account’s ${START_CREDITS} free credits do not start it; the [pricing page](/pricing/) has the plans. The machine runs Linux, so Windows builds of your game are still packaged on your own computers.`,
         ],
       },
     ],

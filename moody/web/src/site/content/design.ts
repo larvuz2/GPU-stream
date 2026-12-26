@@ -18,7 +18,7 @@
 import { brand, catalog, findApp, IDLE_SHUTDOWN_MINUTES } from '../../lib/catalog';
 import { creditCount, usd } from '../../lib/format';
 import type { ContentPage } from '../types';
-import { AGENT_BLENDER } from './free';
+import { AGENT_BLENDER, FREE_MACHINE } from './free';
 
 /** What a new account starts with, as a phrase: "500 free credits". */
 const FREE_CREDITS = `${creditCount(catalog.signup_credits)} free credits`;
@@ -117,7 +117,7 @@ export const designPages: readonly ContentPage[] = [
         heading: 'Is AI CAD free? Your browser tab or a cloud machine',
         paragraphs: [
           `CADCraft runs in two places. In your own browser tab it costs nothing to run: it works while your ${brand} tab is in front, and saves the open drawing with your project, as DXF, a few seconds after each change. A cloud machine is for what the tab cannot do (writing DWG, tracing over a PDF, working while you are away), charged by the minute at its tier’s price, and an engine left idle for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down.`,
-          `What you pay for is the agent’s work and any machine time. Every account starts with ${FREE_CREDITS} and no card; after that, plans start at ${PLANS_FROM} a month. [Pricing](/pricing/) lists what credits cover.`,
+          `What you pay for is the agent’s work and any machine time. Every account starts with ${FREE_CREDITS} and no card; after that, plans start at ${PLANS_FROM} a month. [Pricing](/pricing/) lists what credits cover. CADCraft on a cloud machine needs a plan or added credits.`,
         ],
       },
     ],
@@ -395,7 +395,7 @@ export const designPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI architecture generator?',
-        answer: `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Concept images say what they cost, CADCraft drafts in your browser tab at no cost, and Blender runs on a cloud machine charged by the minute, so the free credits cover the first steps rather than a whole project.`,
+        answer: `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Concept images say what they cost, and CADCraft drafts in your browser tab at no cost. ${AGENT_BLENDER} ${FREE_MACHINE} The free credits cover the first steps rather than a whole project.`,
       },
       {
         question: 'Can it render my own drawings or model?',
@@ -503,7 +503,7 @@ export const designPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI interior design app?',
-        answer: `${brand} starts every account with ${FREE_CREDITS}, no card needed. Each image says what it cost, CADCraft drafts in your browser tab at no cost, and Blender runs on a cloud machine charged by the minute; the balance in your sidebar shows what is left.`,
+        answer: `${brand} starts every account with ${FREE_CREDITS}, no card needed. Each image says what it cost, and CADCraft drafts in your browser tab at no cost. ${AGENT_BLENDER} ${FREE_MACHINE} The balance in your sidebar shows what is left.`,
       },
       {
         question: 'Can it tell me where to buy the furniture?',
@@ -740,7 +740,7 @@ export const designPages: readonly ContentPage[] = [
       },
       {
         question: 'Is AI product photography free?',
-        answer: `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Each image’s cost shows with its result; PhotoCraft runs on a cloud machine charged by the minute, and LightCraft runs in your tab at no cost.`,
+        answer: `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Each image’s cost shows with its result; LightCraft runs in your tab at no cost, and PhotoCraft runs on a cloud machine, which is charged by the minute and needs a plan or added credits.`,
       },
       {
         question: 'Will the AI change my product or its label?',
