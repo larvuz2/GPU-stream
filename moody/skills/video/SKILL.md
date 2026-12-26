@@ -56,7 +56,7 @@ only when the person asks for one: `preview=true`, after the storyboard for a fi
 | A revision at a time | Find that shot. Edit timing, score, titles and framing locally. Use `shot_dialogue` for a changed line and `shot_redo` for a new performance. Keep other takes and tracks. |
 | A transformation of existing media | Preserve the input roles with `media_edit`. Preflight a novel combination before submission. |
 | Several openings on one approved ending | Follow [variants](references/variants.md). Produce the body once. Keep independent IDs for each opening and rebuild only changed outputs. |
-| A single commercial or custom cut | Read [commercials](references/commercials.md) for an ad. Plan only the shots needed. Generate a single shot where possible. Assemble to exact size and duration with `cutroom edit` and put approved lettering and logos in the edit. |
+| A single commercial or custom cut | Read [commercials](references/commercials.md) for an ad, and the `studio` skill's `references/one-piece.md` before its plan. Plan only the shots needed. Generate a single shot where possible. Assemble to exact size and duration with `cutroom edit` and put approved lettering and logos in the edit. |
 | A compatible whole film | Use the roads below. A visual style informs the shot design within the selected route. |
 
 For example, an eight-second horizontal packshot uses the photograph for product identity and
