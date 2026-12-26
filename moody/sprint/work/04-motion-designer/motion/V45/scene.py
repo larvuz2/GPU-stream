@@ -83,7 +83,7 @@ elements = [
     caption("c9", "I never got to\nsee the whales.\nPlease go for me.", word("i", -3), word("so", -3)),
     caption("c10", "So on Saturday,\nI took the train.", word("so", -3), word("this", -3)),
     caption("c11", "This story is made up.", word("this", -3), word("open", -3)),
-    caption("c12", "Open moody.tools\nand tell yours.", word("open", -3), "end"),
+    caption("c12", "Open moody.tools", word("open", -3), "end"),
 ]
 
 camera = [

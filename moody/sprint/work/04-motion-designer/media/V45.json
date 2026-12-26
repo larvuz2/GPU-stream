@@ -9,7 +9,7 @@
    "source": "moody/sprint/work/04-motion-designer/motion/V45/script.txt"
   },
   {
-   "text": "Open moody.tools and tell yours.",
+   "text": "Open moody.tools.",
    "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Evidence Board among the Cut Room's styles)"
   }
  ],
@@ -19,7 +19,7 @@
   "Fonts: the Cut Room's OFL fonts",
   "Board: the Cut Room's Evidence Board; every object drawn in motion/V45/art.py"
  ],
- "seconds": 27.6,
+ "seconds": 26.8,
  "sound": "draft",
  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V45"
 }
