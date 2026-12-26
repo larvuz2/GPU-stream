@@ -1,0 +1,18 @@
+{
+  "card": "V15",
+  "title": "Who took the panel that never came back",
+  "style": "board",
+  "feature": "Motion graphics: the Evidence Board style",
+  "claims": [
+    {"text": "The Just Judges, a panel of the Ghent Altarpiece, was stolen in Ghent in 1934 and has not been recovered", "source": "https://visit.gent.be/en/disappearance-just-judges-panel ; https://en.wikipedia.org/wiki/The_Just_Judges (search summaries only)"},
+    {"text": "A ransom letter asked for a million Belgian francs and was signed D.U.A.", "source": "https://en.wikipedia.org/wiki/The_Just_Judges ; https://www.historicmysteries.com/history/ghent-just-judges-theft-1934/40368/ (search summaries only)"},
+    {"text": "Months later Arsene Goedertier, dying, reportedly said only he knew where it was, and did not say where", "source": "https://www.mentalfloss.com/article/546749/enduring-mystery-ghent-altarpiece-worlds-most-stolen-painting ; https://www.historytoday.com/archive/missing-pieces/theft-ghent-altarpiece (search summaries only; accounts differ, hence 'reportedly')"},
+    {"text": "The panel seen there today is a copy", "source": "https://www.theartnewspaper.com/2018/08/22/lost-art-chasing-the-elusive-ghent-altarpiece-panel ; https://visit.gent.be/en/disappearance-just-judges-panel (search summaries only)"},
+    {"text": "Nobody has proved who took it", "source": "https://news.artnet.com/art-world/the-hunt-missing-panel-ghent-altarpiece-2447194 (search summary only)"},
+    {"text": "Build your own evidence board at moody.tools", "source": "https://moody.tools/text-to-animation (moody/web/src/site/content/film.ts: Evidence Board among the Cut Room's styles)"}
+  ],
+  "credits": ["Voice: Kokoro (Apache-2.0), bm_george", "Fonts: the Cut Room's OFL fonts"],
+  "seconds": 29.6,
+  "sound": "draft",
+  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V15"
+}

@@ -1,0 +1,513 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 1.0,
+ "music": null,
+ "sounds": "synth",
+ "world": {},
+ "cast": {},
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "box": [
+     -40,
+     -120,
+     1040,
+     1360
+    ]
+   }
+  },
+  {
+   "at": {
+    "frame": 2
+   },
+   "punch": 1.12,
+   "dur": 70
+  },
+  {
+   "at": {
+    "word": "painted",
+    "off": -10,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     1132,
+     790,
+     1867,
+     1270
+    ]
+   },
+   "dur": 20,
+   "arc": 0.2
+  },
+  {
+   "at": {
+    "word": "still",
+    "off": 0,
+    "nth": 0
+   },
+   "punch": 1.08,
+   "dur": 90
+  },
+  {
+   "at": {
+    "word": "then",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     1128,
+     2440,
+     1872,
+     3160
+    ]
+   },
+   "dur": 20,
+   "arc": 0.2
+  },
+  {
+   "at": {
+    "word": "demanded",
+    "off": 4,
+    "nth": 0
+   },
+   "punch": 1.08,
+   "dur": 40
+  },
+  {
+   "at": {
+    "word": "signed",
+    "off": -10,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     132,
+     2440,
+     867,
+     2920
+    ]
+   },
+   "dur": 20,
+   "arc": 0.2
+  },
+  {
+   "at": {
+    "word": "three",
+    "off": 0,
+    "nth": 0
+   },
+   "punch": 1.1,
+   "dur": 70
+  },
+  {
+   "at": {
+    "word": "months",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     128,
+     4240,
+     872,
+     5120
+    ]
+   },
+   "dur": 24,
+   "arc": 0.2
+  },
+  {
+   "at": {
+    "word": "named",
+    "off": 0,
+    "nth": 0
+   },
+   "punch": 1.1,
+   "dur": 70
+  },
+  {
+   "at": {
+    "word": "reportedly",
+    "off": -10,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     1128,
+     4240,
+     1872,
+     4960
+    ]
+   },
+   "dur": 20,
+   "arc": 0.2
+  },
+  {
+   "at": {
+    "word": "that",
+    "off": 0,
+    "nth": 0
+   },
+   "punch": 1.1,
+   "dur": 100
+  },
+  {
+   "at": {
+    "word": "today",
+    "off": -12,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     1122,
+     6040,
+     1878,
+     6530
+    ]
+   },
+   "dur": 24,
+   "arc": 0.2
+  },
+  {
+   "at": {
+    "word": "panel",
+    "off": 0,
+    "nth": 1
+   },
+   "punch": 1.08,
+   "dur": 60
+  },
+  {
+   "at": {
+    "word": "who",
+    "off": -6,
+    "nth": 0
+   },
+   "view": "wide",
+   "dur": 26
+  },
+  {
+   "at": {
+    "word": "build",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "box": [
+     -75,
+     -300,
+     1075,
+     1400
+    ]
+   },
+   "dur": 90,
+   "ease": "smooth"
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "title": "Hook"
+  },
+  {
+   "at": {
+    "word": "then",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Ransom"
+  },
+  {
+   "at": {
+    "word": "months",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Suspect"
+  },
+  {
+   "at": {
+    "word": "today",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Copy"
+  },
+  {
+   "at": {
+    "word": "build",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Make yours"
+  }
+ ],
+ "elements": [
+  {
+   "id": "p1",
+   "kind": "pin",
+   "item": "photo",
+   "at": "start",
+   "until": "end",
+   "place": [
+    500,
+    500
+   ],
+   "width": 1000,
+   "pin": "red",
+   "file": "altar.png"
+  },
+  {
+   "id": "c1",
+   "kind": "pin",
+   "item": "card",
+   "at": {
+    "word": "painted",
+    "off": -4,
+    "nth": 0
+   },
+   "until": "end",
+   "place": [
+    1500,
+    850
+   ],
+   "title": "Missing",
+   "lines": [
+    "The Just Judges",
+    "One painted panel",
+    "of the altarpiece"
+   ],
+   "width": 680,
+   "pin": "blue"
+  },
+  {
+   "id": "k1",
+   "kind": "pin",
+   "item": "sticky",
+   "at": {
+    "word": "then",
+    "off": 2,
+    "nth": 0
+   },
+   "until": "end",
+   "place": [
+    1500,
+    2500
+   ],
+   "text": "1,000,000 francs",
+   "width": 620,
+   "pin": "green"
+  },
+  {
+   "id": "c2",
+   "kind": "pin",
+   "item": "card",
+   "at": {
+    "word": "signed",
+    "off": -4,
+    "nth": 0
+   },
+   "until": "end",
+   "place": [
+    500,
+    2500
+   ],
+   "title": "The letter",
+   "lines": [
+    "Signed:",
+    "D. U. A."
+   ],
+   "width": 680,
+   "pin": "yellow"
+  },
+  {
+   "id": "p2",
+   "kind": "pin",
+   "item": "polaroid",
+   "at": {
+    "word": "months",
+    "off": 4,
+    "nth": 0
+   },
+   "until": "end",
+   "place": [
+    500,
+    4300
+   ],
+   "picture": "person",
+   "caption": "Goedertier",
+   "width": 620,
+   "pin": "red"
+  },
+  {
+   "id": "k2",
+   "kind": "pin",
+   "item": "sticky",
+   "at": {
+    "word": "reportedly",
+    "off": -4,
+    "nth": 0
+   },
+   "until": "end",
+   "place": [
+    1500,
+    4300
+   ],
+   "text": "Only I know where it is",
+   "width": 620,
+   "pin": "white"
+  },
+  {
+   "id": "c3",
+   "kind": "pin",
+   "item": "card",
+   "at": {
+    "word": "today",
+    "off": -4,
+    "nth": 0
+   },
+   "until": "end",
+   "place": [
+    1500,
+    6100
+   ],
+   "title": "Today",
+   "lines": [
+    "The panel on",
+    "display is a copy"
+   ],
+   "width": 700,
+   "pin": "blue"
+  },
+  {
+   "id": "s1",
+   "kind": "string",
+   "at": {
+    "word": "painted",
+    "off": 4,
+    "nth": 0
+   },
+   "until": "end",
+   "from": "p1",
+   "to": "c1"
+  },
+  {
+   "id": "s2",
+   "kind": "string",
+   "at": {
+    "word": "demanded",
+    "off": 4,
+    "nth": 0
+   },
+   "until": "end",
+   "from": "c1",
+   "to": "k1",
+   "via": [
+    [
+     2050,
+     1100
+    ]
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "string",
+   "at": {
+    "word": "signed",
+    "off": 4,
+    "nth": 0
+   },
+   "until": "end",
+   "from": "k1",
+   "to": "c2"
+  },
+  {
+   "id": "s4",
+   "kind": "string",
+   "at": {
+    "word": "named",
+    "off": 0,
+    "nth": 0
+   },
+   "until": "end",
+   "from": "c2",
+   "to": "p2"
+  },
+  {
+   "id": "s5",
+   "kind": "string",
+   "at": {
+    "word": "reportedly",
+    "off": 4,
+    "nth": 0
+   },
+   "until": "end",
+   "from": "p2",
+   "to": "k2"
+  },
+  {
+   "id": "st",
+   "kind": "stamp",
+   "at": {
+    "word": "nobody",
+    "off": -2,
+    "nth": 0
+   },
+   "until": "end",
+   "place": [
+    900,
+    5300
+   ],
+   "text": "Unsolved",
+   "size": 130,
+   "shake": 9
+  },
+  {
+   "id": "cta",
+   "kind": "card",
+   "at": {
+    "word": "build",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "screen": [
+    0.47,
+    0.3
+   ],
+   "tag": "EVIDENCE BOARD",
+   "lines": [
+    "Open",
+    "moody.tools"
+   ],
+   "width": 820
+  },
+  {
+   "id": "hook",
+   "kind": "card",
+   "at": "start",
+   "until": {
+    "word": "painted",
+    "off": -8
+   },
+   "screen": [
+    0.47,
+    0.265
+   ],
+   "tag": "COLD CASE",
+   "lines": [
+    "One panel",
+    "never came back"
+   ],
+   "width": 780
+  }
+ ],
+ "style": "board"
+}

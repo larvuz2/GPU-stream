@@ -9,4 +9,4 @@ speed=$(cat "$dir/speed")
 cutroom motion time "$dir" --voice "$dir/voice.wav" --script "$dir/script.txt" --words "$dir/voice.motion.json"
 for art in "$dir"/*.py; do if [ -f "$art" ]; then /opt/moody-tools/bin/python "$art"; fi; done
 cutroom motion render "$dir"
-ffmpeg -v error -y -i "$dir/$card.mp4" -c:v libx264 -crf 24 -maxrate 4M -bufsize 8M -preset slow -pix_fmt yuv420p -c:a copy -movflags +faststart "media/$card.mp4"
+ffmpeg -v error -y -i "$dir/$card.mp4" -c:v libx264 -crf 25 -maxrate 2800k -bufsize 5600k -preset slow -pix_fmt yuv420p -c:a copy -movflags +faststart "media/$card.mp4"
