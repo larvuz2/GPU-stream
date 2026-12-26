@@ -1,0 +1,561 @@
+diff -Nu -x render -x r -x scratch -x '*.png' -r stock/blocks.hpp without/blocks.hpp
+--- stock/blocks.hpp	2026-12-26 07:25:48.903265615 +0000
++++ without/blocks.hpp	2026-12-26 07:36:39.870124011 +0000
+@@ -19,7 +19,7 @@
+   int N=W>5.4?3:2;
+   for(int k=0;k<N;k++){
+    float x=W*((k+.5f)/N-.5f),w=W/N*.78f;
+-   bool lit=rand()<.265f;
++   bool lit=rand()<.265f&&(a.o.z>17||a.o.z<1);
+    V glass=lit?mix(amber,snow,rand()>.34f?.96f:.018f)*rand(.09f,1.35f):V(.004,.011,.017)*rand(.37,1.24);
+    box({x,y+1.67f,.05f},{w+.22f,1.99f,.13f},col*.34f);
+    box({x,y+1.67f,.119f},{w,1.76f,.025f},glass);
+@@ -104,7 +104,7 @@
+  }
+  if((j%2==0||j==3)&&a.o.z>10.01f){
+   float x=W*(j==4?-.165f:j==0?.068f:-.34f);
+-  V c=j==2?cherry:j%4==0?aqua:j==6?blue:amber;
++  V c=j==2?V(1,.07,.3):j%4==0?V(.04,.62,.95):j==6?blue:amber;
+   string sign=j==2?(a.o.x<0?"TEA":"BAR"):j==0?"OPEN":j==4?"HOTEL":j==6?"INN":"CAFE";
+   float hh=j==4?.49f:.61f,H=hh*sign.size()*1.4f+.33f;
+   for(int k=0;k<2;k++)rod({x,3+k*(H-.3f),.19f},{x,3+k*(H-.3f),j==3?2.47f:1.77f},.047f,ink*3);
+@@ -177,31 +177,31 @@
+   float z=side==1?6.26f:15.82f;
+   for(int i=0;i<10;i++){
+    float w=dice(5.55f,7.83f);
+-   a={{side*7.86f,0,z+w*.5f},-Z*side,Y,-X*side};
++   a={{side*5.86f,0,z+w*.5f},-Z*side,Y,-X*side};
+    int right[]={7,4,2,5,7,6,1,0,4,3}, left[]={1,3,0,5,2,6,4,0,2,5}; int j=side==1?right[i]:left[i];
+    shop(w,j,3711+i*887+side);
+    z+=w;
+   }
+  }
+  // Return frontage of a hotel across the junction.
+- a={{-11.65,0,15.91},X,Y,-Z};shop(7.63f,1,2373);
+- a={{-18.55,0,15.91},X,Y,-Z};shop(6.15f,6,51934);
++ a={{-9.65,0,15.91},X,Y,-Z};shop(7.63f,1,2373);
++ a={{-16.55,0,15.91},X,Y,-Z};shop(6.15f,6,51934);
+  a={};
+  // Step, corner paving and drainage. Deliberately open on the left for the rails.
+  for(int side:{-1,1}){
+   float start=side>0?6:13.55f;
+   for(float z=start;z<67;z+=.81f){
+    V c=side>0?mix(aqua,fire,S(13,22,z)):amber;
+-   box({side*6.89f,.067f,z+.4f},{1.969f,.135f,.8f},c*dice(.028,.107)+ink);
+-   box({side*5.837f,.084f,z+.4f},{.19f,.18f,.792f},mix(c,snow,.49f)*dice(.045f,.169f));
++   box({side*4.89f,.067f,z+.4f},{1.969f,.135f,.8f},c*dice(.028,.107)+ink);
++   box({side*3.837f,.084f,z+.4f},{.19f,.18f,.792f},mix(c,snow,.49f)*dice(.045f,.169f));
+    if(z>31)continue;
+    if(dice()<.37f){
+-    rod({side*6.138f,.161f,z},{side*6.138f,1.01f,z},.051f,ink*2);
+-    rod({side*6.138f,.877f,z},{side*6.138f,.944f,z},.054f,c*.59f);
++    rod({side*4.138f,.161f,z},{side*4.138f,1.01f,z},.051f,ink*2);
++    rod({side*4.138f,.877f,z},{side*4.138f,.944f,z},.054f,c*.59f);
+    }
+   }
+  }
+- for(float x=-19;x<-6;x+=.86f)box({x,.086,14.65},{.852,.17,2.2},amber*dice(.021,.096));
++ for(float x=-19;x<-4;x+=.86f)box({x,.086,14.65},{.852,.17,2.2},amber*dice(.021,.096));
+  // On the opposite block, staggered facades recede into rain.
+  for(int i=0;i<9;i++){
+   float z=dice(49,102),x=(i%2?1:-1)*dice(4.5f,9.84f);
+@@ -213,11 +213,11 @@
+  }
+  for(int i=0;i<27;i++){
+   float x=dice(-5.28f,5.28f),z=dice(42,72),y=dice(.56,2.69);
+-  orb({x,y,z},V(dice(.037f,.136f)),(dice() <.4f?cherry:snow)*dice(1.4f,7.65f),8);
++  orb({x,y,z},V(dice(.037f,.136f)),(dice() <.4f?amber:snow)*dice(1.4f,7.65f),8);
+  }
+  // Three-dimensional bicycle parked at the kerb.
+  for(int q=0;q<3;q++){
+-  a={{6.198f+.132f*q,.166f,10.7f+1.42f*q},norm(V(.37f-.38f*q,0,.93f)),Y,norm(V(-.93f,0,.37f-.38f*q))};
++  a={{4.198f+.132f*q,.166f,10.7f+1.42f*q},norm(V(.37f-.38f*q,0,.93f)),Y,norm(V(-.93f,0,.37f-.38f*q))};
+   V metal={.053,.097,.127},lacquer=q==0?V(.312f,.136f,.016f):V(.047,.066,.059);
+   for(int j:{-1,1}){
+    V centre={j*.551f,.346f,0},last;
+@@ -235,12 +235,22 @@
+   orb(rw+Y*.408f,{.05f,.037f,.041f},cherry*.631f);
+  }
+  a={};
++ // The signal stands on its own refuge just past the crossing.
++ a={{1.42f,0,5.7f},X,Y,Z};
++ box({0,.06f,.1f},{.78f,.12f,.95f},V(.05,.06,.065));box({0,.125f,.1f},{.70f,.012f,.87f},V(.028,.035,.04));
++ rod({0,.12f,0},{0,3.35f,0},.055f,V(.035,.05,.058),14);rod({0,.12f,0},{0,.5f,0},.085f,V(.05,.055,.05),14);
++ box({0,2.55f,-.10f},{.50f,1.42f,.26f},V(.006,.010,.012));
++ box({0,2.55f,-.03f},{.72f,1.64f,.03f},V(.014,.020,.023));
++ for(int j:{-1,1}){box({j*.352f,2.55f,-.05f},{.014f,1.64f,.012f},snow*.16f);box({0,2.55f+j*.813f,-.05f},{.72f,.014f,.012f},snow*.16f);}
++ for(int n=0;n<3;n++){V o={0,2.55f+.45f*(1-n),-.235f};orb(o,{.185f,.185f,.03f},V(.010,.014,.016),24);
++  for(int k=0;k<=14;k++){float g=PI*k/14;V q=o+V(.205f*cosf(g),.205f*sinf(g),0);rod(q,q-Z*.21f,.022f,V(.012,.018,.021),6);}}
++ a={};
+  // Steel catenary, signals and lamps use the same rail trajectory as the wheelsets.
+  for(int i=0;i<7;i++){
+   float z=13.05f+9.72f*i;
+   int side=(i%2==0)?1:-1;
+   if(side<0 && z<15)continue;
+-  float x=side*6.13f;
++  float x=side*4.13f;
+   V col=V(.019,.034,.042);
+   rod({x,.12f,z},{x,7.84f,z},.086f,col,11);
+   rod({x,.13f,z},{x,.72f,z},.144f,col*.6f);
+@@ -252,7 +262,7 @@
+   rod({x,5.77f,z},top,.024f,col);
+   box(top,{.786f,.154f,.394f},ink*2);
+   orb(top-Y*.098f,{.311f,.076f,.165f},(i%3==1?amber:snow)*9);
+-  if(i==0||i==3){
++  if(false){
+    rod({x,2.57f,z},{xp,2.57f,z},.051f,col);rod({x,3.61f,z},{xp,2.65f,z},.033f,col);
+    V p={xp,2.65f,z-.062f};
+    box(p,{.424f,1.081f,.434f},ink*2);
+diff -Nu -x render -x r -x scratch -x '*.png' -r stock/build.sh without/build.sh
+--- stock/build.sh	2026-12-26 07:25:48.903487565 +0000
++++ without/build.sh	2026-12-26 07:36:12.758313994 +0000
+@@ -3,5 +3,5 @@
+ cd "$(dirname "$0")"
+ tmp=$(mktemp -d .build.XXXXXX)
+ trap 'rm -f "$tmp/render" && rmdir "$tmp"' EXIT
+-clang++ -std=c++20 -O3 -fno-math-errno -ffp-contract=fast main.cpp -o "$tmp/render"
++clang++ -std=c++20 -O3 -march=native -fno-math-errno -ffp-contract=fast main.cpp -o "$tmp/render"
+ mv -f "$tmp/render" render
+diff -Nu -x render -x r -x scratch -x '*.png' -r stock/city.hpp without/city.hpp
+--- stock/city.hpp	2026-12-26 07:25:48.903208184 +0000
++++ without/city.hpp	2026-12-26 07:36:12.749508957 +0000
+@@ -3,7 +3,7 @@
+ #include "film.hpp"
+ 
+ constexpr V fire{1,.37,.08}, amber{1,.62,.24}, blue{.19,.61,.86}, snow{.68,.91,1}, aqua{.05,1,.82}, cherry{1,.027,.013}, ink{.002,.004,.006};
+-constexpr float radius=18.5f, railZ=25, railX=1.57f, gauge=1.435f, eyeY=.63f, horiz=.534f, lens=.796f;
++constexpr float radius=18.5f, railZ=25, railX=1.57f, gauge=1.435f, eyeY=.63f, horiz=.55f, lens=1.0f;
+ struct Axis{
+  V o={},x=X,y=Y,z=Z;
+  V d(V a)const{return x*a.x+y*a.y+z*a.z;}
+@@ -116,15 +116,18 @@
+   }
+  }
+  void word(string text,V p,float h,V c,bool vertical=false){
++  int N=text.size();V o,l;
++  for(int k=0;k<=40;k++){float u=k/40.f-.5f;V q=vertical?p+V(.24f*sinf(u*N*PI*1.6f),u*N*h*1.3f,0):p+V(u*N*h*.8f,0,0);if(k)wire(l,q,h*.06f,c);l=q;}
++  return;
+   for(int i=0;i<text.size();i++){
+    V d=vertical?-Y*1.40f:X*.87f;
+    letter(text[i],p+d*((i-.5f*(text.size()-1))*h),h,c);
+   }
+  }
+  void configure(){
+-  lamps={{{5,4.6,11.9},aqua*3.2f,1.7f},{{-6.4,3.5,15.5},fire*8,1.7},
++  lamps={{{3.4,4.6,11.9},aqua*3.2f,1.7f},{{-4.4,3.5,15.5},fire*8,1.7},
+          {{-4.2,5.1,19.8},amber*9,1.2},{{3.65,5.35,21.7},snow*6,1.3},
+-         {{4.35,4.1,16.6},cherry*6,1.7},{{-3.5,5.7,33.4},blue*12,1.4},
++         {{3.0,4.1,16.6},cherry*6,1.7},{{-3.5,5.7,33.4},blue*12,1.4},
+          {{5,3.5,27},fire*9,1.4},{{-5.1,4,44},aqua*6,1.4},{{3,4,37},fire*5,1.5}};
+  }
+  void shop(float width,int kind,int seed);
+diff -Nu -x render -x r -x scratch -x '*.png' -r stock/coach.hpp without/coach.hpp
+--- stock/coach.hpp	2026-12-26 07:25:48.903432021 +0000
++++ without/coach.hpp	2026-12-26 07:37:49.846843431 +0000
+@@ -1,18 +1,30 @@
+ #pragma once
+ #include "city.hpp"
++// A six-wheeled delivery robot. Path length s drives position, heading and wheel turn.
++constexpr float GREEN=6.75f;
++constexpr V mark{.012,1,.13};
+ struct Car: Set {
+- float t,s; V nose,tail,head,forward;
+- Car(Frame& r,float t):Set(r),t(t),s(17.f-8.f*t){
++ float t,s,speed; V head,forward;
++ static float way(float t){
++  if(t<2.7f){float u=1-t/2.7f;return 1.2f*(1-u*u*(.7f+.3f*u));}
++  float g=max(0.f,t-GREEN-.5f);
++  return 1.2f+(g<1.5f?.62f*g*g:1.395f+1.86f*(g-1.5f));
++ }
++ static V place(float s){float k=max(0.f,1-s/1.2f);return {-.30f-.27f*k*k+.2f*(s-1.2f),0,1.38f+s};}
++ Car(Frame& r,float t):Set(r),t(t),s(way(t)){
+   configure();
+-  V front=track(s-3.05f).o,rear=track(s+3.05f).o;
+-  V z=norm(rear-front),x=cross(Y,z);
+-  a={(rear+front)*.5f,x,Y,z};
+-  nose=a.p(0,0,-4.98f);tail=a.p(0,0,4.98f);
+-  head=a.p(0,1.151f,-5.145f); forward=-z;
++  speed=(way(t+.01f)-way(t-.01f))/.02f;
++  V z=norm(place(s+.02f)-place(s-.02f));
++  a={place(s),cross(Y,z),Y,z};
++  forward=z;head=a.p(0,.42f,.5f);
++  float g=S(GREEN,GREEN+.07f,t);
++  lamps.push_back({{1.45f,2.5f,5.2f},mix(cherry*9.f,mark*8.f,g),.8f});
++  lamps.push_back({{-2.1f,2.9f,.3f},amber*5.5f,1.f});
++  lamps.push_back({{1.9f,2.1f,1.0f},V(.25,.6,1)*3.2f,.8f});
+  }
+  V glint(V p,V n)const{
+   V m=refl(norm(p-r.eye),n);
+-  float side=m.x>0?1:-1,d=(side*7.88f-p.x)/(m.x+.00001f);
++  float side=m.x>0?1:-1,d=(side*5.88f-p.x)/(m.x+.00001f);
+   V q=p+m*min(d,75.f);
+   float u=q.z/6.8f,v=q.y;
+   V c=mix(V(.06,.21,.239),V(.34,.137,.044),.5f+.48f*cosf(3.2f*u));
+@@ -21,176 +33,77 @@
+   V stripe=(side>0?aqua:cherry)*strip*S(8,5,v);
+   return c*(.036f+a*.74f)+stripe*.61f+blue*S(.03f,.65f,m.y)*.13f;
+  }
+- // Rolled corner sections, tapered fenders and a narrow polished brass moulding.
+- void band(float y,float Y1,float w,float W,float l,float L,V paint,float gloss){
+-  r.mesh(100,2,[&](float u,float v){
+-   float theta=u*TAU,cs=cosf(theta),sn=sinf(theta),rx=mix(w,W,v),rz=mix(l,L,v);
+-   float A=cs*rx,B=sn*rz,tt=min((rx-.28f)/(fabsf(A)+1e-6f),(rz-.28f)/(fabsf(B)+1e-6f));
+-   V offset={A*tt,0,B*tt};
+-   V n=norm(V(copysignf(S(rx-.51f,rx-.282f,fabsf(offset.x)),A),0,copysignf(S(rz-.59f,rz-.282f,fabsf(offset.z)),B)));
+-   V q=offset+n*.28f+Y*mix(y,Y1,v);q.z+=copysignf(.093f*n.z*n.z*(1-sq(q.x/rx)),B);
+-   n.y=-((W-w)*fabsf(n.x)+(L-l)*fabsf(n.z))/(Y1-y);
+-   n.x+=fabsf(n.z)*q.x*.164f;
+-   n=norm(a.d(n));V p=a.p(q);
+-   return r.pt(p,light(p,n,paint,gloss)+glint(p,n)*(.09f*gloss));
++ // Superquadric with half extents e; k sets how tight the corners roll.
++ void shell(V o,V e,V paint,float gloss,float k=.3f){
++  auto pw=[](float x,float k){return copysignf(powf(fabsf(x)+1e-7f,k),x);};
++  r.mesh(72,36,[&](float u,float v){
++   float th=u*TAU,ph=(v-.5f)*PI,ct=cosf(th),st=sinf(th),cp=cosf(ph),sp=sinf(ph);
++   V q=V(pw(cp,k)*pw(ct,k),pw(sp,k),pw(cp,k)*pw(st,k))*e;
++   V n=norm(a.d(V(pw(cp,2-k)*pw(ct,2-k)/e.x,pw(sp,2-k)/e.y,pw(cp,2-k)*pw(st,2-k)/e.z)));
++   V p=a.p(o+q);
++   return r.pt(p,light(p,n,paint,gloss)+glint(p,n)*(.34f*gloss));
+   });
+  }
+- void ring(V o,float radius,float thick,V col){
+-  V b;
+-  for(int k=0;k<=40;k++){
+-   V p=o+V(cosf(TAU*k/40),sinf(TAU*k/40),0)*radius;
+-   if(k)rod(b,p,thick,col,6);
+-   b=p;
+-  }
+- }
+  void render(){
+-  constexpr V lacquer{.691,.016,.0065},cream{.89,.691,.407},metal{.125,.13,.123},brass{.73,.39,.09};
+-  for(int j:{-1,1}){
+-   Axis prev=a;
+-   float k=s+j*3.05f;
+-   a=track(k);block({0,.38f,0},{1.86f,.32f,1.79f},metal*.45f);
+-   for(int side:{-1,1})for(int x:{-1,1}){
+-    float u=gauge*.5f*x;
+-    V p={u,.337f,.577f*side};
+-    r.tube(a.p(p-X*.093f),a.p(p+X*.093f),.336f,.336f,[&](V p,V n,float v){return light(p,n,metal,.61f);},20);
+-    orb(p,{.119f,.314f,.314f},ink*3);
+-    orb(p+X*(x*.113f),{.069f,.122f,.122f},V(.053,.052,.048));
+-    for(int h=0;h<6;h++){
+-     float ang=h*TAU/6+k/.335f;
+-     orb(p+V(x*.116f,.194f*cosf(ang),.194f*sinf(ang)),V(.022f),metal*.46f,6);
+-    }
+-   }
+-   a=prev;
+-  }
+-  block({0,.493f,0},{1.94f,.263f,9.77f},metal*.4f);
+-  block({0,.70f,0},{2.24f,.13f,9.59f},metal);
+-  for(int side:{-1,1}){
+-   for(int i=0;i<24;i++){
+-    float z=-4.64f+i*.396f;
+-    block({side*1.021f,.479f,z},{.103f,.178f,.318f},metal*.51f);
+-   }
+-  }
+-  band(.52f,.68f,1.065f,1.135f,4.8f,4.89f,metal*.3f,.84f);
+-  band(.68f,.742f,1.154f,1.156f,4.919f,4.92f,brass,.82f);
+-  band(.74f,1.551f,1.136f,1.158f,4.9f,4.92f,lacquer,1.14f);
+-  band(.861f,.882f,1.146f,1.148f,4.925f,4.925f,cream,.64f);
+-  band(1.486f,1.51f,1.168f,1.17f,4.938f,4.938f,brass,.56f);
+-  band(1.54f,1.632f,1.176f,1.161f,4.94f,4.925f,cream,.34f);
+-  band(2.81f,3.114f,1.156f,1.15f,4.914f,4.908f,cream,.42f);
+-  band(3.087f,3.152f,1.202f,1.215f,4.988f,4.986f,metal,.87f);
+-  band(3.148f,3.244f,1.217f,1.16f,4.983f,4.91f,metal*.55f,.8f);
+-  band(3.23f,3.427f,1.161f,.904f,4.912f,4.629f,metal*.61f,.94f);
+-  block({0,3.427f,0},{1.82f,.072f,9.29f},metal*.41f);
+-  // Passenger compartment is lit independently of the outer ironwork.
+-  box({0,2.9f,0},{2.21f,.145f,9.71f},amber*.72f);
+-  for(int side:{-1,1}){
+-   box({side*.72f,2.799f,0},{.1f,.031f,9.52f},amber*2.91f);
+-   box({side*.865f,1.66f,0},{.139f,.45f,6.34f},V(.163,.068,.02));
+-   rod({side*.73f,2.684f,-4.76f},{side*.73f,2.684f,4.76f},.022f,amber*.31f);
+-   for(int i=-5;i<=5;i++){
+-    float z=.84f*i;
+-    block({side*1.107f,2.22f,z},{.103f,1.27f,.084f},cream);
+-    box({side*1.068f,2.22f,z},{.041f,1.28f,.127f},amber*.126f);
+-    rod({side*1.164f,1.649f,z},{side*1.164f,2.795f,z},.012f,snow*.43f);
+-    rod({side*.733f,2.686f,z},{side*.733f,2.41f,z},.013f,ink*2);
+-    ring({side*.733f,2.375f,z},.054f,.011f,amber*.71f);
+-    if(i%4==0)rod({side*.73f,1.095f,z},{side*.73f,2.74f,z},.021f,brass*.64f);
+-   }
+-   block({side*1.128f,2.523f,0},{.062f,.038f,9.49f},brass);
+-   for(int j:{-1,1}){
+-    block({side*1.059f,2.24f,j*4.747f},{.161f,1.3f,.263f},cream);
+-    block({side*.919f,2.24f,j*4.868f},{.218f,1.3f,.096f},cream);
+-    block({side*.371f,2.24f,j*4.897f},{.075f,1.32f,.101f},cream);
+-    block({0,2.562f,j*4.89f},{1.841f,.057f,.091f},brass);
+-   }
+-   for(int j:{-1,1}){ // Sliding doors
+-    for(float v:{3.36f,3.844f,4.23f}){
+-     block({side*1.18f,1.722f,j*v},{.053f,2.231f,.067f},metal,.8f);
+-    }
+-    block({side*1.18f,.604f,j*3.821f},{.178f,.084f,1.06f},metal,.92f);
+-   }
+-   for(int k=0;k<43;k++){
+-    orb({side*1.169f,1.402f,k*.214f-4.51f},{.013f,.014f,.014f},brass*.38f,5);
+-   }
+-  }
+-  RNG rng{21061};
+-  for(int k=0;k<12;k++){
+-   V p={rng(-.78,.76),rng(1.82,2.14),-3.4f+k*.63f};
+-   if(!k)p={-.18f,2.206f,-4.328f}; // Motorman against the saloon lights
+-   V hair=ink*rng(.49,4.16),coat=mix(V(.008,.013,.019),V(.091,.048,.032),rng());
+-   orb(p-Y*.454f,{.275f,.341f,.164f},coat,13);
+-   orb(p-Y*.27f,{.209f,.136f,.177f},coat,12);
+-   orb(p-Y*.152f,{.069f,.141f,.081f},coat,11);
+-   orb(p,{.118f,.166f,.138f},amber*rng(.076f,.185f),13);
+-   orb(p+V(0,.05,.022),{.128f,.131f,.144f},hair,14);
+-   if(!k){
+-    orb(p+V(0,.136,-.048),{.149f,.057f,.166f},ink,14);
+-    orb(p+V(0,.101,-.132),{.143f,.021f,.16f},ink,14);
+-    orb(p+V(.026,-.005,-.142),{.023f,.03f,.036f},amber*.24f,9);
+-   }
+-  }
+-  box({0,2.99f,-5.021f},{1.526f,.405f,.143f},ink);
+-  box({0,2.99f,-5.105f},{1.457f,.32f,.05f},amber*.061f);
+-  word("7  CENTRAL",{0,2.99f,-5.144f},.156f,amber*2.56f);
+-  for(int j:{-1,1}){
+-   for(int side:{-1,1}){
+-    V b={side*.788f,1.176f,j*4.996f};
+-    orb(b,{.081f,.081f,.073f},j<0?fire*3.41f:cherry*8,16);
+-    ring(b,.088f,.016f,brass*.53f);
+-    rod({side*.954f,2.568f,j*4.922f},{side*1.361f,2.536f,j*5.026f},.018f,ink*3);
+-    block({side*1.354f,2.429f,j*5.048f},{.133f,.232f,.068f},metal,.8f);
+-   }
+-   block({0,.566f,j*5.03f},{2.013f,.165f,.25f},metal,.98f);
+-   block({0,.444f,j*5.105f},{.507f,.209f,.25f},metal*.23f);
+-  }
+-  // Recessed dash, bumper grilles and a coachbuilder's pinstripe.
+-  box({0,1.735f,-4.743f},{1.745f,.225f,.226f},V(.027,.012,.009));
++  constexpr V white{.60,.61,.58},orange{.95,.25,.022},dark{.03,.036,.042},metal{.16,.17,.17};
++  Axis ground=a;
++  for(int side:{-1,1})for(int j=-1;j<=1;j++){
++   V p={side*.335f,.135f,j*.30f};
++   auto rub=[&](V p,V n,float){V q=ground.inv(p);float g=atan2f(q.y-.135f,q.z-j*.30f)+s/.135f;return light(p,n,dark*(fr(g*12/TAU)<.5f?.45f:1.7f),.7f);};
++   r.tube(a.p(p-X*.055f),a.p(p+X*.055f),.135f,.135f,rub,72);
++   for(int e:{-1,1})orb(p+X*(e*.045f),{.025f,.13f,.13f},dark*.55f,20);
++   for(int e:{-1,1}){
++    orb(p+X*(e*.062f),{.016f,.062f,.062f},orange*.20f,14);
++    for(int h=0;h<5;h++){float g=h*TAU/5+s/.135f;
++     orb(p+V(e*.060f,.088f*cosf(g),.088f*sinf(g)),V(.010f),metal*.6f,6);}
++   }
++  }
++  // Body pitches on its springs when it brakes and when it pulls away.
++  float dt=t-2.7f,du=t-GREEN-.5f;
++  float pitch=.05f*S(1.3f,2.6f,t)*(t<2.7f?1:expf(-4*dt)*cosf(11*dt));
++  if(du>0)pitch-=.085f*S(0,.2f,du)*expf(-1.7f*du);
++  float bob=.004f*sinf(t*23)*min(1.f,speed);
++  float perk=t>GREEN+.12f?.045f*sinf(min(1.f,(t-GREEN-.12f)/.36f)*PI):0;
++  a.o=ground.p(0,bob+perk*.45f,0);
++  a.y=norm(ground.y+ground.z*pitch);a.z=norm(ground.z-ground.y*pitch);
++  shell({0,.225f,0},{.27f,.07f,.42f},metal*.5f,.6f);
++  shell({0,.445f,0},{.315f,.205f,.45f},white,1.7f,.33f);
++  shell({0,.655f,-.03f},{.325f,.05f,.425f},orange,1.8f,.3f);
++  shell({0,.70f,-.16f},{.10f,.018f,.026f},dark,.8f,.4f);
++  // Tail door, reflector band and brake lamps.
++  shell({0,.455f,-.443f},{.20f,.10f,.013f},white*.55f,.8f,.25f);
++  box({0,.30f,-.446f},{.42f,.026f,.02f},orange*.35f);
++  float brake=.9f+7.5f*(S(1.1f,1.5f,t)*S(GREEN+.5f,GREEN+.4f,t));
+   for(int side:{-1,1}){
+-   for(int i=0;i<4;i++){
+-    block({side*.633f,.937f+.046f*i,-4.982f},{.26f,.02f,.046f},metal*.81f);
+-   }
+-   for(int i=0;i<4;i++){
+-    V p={side*1.166f,1.234f,-2.61f+i*1.746f};
+-    rod(p-Y*.239f,p+Y*.197f,.005f,metal*.12f);
+-   }
+-   for(int i=0;i<3;i++){
+-    box({side*1.165f,1.23f-.055f*i,.4f},{.022f,.02f,1.04f-.18f*i},amber*.297f);
+-   }
+-   orb({side*1.168f,1.185f,.4f},{.037f,.166f,.166f},V(.687f,.332f,.042f),24);
+-   orb({side*1.192f,1.185f,.4f},{.022f,.129f,.129f},V(.181f,.016f,.011f),20);
+-   orb({side*1.215f,1.185f,.4f},{.014f,.061f,.061f},amber*.728f,17);
+-  }
+-  V b={0,1.146f,-5.104f};
+-  orb(b,{.221f,.221f,.124f},ink,24);
+-  ring(b-Z*.091f,.198f,.032f,amber*.39f);
+-  orb(b-Z*.119f,{.166f,.166f,.046f},amber*40,20);
+-  word("82",{.402f,1.094f,-5.035f},.132f,amber*.54f);
++   shell({side*.243f,.50f,-.43f},{.031f,.082f,.03f},dark,.5f,.4f);
++   shell_glow({side*.243f,.50f,-.452f},{.02f,.066f,.018f},cherry*brake);
++   box({side*.313f,.55f,.02f},{.012f,.022f,.50f},amber*1.0f);
++   orb({side*.18f,.42f,.45f},{.05f,.05f,.02f},amber*30,14);
++  }
++  // Whip with a pennant and a small lamp: it lags the body.
++  float lag=.10f*sinf(t*5.1f)*(.25f+min(1.f,speed))-pitch*2.2f;
++  V b={-.255f,.69f,-.36f},m=b+V(0,.33f,-.02f-lag*.3f),e=b+V(0,.64f,-.05f-lag);
++  rod(b,m,.008f,metal);rod(m,e,.007f,metal);
++  r.mesh(8,2,[&](float u,float v){V q=mix(m,e,.62f+.36f*v*(1-u)+.18f*u)+V(-.02f*u*sinf(t*9+4*u),0,-.21f*u);
++   return r.pt(a.p(q),orange*(.75f+.25f*sinf(t*9+5*u)));});
++  orb(e,V(.021f),amber*7,10);
++  // Head: up at the signal, left, right, up again; then a start when it changes.
++  float yaw=2.0f*S(1.15f,.55f,t)-2.4f*S(3.65f,4.05f,t)*S(4.75f,4.45f,t)+2.0f*S(4.55f,4.95f,t)*S(5.85f,5.5f,t);
++  float up=.36f*S(2.75f,3.1f,t)*S(3.8f,3.6f,t)+.42f*S(5.75f,6.1f,t)*S(GREEN+.65f,GREEN+.4f,t);
++  yaw+=.30f*S(2.75f,3.1f,t)*S(3.8f,3.6f,t)+.30f*S(5.75f,6.05f,t)*S(GREEN+.65f,GREEN+.4f,t);
++  rod({0,.69f,.19f},{0,.84f+perk,.19f},.045f,metal*.7f,12);
++  Axis body=a;V c=body.p(0,.945f+perk,.19f);
++  V f=norm(body.z*(cosf(yaw)*cosf(up))+body.x*(sinf(yaw)*cosf(up))+body.y*sinf(up));
++  V x=norm(cross(body.y,f));a={c,x,cross(f,x),f};
++  shell({0,0,0},{.215f,.138f,.135f},white,1.1f,.42f);
++  shell({0,0,.022f},{.192f,.112f,.13f},V(.008,.012,.018),1.2f,.42f);
+   for(int side:{-1,1}){
+-   float alpha=.18f*sinf(t*4.8f);
+-   rod({side*.44f,1.636f,-4.989f},{side*.43f+alpha,2.206f,-4.984f},.012f,ink);
+-   rod({side*.424f+alpha,1.81f,-4.988f},{side*.436f+alpha,2.431f,-4.989f},.016f,ink);
+-   for(int j=0;j<3;j++)block({0,3.5f,j*2.17f-2.14f},{1.286f,.187f,1.105f},metal*.63f);
+-   for(int j:{-1,1}){
+-    float x=.416f*j;
+-    rod({x,3.571f,.104f},{x,4.379f,1.539f},.031f,ink*2);
+-    rod({x,4.379f,1.539f},{x,5.348f,.054f},.026f,ink*3);
+-   }
+-  }
+-  rod({-.94f,5.342f,.054f},{.94f,5.342f,.054f},.043f,ink*2);
+-  // Finish with a transparent layer above the existing interior depth.
+-  auto pane=[&](V o,V u,V v,V n,int N){
+-   if(dot(a.d(n),r.eye-a.p(o))<=0)return;
+-   r.mesh(N,13,[&](float x,float y){
+-    V p=a.p(o+u*(2*x-1)+v*(2*y-1));
+-    V nn=norm(a.d(n+norm(u)*(.024f*sinf(37*x))));
+-    return r.pt(p,glint(p,nn)*1.42f+V(.006,.033,.04));
+-   });
+-  };
+-  r.opacity=.546f;
+-  for(int sign:{-1,1}){
+-   pane({sign*1.128f,2.22f,0},Z*4.768f,Y*.62f,X*sign,132);
+-   pane({0,2.22f,sign*4.873f},X*.998f,Y*.62f,Z*sign,37);
++   shell({side*.212f,0,-.01f},{.028f,.062f,.062f},orange,1.f,.7f);
++   float lid=1;for(float w:{1.9f,3.45f,4.6f,6.2f,8.2f})lid=min(lid,1-.92f*bump((t-w)*17));
++   orb({side*.082f,.008f,.149f},{.036f,.05f*lid,.012f},V(.35,.9,1)*7.f,16);
+   }
+-  r.opacity=1;
++  shell({0,.02f,-.128f},{.11f,.012f,.012f},V(.35,.9,1)*1.6f,.2f,.5f);
++  a=ground;
+  }
++ void shell_glow(V o,V e,V c){r.ball(a.p(o),a.x*e.x,a.y*e.y,a.z*e.z,[&](V,V){return c;},16,10);}
+ };
+diff -Nu -x render -x r -x scratch -x '*.png' -r stock/main.cpp without/main.cpp
+--- stock/main.cpp	2026-12-26 07:25:48.903546125 +0000
++++ without/main.cpp	2026-12-26 07:36:39.869890213 +0000
+@@ -56,11 +56,12 @@
+    float dy=(n2(x*5,z*18.1f)-.5f)*.017f+(n2(x*18,z*32)-.5f)*.014f+(grit-.5f)*rough*2.2f;
+    dx+=.005f*(n2(x*16.83f,z*9.8f)-.5f);dy+=.002f;
+    float paint=0;
+-   if(z>4.44f&&z<6.53f&&fabsf(x)<4.81f){
++   if(z>3.35f&&z<5.0f&&fabsf(x)<3.6f){
+     float wear=grit*.48f+grain*.64f+broad*.29f;
+     paint=(1-S(.208f,.248f,fabsf(fr(x/.836f+.42f)-.5f)))*S(.36f,.62f,wear);
+    }
+-   if(fabsf(x-5.38f)<.071f||fabsf(x-5.14f)<.067f)paint=.79f;
++   if(z>2.98f&&z<3.12f&&x>-3.4f&&x<.62f)paint=.85f*S(.30f,.62f,grit*.48f+grain*.64f+broad*.29f);
++   if(fabsf(x-3.55f)<.071f||fabsf(x-3.36f)<.067f)paint=.79f;
+    float fres=(.02f+.98f*f5(1-v/sqrtf(1+sq(u)+sq(v))))*(.104f+.74f*pool+.211f*grit);
+    base*=1-gap*.849f;fres*=1-gap*.806f;
+    surf[i*W+j]={x,z,dx,dy,rough,fres,base,paint,rail,pool};
+@@ -91,37 +92,40 @@
+   }
+  }
+  V road(int i,int j,Car &car){
++  const float K=lens*W/.796f;
+   int k=i+j*W;auto s=surf[k];
+   if(s.z<.1f)return V(.027,.073,.102);
+   float dist=s.z;
+   V p={s.x,0,s.z};V local=car.a.inv(p);
+-  float ao=S(1.44f,2.64f,fabsf(local.x))+S(4.81f,6.42f,fabsf(local.z));
++  float ao=S(.24f,.62f,fabsf(local.x))+S(.36f,.80f,fabsf(local.z));
+   ao=.06f+.94f*sat(ao);
+-  float under=S(1.18f,1.56f,fabsf(local.x))+S(4.51f,5.12f,fabsf(local.z));
++  float under=S(.24f,.40f,fabsf(local.x))+S(.36f,.52f,fabsf(local.z));
+   V ray=p-car.head;
+   float ca=dot(ray,car.forward),width=dot(ray,car.a.x);
+-  float beam=S(0,1.93f,ca)*bump(width/(.24f*ca+.216f))*1/(1+.031f*ca*ca);
++  float beam=S(0,.5f,ca)*bump(width/(.30f*ca+.20f))*1/(1+.031f*ca*ca);
+   V bounce=V(.006f,.012f,.018f)+amber*(.014f*bump((s.x+4.5f)*.48f))+blue*(.017f*bump((s.x-4.2f)*.75f));
+   // Spill on wet stones stays put when the reflected headlamp moves off them.
+-  float underCar=bump((fabsf(local.x)-1.06f)*2.42f)*S(5.8f,3.5f,fabsf(local.z));
+-  V pool=amber*(.041f*underCar)+fire*(.019f*bump((s.x+4.42f)*.54f)*bump((s.z-17.6f)*.181f));
++  float underCar=bump(local.x*2.f)*bump((local.z+.75f)*2.2f);
++  V pool=cherry*(underCar*.16f*S(1.1f,1.5f,car.t)*S(GREEN+.5f,GREEN+.4f,car.t))+fire*(.019f*bump((s.x+4.42f)*.54f)*bump((s.z-17.6f)*.181f));
+   float streetlight=bump((s.x-3.96f)*.61f)*bump((s.z-13.f)*.327f);
+   pool+=snow*(.022f*streetlight);
+-  V diffuse=(bounce+amber*(.105f*beam)+pool)*s.base*(.52f+3.61f*s.paint);
++  float gg=S(GREEN,GREEN+.07f,car.t),sd=sq(s.x-1.0f)+sq(s.z-4.3f);
++  pool+=mix(cherry*.17f,mark*.15f,gg)*(1/(1+.55f*sd));
++  V diffuse=(bounce+amber*(.34f*beam)+pool)*s.base*(.52f+3.61f*s.paint);
+   if(s.z<11&&s.pool>.12f){
+    float dx=0,dy=0;
+    rainRipple(s.x,s.z,car.t,dx,dy);
+    s.dx+=dx*s.pool;s.dy+=dy*s.pool;
+   }
+-  float mX=i+s.dx*W*1.72f, mY=2*H*horiz-j-1+s.dy*W*1.48f;
+-  float dx=s.rough*W*.228f,dy=s.rough*W*1.27f;
++  float mX=i+s.dx*K*1.72f, mY=2*H*horiz-j-1+s.dy*K*1.48f;
++  float dx=s.rough*K*.228f,dy=s.rough*K*1.27f;
+   V spec=m.sample(mX,mY)*.45f;
+   for(int n=0;n<5;n++)spec+=m.sample(mX+(n%2?dx:-dx),mY+(n-2.17f)*dy*.46f)*.11f;
+-  float fres=s.fres*(1-.55f*s.paint);
++  float fres=min(.8f,s.fres*(1.35f+3.2f*S(2.6f,.9f,s.z)))*(1-.55f*s.paint);
+   // Coarse water film on high grit catches tall sources above the denser mirror in each depression.
+   V scatter{};
+   for(int l=0;l<6;l++){
+-   float gap=(l-2.8f)*W*(.014f+.013f*s.rough*20);
++   float gap=(l-2.8f)*K*(.014f+.013f*s.rough*20);
+    scatter+=m.sample(mX+dx*(l%2?.76f:-.76f),mY+gap)*(.166667f);
+   }
+   spec=mix(spec,scatter,.13f+.31f*(1-s.pool));
+@@ -159,7 +163,7 @@
+   float t=f/24.f;
+   r=original;m=reflection;
+   Car car(r,t);
+-  int passes=f<49?2:f<72?3:f<89?5:f<121?7:1;
++  int passes=car.speed>.03f?3:1;
+   auto shoot=[&](Frame& a,const Frame &back){
+    Buffer avg(W,H);
+    for(int j=0;j<passes;j++){
+@@ -170,9 +174,9 @@
+    }
+    swap(a.c,avg.c);
+    Set stage(a);
+-   float green=S(5.12f,5.22f,t),red=S(5.061f,4.996f,t);
+-   stage.orb({4.f,2.966f,12.739f},{.121f,.122f,.043f},cherry*(.026f+red*13.f),18);
+-   stage.orb({4.f,2.334f,12.739f},{.121f,.122f,.043f},aqua*(.011f+green*12.f),18);
++   float green=S(GREEN,GREEN+.07f,t),red=S(GREEN+.04f,GREEN-.03f,t);
++   stage.orb({1.42f,3.0f,5.44f},{.17f,.17f,.04f},cherry*(.026f+red*6.f),18);
++   stage.orb({1.42f,2.1f,5.44f},{.17f,.17f,.04f},mark*(.011f+green*5.f),18);
+   };
+   shoot(r,original);shoot(m,reflection);
+   mist(r,false);mist(m,true);
+diff -Nu -x render -x r -x scratch -x '*.png' -r stock/rain.hpp without/rain.hpp
+--- stock/rain.hpp	2026-12-26 07:25:48.903376994 +0000
++++ without/rain.hpp	2026-12-26 07:36:12.750782233 +0000
+@@ -27,7 +27,7 @@
+    float t=car.t,v=rand(4.2f,10.41f),wind=rand(-1.6f,-.32f);
+    float y=fr(rand()-t*v/11)*11;
+    x+=wind*(.24f-y/v);
+-   if(fabsf(x)>6.91f)continue;
++   if(fabsf(x)>4.91f)continue;
+    V p={x,y,depth};
+    V hue=blue*.081f;
+    for(auto lamp:car.lamps){
+@@ -37,17 +37,17 @@
+    V h=p-car.head;float along=dot(h,car.forward);
+    if(along>0&&along<11){
+     float dist=dot(h,h)-along*along;
+-    hue+=amber*(1.3f*expf(-dist/(.055f+along*along*.076f))/(1+.38f*along));
++    hue+=amber*(.6f*expf(-dist/(.055f+along*along*.076f))/(1+.38f*along));
+    }
+    float size=rand(.18,.87)*out.w/1024.f;
+    streak(p,p+V(wind,-v,.31f)*min(.019f,y/v),hue,size);
+   }
+   // The rail throws a fine fan of water against the fender on the outer wheels.
+-  for(int j:{-1,1})for(int side:{-1,1})for(int i=0;i<135;i++){
++  for(int j:{-1,1})for(int side:{-1,1})for(int i=0;i<int(60*min(1.f,car.speed));i++){
+    float dt=fr(rand()+car.t*5.4f)*.184f;
+    float rise=rand(.24f,2.39f),v=rand(1.48,5.88);
+-   Axis w=track(car.s+j*3.05f+8*dt);
+-   V p=w.p(side*(.711f+rand(.51f,4.25f)*dt),dt*(rise-4.9f*dt)+.016f,-v*dt);
++   Axis w=car.a;v*=.35f;
++   V p=w.p(side*(.36f+rand(.3f,1.4f)*dt),dt*(rise*.4f-4.9f*dt)+.016f,j*.3f-.1f-v*dt);
+    if(p.y<=0)continue;
+    streak(p,p+w.d({side*2.19f,rise-9.8f*dt,-v})*.006f,mix(blue,amber,rand()),rand(.022f,.24f));
+   }

@@ -4,46 +4,43 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 5 (2026-12-26)
+# Handoff: 12-scout, shift 6 (2026-12-26)
 
 ## Done
 
-- **K09, a check that says no first** (`K09.md`, `tools/early_no/`). The answer is no for pixels: of eleven figures none tells
-  the four passes from the fifteen others better than luck would. The commonest fault, a picture that does not show what the
-  words say, cannot be measured. A fresh agent shown `look.py`'s pictures ranked better (0.82, and 0.83 with a checklist, where 0.5
-  is a coin), on four passes only. The checklist itself added nothing that can be seen.
-- **K10, a true march through the storm**: dropped (`ideas/dropped.md`). Grainier, softer, and half again as slow.
-- Nothing is added to `moody/skills`.
+- **K12, the Blender recipe**: written into `moody/skills/blender`, with a test. A script draws the still part of a clip once and then only
+  what changes, finds the rectangles itself, shadows included, and checks itself against whole frames. In `ready.md`.
+- **K09, closed: no.** On the six new verdicts both fresh readers were a coin (0.56). No reader before deliveries.
+- **K11, a story of your own**: the page is written (`keys/own-story/page.md`) and two agents made the same film, one with it.
+  `trials/own-story/` waits for the Gatekeeper. It is not in `moody/skills`.
+- **Found on the way**: `code-film` says vertical films must be cropped from wide ones. They need not be (`ready.md`).
+- `main` was merged into this branch.
 
 ## Next step
 
-1. When V02 (second), V07, V27, V28 (second), V38, and V43 have verdicts, hold them against the scores in `K09.md`. If the readers
-   rank those well too, propose a fresh reader before each delivery.
-2. `moving-tiles` is not judged yet. If the plate version won, or no difference was seen, write it into
-   `moody/skills/blender/references/rendering.md`, with `CREDITS.md` and a test, and correct "identical inside" in
-   `quality.md`, "A region again": it does not hold with the denoiser. It must carry the hundredth of a pixel of slack
-   (`keys/moving-tiles/draw.py`), the check of whole frames against composites, and rectangles wide enough for the soft shadow.
-3. When Gus has listened to `contact-sounds` or `one-breath`: write down what won.
-4. K02 when posts arrive: there are none yet. Otherwise the queue is empty.
+1. When `own-story` has a verdict: if A won clearly, add the four findings at the end of `keys/own-story.md` to the page, put it in the skill, and
+   correct "16:9 only". If not, correct that sentence only.
+2. When Gus has listened to `contact-sounds` or `one-breath`: write down what won.
+3. K02 when posts arrive: `x_handles` is still empty. Otherwise the queue is empty.
 
 ## Checks
 
-- Pass: `ruff` and `codespell` on this folder. `pre-commit run --all-files` was not run: only notes, shaders, stills, and
-  measuring scripts changed.
-- K10 was judged by me alone, on stills, on a CPU. No votes were taken on K09 or K10: the first is a measurement, the second
-  fell before them.
+- The vote on K11 was 1 yes, 2 no, so it did not pass; the trial was made because the card asks for it.
+- One film of each kind is weak evidence, and the agent without the page found the vertical way alone.
+- Pass: the new test, the code-film and Blender skill tests, `ruff`, `codespell`. `pre-commit run --all-files`: two clippy hooks fail here because
+  `libudev` is not on this machine, and the web hook had not finished when this was written. No Rust or web file was changed.
+- The Blender script ran on 5.3.1 as a module, on a processor. Not on Moody's 5.2.4, a GPU, or a simulation.
+- Both trial films were looked at as ten frames each, not at full speed.
 
 ## For other seats
 
-- **02 Gatekeeper**: judge V02, V07, V27, V28, V38, and V43 before you open `K09.md`, which has two readers' scores for them.
-  `trials/moving-tiles/` still waits for you. A flag for a silence that runs to the last frame would help `look.py`.
-- **03 Shader artist**: keep V02's flat layers.
-- **04 Motion designer and 07 Sound designer**: V43's file is silent for its last 1.4 seconds.
-- **Makers**: take each spoken line and ask whether the thing it names is on screen. That was missing in 8 of 15 first versions
-  sent back.
+- **02 Gatekeeper**: judge `trials/own-story/` before opening `ideas/` or `keys/`. `look.py` could flag a silence that runs to the last frame.
+- **05 Film maker**: a catalog study draws 1080x1920 if its program is run directly. A or B of `own-story` could become a card: both
+  are close to a finished film, silent.
+- **10 Product engineer**: a `--height` for `cutroom codefilm` would give people vertical films in 630 looks.
 
 ## For Gus
 
 - Listen to `trials/contact-sounds/` (two clips of 11 seconds) and `trials/one-breath/` (three pairs). Only an ear can choose.
-- Approve or refuse the `shaders` addition in `ready.md`.
+- Approve or refuse the `shaders` and `blender` additions in `ready.md`.
 - Name the X accounts to read, in `x_handles` of `launch.json`.

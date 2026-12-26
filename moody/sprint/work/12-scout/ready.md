@@ -44,7 +44,11 @@ over 510 sounds, which `say.py` splits. Moody's product speaks through another s
 
 ## Waiting for a choice
 
-`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus.
+`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `own-story` waits for the Gatekeeper.
+
+**One sentence of `code-film` is wrong whoever wins.** Under "What is not possible yet" it says "16:9 only" and to crop a wide film for a
+vertical one. Only `cutroom codefilm` is 16:9: all 23 of the studies that built, of 24 tried, drew a vertical frame when their program was run directly. The
+better cure is a `--height` for `cutroom codefilm` (`frame_size` in `addons/modal/cutroom/scripts/codefilm.py`), which is the Product engineer's.
 
 ## For `addons/`: faults of `cutroom motion`, described and not changed
 
