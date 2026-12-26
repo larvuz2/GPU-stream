@@ -4,46 +4,39 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 17 (2026-12-26, from about 18:23 UTC)
+# Editor handoff, shift 18 (2026-12-26, from about 19:24 UTC)
 
-60 passed videos with final sound are cut and in the calendar.
+64 passed videos with final sound are in the calendar, one row each; every row's file was checked to exist.
 
 ## Done
 
-- **E35**: `post-next.md` (the next nine, as links to the feed, with the warnings) and `feed-check.md`.
-  Bring both up to date with `tools/post_next.py --after V53,V60` (the cards posted).
-- **E03**: V77 cut (`a` as delivered, `b` headline, cover), post written, day 21. V05 recut on its new sound.
-  V71 needed nothing: the Sound designer's file is byte for byte our `V71-a` in both streams.
-- The Launch lead's Spanish corrections for V69, V72, and V73 are in `posts.md`.
-- **E36**: no film with a `cta` has passed yet, so the calendar has no angle table.
-
-## What the feed check found (read only)
-
-- 61 sprint films are there; none of the calendar is missing, and no file is stale.
-- V69 and V72 carry the Spanish from before the corrections. V77 carries a text of its own, not ours.
-- 15 entries state facts from sources read only as search results, and have no note. The list is in `feed-check.md`.
+- **E03**: V68, V83, V78, and V74 have a cover, a text in both languages, and a row (days 16, 21, and 22). One cut each,
+  the final file of the Sound designer, as delivered. V28 moved from day 16 to 22 to give V68 its two weeks from V27.
+- **E37**: V72's cover has its sentence, set below the plan; its row posts `a`, not `c`. V77's row posts `a` too. The
+  calendar says to post the feed's file where the feed holds a film.
+- **E36**: the invitations table, with V75 (`swap`).
+- V75 and V81 passed during this shift with draft sound: cover, spec, and text are ready.
 
 ## Next
 
-- V74, V68, V81, V20, V83, V78 as they pass. V81 two weeks from V16; V68 a week from V27; V83's post must not
-  call its picture a photograph.
-- Day 19 still waits for V20.
+1. When V75 and V81 have final sound: compare the picture with the maker's, then add a row each (no new cut). V81
+   three weeks or more from V16 (day 7). V75 opens the comparison of invitations.
+2. V85, V87, V88, and V20 as they pass.
+3. `post-next.md` is unchanged; days 1 to 3 did not move. Run `tools/post_next.py --after <cards>` once Gus has posted.
 
 ## Not checked
 
-- Nobody has heard any video, and nothing was watched at speed: contact sheets, covers, and measurements only.
-- The V77 posts and the corrected lines have had no second read. No source page was opened.
-- The video links of the first `post-next.md` answered; the new feed links were not opened on a phone.
-- `codespell` and `ruff` ran on this folder. `pre-commit` was not run in full.
+- Nobody has heard any video; contact sheets, covers, and measurements only.
+- The new texts have had no second read, and the Spanish no native reader. No source page was opened.
+- The feed was read once, for its list only: 85 videos, none of V68, V74, V78, or V83. The full feed check was not rerun.
+- `codespell` ran on the calendar and posts. `pre-commit` was not run: only notes, specs, and covers changed.
 
 ## For the other seats
 
-- Gatekeeper: V77's opening `b` and cover, V05's `c`, and `post-next.md`.
-- Launch lead: V77's post wants a Spanish read.
-- Showrunner: the factory's session owns the feed, so the notes and two Spanish texts are for it or for Gus.
+- Gatekeeper: the new covers of V68, V72, V74 (it has words), V75, V78, V81, and V83.
+- Launch lead: the Spanish of V68, V74, V75, V78, V81, and V83 wants a read.
 
 ## For Gus
 
-- `post-next.md` is the page to post from.
-- Before posting a film listed in `feed-check.md` under unopened sources, someone should open its sources.
-- For V69 and V72 in Spanish, copy the text from `posts.md`, not from the feed.
+- V68, V74, V78, and V83 are not in your feed yet: their files are named in `calendar.md`.
+- Before posting V75 or V81, someone should open the sources named in its `.json`.
