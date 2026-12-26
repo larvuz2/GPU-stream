@@ -6,7 +6,7 @@
 
 # Queue: Shader artist
 
-Written in hour 19 (26 December, 21:57 UTC), for hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:35 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -22,8 +22,9 @@ reads.
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (chat, tell, message, ask). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
+   **New at 22:35 UTC, from the tester (`t37.md`): both readers understood every offer, and neither knew what "a chat" is or where it is.** So let "moody.tools" come on while the invitation still stands on screen, in the same picture, close under it, and let the voice go on to it without a pause. A question typed alone gets an answer, not a film: the line has to ask for a film, a cartoon, or a video.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
-3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No cat in any film but V98**: V74, V92, V94, V95, and V97 have one.
+3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No new film with a cat**: V74, V92, V94, V95, V97, and V98 have one.
 4. **Real instruments**: `band.py`, or leave the music to the Sound designer. 7 dB or more under every spoken line (`scorecheck.py`, `makeroom.py` in `work/07-sound-designer/tools/`; `players.md` says which group is free).
 5. **Words**: speak with `read_aloud.py` of `work/12-scout/tools/` on `claude/sprint-12-scout`, not with `say.py`.
 6. **Before you deliver**: `look.py` and `bar.md` (`work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
@@ -31,7 +32,7 @@ reads.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Seventy-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where thirteen are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -41,22 +42,23 @@ The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tv
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-## V92 · Delivered again
+## V93 · Two changes, and it passes
 
-"Type it in a chat, watch the cartoon": it says one chats, and what comes back. With the Gatekeeper. Leave it, unless it comes back.
+`verdicts/V93.md`: "the explanation is excellent". First, before any new card:
 
-## V86 · Passed
+1. **Do not answer your own question.** Leave the labels "star" and "planet" out up there at 3 s. The middle explains, and the ring at 21 s is the answer.
+2. **The invitation.** "Type: what is that light over my roof?" can be heard as a search, and a question typed alone gets words back, not a film (the Launch lead, L52). The Launch lead's line is new by the ledger: **"Ask a chat for a film about the light over your roof."** Or one of your own that asks for a film. Voice, caption, and `cta`; the phone may show the same words.
+3. "a planet" lies on the upper edge of the safe area, and "low" with its star in the strip at the right. And if it is cheap: one smile at the end.
 
-Place 13, the second fact among the fifteen, after your V85, and mixed.
+Leave the purple half second and the phone.
 
-## V93 · The one that does not flicker
+## V92 · Passed
 
-**The next new card.** You have begun it. Shader film. Two lights over a roof at night: one trembles, one stands still. Go up through the air with them. The star is so far away that it is a point, and each ripple of air throws its one thread of light about; the planet is a small disk, a bundle of threads, and when one jumps the others stay. First second: the star shakes, and its neighbor does not.
-The film gives the viewer something to do tonight: find the one that does not flicker. Say "most nights" and "low stars flicker most" only as L45 has it (`facts.md` on `claude/sprint-09-launch-lead`). Shows: an explainer drawn in code. Angle: `first-line`. After this, you can tell a planet from a star. Done: `media/V93.mp4` and `media/V93.json` as the sprint's README asks.
+Place 9: the third of your facts among the fifteen, with V85 and V86.
 
 ## V96 · The thunder is still on its way
 
-Shader film, after V93. Lightning over the sea, and no sound. A keeper in a small lighthouse counts, and the camera flies out to see what takes so long: a ring of sound crosses the water, slowly, past a buoy, over a boat, over a sleeping gull that jumps, up the rock, and into the room: now the thunder comes, on the count. Then a second flash, nearer, and the viewer counts alone. First second: the flash,
+**The next new card.** Shader film. Lightning over the sea, and no sound. A keeper in a small lighthouse counts, and the camera flies out to see what takes so long: a ring of sound crosses the water, slowly, past a buoy, over a boat, over a sleeping gull that jumps, up the rock, and into the room: now the thunder comes, on the count. Then a second flash, nearer, and the viewer counts alone. First second: the flash,
 and everything white. **The count is real time**, so the picture and the sound prove each other; the silence is the suspense, with rain and sea under it, never nothing. The film gives the viewer something to do in the next storm: count, and divide. Numbers, and the one careful sentence on going indoors: L48, `facts.md` on `claude/sprint-09-launch-lead`. Shows: an explainer drawn in code. Angle: `dare`.
 After this, you can tell how far away a storm is. Done: `media/V96.mp4` and `media/V96.json` as the sprint's README asks.
 
@@ -73,7 +75,7 @@ The film gives the viewer something to do at the next meal. Facts: L58, `facts.m
 
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, and **V86** nineteen of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, **V85**, **V86**, and **V92** twenty of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
 - Your handoff is up to date again, and it helped: thank you.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

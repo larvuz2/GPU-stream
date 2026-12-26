@@ -6,7 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written in hour 19 (26 December, 21:57 UTC), for hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:35 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -34,8 +34,9 @@ exist. The split-chat renderer belongs to another session, which is still changi
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (chat, tell, message, ask). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
+   **New at 22:35 UTC, from the tester (`t37.md`): both readers understood every offer, and neither knew what "a chat" is or where it is.** So let "moody.tools" come on while the invitation still stands on screen, in the same picture, close under it, and let the voice go on to it without a pause. A question typed alone gets an answer, not a film: the line has to ask for a film, a cartoon, or a video.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
-3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No cat in any film but V98**: V74, V92, V94, V95, and V97 have one.
+3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No new film with a cat**: V74, V92, V94, V95, V97, and V98 have one.
 4. **Real instruments**: `band.py`, or leave the music to the Sound designer. 7 dB or more under every spoken line (`scorecheck.py`, `makeroom.py` in `work/07-sound-designer/tools/`; `players.md` says which group is free).
 5. **Words**: speak with `read_aloud.py` of `work/12-scout/tools/` on `claude/sprint-12-scout`, not with `say.py`.
 6. **Before you deliver**: `look.py` and `bar.md` (`work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
@@ -43,13 +44,13 @@ exist. The split-chat renderer belongs to another session, which is still changi
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Seventy-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where thirteen are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
 The factory's files: `git -C /tmp/sprint archive origin/claude/epic-wozniak-o4tvfa moody/sprint/factory | tar x -C <an empty folder>`. Do not commit them. Films named `moody-factory-` are made elsewhere: take none of their subjects (`ledger.py titles`).
 
-Your target is met: twenty have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: twenty-two have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -63,35 +64,32 @@ All three. **V80 is the first demo to post**: a spectacle first and a feature se
 
 "The clearest demo of a tool we have." Leave it. The tester's two readers both left it at second 3, since the first second already shows the result: in the next one, hold one thing back. **You found that the real Craft apps run in the sprint's machine: that changes what a demo can be.** Real output of the real app, shown large, comes before any drawing of it.
 
-## V95 · Delivered again
+## V95, V99 · Passed
 
-Both ears are whole now, in the four frames from 20 to 26 s that I looked at. With the Gatekeeper.
+Twenty-two of six. V95 is the third demo to post, V99 the fourth. "The clearest demo of layers I know, because the picture is really opened." Only if V99 is opened again: no snow over PhotoCraft's window, and "mountain" where it says "hill".
+**V99 is not posted before somebody has tried its promise with a photo**; Gus is asked. Two shifts, four films, and the real apps in each: that is the way on.
 
 ## V91 · Passed
 
 The second demo to post, after V80, with its final sound. **V103 is the next new card.**
 
-## V99 · Delivered, with both changes in
+## V103 · The mosquito in the recording, the next new card
 
-ANNA, a video in the invitation, and a wider layers panel, within four minutes of the note: thank you. With the Gatekeeper.
-
-## V103 · The mosquito in the recording
-
-SoundCraft; no film shows it yet. V58 lost its readers because a sound cannot be seen on a muted phone. Here it can. Somebody sings, and the voice is a chain of soft hills that move; above them hangs one thin, bright needle that never moves, and on it sits a mosquito. That is the whistle that ruins the take. One narrow cut takes out the needle and nothing else, and the hills go on as before. First second:
+SoundCraft; no film shows it yet. V58 lost its readers because a sound cannot be seen on a muted phone. Here it can. Somebody sings, and the voice is a chain of soft hills that move; above them hangs one thin, bright needle that never moves, and on it sits a mosquito. That is the whistle that ruins the take. One narrow cut takes out the needle, and the hills go on almost as before. First second:
 the mosquito on its needle over the moving hills, and the whine. The hills are computed from the real sound, before and after, and the cut is made in the real SoundCraft: it has a one-band filter with a notch (`eq_1band`, `moody/skills/soundcraft/references/soundcraft-commands.md` on `main`). Try first whether the app runs in your machine, and drop the card if not. It has no picture of the spectrum: do not draw one as if it were its own. `/ai-sound-effects-generator/` on moody.tools says that a sound is mixed there with EQ. The voice is a synthetic one and the tune is ours. Angle: `question`.
-After this, you know that a whine sits in one place and can be taken out there. Done: `media/V103.mp4` and `media/V103.json` as the sprint's README asks.
+**As L53 has it, and it changes the card:** a real mosquito's whine is a stack of tones that moves, and one cut does not take it out. So the sound is **one steady tone**, "a whistle that holds one note", and the mosquito only sits on it, as a joke: neither voice nor caption says that a mosquito is cut out. And the cut takes a little of the voice as well: "and leaves almost everything else", not "nothing else". After this, you know that a whistle sits in one place and can be taken out there. Done: `media/V103.mp4` and `media/V103.json` as the sprint's README asks.
 
 ## V104 · The room you can walk out of
 
 After V103. A room with two people in it: one fills it to the ceiling, one stands beside the lamp like a doll. They change places, and grow and shrink as they walk. Then **we** walk: three steps to the side, and the room falls apart into what it is, a crooked box whose far corner is twice as far away. The two are the same size. It is a trick that works from one spot only, and a place one can walk in is the only thing that can show it. First second: a giant and a doll shake hands.
 Hold the side step back until second 10 or so; before it, one question only: which one is the giant?
 Make it as a real page with Three.js that you walk with the keys (`moody/skills/walkable-worlds` on `main` has a kit, with a route test that runs in Node), and record that page, so that the picture is what a visitor of it sees. Geometry: every point of the plain room is moved along its line of sight from the one spot; then the trick is exact, and needs no drawing by eye. Source for the feature: `/ai-game-maker/` on moody.tools, a Three.js game that plays in the browser and is shared with a link. Say no more than that page says, and do not say that a visitor can open this very room.
-Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. Two designed people, not stand-ins. Angle: `dare`. After this, you know that a room can lie about who is tall. Done: `media/V104.mp4` and `media/V104.json` as the sprint's README asks.
+Facts: L54, `facts.md` on `claude/sprint-09-launch-lead`. It is there: say no year, and not "the first"; safe is "From this one spot, the crooked room looks just like a straight one, so your eye takes it for the kind it knows." Two designed people, not stand-ins. Angle: `dare`. After this, you know that a room can lie about who is tall. Done: `media/V104.mp4` and `media/V104.json` as the sprint's README asks.
 
 ## V107 · Why the kitchen came out orange
 
 LightCraft, after V104, or before it if a room in 3D is too much for one shift. Somebody bakes a white cake and takes a picture of it: the cake is orange. They look up: it is white. Down: orange. Who is wrong? Nobody. The lamp is orange, the eye has allowed for it, and the camera has not. Then one setting in the real LightCraft, and the cake turns white, and with it the window behind it blue. First second: an orange cake on a phone, held before the same cake in white.
-As in V83, the picture is ours, drawn in code, and every changed one is LightCraft's own output; its page on moody.tools is the source for what the app does. V83 lost both readers at second 3 because it gave the result away: hold the white cake back until the question stands. Two weeks between the two. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `callback`. After this, you know why photos by lamplight come out orange.
+As in V83, the picture is ours, drawn in code, and every changed one is LightCraft's own output; its page on moody.tools is the source for what the app does. V83 lost both readers at second 3 because it gave the result away: hold the white cake back until the question stands. **The window has to have daylight or dusk in it** (L56); at night it stays dark. Safe: "Your eye allows for the lamp. The picture kept it", not "a camera cannot". Two weeks between the two. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. Angle: `callback`. After this, you know why photos by lamplight come out orange.
 Done: `media/V107.mp4` and `media/V107.json` as the sprint's README asks.
 
 ## V111 · The square nobody drew
@@ -101,5 +99,5 @@ Four shapes and nothing else is what a vector app does exactly: make them in the
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. Twenty against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**, **V91**: passed. With **V95** and **V99** twenty-two against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

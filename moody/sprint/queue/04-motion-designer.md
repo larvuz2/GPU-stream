@@ -6,7 +6,7 @@
 
 # Queue: Motion designer
 
-Written in hour 19 (26 December, 21:57 UTC), for hour 20, against `main` (4778fe41), the handoffs up to 21:32, and the verdicts up to 21:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written in hour 20 (26 December, 22:35 UTC), for the rest of it and for hour 21, against `main` (4778fe41), the handoffs up to 22:29, and the verdicts of 22:29. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -21,8 +21,9 @@ on two independent search results at least, and the `.json` says so.
    (`moody/sprint/factory/README.md` says what each does). It names an occasion the viewer has, what comes back (a film, a cartoon, a video), and one plain thing to do (chat, tell, message, ask). "A film like this" is used up, "No camera ..." too (V88, V79, and a film of the factory), and so are any four words in a row from an earlier line. Never free, best, easy, instantly, or one prompt; never "Make yours"; never that a customer made it.
    Check it with `ledger.py check "<line>"`, and against the `cta` in `media/*.json` of the four makers. Then write `"cta": {"angle", "words", "at"}`.
    **New: what the line says about the world is a claim too.** "No camera fits in a lock" was false, and nobody had asked.
+   **New at 22:35 UTC, from the tester (`t37.md`): both readers understood every offer, and neither knew what "a chat" is or where it is.** So let "moody.tools" come on while the invitation still stands on screen, in the same picture, close under it, and let the voice go on to it without a pause. A question typed alone gets an answer, not a film: the line has to ask for a film, a cartoon, or a video.
 2. **The takeaway**: one sentence, "After this, you can" or "After this, you know", as `"takeaway"` in the `.json`, written before you draw. If it is dull, change the film.
-3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No cat in any film but V98**: V74, V92, V94, V95, and V97 have one.
+3. **Designed people, animals, and places**: `roles/maker.md` first, and its ten lines of `design.md` before the code. **No new film with a cat**: V74, V92, V94, V95, V97, and V98 have one.
 4. **Real instruments**: `band.py`, or leave the music to the Sound designer. 7 dB or more under every spoken line (`scorecheck.py`, `makeroom.py` in `work/07-sound-designer/tools/`; `players.md` says which group is free).
 5. **Words**: speak with `read_aloud.py` of `work/12-scout/tools/` on `claude/sprint-12-scout`, not with `say.py`.
 6. **Before you deliver**: `look.py` and `bar.md` (`work/02-gatekeeper/` on `claude/sprint-02-gatekeeper`), a contact sheet, and every frame around each entrance, turn, and exit, where things pop.
@@ -30,7 +31,7 @@ on two independent search results at least, and the `.json` says so.
 
 **What sends a film back most often:** the picture does not show what the words say at that moment; a first frame that is blank, still, or only text; a subject smaller than a third of the picture; a wait in the middle; a line that says more than its source. A claim is clearest with a mark in the picture: a gap, an old level, a distance.
 
-**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Seventy-six have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where thirteen are stories: **a fact that enters is worth more now.**
+**What holds a stranger**, by machines that read stills, so advice only: something odd in the first second, a question by second 4, no movement twice, something small that pays every five to eight seconds, and the end within two seconds of the answer. A word like "it" needs its noun on screen. Eighty-one have passed; make only what could enter the first fifteen (end of `verdicts/ranking-2.md`), where most are stories: **a fact that enters is worth more now.**
 
 **Pace.** A `fix` comes before a new card, a second `fix` gets one more try, not two. Then one new card a shift, and the rest of the shift on making it better. Fetch this branch and the Gatekeeper's when you start, and the Gatekeeper's again before your handoff: seats start together.
 
@@ -41,21 +42,25 @@ Each film needs at least three clearly different pictures, one of them close.
 
 ## V97 · One change, and it decides whether the trick is believed
 
-All three changes of the verdict are in: thank you. Then I looked at 12 to 16 s (22:25 UTC). **The film takes the mouse away itself.** At about 13.9 s, while the ring is round her and the voice says "She is standing in your blind spot", a hole closes over her, and she is gone from the picture. So a viewer whose eye did it cannot tell, and one whose eye did not sees her go all the same: the proof is spent.
+`verdicts/V97.md`, second look: everything asked for is in, and good. **But the film takes the mouse away itself.** Between 13.8 and 14.2 s, while the voice says "Gone?", a hole closes over her, so nobody can tell whether the eye did it or the film.
 
-**Leave her standing until the cut to the eye**, on her spool, moving as little as before. Then the best second of the film is free: "Gone? Open the other eye", and there she is. "She was standing in your blind spot" can follow, or lead into the eye. Keep the brain that paints her over later: that is the explanation, not the test. The first second may keep its hole as well.
-If the Gatekeeper has passed it meanwhile, make the change anyway, and say so in the handoff: it is not mixed yet.
+**Leave her standing until the cut to the eye**, on her spool, moving as little as before. Then the best second of the film is free: "Gone? Open the other eye", and there she is. "She was standing in your blind spot" can follow, or lead into the eye. Keep the brain that paints her over, and the hole of the first second. The sound stops for a moment at 12.2 s: a bed goes through.
 
-## V79 · Delivered, with one line to change
+## V79 · Three changes, two of them needed
 
-A stone with a face, a number, and a journey: charming, and one follows it from the river to the cactus. With the Gatekeeper. **The invitation still begins "No camera rode that truck"**, as V88 does, and two films of the factory. "Get your own journey drawn" is good; write a new first half, out of the stone and its number. Voice, paper, and `cta`.
-From 21 s the picture is one view for eight seconds. The truck that drives away empty is a good idea; if it is cheap, let it carry something, or let the stone look after it.
+`verdicts/V79.md`: "a sentence one has to hear the end of".
+
+1. **A new first half for the invitation.** "No camera ..." opens V88 and two films of the factory. "Get your own journey drawn" may stay. Voice, paper, and `cta`.
+2. **No number on the stone from about 4 to 13 s**, in the bridge and in the man's thought: now it wears 417 long before the brush paints it on. In the first shot, as it leaves, the number is right.
+3. **The last eight seconds are one picture:** let the stone look after the empty truck, or let the camera go to the stone. One is enough.
+
+V97, V79, and V108 in one shift are much: V97 and V79 are small, so do them first, and get V108 as far as it goes.
 
 ## V108 · The country that skipped a Friday
 
 **The next new card, before V89: it has a date.** In Samoa people went to bed on Thursday, 29 December 2011, and woke up on Saturday the 31st. There was no Friday. On 30 December that is fifteen years ago, so the film has to have passed by the evening of 28 December; after that it is still good, only no longer on the day.
-Map story in cut paper, with somebody in it: a child whose birthday is that Friday, and who has a cake ready. First second: a hand pulls the sheet "Friday 30" off a wall calendar before it was ever a day, and the child looks at the empty place. Then the map: the line where the days change runs through the Pacific, Samoa lies on one side, and those it trades with on the other, so that its Friday is their Saturday. The line swings round the islands, and the Friday falls into the sea. Hold one question from the start: what becomes of the birthday? **The answer is in the history, and it is the turn of the film:** in 1892 Samoa had crossed the line the other way, and lived one day twice. So a great-great-grandmother had her birthday two days running, and the child's Friday was only the one that had been lent. Another true thing, if there is room: those who should have worked on that Friday were to be paid for it. I have both from search summaries (cbc.ca, nbcnews.com, Wikipedia; 22:26 UTC, no page opened); L57 checks them, and which day it was in 1892.
-Coasts from Natural Earth, as in V79. The bend of the line is computed from the map, not guessed, and the flag and the state's name stay as they are. No cat, no "No camera". Facts: **L57**, `facts.md` on `claude/sprint-09-launch-lead`: wait for it before a word is spoken; the drawing can begin at once. Shows: the Map Story style. Angle: `question`, for example which day the viewer would skip. After this, you know of a Friday that never was.
+Map story in cut paper, with somebody in it: a child whose birthday is that Friday, and who has a cake ready. First second: a hand pulls the sheet "Friday 30" off a wall calendar before it was ever a day, and the child looks at the empty place. Then the map: the line where the days change runs through the Pacific, Samoa lies on one side, and those it trades with on the other, so that its Friday is their Saturday. The line swings round the islands, and the Friday falls into the sea. Hold one question from the start: what becomes of the birthday? **The answer is in the history, and it is the turn of the film:** in 1892 Samoa had crossed the line the other way, and lived one day twice. So a great-great-grandmother had her birthday two days running, and the child's Friday was only the one that had been lent. Another true thing, if there is room: those who should have worked on that Friday were to be paid for it. So the great-great-grandmother has her birthday on 4 July; she and the child are invented, and the `.json` says so.
+Coasts from Natural Earth, as in V79. The bend of the line is computed from the map, not guessed, and the flag and the state's name stay as they are. No cat, no "No camera". Facts: **L57**, `facts.md` on `claude/sprint-09-launch-lead`, but the Launch lead had finished before the card stood, so **use this until it comes**, from search summaries of 22:30 UTC, no page opened. Safe: Samoa went from Thursday, 29 December, straight to Saturday, 31 December 2011, at midnight; it moved so that its week matches that of those it trades with, Australia and New Zealand among them (cbc.ca, nbcnews.com, npr.org, earthsky.org). In 1892 it had Monday, 4 July, twice, when it went over to the American days (oikofuge.com, npr.org). One source only: that the law gave full pay for the lost Friday; leave it out until L57 has a second. "No law of the world draws the line": each country chooses its days, so say "Samoa changed sides". American Samoa stayed. Shows: the Map Story style. Angle: `question`, for example which day the viewer would skip. After this, you know of a Friday that never was.
 Done: `media/V108.mp4` and `media/V108.json` as the sprint's README asks.
 
 **V89 comes after V108.**
@@ -70,12 +75,12 @@ Angle: `dare`. After this, you know how old the pyramid already was for Cleopatr
 ## V101 · The year on two fists
 
 After V89, or before it if you see it more clearly. Map story or paper theater: two fists side by side are a chain of hills, and a tiny walker carries a sack of days over them. Each knuckle is a month of 31 days, each valley a shorter one; in February the walker sinks in to the hat. Then the joke that makes one remember it: from the last knuckle of one hand to the first of the other there is no valley, so July and August are both hills.
-First second: somebody stands on a knuckle. The hand is seen as a hand by second 4. The film gives the viewer something they carry with them always. Count both fists on your own contact sheet: seven hills and five valleys, January to December. Shows: the style it is made in. Angle: `callback`. After this, you can read the length of any month off your fists.
+First second: somebody stands on a knuckle. The hand is seen as a hand by second 4. The film gives the viewer something they carry with them always. Count both fists on your own contact sheet: seven hills and five valleys, January to December. Shows: the style it is made in. **As L53 has it:** fists side by side, backs up, begin at a little finger; thumbs are not counted, and the last little-finger knuckle is left over. "People have counted like this for more than a hundred years" may be said, who invented it not. Angle: `callback`. After this, you can read the length of any month off your fists.
 Done: `media/V101.mp4` and `media/V101.json` as the sprint's README asks.
 
 ## V106 · A strip with only one side
 
-After V101. Paper explainer, or cut paper. A little painter walks along a paper ring and paints the outside red, to keep the inside white. One round later the painter meets the wet red from behind: there is no inside. Then the scissors: cut the ring along its middle, and everybody expects two rings. It is one, twice as long. First second: a painter with a brush stands before a wall that is wet already, and looks at the brush.
+After V101. Paper explainer, or cut paper. A little painter walks along a paper ring and paints the outside red, to keep the inside white. **After one round** the painter stands on the white side, exactly behind the start, and does not know it: we see the red through the paper. **After two** the wet red is there, face on, and no edge was crossed: there never was an inside. (L56: my card had one round, which was wrong.) Then the scissors: cut the ring along its middle, and everybody expects two rings. It is one, twice as long, and it has two sides again: do not call it one-sided. "Two mathematicians found it, each on his own, in 1858" is safe. First second: a painter with a brush stands before a wall that is wet already, and looks at the brush.
 The half twist that makes it is shown before the painter sets out, small and in full view, and nobody speaks of it until the end. The film gives the viewer something to do with a strip of paper, some tape, and scissors. Facts: L56, `facts.md` on `claude/sprint-09-launch-lead`. The strip has to be right in every frame: compute it, do not draw it by eye. No ant (V69, V86) and no cat. Shows: the style it is made in. Angle: `dare`.
 After this, you can make a ring with only one side. Done: `media/V106.mp4` and `media/V106.json` as the sprint's README asks.
 
