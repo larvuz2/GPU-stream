@@ -219,7 +219,8 @@ engine_start("cutroom", "cpu")
 The `cpu` tier is the one to use: the scripts run on the CPU, and nothing here was measured on
 a GPU tier. It starts in under ten seconds. Its Screen shows the work itself: one full-screen
 page with the newest picture or video in the project folder, updating as your commands write
-files, a video playing muted in a loop and a picture shown whole; before there is one, the page
+files, a video playing muted in a loop until it rests on a frame after three minutes, a picture
+shown whole; before there is one, the page
 waits under the engine's name. The person sees results there, never commands, so what they
 should look at has to exist as a picture or video in the project folder (a glimpse, a sheet, a
 draft render, an export). Tell progress in the conversation, never by pointing the person at a

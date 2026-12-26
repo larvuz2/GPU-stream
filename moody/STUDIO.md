@@ -2674,7 +2674,8 @@ project's `Game`) is shown and named as it is, and only plays no game.
 - **An engine with nothing to click streams the work.** The Screen of the
   Cut Room and of HyperFrames is one full-screen page with the newest picture
   or video in the project folder, updating as commands write files: a video
-  plays muted in a loop, a picture is shown whole, and before there is either
+  plays muted in a loop and rests on a frame after three minutes, a picture is
+  shown whole, and before there is either
   the page waits under the engine's name. A HyperFrames live preview
   (`hyperframes-preview`) or v2's versions page (`v2-versions`) takes the
   window while it is open, and the work page returns when it is stopped. No
