@@ -29,6 +29,9 @@ move is then a crop of a plate larger than the film.
   rounding of the border, and 3 of those were then pasted a pixel off. Giving the border a
   hundredth of a pixel of slack made all 107 rectangles of the trial the right size.
 
+- **Thirty frames for the trial**, with that fix: 6.4 times quicker, the plate included, and no more than 0.23 of 255 apart on
+  average. A marble's soft shadow reached past its rectangle and left a faint straight edge on the plain board.
+
 **Limits.** The camera cannot turn, travel, or change its lens, so there is no parallax. A light that moves or changes, a
 large mirror, or something that fills the picture needs whole frames. The rectangle must hold the shadow too. A crop
 closer than the plate's spare size goes soft.

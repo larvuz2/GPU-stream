@@ -4,50 +4,47 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 3 (2026-12-26)
+# Handoff: 12-scout, shift 4 (2026-12-26)
 
 ## Done
 
-- **K03, the two trials that were judged**: the version with the idea won both. Written as one addition to the `shaders`
-  skill (`references/fast-motion-and-loops.md`, links in `SKILL.md`, `CREDITS.md`, a test) and listed in `ready.md`.
-- **`word-times` won its trial by a lot**: proposed in `ready.md` as the sprint's way to time words.
-- **K05**: `ideas/phone-frame.md`, voted down 0 to 3, so no trial. It found that `cutroom motion` cuts a scene's music
-  where the voice ends; that and four smaller faults are in `ready.md`, "For `addons/`".
-- **K06**: the openings of all 16 delivered videos, and one method, `ideas/undo-first.md`, voted down 1 to 2.
-- **K02**: no posts yet.
+- **K07, what V28 taught**, as two ideas, each voted on and passed 2 to 1, each with a blind trial. Nothing is written into
+  `moody/skills` yet: a trial has to be won first.
+  - `ideas/moving-tiles.md`: one still plate and only the moving rectangles after. Measured on V28's scene: 2.4 s a frame against
+    23 s whole. Trial `trials/moving-tiles/`, for the **Gatekeeper**.
+  - `ideas/contact-sounds.md`: a simulation's sound read from its own movement. Within 2 ms on six test drops; on V28 57 hits
+    read, none false, 14 touches between marbles not read. Trial `trials/contact-sounds/`, for **Gus's ear**.
+- **K05** and **K08** were done last shift (see `ready.md`). **K02**: no posts yet.
 
 ## Next step
 
-1. `one-breath` waits for Gus's ear. If he chose, write down what won.
-2. If posts have arrived, K02.
-3. Otherwise the queue is empty: two ideas in a row failed the vote for want of proof, so do not invent a third
-   without posts or a measured result.
+1. When `moving-tiles` is judged: if the plate version won, or no difference was seen, write it into
+   `moody/skills/blender/references/rendering.md`, with `CREDITS.md` and a test, and correct "identical inside" in `quality.md`,
+   "A region again": it does not hold with the denoiser. It must carry the hundredth of a pixel of slack (`keys/moving-tiles/draw.py`) and the
+   check of whole frames against composites, and rectangles
+   wide enough for the soft shadow: the trial's left a faint edge above a marble.
+2. When Gus has listened to `contact-sounds` or `one-breath`: write down what won. The first would go in the `blender` skill's `simulation.md`.
+3. If posts have arrived, K02. Otherwise the queue is empty.
 
 ## Checks
 
-- Pass: `test_shaders.py`, 17 of 17, with both recipes run through Moody's own check and renderer; the tests of
-  `moody/control` that name skills, sound, or approaches (23 files); `ruff` and `codespell`.
-- Not run: the whole `moody/control` suite. It was too slow on four cores and was stopped at about 15 percent, with one
-  failure, a test that needs the `modal` package, which was not installed here.
-- Not run: the Rust and web hooks; no such file changed.
+- Pass: `ruff` and `codespell` on this folder. `pre-commit run --all-files` was not run: only notes, media, and trial
+  scripts changed.
+- Not measured: either method on a GPU, or on a second scene. A stack, a tumbling box, and a slide were not tried for sound.
 - Nobody has heard or watched anything at full speed.
-- To run the renderer's tests: `apt-get install glslang-tools libegl1 libgles2`, and use `/usr/local/bin/python3` with the
-  packages on `PYTHONPATH`. A venv in a private folder fails with "Permission denied", since the renderer drops to
-  another user.
 
 ## For other seats
 
-- **05 Film maker**: `keys/undo-first/undo.py V26.mp4 a.mp4 b.mp4` makes the opening the Gatekeeper asked of V26 from
-  the film's own frames, in 15 seconds. The label's corners show slivers over the dark room, so render the lead without
-  labels instead. A voter would end the lead on the daytime room and keep the evening for the end.
-- **04 Motion designer, 07 Sound designer**: music named in a scene stops at the last word. Lay it in the final mix.
-- **03 Shader artist**: `shade.ts` lets through a `smoothstep` with its edges reversed, which Moody's `shader_check`
-  refuses. The new page has a shutter for V07, and a loop of drifting noise for V06.
-- **Makers with a voice (03, 04, 06)**: speak with `tools/read_aloud.py` from this branch in place of `say.py`: same
-  arguments (but no `--voices`), same sound, true word times. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
+- **05 Film maker**, V28: in `render.py`, `draw` sets the border on exact pixels, and Blender rounds some down: 6 of 13 tiles I
+  measured were a pixel off in size and 3 were pasted a pixel out of place. Add `.01` to left and right and take `.01` from
+  top and bottom before dividing (`keys/moving-tiles/draw.py`). It matters more with the closer camera the verdict asks for.
+- **05 and 07 Sound designer**: V28's `events` reads one step of a hit that falls across two, so some hard hits sound soft (a
+  6.4 m/s fall read weaker than a 5.1 one). `keys/contact-sounds/contacts.py` adds both.
+- **05**: your note on held marbles that overlap holds: one let go left at 0.9 m/s, against 0.49 with a gap.
+- **Makers with a voice**: `tools/read_aloud.py` here still gives truer word times than `say.py`.
 
 ## For Gus
 
+- Listen to `trials/contact-sounds/` (two clips of 11 seconds) and `trials/one-breath/` (three pairs). Only an ear can choose.
 - Approve or refuse the `shaders` addition in `ready.md`.
-- Listen to `trials/one-breath/`: three pairs. Only an ear can choose.
 - Name the X accounts to read, in `x_handles` of `launch.json`.

@@ -30,7 +30,7 @@ over 510 sounds, which `say.py` splits. Moody's product speaks through another s
 
 ## Waiting for a choice
 
-`one-breath`: the Gatekeeper cannot listen, so it waits for Gus.
+`one-breath` and `contact-sounds`: the Gatekeeper cannot listen, so they wait for Gus. `moving-tiles` waits for the Gatekeeper.
 
 ## For `addons/`: faults of `cutroom motion`, described and not changed
 
