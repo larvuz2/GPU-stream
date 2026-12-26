@@ -4,8 +4,8 @@
 """V97's one kind, `blindspot`: a cat and a mouse on a mantel, and an eye cut open, in cut paper.
 
 The viewer is asked to shut the left eye and look at the cat, so the layout is the experiment: the cat's face sits at
-the left, the mouse about 615 px to the right of its nose, which on a phone about 7 cm wide is 12 to 17 degrees
-from the gaze at about 13 to 19 cm, where the right eye's blind spot is. She sits level with the cat's nose or a little
+the left, the mouse about 665 px to the right of its nose, which on a phone about 7 cm wide is 12 to 17 degrees
+from the gaze at about 14 to 20 cm, where the right eye's blind spot is. She sits level with the cat's nose or a little
 below it, as the spot does, and is small enough to fit inside it. While the viewer tries, nothing moves but the tail.
 The paper shapes and their shadows are `dragon.py`'s `Stage`. The eye is drawn from above: the right eye's optic
 nerve leaves on the nose side, at the left, where the picture of something on the right falls.
@@ -38,7 +38,7 @@ PINK = (232, 140, 158)
 INK = (40, 26, 40)
 NIGHT = (40, 30, 56)
 MANTEL = 885
-MOUSE = (850.0, 800.0)
+MOUSE = (900.0, 800.0)
 LEVEL = 820.0
 
 

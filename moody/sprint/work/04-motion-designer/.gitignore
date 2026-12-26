@@ -7,3 +7,4 @@ motion/*/*.json
 motion/*/frames/
 motion/*/directions/
 __pycache__/
+!motion/styles/*.json

@@ -13,12 +13,12 @@ CUES["the"] = ("the", 1)
 LINES = [
     (None, "This mouse can vanish inside your own eye."),
     (("shut", 0), "Shut your left eye. Look at the cat."),
-    (("now", 0), "Now bring your phone slowly closer."),
+    (("now", 0), "Now slowly bring it almost to your nose."),
     (("gone", 0), "Gone? She is standing in your blind spot."),
     (("the", 1), "The back of your eye catches light,"),
     (("except", 0), "except where the nerve gets out."),
     (("so", 0), "So your brain fills the hole with paper."),
-    (("what", 0), "What would you hide from your eyes? Describe it, get a film like this."),
+    (("what", 0), "What would you hide? Ask a chat for a film where it vanishes."),
     (("open", 0), "Open moody.tools"),
 ]
 
