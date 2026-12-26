@@ -91,6 +91,7 @@ from agent import media_kind as preview_kind
 from agent import MADE_ITEMS, credits_said
 from github_client import agent_branch
 from api import body_up_to, create_app
+from controls import DIALS_BY_KEY
 from definitions import (
     agents_directory,
     agents_for,
@@ -151,6 +152,8 @@ import service as service_module
 import styles
 import unreal
 
+# How long the page waits before it answers with a recommendation, as shipped
+DECIDE_SECONDS = DIALS_BY_KEY["decide_seconds"].value
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
 # The settings of the agent everyone has until they choose: the deployment's loop and default model, and Moody's video and image models
 AGENT_DEFAULTS = {"agent_loop": "claude_sdk", "agent_model": "", "away_work": True, "away_budget": "1", "video_model": "", "image_model": ""}
@@ -206,7 +209,7 @@ PLAY = "https://play.example.test"
 APP_CLIENT, EPIC_CLIENT = "gh-app-client", "epic-client"
 SECRETS = {APP_CLIENT: "gh-app-secret", EPIC_CLIENT: "epic-secret", "": ""}
 SLUG = "moody-studio"
-SERIAL_TABLES = ("project_events", "agent_transcripts", "credit_ledger", "plan_versions", "perk_usage", "plan_grants")
+SERIAL_TABLES = ("agent_controls", "project_events", "agent_transcripts", "credit_ledger", "plan_versions", "perk_usage", "plan_grants")
 # The pricing migration's tables (`20261224000000_offers.sql`), and the columns it adds to profiles
 OFFER_TABLES = (
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
@@ -272,6 +275,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "credit_ledger": {"session_id": None, "reference": None, "cost_usd": None, "project_id": None, "allowance": 0},
     "margins": {},
     "agent_models": {},
+    "agent_controls": {"note": ""},
     "fal_prices": {},
     "fal_jobs": {"state": "ready", "owner": None, "lease_until": None, "handle": None, "failure": None, "aliases": []},
     "guest_replies": {},
@@ -391,7 +395,7 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
-                    "credit_ledger", "margins", "agent_models", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts",
+                    "credit_ledger", "margins", "agent_models", "agent_controls", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts",
                     "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
                     "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", *OFFER_TABLES,
@@ -5836,7 +5840,7 @@ def test_ask_user_ends_the_turn_and_the_answer_starts_the_next_on_the_same_sessi
         "user_message", "text", "tool_start", "tool_end", "tool_start", "ask", "tool_end", "usage", "turn_end"]
     asked = next(e["data"] for e in log["events"] if e["kind"] == "ask")
     assert asked == {"question": "Do you have a script, or shall we write one?", "options": ["I have one", "Let's write one"],
-                     "recommended": "Let's write one", "decide_seconds": agent_module.DECIDE_SECONDS}, "the question carries the answer the agent would give"
+                     "recommended": "Let's write one", "decide_seconds": DECIDE_SECONDS}, "the question carries the answer the agent would give"
     assert log["running"] is False and len(model.requests) == 1, "the turn ended at the question: no machine waits for the person"
 
     model.steps.clear()
@@ -5853,7 +5857,7 @@ def test_one_question_ends_a_turn_and_a_second_in_it_is_refused(studio):
     film = new_project(client)
     first = use("ask_user", question="Color or black and white?", options=["Color", "Black and white"], recommended="Color")
     second = use("ask_user", question="How long?", options=["Short", "Feature"], recommended="Short")
-    turn = SimpleNamespace(asked=False, questioned=False, event=lambda kind, data: None)
+    turn = SimpleNamespace(asked=False, questioned=False, event=lambda kind, data: None, dial=lambda key: DECIDE_SECONDS)
     assert studio.agent.tool_ask_user(turn, **first["input"]).ends_turn
     with pytest.raises(Refused, match="one question at a time"):
         studio.agent.tool_ask_user(turn, **second["input"])
@@ -5922,7 +5926,7 @@ def test_a_question_may_name_the_option_the_agent_would_choose_and_one_named_wro
     log = events(client, film["id"])["events"]
     assert [e["data"] for e in log if e["kind"] == "ask"] == [
         {"question": "Color or black and white?", "options": ["Color", "Black and white"], "recommended": "Black and white",
-         "decide_seconds": agent_module.DECIDE_SECONDS}
+         "decide_seconds": DECIDE_SECONDS}
     ], "one question reached the person, its recommendation as the option is written"
     assert [e["kind"] for e in log][-3:] == ["tool_end", "usage", "turn_end"]
 
@@ -5947,7 +5951,7 @@ def test_a_question_or_card_the_page_can_answer_as_it_stands_decides_itself_and_
         message(client, film["id"], "Go on")
     asked = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ask"]
     assert [("decide_seconds" in data) for data in asked] == [decides for _, decides in asks]
-    assert asked[0]["decide_seconds"] == agent_module.DECIDE_SECONDS and asked[1]["recommended"] == "Post it", (
+    assert asked[0]["decide_seconds"] == DECIDE_SECONDS and asked[1]["recommended"] == "Post it", (
         "a public question keeps its recommendation and waits"
     )
 
@@ -5963,7 +5967,7 @@ def test_a_question_or_card_the_page_can_answer_as_it_stands_decides_itself_and_
     message(client, film["id"], "Show me")
     shown = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ui"]
     assert [("decide_seconds" in data) for data in shown] == [decides for _, decides in cards]
-    assert shown[0]["decide_seconds"] == agent_module.DECIDE_SECONDS
+    assert shown[0]["decide_seconds"] == DECIDE_SECONDS
 
 
 def test_a_tool_input_that_fails_its_schema_is_answered_not_run(studio):
@@ -8975,7 +8979,8 @@ def test_the_loops_process_is_started_with_the_key_and_the_turns_own_directories
     monkeypatch.setenv("FAL_KEY", "fal-never")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.test:3128")
     settings = Settings(key="sk-ant-test", model="claude-fable-5-2", effort="high", opening_effort="medium", thinking=True,
-                        fallback_model="", budget_usd=1.0, turn_limit=10, context_tokens=150_000, base_url="http://127.0.0.1:9", passed=frozenset({"HTTPS_PROXY", "NOT_SET_ANYWHERE"}), cli="")
+                        fallback_model="", budget_usd=1.0, turn_limit=10, context_tokens=150_000, base_url="http://127.0.0.1:9", passed=frozenset({"HTTPS_PROXY", "NOT_SET_ANYWHERE"}), cli="",
+                        helper_effort="same")
     with Workspace(str(tmp_path / "loop"), "project-1") as workspace:
         variables = child_environment(settings, workspace)
         assert variables["ANTHROPIC_API_KEY"] == "sk-ant-test" and variables["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:9"
@@ -13054,7 +13059,7 @@ LONG_MESSAGE = (
     "Make a sixty second short of Mara at the lighthouse at dusk, with the lamp turning over the water, a slow push in "
     "on her face, and the storm arriving in the last shot. TAIL-OF-THE-MESSAGE"
 )
-ADMIN_ROUTES = ("overview", "users", "turns", "sessions", "pricing", "models")
+ADMIN_ROUTES = ("overview", "users", "turns", "sessions", "pricing", "models", "agent", "agent/history")
 
 
 def admin_auth(password: str = ADMIN_PASSWORD) -> dict[str, str]:

@@ -980,6 +980,13 @@
   stored, answers the bundled list of ways video and music are made, with their sources, and the models on offer.
   It reads no user's data. A link a person pastes is matched against the list and never fetched, and the admin page
   makes a link only of an `https` address.
+- The agent's controls (`moody/control/controls.py`, `moody/control/workings.py`,
+  `moody/supabase/migrations/20270108000000_agent_controls.sql`): `GET` and `PUT /v1/admin/agent`,
+  `GET /v1/admin/agent/history`, `POST /v1/admin/agent/preview`, and `POST /v1/admin/agent/ask`, all behind the admin
+  password. A document is checked whole against fixed bounds before it is kept and read leniently by a turn; it cannot
+  loosen a tool that always asks the person, an account's own limits, or credits. A try runs no tool, and `ask` is one
+  model request at the deployment's cost. Counts of use are read from the log's titles, never a message's words. The
+  table is the service role's alone, and rows are only added.
 
 ## Components that matter most / least
 - Most: authentication and role checks (a viewer or slot token must never reach input, files, the clipboard or
