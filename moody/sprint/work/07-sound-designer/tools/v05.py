@@ -7,7 +7,8 @@
 
 The draft's sound carries the arithmetic, so it is kept: its notes are the remainders the picture draws. Added are
 a reverb, a chord every four bars of its pulse in A minor until the number changes at `CHANGE` and in C after it,
-a rise and a hit on that change, and bells on the end card.
+a click and a climbing string for each floor of the two towers, a pass-by as the city lies down and stands up,
+clicks while the number rolls, a rise and a hit on the change, and bells on the end card.
 """
 
 from __future__ import annotations
@@ -20,9 +21,14 @@ import synth
 from mix import finish, load
 from synth import RATE, hz
 
-LENGTH, CHANGE, END = 22.0, 13.0, 19.1
+LENGTH, CHANGE, END = 23.0, 14.2, 20.2
+# The two towers built by hand, as `v05.glsl` times them: (first floor's second, seconds for all, floors).
+TOWERS = ((5.0, 1.2, 18), (6.9, 0.9, 12))
+# The city lies flat for the towers from the first of these seconds and stands again from the second.
+FLAT, ROLL = (3.2, 8.1), 13.4
 CHORDS = ((0.0, ("A2", "E3", "C4")), (3.25, ("F2", "C3", "A3")), (6.5, ("D2", "A2", "F3")), (9.75, ("E2", "B2", "G#3")),
-          (CHANGE, ("C3", "G3", "E4")), (16.0, ("F2", "C3", "A3")), (END, ("C3", "G3", "E4", "D5")))
+          (11.95, ("A2", "E3", "B3")),
+          (CHANGE, ("C3", "G3", "E4")), (17.2, ("F2", "C3", "A3")), (END, ("C3", "G3", "E4", "D5")))
 
 
 def main() -> None:
@@ -34,6 +40,18 @@ def main() -> None:
     for (start, chord), end in zip(CHORDS, [*(at for at, _ in CHORDS[1:]), LENGTH]):
         for note in chord:
             synth.place(pads, synth.pad(hz(note), end - start + 0.4, 0.3, 0.6, 1500), start, 0.07)
+    for at, span, floors in TOWERS:
+        for i in range(floors):
+            step = at + span * (i + 0.5) / floors
+            synth.place(effects, synth.tick(40 + i), step, 0.3)
+            synth.place(effects, synth.pluck(220 * 2 ** (i / 12), 0.5, -0.2, 700 + i), step, 0.14)
+        synth.place(effects, synth.bell(hz("A5"), 1.4), at + span, 0.14)
+    for at in FLAT:
+        synth.place(effects, synth.whoosh(0.9, 31), at, 0.35)
+    for i in range(12):
+        # The number rolls with a smoothstep, so its clicks crowd the middle.
+        share = np.interp((i + 0.5) / 12, *(lambda x: (x * x * (3 - 2 * x), x))(np.linspace(0, 1, 101)))
+        synth.place(effects, synth.tick(80 + i), ROLL + (CHANGE - ROLL) * float(share), 0.35)
     synth.place(effects, synth.rise(220, 1.5), CHANGE - 1.5, 0.35)
     synth.place(effects, synth.boom(60, 1.6, 5), CHANGE, 0.55)
     for i, note in enumerate(("E5", "G5", "C6")):

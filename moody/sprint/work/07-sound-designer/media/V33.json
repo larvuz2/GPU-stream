@@ -23,5 +23,5 @@
   ],
   "seconds": 22,
   "sound": "final",
-  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V33"
+  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/07-sound-designer/tools/remix.sh V33"
 }

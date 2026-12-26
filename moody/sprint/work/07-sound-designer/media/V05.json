@@ -9,8 +9,12 @@
       "source": "v05/v05.glsl height() and share(): each tower's height above a low base is its remainder, scaled so the largest remainder is equally tall before and after"
     },
     {
-      "text": "one equation builds this whole city / each tower is one square, x and y",
-      "source": "v05/v05.glsl: one box per grid square, sized only by the formula; windows and light are artwork"
+      "text": "x = 5, y = 4: 25 + 16 = 41, 41 − 23 = 18 floors; x = 3, y = 7: 9 + 49 = 58, 58 − 23 − 23 = 12 floors",
+      "source": "arithmetic; v05/v05.glsl floorsOf() builds 18 and 12 lit bands on those two squares, one a unit of the remainder"
+    },
+    {
+      "text": "mod 23: take away 23s, keep the rest",
+      "source": "the definition of the remainder, v05/v05.glsl share()"
     },
     {
       "text": "now change one number / a different city",
@@ -26,7 +30,7 @@
     "Hash, dither, and color functions from moody/skills/shaders",
     "Music: maker's notes; chords and effects synthesized by the Sound designer"
   ],
-  "seconds": 22,
+  "seconds": 23,
   "sound": "final",
-  "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V05"
+  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/07-sound-designer/tools/remix.sh V05"
 }

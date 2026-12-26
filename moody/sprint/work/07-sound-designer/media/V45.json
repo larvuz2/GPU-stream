@@ -22,5 +22,5 @@
   ],
   "seconds": 26.8,
   "sound": "final",
-  "remake": "sh moody/sprint/work/07-sound-designer/tools/narrated.sh V45"
+  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/07-sound-designer/tools/narrated.sh V45"
 }

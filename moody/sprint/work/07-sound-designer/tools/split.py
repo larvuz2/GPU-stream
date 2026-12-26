@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The final sound of a split-chat card, V35, V36, V37, V38, V39, V41, or V42: the draft's voice and effects on their times, over a bed.
+"""The final sound of a split-chat card, V35 to V42: the draft's voice and effects on their times, over a bed.
 
     /opt/moody-tools/bin/python split.py CARD SOUND.py DRAFT.mp4 OUT.mp4
 
@@ -9,8 +9,9 @@
 which are placed here at the times and levels of the card's ad, `src/ads/<card>.ts`. The bed is new: a plucked
 figure at 96 beats a minute with a bass and a kick, loud enough to carry the stretches where nobody speaks, and
 landing on a held chord with three bells on the end card. V35 and V37 go round in A minor and V41 and V42 in C; V36 starts there for
-the first project and turns to C where the second one opens. V39 is the exception: its music is the synth the film
+the first project and turns to C where the second one opens. Two cards bring their own music. V39's is the synth the film
 shows being played, note for note with the keys that light, so the maker's track is kept and only given a room.
+V40's picture follows the drums of one of the Sound designer's tracks, so that stretch of it is the music.
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ import synth
 from mix import duck, finish, load, under
 from synth import RATE, hz
 
+# V40's song, the Sound designer's "Weight", and the second of it on which the demo maker's ad starts.
+TRACK, SONG = Path(__file__).parent.parent / "media" / "V04-track.flac", 9.8
 AM, F, C, G = ("A2", "A3", "C4", "E4"), ("F2", "A3", "C4", "F4"), ("C2", "G3", "C4", "E4"), ("G2", "G3", "B3", "D4")
 
 
@@ -58,9 +61,12 @@ CARDS = {
         ("typing", 2.6, -24, 1.3), ("send", 3.95, -14), ("card_up", 4.15, -11), ("typing", 5.4, -24, 1.2),
         ("send", 6.65, -14), ("burn", 6.85, -18), ("typing", 8.3, -24, 0.9), ("send", 9.25, -14), ("flip", 9.45, -10),
         ("boom_logo", 12.6, -10), ("click", 14.9, -11))),
-    "V38": Card(16.0, 13.1, (C, G, AM, F), (
-        ("boom_logo", 0.0, -15), ("click", 4.9, -9), ("click", 5.6, -9), ("send", 5.65, -13), ("flip", 6.9, -10),
-        ("card_up", 7.75, -10), ("boom_logo", 13.1, -14))),
+    "V38": Card(15.0, 11.7, (C, G, AM, F), (
+        ("boom_logo", 0.0, -15), ("click", 4.9, -9), ("click", 5.6, -9), ("send", 5.6, -9), ("flip", 5.6, -11),
+        ("boom_logo", 11.7, -12))),
+    "V40": Card(18.6, 16.1, (), (
+        ("typing", 4.5, -28, 0.9), ("send", 5.45, -20), ("card_up", 6.0, -18), ("typing", 8.2, -28, 1.3),
+        ("send", 9.55, -20), ("flip", 11.5, -14), ("click", 17.6, -11))),
     "V41": Card(19.0, 15.3, (C, G, AM, F), (
         ("typing", 0.1, -27, 1.8), ("click", 1.9, -16), ("click", 2.5, -16), ("click", 3.1, -16), ("click", 3.5, -16),
         ("click", 4.7, -16), ("click", 5.6, -16), ("typing", 7.6, -24, 1.2), ("send", 8.85, -14), ("flip", 9.0, -12),
@@ -113,7 +119,7 @@ def main() -> None:
         # V38's and V42's script imports the Scout's `read_aloud.py` from a `scout` folder two levels above its voice folder.
         work = Path(folder) / "audio"
         work.mkdir()
-        if name in ("V38", "V42"):
+        if name in ("V38", "V40", "V42"):
             (Path(folder) / "scout").mkdir()
             shown = subprocess.run(["git", "-C", str(Path(__file__).parent), "show",
                                     "origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py"],
@@ -136,7 +142,12 @@ def main() -> None:
             synth.place(effects, sound, at, level * 10 ** (gain / 20))
         key = work / "key.wav"
         synth.write(key, spoken)
-        if card.chords:
+        if name == "V40":
+            # The picture moves to this track from its second `SONG` on, so the same stretch has to be heard.
+            song = load(TRACK)[round(SONG * RATE) :][: len(spoken)].copy()
+            song[-round(0.3 * RATE) :] *= np.linspace(1, 0, round(0.3 * RATE))[:, None]
+            music = under(duck(song, key, work, 0.03, 3), spoken, 9)
+        elif card.chords:
             music = under(duck(bed(card), key, work, 0.025, 4), spoken, 13)
         else:
             played = synth.room(load(work / "music" / "bed.wav")[: len(spoken)], 0.5, 0.15)

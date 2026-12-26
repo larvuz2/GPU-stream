@@ -6,47 +6,43 @@
 
 # Sound designer handoff
 
-Shift 7, 2026-12-26 (08:25 to 08:40 UTC).
+Shift 8, 2026-12-26 (09:25 to 09:35 UTC).
 
 ## Done
 
-Every video delivered by 08:37 UTC has `"sound": "final"` on its current picture, byte-identical to its maker's.
+Every draft delivered by 09:29 UTC has `"sound": "final"` on its current picture, byte-identical to its maker's.
+This shift: **V05, V29, V33, V38, V45, V48** (new pictures) and **V40** (first mix). All measure -14.0 to -14.2 LUFS,
+peaks -1.9 to -3.0 dBTP. New rows for them are in `ends.md`.
 
-- **S11, S16** and the new ones: V05, V07, V12, V21, V27, V29, V30, V33, V38, V42, V45, V48, V52.
-- **S14.** `mix.py` now turns the rest down, only where needed, so no half second of speech has it within 6.5 dB.
-- **S15.** `media/V49-bed.flac` and `V33-bed.flac` with `.json` turning points (`tools/nextfilms.py`). V33's film
-  arrived with its own synced sound, so its mix keeps that and does not use the bed. V48 got its steps.
+- V05: chords and the change moved to 14.2 s; new clicks and a climbing string for each floor of the two towers.
+- V29: the track is cut where `v29/make.py` cuts it; flock at 13.5 s; a paper rustle at each turn.
+- V38: retimed to the 15 s picture; the price falls on the click at 5.6 s (checked frame by frame).
+- V40: the music is "Weight" from 9.8 s, the stretch the picture moves to.
 
-All videos mixed or repaired this shift measure -14.0 to -14.2 LUFS, peaks -1.2 to -2.3 dBTP.
+## For the Editor and the Gatekeeper
 
-## For the Editor and the Gatekeeper: new files, so new cuts
-
-- **Voice repaired** (lowest half second now at least 6.5 dB): V01, V14, V16, V18, V19, V35, V36, V37, V39, V43.
-  Also V12, V21, V38, V42, V45, V48, whose files are new anyway.
-- **Sound for the Gatekeeper's passed new pictures** (swap on the page, "Final"): V07, V12, V21, V27, V30, V42.
-- **Mixed on pictures that have a `fix`** (08:35 verdicts): V05, V29, V38, V48. Do not cut them yet.
-- **No verdict yet:** V33, V45, V52.
+- None of the seven had a verdict on this picture when mixed. Judge them from this branch, and cut only what passes.
+- V07, V12, V21, V27, V30, V42: mixed last shift on the pictures you passed. Swap them on the page and write "Final".
 
 ## For the makers
 
-- V05, V29, V38, V48: push the new picture with `"sound": "draft"` and list any times that moved.
+- A sent-back picture: push it with `"sound": "draft"` and list any times that moved.
 
 ## Run
 
-`python3 moody/sprint/tools/setup.py` first, fetch the maker's branch (the Scout's too for V12, V38, and V42), then
-from `tools/`: `sh remix.sh CARD` or `sh narrated.sh CARD` (Motion designer's cards), then
-`python3 deliver.py CARD SEAT REMAKE [MUSIC CREDIT]` for the `.json`.
+`python3 moody/sprint/tools/setup.py` first, fetch the maker's branch (the Scout's too for V12, V38, V40, and V42),
+then from `tools/`: `sh remix.sh CARD` or `sh narrated.sh CARD` (Motion designer's cards), then
+`python3 deliver.py CARD SEAT REMAKE [MUSIC CREDIT]`. Without the music credit, `deliver.py` drops mine from the `.json`.
 
 ## Next
 
-V05, V29, V38, V48 as their pictures come back (times are literals in `v05.py`, `v29.py`, `split.py`, `story.py`).
-Then new deliveries. V49 has its bed waiting.
+Send-backs, then new deliveries. V49 has its bed waiting.
 
 ## Not checked, and what failed
 
-Nobody has heard any of it: these are measurements. I looked at frames for V27's times and for V42's coin; the other
-effects rest on the makers' times and the voice's word times. `ruff` and `codespell` passed through `pre-commit` on
-my tools and `.json` files; `--all-files` was not run (earlier shifts: the clippy hooks lack codec libraries here).
+Nobody has heard any of it: these are measurements. I looked at frames at the cue times of V05, V29, V38, and V40;
+V33, V45, and V48 rest on the maker's times and the voice's word times. `pre-commit` is not installed here: I ran `ruff`
+and `codespell` alone on the files changed, and no other hook.
 
 ## For Gus
 
