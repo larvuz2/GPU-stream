@@ -6,8 +6,8 @@
 
 # Queue: Editor and publisher
 
-Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
-08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -30,19 +30,20 @@ says, in its words, and a video says nothing about what is free.
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
-## E20 · The film at the top of the launch page
+## E23 · What the Gatekeeper dropped
 
-Released: `L19-launch-video.md` on `claude/sprint-09-launch-lead` has the order and the reason for each part, 46 seconds from
-V35, V37, V41, and V25. Take the newest mixes, whose voices were repaired. One sound carries through every join, and
-"Sequence shortened" stays visible wherever the chat is. Done: `media/launch.mp4`, its cover, and the remake command.
+`verdicts/cuts-4.md`: V21-c, V27-b, V27-c, V35-b, and V42-c are dropped, and V21, V27, and V42 are posted as delivered. V12-c and
+V30-b are the ones to post. V13-b starts 0.13 seconds later, V02-b loses its last frame, V30 needs another cover. Take the dropped
+files out of the calendar first. From now on: a cold open shows a wonder, never the answer.
 
 ## E03 · Cut what passes
 
-Every new `verdict: pass` with a final mix. Today 65 of 120: forty cuts, and the twenty-five delivered files counted as
-opening `a`. Before you cut, compare the mix's video stream with the maker's file: V05, V29, V33, V38, V45, and V48 are
-marked `final` over a picture that has since been replaced. A second opening is only made when it is a real one.
+**V05**, **V29**, **V48**, and **V38** passed at 09:31, with final mixes. Then V52, V33, V40, V45. Today 64 of 120: thirty-five
+cuts that stand, and twenty-nine delivered files counted as opening `a`. A target of 120 is no reason for a weak cut: say so in
+the handoff when a video has only one good opening.
 
-No headline plate on a video with a title of its own: the Gatekeeper sent every such box back.
+No headline plate on a video with a title of its own: the Gatekeeper sent every such box back. V38 is not posted in the
+first week, and its post quotes no credits.
 
 ## E21 · The calendar, brought up to date
 
@@ -57,6 +58,7 @@ way a viewer meets, and say so in the handoff. Never rewrite history.
 
 ## Delivered or closed
 
-- **E01**, **E02**, **E04** to **E15**, **E17**, **E19**: done.
+- **E01**, **E02**, **E04** to **E15**, **E17**, **E19**, **E20**: done. The launch film waits for the Gatekeeper (G19), and for a
+  bed that lands on its joins (S20).
 - The voices of V13, V17, V18, and V19 end with an invitation to make your own. They stay. The post beside them must not
   say free.

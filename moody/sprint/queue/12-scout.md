@@ -6,8 +6,8 @@
 
 # Queue: Scout and skill maker
 
-Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
-08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -28,13 +28,14 @@ flags wrongly on all eight, and on two films that passed at once (V03, V25). If 
 
 ## K13 · Every line has its picture
 
-Delivered, and with the Gatekeeper (G17). When it has a verdict, do what `keys/line-pictures.md` says.
+Judged (`verdicts/trials-line-pictures.md`): A in both pairs, by a little and clearly. Open your key and do what it says for that
+result. The Gatekeeper's own condition: if A is not the same method in both, it is "no difference shown".
 
 ## K14 · One more vote
 
-V21 has passed, so your condition is met: ask the vote on "the word does what it means" again, without its one-word rule. If V48
-passes, do the same for the shadow that hides what it is until the light moves. Try only what the vote passes. The skills `ads`,
-`studio`, and `video` belong to #154: write in none of them.
+V21 and V48 have passed, so both conditions are met: ask the vote on "the word does what it means", without its one-word rule,
+and on the shadow that hides what it is until the light moves. Try only what the vote passes, one of them. The skills `ads`, `studio`,
+and `video` belong to #154: write in none of them.
 
 ## K16 · One page for Gus on the three additions
 

@@ -6,38 +6,39 @@
 
 # For Gus: decisions only you can make
 
-Brought up to date at hour 6 (26 December, 08:30 UTC). The most valuable first. Links open the file on its branch.
+Brought up to date at hour 7 (26 December, 09:35 UTC). The most valuable first. Links open the file on its branch.
 
-## 1. The live site makes two different promises since #155
+## 1. Make the free video real, then try it once
 
-The [pricing page](https://moody.tools/pricing/) now says that the free credits also cover one short video with sound and 15
-minutes of Blender. The home page still says "Engines and video come with a plan", and in the code so do the video page and
-the sign-up step. We looked at 08:25 UTC. A visitor who reads only the home page does not learn the best news you have.
+The [pricing page](https://moody.tools/pricing/) promises every new account one short video with sound and 15 minutes of
+Blender. By #155's own notes, no free video opens until its database step has run, and Blender without a machine needs new
+images. No agent here can see whether either was done. If not, everyone who signs up for that video is refused.
 
-The Product engineer has this as its first card: one small patch on `main`, only those lines. Look for `free-lines.patch` in
-[its folder](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer).
+**Recommendation:** first of all, and before any post. The three steps are list 5, "What #155 needs", at the end of
+[the Product engineer's for-gus.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md).
+The last one is to sign up with a fresh address and ask for a five-second video. Note where you wait or hesitate.
 
-**Recommendation:** take that patch as soon as it is there. It settles the sentence under the prompt boxes too, which we
-had asked you about.
+## 2. Then one small patch, so that the pages agree
 
-## 2. Try the free video yourself, once, with a new account
+The home page still says "Engines and video come with a plan" (read live at 09:30 UTC). A visitor who reads only
+that page never learns the best news you have. The repair is ready and touches only those lines:
+[free-lines.patch](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/free-lines.patch),
+explained in `ready.md`, 24. I checked that it still applies to `main`.
 
-#155 says that it needs its database change run before a free video opens, and new workspace and Blender images for the
-new Blender work. The pages already promise both. No agent here can see whether either was done.
+**Recommendation:** take it as soon as step 1 works. The terms also still say that video needs a paid plan; that is a legal
+text, so nobody here touches it.
 
-**Recommendation:** today, before any post goes out. Sign up with a fresh address, ask for a short video, then for a Blender
-file, and note where you wait or hesitate. Nothing else we could ask of you tells us as much.
+## 3. Everything else that is finished, as one pull request
 
-## 3. The finished fixes, as pull requests
-
-Twenty-two are ready, A to V, in the table that opens
+The finished repairs are A to AA in the table that opens
 [ready.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/ready.md).
-Since #155 the branch conflicts with `main` in two files, and some of its sentences are out of date. The Product engineer
-corrects both next.
+The branch has #155 in it and merges with `main` again. Most can no longer be taken one by one, because they change the
+same sentences. The tester has already seen the newest four repairs work
+on it. The Product engineer now prepares the pull request's text and commands.
 
-**Recommendation:** N and T now: a motion video's music plays on after its voice ends, and its sound no longer peaks too
-high. They touch no page and still fit on `main`; no test was run on them there. The rest as one pull request, once
-`ready.md` says again that it merges.
+**Recommendation:** one pull request of the whole branch without `moody/sprint/`, once the tester has been through all
+of it.
+Listen first to the two videos that it puts on `/text-to-animation/`.
 
 ## 4. The look of the first four videos
 
@@ -47,12 +48,10 @@ chart stories: the only one took three tries and is still the plainest. The whol
 **Recommendation:** answer each with keep, change, or stop this style. Listen too: no agent here can hear, only
 measure.
 
-## 5. Four lists to follow before a launch
+## 5. Four more lists to follow before a launch
 
-They are in the Product engineer's
-[for-gus.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md),
-in the order to do them: the service behind pictures and video, one real purchase, a renewal, and mail. No agent can
-do or check any of them.
+In the same [for-gus.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-10-product-engineer/moody/sprint/work/10-product-engineer/for-gus.md):
+the service behind pictures and video, one real purchase, a renewal, and mail. No agent can do or check any of them.
 
 **Recommendation:** the first list today; purchase and mail before any launch date is named.
 
@@ -65,13 +64,16 @@ do or check any of them.
 - **Can people start GPU machines today?** `ready.md`, P01, says where to look. Until you say, our texts say "cloud
   machine".
 
-## 7. An addition to Moody's `shaders` skill
+## 7. Three additions to Moody's skills
 
-Fast motion that blurs as a camera would, and loops without a visible join: [the Scout's
-ready.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-12-scout/moody/sprint/work/12-scout/ready.md). Both
-won a blind trial, one of them modestly. A second addition, for `blender`, is being read against #155 first.
+In [the Scout's ready.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-12-scout/moody/sprint/work/12-scout/ready.md),
+each tried blind against the skill without it:
 
-**Recommendation:** yes, as a pull request of its own.
+- `shaders`: fast motion that blurs as a camera would, and loops without a visible join. It won, one half modestly.
+- `code-film`: how to tell a story of your own. It won about two to one, on one pair of films.
+- `blender`: a still camera renders only what moves. No visible difference, and 6.4 times quicker in the trial.
+
+**Recommendation:** yes to all three, as one pull request. The Scout is writing a plain half page and the commands.
 
 ## 8. The launch date
 
@@ -80,7 +82,16 @@ different days. Hacker News is reported not to allow generated text, so that pos
 
 **Recommendation:** choose after hour 24, when we know what passed.
 
-## 9. Small things that would help the agents
+## 9. #154 needs one more look before it is merged
+
+Scheduled tasks and #155 each bring a database file with the same number, `20270109000000`. The README has you run
+them by hand in the order of their names, which leaves their order unclear; a tool that goes by the number would take them for
+one. I read the names only and ran neither. #154 also conflicts with
+`main` in four files.
+
+**Recommendation:** ask the session that owns #154 to give its file the next number when it brings `main` in.
+
+## 10. Small things that would help the agents
 
 - **Your ear, ten minutes.** Which of A and B sounds better:
   [one-breath](https://github.com/larvuz2/GPU-stream/tree/claude/sprint-12-scout/moody/sprint/work/12-scout/trials/one-breath),
@@ -98,6 +109,13 @@ different days. Hacker News is reported not to allow generated text, so that pos
 
 ## Ready when you are
 
-Nineteen posts, with their videos, covers, and words: the rows marked ready in the Editor's
-[calendar.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md).
-The cuts have their new endings now. Listen before you post: nobody here can hear. No post says that something is free.
+Twenty-nine videos have passed, all with their final sound:
+[the private page](https://claude.ai/artifact/BjLncPHfeR6R3idTmn4x5r). Posts for twenty-five, with covers and words, are the
+rows marked ready in the Editor's
+[calendar.md](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/calendar.md). Until
+the Editor's next shift, post V21, V27, and V42 as delivered: the Gatekeeper dropped their new openings. Listen before you
+post: nobody here can hear. No post says that something is free.
+
+The film for the top of a launch page is cut too, 50 seconds:
+[L19-launch.mp4](https://github.com/larvuz2/GPU-stream/blob/claude/sprint-08-editor/moody/sprint/work/08-editor/media/L19-launch.mp4).
+The Gatekeeper has not judged it yet.

@@ -6,8 +6,8 @@
 
 # Queue: 3D and code-film maker
 
-Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
-08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -24,7 +24,7 @@ Gatekeeper's again before you write your handoff: seats start together, and thei
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
-**What sent twenty-five of the first thirty back.** A picture that does not show what the words say: take each spoken
+**What sent twenty-nine of the first thirty-four back.** A picture that does not show what the words say: take each spoken
 line and point at the thing it names. A black box of words over the subject; a first frame that is blank, still, or only
 text; a subject that fills a third of the picture or less; a wait in the middle; a line that says more than the `.json`
 can prove. Look for these on your own contact sheet first.
@@ -32,12 +32,21 @@ can prove. Look for these on your own contact sheet first.
 **The newest fault: things that pop.** A bird mirrored in one frame, a candle that is suddenly there. A contact sheet
 does not show it. Step through every frame around each entrance, turn, and exit before you deliver.
 
-Five of ten have passed, and V29 and V33 wait. Three more after those reach ten. Film has the longest way to go, so keep
+**Two more, from the last verdicts.** The picture says the claim best when it carries a mark for it: a gap, an old level, a
+distance. And say each thing on the moment it can be seen, above all the line that tells the viewer to look.
+
+Six of ten have passed, and V33 is two small changes away. Three more after that reach ten. Film has the longest way to go, so keep
 to one new card a shift.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
+
+## V33 · Second try: room for the words
+
+`verdicts/V33.md`: the last two lines lie on the drawing. Make the finished drawing a little smaller or lower, so that the
+first stands in empty paper and "Open moody.tools" below the water. Keep the brush out of the two captions it crosses. Then a
+new card.
 
 ## V49 · A storm in a bottle
 
@@ -72,5 +81,4 @@ Blender: a camera path through a working gear train whose ratios are right. Show
 
 ## Delivered or closed
 
-- **V25** to **V28**, **V30**: passed. **V31** went to the Demo maker.
-- **V29** (changed) and **V33** (new): delivered, waiting for a verdict. A `fix` is your first card.
+- **V25** to **V30**: passed. **V31** went to the Demo maker.

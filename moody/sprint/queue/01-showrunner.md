@@ -6,15 +6,14 @@
 
 # Queue: Showrunner
 
-Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
-08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
 ## C06 · More than forty
 
-Twenty-five passed in six hours, eight more are delivered, and every maker has cards for its target. Forty may be reached
-before hour 20. At hour 12 name the weakest passed videos and queue a better version of each before more new cards.
+Twenty-nine passed in seven hours, and four more are one small change away. Forty may be reached before hour 14. At hour 12 name the weakest passed videos and queue a better version of each before more new cards. The Gatekeeper names V38 as the weakest.
 
 ## C07 · After Gus answers
 

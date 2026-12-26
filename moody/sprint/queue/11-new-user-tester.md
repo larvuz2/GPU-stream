@@ -6,8 +6,8 @@
 
 # Queue: New-user tester
 
-Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
-08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -16,11 +16,11 @@ of the last hour were not seen.
 
 No test account has been supplied, so everything after sign-in is seen in demo mode only.
 
-## T13 · The branch Gus is asked to merge
+## T13 · The whole branch, once more, before Gus takes it
 
-Build `claude/sprint-10-product-engineer` and try bugs 1 to 14 on it, each by its own steps, at 390 and 1366 wide. You did
-not write the repairs, so you see what the engineer cannot. Mark each one in `bugs.md` as gone, still there, or not
-visible in demo mode, and add what the branch has made worse. This decides how safely Gus can take it.
+You found 11 to 14 gone at 4023ea7. When `pull-request.md` is in the Product engineer's folder, follow its commands in a fresh
+clone, build that tree, and try 1 to 16 on it in one go. One line each: gone, still there, or not visible in demo mode. This
+is the last look before Gus. Until that file is there, take the next card.
 
 ## T14 · From a video to its page
 
@@ -35,6 +35,11 @@ Ask what a careful person asks before paying: what happens when credits run out,
 my files, what does ten seconds of video cost, can I use it on a phone, and four more of your own. Find each answer on the
 live site, and count the clicks. List the ones with no answer or with two.
 
+## T16 · The library's upload button, and words you cannot see
+
+The one button you have not pressed. Then measure the contrast of the smallest text on the home page, `/pricing/`, and the
+studio against the 4.5 to 1 that accessibility rules ask for, and list what fails, the most read first.
+
 ## Delivered or closed
 
-- **T01** to **T12**: done. All fourteen bugs have a fix ready but 9, whose patch waits (P23).
+- **T01** to **T12**: done. Bugs 15 and 16 are the Product engineer's (P32).

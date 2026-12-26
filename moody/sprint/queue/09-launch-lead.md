@@ -6,8 +6,8 @@
 
 # Queue: Launch lead
 
-Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
-08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -32,11 +32,10 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L10 · Slide 2, closer
+## L10 · Slide 2, one number
 
-`verdicts/cuts-3.md`: the right picture, but its text is too small and a third of it is empty. Crop from the agent's icon on
-the left to the right edge, and from the top to "Where you left off". If that cuts the reply under the film, leave the
-reply out whole. Slides 1, 3, and 6 passed, and slide 3 may go first: decide, and say why.
+It passed, and then the still it is cut from was cropped. `verdicts/cuts-4.md` gives the numbers that restore it. The Demo
+maker crops that still once more (D02), so set the crop from the picture's right and top edges, or keep a copy of your own.
 
 ## L20 · A page where a viewer finds the video they came from
 
@@ -50,6 +49,11 @@ follow "What not to claim". Done: a page proposal like your earlier ones, for th
 Twenty comments that strangers will really write ("is this AI?", "what did you use?", "how much is it?", "this is fake"), and
 an honest short answer to each, for Gus to paste or change. The one that matters most: who made this video. The answer is
 the sprint's own rule: made with the tools Moody ships, by its agents, and not from one prompt.
+
+## L23 · A wide film for a wide place
+
+L19 is cut, 50 seconds, upright. Launch pages show 16:9. Say in half a page what a wide version needs: the chat beside the
+picture instead of under it, which parts exist, what has to be rendered again, and by which seat. The Showrunner decides.
 
 ## L22 · The home page and the rest, once the patch is live
 

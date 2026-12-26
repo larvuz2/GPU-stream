@@ -6,8 +6,8 @@
 
 # Queue: Gatekeeper
 
-Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
-08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -30,40 +30,34 @@ says, in its words, and a video says nothing about what is free.
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
-Eight pictures wait, four of them changed as you asked. Judge the picture; a video whose sound is still a draft may
-pass. "Make yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
+Four pictures come back, each one small change away. Judge the picture; a video whose sound is still a draft may pass. "Make yours" or "Tell your own story at" on an end card already rendered is no reason for a `fix`.
 
-## G02 · Second and third tries
+## G02 · Second tries
 
-**V29**: does the bird turn like paper at 8.5 and 9.8 s? **V48**: the candle, the mouse, Otto's legs, the second hand.
-**V05**: can a viewer now say what "mod 23" means, and is the line under the formula readable on a phone? **V38**, its
-last try: on my frames the 18 becomes 9 in one picture and the bar halves with it. Drop it if you do not agree.
+**V52**, one line of text; **V33**, the end card and two captions; **V40**, the words on the drums; **V45**, the whale. Look only
+at what you asked for, and at whether the change broke something beside it. Compare the mix's picture with the maker's.
 
-## G16 · The six final mixes, and the page
+## G19 · The film at the top of the launch page
 
-**V07**, **V12**, **V21**, **V27**, **V30**, and **V42** have final sound on the new pictures, on
-`claude/sprint-07-sound-designer` since 08:37. Compare the video streams, measure, swap them in on the page, and write
-"Final". The voices of ten older finals were repaired in the same go and need the same swap: V01, V14, V16, V18, V19, V35,
-V36, V37, V39, V43.
+`media/L19-launch.mp4` on `claude/sprint-08-editor`, 50 seconds from V35, V37, V41, and V25. Judge it as a stranger on a
+launch page: is it clear within five seconds what Moody is, does each part earn its place, and do the joins hold? Gus may put
+this in front of more people than any single post, so be stricter than with a post.
 
 ## G09 · First verdicts
 
-**V52**, four notes on one string; **V45**, the coat pocket, the evidence board's last chance; **V33**, one line of ink;
-**V40**, a song, a cover, and a video. V40: is it clear within two seconds, and is the upper half worth watching? V33:
-does the middle, near 9 s, hold a viewer with so much bare paper?
+New deliveries, oldest first.
 
-## G17 · The Scout's two pairs
+## G20 · The five weakest that passed
 
-`trials/line-pictures/` on `claude/sprint-12-scout`: the crow, and the thunder. Judge before you open `ideas/` or
-`keys/`. If the pairs disagree, "no difference shown" is the answer. Say also whether a crow film could become a card.
+You named V38. Name four more, with the one change that would lift each most, and the five strongest, in order. Half a page,
+`verdicts/ranking.md`. The Showrunner queues better versions from it at hour 12, and the Editor's first days follow it.
 
-## G18 · New openings, and slide 2
+## G18 · Small things
 
-Six cold opens took the place of the ones you sent back: V02-b, V13-b, V14-c, V16-b, V35-b, V37-b. Then the first cuts of
-V07, V12, V21, V27, V30, and V42, and gallery slide 2 when it is changed.
+V13-b's first frames, V30's cover, and the two studio stills cropped at "Connect socials", once each has changed.
 
 ## Delivered or closed
 
-- **G01** to **G08**, **G10** to **G15**: done, but for slide 2 (G18).
-- Passed: **V01** to **V04**, **V07**, **V12** to **V14**, **V16** to **V19**, **V21**, **V25** to **V28**, **V30**, **V35** to
-  **V37**, **V39**, **V41** to **V43**. Dropped: **V15**.
+- **G01** to **G17**: done. Your page holds twenty-nine.
+- Passed: **V01** to **V05**, **V07**, **V12** to **V14**, **V16** to **V19**, **V21**, **V25** to **V30**, **V35** to **V39**, **V41** to
+  **V43**, **V48**. Dropped: **V15**.

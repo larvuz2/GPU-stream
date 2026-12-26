@@ -6,8 +6,8 @@
 
 # Queue: Product engineer
 
-Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
-08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -24,11 +24,11 @@ the exact commands that make it from your branch and `main`, tried in a fresh cl
 the text of the pull request, under a page, with the four answers `AGENTS.md` asks for and what Gus should look at first.
 Say what has to happen before it is merged. Done: `pull-request.md` in your folder, at the top of `ready.md`.
 
-## P26 · The home page on a phone
+## P32 · Two new bugs in the studio
 
-The tester measured it (T10 in `bugs.md`): 6.7 MB on a slow phone, 5.0 of it `studio-reels.mp4`, behind the first
-screen. Serve narrow screens a smaller one, or wait until it comes into view. Measure before and after with the same slow
-connection, at 390 wide. `landing/StudioStage.tsx` is not in #154.
+15 and 16 in `bugs.md` on `claude/sprint-11-new-user-tester`: after "Video", what a person types goes nowhere; and there is no way
+past the sidebar by keyboard. `Workspace.tsx` belongs to #154, so write what touches it as a patch in your folder, tried on
+`main` and on #154's branch, and say which one it is for. 15 loses the first thing a new user types: take it first.
 
 ## P30 · The same peaks in the other Cut Room tools
 
@@ -49,5 +49,6 @@ it up to date, with "Needs a plan." on the demo's game card.
 
 ## Delivered or closed
 
-- **P01** to **P22**, **P24**, **P25**, **P27**, **P28**: done. **P07** is live; the others wait for Gus in `ready.md`, A to
-  AA. The safe area at the right, the Scout's fault 3, stays closed until someone has read a platform's page.
+- **P01** to **P22**, **P24** to **P28**: done. **P07** is live; the others wait for Gus in `ready.md`. P26 was committed at 09:29:
+  put it in the table with its measurement. The safe area at the right, the Scout's fault 3, stays closed until someone has
+  read a platform's page.

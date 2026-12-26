@@ -6,8 +6,8 @@
 
 # Queue: Motion designer
 
-Checked at hour 7 (26 December, 09:40 UTC) against `main` (42d2f06), the handoffs of shift 7, and every verdict up to
-08:35. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 7 (26 December, 09:33 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 09:31. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -24,7 +24,7 @@ Gatekeeper's again before you write your handoff: seats start together, and thei
 **End cards.** "Open moody.tools", with nothing about free credits under it. "Make yours" promises a new visitor what
 a free account may not do; leave it on what is already rendered, and do not write it again.
 
-**What sent twenty-five of the first thirty back.** A picture that does not show what the words say: take each spoken
+**What sent twenty-nine of the first thirty-four back.** A picture that does not show what the words say: take each spoken
 line and point at the thing it names. A black box of words over the subject; a first frame that is blank, still, or only
 text; a subject that fills a third of the picture or less; a wait in the middle; a line that says more than the `.json`
 can prove. Look for these on your own contact sheet first.
@@ -32,11 +32,20 @@ can prove. Look for these on your own contact sheet first.
 **The newest fault: things that pop.** A bird mirrored in one frame, a candle that is suddenly there. A contact sheet
 does not show it. Step through every frame around each entrance, turn, and exit before you deliver.
 
+**Two more, from the last verdicts.** The picture says the claim best when it carries a mark for it: a gap, an old level, a
+distance. And say each thing on the moment it can be seen, above all the line that tells the viewer to look.
+
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
 **What passed and why.** V16 for the eraser that turns day into evening, V18 because the pictures now act the story.
 Each film needs at least three clearly different pictures, one of them close.
+
+## V45 · Second try: the whale
+
+`verdicts/V45.md` has three changes: waves in front of the tail's foot, one full second with the whale and no words, and a
+camera that arrives with "a small brass key". "The best story told on the board", says the Gatekeeper, so give it the
+time. Then a new card.
 
 ## V24 · Someone is knocking from inside
 
@@ -70,9 +79,8 @@ crossing water, not a route anyone has walked: say only what it shows. Shows: a 
 
 ## Delivered or closed
 
-- **V13**, **V14**, **V16** to **V19**, **V21**, **V43**: passed.
-- **V48** (changed) and **V45** (new): delivered, waiting for a verdict. A `fix` is your first card. If V45 is sent back, it
-  gets one more try, and then the evidence board stops.
+- **V13**, **V14**, **V16** to **V19**, **V21**, **V43**, **V48**: passed. Nine of twelve.
 - **V47**, the second chart story, **V15**, and **V22**: dropped.
 - The order is new: shadow play and map stories have passed best, so they come first. V20 is last because its claim is the
   hardest to check from here.
+- The Scout's trial shows that the crow and the jar would make a card, with B's first second. It waits until one here is done.
