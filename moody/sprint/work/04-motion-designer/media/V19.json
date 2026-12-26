@@ -15,7 +15,7 @@
   "Font: IM Fell English (OFL)",
   "Shadow Play stage and puppet: the Cut Room; lighthouse, lantern, and tide drawn in motion/styles/lamp.py"
  ],
- "seconds": 29.4,
+ "seconds": 29.3,
  "sound": "draft",
  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V19"
 }

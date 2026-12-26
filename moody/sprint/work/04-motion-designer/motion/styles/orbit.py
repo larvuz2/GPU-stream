@@ -58,7 +58,7 @@ def riddle(ctx: Ctx, el: Element) -> None:
     a = -np.pi / 2 + 2 * np.pi * around
     if around > 0.02:
         cv2.ellipse(ctx.canvas, (530, 1390), (130, 130), -90, 0, 360 * around, (30, 150, 110), 10, cv2.LINE_AA)
-    disc(ctx, 530 + 130 * np.cos(a), 1390 + 130 * np.sin(a), 26, (52, 112, 200))
+    disc(ctx, 530 + 130 * np.cos(a), 1390 + 130 * np.sin(a), 26, (217, 152, 62))
 
 
 @kind(arrive="cut", sound="none", moves=True)

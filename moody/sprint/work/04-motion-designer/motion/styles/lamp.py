@@ -89,7 +89,9 @@ def tower(ctx: Ctx, el: Element) -> None:
         fill(ctx, [(x - 40, -815), (x - 1500, -900), (x - 1500, -250), (x - 40, -765)], LIT, 0.34 * lit, 26)
         glow(ctx, lamp, 330, 0.75 * lit)
     body = [(x - 125, 40), (x - 72, -735), (x + 72, -735), (x + 125, 40)]
-    fill(ctx, [(x - 260, 90), (x - 205, -20), (x - 120, -62), (x + 150, -52), (x + 250, 5), (x + 320, 90)], DARK)
+    rock = [(x - 420, 90), (x - 365, -20), (x - 300, -62), (x + 150, -52), (x + 250, 5), (x + 320, 90)]
+    fill(ctx, rock, DARK)
+    cv2.polylines(ctx.canvas, [points(ctx, rock[:4])], False, RIM, 3, cv2.LINE_AA)
     fill(ctx, body, DARK)
     fill(ctx, [(x - 100, -735), (x + 100, -735), (x + 100, -755), (x - 100, -755)], DARK)
     cv2.polylines(ctx.canvas, [points(ctx, [(x - 125, -40), (x - 72, -735)])], False, RIM, 3, cv2.LINE_AA)

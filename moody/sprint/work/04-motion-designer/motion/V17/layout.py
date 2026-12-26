@@ -32,7 +32,7 @@ def scene() -> dict:
     text("hook", "start", days, "On one planet,\na single spin\noutlasts the year.", 515, 440, 82)
     add("riddle", "riddle", "start", days)
 
-    text("title", days, turn, "One trip around the Sun", 515, 310, 66)
+    text("title", days, turn, "One trip around the Sun", 495, 310, 66)
     add("sky", "orrery", days, turn, center=[515, 750], named=named)
     rows = (("Mercury", 88, "mercury"), ("Venus", 225, "venus"), ("Earth", 365, "earth"), ("Mars", 687, "mars"))
     for i, (name, value, word) in enumerate(rows):
@@ -41,7 +41,7 @@ def scene() -> dict:
         text(f"n{i}", cue(word), turn, name, 170, y + 24, 42)
         add(f"b{i}", "bar", cue(word), turn, x=300, y=y, grow=[[cue(word), width]], color=GREEN if name == "Venus" else GREY)
         text(f"v{i}", cue(word, 14), turn, str(value), 300 + width + 60, y + 24, 48)
-    text("source", days, turn, SOURCE, 515, 1525, 26, font="label")
+    text("source", days, turn, SOURCE, 500, 1525, 25, font="label")
 
     text("name", turn, end, "Venus", 515, 320, 110)
     add("globe", "venus", turn, end, center=[515, 690], r=270)
@@ -53,8 +53,8 @@ def scene() -> dict:
     add("sb", "bar", cue("turn", -4), end, x=110, y=1310, h=90, dur=30, color=GREEN,
         grow=[[cue("takes"), year - 40], [cue("eighteen"), spin]])
     add("edge", "mark", cue("eighteen", -6), end, x=110 + year, y0=1075, y1=1420)
-    text("plus", cue("eighteen", 8), end, "+18 days", 770, 1450, 72, color="accent")
-    text("source2", turn, end, SOURCE, 515, 1520, 24, font="label")
+    text("plus", cue("eighteen", -2), end, "+18 days", 770, 1450, 72, color="accent")
+    text("source2", turn, end, SOURCE, 495, 1520, 24, font="label")
 
     text("cta", end, "end", "Chart your own\nstory at\nmoody.tools", 515, 500, 104)
     add("sky2", "orrery", end, center=[515, 1140], size=0.95)

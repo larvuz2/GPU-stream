@@ -96,7 +96,7 @@
    },
    "text": "One trip around the Sun",
    "screen": [
-    0.47685185185185186,
+    0.4583333333333333,
     0.16145833333333334
    ],
    "size": 66,
@@ -476,10 +476,10 @@
    },
    "text": "Source: NASA Planetary Fact Sheet (NSSDCA), in Earth days",
    "screen": [
-    0.47685185185185186,
+    0.46296296296296297,
     0.7942708333333334
    ],
-   "size": 26,
+   "size": 25,
    "arrive": "cut",
    "leave": "cut",
    "sound": "none",
@@ -671,7 +671,7 @@
    "kind": "text",
    "at": {
     "word": "eighteen",
-    "off": 8,
+    "off": -2,
     "nth": 0
    },
    "until": {
@@ -706,7 +706,7 @@
    },
    "text": "Source: NASA Planetary Fact Sheet (NSSDCA), in Earth days",
    "screen": [
-    0.47685185185185186,
+    0.4583333333333333,
     0.7916666666666666
    ],
    "size": 24,

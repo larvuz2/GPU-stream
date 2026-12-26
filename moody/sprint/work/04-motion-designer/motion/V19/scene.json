@@ -124,7 +124,7 @@
    },
    "view": {
     "at": "center+0.1",
-    "zoom": 1.1
+    "zoom": 1.03
    },
    "dur": 36,
    "ease": "smoother"
@@ -346,6 +346,36 @@
      "nth": 0
     },
     {
+     "word": "lantern",
+     "off": -2,
+     "nth": 0
+    },
+    {
+     "word": "lantern",
+     "off": 16,
+     "nth": 0
+    },
+    {
+     "word": "sank",
+     "off": 4,
+     "nth": 0
+    },
+    {
+     "word": "under",
+     "off": 8,
+     "nth": 0
+    },
+    {
+     "word": "waves",
+     "off": 2,
+     "nth": 0
+    },
+    {
+     "word": "waves",
+     "off": 20,
+     "nth": 0
+    },
+    {
      "word": "warning",
      "off": -2,
      "nth": 0
@@ -393,7 +423,7 @@
     ],
     [
      {
-      "word": "cutting",
+      "word": "closing",
       "off": 0,
       "nth": 0
      },
@@ -548,6 +578,36 @@
      "nth": 0
     },
     {
+     "word": "lantern",
+     "off": -2,
+     "nth": 0
+    },
+    {
+     "word": "lantern",
+     "off": 16,
+     "nth": 0
+    },
+    {
+     "word": "sank",
+     "off": 4,
+     "nth": 0
+    },
+    {
+     "word": "under",
+     "off": 8,
+     "nth": 0
+    },
+    {
+     "word": "waves",
+     "off": 2,
+     "nth": 0
+    },
+    {
+     "word": "waves",
+     "off": 20,
+     "nth": 0
+    },
+    {
      "word": "warning",
      "off": -2,
      "nth": 0
@@ -689,7 +749,7 @@
       "nth": 0
      },
      "do": "run",
-     "to": "center+0.15"
+     "to": "center+0.06"
     }
    ]
   },
@@ -703,7 +763,7 @@
    },
    "until": "end",
    "who": "n",
-   "place": "center+0.15",
+   "place": "center+0.06",
    "dy": -62,
    "glow": true,
    "actions": [
@@ -774,7 +834,8 @@
     "off": -4,
     "nth": 0
    },
-   "text": "The empty lighthouse blinked back.",
+   "text": "The empty lighthouse\nblinked back.",
+   "size": 78,
    "arrive": "cut"
   },
   {
@@ -790,7 +851,8 @@
     "off": -4,
     "nth": 0
    },
-   "text": "Nell had only flashed at it for fun."
+   "text": "Nell had only\nflashed at it\nfor fun.",
+   "size": 78
   },
   {
    "id": "t3",
@@ -805,7 +867,8 @@
     "off": -4,
     "nth": 1
    },
-   "text": "She flashed twice.\nIt blinked twice."
+   "text": "She flashed twice.\nIt blinked twice.",
+   "size": 78
   },
   {
    "id": "t4",
@@ -820,7 +883,8 @@
     "off": -4,
     "nth": 0
    },
-   "text": "She flashed three times.\nSo did it."
+   "text": "She flashed\nthree times.\nSo did it.",
+   "size": 78
   },
   {
    "id": "t5",
@@ -835,7 +899,8 @@
     "off": -4,
     "nth": 4
    },
-   "text": "Then Nell stopped.\nIt did not."
+   "text": "Then Nell stopped.\nIt did not.",
+   "size": 78
   },
   {
    "id": "t6",
@@ -850,7 +915,8 @@
     "off": -4,
     "nth": 1
    },
-   "text": "It blinked faster and faster."
+   "text": "It blinked faster\nand faster.",
+   "size": 78
   },
   {
    "id": "t7",
@@ -865,7 +931,8 @@
     "off": -4,
     "nth": 1
    },
-   "text": "So she turned around."
+   "text": "So she turned\naround.",
+   "size": 78
   },
   {
    "id": "t8",
@@ -880,7 +947,8 @@
     "off": -4,
     "nth": 3
    },
-   "text": "The tide was cutting off her way home."
+   "text": "The tide was\nclosing in\nbehind her.",
+   "size": 78
   },
   {
    "id": "t9",
@@ -895,7 +963,8 @@
     "off": -4,
     "nth": 1
    },
-   "text": "She ran, and only just made it."
+   "text": "She ran for the\nlighthouse, and\nonly just made it.",
+   "size": 78
   },
   {
    "id": "t10",
@@ -910,7 +979,8 @@
     "off": -4,
     "nth": 6
    },
-   "text": "Her lantern sank under the waves."
+   "text": "Her lantern sank\nunder the waves.",
+   "size": 78
   },
   {
    "id": "t11",
@@ -926,6 +996,7 @@
     "nth": 0
    },
    "text": "It was never a game.\nIt was a warning.",
+   "size": 78,
    "italic": true
   },
   {
@@ -937,7 +1008,8 @@
     "nth": 0
    },
    "until": "end",
-   "text": "Tell your own story at\nmoody.tools"
+   "text": "Tell your own\nstory at\nmoody.tools",
+   "size": 78
   }
  ]
 }
