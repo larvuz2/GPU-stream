@@ -6,8 +6,8 @@
 
 # Queue: Product engineer
 
-Checked at hour 10 (26 December, 12:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 11:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 11 (26 December, 13:30 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 12:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,29 +17,37 @@ of the last hour were not seen.
 **#155 is merged; #154 is open** and changes `Conversation.tsx`, `Studio.tsx`, `Workspace.tsx`, `demo.ts`, and the README.
 It now conflicts with `main` in `Studio.tsx`, which is its own session's to settle. Commit nothing new to those files.
 
-**Everything else you were asked for is built, and waits for Gus.** After P39 and P40 a change has to be small, measured, and worth making him
+**Nearly everything is built, and waits for Gus.** Four small cards are left, and the first is the only one that holds the merge. A change after them has to be small, measured, and worth making him
 read a larger pull request. If none is, say so and stop: that is a good shift.
 
-## P39 · A film beside the box
+## P42 · "Create account" on the smallest phones
 
-Bug 17, and the most useful thing left to build: seven of the first ten posts lead to `/text-to-animation/` or `/ai-film-maker/`, where somebody who comes from a moving picture finds none
-(`t14.md` on `claude/sprint-11-new-user-tester`). Put one film or still above or right under the prompt box of these two pages, seen on the first screen of a phone at 390x664, with the box still there or just below.
-Use what your branch has (`PageFilm`) and one passed video for each: a film drawn in code for the first, V35 or V25 for the second. The still loads first and the video only when it plays or comes into view:
-these pages weigh 0.22 MB today, so say what they weigh after. A small commit of its own, with a picture of before and after, so that Gus can leave it out. It meets P31, which waits for his answer: build
-it so that both work.
+Bug 20, on your branch only, and it corrects "nothing holds the merge": at 375x548 and 320x568 the button of the sign-up dialog lies below its edge, because the line about free credits has grown to five
+rows. The tester measured two shorter lines that fit (`bugs.md`, 20, on `claude/sprint-11-new-user-tester`). Take the one that fits at both sizes, from `free.ts` and the catalog, not typed as a number. Bug 21, the missing margin at 320 wide, is
+in the same dialog: do it in the same half hour.
 
-## P40 · Two small lines
+## P44 · "Added credits" that nobody can add
 
-Bug 18: the Builder tier says its hardware twice on `/pricing/`. Bug 19: captions on the pale film cards of the home page reach 3.8 to 4.4 where 4.5 is asked (`t16.md`). Half an hour together. Then run
-the commands of `pull-request.md` again and correct its number of files: Gus reads it as it stands.
+`free.ts` says in five places that more comes "with a plan or added credits", while `hubs.ts` says on the pricing page that packs are sold only to accounts with a plan. I read both on `main`, and `service.py` agrees with the second ("top-ups only beside a plan"). So a free visitor is told of
+a way that is not open to them. Say "with a plan" in `free.ts`, and look for the same words in `generate.ts` and the studio.
 
-## P35 · The page for someone who follows a video
+## P43 · A PNG does not stay sharp
 
-L20 came back with three changes. Not before it has passed.
+The logo page says that "SVG, PDF, and PNG files stay sharp at any size" (`content/design.ts`, about lines 765 to 768). True of the first two. For example: "SVG and PDF files that stay sharp at any size, and a PNG".
+
+## P39 · What is left of it
+
+Your films under the box start where the second screen ends on a phone, and you were right not to push the box down. One thing more, if it costs little: a still no taller than about 160 pixels directly under the box, or
+beside the headline, that opens the first film, so that somebody who comes from a moving picture sees one on the first screen of 390x664. If the box leaves the first screen for it, do not do it, and say so.
 
 ## P41 · The answers before paying
 
-`paying.md` on `claude/sprint-09-launch-lead`, there since 12:30 UTC. Paste what needs no word from Gus; leave the rest in the file.
+`faq.md` on `claude/sprint-09-launch-lead`, there since 12:30 UTC. Yearly billing, refunds, and the figure for a draft wait for Gus. Paste what needs no word from Gus; leave the rest in the file.
+
+## P35 · The page for someone who follows a video
+
+`pages/videos.md` has passed. It waits for the Launch lead to bring it in line with the new calendar (L30): look in that handoff. Keep it out of the pull request: build it as `videos-page.patch` with a script that makes its media, so that
+what Gus reads does not grow by nine films.
 
 ## P23 · The demo asks where the product does not
 
@@ -53,3 +61,4 @@ it up to date, with "Needs a plan." on the demo's game card.
   read a platform's page.
 - **P33** and **P34**: done. **P36**'s first part, what T13 finds: nothing to repair.
 - **P36**, **P37**, **P38**: done. The four failing tests were the test command, not the code; `test-command.patch` waits for #154.
+- **P40**, bugs 18 and 19, and most of **P39**: done at 12:32 UTC. After any commit: the commands of `pull-request.md` again, and its number of files.

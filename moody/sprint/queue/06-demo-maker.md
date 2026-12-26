@@ -6,8 +6,8 @@
 
 # Queue: Feature demo maker
 
-Checked at hour 10 (26 December, 12:35 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
-to 11:36. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Checked at hour 11 (26 December, 13:30 UTC) against `main` (42d2f06), the handoffs up to that minute, and every verdict up
+to 12:34. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -20,7 +20,7 @@ machine was not "built with Moody": write "Moody runs real Blender" or "drawn in
 **What is free, since #155 was merged** (08:18 UTC; the live pricing page says it). The 300 credits of a new account also
 cover one short video with sound, up to 10 seconds at 480p, and 15 minutes in a live Blender window. The agent has
 Blender on its own computer, so it makes a `.blend` file and pictures with no machine to start. More video and more
-machine time need a plan or added credits. A motion-graphics video still opens the Cut Room, and so still needs a plan.
+machine time need a plan; credits can be added only beside one, so do not say "or added credits". A motion-graphics video still opens the Cut Room, and so still needs a plan.
 Nobody here has seen a real account do any of it. So a page or a post may say what `site/content/free.ts` on `main`
 says, in its words, and a video says nothing about what is free.
 
@@ -51,28 +51,20 @@ distance. And say each thing on the moment it can be seen, above all the line th
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-Your target is met: nine have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: ten have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
 Bring `main` in before you record anything. V42 stays as it is. #154, scheduled tasks, is still open: do not show it.
 
-## V31 · Two changes, and it passes
+## V56 · Three changes, and it passes
 
-`verdicts/V31.md`: the step names in one spot that the chair never reaches, and the chair's feet above the logo on the last card. Do the third as well, since you render anyway: the walnut stands
-still for half a second before the turn. Start the render early.
+`verdicts/V56.md`: open on the proof, half pixels and half curves; give that comparison half the screen for two full seconds; and do not call a PNG a vector file. The first one makes it a film that a stranger stops
+for. The end stays as it is: the stamp and the lit door are lovely.
 
-## V57 · The verdict first
+## V31 · The verdict first
 
 It is with the Gatekeeper. A `fix` comes before a new card.
-
-## V56 · The logo that never blurs
-
-A bakery's mark draws itself as curves with their handles; then the camera
-goes into one edge of it, further and further, and the edge stays sharp, until it pulls back and the mark is a stamp on a paper bag
-and a sign over a door. An invented name, no real company's mark. Shows: logos as real vectors. The source is
-[the page](https://moody.tools/ai-logo-generator/), read live at 10:28 UTC: SVG, PDF, and PNG files that stay sharp at any size. Draw it in code, and do not
-show an app's window you have not recorded. Done: `media/V56.mp4` and `media/V56.json` as the sprint's README asks.
 
 ## V58 · The keyboard, large
 
@@ -90,4 +82,4 @@ the sprint's README asks. It takes V38's place.
 
 - **V35** to **V39**, **V41**, **V42**: passed.
 - **V40**: passed. **D01** and **D02**: passed.
-- **V54**: passed. **V57**: delivered, and a film without a chat, which is the right direction.
+- **V54**: passed. **V57**: passed, and in the first fifteen: the only demo that needs no chat to be understood. That is the direction.
