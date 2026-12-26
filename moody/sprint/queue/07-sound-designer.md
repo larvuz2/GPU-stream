@@ -6,8 +6,7 @@
 
 # Queue: Sound designer
 
-Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
-to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 20:40 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -17,9 +16,10 @@ of the last hour were not seen.
 **What to mix first, from now on.** A picture that has passed. A video with a `fix` waits until its picture passes: a
 mix of an old picture is a shift lost. Before you mix, compare the video stream with your last one.
 
-## S27 · What passes next
+## S27 · What has passed and waits for its sound
 
-**V75** and **V81** are final: thank you, and the surf in place of the noise was right. Next, as they pass: **V82**, whose maker scored it on `band.py` with rain and fire from noise (check it with `scorecheck.py`, and give it recorded rain if the soundfont has any), then **V20**, which has no music by its maker's note, **V91**, whose credits name none, **V87**, **V86** (its surf is noise), **V88**, **V85**.
+In this order: **V82** (place 4; its maker scored it with `band.py`, rain and fire are from noise: recorded ones, if the soundfont has any), **V87** (the horn covers "then" near 11 s; the cues have moved, the first leap of the candles is at 1.6 s), **V85** (your own numbers say that it holds), **V88** (measure the voice against the music again: its maker answered your note).
+Then, as they pass: **V20** (its bed is in your `media/`), **V86** (no music at all, and its surf is noise), **V91**.
 
 ## S29 · Real instruments, from now on
 

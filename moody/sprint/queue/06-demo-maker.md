@@ -6,8 +6,7 @@
 
 # Queue: Feature demo maker
 
-Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
-to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 20:40 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -66,7 +65,7 @@ distance. And say each thing on the moment it can be seen, above all the line th
 **Voices.** Speak with the Scout's `read_aloud.py` in place of `say.py`: same arguments, true word times. It won its
 blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py`
 
-Your target is met: eighteen have passed against six. From here on, only what a stranger would stop for. In every
+Your target is met: nineteen have passed against six. From here on, only what a stranger would stop for. In every
 split chat the upper half has to move: the Gatekeeper would stop this style second, for stillness.
 
 **`main` changed what you record.** #155 replaced the stand-in figure of the game program and changed cards of the studio.
@@ -76,15 +75,22 @@ Bring `main` in before you record anything. V42 stays as it is. #154, scheduled 
 
 ## V72, V73, V80 · Passed
 
-All three. **V80 is place 11, the first demo among the fifteen**: a spectacle first and a feature second. That is the recipe for the next ones. The tester's two readers left it at second 9 to 12, once they had understood the slider: after the idea is clear, end it or give it one more turn. V72 and V73 take the places of V41 and V37.
+All three. **V80 is the first demo to post**: a spectacle first and a feature second. That is the recipe for the next ones. The tester's two readers left it at second 9 to 12, once they had understood the slider: after the idea is clear, end it or give it one more turn. V72 and V73 take the places of V41 and V37.
 
 ## V83 · Passed
 
 "The clearest demo of a tool we have." Leave it. The tester's two readers both left it at second 3, since the first second already shows the result: in the next one, hold one thing back. **You found that the real Craft apps run in the sprint's machine: that changes what a demo can be.** Real output of the real app, shown large, comes before any drawing of it.
 
-## V88, V91 · Delivered
+## V91 · The first second, the holes, the end
 
-Both are with the Gatekeeper; a `fix` comes before a new card. **V95 is the next new card.**
+**First.** `verdicts/V91.md`; the first and the third change make it pass, and it would be the second demo to post.
+
+- Open on the face, close, with a question: "What is she feeling?" Then the soup, quickly.
+- No black picture near 13.5 and 15.5 s: the old picture stays until the new one is in, and the gap is seen in the strip only.
+- Under the invitation three new pictures follow each other before the same face. Say what comes back, and only what the page named in your `.json` supports: nobody has tried a photo with a real account.
+- All six pictures end at x = 950.
+
+**V88 has passed**, with all three changes: leave it to the Sound designer. **V95 is the next new card.**
 
 ## V95 · One number, and everything moves
 
@@ -97,15 +103,13 @@ PhotoCraft, after V95, or before it if CADCraft cannot do its part. On every pos
 word covers the goat, and the goat looks up at it. Make the cut-out in the real PhotoCraft in the browser, with its layers panel seen once, large; try first whether it runs in your machine as the other two did, and drop the card if it does not. The picture is ours, drawn in code, and is called a drawing. Its page on moody.tools is the source for what the app does. Do not let V88's layers come apart in the same way: two weeks between them, and another movement. Angle: `first-line`.
 After this, you can put a word behind a mountain. Done: `media/V99.mp4` and `media/V99.json` as the sprint's README asks.
 
-## V84 · V58 again, for a muted phone
+## V103 · The mosquito in the recording
 
-Only if you see a picture for it. V58 is the demo that held readers worst twice: warmth and echo cannot be heard with the sound off, so the piano changes its color and nobody knows why. Make the room do it: dry, a small box with felt on its walls; with echo, a cathedral that opens around the piano. If that does not come out of the
-same true feature, drop it.
-Done: `media/V84.mp4` and `media/V84.json` as the sprint's README asks.
-
-Angle: `question`. After this, you know what a room does to a sound.
+SoundCraft, after V99; no film shows it yet. V58 lost its readers because a sound cannot be seen on a muted phone. Here it can. Somebody sings, and the voice is a chain of soft hills that move; above them hangs one thin, bright needle that never moves, and on it sits a mosquito. That is the whistle that ruins the take. One narrow cut takes out the needle and nothing else, and the hills go on as before. First second:
+the mosquito on its needle over the moving hills, and the whine. The hills are computed from the real sound, before and after, and the cut is made in the real SoundCraft: try first whether it runs in your machine and has a filter that narrow, and drop the card if not. Its page on moody.tools is the source for what the app does. The voice is a synthetic one and the tune is ours. Angle: `question`.
+After this, you know that a whine sits in one place and can be taken out there. Done: `media/V103.mp4` and `media/V103.json` as the sprint's README asks.
 
 ## Delivered or closed
 
-- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**: passed. Eighteen against six. **D01** and **D02**: passed.
+- **V31**, **V35** to **V42**, **V54**, **V56**, **V57**, **V58**, **V59**, **V72**, **V73**, **V80**, **V83**, **V88**: passed. Nineteen against six. **V84** is dropped: V103 takes its question. **D01** and **D02**: passed.
 - A split chat is allowed again, since Gus likes every style; it still has to move in its upper half. **V80** and **V57** are the demos in or near the first fifteen, and they have none. V58 to V73 replace four weak films and do not count twice.

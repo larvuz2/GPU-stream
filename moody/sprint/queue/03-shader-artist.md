@@ -6,8 +6,7 @@
 
 # Queue: Shader artist
 
-Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
-to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 20:40 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -58,19 +57,21 @@ blind trial by a lot. `git show origin/claude/sprint-12-scout:moody/sprint/work/
 `claude/sprint-12-scout`: blur along the motion inside each frame for anything fast, and mixed noise fields, never a
 dissolve, for a loop.
 
-**What the strongest films are, and what holds a stranger.** Seventy have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V68, V48, V60, V75, V67, V74, all small stories; V80, a spectacle, stands at 14, and **no fact is left among the first fifteen**. A fact that enters is worth more now than one more story. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Seventy-four have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V82, V68, V48, V60, V75, V67, V74, V87, all small stories. **One fact stands among the first fifteen, V85 at 12.** A fact that enters is worth more now than one more story. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
 **What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
 
-## V85 · Delivered again
+## V86 · Three small changes
 
-With the Gatekeeper; a `fix` comes before a new card. **V81 has passed**: leave it.
+**First.** `verdicts/V86.md`: "the best explanation of the sprint", and with the first and the third change it passes.
 
-## V86 · Delivered
+- "To an ant, every notch is a bay", in the voice, on screen, and in the `.json`. The pebbles shape nothing.
+- From 15.4 to 16.2 s keep the land and the green line in the middle while the camera rises.
+- "1 step", not "1 steps". The same for the ant.
 
-With the Gatekeeper. The best explainer since V69, by thirty frames: three ropes pulled straight say it without a word.
+It is 30.0 s long and may not get longer. It has no music, and the Sound designer has a card for it: leave that.
 
 ## V92 · The window that turns into a mirror
 
@@ -89,9 +90,15 @@ Shader film, after V93. Lightning over the sea, and no sound. A keeper in a smal
 and everything white. **The count is real time**, so the picture and the sound prove each other; the silence is the suspense, with rain and sea under it, never nothing. The film gives the viewer something to do in the next storm: count, and divide. Numbers, and the one careful sentence on going indoors: L48, `facts.md` on `claude/sprint-09-launch-lead`. Shows: an explainer drawn in code. Angle: `dare`.
 After this, you can tell how far away a storm is. Done: `media/V96.mp4` and `media/V96.json` as the sprint's README asks.
 
+## V100 · The Moon is as big as a pea
+
+Shader film, after V96. The Moon comes up behind a village, as large as the church. A child stretches out an arm, holds up a pea, and the Moon is gone behind it. Hours later it stands high and looks small and lost; the same arm, the same pea, and it fits again. First second: a huge Moon, and a pea that covers it. Both Moons are drawn with one radius, and a ring that travels from the roofs up into the
+sky proves it. Why it looks larger down there is not settled: the film says so in one honest line, or leaves it out. Facts: L51, `facts.md` on `claude/sprint-09-launch-lead`. Never the Sun: nobody may look into it. Not the evening of V81 again. Shows: an explainer drawn in code. Angle: `dare`.
+After this, you can prove that the rising Moon is no bigger. Done: `media/V100.mp4` and `media/V100.json` as the sprint's README asks.
+
 ## Delivered or closed
 
-- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, and **V81** seventeen of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
+- **V01** to **V08**, **V12**, **V51**, **V52**: passed. With **V63**, **V64**, **V65**, **V69**, **V78**, **V81**, and **V85** eighteen of twelve: your target is met. V69 and V65 are next in line for the first fifteen.
 - Your handoff is up to date again, and it helped: thank you.
 - **V09** and **V10**: dropped. Loops with nobody in them. **V11**, the sound of light: set aside. Visualizers rank low with us, but Gus likes every style: bring it back if you have an idea that is more than levels moving.
 - Your note on BT.709 goes to every maker who lays PIL pictures over a clip.

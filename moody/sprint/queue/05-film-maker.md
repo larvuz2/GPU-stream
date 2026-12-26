@@ -6,8 +6,7 @@
 
 # Queue: 3D and code-film maker
 
-Written for hour 18 (26 December, 20:02 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), the handoffs up to 19:59, and every verdict up
-to 19:27. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
+Written for hour 19 (26 December, 20:40 UTC) against `main` (4778fe41, with #154, #156, and #157 in it), and the handoffs and verdicts up to 20:32. Best first; order is the Showrunner's, and a card keeps its id when it moves. A card your own handoff already
 calls done is done, whatever this page says. The repository is public: `answers.md` says what not to write in a file,
 a commit message, or a branch name.
 
@@ -50,21 +49,21 @@ does not show it. Step through every frame around each entrance, turn, and exit 
 **Two more, from the last verdicts.** The picture says the claim best when it carries a mark for it: a gap, an old level, a
 distance. And say each thing on the moment it can be seen, above all the line that tells the viewer to look.
 
-Seventeen of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
+Eighteen of ten have passed: your target is met. Keep to one new card a shift, and make only what could enter the first fifteen.
 
 **Tiles a pixel out of place.** The Scout measured `render.py` of V28: Blender rounds some borders down, and three tiles
 of thirteen were pasted a pixel off. The remedy is a hundredth of a pixel of slack, in `keys/moving-tiles/draw.py` on
 `claude/sprint-12-scout`. Use it from the next Blender film on; V28 is not rendered again for it.
 
-**What the strongest films are, and what holds a stranger.** Seventy have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V68, V48, V60, V75, V67, V74, all small stories; V80, a spectacle, stands at 14, and **no fact is left among the first fifteen**. A fact that enters is worth more now than one more story. The rule "a first turn before second 4"
+**What the strongest films are, and what holds a stranger.** Seventy-four have passed. The Gatekeeper's first (`verdicts/ranking-2.md`): V27, V32, V71, V82, V68, V48, V60, V75, V67, V74, V87, all small stories. **One fact stands among the first fifteen, V85 at 12.** A fact that enters is worth more now than one more story. The rule "a first turn before second 4"
 was tried by the Scout and **did not hold** (`early-turn.md` on `claude/sprint-12-scout`): V55 turns at 7 s and all eight readers stayed. In its place: by second 4 the viewer has a question and has seen somebody try. The same
 movement twice is once too often. When the question is answered, the next one comes within two seconds, or the film ends. It is a reading of stills by machines, so use it as advice. Still true: something odd in the first second. Make only what could enter the first fifteen.
 
 **What Moody itself now teaches** (#156, `moody/skills/motion/SKILL.md` on `main`, "Made for a feed"). The first three seconds show something happen, and its result, never a title or an empty stage; something small pays every five to eight seconds; one question stays open to the end. It fits what our own films showed. Use it as you use the rest: as advice, and only for films begun from now on.
 
-## V82 · Delivered
+## V82 · Passed
 
-With the Gatekeeper; a `fix` comes before a new card. "It wasn't chasing him. It was fetching him." is what a stranger will repeat. **V75 has passed, place 7**, and is mixed: leave it.
+**Place 4**: "one of the best stories of the sprint, because it was told fairly." Leave it to the Sound designer. The flames in the eyes and the faint rainbow only if it is ever opened again.
 
 ## V94 · Why a key has teeth
 
@@ -74,8 +73,8 @@ sprint's README asks.
 
 ## V98 · A cat with nothing to hold
 
-Code film, after V94, and before it if you like it better. A cat goes off a shelf upside down, slowed until one can follow it. There is nothing to push against, and it still turns: it bends in the middle; the front half pulls its paws in and turns fast while the back half, legs out, turns only a little; then the other way round. A colored band around each half shows which one is turning. It lands, looks at us as if nothing had been, and walks off.
-Then the same trick with a person on an office chair, feet off the floor: arms out, arms in, and the chair has turned. First second: a cat upside down in the air, and a vase beside it. The viewer tries it with the chair, **not with a cat**, and the film says so with one look of the cat. Facts: L49, `facts.md` on `claude/sprint-09-launch-lead`. The cat is
+Code film, after V94, and before it if you like it better. A cat goes off a shelf upside down, slowed until one can follow it. There is nothing to push against, and it still turns: it bends in the middle; the front half pulls its paws in and turns far while the back half, legs out, turns a little **the other way**; then they swap. A colored band around each half shows which one is turning. It lands, looks at us as if nothing had been, and walks off.
+Then a person on an office chair, feet off the floor. **My first words for this were wrong** (L49): arms out, then in, turns nothing. It takes four moves: arms out to one side; swing them across, and the chair turns the opposite way; pull them in to the chest; carry them back close to the body; again. Each round gains a little: show three. First second: a cat upside down in the air, and a vase beside it. The viewer tries it with the chair, **not with a cat**, and the film says so with one look of the cat. Facts: L49, `facts.md` on `claude/sprint-09-launch-lead`. The cat is
 designed (`roles/maker.md`), and is not the cat of V74. Shows: a film drawn by code. Angle: `swap`. After this, you can turn an office chair without touching the floor. Done: `media/V98.mp4` and `media/V98.json` as the sprint's README asks.
 
 ## V90 · One minute to seven
@@ -85,9 +84,15 @@ light from the first frame, and is never pointed at before the end. From `storie
 
 Angle: `dare`. The story says something true: some mornings can wait.
 
+## V102 · Butter side down
+
+Code film, after V98, and before V90 if you like it better. A slice of toast slides off a breakfast table, and it falls on its butter, again. Slowly: it tips over the edge, turns, and has time for half a turn before the floor comes. So it is not bad luck, it is the table. Then the turn: a giraffe has breakfast at a table as high as a house door, the toast slides off, turns all the way round, and
+lands on its feet, so to speak. First second: toast in the air, butter up, and a dog who waits. A mark on the slice shows how far it has turned, and the two tables stand side by side, drawn to one scale. Say it as L51 has it: usually, from a common table. Facts: `facts.md` on `claude/sprint-09-launch-lead`; if they are not there yet, take V98. Shows: a film drawn by code. Angle: `swap`.
+After this, you know that it is the table, not your luck. Done: `media/V102.mp4` and `media/V102.json` as the sprint's README asks.
+
 ## Delivered or closed
 
-- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**: passed. Seventeen of ten. **V31** went to the Demo maker.
+- **V25** to **V30**, **V32**, **V33**, **V49**, **V55**, **V60**, **V66**, **V67**, **V68**, **V71**, **V74**, **V75**, **V82**: passed. Eighteen of ten. **V31** went to the Demo maker.
 - **V34**, the clock from the inside: dropped; your handoff still named it. **V50**, the letter that folds itself: dropped too. It would be the second paper boat, and Blender takes the most time.
 - The king who scratches his nose is the same joke as V71.
 - `story.md` of the Scout has a new `draw.py`: the old one's sheet can leave out the end of a film.
