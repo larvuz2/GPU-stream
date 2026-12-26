@@ -7,7 +7,7 @@
 # as /usr/local/bin/hyperframes-preview:
 #
 #     hyperframes-preview DIR [PORT]    start the preview of the project in DIR and show it
-#     hyperframes-preview --stop        close the browser and stop every preview
+#     hyperframes-preview --stop        take the preview off the screen and stop every preview
 #
 # The preview is the CLI's own studio (`hyperframes preview`), a local web
 # server that reloads the composition as its files change, kept running in the
@@ -21,7 +21,8 @@
 # moving it, and takes the browser window from whatever page had it, another
 # preview or the versions page of v2 (v2/versions.sh). A preview whose window
 # another page took keeps serving until the next one starts or `--stop`, and
-# `--stop` closes the window only while it still shows a preview.
+# `--stop` puts the session's work page back on the window only while it still
+# shows a preview.
 
 set -u
 

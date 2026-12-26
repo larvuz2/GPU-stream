@@ -7,7 +7,7 @@
 # /usr/local/bin/v2-versions:
 #
 #     v2-versions DIR [PORT]    serve the versions of the project in DIR and show them
-#     v2-versions --stop        close the browser and stop the server
+#     v2-versions --stop        take the page off the screen and stop the server
 #
 # The page is v2's own (`v2 diff`): every saved version to watch, two side by
 # side to compare, and comments left at a moment of the video, which
@@ -25,7 +25,8 @@
 # version saved while the page is open appears when the page is loaded again,
 # which showing it again does. The window is taken from whatever page had it,
 # as a HyperFrames preview takes it from this one; `--stop` ends the server
-# and closes the window only while it still shows the versions.
+# and, only while the window still shows the versions, puts the session's work
+# page back on it.
 #
 # The server's process ID is only believed while it names v2's own program.
 # What the server prints is kept in /tmp/selkies-modal/v2-versions.log, and

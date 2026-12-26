@@ -822,6 +822,20 @@
   the picture the machine names must lie in the project's folder before the control plane reads it. Blender renders
   a previewed file on the CPU as the session's user, so a model file a person or the model brought in is parsed by
   Blender's importers there, in the person's own machine.
+- The work page of an engine with no application (`addons/modal/work`, `selkies-modal-work`, in the Cut Room's and
+  HyperFrames' images): a server the session runs for its own browser window, on the Sandbox's loopback alone (port
+  3020), with no login, showing the project folder's newest pictures and videos. It serves `GET`/`HEAD` of `/` (the
+  page, with the engine's name and line escaped), `/latest` (each listed file's base name, kind, and URL), and
+  `/media/<path>?v=<version>`, byte ranges included. What the folder holds is untrusted (a download, a model's
+  output), and file names reach the page as text alone. A request is refused 403 unless its `Host` is
+  `127.0.0.1:<port>` or `localhost:<port>`, so a name a page elsewhere resolves to this address reads nothing. A
+  media request names no path of its own: it is looked up among the listed files (the newest few finished pictures
+  and videos, none hidden, linked, or in a folder a tool regenerates), and the listed file must still resolve under
+  the project folder and still be the version listed, else 404. Responses carry `nosniff` and
+  `Cross-Origin-Resource-Policy: same-origin`, the page a `Content-Security-Policy` that loads nothing from
+  elsewhere, and no SVG or HTML is ever served from the folder. Its readers are whatever reaches the Sandbox's
+  loopback, which already runs as the session's user. The other pages that window shows, v2's versions page and the
+  HyperFrames preview, are their upstreams' own servers on the same loopback.
 - Moody's Unreal engine plugin (`addons/modal/unreal/plugin/UnrealHeadlessMCP`, built into the Unreal image): on a
   machine without a GPU the project opens in its commandlet (`UnrealEditor-Cmd -run=McpDaemon -nullrhi`), and in the
   streamed editor the same plugin loads, both serving Unreal MCP on `127.0.0.1:8000` with no authentication of its

@@ -1,0 +1,110 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  The work page of an engine with no application (work.py, which fills in the
+  engine's name and line): the newest picture or video of the project, whole on
+  a dark screen with the file's name under a corner, a video muted and looping.
+  It asks /latest every second and swaps once the new file is ready to draw, so
+  the screen never flashes empty between two. A file the browser cannot decode
+  is passed over for the one behind it. With nothing to show it says the
+  engine's name and one line.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'">
+<link rel="icon" href="data:,">
+<title>{{name}}</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0d0f; color: #e8e8ea;
+    font-family: Inter, system-ui, sans-serif; }
+  #stage > * { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #waiting { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1.4vh; text-align: center; }
+  #waiting h1 { margin: 0; font-size: 5vh; font-weight: 600; letter-spacing: -0.01em; }
+  #waiting p { margin: 0; font-size: 2.4vh; color: #8b8b93; }
+  #caption { position: fixed; left: 1.6vh; bottom: 1.6vh; max-width: 60vw; overflow: hidden; white-space: nowrap;
+    text-overflow: ellipsis; padding: 0.6vh 1.2vh; border-radius: 0.8vh; background: rgba(13, 13, 15, 0.72);
+    color: #b9b9c0; font-size: 1.7vh; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="waiting"><h1>{{name}}</h1><p>{{line}}</p></div>
+<div id="caption" hidden></div>
+<script>
+  "use strict";
+  const stage = document.getElementById("stage");
+  const waiting = document.getElementById("waiting");
+  const caption = document.getElementById("caption");
+  const broken = new Set();
+  let shown = "";
+  let loading = "";
+
+  function show(item, element) {
+    for (const old of [...stage.children]) if (old !== element) old.remove();
+    element.style.visibility = "";
+    shown = item.url;
+    loading = "";
+    caption.textContent = item.name;
+    caption.hidden = false;
+    waiting.hidden = true;
+  }
+
+  function load(item) {
+    for (const old of [...stage.children]) if (old.style.visibility === "hidden") old.remove();
+    loading = item.url;
+    const video = item.kind === "video";
+    const element = document.createElement(video ? "video" : "img");
+    element.style.visibility = "hidden";
+    const failed = () => {
+      // A file already on the screen keeps its last frame: it was written again, and its new version follows
+      if (shown === item.url) return;
+      broken.add(item.url);
+      element.remove();
+      if (loading === item.url) loading = "";
+    };
+    element.addEventListener("error", failed);
+    if (video) {
+      Object.assign(element, { muted: true, loop: true, autoplay: true, playsInline: true });
+      element.addEventListener("loadeddata", () => {
+        if (loading !== item.url) return;
+        // Sound alone in a video's container draws nothing
+        if (element.videoWidth) show(item, element); else failed();
+      });
+    } else {
+      element.alt = "";
+      element.addEventListener("load", () => { if (loading === item.url) show(item, element); });
+    }
+    element.src = item.url;
+    stage.append(element);
+  }
+
+  async function poll() {
+    try {
+      const answer = await fetch("/latest", { cache: "no-store" });
+      const { items } = await answer.json();
+      const item = items.find((candidate) => !broken.has(candidate.url));
+      if (!item) {
+        stage.replaceChildren();
+        shown = loading = "";
+        caption.hidden = true;
+        waiting.hidden = false;
+      } else if (item.url !== shown && item.url !== loading) {
+        load(item);
+      }
+    } catch {
+      // The server is not answering: what is on the screen stays
+    }
+    setTimeout(poll, 1000);
+  }
+
+  poll();
+</script>
+</body>
+</html>

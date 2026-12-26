@@ -59,7 +59,9 @@ The two sessions with no application, the Cut Room and HyperFrames, are driven
 with shell commands alone, and both carry v2 for the versions of the video
 they make (`with_v2`): its command line with the commands that upload to its
 maker's site refused, and its page of versions, served on the Sandbox's
-loopback and shown on the session's screen.
+loopback and shown on the session's screen. That screen shows media and
+nothing else: the newest picture or video in the project folder
+(`with_work_page`).
 
 This is Python because Modal's Python SDK is the interface the image
 definition, the Sandbox, and the connect token are reached through.
@@ -363,7 +365,7 @@ LIGHTCRAFT_CONTROL_PORT = 7980
 # Where every engine's image keeps the studio's Python (`with_studio_python`)
 STUDIO_ROOT = "/opt/studio"
 
-# Where the Cut Room is installed in its image, and the log of its commands a session shows on its screen
+# Where the Cut Room is installed in its image, and the log of its commands, a file no screen shows
 CUTROOM_ROOT = "/opt/cutroom"
 # Where the agent's workspace (the Cut Room's image) holds the skills Moody takes from other repositories, the
 # folder its overlays name to the agent (`WORKSPACE_SKILLS` in moody/control/definitions.py), and the npm packages
@@ -375,7 +377,8 @@ SKILLS_NODE = "/opt/moody-skills-node"
 WORLD_KIT = "/opt/moody-worlds/kit"
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
 
-# Where HyperFrames is installed in its image, and the log a session shows on its screen until a preview is on it
+# Where HyperFrames is installed in its image, and the log of its commands and its session's update, a file no
+# screen shows
 HYPERFRAMES_ROOT = "/opt/hyperframes"
 HYPERFRAMES_LOG = "/tmp/selkies-modal/hyperframes.log"
 
@@ -486,7 +489,7 @@ APP_ENV = {
     },
     "cutroom": {
         "SELKIES_MODAL_APP": "cutroom",
-        # Where every `cutroom` command writes what it ran, which the session's screen shows (cutroom/autostart)
+        # Where every `cutroom` command writes what it ran and printed, for whoever looks into a session
         "CUTROOM_LOG": CUTROOM_LOG,
     },
     "hyperframes": {
@@ -558,7 +561,8 @@ def session_image(app: str = "blender") -> modal.Image:
     The Cut Room's has no application at all (`cutroom_image`), and neither
     has HyperFrames', the one image whose main part follows its upstream
     instead of a pin (`hyperframes_image`); both keep versions with v2
-    (`with_v2`).
+    (`with_v2`), and both show the project's newest picture or video on their
+    screen (`with_work_page`).
     """
     if app == "unreal":
         archive = unreal_editor_archive()
@@ -717,6 +721,21 @@ def with_studio_python(image: modal.Image) -> modal.Image:
     )
 
 
+def with_work_page(image: modal.Image) -> modal.Image:
+    """`image`, of an engine with no application, with what its screen shows.
+
+    The session's one browser window (`hyperframes/kiosk.sh`), and the work
+    page it goes back to, served by the session to itself (`work/work.py`,
+    `work/page.html`), which the engine's autostart starts.
+    """
+    work = HERE / "work"
+    return (
+        image.add_local_file(HERE / "hyperframes" / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
+        .add_local_file(work / "work.py", "/usr/local/bin/selkies-modal-work", copy=True)
+        .add_local_file(work / "page.html", f"{SHARE}/work/page.html", copy=True)
+    )
+
+
 def cutroom_image() -> modal.Image:
     """The Cut Room's image: the base container with what editing video by code takes, and no application.
 
@@ -748,6 +767,7 @@ def cutroom_image() -> modal.Image:
       (`with_v2`), with the browser that page opens in: Chrome for Testing
       at HyperFrames' pin, shown as HyperFrames shows its preview
       (`hyperframes/kiosk.sh`).
+    - **The work page** the session's screen shows (`with_work_page`).
     - **The motion styles' assets** (`with_motion_assets`): the fonts, line
       icons, and map data `cutroom motion` draws with, pinned and checked as
       the tools are.
@@ -763,19 +783,19 @@ def cutroom_image() -> modal.Image:
       the agent makes, converts, and glimpses 3D work on its workspace, a
       machine with no GPU and no display.
 
-    The session's screen is a terminal on the log of those commands
-    (`cutroom/autostart`), until the versions page is put over it. The layers
+    The session's screen is the work page, the newest picture or video in the
+    project folder (`cutroom/autostart`), until the versions page is put over
+    it. The layers
     are ordered by how often they change: the tools (`cutroom_tools`), v2,
     the motion assets, the score's instruments, the skills, then the small
     files and the scripts, so a changed script rebuilds a layer of kilobytes.
     """
     cutroom = HERE / "cutroom"
     return (
-        with_blender_tools(with_skills(with_score_instruments(with_motion_assets(with_v2(cutroom_tools())))))
+        with_work_page(with_blender_tools(with_skills(with_score_instruments(with_motion_assets(with_v2(cutroom_tools()))))))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(cutroom / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
-        .add_local_file(HERE / "hyperframes" / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
         .add_local_dir(cutroom / "scripts", f"{CUTROOM_ROOT}/scripts", copy=True, ignore=["**/__pycache__"])
         .add_local_file(control_module("guide_plan.py"), f"{CUTROOM_ROOT}/lib/guide_plan.py", copy=True)
         .add_local_file(control_module("palettes.py"), f"{CUTROOM_ROOT}/lib/palettes.py", copy=True)
@@ -1154,14 +1174,14 @@ def hyperframes_image() -> modal.Image:
     HyperFrames (HeyGen's, Apache 2.0) renders a composition of HTML, CSS,
     and seekable animation by stepping a headless browser through its frames
     and encoding them with FFmpeg. A session is driven with shell commands, as
-    the Cut Room is, and has two things to watch, one at a time in one
-    browser window (`hyperframes/kiosk.sh`): the live preview, and the
-    versions page of v2 (`with_v2`).
+    the Cut Room is, and its screen is one browser window
+    (`hyperframes/kiosk.sh`): the work page (`with_work_page`), with the live
+    preview or the versions page of v2 (`with_v2`) over it while one is shown.
 
     - **Pinned**, as every engine's parts are (`hyperframes/install.sh`):
-      Node.js, which the CLI runs on; Chrome for Testing, which the preview
-      and the versions page open in on the session's screen
-      (`hyperframes/preview.sh`, `v2/versions.sh`); the libraries a Chrome
+      Node.js, which the CLI runs on; Chrome for Testing, which the work page,
+      the preview, and the versions page open in on the session's screen
+      (`work/work.py`, `hyperframes/preview.sh`, `v2/versions.sh`); the libraries a Chrome
       links; the Cut Room's fonts (`cutroom_fonts`); and v2. FFmpeg is the
       base image's.
     - **Following upstream**, the one place this engine differs: the
@@ -1208,11 +1228,10 @@ def hyperframes_image() -> modal.Image:
         )
     )
     return (
-        with_v2(tools)
+        with_work_page(with_v2(tools))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(hyperframes / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(hyperframes / "preview.sh", "/usr/local/bin/hyperframes-preview", copy=True)
-        .add_local_file(hyperframes / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
     )
 
 
@@ -1607,8 +1626,15 @@ def nuke_image(workspace: str | None) -> modal.Image:
     instead. The copy is the workspace's own install, whose license its user
     accepted (`nuke/setup.sh`), into the account's own private image; it is
     rebuilt when the workspace has a newer Nuke, which names the step, and the
-    session takes this copy where it has one (`/opt/nuke`).
+    session takes this copy where it has one (`/opt/nuke`). Over it, so the
+    copy's layer is the same with or without them, the desktop shell's defaults
+    (`nuke/desktop-config`).
     """
+    return nuke_copy(workspace).add_local_file(HERE / "nuke" / "desktop-config", "/etc/xdg/selkies-desktop/config", copy=True)
+
+
+def nuke_copy(workspace: str | None) -> modal.Image:
+    """The Nuke session image with the workspace's installed Nuke copied to `/opt/nuke`, where there is one."""
     image = session_image("nuke")
     if not workspace:
         return image
