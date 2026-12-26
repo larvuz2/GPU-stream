@@ -29,15 +29,23 @@
  "beats": [
   {
    "at": "start",
-   "title": "line"
+   "title": "bow"
   },
   {
    "at": {
-    "word": "it",
+    "word": "a",
     "off": -3,
     "nth": 0
    },
-   "title": "where"
+   "title": "fold"
+  },
+  {
+   "at": {
+    "word": "from",
+    "off": -3,
+    "nth": 0
+   },
+   "title": "start"
   },
   {
    "at": {
@@ -57,36 +65,28 @@
   },
   {
    "at": {
-    "word": "but",
+    "word": "rule",
     "off": -3,
     "nth": 0
    },
-   "title": "flat"
+   "title": "ruler"
   },
   {
    "at": {
-    "word": "two",
+    "word": "nobody",
     "off": -3,
     "nth": 0
    },
-   "title": "who"
-  },
-  {
-   "at": {
-    "word": "open",
-    "off": -3,
-    "nth": 0
-   },
-   "title": "end"
+   "title": "walker"
   }
  ],
  "elements": [
   {
-   "id": "g1",
-   "kind": "globe",
+   "id": "fold1",
+   "kind": "fold",
    "at": "start",
    "until": {
-    "word": "but",
+    "word": "from",
     "off": -3,
     "nth": 0
    },
@@ -94,54 +94,92 @@
     [
      "start",
      0,
-     550,
-     500,
-     2300,
-     1150
-    ],
-    [
-     "start",
-     2.5,
-     1750,
-     1450,
-     2100,
-     1150
+     0,
+     0
     ],
     [
      {
-      "word": "it",
-      "off": 0,
+      "word": "a",
+      "off": -3,
       "nth": 0
      },
-     1.1,
-     1700,
-     850,
-     1050,
-     1150
+     0.7,
+     0,
+     1
     ],
     [
      {
-      "word": "how",
-      "off": 0,
+      "word": "stretches",
+      "off": 6,
+      "nth": 0
+     },
+     1.7,
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "g1",
+   "kind": "globe",
+   "at": {
+    "word": "from",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "rule",
+    "off": -3,
+    "nth": 0
+   },
+   "keys": [
+    [
+     "start",
+     0,
+     11219,
+     5609.5,
+     520,
+     1060,
+     90
+    ],
+    [
+     {
+      "word": "from",
+      "off": -3,
       "nth": 0
      },
      1.3,
-     1900,
-     1500,
-     760,
-     1100
+     0,
+     700,
+     1150,
+     1150,
+     0
+    ],
+    [
+     {
+      "word": "never",
+      "off": 0,
+      "nth": 0
+     },
+     1.0,
+     1000,
+     900,
+     1000,
+     1100,
+     0
     ],
     [
      {
       "word": "over",
-      "off": 0,
+      "off": -3,
       "nth": 0
      },
      1.2,
      2100,
      1800,
      1400,
-     1100
+     1100,
+     0
     ],
     [
      {
@@ -153,19 +191,21 @@
      4800,
      4400,
      1000,
-     1100
+     1100,
+     0
     ],
     [
      {
       "word": "through",
-      "off": 0,
+      "off": -3,
       "nth": 0
      },
      1.4,
      6900,
      6500,
      1000,
-     1100
+     1100,
+     0
     ],
     [
      {
@@ -177,7 +217,8 @@
      11219,
      10500,
      1100,
-     1100
+     1100,
+     0
     ],
     [
      {
@@ -185,16 +226,34 @@
       "off": -3,
       "nth": 0
      },
+     1.3,
+     11219,
+     5609.5,
+     480,
+     1060,
+     90
+    ],
+    [
+     {
+      "word": "kilometers",
+      "off": 0,
+      "nth": 0
+     },
      1.6,
      11219,
      5609.5,
      520,
-     1060
+     1060,
+     90
     ]
    ],
    "tags": [
     [
-     "start",
+     {
+      "word": "from",
+      "off": -3,
+      "nth": 0
+     },
      -8.9,
      39.6,
      "PORTUGAL",
@@ -271,24 +330,36 @@
     ],
     [
      {
-      "word": "eleven",
-      "off": 0,
+      "word": "thousand",
+      "off": 9,
       "nth": 0
      },
-     62,
-     30,
+     60,
+     38,
      "ABOUT 11,000 KM",
      48,
      null
     ],
     [
      {
+      "word": "kilometers",
+      "off": 4,
+      "nth": 0
+     },
+     60,
+     18,
+     "found by computer, 2018",
+     32,
+     null
+    ],
+    [
+     {
       "word": "about",
-      "off": -3,
+      "off": 12,
       "nth": 0
      },
      -8.9,
-     33,
+     31,
      "PORTUGAL",
      34,
      null
@@ -296,11 +367,11 @@
     [
      {
       "word": "about",
-      "off": -3,
+      "off": 12,
       "nth": 0
      },
      112,
-     19,
+     16,
      "CHINA",
      34,
      null
@@ -308,104 +379,60 @@
    ]
   },
   {
-   "id": "f",
-   "kind": "flat",
+   "id": "fold2",
+   "kind": "fold",
    "at": {
-    "word": "but",
+    "word": "rule",
     "off": -3,
     "nth": 0
    },
    "until": {
-    "word": "two",
-    "off": -3,
-    "nth": 0
+    "word": "straight",
+    "off": -2,
+    "nth": 1
    },
-   "rule": {
-    "word": "rule",
-    "off": 0,
-    "nth": 0
-   },
-   "splash": {
-    "word": "wet",
-    "off": -4,
-    "nth": 0
-   },
-   "bend": {
-    "word": "bends",
-    "off": 6,
-    "nth": 0
-   }
+   "keys": [
+    [
+     "start",
+     0,
+     1,
+     0
+    ],
+    [
+     {
+      "word": "rule",
+      "off": -3,
+      "nth": 0
+     },
+     0.6,
+     0,
+     0
+    ]
+   ]
   },
   {
-   "id": "g2",
-   "kind": "globe",
+   "id": "f",
+   "kind": "flat",
    "at": {
-    "word": "two",
-    "off": -3,
-    "nth": 0
+    "word": "straight",
+    "off": -2,
+    "nth": 1
    },
    "until": {
     "word": "nobody",
     "off": -3,
     "nth": 0
    },
-   "keys": [
-    [
-     "start",
-     0,
-     11219,
-     5609.5,
-     540,
-     1060
-    ],
-    [
-     {
-      "word": "two",
-      "off": -3,
-      "nth": 0
-     },
-     3.0,
-     11219,
-     3400,
-     780,
-     1100
-    ]
-   ],
-   "tags": [
-    [
-     "start",
-     -8.9,
-     34,
-     "PORTUGAL",
-     36,
-     null
-    ],
-    [
-     "start",
-     112,
-     19,
-     "CHINA",
-     36,
-     null
-    ],
-    [
-     {
-      "word": "two",
-      "off": -3,
-      "nth": 0
-     },
-     45,
-     40,
-     "A COMPUTER'S FIND, 2018",
-     38,
-     {
-      "word": "nobody",
-      "off": -3,
-      "nth": 0
-     }
-    ]
-   ],
-   "walker": false
+   "rule": {
+    "word": "straight",
+    "off": -2,
+    "nth": 1
+   },
+   "splash": {
+    "word": "and",
+    "off": -3,
+    "nth": 0
+   }
   },
   {
    "id": "g3",
@@ -416,84 +443,71 @@
     "nth": 0
    },
    "until": "end",
-   "walker": true,
+   "stroll": [
+    420,
+    210
+   ],
    "keys": [
     [
      "start",
      0,
      11219,
-     1100,
-     1450,
-     1150
+     900,
+     2300,
+     1180,
+     90
     ],
     [
      "start",
-     2.3,
+     4.5,
      11219,
      1100,
-     1700,
-     1150
-    ],
-    [
-     {
-      "word": "open",
-      "off": -3,
-      "nth": 0
-     },
-     1.4,
-     11219,
-     5609.5,
-     520,
-     1100
+     2450,
+     1180,
+     90
     ]
    ],
-   "tags": [
-    [
-     {
-      "word": "open",
-      "off": -3,
-      "nth": 0
-     },
-     -8.9,
-     34,
-     "PORTUGAL",
-     36,
-     null
-    ],
-    [
-     {
-      "word": "open",
-      "off": -3,
-      "nth": 0
-     },
-     112,
-     19,
-     "CHINA",
-     36,
-     null
-    ]
-   ]
+   "tags": []
   },
   {
    "id": "c0",
    "kind": "headline",
    "at": "start",
    "until": {
-    "word": "it",
+    "word": "a",
     "off": -3,
     "nth": 0
    },
    "tag": "SAGRES TO QUANZHOU",
    "lines": [
-    "This straight line",
-    "never meets the sea"
+    "This line",
+    "is straight"
    ]
   },
   {
    "id": "c1",
    "kind": "headline",
    "at": {
-    "word": "it",
+    "word": "a",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "from",
+    "off": -3,
+    "nth": 0
+   },
+   "tag": "WHY IT BENDS HERE",
+   "lines": [
+    "A flat map",
+    "stretches the north"
+   ]
+  },
+  {
+   "id": "c2",
+   "kind": "headline",
+   "at": {
+    "word": "from",
     "off": -3,
     "nth": 0
    },
@@ -502,14 +516,14 @@
     "off": -3,
     "nth": 0
    },
-   "tag": "THE START",
+   "tag": "ON THE GLOBE",
    "lines": [
-    "It leaves Portugal.",
-    "How far can it go?"
+    "From Portugal,",
+    "it never meets the sea"
    ]
   },
   {
-   "id": "c2",
+   "id": "c3",
    "kind": "headline",
    "at": {
     "word": "over",
@@ -528,7 +542,7 @@
    ]
   },
   {
-   "id": "c3",
+   "id": "c4",
    "kind": "headline",
    "at": {
     "word": "through",
@@ -547,29 +561,10 @@
    ]
   },
   {
-   "id": "c4",
-   "kind": "headline",
-   "at": {
-    "word": "about",
-    "off": -3,
-    "nth": 0
-   },
-   "until": {
-    "word": "but",
-    "off": -3,
-    "nth": 0
-   },
-   "tag": "THE LENGTH",
-   "lines": [
-    "About eleven",
-    "thousand kilometers"
-   ]
-  },
-  {
    "id": "c5",
    "kind": "headline",
    "at": {
-    "word": "but",
+    "word": "about",
     "off": -3,
     "nth": 0
    },
@@ -578,10 +573,10 @@
     "off": -3,
     "nth": 0
    },
-   "tag": "ON PAPER",
+   "tag": "THE LENGTH",
    "lines": [
-    "But on a flat map,",
-    "it bends"
+    "About eleven",
+    "thousand kilometers"
    ]
   },
   {
@@ -593,37 +588,18 @@
     "nth": 0
    },
    "until": {
-    "word": "two",
+    "word": "nobody",
     "off": -3,
     "nth": 0
    },
    "tag": "TRY A RULER",
    "lines": [
-    "Rule it straight there,",
+    "Rule it straight on paper,",
     "and you get wet"
    ]
   },
   {
    "id": "c7",
-   "kind": "headline",
-   "at": {
-    "word": "two",
-    "off": -3,
-    "nth": 0
-   },
-   "until": {
-    "word": "nobody",
-    "off": -3,
-    "nth": 0
-   },
-   "tag": "WHO FOUND IT",
-   "lines": [
-    "Two researchers found",
-    "it by computer"
-   ]
-  },
-  {
-   "id": "c8",
    "kind": "headline",
    "at": {
     "word": "nobody",
@@ -642,7 +618,7 @@
    ]
   },
   {
-   "id": "c9",
+   "id": "c8",
    "kind": "headline",
    "at": {
     "word": "open",
