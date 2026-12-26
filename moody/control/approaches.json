@@ -500,7 +500,8 @@
         "dibujos animados"
       ],
       "steps": [
-        "Write the idea in a line with its beats",
+        "Read what is trending and take a hook from it, unless the story is the person's own",
+        "Write the idea in a line with its beats, the first three seconds an event and its result",
         "Choose a hero picture with exact colors",
         "Cut out the subjects and make turnarounds",
         "Draft the motion small, then make the final"
@@ -512,6 +513,7 @@
         "references/action.md"
       ],
       "tools": [
+        "treg_call",
         "generate_image",
         "generate_video",
         "show_take",
@@ -864,7 +866,8 @@
         "animado"
       ],
       "steps": [
-        "Write the script, one sentence a beat",
+        "Read what is trending and take a hook from it, unless the script is the person's own",
+        "Write the script, one sentence a beat, the surprising part first",
         "Design the style from words or pictures and pick a direction",
         "Record or generate the voice",
         "Draw the stills, check them, then render"
@@ -875,6 +878,7 @@
         "references/pipeline.md"
       ],
       "tools": [
+        "treg_call",
         "generate_audio",
         "workspace",
         "video_styles"

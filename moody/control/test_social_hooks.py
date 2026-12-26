@@ -7,7 +7,9 @@ The film skills are told apart by what they say of themselves and by the length
 at which `media_route` hands one to the next, so the words and the number are
 held to each other. The reads of what is trending are written out twice, in the
 page an opening reads alone and in the reference every other road reads, and
-are the same calls, each one the tool takes.
+are the same calls, each one the tool takes. Every skill that makes a video from
+an idea points at them, holds the tool that makes them, and opens its worked
+examples on something that happens.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ import jsonschema
 import pytest
 
 import approaches
+import toolbox
 from agent import OUTPUT_LIMIT, SPECS
 from definitions import read_skills, skills_directory
 from media_route import GUIDE_SECONDS, resolve
@@ -28,6 +31,12 @@ SKILLS = skills_directory()
 RADAR = SKILLS / "video" / "references" / "radar.md"
 # The most one read of what is trending may spend, in dollars
 READ_MOST = 0.01
+# The skills that make a video for a feed under rules of their own, and those whose openings read for them
+FEED_SKILLS = ("animated-short", "motion")
+TREND_SKILLS = ("video", "cinematic", *FEED_SKILLS)
+MOTION_STYLES = ("words", "map", "board", "sketch", "chart", "theater", "shadow")
+# The latest second an animated short's first beat may end on
+FIRST_BEAT_MOST = 5
 
 
 def description(name: str) -> str:
@@ -85,3 +94,52 @@ def test_an_opening_reads_what_is_trending_before_its_cards_and_never_invents_a_
 ])
 def test_a_post_is_a_story_an_ad_is_an_ad_and_footage_is_cut(request_words, way):
     assert approaches.answer(request_words)["approach"]["id"] == way
+
+
+def page(name: str, reference: str = "") -> str:
+    """A skill's body, or one of its references, on one line, so a sentence is found however it wraps."""
+    path = SKILLS / name / (f"references/{reference}.md" if reference else "SKILL.md")
+    return " ".join(path.read_text(encoding="utf-8").split())
+
+
+@pytest.mark.parametrize("name", TREND_SKILLS)
+def test_a_skill_told_to_read_what_is_trending_loads_the_tool_that_reads_it(name):
+    assert "treg_call" in toolbox.SKILLS[name]
+
+
+@pytest.mark.parametrize("name", FEED_SKILLS)
+def test_an_animation_for_a_feed_pays_at_once_and_takes_its_hook_from_a_trend_it_read(name):
+    assert "first three seconds" in description(name) and "trending" in description(name)
+    body = page(name)
+    section = body[body.index("## Made for a feed"):body.index(" ## ", body.index("## Made for a feed") + 1)]
+    for target, heading in (("first-seconds.md", "The payoff comes at once"), ("radar.md", "What is trending now, for a hook")):
+        assert f"](../video/references/{target})" in section and heading in section
+        assert f"## {heading}" in (SKILLS / "video" / "references" / target).read_text(encoding="utf-8")
+    assert "never say something trends that you did not read" in section
+    assert "do not make them again" in section, "one job reads once"
+    assert "What is theirs stays theirs" in section and "makes no reads" in section
+
+
+@pytest.mark.parametrize("way, skill", [("animated-story", "animated-short"), ("motion-graphics", "motion")])
+def test_the_ways_to_an_animation_start_from_what_is_trending(way, skill):
+    found = next(entry for entry in approaches.approaches() if entry["id"] == way)
+    assert found["skill"] == skill and "treg_call" in found["tools"]
+    assert "trending" in found["steps"][0] and "own" in found["steps"][0], "and leaves the person's own story alone"
+
+
+@pytest.mark.parametrize("look", ["painted", "character", "one-take", "action", "ads"])
+def test_an_animated_shorts_worked_take_opens_on_a_beat_short_enough_to_pay(look):
+    beats = re.findall(r"(?:^| )(\d+)-(\d+) s: ", page("animated-short", look).split("```text")[-1])
+    assert beats[0][0] == "0" and int(beats[0][1]) <= FIRST_BEAT_MOST
+
+
+@pytest.mark.parametrize("style", MOTION_STYLES)
+def test_a_motion_styles_story_starts_with_what_its_first_three_seconds_show(style):
+    text = page("motion", style)
+    first = text[text.index(" 1. **"):text.index(" 2. **")]
+    assert "first 3 seconds" in first or "by second 3" in first
+
+
+@pytest.mark.parametrize("style", ["theater", "shadow"])
+def test_a_paper_story_does_not_open_on_the_page_its_first_setting_would_turn(style):
+    assert '"transition": "cut"' in page("motion", style).split(" 2. **")[0]

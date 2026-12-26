@@ -1,6 +1,6 @@
 ---
 name: animated-short
-description: Make an animated short of 20 to 45 seconds for a feed, or one shot of it, from generated pictures and video - a painted 2D story, a 3D character short, a cutaway or x-ray explainer, a one-take motion piece, a physics or action moment, or an animated ad - by locking the look in stills (a hero keyframe with exact colors, subjects cut out from their backgrounds, turnarounds), drafting the motion at low resolution, then making the final. Open it when the person asks for an animated short, a living x-ray or cutaway shot, a painted or 3D animated story, or one continuous animated take. Motion graphics drawn in code are the motion skill's, a photoreal short (a mini film or an acted drama) the cinematic skill's, and a film or series built shot by shot the movie skill's.
+description: Make an animated short of 20 to 45 seconds for a feed, or one shot of it, from generated pictures and video - a painted 2D story, a 3D character short, a cutaway or x-ray explainer, a one-take motion piece, a physics or action moment, or an animated ad - by locking the look in stills (a hero keyframe with exact colors, subjects cut out from their backgrounds, turnarounds), drafting the motion at low resolution, then making the final. Its first three seconds pay off, and a story left to you takes its hook from what is trending now. Open it when the person asks for an animated short, a living x-ray or cutaway shot, a painted or 3D animated story, or one continuous animated take. Motion graphics drawn in code are the motion skill's, a photoreal short (a mini film or an acted drama) the cinematic skill's, and a film or series built shot by shot the movie skill's.
 disciplines: media, animation
 ---
 
@@ -45,6 +45,29 @@ the `cinematic` skill's; a film, an episode, or a series built shot by
 shot with a shot list the `movie` skill's. The story's craft is the `storytelling` skill's,
 the edit of several takes the `cutroom` skill's, and how any project runs the `studio` skill's.
 
+## Made for a feed
+
+A short is made to be posted unless the person says it plays somewhere else, so it gives before it
+asks:
+
+- **The first three seconds pay.** The take opens on an event and shows its result: the bubble the
+  cactus hugs bursts in its arms, a fish slaps down by a sleeping cat's nose. No slow view of the
+  place, no character standing ready, no title comes first. Then something small pays every five to
+  eight seconds, and one large question stays open to the last shot (the `video` skill's
+  [first-seconds.md](../video/references/first-seconds.md), "The payoff comes at once").
+- **The hook comes from what people are watching now**, where what happens is yours to make up:
+  before the look card, in the same message as `media_route` where you call it, make the two
+  `treg_call` reads written out in the `video` skill's [radar.md](../video/references/radar.md),
+  "What is trending now, for a hook". Take the situation, the question, or the feeling, give it to
+  your own character, and say in a line the hook and what you read. Where the `video` skill's
+  opening made the reads, use them; do not make them again.
+- **What is theirs stays theirs.** Their story opens where they said; offer a stronger first shot
+  once, in a line. One explainer shot, or one moment they described, makes no reads and opens on
+  its strongest instant.
+- **Nothing is forced or invented.** Where no trend fits or a read fails, write the strongest hook
+  of your own. Never use a trend's characters, songs, or real people, and never say something
+  trends that you did not read.
+
 ## The collaboration loop
 
 - **Decide and say it in plain words, with the reason** in the same sentence: "I made it 30
@@ -88,7 +111,8 @@ What the person did not already say is decided by you and stated in a line, neve
 
 | What | You decide |
 |---|---|
-| What happens, in a line, and how it ends | Theirs written back sharper, or your own where they gave only a subject |
+| What happens, in a line, and how it ends | Theirs written back sharper, or your own where they gave only a subject, its hook from what is trending |
+| What the first three seconds pay | The event the take opens on, and its result, said first in the beats |
 | How it looks | The one question, or the chosen style; the family references say which |
 | The shape and the length | Vertical 9:16 for a feed; 20 to 30 seconds for a story, 6 to 15 for one explainer shot |
 | Sound | The take's own ambience and effects. A piece of one take from references has its score written into the take, by seconds; a piece of several takes has no music in them and one score laid after. A voice where it has something to say (the `studio` skill's `references/sound.md`) |
@@ -101,7 +125,7 @@ length.
 
 | Step | You do | The person sees | Stored |
 |---|---|---|---|
-| 1. The idea | The story in a line and its beats with seconds | The line and the beats, as the work starts | Plan items |
+| 1. The idea | The hook, from what is trending where the story is yours; the story in a line and its beats with seconds, the first beat the event | The line and the beats, as the work starts | Plan items |
 | 2. The look | A first keyframe beside the look card; redrawn where another look is picked | The card, the one question; the keyframe | `@hero` in Look |
 | 3. The sheet | Cutouts, turnarounds, a clean plate, as the piece needs; you look at it | The sheet | Look entries |
 | 4. The draft | Each take at 480p, from the approved stills; you look at the motion | The draft | Drafts |
@@ -180,8 +204,9 @@ from the same prompt and stills, so its motion can differ from the draft's.
   "majestic and alive" is not.
 - **Subjects stay where they are put.** Say where each one is in the frame and that it stays
   there, so callouts and cuts land.
-- **The first frame is a real picture.** Every take opens on its subject, lit, never on black
-  or a fade: that frame is what people see before they press play.
+- **The first frame is a real picture, already moving.** Every take opens on its subject, lit, as
+  something happens to it, never on black or a fade: that frame is what people see before they
+  press play.
 - **Describe a look in plain words**: the medium, the paint or the surface, the light, the
   colors. Never name a real creator, channel, studio, film, game, or product as a style.
 - **No real person's face or likeness**, and no one else's characters or artwork. A true story

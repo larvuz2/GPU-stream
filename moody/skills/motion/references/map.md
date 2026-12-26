@@ -49,11 +49,12 @@ Colors are roles, never hex: `ink`, `accent`, `paper`, `sheet`, `on-sheet`, `mut
 
 The camera tells the story: close, then wide, then close, then wide again.
 
-1. **Hook, close on home** (first 3 seconds): the camera already close on where it starts,
-   pushing in slowly. A `card` with the year and the title, then a `pin` on the home place as
-   it is said, and the first number in `letters`.
-2. **Pull out wide**: the camera flies back to `"wide"`, the whole region, so the viewer sees
-   how far it is. This is where the scale lands.
+1. **Hook, close on the event** (first 3 seconds): the camera already close on the place, and
+   something happens to it on the first words: a `region` floods with red, an X `mark` stamps down,
+   or a number slaps on in `letters`. A `card` says the claim, never a title ("Half were dead / by
+   spring"), with the year as its `tag`. How it came to that is the question the rest answers.
+2. **Pull out wide**: a `pin` on where it began, and the camera flies back to `"wide"`, the whole
+   region, so the viewer sees how far it is. This is where the scale lands.
 3. **Causes as routes**: each move is a `route` drawn on as the voice says it, with a dated
    `tag` ("Sept 1620") so the time is on the map, not only in the voice. A `ship` (or no prop)
    rides the tip.
@@ -75,10 +76,10 @@ for more than 1.5 seconds is reported by `check`.
 cutroom motion new map --name NAME
 ```
 
-writes a scene with a country as its region (Italy), the camera on it, a title card, and a pin
-to copy. Change the region to the story's, then write the camera and the pieces from the plan.
-`cutroom motion preview map --out previews/motion-map.jpg` draws the style's own demo, the
-Mayflower's crossing in 1620, as a sheet of stills.
+writes a scene with a country as its region (Italy), the camera on it, a title card, and a pin to
+copy. Change the region to the story's and the card's lines to the hook's claim, then write the
+camera and the pieces from the plan. `cutroom motion preview map --out previews/motion-map.jpg`
+draws the style's own demo, the Mayflower's crossing in 1620, as a sheet of stills.
 
 ## The world
 
@@ -228,14 +229,14 @@ Fields: `place`, `text`, `size` (54), `weight` (10), `dur` (10), `side`, `color`
 
 ### Shared kinds on the map
 
-- `card`: the title card in the hook, with the year as its `tag`. Give it `"screen": [0.5, 0.3]`
-  to keep it inside the margins in both orientations.
+- `card`: the hook's claim in two short lines, with the year as its `tag`. Give it `"screen": [0.5,
+  0.3]` to keep it inside the margins in both orientations.
 - `letters`: a number in cut-out letters ("102", "66 DAYS"), on the frame, not the map.
 - `note`: a handwritten aside in red for the light moment.
 
 ```json
 [
-  {"id": "title", "kind": "card", "at": "start", "until": {"word": "plymouth"}, "screen": [0.5, 0.3], "tag": "1620", "lines": ["The Mayflower", "sails west"]},
+  {"id": "title", "kind": "card", "at": "start", "until": {"word": "plymouth"}, "screen": [0.5, 0.3], "tag": "1620", "lines": ["Half were dead", "by spring"]},
   {"id": "days", "kind": "letters", "at": {"word": "66"}, "until": {"word": "born", "off": -2}, "screen": [0.5, 0.52], "text": "66 DAYS", "size": 120, "accent": [0, 1]},
   {"id": "baby", "kind": "note", "at": {"word": "oceanus", "off": -2}, "until": {"word": "november", "off": -6}, "screen": [0.5, 0.52], "text": "Oceanus!", "size": 104}
 ]
