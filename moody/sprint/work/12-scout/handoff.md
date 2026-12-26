@@ -16,7 +16,7 @@
 ## Next step
 
 1. Nothing is open but K02 (posts) and Gus. An empty shift is right: three lines and stop.
-2. If `main` or the Product engineer's skills move, try the commands of `for-gus.md` again and correct its number of lines. This was not done in this shift; shift 13 found them as they should be.
+2. If `main` or the Product engineer's skills move, try the commands of `for-gus.md` again and correct its number of lines. Not done in this shift: shift 12 tried them last, and `main` is still 42d2f06.
 3. When Gus has listened to `contact-sounds` or `one-breath`: write down what won.
 4. If a film is made from one of the stories, compare its verdict with its place in `stories.md`.
 
