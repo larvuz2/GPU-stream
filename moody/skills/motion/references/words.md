@@ -141,7 +141,8 @@ Give the value as a number, and the symbols as `prefix` and `suffix`.
 ```
 
 Fields: `to`, `from` (0), `end` (the cue it lands on), `decimals`, `prefix` ("$"), `suffix`
-("%", "M"), `label` and `label_at`, `color`, `punch` (`false` for none).
+("%", "M"), `separator` (",", between thousands; `""` for a year, so 1935 does not read 1,935),
+`label` and `label_at`, `color`, `punch` (`false` for none).
 
 ### `label`: a small tag
 

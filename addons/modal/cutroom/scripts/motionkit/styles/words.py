@@ -845,11 +845,6 @@ def typed(ctx: Ctx, el: Element) -> None:
             ctx.mark(el, core.composite(ctx.canvas, block, sx, sy, scale=ctx.zoom * s_out, opacity=o_out), True)
 
 
-def _number_text(value: float, decimals: int, prefix: str, suffix: str) -> str:
-    body = f"{value:,.{decimals}f}"
-    return f"{prefix}{body}{suffix}"
-
-
 def _counter_end(el: Element, scene: Any) -> int:
     return scene.cue(el.get("end")) if el.get("end") is not None else el.at + 30
 
@@ -879,7 +874,8 @@ def counter(ctx: Ctx, el: Element) -> None:
 
     Fields: `to` (the value); `from` (0); `end` (the cue it lands on, 30
     frames after `at` by default); `decimals` (0); `prefix` ("$") and
-    `suffix` ("%", "M"); `label` (words under it) and `label_at` (their
+    `suffix` ("%", "M"); `separator` (",", between thousands; "" for a
+    year); `label` (words under it) and `label_at` (their
     cue, the landing by default); `color` (role, `accent`); `font`
     (the style's `label` face); `size` (the largest px allowed); `punch` (a zoom on the
     landing, 1.06; false for none).
@@ -888,10 +884,10 @@ def counter(ctx: Ctx, el: Element) -> None:
     start, end = el.at, _counter_end(el, ctx.scene)
     value_to, value_from = float(el.get("to")), float(el.get("from", 0))
     decimals = int(el.get("decimals", 0))
-    prefix, suffix = str(el.get("prefix", "")), str(el.get("suffix", ""))
+    written = {"prefix": str(el.get("prefix", "")), "suffix": str(el.get("suffix", "")), "separator": str(el.get("separator", ","))}
     role = ctx.font(el, "label")
     box = text_box(ctx, el)
-    widest = _number_text(value_to, decimals, prefix, suffix)
+    widest = core.format_number(value_to, decimals, **written)
 
     def size_of() -> int:
         largest = float(el.get("size", 560 if ctx.vertical else 420))
@@ -904,7 +900,7 @@ def counter(ctx: Ctx, el: Element) -> None:
     size = ctx.piece(("counter-size", el.id, ctx.size), size_of)
     t = core.ease_out(core.progress(ctx.f, start, max(1, end - start)), 3)
     value = value_from + (value_to - value_from) * t
-    shown = _number_text(round(value, decimals), decimals, prefix, suffix)
+    shown = core.format_number(value, decimals, **written)
     color = ctx.color(el.get("color", "accent"))
     s_out, o_out, dy_out = ctx.leaving(el)
     cell = max(measure(d, role, size) for d in "0123456789")
@@ -1117,6 +1113,8 @@ def draft(timing: dict, size: tuple[int, int], name: str = "draft") -> dict:
             value = float(raw.strip("$€£%kKmMbB").replace(",", ""))
             rest = " ".join(t for i, t in enumerate(texts) if i != numbers[0])
             el = {"id": pid, "kind": "counter", "at": at, "until": until, "to": value, "prefix": prefix, "suffix": suffix, "end": cue_for(words, g[numbers[0]], 6)}
+            if value >= 1000 and "," not in raw:
+                el["separator"] = ""
             if "." in raw.strip("$€£%kKmMbB"):
                 el["decimals"] = len(raw.split(".")[-1].rstrip("%kKmMbB"))
             if rest:

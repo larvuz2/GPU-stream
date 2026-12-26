@@ -164,6 +164,18 @@ def test_the_draft_covers_every_word_with_numbers_counted_and_beats_at_sentences
     assert render.text_problems(scene) == []
 
 
+@pytest.mark.parametrize(("written", "shown"), [("1935", "1935"), ("1,935", "1,935"), ("$1250", "$1250"), ("90%", "90%")])
+def test_a_drafted_counter_lands_on_the_number_as_the_script_writes_it(written: str, shown: str, monkeypatch: pytest.MonkeyPatch):
+    said = timing.fake_timing(f"In {written}. Then nothing happened for years.")
+    scene = spec.Scene(words.draft(said, core.VERTICAL), said)
+    (el,) = [e for e in scene.elements if e.kind == "counter"]
+    drawn: list[str] = []
+    piece = core.text_piece
+    monkeypatch.setattr(core, "text_piece", lambda text, *a, **k: drawn.append(text) or piece(text, *a, **k))
+    render.Renderer(scene).frame(words._counter_end(el, scene) + 5)
+    assert shown in "".join(drawn)
+
+
 def test_a_phrase_cut_short_by_its_length_never_ends_on_a_word_that_leans_on_the_next_or_splits_a_name():
     said = timing.fake_timing("This is how the Cut Room edits a video by code. The test pattern plays at three times the speed.")
     phrases = [[said["words"][i]["w"] for i in g] for g in words.split_phrases(said["words"], 5)]
