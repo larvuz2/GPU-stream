@@ -12,9 +12,12 @@ Letters are pull requests in the Product engineer's `ready.md`; lists are in the
       `/#pricing`, not `/pricing/`.
 - [ ] Live: "Create account" in view (F, M) and the page corrections (C, E, K).
 - [ ] Lists 1 (pictures and video), 2 (one real purchase), and 4 (mail) done. List 3 (renewal) if you want it.
-- [ ] A stranger signs up on a phone and a laptop, makes one picture, and hits the plan wall once; every message is true.
+- [ ] A stranger signs up on a phone and a laptop, makes a picture and the free video, opens the free Blender window,
+      then hits the plan wall once; every message is true.
+- [ ] Live: the home page says what the pricing page says about the free video and Blender (`free-account.md`, end).
 - [ ] Spending caps looked at: the model and generation accounts, Modal. Decide the most a launch day may cost in free
-      credits (300 credits = $3 of charged use per account; 1,000 accounts = $3,000 at most, less than that in real cost).
+      credits (300 credits = $3 of charged use per account, the free video and Blender minutes included; 1,000 accounts = $3,000
+      at most, less than that in real cost).
 - [ ] Decide the two limits a crowd will meet: free-credit accounts per network per day (3 by default), and the daily
       spend on replies to visitors not signed in ($25 by default). Past the second, a visitor is told to sign in.
 - [ ] Gallery recaptured (L02). Show HN text written by Gus. MCP and directory entries ready.

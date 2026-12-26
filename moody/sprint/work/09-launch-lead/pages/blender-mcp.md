@@ -1,5 +1,9 @@
 # Proposal: /blender-mcp/
 
+> **Before building (26 December, #155):** `main` rewrote this page's cost sentences. Keep the structure, examples,
+> and questions below, but take every sentence about what is free or needs a plan from `site/content/free.ts`, not
+> from here (`../free-account.md`).
+
 **Title:** Hosted Blender MCP server: no add-on, no local Blender | Moody AI
 
 **Opening (add one sentence to the first paragraph):**

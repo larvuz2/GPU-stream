@@ -1,6 +1,6 @@
 # L02 · Product Hunt
 
-From `L01-facts.md`, checked against `main` at c9e5402.
+From `L01-facts.md`. The free offer is as on `main` at `42d2f06` (`free-account.md`).
 
 Limits used: name = product name only; tagline 60; description 260 (Product Hunt's help and launch guide, read through
 search results on 2026-12-26; this session could not open producthunt.com, so check the form). Never ask for upvotes.
@@ -11,9 +11,9 @@ search results on 2026-12-26; this session could not open producthunt.com, so ch
 **Link:** https://moody.tools
 **Topics (suggested):** Artificial Intelligence, Design Tools, Video
 
-**Description** (under 260, this is 226):
+**Description** (under 260, this is 227):
 Say what you want to make. Moody's agent plans it, makes pictures and sound, and works in creative apps, some right in
-your tab. Take over any time. 300 free credits for first pictures; video models and cloud apps need a plan.
+your tab. Take over any time. 300 free credits, with one short video; more video and cloud apps need a plan.
 
 ## First comment (Gus rewrites it in their own voice)
 Hi, I'm [name], and I make Moody.
@@ -25,10 +25,10 @@ So you describe what you want. The agent plans it, tells you what it chose, and 
 layer editor, and more, on a cloud machine or in your tab. A video from a video model waits on a card that has its
 price, and nothing is made until you press Generate, unless you turn that off. You watch, and you can take over.
 
-What to know first: new accounts get 300 free credits and no card. They cover the conversation, writing, pictures, and
-sound. Video models, and the apps on cloud machines, need a plan, from $20 a month. A generated clip is under a minute,
-so a film is made shot by shot. Motion graphics and explainers, like the ones in the gallery, run on a cloud app, so they
-need a plan too.
+What to know first: new accounts get 300 free credits and no card. They cover the conversation, pictures, sound, one
+short video with sound (up to 10 seconds at 480p), and 15 minutes in a live Blender window. More video and machine time
+need a plan, from $20 a month. A generated clip is under a minute, so a film is made shot by shot. Motion graphics and
+explainers, like the ones in the gallery, run on a cloud app, so they need a plan too.
 
 I'd like to know: what did you try to make, and where did it get stuck?
 
@@ -39,8 +39,10 @@ a made-up offer (New-user tester).
 ## Ten hard questions
 1. **Is this a wrapper around other models?** The models are other companies'; moody.tools/models lists them. Moody's
    work is the agent, the studio, the project library, and running real apps the agent can drive.
-2. **What do the free credits really get me?** Conversation, writing, pictures, and sound. Not a video model, and not an app on
-   a cloud machine. Apps that run in your tab (FilmCraft, LightCraft, VectorCraft, CADCraft) use no machine time.
+2. **What do the free credits really get me?** Conversation, writing, pictures, sound, one video with sound of up to
+   10 seconds at 480p, and 15 minutes in a live Blender window. Apps that run in your tab (FilmCraft, LightCraft,
+   VectorCraft, CADCraft) use no machine time. Free accounts run Claude Sonnet. If you spend the credits on other
+   things first, the video is shorter.
 3. **How much does a video cost?** It depends on the model, length, and resolution. Each video shows its price on a
    card, and nothing is made until you press Generate, unless you turn that question off in Settings. One credit is one
    cent. The default video model makes a 480p draft first.

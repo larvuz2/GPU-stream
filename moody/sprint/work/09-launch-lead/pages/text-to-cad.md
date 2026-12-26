@@ -1,5 +1,9 @@
 # Proposal: /text-to-cad/
 
+> **Before building (26 December, #155):** `main` rewrote this page's cost sentences. Keep the structure, examples,
+> and questions below, but take every sentence about what is free or needs a plan from `site/content/free.ts`, not
+> from here (`../free-account.md`).
+
 File: `moody/web/src/site/content/design.ts`. "text to cad": 1,000 a month, difficulty 17 (#146, not checked here). Gatekeeper: pass. The two sibling links asked for before are already in `related`.
 Exact text against `main` at c9e5402. Each "Old" block is the whole line as it stands there, indent aside.
 Set the page's `updated` to the day it is built.

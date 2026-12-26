@@ -1,22 +1,36 @@
 # L09 · Answers for the first day's mail
 
-Paste, fill `[name]`, send. Read from `main` at `d0bf100` on 2026-12-26. Nothing here was tried on a live account.
+Paste, fill `[name]`, send. Read from `main` at `d0bf100`, and 1, 2, 5, 16, and 18 again at `42d2f06`, on 2026-12-26. Nothing here was tried on a live account.
 Answers 16 to 18 are the ones a stranger is likely to need on a launch day.
 **Do not promise a refund, credits back, or a date** unless you have decided to. Lines marked CHOOSE are yours.
 "Terms" and "Privacy" are moody.tools/terms/ and /privacy/ (`moody/web/src/site/content/legal.ts`).
 
-### 1. I have 300 free credits. Why can't I make a video?
-> The free credits pay for talking with the agent, writing, pictures, and sound. Video from a video model, and the apps
-> that run on cloud machines, need a plan (from $20 a month) or credits you have bought. Pricing:
-> https://moody.tools/pricing/
+### 1. I have 300 free credits. Why can't I make another video?
+> The free credits include one short video with sound, up to 10 seconds at 480p, along with talking with the agent,
+> pictures, and sound. More video needs a plan (from $20 a month). Pricing: https://moody.tools/pricing/
 
-Source: `Sessions.paid_for` in `moody/control/service.py`; `moody/catalog.json`.
+If they never got the one: they may have spent the credits on other work first, or signed up with a throwaway address.
+Ask for the project's name. Source: `moody/control/free.py`; `moody/catalog.json` `free`.
 
 ### 2. Blender (or another app) will not start.
-> Apps on cloud machines need a plan or bought credits; the free credits do not start them. If you have either, send me
-> the project's name and the message you see.
+> A free account gets 15 minutes in a live Blender window, one machine at a time, started on the site. The agent can
+> also make and render 3D work without that window. More machine time, and the other cloud apps, need a plan.
 
-Source: `paid_for`, as above.
+Source: `free.engine_left`, `Sessions.startable`.
+
+### 2b. Why is my video shorter than ten seconds?
+> The free video is paid out of your 300 credits, so it is as long as what was left could pay for, up to 10 seconds.
+> Pictures, sound, and longer chats made before it leave less for the video.
+
+Source: `free.opened`, `free.hold` (credits are held back only inside a video project).
+
+### 2c. Blender opened before. Why is it closed now?
+> A free account has 15 minutes in a live Blender window over the life of the account, counted while the machine runs.
+> When they are used up it stops, and your work is saved. The agent can still make and render 3D work on its own
+> computer while you have credits. More machine time needs a plan.
+
+Source: `free.engine_left`; `free.py` docblock, "Machines"; `AGENT_BLENDER` in `site/content/free.ts`. A balance that
+has run out closes it too.
 
 ### 3. What do credits pay for?
 > The agent's work, what it generates, and the machines apps run on, charged by the minute. A video shows its price
@@ -36,7 +50,7 @@ Source: `fal_charged` and `release` in `moody/control/agent.py`. Read for the vi
 > and often a changed prompt or a reference picture gets closer.
 
 CHOOSE: whether to ever grant credits as goodwill. The admin page can add credits to one account
-(`Reports.grant_credits`). Granted credits also open video and cloud machines, which the free 300 do not.
+(`Reports.grant_credits`). Granted credits open all video and cloud machines, past the free account's limits.
 
 ### 6. I ran out of credits.
 > With a plan, you can buy extra credits under Settings, Billing ($10, $25, or $100), or wait for the next week's
@@ -100,13 +114,14 @@ Source: Privacy, "AI models and your content".
 Source: the home page's FAQ (`landing/Faq.tsx`); `moody/skills/studio/SKILL.md`.
 
 ### 16. I signed up and I have no free credits.
-> Free credits are given once per person, and there is a daily limit on new accounts from one network, so a shared
-> office, school, or mobile network can reach it. Your account works all the same. Send me the address you signed up
+> Free credits are given once per person. Addresses at throwaway mail services get none, and there is a daily limit on
+> new accounts from one network, which a shared office, school, or mobile network can reach. Your account works all the same. Send me the address you signed up
 > with and I will look.
 
 Source: `Sessions.profile` in `moody/control/service.py`. No message tells the person. The choice is made once, so
 waiting a day does not change it. CHOOSE whether to add the credits by hand; granted credits also open video (see 5).
-If you have stopped the free credits (the launch-day plan), say that instead.
+A throwaway mail domain also gets none (`free.throwaway`). If you have stopped the free credits (the launch-day
+plan), say that instead.
 
 ### 17. Can I stop your emails?
 > Moody sends account mail only: a welcome, a receipt for a payment, and a notice if a payment fails. There is no
@@ -117,9 +132,10 @@ Product engineer's `for-gus.md`, list 4).
 
 ### 18. How do I connect Claude Code or another MCP client?
 > In Moody, open Settings, then Connections: it shows the address and the command for Claude Code. You need a key from
-> Settings, API keys. Starting an app on a cloud machine needs a plan or bought credits, from there too.
+> Settings, API keys. Opening a machine from your own client needs a plan or added credits; the free Blender minutes
+> work only on the site.
 
-Source: `settings/Connections.tsx`; `Sessions.paid_for`. Not tried against the live server.
+Source: `settings/Connections.tsx`; `Sessions.free_engine`. Not tried against the live server.
 
 ### Sign-off
 > [name], Moody

@@ -1,13 +1,14 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Compose the Product Hunt gallery slides (1270x760) from stills of the passed videos.
+"""Compose the Product Hunt gallery slides (1270x760) from stills of the passed videos and of the studio.
 
     python3 moody/sprint/tools/setup.py
-    git fetch origin claude/sprint-07-sound-designer
+    git fetch origin claude/sprint-07-sound-designer claude/sprint-06-demo-maker
     /opt/moody-tools/bin/python moody/sprint/work/09-launch-lead/gallery/make.py <output folder>
 
-The videos are read from the Sound designer's branch, so no video or frame is committed here.
+The videos are read from the Sound designer's branch and the studio picture from the Demo maker's, so no video, frame,
+or picture is committed here.
 """
 
 from __future__ import annotations
@@ -23,6 +24,12 @@ from PIL import Image, ImageDraw, ImageFont
 BLACK = "/usr/share/fonts/truetype/archivo-black/ArchivoBlack-Regular.ttf"
 SOURCE = "origin/claude/sprint-07-sound-designer:moody/sprint/work/07-sound-designer/media"
 SIZE = (1270, 760)
+
+# Slide 2: the studio's demo mode, as (left, top, right, bottom) of the Demo maker's 3200x2000 picture. The cut drops
+# the sidebar and ends above the composer, which also leaves out the panel that offers to connect social accounts.
+STUDIO = "origin/claude/sprint-06-demo-maker:moody/sprint/work/06-demo-maker/media/stills/editor.png"
+STUDIO_CROP = (519, 0, 3200, 1769)
+STUDIO_TEXT = ("The agent cuts the film beside you", "The studio in demo mode: a scripted example.")
 
 # Part of a 1080x1920 frame, as (left, top, right, bottom), taken from every frame of a card on the slide.
 # V25 is cut to the walker and keeps its title whole; V03 is brought closer to its crown, its disclaimer kept.
@@ -68,7 +75,9 @@ def slide(headline: str, note: str, frames: list[Image.Image], strips: bool = Fa
     draw = ImageDraw.Draw(canvas)
     draw.text((SIZE[0] // 2, 56), headline, "#fbf3ea", ImageFont.truetype(BLACK, 40), anchor="mm")
     gap = 0 if strips else 16
-    if strips:
+    if not frames:
+        width, height = 0, 0
+    elif strips:
         width, height = (SIZE[0] - 10) // len(frames), 580
     else:
         width = min(580 * 9 // 16, (SIZE[0] - 60 - gap * (len(frames) - 1)) // len(frames))
@@ -81,9 +90,21 @@ def slide(headline: str, note: str, frames: list[Image.Image], strips: bool = Fa
     return canvas
 
 
+def studio() -> Image.Image:
+    """Slide 2: the studio's chat beside its timeline, as large as the row allows."""
+    blob = subprocess.run(["git", "show", STUDIO], check=True, capture_output=True).stdout
+    picture = Image.open(io.BytesIO(blob)).convert("RGB").crop(STUDIO_CROP)
+    headline, note = STUDIO_TEXT
+    canvas = slide(headline, note, [])
+    width = picture.width * 580 // picture.height
+    canvas.paste(picture.resize((width, 580), Image.Resampling.LANCZOS), ((SIZE[0] - width) // 2, 110))
+    return canvas
+
+
 def main(out: Path) -> None:
     """Write every slide into `out`."""
     out.mkdir(parents=True, exist_ok=True)
+    studio().save(out / "2-studio.png")
     with tempfile.TemporaryDirectory() as folder:
         videos: dict[str, Path] = {}
         for name, headline, note, shots in SLIDES:

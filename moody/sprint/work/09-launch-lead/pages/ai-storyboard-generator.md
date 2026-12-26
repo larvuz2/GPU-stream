@@ -1,5 +1,9 @@
 # Proposal: /ai-storyboard-generator/
 
+> **Before building (26 December, #155):** `main` rewrote this page's cost sentences. Keep the structure, examples,
+> and questions below, but take every sentence about what is free or needs a plan from `site/content/free.ts`, not
+> from here (`../free-account.md`).
+
 File: `moody/web/src/site/content/film.ts`. Seventh page, optional ("ai storyboard generator": 880, difficulty 45). Gatekeeper: pass, and no image model's name. "Can I use my own sketches?" is already on the page, so no sketch question is added.
 Exact text against `main` at c9e5402. Each "Old" block is the whole line as it stands there, indent aside.
 Set the page's `updated` to the day it is built.

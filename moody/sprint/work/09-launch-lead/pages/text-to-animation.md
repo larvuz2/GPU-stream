@@ -1,5 +1,9 @@
 # Proposal: /text-to-animation/, with examples (L13)
 
+> **Before building (26 December, #155):** `main` rewrote this page's cost sentences. Keep the structure, examples,
+> and questions below, but take every sentence about what is free or needs a plan from `site/content/free.ts`, not
+> from here (`../free-account.md`).
+
 File: `moody/web/src/site/content/film.ts`, against `main` at c9e5402. Most of the sprint's videos point here, and the
 page shows nothing. **For the Gatekeeper to judge.**
 

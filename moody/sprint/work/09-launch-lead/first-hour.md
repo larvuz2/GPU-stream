@@ -1,5 +1,9 @@
 # L16 · The first hour of a visitor from Product Hunt
 
+**#155 merged after this was walked.** A free account now also gets one short video and 15 Blender minutes
+(`free-account.md`), so step 6 and slide 1 are better than below. The home page, live, still says video and engines
+come with a plan.
+
 2026-12-26, phone width. Built here: `main` at `22415d1` and the Product engineer's branch at `afd0ed3`. Looked at
 signed out: live moody.tools (the home page, the sign-up form). **No account was made**, so everything after sign-up is
 read from the code. Letters are pull requests in the engineer's `ready.md`.

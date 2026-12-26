@@ -1,5 +1,9 @@
 # Proposal: /blender-ai/
 
+> **Before building (26 December, #155):** `main` rewrote this page's cost sentences. Keep the structure, examples,
+> and questions below, but take every sentence about what is free or needs a plan from `site/content/free.ts`, not
+> from here (`../free-account.md`).
+
 File: `moody/web/src/site/content/engines.ts`. "blender ai": 2,400 a month, difficulty 5 (#146, not checked here). Gatekeeper: pass, with "or bought credits" in the opening.
 Exact text against `main` at c9e5402. Each "Old" block is the whole line as it stands there, indent aside.
 Set the page's `updated` to the day it is built.

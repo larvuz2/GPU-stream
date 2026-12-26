@@ -1,5 +1,9 @@
 # Proposal: /blender-on-ipad/
 
+> **Before building (26 December, #155):** `main` rewrote this page's cost sentences. Keep the structure, examples,
+> and questions below, but take every sentence about what is free or needs a plan from `site/content/free.ts`, not
+> from here (`../free-account.md`).
+
 **Title:** Blender on iPad: run the desktop Blender in Safari | Moody AI
 **Description:** There is no official Blender app for iPad. You can run desktop Blender on a cloud machine in Safari.
 What it costs, what touch and Pencil can do, and what they can't.

@@ -1,5 +1,9 @@
 # Proposal: /blender-on-chromebook/
 
+> **Before building (26 December, #155):** `main` rewrote this page's cost sentences. Keep the structure, examples,
+> and questions below, but take every sentence about what is free or needs a plan from `site/content/free.ts`, not
+> from here (`../free-account.md`).
+
 **Title:** Blender on a Chromebook: no Linux, no install | Moody AI
 **Description:** Run desktop Blender in a Chrome tab on a cloud machine. No Linux setup. What it costs, and the
 keyboard and touchpad settings that matter.

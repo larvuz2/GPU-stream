@@ -4,7 +4,7 @@
 friends to vote or comment, and posting a sign-up page (secondary sources; this session could not open
 news.ycombinator.com). So treat what follows as notes: **Gus writes the post and every reply in their own words.**
 A Show HN must be something people can try: confirm that a reader can try something meaningful without paying
-(`free-account.md`: pictures, sound, and the in-tab apps need no plan).
+(`free-account.md`: pictures, sound, one short video, 15 Blender minutes, and the in-tab apps need no plan).
 
 **Title** (under 80): Show HN: Moody – an agent that works inside Blender and a video editor, in a tab
 **URL:** https://moody.tools
@@ -19,7 +19,8 @@ A Show HN must be something people can try: confirm that a reader can try someth
   Machines are billed by the minute and stop after 10 idle minutes. (`moody/README.md`)
 - There is an MCP endpoint: Claude or another client can open a session, run Python in its Blender, and take
   screenshots, with a key from the studio.
-- Honest limits: the free 300 credits do not cover video models or the apps on cloud machines; a video clip is under a minute, and models
+- Honest limits: the free 300 credits cover one video of up to 10 seconds at 480p and 15 minutes of live Blender, and
+  no other cloud app; an MCP client with an API key needs a plan; a video clip is under a minute, and models
   drift between shots, which reference sheets reduce but do not remove; streamed apps feel the distance to the machine,
   and we publish no latency number; the models are other companies'.
 - Ask for: where the agent fails in an app you know well.
@@ -32,7 +33,8 @@ A Show HN must be something people can try: confirm that a reader can try someth
 3. **What is your latency?** We have no number to publish. Don't invent one.
 4. **What does the agent actually do in the app?** Commands and scripts it sends to the app, then it reads the result
    back (screenshots in Blender, the timeline in FilmCraft).
-5. **Which model, and can I change it?** Claude Opus 5.6 by default; other Claude models and several other labs'.
+5. **Which model, and can I change it?** Claude Opus 5.6 by default on a plan, with other Claude models and several other labs'; Claude Sonnet on free
+   credits.
 6. **What does a turn cost?** Tokens at the provider's price plus a margin; you can cap a turn; Settings shows prices.
 7. **Is it open source?** Several apps it runs are. [Gus: say what of Moody is, if anything.]
 8. **What happens to my files if I leave?** You can delete projects and ask for account deletion (privacy page).
