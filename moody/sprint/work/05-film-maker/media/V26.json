@@ -1,0 +1,22 @@
+{
+ "card": "V26",
+ "title": "A room that builds itself",
+ "style": "Blender (Cycles), isometric build from a floor plan to evening",
+ "feature": "Moody drives real Blender by script",
+ "claims": [
+  {
+   "text": "A room from a script",
+   "source": "v26/room.py builds every object and move in Blender 5.3 (bpy)."
+  },
+  {
+   "text": "Built in Blender with Moody",
+   "source": "moody.tools' Blender app: moody/catalog.json lists blender as available; moody/skills/blender. The public page was not opened from this machine."
+  }
+ ],
+ "credits": [
+  "Blender (GPL); no outside models, textures, or sounds."
+ ],
+ "seconds": 18,
+ "sound": "draft",
+ "remake": "/opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v26/make.py"
+}
