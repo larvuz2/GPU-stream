@@ -4,7 +4,7 @@
  "voice": "voice.wav",
  "timing": "timing.json",
  "voice_start": 0,
- "tail": 0.6,
+ "tail": 1.55,
  "music": null,
  "sounds": "synth",
  "style": "sketch",
@@ -108,6 +108,21 @@
     "zoom": 1.0
    },
    "dur": 14,
+   "ease": "smooth"
+  },
+  {
+   "at": {
+    "word": "tools",
+    "off": -6
+   },
+   "view": {
+    "at": [
+     3330,
+     960
+    ],
+    "zoom": 1.07
+   },
+   "dur": 66,
    "ease": "smooth"
   }
  ],
@@ -652,7 +667,7 @@
    "text": "Why does your",
    "screen": [
     0.49074074074074076,
-    0.15625
+    0.15520833333333334
    ],
    "size": 110,
    "font": "marker",
@@ -672,7 +687,7 @@
    "text": "recorded voice",
    "screen": [
     0.49074074074074076,
-    0.21614583333333334
+    0.20572916666666666
    ],
    "size": 110,
    "font": "marker",
@@ -692,7 +707,7 @@
    "text": "sound so strange?",
    "screen": [
     0.49074074074074076,
-    0.2760416666666667
+    0.2604166666666667
    ],
    "size": 100,
    "font": "marker",
@@ -2697,8 +2712,8 @@
    "id": "url",
    "kind": "write",
    "at": {
-    "word": "moody",
-    "off": -4
+    "word": "open",
+    "off": 10
    },
    "until": "end",
    "text": "moody.tools",
@@ -2711,25 +2726,6 @@
    "font": "marker",
    "color": "accent",
    "per_letter": 1.3
-  },
-  {
-   "id": "box",
-   "kind": "draw",
-   "at": {
-    "word": "tools",
-    "off": 0
-   },
-   "until": "end",
-   "shape": "box",
-   "place": [
-    3330,
-    1030
-   ],
-   "w": 820,
-   "h": 220,
-   "color": "red",
-   "weight": 14,
-   "dur": 12
   }
  ]
 }

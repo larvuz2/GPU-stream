@@ -73,8 +73,8 @@ draw("head", "start", shape="line", points=head, color="ink", weight=15, dur=1, 
 add("eye", "shape", "start", shape="circle", w=34, h=34, place=[560, 915], fill="ink", arrive="cut", sound="none")
 draw("ear", "start", icon="ear", place=[330, 1000], size=185, dur=1, arrive="cut", sound="none")
 
-for i, (text, y, size, color) in enumerate((("Why does your", 300, 110, "ink"), ("recorded voice", 415, 110, "ink"),
-                                            ("sound so strange?", 530, 100, "red"))):
+for i, (text, y, size, color) in enumerate((("Why does your", 298, 110, "ink"), ("recorded voice", 395, 110, "ink"),
+                                            ("sound so strange?", 500, 100, "red"))):
     add(f"t{i}", "text", "start", W("when", -2), text=text, screen=[530 / 1080, y / 1920], size=size, font="marker",
         color=color, arrive="cut", leave="fade", sound="none")
 draw("phone", "start", icon="smartphone", place=[830, 1290], size=240, dur=8)
@@ -121,13 +121,12 @@ for i, y in enumerate((880, 945)):
     line(f"same{i}", W("close", -2 + 6 * i), wave((1910, y), (2170, y), 24, 1.5), "green", 20, 7)
 
 write("cta", W("open", 4), "Open", [3330, 850], 170, font="marker", per_letter=1.5)
-write("url", W("moody", -4), "moody.tools", [3330, 1080], 175, font="marker", color="accent", per_letter=1.3)
-draw("box", W("tools", 0), shape="box", place=[3330, 1030], w=820, h=220, color="red", weight=14, dur=12)
+write("url", W("open", 10), "moody.tools", [3330, 1080], 175, font="marker", color="accent", per_letter=1.3)
 
 still = {"at": [540, 960], "zoom": 1.0}
 close = {"box": [110, 690, 745, 1310]}
 json.dump({
-    "size": "1080x1920", "fps": 30, "voice": "voice.wav", "timing": "timing.json", "voice_start": 0, "tail": 0.6,
+    "size": "1080x1920", "fps": 30, "voice": "voice.wav", "timing": "timing.json", "voice_start": 0, "tail": 1.55,
     "music": None, "sounds": "synth", "style": "sketch", "cast": {}, "world": {},
     "beats": [{"at": "start", "title": "Hook"}, {"at": W("when"), "title": "Two ways"},
               {"at": W("a"), "title": "Microphone"}, {"at": W("but"), "title": "Friends"}],
@@ -137,6 +136,7 @@ json.dump({
         {"at": W("a", -10), "view": still, "dur": 18, "ease": "smooth"},
         {"at": W("but", -4), "view": {"at": [1940, 960], "zoom": 1.0}, "dur": 20, "ease": "smooth"},
         {"at": W("open", -6), "view": {"at": [3330, 960], "zoom": 1.0}, "dur": 14, "ease": "smooth"},
+        {"at": W("tools", -6), "view": {"at": [3330, 960], "zoom": 1.07}, "dur": 66, "ease": "smooth"},
     ],
     "elements": E_,
 }, (Path(__file__).parent / "scene.json").open("w"), indent=1)

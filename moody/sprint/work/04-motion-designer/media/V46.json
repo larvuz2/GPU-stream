@@ -30,7 +30,7 @@
   "Fonts: Caveat, Caveat Brush (OFL)",
   "Icons: the Cut Room's line icon library"
  ],
- "seconds": 20.3,
+ "seconds": 21.3,
  "sound": "draft",
  "remake": "python3 moody/sprint/tools/setup.py && sh moody/sprint/work/04-motion-designer/remake.sh V46"
 }
