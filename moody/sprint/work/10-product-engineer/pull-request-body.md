@@ -5,7 +5,7 @@ what stood between a visitor and an account, and three faults in the videos Mood
 `/pricing/` on a phone.
 
 **The site**
-- Every page says the same of the free credits, and names a plan where a machine or a tool needs one.
+- Every page says the same of the free credits, and names a plan where a machine or a tool needs one, not credits that a free account cannot buy.
 - `/pricing/` has the plan cards with their buttons, and the sign-up form names the plan that was picked.
 - Promises the code does not keep are gone.
 - The film cards' titles read on a pale poster.
@@ -13,7 +13,7 @@ what stood between a visitor and an account, and three faults in the videos Mood
 - `/text-to-animation/` and `/ai-film-maker/` each show two films right under the prompt box.
 
 **The studio**
-- "Create account" is in view on short screens, and return starts a new line on a touch screen.
+- "Create account" is in view on short screens, the smallest phones too, and return starts a new line on a touch screen.
 - A closed video card shows its price beside Generate.
 - A running machine is named in the header, and a new game's card says which kinds need a plan.
 - When Moody's own provider account is paused, the person is told so and the operator's log has an ERROR.

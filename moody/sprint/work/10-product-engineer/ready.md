@@ -55,6 +55,9 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | AG. Films under the prompt box on two pages (34) | `6f0de6f` | AA |
 | AH. The Builder machine's hardware once (35) | `0a9ce03` | |
 | AI. The film cards' titles (36) | `0814a62` | |
+| AJ. "Create account" on the smallest phones (37) | `0a69f72` | W; **without it the branch makes live worse there** |
+| AK. "A plan", not "added credits" (38) | `d0cf5bb` | W |
+| AL. A PNG does not stay sharp (39) | `6c5656f` | |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
@@ -641,6 +644,42 @@ right: `shots/s11-cards.jpg`.
 1. **Reproduced before?** Yes. 2. **Gone now?** Yes: every title and style name of the nine is over 4.5 at 390 and 1366 wide, on the posters. Not measured
 while a film plays. 3. **What else?** Only these cards; the lower half of each poster is darker. 4. **Stripped?** One line.
 
+## 37. Bugs 20 and 21: the sign-up form on the smallest phones
+
+Bug 20 was made by this branch: its longer line about the free credits pushed the button down. The form now says "300 free credits, no card: pictures and
+one short video. More video needs a plan." Before and after, at 320 and 375 wide: `shots/s12-signup.jpg`.
+
+| Where "Create account" ends, and where the dialog does | Before | Now |
+| --- | --- | --- |
+| 320x568 | 601 of 556: hidden | 553 of 556 |
+| 375x548 | 577 of 536: hidden | 529 of 536 |
+| The form's right edge at 320 wide; "Continue with Google" ends at 283 | 308 | 283 |
+
+1. **Reproduced before?** Yes: the table, on the built page with a stand-in for the sign-up service. 2. **Gone now?** Yes, there, also at 360x640, 390x664, and
+1366x768, with Google alone and with GitHub beside it, and after a plan was picked. The 3 pixels to spare at 320x568 are little: a phone with larger text can still hide the button.
+3. **What else?** The home page and the other pages keep their longer line. The guest's sign-in shares the form and got its margin; its line did not change. 4. **Stripped?** Yes.
+
+## 38. "A plan", not "a plan or added credits"
+
+Credit packs are sold only beside a plan (`Sessions.checkout` refuses them to any other account), so a free visitor was told of a way that is closed to them.
+The site's pages, the card for a stopped step, Billing's line on throwaway mail, the model picker's note, and the refusal of an API key now name the plan alone.
+
+1. **Reproduced before?** Yes: the words were on the built pages, and the refusal is in the code. 2. **Gone now?** Yes: no built file has them. 3. **What else?** Words only. An account
+that once bought credits, or was given some, still opens the same things; it is no longer told so. 4. **Stripped?** Yes. `terms.patch` still says "or added credits": as a legal
+sentence it is right for those accounts, and it is yours to decide.
+
+## 39. The logo page's PNG
+
+It said that SVG, PDF, and PNG files stay sharp at any size. Now: "SVG and PDF files that stay sharp at any size, and a PNG". 1. **Reproduced?** On the built page.
+2. **Gone?** Yes, there. 3. **What else?** The page's description for search engines, within its 160 characters. 4. **Stripped?** Two lines.
+
+## Looked at and left: P39's still, and P41
+
+- **A still on the first phone screen (P39):** not built. At 390x664 the box starts at 594 on `/text-to-animation/` and at 689 on `/ai-film-maker/`, so a still of 160 pixels
+  above it takes the box off the first screen of the one page that shows it, and one under it is not on that screen. If you say yes to P31, it can be looked at again.
+- **The answers before paying (P41):** nothing to paste. Whether a free account is enough for a video is answered on the home page and on `/pricing/`, and so is what a video's price depends on. The
+  others wait for your word, at the top of the Launch lead's `faq.md`.
+
 ## P37: four control-plane tests that failed on `main`
 
 **The environment, not a fault.** The four import `control/app.py`, which imports the `modal` package, and the README's test command does not install it.
@@ -696,6 +735,13 @@ is needed with it: without it, a person who stops the turn early and comes back 
 a machine that nobody started. Seen, then gone with the patch. Apply it with `git apply` once that file is free.
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
+
+## Checks for 37 to 39, shift 12
+
+All 37 of the web's tests, types, lint, and the build of 58 pages. All of `moody/control` and `moody/catalog`: 3,587 passed, 196 skipped, none failed.
+That is 9 fewer than shift 11 noted; the branch as shift 11 left it and as it is now collect the same 3,783 tests, so none was lost here.
+`ruff`, `codespell`, and the vendored-skills hook passed on the whole tree; the Rust hooks and `web-lint`, which does not read Moody's web, were left out, and no Rust
+changed. Chromium only. `free-lines.patch` was made again, with the words of 38: on `main` alone its types, lint, and test pass, and the branch merges onto it cleanly.
 
 ## Checks for 34 to 36, shift 11
 

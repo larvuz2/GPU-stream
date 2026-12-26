@@ -1,26 +1,5 @@
-From 8288dedea7dcc7b37c4abedbaaf07810877fe742 Mon Sep 17 00:00:00 2001
-From: Claude <noreply@anthropic.com>
-Date: Sat, 26 Dec 2026 08:35:34 +0000
-Subject: [PATCH] Moody site: the home and video pages say what the free
- credits cover
-
-The pages #155 changed say that a free account makes one short video and gets minutes in a live
-Blender window. The home page's prices and answers, the video page, and the guest sign-in still said
-that video and engines need a plan. They now take their words from site/content/free.ts.
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_018fZnw5m3uGq8seLSjn3zfR
----
- moody/web/src/landing/Faq.tsx                | 3 ++-
- moody/web/src/landing/Pricing.tsx            | 5 +++--
- moody/web/src/site/content/free.ts           | 9 +++++++++
- moody/web/src/studio/GuestStudio.tsx         | 5 +++--
- moody/web/src/video-landing/VideoLanding.tsx | 3 ++-
- moody/web/src/video-landing/page.ts          | 5 +++--
- 6 files changed, 22 insertions(+), 8 deletions(-)
-
 diff --git a/moody/web/src/landing/Faq.tsx b/moody/web/src/landing/Faq.tsx
-index e01be9c..13223dc 100644
+index e01be9c5c..13223dc57 100644
 --- a/moody/web/src/landing/Faq.tsx
 +++ b/moody/web/src/landing/Faq.tsx
 @@ -15,6 +15,7 @@
@@ -41,7 +20,7 @@ index e01be9c..13223dc 100644
    ];
    for (const app of appsWithStatus('byol')) {
 diff --git a/moody/web/src/landing/Pricing.tsx b/moody/web/src/landing/Pricing.tsx
-index f0693b5..8cbb433 100644
+index f0693b562..8cbb43339 100644
 --- a/moody/web/src/landing/Pricing.tsx
 +++ b/moody/web/src/landing/Pricing.tsx
 @@ -41,6 +41,7 @@ import {
@@ -71,15 +50,18 @@ index f0693b5..8cbb433 100644
  
          <div className="mt-12">
 diff --git a/moody/web/src/site/content/free.ts b/moody/web/src/site/content/free.ts
-index 785e3c5..816df27 100644
+index 785e3c52b..1698170d8 100644
 --- a/moody/web/src/site/content/free.ts
 +++ b/moody/web/src/site/content/free.ts
-@@ -29,6 +29,15 @@ const PARTS = [CLIPS, WINDOW].filter((part) => part !== '').join(', and ');
+@@ -29,6 +29,18 @@ const PARTS = [CLIPS, WINDOW].filter((part) => part !== '').join(', and ');
  /** That the free credits also cover the free video and Blender minutes; `''` with neither. */
  export const FREE_COVER = PARTS === '' ? '' : `The free credits also cover ${PARTS}.`;
  
++/** What the free credits make, as a phrase. */
++export const FREE_MAKES = clips <= 0 ? 'pictures' : `pictures and ${clips === 1 ? 'one short video' : `${clips} short videos`}`;
++
 +/** What the free credits make first, as a phrase. */
-+export const FREE_FIRST = clips <= 0 ? 'first pictures' : `first pictures and ${clips === 1 ? 'one short video' : `${clips} short videos`}`;
++export const FREE_FIRST = `first ${FREE_MAKES}`;
 +
 +/** What the free credits are for, after a sentence that names them, where there is room for one line. */
 +export const FREE_START =
@@ -90,8 +72,29 @@ index 785e3c5..816df27 100644
  /** How Blender work is made without a machine, which any account has. */
  export const AGENT_BLENDER =
    'The agent has Blender on its own computer: it makes and renders 3D work there and gives you the .blend file and pictures, with no machine for you to start.';
+@@ -36,14 +48,14 @@ export const AGENT_BLENDER =
+ /** What a free account gets of video. */
+ export const FREE_VIDEO =
+   CLIPS === ''
+-    ? 'Video comes with a plan or added credits.'
+-    : `A free account makes ${CLIPS}; more video comes with a plan or added credits.`;
++    ? 'Video comes with a plan.'
++    : `A free account makes ${CLIPS}; more video comes with a plan.`;
+ 
+ /** What a free account gets of a live Blender machine. */
+ export const FREE_MACHINE =
+   WINDOW === ''
+-    ? 'A live machine comes with a plan or added credits.'
+-    : `A free account gets ${WINDOW}; more machine time comes with a plan or added credits.`;
++    ? 'A live machine comes with a plan.'
++    : `A free account gets ${WINDOW}; more machine time comes with a plan.`;
+ 
+-/** What needs a plan or added credits, for a page that names apps besides Blender. */
+-export const BEYOND_FREE = `More video, and machine time${WINDOW === '' ? '' : ` beyond the free Blender minutes`}, come with a plan or added credits.`;
++/** What needs a plan, for a page that names apps besides Blender. */
++export const BEYOND_FREE = `More video, and machine time${WINDOW === '' ? '' : ` beyond the free Blender minutes`}, come with a plan.`;
 diff --git a/moody/web/src/studio/GuestStudio.tsx b/moody/web/src/studio/GuestStudio.tsx
-index c7cc0de..280ed94 100644
+index c7cc0def4..280ed9445 100644
 --- a/moody/web/src/studio/GuestStudio.tsx
 +++ b/moody/web/src/studio/GuestStudio.tsx
 @@ -51,6 +51,7 @@ import { MoodyLogo } from '../components/Moody';
@@ -114,7 +117,7 @@ index c7cc0de..280ed94 100644
            onSignedIn: () => {
              onSignedIn(carried);
 diff --git a/moody/web/src/video-landing/VideoLanding.tsx b/moody/web/src/video-landing/VideoLanding.tsx
-index a434b4c..d09b573 100644
+index a434b4cc8..d09b573b4 100644
 --- a/moody/web/src/video-landing/VideoLanding.tsx
 +++ b/moody/web/src/video-landing/VideoLanding.tsx
 @@ -28,6 +28,7 @@ import { creditCount } from '../lib/format';
@@ -135,7 +138,7 @@ index a434b4c..d09b573 100644
                  <p className="sr-only" aria-live="polite">
                    {status}
 diff --git a/moody/web/src/video-landing/page.ts b/moody/web/src/video-landing/page.ts
-index 6edb8ba..926ceeb 100644
+index 6edb8bafb..926ceebcc 100644
 --- a/moody/web/src/video-landing/page.ts
 +++ b/moody/web/src/video-landing/page.ts
 @@ -24,6 +24,7 @@
@@ -164,6 +167,3 @@ index 6edb8ba..926ceeb 100644
        lowestPlan === null ? '' : `, from ${usd(lowestPlan)} a month`
      }. ${brand} tells you what the voice will cost before it makes it.`,
    },
--- 
-2.43.0
-
