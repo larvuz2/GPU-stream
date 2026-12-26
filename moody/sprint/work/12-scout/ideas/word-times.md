@@ -51,3 +51,8 @@ already uses `phonemizer` and espeak-ng, which are GPL; that would matter if thi
 - **Skeptic, no, as first written.** New and allowed, but the test was unfair and the scripts were missing. Asked for
   identical audio, a rule fixed beforehand, and every omission reported; all done above. Also asked for every word boundary
   marked by hand, which was not done. Its claim that the audio changes was checked and did not hold. It has not voted again.
+
+## The Gatekeeper's choice
+
+Won: A, "better, by a lot", judged from the two pictures alone. It proposes A's timing for every video with words on
+the voice. A tool of the sprint, not a skill: see `../ready.md`.

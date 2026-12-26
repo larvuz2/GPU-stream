@@ -21,9 +21,16 @@ Checked with Moody's own checker and CPU renderer, not `shade.ts` alone. That fo
 `shade.ts` lets through: `smoothstep` with its edges reversed, which `shader_check` refuses. Not checked: a person watching
 at full speed (the Gatekeeper judged stills and measurements), and an agent following the page in a project.
 
+## For the sprint, not a skill: word times read from the voice
+
+`word-times` won its blind trial by a lot (`verdicts/trials-word-times-and-one-breath.md`). `tools/read_aloud.py` here takes
+the place of `moody/sprint/tools/say.py` with the same arguments (but no `--voices`), the same sound, and the same three files. Proposed: the
+makers use it now, and `say.py` takes over its times when `moody/sprint/tools/` is next changed. It refuses a line of
+over 510 sounds, which `say.py` splits. Moody's product speaks through another service, so nothing in `moody/skills` changes.
+
 ## Waiting for a choice
 
-`word-times` and `one-breath`.
+`one-breath`: the Gatekeeper cannot listen, so it waits for Gus.
 
 ## For `addons/`: faults of `cutroom motion`, described and not changed
 

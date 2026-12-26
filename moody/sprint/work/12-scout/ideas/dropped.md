@@ -13,3 +13,8 @@
 - **A first second that holds** (K04 asked for it): not new. `video/references/first-seconds.md` and `storytelling` have the
   rules and their evidence, and the Gatekeeper's `bar.md` has what goes wrong. One search found only figures the platforms
   report about their own ads. What is missing is using the rules, not another one.
+
+# Dropped by the vote
+
+- **A phone frame for motion styles** (K05): `phone-frame.md`. No yes votes. Its faults of the tool are in `../ready.md`.
+- **Open on the finished thing, then undo it** (K06): `undo-first.md`.
