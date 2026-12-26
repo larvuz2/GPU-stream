@@ -24,3 +24,24 @@ they leave and what the film was about. They are not told that there are two ver
 A shorter film reaches its end more easily, so neither seconds nor "to the end" is the measure. The measure is the **payoff**: the light turns green (13.6, 10.2 s), the other birds come out too (13.5, 9.1 s), the pancake
 lands on the mouse (14.0, 6.9 s). The earlier turn wins a film if more of its four readers reach the payoff and at least three can tell the story. It holds as a rule if it wins two films of three and loses none.
 If nearly everybody stays for everything, the test says nothing.
+
+## Round 1: the rule does not hold as it is written
+
+Second at which each reader left; "end" is the end. Everyone who stayed for the payoff could tell the story, in both versions.
+
+| Film | Whole film, four readers | Reached the payoff | Short film, four readers | Reached the payoff |
+| --- | --- | --- | --- | --- |
+| V55 | 17, end, end, 17.5 | 4 of 4 | 13, 14, 13.5, 14 | 4 of 4 |
+| V30 | 16, 16, end, 16 | 4 of 4 | 9.5, 10, 9.5, 9.5 | 4 of 4 |
+| V29 | 3, 11, 3.5, 3 | 0 of 4 | 7.5, 7, 7, 7.5 | 0 of 4 |
+
+- **No film is won**, so by the rule above an earlier turn is not shown to hold people. In V55 and V30 everybody stays either way, and most leave when the end card comes.
+- **V55 has a slow place**: all four who saw the whole film named the stretch between 4 and 9 s, and stayed. The short one was understood without "Not a car. Not a soul."
+- **V30 loses something**: its readers called the stack and the syrup "satisfying", the very part that was cut. Leave it whole.
+- **V29 is the one that changed**: three of four left the whole film by 3.5 s, because the caption promises and nothing moves. All four of the short film saw the escape. Then all four left in the same place, the flight after it, with
+  "nothing new to wait for", before the other birds come out.
+
+## Round 2, its rule written before any reader was asked
+
+`V29-shorter` also leaves out the flight, 10.0 to 13.0 s, so that the other birds come out at 6.0 s; it is 12.6 s long. Four fresh agents see it with V55 and V30 whole, as before. The payoff is again the other birds. It helps if
+at least three of four are still there after 6.1 s and name the other birds, against none of eight in round 1. This is a second try at one film, and cannot save the general rule.
