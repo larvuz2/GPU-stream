@@ -6,7 +6,7 @@
 
 # The feed against the sprint
 
-Feed as updated 2026-12-26T20:31:31Z: 95 videos, 67 of them the sprint's. No seat writes to it. A file is compared by SHA-256, a text word by word.
+Feed as updated 2026-12-26T22:19:50Z: 104 videos, 73 of them the sprint's. No seat writes to it. A file is compared by SHA-256, a text word by word.
 
 ## Files that are not the newest
 
@@ -27,6 +27,7 @@ None.
 - V14 (You read this word before you knew it): 2 claims.
 - V16 (Why the sky is blue but sunsets are red): 3 claims.
 - V17 (How long a year is on each planet): 2 claims.
+- V20 (The longest straight line over land): 2 claims.
 - V21 (Three words that used to mean the opposite): 3 claims.
 - V43 (The town where your front door picks your country): 8 claims.
 - V46 (Why your voice sounds strange in a recording): 4 claims.
@@ -39,7 +40,4 @@ None.
 
 ## In the calendar and not in the feed
 
-- V85 (day 5, post 1)
-- V82 (day 8, post 2)
-- V87 (day 12, post 2)
-- V88 (day 22, post 3)
+None.

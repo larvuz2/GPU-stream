@@ -1315,6 +1315,8 @@ Check: Passed, final sound, picture identical to the maker's. Read against the `
 
 ## V82 · The cloud that ran after a man
 
+**Waits: rude-looking hand.** Do not post it.
+
 Headline: the video's own words; no plate
 
 **English** (Shorts title: Why is this cloud after him?)

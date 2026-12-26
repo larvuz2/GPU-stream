@@ -6,9 +6,9 @@
 
 # Calendar: two weeks, three posts a day
 
-70 videos are ready for Gus to watch and post (checked 2026-12-26, about 21:26 UTC): every card that has passed and has final
-sound, but V37, V38, V39, and V41, which left the Gatekeeper's page. A row marked waiting has a passed picture and words, and no final sound yet: do not post it. Nobody in
-the sprint can hear, so listen before posting.
+72 videos are ready for Gus to watch and post (checked 2026-12-26, about 22:30 UTC): every card that has passed and has final
+sound, but V37, V38, V39, and V41, which left the Gatekeeper's page. **V82 is not to be posted:** it was reopened after it
+passed, and it has no row until its new file passes. Nobody in the sprint can hear, so listen before posting.
 
 - Where the public feed holds a film, post the feed's file: that is the one cleared. The feed holds one cut of each story,
   and a `b` or `c` below that differs from it is a proposal that needs a new yes.
@@ -51,8 +51,8 @@ the sprint can hear, so listen before posting.
 | 7 | 2 | story | V16 | c | `V16-c.mp4` | V16 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 7 | 3 | shader | V65 | c | `V65-c.mp4` | V65 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 8 | 1 | film or 3D | V71 | b | `V71-b.mp4` | V71 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 8 | 2 | story | V82 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V82.mp4` | V82 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 8 | 3 | demo | V36 | c | `V36-c.mp4` | V36 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
+| 8 | 2 | story | V20 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V20.mp4` | V20 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 8 | 3 | demo | V91 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V91.mp4` | V91 | TikTok, Reels, Shorts, X | ready | `/ai-video-editor/` |
 | 9 | 1 | film or 3D | V26 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V26.mp4` | V26 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 9 | 2 | film or 3D | V29 | a | `claude/sprint-12-scout`: `moody/sprint/work/12-scout/media/V29-shorter.mp4` | V29 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 9 | 3 | story | V19 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V19.mp4` | V19 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
@@ -64,7 +64,7 @@ the sprint can hear, so listen before posting.
 | 11 | 3 | story | V61 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V61.mp4` | V61 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 12 | 1 | demo | V54 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V54.mp4` | V54 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 12 | 2 | motion | V87 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V87.mp4` | V87 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 12 | 3 | shader | V63 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V63.mp4` | V63 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
+| 12 | 3 | shader | V86 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V86.mp4` | V86 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 13 | 1 | demo | V42 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V42.mp4` | V42 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 13 | 2 | story | V17 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V17.mp4` | V17 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 13 | 3 | film or 3D | V30 | b | `V30-b.mp4` | V30 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
@@ -95,21 +95,21 @@ the sprint can hear, so listen before posting.
 | 22 | 1 | film or 3D | V28 | b | `V28-b.mp4` | V28 | TikTok, Reels, Shorts, X | ready | `/blender-online/` |
 | 22 | 2 | film or 3D | V74 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V74.mp4` | V74 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 22 | 3 | demo | V88 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V88.mp4` | V88 | TikTok, Reels, Shorts, X | ready | `/ai-logo-generator/` |
-| 23 | 1 | story | V20 | a | — | V20 | TikTok, Reels, Shorts, X | waiting | `/text-to-animation/` |
+| 23 | 1 | demo | V36 | c | `V36-c.mp4` | V36 | TikTok, Reels, Shorts, X | ready | `/ai-creative-agent/` |
 | 23 | 2 | story | V18 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V18.mp4` | V18 | TikTok, Reels, Shorts, X | ready | `/ai-video-maker/` |
 | 23 | 3 | shader | V08 | a | `V08-a.mp4` | V08 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 24 | 1 | story | V46 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V46.mp4` | V46 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
-| 24 | 2 | shader | V86 | a | — | V86 | TikTok, Reels, Shorts, X | waiting | `/text-to-animation/` |
-| 24 | 3 | demo | V91 | a | — | V91 | TikTok, Reels, Shorts, X | waiting | `/ai-video-editor/` |
+| 24 | 2 | shader | V63 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V63.mp4` | V63 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 | 28 | 1 | shader | V81 | a | `claude/sprint-07-sound-designer`: `moody/sprint/work/07-sound-designer/media/V81.mp4` | V81 | TikTok, Reels, Shorts, X | ready | `/text-to-animation/` |
 
 V75 has day 6, post 3, early enough to say something about its invitation; V14 moved from there to day 19, and V20,
 not passed, to day 23.
-V82, V85, V87, and V88 are not in the public feed yet (read at 21:26 UTC): until they are, post the files named here.
-V82 took V18's row on day 8, six days after V27 and eight before V68. V85, the one fact of the newest passes, took V08's
-on day 5. V87 took V46's on day 12, a Thursday or Friday if day 1 is near 27 December. V88, the third demo, is on day 22,
-after V80 and V83. V18 and V08 moved to day 23, V46 to day 24. V81 and V16 answer the same question, so V81 waits until day 28, three weeks after V16. The
-days from 25 to 28 have open slots for the films still to pass.
+V85, V87, and V88 reached the public feed, and so did V20, V86, and V91 (read at 22:25 UTC).
+V20 has V82's row on day 8. V91, the second new demo, is on day 8 too, before V83 and V88, and V36 took the row V20
+left on day 23. V86 has V63's row on day 12, a week after V85, the other fact from the same hand; V63 moved to day 24.
+V85 is on day 5, V87 on day 12, and V88 on day 22. V18 and V08 are on day 23, V46 on day 24. V81 and V16 answer the
+same question, so V81 waits until day 28, three weeks after V16. The days from 24 to 28 have open slots for the films
+still to pass.
 
 ## Why these fifteen first
 
@@ -143,7 +143,7 @@ is taken to be the middle 3:4 of the cover; no profile on a phone was looked at.
 ## The invitations
 
 Films begun since 26 December, 18:00 UTC end on a line of their own that invites the viewer to make a video by chatting.
-Once people have watched them, this table is where the angles are compared. V75 is on day 6, V85 on day 5, V82 on day 8, V87 on day 12, V88 on day 22, and V86 and V91 on day 24.
+Once people have watched them, this table is where the angles are compared. V75 is on day 6, V85 on day 5, V91 on day 8, V86 and V87 on day 12, and V88 on day 22. V82 waits.
 
 | Film | Angle | Words |
 |---|---|---|
