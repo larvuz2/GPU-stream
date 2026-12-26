@@ -69,7 +69,7 @@ vec3 inside(vec2 p, float t, float soft)
     float hope = smoothstep(12.0, 12.6, t);
     vec3 ours = at(OURS, t);
     float hop = won * abs(sin((t - 15.0) * 7.0)) * 26.0 * exp(-0.5 * max(t - 15.0, 0.0));
-    vec2 head = vec2(385.0 + 0.12 * (ours.x - 430.0), 600.0 + 0.2 * (ours.y - 560.0) - hop);
+    vec2 head = vec2(315.0 + 0.06 * (ours.x - 665.0), 600.0 + 0.2 * (ours.y - 560.0) - hop);
     vec2 q = p - head;
 
     // Coat, neck, hair behind.
@@ -113,22 +113,49 @@ vec3 inside(vec2 p, float t, float soft)
         paint(col, vec3(0.55, 0.16, 0.16), mouth, soft);
     }
 
-    // The arm, and the finger on the glass just under the drop it is rooting for; both fists up when it wins.
-    vec2 tip = ours.xy + vec2(-ours.z * 0.9 - 26.0, ours.z * 0.8 + 28.0);
+    // The arm, and a finger on the glass beside the road of the drop it is rooting for, from the side and never
+    // higher than the chin; both fists up when it wins.
+    vec2 tip = vec2(ours.x - ours.z - 24.0, max(ours.y + 50.0, head.y + 370.0));
     vec2 shoulder = head + vec2(-230.0, 500.0);
     tip = mix(tip, head + vec2(-290.0, -30.0 + 40.0 * sin(t * 14.0) * exp(-(t - 15.0))), won);
-    vec2 wrist = tip + mix(vec2(-70.0, 130.0), vec2(10.0, 120.0), won);
+    vec2 wrist = tip + mix(vec2(-165.0, 55.0), vec2(10.0, 120.0), won);
     paint(col, vec3(0.55, 0.33, 0.05), seg(p, shoulder, wrist) - 71.0, soft);
     paint(col, vec3(0.90, 0.60, 0.11), seg(p, shoulder, wrist) - 62.0, soft);
-    float hand = smin(length(p - wrist + vec2(-8.0, 6.0)) - 60.0, seg(p, wrist, tip) - 29.0, 20.0);
-    paint(col, vec3(0.55, 0.24, 0.18), hand - 10.0, soft);
+    float palm = length(p - wrist) - 58.0;
+    float hand = smin(palm, seg(p, wrist, tip) - 25.0, 14.0);
+    hand = smin(hand, seg(p, wrist + vec2(-8.0, -30.0), wrist + vec2(8.0, -76.0)) - 22.0, 10.0);
+    paint(col, vec3(0.34, 0.11, 0.09), hand - 11.0, soft);
     paint(col, vec3(0.99, 0.75, 0.60), hand, soft);
+    // The three fingers curled under the pointing one.
+    for (int f = 0; f < 3; f++) {
+        float k = float(f);
+        vec2 knuckle = wrist + vec2(46.0 - 24.0 * k, 16.0 + 17.0 * k);
+        float curl = seg(p, knuckle, knuckle + vec2(22.0, -4.0)) - 14.0;
+        paint(col, vec3(0.34, 0.11, 0.09), curl - 6.0, soft);
+        paint(col, vec3(0.95, 0.69, 0.55), curl, soft);
+    }
+    // The cuff of the sleeve.
+    vec2 arm = normalize(wrist - shoulder);
+    paint(col, vec3(0.78, 0.50, 0.09), seg(p, wrist - arm * 80.0, wrist - arm * 62.0) - 61.0, soft);
     // The other arm rests at the child's side until it goes up.
     {
-        vec2 other = head + vec2(310.0, -10.0 - 40.0 * sin(t * 14.0) * exp(-(t - 15.0)));
+        vec2 other = head + vec2(295.0, -170.0 - 40.0 * sin(t * 14.0) * exp(-(t - 15.0)));
         paint(col, vec3(0.86, 0.57, 0.10), seg(p, head + vec2(230.0, 500.0), mix(vec2(head.x + 300.0, 1500.0), other + vec2(0.0, 90.0), won)) - 62.0, soft);
         paint(col, vec3(0.99, 0.75, 0.60), length(p - mix(vec2(head.x + 300.0, 1500.0), other, won)) - 66.0, soft);
     }
+    return col;
+}
+
+// The child as our drop shows it, upside down: only hair, face, and coat. `u` is the place in the drop, in radii.
+vec3 little(vec2 u)
+{
+    vec2 q = -u;
+    float soft = 0.05;
+    vec3 col = mix(vec3(0.20, 0.28, 0.50), vec3(0.42, 0.55, 0.80), smoothstep(-1.0, 1.0, q.y));
+    paint(col, vec3(0.98, 0.72, 0.14), ell(q, vec2(0.0, 0.86), vec2(0.74, 0.52)), soft);
+    paint(col, vec3(0.24, 0.11, 0.08), ell(q, vec2(0.0, -0.08), vec2(0.50, 0.50)), soft);
+    float face = ell(q, vec2(0.0, 0.02), vec2(0.40, 0.42));
+    paint(col, vec3(0.99, 0.76, 0.61), max(face, -0.20 - q.y), soft);
     return col;
 }
 
@@ -147,7 +174,7 @@ float runner(vec2 p, vec3 now, vec3 before)
 vec2 track(vec2 p, int drop, float t, float width)
 {
     vec2 best = vec2(1e4, 0.0);
-    if (p.x < 340.0 || p.x > 920.0 || p.y < 480.0 || p.y > 1520.0) return best;
+    if (p.x < 520.0 || p.x > 1080.0 || p.y < 480.0 || p.y > 1520.0) return best;
     int last = int(clamp(t * 10.0, 0.0, float(SAMPLES - 1)));
     for (int i = 0; i < last; i += 2) {
         vec3 a = PATH[drop + i], b = PATH[drop + min(i + 2, last)];
@@ -170,13 +197,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     float t = iTime;
     vec2 s = vec2(fragCoord.x, iResolution.y - fragCoord.y) * 1080.0 / iResolution.x;
 
-    // The camera opens on ours, as large as a face, pulls back to the race, and leans in for the pass.
+    // The camera opens on the race, goes close for the swallow, comes back, and leans in for the pass.
     vec3 ours = at(OURS, t);
-    float back = smoothstep(2.9, 4.4, t);
+    float close = smoothstep(1.4, 2.4, t) * (1.0 - smoothstep(3.4, 4.4, t));
     float lean = smoothstep(12.2, 13.6, t) * (1.0 - smoothstep(14.1, 14.8, t));
-    float zoom = mix(mix(3.0, 1.9, smoothstep(0.0, 1.7, t)), 1.14, back) + 0.34 * lean;
-    vec2 aim = mix(ours.xy + vec2(-18.0, 30.0), vec2(575.0, 960.0), back);
-    aim = mix(aim, vec2(670.0, 1080.0), lean);
+    float zoom = mix(1.14, 2.3, close) + 0.34 * lean;
+    vec2 aim = mix(vec2(630.0, 960.0), ours.xy + vec2(-30.0, 30.0), close);
+    aim = mix(aim, vec2(810.0, 1080.0), lean);
     vec2 p = aim + (s - vec2(540.0, 960.0)) / zoom;
     float px = 1080.0 / iResolution.x / zoom;
 
@@ -248,8 +275,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
         }
         float depth = clamp(-d / radius, 0.0, 1.0);
         float slope = 1.0 - depth;
-        vec3 lens = inside(p - n * (slope * radius * 4.2 + 14.0) + vec2(0.0, 40.0), t, 2.0);
-        lens = lens * 1.18 + 0.05;
+        vec3 lens = mine <= c && d >= mine - 0.01
+            ? little((p - ours.xy) / max(ours.z, 1.0))
+            : inside(p - n * (slope * radius * 4.2 + 14.0) + vec2(0.0, 40.0), t, 2.0) * 1.18 + 0.05;
         lens *= 1.0 - 0.70 * smoothstep(0.62, 1.0, slope);
         lens += vec3(0.75, 0.88, 1.0) * 0.55 * smoothstep(0.45, 0.85, slope) * smoothstep(0.3, 0.95, n.y);
         lens += vec3(1.0) * smoothstep(0.93, 0.99, dot(n, vec2(-0.55, -0.83))) * smoothstep(0.30, 0.45, slope) * (1.0 - smoothstep(0.62, 0.75, slope));
@@ -288,7 +316,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
             float fi = float(i);
             float ang = -3.14159 * (0.08 + 0.84 * fi / 13.0);
             vec2 v = vec2(cos(ang), sin(ang)) * (240.0 + 190.0 * hash(vec2(fi, 11.0)));
-            vec2 c = vec2(700.0, FINISH + 30.0) + v * u + vec2(0.0, 420.0 * u * u);
+            vec2 c = vec2(900.0, FINISH + 30.0) + v * u + vec2(0.0, 420.0 * u * u);
             float dd = length(p - c) - 13.0 * (1.0 - u / 1.4);
             col = mix(col, vec3(1.0, 0.92, 0.62), 1.0 - smoothstep(-px, px, dd));
         }

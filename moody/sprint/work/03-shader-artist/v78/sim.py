@@ -35,6 +35,9 @@ NEIGHBOR = (
 )
 
 
+# How far right of its waypoints each lane stands, which keeps every drop and its track off the child's face.
+OURS_SHIFT, FAT_SHIFT = 235, 175
+
 # The drops are drawn larger than the waypoints' radii, for a phone.
 GROWN = 1.3
 
@@ -53,8 +56,8 @@ def glsl() -> str:
     """The three drops' tables, one after another, as GLSL constants."""
     lines = [f"const int SAMPLES = {SAMPLES};", f"const float FINISH = {FINISH};"]
     rows = [
-        "vec3({:.1f},{:.1f},{:.1f})".format(x, y, r * GROWN)
-        for path in (OURS, FAT, NEIGHBOR)
+        "vec3({:.1f},{:.1f},{:.1f})".format(x + shift, y, r * GROWN)
+        for path, shift in ((OURS, OURS_SHIFT), (FAT, FAT_SHIFT), (NEIGHBOR, OURS_SHIFT))
         for x, y, r in (sample(path, i * STEP) for i in range(SAMPLES))
     ]
     lines.append(f"const vec3 PATH[{len(rows)}] = vec3[]({','.join(rows)});")

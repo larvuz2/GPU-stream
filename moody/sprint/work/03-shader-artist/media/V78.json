@@ -1,7 +1,7 @@
 {
   "card": "V78",
   "title": "The race on the window",
-  "style": "GLSL film: two raindrops race down a car window; a child behind the misted glass points at the small one, and every drop shows the child upside down",
+  "style": "GLSL film: two raindrops race down a car window; a child behind the misted glass points along the road of the small one, and the drops show the child upside down",
   "feature": "a film drawn by a shader",
   "claims": [
     {"text": "Drawn in code.", "source": "v78/v78.glsl, v78/sim.py and v78/make.py; moody.tools/text-to-animation/ says Moody makes videos drawn in code"}
@@ -13,5 +13,5 @@
   ],
   "seconds": 18.0,
   "sound": "draft",
-  "remake": "/opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v78/make.py --scale 0.75"
+  "remake": "/opt/moody-tools/bin/python moody/sprint/work/03-shader-artist/v78/make.py --scale 0.67"
 }
