@@ -1,0 +1,22 @@
+{
+ "V75": [
+  {"from": "film", "angle": "swap", "way": "chat", "words": "Name who needs a bigger home, and chat it into a film."},
+  {"from": "scout", "angle": "callback", "way": "describe", "words": "Room for one more in this line. Describe your story, and it becomes the next film."},
+  {"from": "scout", "angle": "first-line", "way": "type", "words": "Type: \"A crab finds a bucket.\" Then type what happens next, and watch your film."}
+ ],
+ "V85": [
+  {"from": "film", "angle": "question", "way": "chat", "words": "What would you fill a sky with? Tell a chat."},
+  {"from": "scout", "angle": "dare", "way": "say", "words": "Outdo three thousand birds. Say what should fly, and get it back as your own film."},
+  {"from": "scout", "angle": "reveal", "way": "conversation", "words": "Nobody filmed these birds. They came out of a conversation. Start one for your own film."}
+ ],
+ "V87": [
+  {"from": "film", "angle": "swap", "way": "chat", "words": "Who has a birthday coming? Chat their party into a film like this."},
+  {"from": "scout", "angle": "first-line", "way": "type", "words": "Type: \"My dragon can't blow out his candles.\" Your own film can start there."},
+  {"from": "scout", "angle": "callback", "way": "write", "words": "Even a dragon needs a hand. Write down your story, and get help drawing the film."}
+ ],
+ "V88": [
+  {"from": "film", "angle": "reveal", "way": "chat", "words": "No camera ever met this fox. Chat one into a video of your own."},
+  {"from": "scout", "angle": "question", "way": "say", "words": "Which animal belongs under two skies? Say it, and see your own video of it."},
+  {"from": "scout", "angle": "dare", "way": "describe", "words": "Fool somebody's eyes better than this fox did. Describe your trick, and make it a video."}
+ ]
+}
