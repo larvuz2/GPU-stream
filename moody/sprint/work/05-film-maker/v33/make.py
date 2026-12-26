@@ -26,6 +26,7 @@ RATE = 48000
 FONT = "/usr/share/fonts/truetype/caveatbrush/CaveatBrush-Regular.ttf"
 INK, RED, PAPER = (24, 22, 28), (184, 56, 38), (244, 236, 218)
 CAPTIONS = [(0.0, 3.6, "One line.", 290, 170, INK), (4.3, 7.8, "The brush never lifts.", 290, 116, INK),
+            (10.4, 13.0, "Then, a mountain.", 290, 130, INK),
             (14.2, 16.8, "All one line.", 290, 150, INK), (17.8, 18.9, "Until now.", 290, 150, INK),
             (19.1, 22.0, "Moody draws films", 252, 100, INK), (19.5, 22.0, "in code", 348, 100, INK),
             (20.0, 22.0, "Open moody.tools", 1418, 104, RED)]

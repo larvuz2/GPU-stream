@@ -183,10 +183,10 @@ Camera camera(float t) {
     }
     V2 follow = sum * (1 / weight);
     float near = 3.5f - .4f * smooth(0, 3, t) - .5f * smooth(8.4f, 10, t);
-    float out = smooth(10.3f, 13.5f, t);
+    float out = smooth(9.5f, 12.4f, t);
     const V2 whole{540, 1012};
     float zoom = near * std::pow(.93f / near, out) * (1 + .025f * smooth(18, 22, t));
-    float pull = smooth(10.1f, 12.9f, t);
+    float pull = smooth(9.3f, 12.0f, t);
     // The tip sits a little under the middle while the camera is close.
     V2 look = follow + V2{0, -140 / zoom} + (whole - follow - V2{0, -140 / zoom}) * pull;
     return {look, zoom};
