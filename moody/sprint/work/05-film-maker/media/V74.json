@@ -1,0 +1,22 @@
+{
+ "card": "V74",
+ "title": "The goldfish and the paw",
+ "style": "C++ drawn film in the manner of C++ 3D Styles: shaded shapes, a glass bowl whose water bends the room, a moonlit sea",
+ "feature": "Films drawn in code",
+ "claims": [
+  {
+   "text": "Moody draws films in code",
+   "source": "https://moody.tools/text-to-animation/, as moody/web/src/site/content/film.ts and generate.ts on main write it; the live page was not opened by this seat. This film itself is v74/bowl.cpp."
+  },
+  {
+   "text": "Open moody.tools",
+   "source": "The sprint's one line at the end."
+  }
+ ],
+ "credits": [
+  "C++ 3D Styles by petergpt and contributors (MIT), for the manner of staging; Archivo Black (OFL); music and effects synthesized in code by the Sound designer (media/V74-bed); no outside models, textures, or sounds."
+ ],
+ "seconds": 20.0,
+ "sound": "draft",
+ "remake": "git fetch origin claude/sprint-07-sound-designer && /opt/moody-tools/bin/python moody/sprint/work/05-film-maker/v74/make.py"
+}
