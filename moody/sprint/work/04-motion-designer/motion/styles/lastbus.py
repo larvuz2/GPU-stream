@@ -22,6 +22,10 @@ CAST = np.array((-215.0, -62.0))
 BLACK = (20, 14, 30)
 GOLD = (255, 214, 110)
 ZOOM = 1.17
+CLEAR = 590
+"""Where Nell stands, ahead of the second bus, so that it sweeps across them rather than appearing over them."""
+BEHIND_BUS = 18.88
+"""When the second bus, pulling out, hides both Nell and the bench: Nell sits down behind it."""
 
 
 def ease(t: float, a: float, b: float) -> float:
@@ -424,8 +428,8 @@ def bus_x(t: float) -> float:
     """The front of the bus, or far off the frame when there is none."""
     if t < 6:
         return float(
-            lerp(870, 735, 1 - (1 - min(1.0, t / 1.1)) ** 2)
-            - 2400 * max(0.0, (t - 2.95) / 1.6) ** 2
+            lerp(770, 735, 1 - (1 - min(1.0, t / 0.4)) ** 2)
+            - 2400 * max(0.0, (t - 1.7) / 1.6) ** 2
         )
     if 14.9 < t:
         return float(
@@ -438,7 +442,7 @@ def bus_x(t: float) -> float:
 def door_open(t: float) -> float:
     """How far the bus door stands open."""
     if t < 6:
-        return ease(t, 0.9, 1.3) * (1 - ease(t, 2.35, 2.8))
+        return ease(t, -0.15, 0.3) * (1 - ease(t, 1.25, 1.65))
     return ease(t, 16.7, 17.1) * (1 - ease(t, 17.7, 18.05))
 
 
@@ -502,7 +506,7 @@ def doors(ctx: Ctx, t: float, x: float) -> None:
 
 def rider(ctx: Ctx, t: float, x: float) -> None:
     """Nell's head and waving hand in the first window of the departing bus."""
-    if not 2.8 <= t < 6:
+    if not 1.6 <= t < 6:
         return
     at = (x + 400, 1290)
     wave = pose(
@@ -523,10 +527,10 @@ def rider(ctx: Ctx, t: float, x: float) -> None:
 
 def nell_now(t: float):
     """Nell's pose, hip, and facing, or `None` while she is out of sight."""
-    if t < 2.85:
-        go = ease(t, 1.15, 2.3)
+    if t < 1.65:
+        go = ease(t, 0.15, 1.15)
         hip = (float(lerp(SEAT, 890, go)), HIP - 8 * abs(np.sin(t * 9)) * (0 < go < 1))
-        p = keyed(t, [(0, 0, SIT), (0.55, 0.5, STAND)])
+        p = keyed(t, [(0, 0, STAND)])
         return (
             walking(p, t * 9.0, np.sin(np.pi * go) ** 0.5 if 0 < go < 1 else 0.0),
             hip,
@@ -534,10 +538,20 @@ def nell_now(t: float):
         )
     if t < 16.6:
         return None
-    go = ease(t, 17.15, 18.55)
-    hip = (float(lerp(890, SEAT, go)), HIP - 8 * abs(np.sin(t * 9)) * (0 < go < 1))
-    face = float(lerp(-1.0, 1.0, ease(t, 18.55, 18.85)))
-    p = keyed(t, [(0, 0, STAND), (18.85, 0.45, SIT), (22.0, 0.4, WAVE)])
+    if t < BEHIND_BUS:
+        go = ease(t, 17.12, 18.02)
+        step = 0 < go < 1
+        p = walking(
+            keyed(t, [(0, 0, STAND)]),
+            t * 9.0,
+            np.sin(np.pi * go) ** 0.5 if step else 0.0,
+        )
+        return (
+            p,
+            (float(lerp(890, CLEAR, go)), HIP - 8 * abs(np.sin(t * 9)) * step),
+            -1.0,
+        )
+    p = keyed(t, [(0, 0, SIT), (22.0, 0.4, WAVE)])
     if t > 20.7:
         swing = 30 * np.sin((t - 20.7) * 6)
         p = {
@@ -547,11 +561,7 @@ def nell_now(t: float):
         }
     if t > 22.4:
         p["hand"] = p["hand"] + (30 * np.sin((t - 22.4) * 8), 0)
-    return (
-        walking(p, t * 9.0, np.sin(np.pi * go) ** 0.5 if 0 < go < 1 else 0.0),
-        hip,
-        face,
-    )
+    return p, (float(SEAT), float(HIP)), 1.0
 
 
 def man_now(t: float):
@@ -726,17 +736,22 @@ def stop(ctx: Ctx, el: Element) -> None:
     rim = lerp((255, 190, 116), (255, 226, 190), dawn_at(t))
     nell = nell_now(t)
     body = figure("nell", nell[0], nell[1], nell[2], t=t) if nell else None
-    bus(ctx, t, x)
-    rider(ctx, t, x)
-    doors(ctx, t, x)
+    leaving = t >= 18.05
+    if not leaving:
+        bus(ctx, t, x)
+        rider(ctx, t, x)
+        doors(ctx, t, x)
     if body is not None:
-        if 2.3 < t < 6 or 16.6 < t < 17.15:
+        if 1.15 < t < 6 or 16.6 < t < 17.15:
             leaf = 111 * (1 - door_open(t)) + 8
             gap = np.zeros((H, W), np.uint8)
             if 2 * leaf < 222:
                 poly(gap, box(x + 34 + leaf, 0, x + 256 - leaf, H))
             body = cv2.bitwise_and(body, gap)
         person(ctx, body, rim)
+    if leaving:
+        bus(ctx, t, x)
+        doors(ctx, t, x)
     if man:
         person(ctx, figure("man", man[0], (man[1][0], man[1][1] + dip), t=t), rim)
 

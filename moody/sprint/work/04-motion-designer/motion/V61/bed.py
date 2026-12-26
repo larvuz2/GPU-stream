@@ -102,11 +102,11 @@ for i, at in enumerate(np.arange(14.6, 24.6, 0.4)):
 for at, m in ((23.9, 72), (24.15, 79), (24.4, 84)):
     add(at, note(m, 1.0), 0.7)
 
-add(0, swell(engine(4.6), 0.05, 1.2), 0.13)
-add(1.0, swell(noise(0.6, 4), 0.02, 0.5), 0.09)
-for at in (2.35, 17.7):
+add(0, swell(engine(3.4), 0.05, 1.2), 0.13)
+add(0.0, swell(noise(0.6, 4), 0.02, 0.5), 0.09)
+for at in (1.4, 17.7):
     add(at, thump(140), 0.35)
-for at in np.arange(1.2, 2.3, 0.35):
+for at in np.arange(0.2, 1.15, 0.35):
     add(at, thump(190, 0.2), 0.2)
 add(4.15, glide(330, 990, 0.3), 0.14)
 for at in (5.1, 5.45, 5.8):
@@ -124,7 +124,7 @@ for at in (14.9, 15.2, 15.55, 22.9, 23.2):
     add(at + 0.13, glide(3100, 2500, 0.08), 0.05)
 add(15.0, swell(engine(4.6), 0.9, 1.0), 0.12)
 add(16.7, swell(noise(0.6, 4), 0.02, 0.5), 0.09)
-for at in np.arange(17.2, 18.5, 0.36):
+for at in np.arange(17.2, 18.0, 0.36):
     add(at, thump(190, 0.2), 0.2)
 add(19.1, thump(120), 0.3)
 add(19.25, glide(400, 800, 0.3), 0.1)

@@ -56,7 +56,7 @@ def scene() -> dict:
                 "until": "end" if k == len(shown) - 1 else cue(k + 1, -4),
                 "text": text,
                 "size": 100,
-                "screen": [0.46, 0.2],
+                "screen": [0.46, 0.174],
                 "arrive": "cut" if k == 0 else "fade",
             }
         )
