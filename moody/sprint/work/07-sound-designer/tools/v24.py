@@ -114,13 +114,13 @@ def main() -> None:
     breathing = synth.seconds(1.8)
     synth.place(marks, noise(1.8, 60, 380, 91) * (np.sin(np.pi * breathing / 1.8) ** 2)[:, None], mother, 0.8)
     for i, note in enumerate(("A2", "E3", "A3", "C#4")):
-        synth.place(bed, synth.pad(hz(note), LENGTH - mother - 0.2 * i, 1.2, 0.8, 1300), mother + 0.2 * i, 0.08)
+        synth.place(bed, synth.pad(hz(note), LENGTH - mother - 0.2 * i, 1.2, 0.3, 1300), mother + 0.2 * i, 0.16)
     end = at("open", -4)
     for i, note in enumerate(("A4", "C#5", "E5", "A5")):
         synth.place(marks, synth.bell(hz(note), 2.6, -0.3 + 0.2 * i), end + 0.3 * i, 0.2)
 
     rest = under(bed, spoken, 15) + under(synth.room(marks, 0.4, 0.14), spoken, 9)
-    finish(video, out, spoken, rest, 0.6)
+    finish(video, out, spoken, rest, 0.2)
 
 
 if __name__ == "__main__":
