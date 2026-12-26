@@ -1,0 +1,1277 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 0,
+ "tail": 0.9,
+ "music": null,
+ "sounds": "synth",
+ "style": "words",
+ "cast": {},
+ "world": {},
+ "beats": [
+  {
+   "at": "start",
+   "title": "Hook"
+  },
+  {
+   "at": {
+    "word": "terrific",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "One"
+  },
+  {
+   "at": {
+    "word": "egregious",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Two"
+  },
+  {
+   "at": {
+    "word": "sophisticated",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Three"
+  },
+  {
+   "at": {
+    "word": "make",
+    "off": 0,
+    "nth": 0
+   },
+   "title": "Make yours"
+  }
+ ],
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.0
+   },
+   "dur": 1,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "TERRIFIC",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.0
+   },
+   "dur": 1,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "terrifying",
+    "off": 8,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.012
+   },
+   "dur": 24,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "terrifying",
+    "off": 34,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.028
+   },
+   "dur": 40,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "EGREGIOUS",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.0
+   },
+   "dur": 1,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "outstanding",
+    "off": 8,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.012
+   },
+   "dur": 24,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "outstanding",
+    "off": 34,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.028
+   },
+   "dur": 40,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "SOPHISTICATED",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.0
+   },
+   "dur": 1,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "spoiled",
+    "off": 8,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.012
+   },
+   "dur": 24,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "spoiled",
+    "off": 34,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.028
+   },
+   "dur": 40,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "which",
+    "off": -4,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.0
+   },
+   "dur": 1,
+   "ease": "linear"
+  },
+  {
+   "at": {
+    "word": "make",
+    "off": 0,
+    "nth": 0
+   },
+   "view": {
+    "at": [
+     540,
+     960
+    ],
+    "zoom": 1.04
+   },
+   "dur": 60,
+   "ease": "linear"
+  }
+ ],
+ "elements": [
+  {
+   "id": "h1",
+   "kind": "text",
+   "at": "start",
+   "until": {
+    "word": "terrific",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "USED TO MEAN",
+   "screen": [
+    0.4675925925925926,
+    0.1875
+   ],
+   "size": 82,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut"
+  },
+  {
+   "id": "h2",
+   "kind": "text",
+   "at": "start",
+   "until": {
+    "word": "terrific",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "THE OPPOSITE",
+   "screen": [
+    0.4675925925925926,
+    0.25
+   ],
+   "size": 96,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "none",
+   "leave": "cut"
+  },
+  {
+   "id": "up0",
+   "kind": "text",
+   "at": 0,
+   "until": {
+    "word": "opposite",
+    "off": -3,
+    "nth": 0
+   },
+   "text": "TERRIFIC",
+   "screen": [
+    0.4675925925925926,
+    0.4166666666666667
+   ],
+   "size": 150,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "slam",
+   "leave": "cut"
+  },
+  {
+   "id": "down0",
+   "kind": "text",
+   "at": {
+    "word": "opposite",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "terrific",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "TERRIFIC",
+   "screen": [
+    0.4675925925925926,
+    0.4166666666666667
+   ],
+   "size": 150,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "slam",
+   "leave": "cut",
+   "angle": 180
+  },
+  {
+   "id": "up1",
+   "kind": "text",
+   "at": 7,
+   "until": {
+    "word": "opposite",
+    "off": -3,
+    "nth": 0
+   },
+   "text": "EGREGIOUS",
+   "screen": [
+    0.4675925925925926,
+    0.5520833333333334
+   ],
+   "size": 130,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "slam",
+   "leave": "cut"
+  },
+  {
+   "id": "down1",
+   "kind": "text",
+   "at": {
+    "word": "opposite",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "terrific",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "EGREGIOUS",
+   "screen": [
+    0.4675925925925926,
+    0.5520833333333334
+   ],
+   "size": 130,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "slam",
+   "leave": "cut",
+   "angle": 180
+  },
+  {
+   "id": "up2",
+   "kind": "text",
+   "at": 14,
+   "until": {
+    "word": "opposite",
+    "off": -3,
+    "nth": 0
+   },
+   "text": "SOPHISTICATED",
+   "screen": [
+    0.4675925925925926,
+    0.6875
+   ],
+   "size": 96,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "slam",
+   "leave": "cut"
+  },
+  {
+   "id": "down2",
+   "kind": "text",
+   "at": {
+    "word": "opposite",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "terrific",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "SOPHISTICATED",
+   "screen": [
+    0.4675925925925926,
+    0.6875
+   ],
+   "size": 96,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "slam",
+   "leave": "cut",
+   "angle": 180
+  },
+  {
+   "id": "w0",
+   "kind": "phrase",
+   "at": {
+    "word": "terrific",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "egregious",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "TERRIFIC",
+   "layout": "stack",
+   "color": "ink",
+   "arrive": "slam",
+   "leave": "cut",
+   "box": [
+    0.08796296296296297,
+    0.140625,
+    0.8472222222222222,
+    0.359375
+   ]
+  },
+  {
+   "id": "m0",
+   "kind": "text",
+   "at": {
+    "word": "terrific",
+    "off": 12,
+    "nth": 0
+   },
+   "until": {
+    "word": "egregious",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "now: great",
+   "screen": [
+    0.4675925925925926,
+    0.390625
+   ],
+   "size": 96,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "q0",
+   "kind": "text",
+   "at": {
+    "word": "terrific",
+    "off": 22,
+    "nth": 0
+   },
+   "until": {
+    "word": "terrifying",
+    "off": -36,
+    "nth": 0
+   },
+   "text": "?",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c00",
+   "kind": "text",
+   "at": {
+    "word": "terrifying",
+    "off": -36,
+    "nth": 0
+   },
+   "until": {
+    "word": "terrifying",
+    "off": -25,
+    "nth": 0
+   },
+   "text": "3",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c01",
+   "kind": "text",
+   "at": {
+    "word": "terrifying",
+    "off": -25,
+    "nth": 0
+   },
+   "until": {
+    "word": "terrifying",
+    "off": -14,
+    "nth": 0
+   },
+   "text": "2",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c02",
+   "kind": "text",
+   "at": {
+    "word": "terrifying",
+    "off": -14,
+    "nth": 0
+   },
+   "until": {
+    "word": "terrifying",
+    "off": -3,
+    "nth": 0
+   },
+   "text": "1",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "was0",
+   "kind": "text",
+   "at": {
+    "word": "terrifying",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "egregious",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "it meant",
+   "screen": [
+    0.4675925925925926,
+    0.4713541666666667
+   ],
+   "size": 76,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "a0",
+   "kind": "phrase",
+   "at": {
+    "word": "terrifying",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "egregious",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "TERRIFYING",
+   "layout": "stack",
+   "color": "accent",
+   "arrive": "slam",
+   "leave": "cut",
+   "box": [
+    0.08796296296296297,
+    0.5052083333333334,
+    0.8472222222222222,
+    0.6979166666666666
+   ]
+  },
+  {
+   "id": "why0",
+   "kind": "text",
+   "at": {
+    "word": "terrifying",
+    "off": 8,
+    "nth": 0
+   },
+   "until": {
+    "word": "egregious",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "it caused terror",
+   "screen": [
+    0.4675925925925926,
+    0.7447916666666666
+   ],
+   "size": 96,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "field1",
+   "kind": "backdrop",
+   "at": {
+    "word": "egregious",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "sophisticated",
+    "off": -4,
+    "nth": 0
+   },
+   "color": "sheet",
+   "arrive": "cut",
+   "sound": "none"
+  },
+  {
+   "id": "w1",
+   "kind": "phrase",
+   "at": {
+    "word": "egregious",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "sophisticated",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "EGREGIOUS",
+   "layout": "stack",
+   "color": "on-sheet",
+   "arrive": "slam",
+   "leave": "cut",
+   "box": [
+    0.08796296296296297,
+    0.140625,
+    0.8472222222222222,
+    0.359375
+   ]
+  },
+  {
+   "id": "m1",
+   "kind": "text",
+   "at": {
+    "word": "egregious",
+    "off": 12,
+    "nth": 0
+   },
+   "until": {
+    "word": "sophisticated",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "now: awful",
+   "screen": [
+    0.4675925925925926,
+    0.390625
+   ],
+   "size": 96,
+   "color": "on-sheet",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "q1",
+   "kind": "text",
+   "at": {
+    "word": "egregious",
+    "off": 22,
+    "nth": 0
+   },
+   "until": {
+    "word": "outstanding",
+    "off": -36,
+    "nth": 0
+   },
+   "text": "?",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c10",
+   "kind": "text",
+   "at": {
+    "word": "outstanding",
+    "off": -36,
+    "nth": 0
+   },
+   "until": {
+    "word": "outstanding",
+    "off": -25,
+    "nth": 0
+   },
+   "text": "3",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c11",
+   "kind": "text",
+   "at": {
+    "word": "outstanding",
+    "off": -25,
+    "nth": 0
+   },
+   "until": {
+    "word": "outstanding",
+    "off": -14,
+    "nth": 0
+   },
+   "text": "2",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c12",
+   "kind": "text",
+   "at": {
+    "word": "outstanding",
+    "off": -14,
+    "nth": 0
+   },
+   "until": {
+    "word": "outstanding",
+    "off": -3,
+    "nth": 0
+   },
+   "text": "1",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "was1",
+   "kind": "text",
+   "at": {
+    "word": "outstanding",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "sophisticated",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "it meant",
+   "screen": [
+    0.4675925925925926,
+    0.4713541666666667
+   ],
+   "size": 76,
+   "color": "on-sheet",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "a1",
+   "kind": "phrase",
+   "at": {
+    "word": "outstanding",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "sophisticated",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "OUTSTANDING",
+   "layout": "stack",
+   "color": "accent",
+   "arrive": "slam",
+   "leave": "cut",
+   "box": [
+    0.08796296296296297,
+    0.5052083333333334,
+    0.8472222222222222,
+    0.6979166666666666
+   ]
+  },
+  {
+   "id": "why1",
+   "kind": "text",
+   "at": {
+    "word": "flock",
+    "off": -12,
+    "nth": 0
+   },
+   "until": {
+    "word": "sophisticated",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "standing out\nfrom the flock",
+   "screen": [
+    0.4675925925925926,
+    0.7447916666666666
+   ],
+   "size": 96,
+   "color": "on-sheet",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "field2",
+   "kind": "backdrop",
+   "at": {
+    "word": "sophisticated",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "which",
+    "off": -4,
+    "nth": 0
+   },
+   "color": "accent",
+   "arrive": "cut",
+   "sound": "none"
+  },
+  {
+   "id": "w2",
+   "kind": "phrase",
+   "at": {
+    "word": "sophisticated",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "which",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "SOPHISTICATED",
+   "layout": "stack",
+   "color": "paper",
+   "arrive": "slam",
+   "leave": "cut",
+   "box": [
+    0.08796296296296297,
+    0.140625,
+    0.8472222222222222,
+    0.359375
+   ]
+  },
+  {
+   "id": "m2",
+   "kind": "text",
+   "at": {
+    "word": "high",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "which",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "now: refined",
+   "screen": [
+    0.4675925925925926,
+    0.390625
+   ],
+   "size": 96,
+   "color": "paper",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "q2",
+   "kind": "text",
+   "at": {
+    "word": "and",
+    "off": -3,
+    "nth": 1
+   },
+   "until": {
+    "word": "spoiled",
+    "off": -36,
+    "nth": 0
+   },
+   "text": "?",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c20",
+   "kind": "text",
+   "at": {
+    "word": "spoiled",
+    "off": -36,
+    "nth": 0
+   },
+   "until": {
+    "word": "spoiled",
+    "off": -25,
+    "nth": 0
+   },
+   "text": "3",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c21",
+   "kind": "text",
+   "at": {
+    "word": "spoiled",
+    "off": -25,
+    "nth": 0
+   },
+   "until": {
+    "word": "spoiled",
+    "off": -14,
+    "nth": 0
+   },
+   "text": "2",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "c22",
+   "kind": "text",
+   "at": {
+    "word": "spoiled",
+    "off": -14,
+    "nth": 0
+   },
+   "until": {
+    "word": "spoiled",
+    "off": -3,
+    "nth": 0
+   },
+   "text": "1",
+   "screen": [
+    0.4675925925925926,
+    0.6041666666666666
+   ],
+   "size": 660,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "was2",
+   "kind": "text",
+   "at": {
+    "word": "spoiled",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "which",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "it meant",
+   "screen": [
+    0.4675925925925926,
+    0.4713541666666667
+   ],
+   "size": 76,
+   "color": "paper",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "a2",
+   "kind": "phrase",
+   "at": {
+    "word": "spoiled",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "which",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "SPOILED",
+   "layout": "stack",
+   "color": "ink",
+   "arrive": "slam",
+   "leave": "cut",
+   "box": [
+    0.08796296296296297,
+    0.5052083333333334,
+    0.8472222222222222,
+    0.6979166666666666
+   ]
+  },
+  {
+   "id": "why2",
+   "kind": "text",
+   "at": {
+    "word": "cheap",
+    "off": -3,
+    "nth": 0
+   },
+   "until": {
+    "word": "which",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "mixed with\ncheaper stuff",
+   "screen": [
+    0.4675925925925926,
+    0.7447916666666666
+   ],
+   "size": 96,
+   "color": "paper",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "which",
+   "kind": "text",
+   "at": {
+    "word": "which",
+    "off": -4,
+    "nth": 0
+   },
+   "until": {
+    "word": "make",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "WHICH ONE\nFOOLED\nYOU?",
+   "screen": [
+    0.4675925925925926,
+    0.34375
+   ],
+   "size": 132,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "slam",
+   "leave": "cut"
+  },
+  {
+   "id": "again0",
+   "kind": "text",
+   "at": {
+    "word": "which",
+    "off": 4,
+    "nth": 0
+   },
+   "until": {
+    "word": "make",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "TERRIFIC",
+   "screen": [
+    0.4675925925925926,
+    0.5729166666666666
+   ],
+   "size": 130,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "again1",
+   "kind": "text",
+   "at": {
+    "word": "which",
+    "off": 9,
+    "nth": 0
+   },
+   "until": {
+    "word": "make",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "EGREGIOUS",
+   "screen": [
+    0.4675925925925926,
+    0.6458333333333334
+   ],
+   "size": 130,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "again2",
+   "kind": "text",
+   "at": {
+    "word": "which",
+    "off": 14,
+    "nth": 0
+   },
+   "until": {
+    "word": "make",
+    "off": -4,
+    "nth": 0
+   },
+   "text": "SOPHISTICATED",
+   "screen": [
+    0.4675925925925926,
+    0.71875
+   ],
+   "size": 96,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "pop",
+   "leave": "cut"
+  },
+  {
+   "id": "cta",
+   "kind": "text",
+   "at": {
+    "word": "make",
+    "off": -4,
+    "nth": 0
+   },
+   "until": "end",
+   "text": "MAKE YOUR\nOWN WORD\nVIDEO AT",
+   "screen": [
+    0.4675925925925926,
+    0.34375
+   ],
+   "size": 128,
+   "color": "ink",
+   "font": "title",
+   "align": "center",
+   "arrive": "slam",
+   "leave": "cut"
+  },
+  {
+   "id": "url",
+   "kind": "text",
+   "at": {
+    "word": "moody",
+    "off": -3,
+    "nth": 0
+   },
+   "until": "end",
+   "text": "moody.tools",
+   "screen": [
+    0.4675925925925926,
+    0.6145833333333334
+   ],
+   "size": 132,
+   "color": "accent",
+   "font": "title",
+   "align": "center",
+   "arrive": "slam",
+   "leave": "cut"
+  }
+ ]
+}
