@@ -429,7 +429,18 @@
     [
      {
       "word": "lifted",
-      "off": 14,
+      "off": 7,
+      "nth": 0
+     },
+     [
+      330,
+      -305
+     ]
+    ],
+    [
+     {
+      "word": "lifted",
+      "off": 20,
       "nth": 0
      },
      [
@@ -666,7 +677,18 @@
     [
      {
       "word": "lifted",
-      "off": 14,
+      "off": 7,
+      "nth": 0
+     },
+     [
+      330,
+      -305
+     ]
+    ],
+    [
+     {
+      "word": "lifted",
+      "off": 20,
       "nth": 0
      },
      [
@@ -696,12 +718,7 @@
       -350
      ]
     ]
-   ],
-   "seen": {
-    "word": "lifted",
-    "off": -3,
-    "nth": 0
-   }
+   ]
   },
   {
    "id": "t1",
@@ -918,7 +935,7 @@
     "nth": 0
    },
    "until": "end",
-   "text": "Open moody.tools\nand tell your own.",
+   "text": "Open moody.tools",
    "size": 78
   }
  ]

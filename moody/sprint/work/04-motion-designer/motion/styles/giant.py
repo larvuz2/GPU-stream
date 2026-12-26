@@ -6,7 +6,8 @@
 Every kind is drawn in world pixels measured from the stage's `center` place (the middle of the floor line), so the
 camera moves them with the puppet. `room` paints the whole wall and floor, the shadow on it, the bed, and the toy
 chest; `candle` and `blanket` are laid over the puppet. The candle is one element both read, so the wall's light and
-the flame stay in the same place.
+the flame stay in the same place. What has not come out yet, the candle before it is lifted and the mouse before it
+has climbed up, is painted by `room` ahead of the chest, so the chest hides it and nothing appears from nothing.
 """
 
 import cv2
@@ -173,19 +174,20 @@ def mouse(
             (-0.37 + 0.04 * near, -0.56 + 0.04 * np.sin(ctx.t * 17 + near * 2.4))
         )
         hand = hand * (1 - wash) + rub * wash
-        stroke(
-            [
-                (-0.08, -0.45 + 0.05 * near),
-                (-0.27 - 0.13 * raised, -0.30 - 0.08 * raised + 0.07 * near),
-                hand,
-            ],
-            0.07,
-        )
+        shoulder = np.array((-0.08, -0.45 + 0.05 * near))
+        elbow = np.array((-0.27 - 0.13 * raised, -0.30 - 0.08 * raised + 0.07 * near))
+        apart = near * raised * giant
+        shoulder += (np.array((0.10, -0.45)) - shoulder) * apart
+        elbow += (np.array((0.36, -0.46)) - elbow) * apart
+        hand += (np.array((0.44, -0.74 + tremble)) - hand) * apart
+        stroke([shoulder, elbow, hand], 0.07)
         shape(oval(hand[0], hand[1], 0.045, 0.045))
         if raised > 0.3 and not wash:
             for finger in (-0.6, 0.0, 0.6):
                 a = np.pi * (1.08 + 0.3 * raised) + finger
-                stroke([hand, hand + 0.11 * np.array((np.cos(a), np.sin(a)))], 0.024)
+                reach = np.array((np.cos(a), np.sin(a)))
+                reach[0] *= -1 if apart > 0.5 else 1
+                stroke([hand, hand + 0.11 * reach], 0.024)
     if thin > 0:
         for dy in (-0.09, 0.0, 0.08):
             stroke(
@@ -208,9 +210,53 @@ def mouse(
     return mask
 
 
+def behind(x: float, y: float) -> bool:
+    """Whether a flame at this offset still has its candle behind the toy chest."""
+    return x > 150 and y > -296
+
+
+def flame_and_wax(ctx: Ctx, x: float, y: float) -> None:
+    """A candle in its holder, its flame at this offset."""
+    fill(ctx, box(x - 13, y + 18, x + 13, y + 82), WAX)
+    fill(ctx, box(x - 34, y + 80, x + 34, y + 96), DARK)
+    lean = 4 * np.sin(ctx.t * 11) + 2 * np.sin(ctx.t * 23)
+    for wide, tall, color in (
+        (17, 46, (255, 150, 60)),
+        (10, 32, (255, 214, 120)),
+        (5, 18, (255, 250, 226)),
+    ):
+        flame = [
+            (x - wide, y + 6),
+            (x - wide * 0.7, y - tall * 0.3),
+            (x + lean * tall / 46, y - tall),
+            (x + wide * 0.7, y - tall * 0.3),
+            (x + wide, y + 6),
+            (x, y + 17),
+        ]
+        fill(ctx, flame, color)
+
+
+def climber(ctx: Ctx, out: float, wash: float) -> None:
+    """The mouse itself, climbing up from behind the chest over the half second after `out` turns zero."""
+    up = min(1.0, out / 15)
+    mx, my = 265, -198 + 190 * (1 - up * up * (3 - 2 * up))
+    body = mouse(ctx, mx, my, 165, 0.0, 1.0, wash)
+    halo = cv2.GaussianBlur(body, (0, 0), 7 * ctx.zoom)
+    paint(ctx, halo, (255, 214, 150), 0.55)
+    paint(ctx, body, (112, 100, 108))
+    head = np.array((mx, my))
+    fill(ctx, oval(0.075, -0.875, 0.075, 0.12, 32) * 165 + head, (214, 138, 134))
+    fill(
+        ctx,
+        oval(-0.19, -0.70, 0.024, 0.030 if not wash else 0.008) * 165 + head,
+        DARK,
+    )
+    fill(ctx, oval(-0.49, -0.598, 0.033, 0.032) * 165 + head, (222, 120, 122))
+
+
 @kind(arrive="cut", sound="none", moves=True)
 def room(ctx: Ctx, el: Element) -> None:
-    """The wall, the shadow on it, the floor, the bed, and the toy chest.
+    """The wall, the shadow on it, the floor, the bed, and the toy chest, with what hides behind it.
 
     Fields: `shadow`, pairs of a cue and `[x, y, u, raised, thin]`; `light`, the candle's `path`; `mouse`, the cue
     it comes out on; `wash`, the cue it starts washing.
@@ -275,58 +321,32 @@ def room(ctx: Ctx, el: Element) -> None:
     fill(ctx, oval(-400, -150, 66, 30), (196, 168, 160))
     line(ctx, [(-450, -137), (-95, -137)], RIM, 3)
 
+    if behind(lx, ly):
+        glow = np.zeros((ctx.H, ctx.W), np.uint8)
+        cv2.fillPoly(glow, [points(ctx, oval(lx, -215, 75, 60))], 255, cv2.LINE_AA)
+        paint(ctx, cv2.GaussianBlur(glow, (0, 0), 24 * ctx.zoom), (255, 232, 170), 0.8)
+        flame_and_wax(ctx, lx, ly)
+    if out >= 0:
+        climber(ctx, out, wash)
+
     fill(ctx, box(165, -175, 400, 25), DARK)
     fill(ctx, box(150, -200, 415, -168), DARK)
     line(ctx, [(150, -200), (415, -200)], RIM, 4)
     line(ctx, box(188, -148, 377, 2), (74, 36, 40), 6, True)
     fill(ctx, oval(282, -95, 16, 20), (130, 74, 50))
 
-    if out >= 0:
-        hop = min(1.0, (out + 1) / 9)
-        mx, my = 265, -198 - 46 * np.sin(np.pi * hop)
-        body = mouse(ctx, mx, my + 55 * (1 - hop), 165, 0.0, 1.0, wash)
-        halo = cv2.GaussianBlur(body, (0, 0), 7 * ctx.zoom)
-        paint(ctx, halo, (255, 214, 150), 0.55)
-        paint(ctx, body, (112, 100, 108))
-        head = np.array((mx, my))
-        fill(ctx, oval(0.075, -0.875, 0.075, 0.12, 32) * 165 + head, (214, 138, 134))
-        fill(
-            ctx,
-            oval(-0.19, -0.70, 0.024, 0.030 if not wash else 0.008) * 165 + head,
-            DARK,
-        )
-        fill(ctx, oval(-0.49, -0.598, 0.033, 0.032) * 165 + head, (222, 120, 122))
-
 
 @kind(arrive="cut", sound="none", moves=True)
 def candle(ctx: Ctx, el: Element) -> None:
-    """The candle in its holder. Fields: `light`, pairs of a cue and the flame's world offset then; `seen`, the cue
-    it leaves its hiding place behind the chest on."""
-    if ctx.since(el.get("seen")) < 0:
-        return
+    """The candle once it is out from behind the chest. Fields: `light`, pairs of a cue and the flame's world offset then."""
     x, y = track(ctx, el.get("light"))
-    fill(ctx, box(x - 13, y + 18, x + 13, y + 82), WAX)
-    fill(ctx, box(x - 34, y + 80, x + 34, y + 96), DARK)
-    lean = 4 * np.sin(ctx.t * 11) + 2 * np.sin(ctx.t * 23)
-    for wide, tall, color in (
-        (17, 46, (255, 150, 60)),
-        (10, 32, (255, 214, 120)),
-        (5, 18, (255, 250, 226)),
-    ):
-        flame = [
-            (x - wide, y + 6),
-            (x - wide * 0.7, y - tall * 0.3),
-            (x + lean * tall / 46, y - tall),
-            (x + wide * 0.7, y - tall * 0.3),
-            (x + wide, y + 6),
-            (x, y + 17),
-        ]
-        fill(ctx, flame, color)
+    if not behind(x, y):
+        flame_and_wax(ctx, x, y)
 
 
 @kind(arrive="cut", sound="none", moves=True)
 def blanket(ctx: Ctx, el: Element) -> None:
-    """The bed's blanket over the puppet's legs. Fields: `pull`, pairs of a cue and `[height]` of its top edge."""
+    """The bed's blanket and base over the puppet's legs. Fields: `pull`, pairs of a cue and `[height]` of its top edge."""
     top = float(track(ctx, el.get("pull"))[0])
     edge = [
         (-430, -150),
@@ -338,6 +358,8 @@ def blanket(ctx: Ctx, el: Element) -> None:
     ]
     fill(ctx, [*edge, (-90, -70), (-430, -80)], (92, 40, 70))
     line(ctx, edge, RIM, 5)
+    fill(ctx, box(-530, -84, -95, 40), DARK)
+    line(ctx, [(-505, -40), (-120, -40)], (74, 36, 40), 6)
 
 
 KINDS = {"room": room, "candle": candle, "blanket": blanket}

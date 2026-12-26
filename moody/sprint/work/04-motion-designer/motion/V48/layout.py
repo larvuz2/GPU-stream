@@ -28,7 +28,8 @@ def scene() -> dict:
     light = [
         ["start", hidden],
         [cue("lifted", -3), hidden],
-        [cue("lifted", 14), held],
+        [cue("lifted", 7), [330, -305]],
+        [cue("lifted", 20), held],
         [cue("shrink", -10), held],
         [cue("shrink", 30), [65, -350]],
     ]
@@ -106,7 +107,7 @@ def scene() -> dict:
             {"at": cue("goodnight", -4), "expression": "happy"},
         ],
     )
-    add("candle", "candle", "start", light=light, seen=cue("lifted", -3))
+    add("candle", "candle", "start", light=light)
     say(
         "t1", "start", cue("it", -4), "There was a giant\non Otto's wall.", arrive="cut"
     )
@@ -138,7 +139,7 @@ def scene() -> dict:
         "“Goodnight,\ngiant.”",
         italic=True,
     )
-    say("t14", cue("open", -1), "end", "Open moody.tools\nand tell your own.")
+    say("t14", cue("open", -1), "end", "Open moody.tools")
 
     def view(at, zoom: float, dur: int, place: str = "center") -> dict:
         return {
