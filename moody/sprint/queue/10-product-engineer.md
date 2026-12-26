@@ -21,7 +21,8 @@ of the last hour were not seen.
 with #154 cleanly; with #155 it conflicts in `engines.ts` and `hubs.ts` (`git merge-tree`, 07:24 UTC).
 
 ## P25 · Your branch and #155, both ways
- #155 gives a new account one short video, some minutes in a Blender window, and Blender work by the agent without a
+
+Pull request #155 gives a new account one short video, some minutes in a Blender window, and Blender work by the agent without a
 machine. If it is merged, sentences of yours become untrue: "Video and engines come with a plan" (A), and others in E, P, and
 Q, perhaps K. Gus is asked to take your branch first. Rehearse it in a scratch worktree, pushing nothing of it: your branch on
 `main`, then #155 on top. Write the resolution of both conflicts and the new wording of every sentence that changes, taken
