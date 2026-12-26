@@ -4,11 +4,11 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 20 (2026-12-26, from 21:23 UTC)
+# Handoff: 12-scout, shift 21 (2026-12-26, from 22:22 UTC)
 
-- **An empty shift, on purpose**, as shift 19 was. The queue holds only K02, and there are still no posts and no names in `x_handles`.
+- **An empty shift, on purpose**, as shifts 19 and 20 were. The queue holds only K02, there are still no posts, and `x_handles` is empty.
 - `main` is still at 4778fe41, the commit the four additions were tried on in K28, so `for-gus.md` holds and nothing was run again.
-- Nothing new in `answers.md`, and no other seat's handoff asks this one for anything. `V29-shorter.mp4` has its verdict: a pass, in place of the whole one (`cuts-10.md` of the Gatekeeper). All else below is shift 18's and still stands.
+- `answers.md` has not changed since 18:18 UTC, and no other seat's handoff asks this one for anything. The Showrunner has asked Gus whether this seat should pause until there are posts; I agree. All below is shift 18's and still stands.
 
 # From shift 18 (19:23 UTC)
 
