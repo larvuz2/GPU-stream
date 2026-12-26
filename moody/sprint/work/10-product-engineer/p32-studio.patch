@@ -1,0 +1,61 @@
+diff --git a/moody/web/src/studio/NewChat.tsx b/moody/web/src/studio/NewChat.tsx
+index 4ec814f77..e31049f72 100644
+--- a/moody/web/src/studio/NewChat.tsx
++++ b/moody/web/src/studio/NewChat.tsx
+@@ -167,6 +167,7 @@ export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, o
+ 
+   return (
+     <main
++      id="main"
+       className="studio-center"
+       aria-labelledby={titleId}
+       onDragEnter={(event) => {
+diff --git a/moody/web/src/studio/Studio.tsx b/moody/web/src/studio/Studio.tsx
+index 9953aa415..55e063afb 100644
+--- a/moody/web/src/studio/Studio.tsx
++++ b/moody/web/src/studio/Studio.tsx
+@@ -613,6 +613,12 @@ export function Studio({
+           data-focus={focus}
+           style={paneShown ? { '--pane-w': `${clampedWidth}px` } : undefined}
+         >
++          <a
++            href="#main"
++            className="btn btn-primary fixed top-3 left-3 z-[60] -translate-y-20 focus-visible:translate-y-0"
++          >
++            Skip to content
++          </a>
+           <Sidebar
+             projects={projects}
+             selectedId={open?.id ?? null}
+diff --git a/moody/web/src/studio/Workspace.tsx b/moody/web/src/studio/Workspace.tsx
+index 47312fbc8..a4da9b3a2 100644
+--- a/moody/web/src/studio/Workspace.tsx
++++ b/moody/web/src/studio/Workspace.tsx
+@@ -42,7 +42,9 @@
+  * A project created from a link into the studio arrives with its first message, which is sent
+  * once the project is open, so it shows as sent at once. One that a visitor's first reply became
+  * as they signed in (`arrived`) opens with that reply in full, the message box focused, and a
+- * polite word that they are signed in.
++ * polite word that they are signed in. One in which nothing is said yet has the message box focused
++ * too, so the first words typed land in it, but on a narrow screen, where the keyboard would cover
++ * the starts it offers.
+  *
+  * A page the agent published opens in a viewer that takes the right column's place
+  * (`ArtifactViewer.tsx`): when the person opens its card, or, on a wide screen, as the agent
+@@ -717,6 +719,7 @@ export function Workspace(props: WorkspaceProps) {
+         <MadeWithViews client={client} projectId={project.id}>
+           <ViewerHost />
+           <main
++            id="main"
+             className="studio-center"
+             aria-label={project.name}
+             inert={filled}
+@@ -893,7 +896,7 @@ export function Workspace(props: WorkspaceProps) {
+               onSubagents={() => {
+                 reveal('working', workingRef);
+               }}
+-              autoFocus={props.arrived === true}
++              autoFocus={props.arrived === true || (untouched && !narrow)}
+             />
+             {props.arrived === true ? (
+               <p className="sr-only" role="status">

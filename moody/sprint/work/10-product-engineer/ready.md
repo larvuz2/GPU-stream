@@ -6,13 +6,16 @@
 
 # Ready for Gus to decide
 
+**The one pull request is written out in `pull-request.md`**: the commands, tried in a fresh clone, the text, and what comes before and after.
+Not `moody/sprint/` alone has to stay out, as this page said before; that page names all three.
+
 **Take this first: `free-lines.patch`.** Since #155 the live pages disagree: some offer a free account one short video, while the
 home page, its answers, the video page, and the guest sign-in say that video needs a plan. The patch corrects only those lines, on
 `main` alone (24). Then the whole branch.
 
 The branch has `main` up to #155 in it, merges with the patch cleanly, and every text now agrees with #155. Pull requests that
 change pages (A, B, C, E, H, K, P, Q, and R) can no longer be opened one by one: W corrects all of them together. **The simplest choice is
-one pull request of the whole branch without `moody/sprint/`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, and AA.
+the one in `pull-request.md`.** What can still go alone: D, F, G, I, J, L, M, N, O, S, T, U, V, Y, Z, AA, AB, and AC.
 Below them are write-ups that change no file. Pictures are in `shots/`.
 
 | Pull request | Commits | Needs first |
@@ -44,6 +47,8 @@ Below them are write-ups that change no file. Pictures are in `shots/`.
 | Y. A new game's card says what needs a plan (26) | `7cf94c3` | |
 | Z. A tall code film (27) | `8a1bca7` | |
 | AA. Two videos on the animation page (28) | `aa32a2a` | you have listened |
+| AB. A lighter home page on a phone (29) | `776b4a1` | |
+| AC. The peaks of the other Cut Room tools (30) | `c197abf`, `83230ba` | T |
 
 A to S were each compiled on the `main` of their day, after what they need. The tests and pictures are of all of them together.
 
@@ -391,9 +396,7 @@ tried removed it. So the encoded file is measured and, if it is over, made again
 4. **Stripped?** Yes. The encoder's noise substitution is also off: each player draws that noise anew, so a measurement
    does not hold for it.
 
-**Same fault, not repaired:** the other Cut Room tools that encode AAC after a limiter (`cut.py`, `edit.py`, `explainer.py`,
-`translate.py`, `minifilm.py`, `reveal.py`) do not measure the result either. They encode in one pass with the picture, so each needs
-its own change. The examples on the site keep their old sound until they are rendered again.
+**Corrected in shift 8:** it also made those files up to 5 dB quieter as a whole. 30 replaces how it is done, so take T and AC together.
 
 ## 22. The Scout's fault 2: a word landed outside its box
 
@@ -496,6 +499,78 @@ presses play. Picture: `shots/p20-films.jpg`.
 
 **Before it ships:** listen to both. Nobody has. The facts of both were checked by their maker against search results only.
 
+## 29. P26: the home page on a slow phone
+
+Commit `Moody site: a phone fetches a small copy of the home page's moving cards`. The film behind the prompt box, 5.5 MB, was three quarters
+of the page. A phone draws its tiles 45 to 75 pixels wide, so up to 960 pixels wide it now gets a copy of 1.5 MB. A visitor whose browser asks to
+save data gets the still picture, as on the other pages. Pictures: `shots/p26-phone.jpg`.
+
+| 390x664, 1.6 Mbit/s, 150 ms, the built site on this machine | Before | Now | Saving data |
+| --- | --- | --- | --- |
+| Downloaded | 7.20 MB | 3.18 MB | 1.39 MB |
+| The last of the film arrives | 36.8 s | 16.6 s | never asked for |
+| The cards start to move | 9.8 s | 7.9 s | never |
+| The page says it has loaded | 10.4 s | 10.5 s | 7.7 s |
+
+1. **Reproduced before?** Yes: the table, and the tester's 6.7 MB on the live page.
+2. **Gone now?** Yes, in Chromium's phone emulation; not on a real phone. The loading time itself did not change: that is the pictures.
+3. **What else could it affect?** At 1366 wide it is the same 6.90 MB. On a narrow window later made wide, the small film stays, a little softer.
+4. **Stripped?** Yes.
+
+## 30. P30: the peaks of the other Cut Room tools
+
+Commit `Moody Cut Room: a cut, a translation, an explainer, and a reveal peak under -1 dBTP`.
+
+**`edit.py` does not have the fault**, though 21 said it did: 0 of 33 finished edits were over, six of them plucked notes. It is left alone. The others do.
+Nearly all of it is in the first 13 thousandths of a second of a clip that opens on a hard sound.
+
+| Real runs, 3 clips that open hard | Before | Now | Loudness now |
+| --- | --- | --- | --- |
+| `cutroom cut` | +1.4 to +3.0 dBTP | -1.7 to -1.1 | -14.0 to -13.6 |
+| `cutroom translate` | +1.4 to +3.0 | -1.7 to -1.1 | -14.0 to -13.6 |
+| `cutroom explainer` | +1.3 to +3.8 | -1.5 to -1.4 | -14.2 to -13.7 |
+| `cutroom reveal` (2 measured before) | -0.4 | -1.4 to -1.1 | -14.1 to -13.4 |
+
+How common: of 53 stretches cut from the middle of a video, 3 were over with the same sound chain, the worst at +0.7.
+
+The finished file is measured. One that is over has its sound alone made again, with a limiter and its first 50 ms faded in, and is only turned down if
+that is not enough. On the 15 worst mixes this costs 0.3 dB of loudness at most; turning the whole file down, as 21 did, cost up to 4.8.
+
+1. **Reproduced before?** Yes: the table.
+2. **Gone now?** Yes: the table, and a new test, which also holds that the picture is the same to the byte and a file under the limit is not touched.
+3. **What else could it affect?** `cutroom motion` shares it. A file under the limit costs one measurement. One that is over has its sound encoded twice.
+4. **Stripped?** Yes. `minifilm.py` was left: it fades its sound in already, and was not measured.
+
+Nobody has listened. It reaches people when the Cut Room's image is built again.
+
+## Not a commit: P31, the prompt box on a phone's first screen
+
+**Yours to decide.** `p31-box.patch` puts the opening paragraph under the box on `/ai-film-maker/`, on narrow screens alone. It is one word a page
+(`boxFirst: true`), and goes on after the pull request. Before and after: `shots/p31-box.jpg`.
+
+| 390x664 | Now | With the patch |
+| --- | --- | --- |
+| `/ai-film-maker/`: the box starts at, its button ends at | 689, 995 | 330, 636 |
+| If all 54 pages followed: box starts below the first screen | 27 pages | 0 |
+| ... its button ends below it | 53 pages | 4 |
+
+I recommend all pages. What it costs: a visitor reads the title and then the box, and what Moody does with the prompt comes after it.
+1. **Reproduced before?** Yes: the table. 2. **Gone now?** Yes, on the built page in Chromium. 3. **What else?** Compared on a third of the pages at 390, 820,
+and 1366 wide: only this page moved, and not at 1366. The paragraph is still before the box for a screen reader. 4. **Stripped?** Yes. Lint, types, and the build pass.
+
+## Not a commit: P32, two bugs in the studio
+
+`p32-studio.patch`, for `main` once #154 is merged or closed; it also applies to #154's branch and to this one, so its session could take it.
+
+| `?demo=movie`, 1366x768 | Before | With the patch |
+| --- | --- | --- |
+| 15: press "Video", then type | Nothing appears | The words are in the message box |
+| 16: Tab presses to the message box | 32 | 4, by "Skip to content" |
+
+1. **Reproduced before?** Yes: the table. 2. **Gone now?** Yes, in the demo, in Chromium. Picture: `shots/p32-studio.jpg`. 3. **What else?** Any project in which nothing
+was said yet now opens with the cursor in its box, on a wide screen only: on a phone the keyboard would cover the starts. 4. **Stripped?** Yes.
+Types and lint pass on `main`; types pass on #154's branch. Not repaired: after an answer is picked, the focus still falls to the page.
+
 ## Not a commit: P23, the demo asks before a machine
 
 `p23-demo.patch` is written and tried, and waits because half of it is in `studio/demo.ts`, which another session is
@@ -504,6 +579,13 @@ is needed with it: without it, a person who stops the turn early and comes back 
 a machine that nobody started. Seen, then gone with the patch. Apply it with `git apply` once that file is free.
 
 It was the demo's only scene with an approval, so with the patch the approval card can no longer be seen in the demo.
+
+## Checks for 29, 30, and the pull request, shift 8
+
+All of `addons/modal/cutroom`: 660 passed, 22 skipped. After the last change of one word there, the two files that test it again: 113 passed. The tree the
+pull request makes, in a fresh clone: all of `moody/control`, 3,545 passed and 196 skipped, all 37 of the web's tests, types, lint, and the build of 58 pages.
+`ruff`, `codespell`, and the vendored-skills hook passed on the whole tree; the Rust hooks, the two that build with Rust, and `web-lint`, which
+does not read Moody's web, were left out. Only Chromium was used. The sound was measured, not listened to.
 
 ## Checks for 24 to 28, shift 7
 

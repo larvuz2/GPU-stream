@@ -1,0 +1,61 @@
+diff --git a/moody/web/src/site/SitePage.tsx b/moody/web/src/site/SitePage.tsx
+index 0760ece1..f3cca25a 100644
+--- a/moody/web/src/site/SitePage.tsx
++++ b/moody/web/src/site/SitePage.tsx
+@@ -93,10 +93,10 @@ export function SitePage({ site, view }: SitePageProps) {
+   return (
+     <SiteShell site={site} links={links}>
+       <section className="hero" aria-labelledby="page-title">
+-        <div className="shell grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-end">
+-          <div>
++        <div className="shell grid grid-cols-[minmax(0,1fr)] gap-x-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-[1fr_auto]">
++          <div className="lg:self-end">
+             <Breadcrumb cluster={cluster} label={label} />
+-            <p className="eyebrow mt-10 animate-rise text-fg">
++            <p className={`eyebrow ${page.boxFirst === true ? 'mt-5 lg:mt-10' : 'mt-10'} animate-rise text-fg`}>
+               <span className="size-2 bg-fg" aria-hidden="true" />
+               {page.eyebrow}
+             </p>
+@@ -106,11 +106,13 @@ export function SitePage({ site, view }: SitePageProps) {
+             >
+               {page.h1}
+             </h1>
+-            <p className="lede mt-6 max-w-xl animate-rise text-[1.0625rem] [animation-delay:120ms] sm:text-lg">
+-              <Prose text={page.lede} />
+-            </p>
+           </div>
+-          <div className="animate-rise [animation-delay:180ms]">
++          <p className={`lede mt-6 max-w-xl animate-rise text-[1.0625rem] [animation-delay:120ms] sm:text-lg ${page.boxFirst === true ? 'max-lg:order-last' : ''}`}>
++            <Prose text={page.lede} />
++          </p>
++          <div
++            className={`${page.boxFirst === true ? 'mt-6' : 'mt-10'} animate-rise [animation-delay:180ms] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:self-end`}
++          >
+             <PromptBox start={page.start} />
+             <p className="mt-3 text-sm text-faint">{page.startLine ?? START_FREE}</p>
+           </div>
+diff --git a/moody/web/src/site/content/film.ts b/moody/web/src/site/content/film.ts
+index 71e7a03e..4c4e1b43 100644
+--- a/moody/web/src/site/content/film.ts
++++ b/moody/web/src/site/content/film.ts
+@@ -40,6 +40,7 @@ const PLANS = listFormat.format(
+ export const filmPages: readonly ContentPage[] = [
+   {
+     slug: 'ai-film-maker',
++    boxFirst: true,
+     cluster: 'film',
+     keyword: 'ai film maker',
+     title: 'AI Film Maker: Write, Shoot, and Cut a Film | Moody AI',
+diff --git a/moody/web/src/site/types.ts b/moody/web/src/site/types.ts
+index ceaf5fa5..58649248 100644
+--- a/moody/web/src/site/types.ts
++++ b/moody/web/src/site/types.ts
+@@ -98,6 +98,8 @@ export interface ContentPage {
+   start: PageStart;
+   /** The line under the prompt box, where the page's job needs a plain one of its own instead of `START_FREE`. */
+   startLine?: string;
++  /** Whether the prompt box stands above the lede on a narrow screen, so a phone's first screen has it. */
++  boxFirst?: boolean;
+   /** The catalog apps the page's job runs in (`catalog.json`, `apps[].id`), the most central first; none on the pricing page. */
+   apps: readonly string[];
+   /** The body, in reading order: four to seven sections. */
