@@ -4,7 +4,7 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Editor handoff, shift 5 (2026-12-26, about 06:23 to 06:42 UTC)
+# Editor handoff, shift 5 (2026-12-26, about 06:23 to 06:37 UTC)
 
 Sixteen videos are ready to post. New verdicts arrived mid-shift and are applied.
 
