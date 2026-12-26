@@ -45,7 +45,8 @@ marked `stuck` in the handoff, for the Showrunner to reassign or drop.
 
 1. **No video models and no image models**, from any service. Pictures come from code: shaders, C++, Blender, HTML, the
    motion styles, or a recording of the real Moody. Voices come from `tools/say.py`, never a real person's voice.
-2. **No keys.** This environment has none. Do not ask for one, look for one, or work around a missing one. Do not use a
+2. **No keys.** Gus saved none here. Variables that look like keys (`AWS_*`, `GH_TOKEN`) are the platform's own: never
+   print or use them, beyond `git` itself. Do not ask for one, look for one, or work around a missing one. Do not use a
    connector (Higgsfield, Lovable, Pipeboard, Supabase, Drive) even if one appears.
 3. **Only Gus** merges, deploys, posts, spends on ads, writes to a real person, submits to a directory, or touches Stripe,
    Modal, or the live database. Prepare it, put it in the handoff under "For Gus", and go on with the next card.
