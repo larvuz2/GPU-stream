@@ -136,7 +136,7 @@ parts ([shot writing](shot-writing.md)):
 
 - **Depth** the panel only hints at: something near and soft in the foreground, something small and
   far, and where in the frame each is.
-- **The world**: where the light comes from and how it changes, and three things or more that move
+- **The world**: where the light comes from and how it changes, and two or three large things that move
   by themselves (rain on the pane, the lamp's sway, steam), each with its direction and pace.
 - **The movement**: the action in order with its times, eyes first, the reaction of the one not
   speaking, and the camera's move from start to end.

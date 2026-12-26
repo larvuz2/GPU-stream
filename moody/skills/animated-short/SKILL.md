@@ -172,7 +172,8 @@ motion can differ from the draft's: look at it before you show it.
   none, with its start, end, and speed; two phases are said in order. Two moves at once make the
   model choose, and it chooses badly.
 - **Write every shot in full** (the `cinematic` skill's `references/shot-writing.md`): three
-  planes, the main action, a second one, and three things moving by themselves.
+  planes, one or two large actions told fully with the reaction they cause, and two or three large things
+  moving by themselves.
 - **Say what is seen, in time order, with seconds.** "0-2 s: the tail sweeps left" is acted;
   "majestic and alive" is not.
 - **Subjects stay where they are put.** Say where each one is in the frame and that it stays

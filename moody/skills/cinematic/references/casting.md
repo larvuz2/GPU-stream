@@ -150,7 +150,7 @@ Write it as a map of an empty set, in 100 to 160 words before the closing senten
   people come in by.
 - **The light**: each source by where it is and its color, the key light first, with the time of day.
   The takes copy that light.
-- **At least three things that can move by themselves** (a fan, a curtain, a hanging sign, water,
+- **Two or three large things that can move by themselves** (a curtain, a hanging sign, water,
   steam, traffic past the glass), so a shot has a living backdrop to name.
 - **Who lives there**, told by what they left out, and the plants or objects the story comes back to.
 

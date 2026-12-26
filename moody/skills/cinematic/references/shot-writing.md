@@ -8,7 +8,7 @@
 
 The one standard for every shot of every video prompt: a take's beats, a single clip, an
 animated short. A video model fills whatever the words leave open, so a shot is written until
-it has **nothing left to invent**, and holds **more to see than one viewing takes in**. The
+it has **nothing left to invent**, with every word spent on something **large enough to see**. The
 detail is written once, on the take card, which is the prompt that is sent: a beat is written
 for the video model in full, and the card folds it for the person.
 
@@ -17,7 +17,10 @@ all over 10 shots and 45 seconds, its shots about 660 of those words, with near,
 said in them and 4 cameras of 10 locked off. A take they found thin was 9 shots with 6 locked
 off and not one word of depth; it spent its words on limits and hands. The person asks for
 prompts far fuller than either, every shot and the general part alike, and the numbers below are
-that standard. Everything else here is craft judgment, not a fact about a model.
+that standard. In one test, one 45-second clip from each of two prompts, a long prompt showed
+105 written details in full against a short one's 55, but only 9 of its 43 later steps in chains
+of small actions and 16 of its 82 tiny motions. Everything else here is craft judgment, not a
+fact about a model.
 
 ## The five parts
 
@@ -50,28 +53,28 @@ Every beat has five written parts, in this order.
 
 ### `action`: what the people do
 
+- One large action and the reaction it causes; two and the reaction in a shot of 4 to 5 seconds
+  ([The action](#the-action)).
+- Each told fully: which hand, how the weight shifts, the path across the frame, how the face
+  changes, and where it ends.
 - In order, with times inside the shot where it helps ("0 to 1.5 s: ..."), counted from the shot's
   own start, so they hold when the shot moves.
-- Eyes first, then the head, then the hands, then the body.
-- Weight and follow-through: what sags, swings, lands, or settles a beat later.
-- Where someone crosses the frame from and to, who touches or blocks what, and how it ends.
 - The one who is not speaking reacts.
-- A second action in another plane that sets up a later shot.
 
 | Weak | In full |
 |---|---|
-| "She looks scared and hides the letter." | "0 to 1 s her eyes drop to the letter; then her head; then her left hand flattens over it and drags it off the table edge into her lap, her shoulders rising. Behind her the door handle turns a quarter and stops." |
+| "She looks scared and hides the letter." | "0 to 1.5 s her left hand slaps down over the letter and drags it off the table edge into her lap, elbow flying back. Then she hunches over it, shoulders up to her ears, mouth tight, eyes wide on the door." |
 
-### `world`: the light and everything that moves by itself
+### `world`: the light and what moves by itself
 
 - Where the key light comes from, what it falls on, what it leaves dark, and how it moves or
   changes during the shot.
-- Three or more things moving on their own, each with its direction, speed, rhythm, and the
-  moment it starts, never in step.
+- Two or three things large enough to read on a phone, each with its direction, its speed, and
+  what it does to the people or the light ([The living world](#the-living-world)).
 
 | Weak | In full |
 |---|---|
-| "Cozy kitchen ambience." | "Lamp light from the upper right falls on her hands and leaves the left wall dark. Steam leans left off the cup in slow curls; rain runs down the pane, one fat drop stopping and starting; from the second second the lamp chain swings, barely, and settles." |
+| "Cozy kitchen ambience." | "Lamp light from the upper right falls on her hands and leaves the left wall dark. Rain pours down the window in broad sheets; steam rolls off the pot to the left and veils the door; the hanging lamp swings, carrying its light across her face and back." |
 
 ### `sound`: what is heard
 
@@ -108,37 +111,45 @@ something, or a named emptiness, where it matters.
 
 ## The living world
 
-At least **three things move by themselves** in every shot, each with a direction, a speed, a
-rhythm, and a start offset. "The curtain breathes inward, its hem lifting from left to right
-and settling a beat later" is one; "the curtain moves" is none. Never let them pulse together.
-Take them from the place:
+**Two or three large things move by themselves** in every shot: each a mass that reads on a
+phone, with a direction, a speed, and what it does to the people or the light. "The curtain
+billows in from the left and throws its shadow across his face" is one; "the curtain moves" is
+none. Take them from the place:
 
 | Source | What moves |
 |---|---|
-| Light | a sweep of headlights, a cloud's shadow, a tube flickering, ripples on a wall |
-| Air | steam, smoke, dust in a beam, a loose page, hair, a hanging tag turning |
-| Water | drops on glass, a drip into a basin, a ring spreading in a cup |
-| Cloth | a curtain, an apron string, washing on a line, a flag |
-| Machines | a fan, a clock's second hand, a conveyor, a vending machine's blink |
-| Animals | a tail at the frame's edge, moths, a gull landing, fish behind glass |
-| People | a passer-by, a waiter crossing, someone far off folding a chair |
-| Screens and signs | a scrolling board (no readable words), a sign buzzing off and on |
-| Weather | rain, snow, wind in leaves, heat shimmer |
+| Light | a sweep of headlights, a cloud's shadow, a swinging lamp, ripples over a wall |
+| Air | steam, smoke, loose pages in a flurry, snow |
+| Water | rain down a window, a flood across a floor, surf, a fountain |
+| Cloth | a curtain, a coat in the wind, washing on a line, a flag |
+| Machines | a fan, a conveyor, a turning washer drum, a passing train |
+| People and animals | traffic, a crowd, a waiter crossing, a flock lifting |
 
-A **locked-off shot is alive inside**: the camera holds still and the world does not. A still
-camera over a still room is the thinnest shot there is.
+Leave out what is not drawn: dust, single hairs, clock hands, a glint on varnish, a count of
+flickers. A **locked-off shot is alive inside**: the camera holds still and the world does not.
 
 ## The action
 
-- **Three things happen in every shot**: the main action, single and clear; a second action in
-  another plane; and the living world. Where the main action has two halves, give the shot two
-  shots or keep one half for the second plane.
-- **Eyes, head, hands, body**, in that order, is how a decision reads. A character never "is"
-  anything: say what their body does.
+- **Up to 3 seconds, one large action and the reaction it causes; 4 to 5 seconds, two and the
+  reaction.** Each is told fully (which hand, how the weight shifts, the path across the frame,
+  how the face changes, where it ends) rather than as five small ones in a row, whose later steps
+  drop out.
+- **A small event the story needs is the whole of its own close shot**, or it is not seen.
+- A character never "is" anything: say what their body does.
 - **Times** fix the order where it matters, counted from the shot's own start: "0 to 1 s", "at 2.4
   s", "on the last half second". Only the `music` paragraph counts from the start of the take.
 - **Cross the frame** with a named start and end: "enters bottom right, passes in front of her,
   exits middle left".
+
+**Before the take, check each shot:**
+
+- **Causes are drawn**: what makes the next thing happen is in the picture and large (the mop and
+  the painted sea it drains, both in one frame).
+- **Changes are seen**: a prop that changes place is seen going there, and the place's state
+  carries over a cut or is seen to change (a flood drains on screen).
+- **Sides agree**: "over his right shoulder" never contradicts the side `staging` gives him.
+- **One prop of a kind**: a mop in his hand and a mop in the foreground come out as two mops, so
+  say where the only one is.
 
 ## The camera
 
@@ -281,12 +292,14 @@ held, new information every shot, and a last shot that lands.
 
 ## What not to spend words on
 
-Words go to what is seen. Leave out: limits said again in each shot; how many fingers a hand
-has; lists of things that must not appear (two sentences in `avoid` at most); costume detail a
-character sheet already shows, beyond the one mark that names them; feelings with no body in
-them; praise words ("stunning", "cinematic", "epic"). An endpoint that reads one paragraph gets
-the same content as one paragraph. A clip made from its first frame is not told what the still
-already shows: its words go to the motion, in every plane.
+Words go to what is seen: the body, the face, the path, the composition, and the light. Leave
+out: the later steps of a chain of small actions; tiny motion (dust, single hairs, clock hands, a
+glint, "twice fast and once slow", three things stirring at once in the back); limits said again
+in each shot; how many fingers a hand has; lists of things that must not appear (two sentences in
+`avoid` at most); costume detail a character sheet already shows, beyond the one mark that names
+them; feelings with no body in them; praise words ("stunning", "cinematic", "epic"). An endpoint
+that reads one paragraph gets the same content as one paragraph. A clip made from its first frame
+is not told what the still already shows: its words go to the motion.
 
 ## Four shots written in full
 
@@ -299,10 +312,10 @@ references.
 {
   "start": 0,
   "end": 4,
-  "camera": "Extreme wide, 24mm, from the landing above a laundromat's back stairs, looking down; a slow crane to counter height toward the one lit machine, arriving as it stops. Deep focus.",
-  "frame": "Top: a strip window, the wet street beyond. Center: @iris, small, back to us, on a cracked orange chair, a laundry basket at her feet. Left: a wall of dark drum doors like portholes. Right: the one turning machine, lit from inside, a red towel tumbling past its glass. Foreground bottom right, soft and huge: the stair rail with a forgotten red mitten.",
-  "action": "0 to 2 s only her heel taps. At 2 s the machine slows and the towel falls; her heel stops a beat later; her eyes lift, then her head. 3 s outside, top left, a figure with no umbrella passes right to left, slows, and stops with its back to the glass.",
-  "world": "A cold tube upper left dips twice; the drum's warm glow slides off her cheek and the chair as it stops. Rain crawls down the window in crooked lines; a flyer lifts and drops in the vent's draft; a drip from the ceiling rings in a bucket bottom left.",
+  "camera": "Extreme wide, 24mm, from the landing above a laundromat's back stairs, looking down; a slow crane to counter height toward the lit machine. Deep focus.",
+  "frame": "Top: a strip window, the wet street beyond. Center: @iris, small, back to us, on a cracked orange chair, a laundry basket at her feet. Left: a wall of dark drum doors like portholes. Right: the one turning machine, lit from inside. Foreground bottom right, soft and huge: the stair rail.",
+  "action": "0 to 2 s only her heel taps, the whole knee bouncing. At 2 s the machine stops dead; her heel stops a beat later, mid-tap, and hangs. 3 s she turns her whole head up to the window, where a tall figure with no umbrella passes right to left, stops, and stands with its back to the glass. She pulls the basket hard against her ankle.",
+  "world": "A cold tube upper left lights the floor and leaves the corners black; the drum's warm glow slides off her cheek and the chair as it stops, so that she turns blue. Rain pours down the window in broad crooked sheets; the headlights of a passing car sweep the wall of drum doors from left to right.",
   "sound": "Rain on the window, the tube's buzz, the drum's wet thumps slowing to a last thud at 2 s; her heel on tile, stopping; one drip in the bucket."
 }
 ```
@@ -314,9 +327,9 @@ references.
   "start": 12,
   "end": 17,
   "camera": "Over @teo's right shoulder onto @lena, medium close-up, 65mm, eye level, at a ferry's rail; a slow drift right to left that ends on her eyes.",
-  "frame": "Foreground left, soft: the back of his shoulder, brown collar flicking. Center right, sharp: Lena, facing left, black hair across her mouth, a paper ticket folded in her fingers. Top right: harbor lights, small and blurred. Bottom: the wet rail, his hand a finger's width from hers. Middle left, far: a deckhand coiling rope.",
-  "action": "0 to 1.5 s her eyes drop to their hands, then lift. 2 s she draws the hair off her mouth with the hand holding the ticket, starts to speak, stops, and looks out at the water. At 3 s her little finger moves onto his; his shoulder goes still and rises with one breath. 4 s she speaks, not looking at him. The deckhand glances once, slings the coil over his shoulder, and walks out left.",
-  "world": "A low warm deck lamp, upper left, lights her cheek and the rim of his ear; the sea behind darkens from blue to slate. Her scarf snaps out to the right unevenly; the wake slides past right to left in white seams; a gull hangs at the top edge and drops away late.",
+  "frame": "Foreground left, soft: the back of his shoulder, brown collar flicking. Center right, sharp: Lena, facing left, black hair across her mouth. Top right: harbor lights, small and blurred. Bottom: the wet rail, his hand a finger's width from hers. Middle left, far: a deckhand coiling rope.",
+  "action": "0 to 2 s her eyes drop to their hands on the rail, then she draws the wet hair off her mouth with the whole of her left hand and looks out at the water, chin raised. At 3 s she slides her right hand along the rail until it covers his; his shoulder rises with one breath and stays up, and his head turns toward her. 4 s she speaks without looking at him, the corner of her mouth fighting a smile.",
+  "world": "A low warm deck lamp, upper left, lights her cheek and his ear; the sea behind darkens from blue to slate. Her long scarf streams out to the right, lifting across the harbor lights; the wake slides past right to left in broad white seams.",
   "sound": "Engine thrum through the deck, water along the hull, the scarf snapping. @lena (@lena-voice, quiet, almost lost in the wind): \"You could miss your stop.\""
 }
 ```
@@ -329,8 +342,8 @@ references.
   "end": 23,
   "camera": "Full shot, 24mm, knee height, tracking fast right to left with @pim through a street market; on the last second it overtakes him, swings round, and faces him.",
   "frame": "Center: Pim sprinting left, a three-tier cake box in both arms, chin over the top. Top: striped awnings and paper pennants rushing past. Foreground bottom, streaking: orange crates and a sack of onions. Background right: @aunt-vera on a delivery tricycle, standing on the pedals, gaining. Far left: two men carry a pane of glass into the path, their legs seen through it.",
-  "action": "0 to 2 s his eyes jump from box to glass; he ducks, knees wide, the box held level, and slides under the pane on the soles of his shoes. 2.5 s the lid lifts and claps shut. 3 s Vera swerves through the crates and fruit bounces after him; a vendor catches one orange without looking up. 4 s Pim stumbles, saves the top tier with his chin, and grins.",
-  "world": "Hard late sun from the left stripes everything through the awnings, his face flashing bright and dark. Pennants whip unevenly; pigeons burst up a beat before he arrives; grill smoke drifts left to right, against the chase; the glass throws one white flare across the lens.",
+  "action": "0 to 2 s Pim throws his weight back, drops to his knees, and slides under the pane of glass on his shins, both arms stretched high to keep the box level, eyes on the lid. 2.5 s he springs up, running again, chin clamping the top tier. 3 s Vera swerves through the orange crates, leaning hard, and fruit bounces across the street behind him; he glances back and grins.",
+  "world": "Hard late sun from the left stripes everything through the awnings, his face flashing bright and dark. The striped awnings billow above; grill smoke rolls left to right, against the chase; a flock of pigeons bursts up in front of him and clears to the top of the frame.",
   "sound": "Slapping soles, the tricycle bell, oranges thumping, the men shouting. @pim (@pim-voice, breathless, cheerful): \"Coming through! It's three tiers!\""
 }
 ```
@@ -342,9 +355,9 @@ references.
   "start": 24,
   "end": 26,
   "camera": "Insert, 100mm macro, straight down on a hotel desk; a very slow push to the key hooks, racking from fingertip to paper tag.",
-  "frame": "Center: the brass hook, its tag still swinging on a loop of green thread. Bottom left, soft: @marek's knuckles on an open ledger Top right: a bell's rim. Top left: three empty hooks furred with dust.",
-  "action": "0 to 0.8 s his finger rises into frame. 0.8 s it stops the tag. 1.2 s it turns the tag over: the back is clean.",
-  "world": "Green lamplight from the right cuts across the hooks ; the next tag turns lazily the other way; a moth's shadow crosses the ledger late.",
+  "frame": "Center: the brass hook, its tag still swinging on a loop of green thread. Bottom left, soft: @marek's knuckles on an open ledger Top left: three empty hooks furred with dust.",
+  "action": "0 to 1 s his hand comes in from bottom left and catches the swinging tag between finger and thumb. 1.2 s he flips it over: the back is clean.",
+  "world": "Green lamplight from the right cuts across the hooks and leaves the drawer below black; the swaying lamp slides it off the tag and back.",
   "sound": "The tag's dry tick on brass, the ledger creaking under his wrist, a lift cable humming far above."
 }
 ```

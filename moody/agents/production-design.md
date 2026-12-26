@@ -34,8 +34,8 @@ for word. These images exist so that every later picture and shot shows the same
   people". Write it as a map, in 100 to 160 words: something in the foreground to shoot through,
   the open middle where people play, and a background with depth past a door or a window; the left
   wall, the right wall, the ceiling, and the floor; the door people come in by; the time of day and
-  each light by place and color, the key light first; at least three things that can move by
-  themselves (a fan, a curtain, a sign, water, steam, traffic past the glass); and set dressing and
+  each light by place and color, the key light first; two or three large things that can move by
+  themselves (a curtain, a sign, water, steam, traffic past the glass); and set dressing and
   plants that tell who lives there and serve the story.
 - **A prop, a product, or a vehicle:** the object alone on a plain light-gray ground in soft
   light, whole in frame, with no hands. Several views side by side (front, side, three-quarter,

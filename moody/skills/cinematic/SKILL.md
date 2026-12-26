@@ -62,7 +62,8 @@ takes that hold it, each cut where a scene changes, with one score laid in the e
 
 **Every shot is written in full.** [Shot writing](references/shot-writing.md) is the one standard
 for any video prompt here: five parts a shot (`camera`, `frame`, `action`, `world`, `sound`), three
-planes, three things or more moving by themselves, 10 to 15 shots in 45 seconds, 140 to 220 words a
+planes, one large action a shot and its reaction (two in a shot of 4 to 5 seconds), two or three
+large things moving by themselves, 10 to 15 shots in 45 seconds, 140 to 220 words a
 shot, and a general part of 1,000 to 1,300 words ahead of them (who each reference is, the look,
 the place, the lighting, the camera, the acting, the music, the constraints): 18,000 to 22,000
 characters at 45 seconds, 13,000 to 17,000 at 30, and 8,000 to 11,000 at 15. Read it before the
@@ -317,7 +318,8 @@ Check silently; fix what fails before you call, and say only what the person mus
   the general part is written in full on the first take and taken by the others with `like`: each reference's `note` says who or what
   it is, `staging` maps the place, `lighting` names every source and how it changes, and `acting` is
   written for these characters; every shot has seconds, a `camera` (size, angle, lens, move), a `frame`
-  in planes, an `action`, a `world` with three things moving, and a `sound`, 140 to 220 words
+  in planes, an `action` of one or two large things and their reaction, its causes drawn and its
+  sides as `staging` gives them, a `world` with two or three large things moving, and a `sound`, 140 to 220 words
   over the first four (80 or more for an insert of 2 seconds or less), its starts the same as the plan's, and the seconds add up to
   `duration_seconds`; no more than a third of the shots are locked off; a film of one take has its
   `music` by seconds, a film of several has none and says "No music" in `avoid`; no storyboard panel

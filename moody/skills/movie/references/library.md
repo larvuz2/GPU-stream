@@ -129,7 +129,7 @@ reference for its style only, so the picture and the words both carry the style.
 **Write each in full.** A shot keeps only what its references show. The `cinematic` skill's
 [casting](../../cinematic/references/casting.md) has a worked prompt for a sheet, a place, and a prop,
 and says what each holds: a costume from head to shoe, the hands, and what is carried; a place as a
-map with three planes, every wall, the door, the lights, and three things that move; a prop's
+map with three planes, every wall, the door, the lights, and the large things that move; a prop's
 material, wear, size, and the mark seen later. The calls below show the tags and are cut short.
 
 ## A character, from the locked face to the reference

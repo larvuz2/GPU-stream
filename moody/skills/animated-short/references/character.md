@@ -33,7 +33,7 @@ From references on `cinematic`, up to 45 seconds a take, the character's cutout 
 first among them. Write acting, not adjectives: what the character wants in the shot, what is
 in the way, and what its body does about it (leans, freezes, hides its face, bounces). Say each
 shot's camera move with its start and end, keep the character on the same side of the frame across
-cuts, and give the world around it three things that move on their own.
+cuts, and give the world around it two or three large things that move on their own.
 
 ## An example
 

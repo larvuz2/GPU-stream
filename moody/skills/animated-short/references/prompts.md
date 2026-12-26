@@ -24,8 +24,8 @@ runs to 45 seconds and keeps a cast steady across cuts, so it is the default for
 ## The prompt, in order
 
 Every shot of a take is written to the standard of the `cinematic` skill's
-`references/shot-writing.md`: nothing left for the model to invent, three planes, and three things
-or more moving by themselves. Every take's prompt has the same parts, in the same order, so a
+`references/shot-writing.md`: nothing left for the model to invent, three planes, one or two large
+actions told fully, and two or three large things moving by themselves. Every take's prompt has the same parts, in the same order, so a
 retake changes one known thing:
 
 1. **What each reference is for** (from references only): one line a tag, what to take from it

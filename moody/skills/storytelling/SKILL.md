@@ -198,7 +198,7 @@ it the work with "the story check" as the standard. Each row passes or comes bac
 | Finish | Payoffs | Every setup in the ledger pays off; nothing in it is left hanging |
 | Finish | New information | No clip or shot repeats what the viewer already knows |
 | Finish | One line | A packed story has one clear want and one line of action |
-| Finish | Density | In a packed story every shot has a main action, a second one in another plane, and a living backdrop |
+| Finish | Density | In a packed story every shot brings a new large action and its reaction, with two or three large things moving around them |
 | Finish | Plants counted | A story of 45 seconds plants and pays off at least three things, each listed with its two shots |
 | Send | Retell | The one-sentence retell is written and the work delivers it |
 | Send | Sharer | What the sharer gets to say is written |

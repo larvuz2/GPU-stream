@@ -203,9 +203,8 @@ STANDING: tuple[tuple[str, str, str], ...] = (
         "acting",
         "Acting and motion",
         "Natural, motivated movement with weight and follow-through: the eyes lead each turn, then the head, then the "
-        "hands, and eyelines match across cuts. Three things happen in every shot: the main action, a second one in "
-        "another plane, and the living backdrop. Everything is alive and never in sync: each element moves with its own "
-        "direction, speed, and rhythm. Lips move only on a spoken line, in sync with it.",
+        "hands, and eyelines match across cuts. Each shot plays one or two large actions and the reaction they cause, "
+        "before a living backdrop whose parts move by themselves, each with its own direction, speed, and rhythm. Lips move only on a spoken line, in sync with it.",
     ),
     (
         "continuity",

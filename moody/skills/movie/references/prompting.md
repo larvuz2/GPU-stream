@@ -55,10 +55,11 @@ present tense, concrete nouns and verbs. In this order:
    "Close-up, slightly low angle, 85mm, past the kettle; a slow push-in that ends on her eyes."
 2. **Frame:** foreground, middle, background, where in the picture each thing is, who is in front
    of whom, what is soft and what is sharp.
-3. **Action:** who (tag and description) does what, in order, with times: eyes, head, hands,
-   body; one main action, single and clear, and a second in another plane.
-4. **World:** where (tag), the time of day, the key light, what it falls on, and three things or
-   more moving by themselves, each with its direction and pace.
+3. **Action:** who (tag and description) does what, with times: one large action and the reaction
+   it causes, two and the reaction in a shot of 4 to 5 seconds, each told fully (which hand, the
+   weight, the path, the face, where it ends).
+4. **World:** where (tag), the time of day, the key light, what it falls on, and two or three
+   large things moving by themselves, each with its direction and pace.
 5. **Style line:** the film's look in one sentence, identical in every shot of the project.
 6. **Sound:** each effect tied to what is seen, and dialogue in full: `She says quietly: "You
    said you'd come back."` One or two short sentences a shot.
@@ -177,10 +178,10 @@ Wide shot, 24mm, eye level, from the hall through the kitchen doorway; a slow pu
 just past the table. Foreground left, soft: the dark door frame and a coat on a hook. Center:
 @mara, a 34-year-old woman with close-cropped black hair in a red raincoat, at the counter of
 @kitchen-night, her back half to us. Top right: the rain-streaked window, blurred city lights
-beyond. Bottom center: a chair pulled out from the table. She stands still, then her head turns a
-little toward the chair, then her hand lifts off the counter. The amber pendant sways barely, its
-light sliding across the table; rain runs down the glass in crooked lines; steam rises from the
-kettle and leans left; a calendar page stirs late in the draft. Cinematic, muted amber and blue,
+beyond. Bottom center: a chair pulled out from the table. She turns her whole body from the
+counter to face the chair, one hand still gripping the edge behind her, and her shoulders drop.
+The amber pendant swings, carrying its light across the table and off it; rain pours down the
+glass in broad sheets; steam rolls from the kettle to the left. Cinematic, muted amber and blue,
 soft film grain. Rain on glass, the hum of the refrigerator, the pendant's small creak.
 ```
 
@@ -190,11 +191,10 @@ soft film grain. Rain on glass, the hum of the refrigerator, the pendant's small
 Medium shot, 35mm, eye level, across the kitchen table; the camera holds still. Foreground bottom
 right, soft: the back of a chair and the rim of a mug. Center: @jonas, a man in his forties,
 soaked through, a fresh cut above his left eye, in the open back door of @kitchen-night. Behind
-him, top left: the dark yard and one far lit window. He steps onto the mat, his eyes find the
-counter before his head does, he wipes his mouth with the back of his hand, catches his breath,
-and says flatly: "You kept it." Warm light from inside on his face, cold blue on his shoulders.
-Rain slants right to left behind him; drops fall from his sleeve at uneven moments; a paper on the
-table lifts at one corner in the draft; the door swings an inch and stops. Cinematic, muted amber
+him, top left: the dark yard and one far lit window. He steps heavily onto the mat,
+catching the door frame with his left hand, lifts his eyes to the counter, and says flatly: "You
+kept it." Warm light from inside on his face, cold blue on his shoulders.
+Rain drives right to left behind him; the wind swings the door in behind his shoulder. Cinematic, muted amber
 and blue, soft film grain. Rain loud through the open door, water ticking on the mat.
 ```
 
@@ -205,10 +205,10 @@ Close-up, slightly low angle, 85mm, shallow depth of field, from just above the 
 push-in ending on her eyes. Foreground bottom center, sharp: her hand and @locket, a small
 tarnished silver locket, its chain hanging over the edge. Upper middle: @mara, a 34-year-old woman
 with close-cropped black hair in a red raincoat. Behind, top right, soft: the blue window. She does
-not look up; her eyes stay on the locket, her fingers close around it one by one, the chain stops
-swinging, her throat moves, and she says quietly: "You said you'd come back." The pendant's warm
-key on her left cheek flickers once; rain shadows crawl down the other; a loose thread on her cuff
-trembles; steam drifts across the background from left to right. Cinematic, muted amber and blue,
+not look up; her whole hand closes over the locket and draws it in against her chest, her chin
+dropping, and she says quietly: "You said you'd come back." The pendant's warm
+key on her left cheek flickers once; broad rain shadows slide down the other; steam rolls
+across the background from left to right. Cinematic, muted amber and blue,
 soft film grain. Rain on glass, the chain's tick on wood.
 ```
 
@@ -219,10 +219,9 @@ Close-up, eye level, 50mm, vertical frame; a short snap push-in as the wine land
 Upper middle: @ava, a young woman in a white satin gown with her hair pinned up, in @ballroom, a
 crowded chandelier-lit ballroom. Foreground bottom left, soft: a waiter's tray of glasses. Top:
 chandelier drops, blurred bright. Behind her right: two guests turning to look, one raising a hand
-to their mouth. Her eyes drop to the red wine splashing across her dress, then her chin, then her
-hand lifts away from the stain; she gasps, holds, and her face hardens as she looks up at the
-camera. Chandelier light glitters unevenly on the satin; wine creeps down the fabric; a loose curl
-swings at her ear; far dancers drift right to left and slow to a stop. Glossy, high-contrast,
+to their mouth. Red wine splashes across her dress; she
+flings both hands out from the stain with a gasp, then lifts her face to the camera, jaw set. Light
+from the swaying chandelier sweeps across the satin; far dancers drift right to left and stop. Glossy, high-contrast,
 saturated drama look. The music of the glasses and chatter drops to silence; a single gasp.
 ```
 
@@ -247,9 +246,9 @@ pack shot in FilmCraft, and the end card is a clip of its own in the edit.
 ```text
 Extreme close-up, overhead, macro; a barely perceptible push toward the photograph. Center: @locket,
 a small tarnished silver locket, open in a palm; inside, a faded photograph of a boy. Top left, soft:
-the edge of a red cuff. Bottom right: wet wood grain. The fingers curl in a little, stop, and the
-thumb wipes the glass once. A rain shadow crawls across the palm; a drop falls beside it and spreads;
-the chain slides off the heel of the hand, late. Cinematic, muted amber and blue, soft film grain.
+the edge of a red cuff. Bottom right: wet wood grain. The thumb wipes hard across the glass and the
+fingers close over the locket. A broad rain shadow slides across the palm; the chain swings off the
+heel of the hand. Cinematic, muted amber and blue, soft film grain.
 Rain, the chain's small slide.
 ```
 
@@ -274,7 +273,7 @@ beside it: `video_frame(tag="@s01-sh20-t1", save_to={"section": "Frames", "name"
 | Extra people appear | "@mara alone in the frame"; describe the empty space |
 | Garbled text or logos | Remove text from the prompt; add it in the edit |
 | Hands or objects morph | Simplify the action, keep hands still or out of frame, a wider or tighter size |
-| Too static, nothing happens | A strong verb with a start and end inside the duration, a second action in another plane, and three things moving by themselves |
+| Too static, nothing happens | A strong verb with a start and end inside the duration, the reaction it causes, and two or three large things moving by themselves |
 | Lip-sync off | Shorter line, closer shot, the speaker facing the camera |
 | The look drifts between shots | The same style line in every prompt; fix the rest in the grade |
 | The action is too fast for the duration | Lengthen by a second or two, or cut the action into two shots |

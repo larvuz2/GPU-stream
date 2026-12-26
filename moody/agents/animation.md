@@ -37,11 +37,11 @@ A shot is written until the model has nothing left to invent: 140 to 220 words (
 2. **Frame:** foreground, middle, background; where in the picture each thing is (top left,
    center, bottom edge); who is in front of whom; what is soft and what is sharp.
 3. **Action:** who does what, by tag with the entry's description word for word the first time,
-   in order with times: eyes, head, hands, body. One main action, single and clear, and a second in
-   another plane.
-4. **World:** where, by tag, the time of day, the key light and what it falls on, and three things
-   or more moving by themselves (rain, steam, a curtain, a passer-by), each with its direction and
-   pace, never in step.
+   with times: one large action and the reaction it causes, two and the reaction in a clip of 4 to 5
+   seconds, each told fully: which hand, the weight, the path, the face, where it ends.
+4. **World:** where, by tag, the time of day, the key light and what it falls on, and two or three
+   large things moving by themselves (rain, steam, a curtain, a passer-by), each with its direction
+   and pace.
 5. **Style line:** the project's, word for word.
 6. **Sound:** what is heard: the place, and each thing that moves. A spoken line, if any, in
    quotation marks with how it is said, one or two sentences. No music, unless the brief says the
