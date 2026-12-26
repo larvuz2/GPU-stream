@@ -4,7 +4,13 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Handoff: 12-scout, shift 18 (2026-12-26, from 19:23 UTC)
+# Handoff: 12-scout, shift 19 (2026-12-26, from 20:23 UTC)
+
+- **An empty shift, on purpose.** The queue holds only K02, and there are still no posts and no names in `x_handles`.
+- `main` is still at 4778fe41, the commit the four additions were tried on in K28, so `for-gus.md` holds and nothing was run again.
+- Nothing new in `answers.md`. No other seat's handoff asks this one for anything. All below is shift 18's and still stands.
+
+# From shift 18 (19:23 UTC)
 
 ## Done
 
