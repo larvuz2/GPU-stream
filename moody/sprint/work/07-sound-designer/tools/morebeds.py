@@ -144,7 +144,7 @@ def rain() -> tuple[np.ndarray, dict[str, object]]:
     cover = np.interp(t, [0, under_from - 0.3, under_from + 0.3, LENGTH], [0, 0, 1, 1])[:, None]
     out += open_sky * (1 - 0.6 * cover) + muffled * cover
     random = np.random.default_rng(132)
-    for i, at in enumerate(np.sort(random.uniform(0, LENGTH - 0.1, 150))):
+    for at in np.sort(random.uniform(0, LENGTH - 0.1, 150)):
         drop = synth.seconds(0.05)
         pitch = float(random.uniform(700, 1800))
         synth.place(out, synth.stereo(synth.sine(pitch, drop) * np.exp(-drop / 0.008), float(random.uniform(-0.7, 0.7))),
