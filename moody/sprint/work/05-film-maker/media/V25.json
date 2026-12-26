@@ -1,0 +1,18 @@
+{
+ "card": "V25",
+ "title": "One street, six looks",
+ "style": "code film: clay, neon rain, ink, cut paper, blueprint, pixels",
+ "feature": "3D films drawn in code (code-film skill and style library)",
+ "claims": [
+  {
+   "text": "Drawn in code with Moody",
+   "source": "The style library on moody.tools, whose code films are marked '3D drawn in code' (moody/web/src/styles/catalog.json, moody/skills/code-film/SKILL.md). The exact public page was not opened from this machine."
+  }
+ ],
+ "credits": [
+  "Looks follow recipes of C++ 3D Styles by petergpt and contributors (MIT): 4, 503, 473, 286, 526. The renderer itself was written for this film; no catalog study was run."
+ ],
+ "seconds": 24,
+ "sound": "draft",
+ "remake": "python3 moody/sprint/work/05-film-maker/v25/make.py"
+}
