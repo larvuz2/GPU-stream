@@ -35,8 +35,6 @@ SLOTS = (
 """Where the sheep that come after the fourth pile up, bottom first."""
 ARRIVE = (4.15, 4.85, 5.55, 6.55, 7.45, 8.35, 9.2)
 """When each of them sets out from the left edge."""
-NEAR = np.float32([[1.25, 0, -0.25 * 300], [0, 1.25, -0.25 * 1080]])
-"""The shadows are built at one size and thrown larger on the wall, from a point by the pile's feet."""
 SKIP = 0.8
 """Seconds of waiting the picture runs through between 8.6 and 10.2, so the gate opens sooner."""
 
@@ -81,6 +79,20 @@ def poly(mask, pts) -> None:
     cv2.fillPoly(mask, [np.round(pts).astype(np.int32)], 255, cv2.LINE_AA)
 
 
+def throw(t: float) -> np.ndarray:
+    """How the shadows are thrown on the wall: from the shape as built to the frame.
+
+    They are larger than built, as from a near lamp: largest at the open, on the fence, drawn back as the pile needs
+    room, and grown again at the close about the feet of the one sheep left.
+    """
+    near = 1.0 - ease(t, 2.6, 6.0)
+    size = 1.25 + 0.2 * near
+    at = np.array((lerp(300, 520, near), 1080.0))
+    grown = 1.0 + 0.44 * ease(t, 17.4, 19.4)
+    shift = grown * (1 - size) * at + (1 - grown) * np.array((510.0, 1355.0))
+    return np.float32([[grown * size, 0, shift[0]], [0, grown * size, shift[1]]])
+
+
 def layer(ctx: Ctx, mask: np.ndarray, color, alpha: float = 1.0) -> None:
     """A color laid over the frame through a mask, within its bounding box."""
     x, y, w, h = cv2.boundingRect(mask)
@@ -93,7 +105,7 @@ def layer(ctx: Ctx, mask: np.ndarray, color, alpha: float = 1.0) -> None:
 
 def cast(ctx: Ctx, mask: np.ndarray, color=SHADE, rim: float = 0.55) -> None:
     """A shadow on the wall: a soft halo, the dark shape, and a thin lit edge that parts one body from the next."""
-    mask = cv2.warpAffine(mask, NEAR, (W, H), flags=cv2.INTER_LINEAR)
+    mask = cv2.warpAffine(mask, ctx.near, (W, H), flags=cv2.INTER_LINEAR)
     x, y, w, h = cv2.boundingRect(mask)
     if not w or not h:
         return
@@ -191,7 +203,7 @@ def sheep(
     seen = head + np.array((10 * face, -8))
     eyes = [lerp(seen, head + (side_, -2), look) for side_ in (-17, 17)]
     for e in eyes:
-        e = NEAR @ (e[0], e[1], 1.0)
+        e = ctx.near @ (e[0], e[1], 1.0)
         q = (int(e[0]), int(e[1]))
         cv2.circle(
             ctx.canvas, q, int(11 + 4 * wide), (255.0, 240.0, 205.0), -1, cv2.LINE_AA
@@ -217,7 +229,8 @@ def wall(ctx: Ctx, t: float) -> None:
     high = lerp((255, 203, 125), (214, 164, 140), night).astype(np.float32)
     ctx.canvas[...] = low + (high - low) * np.clip(near, 0, 1)
     ground = np.zeros((H, W), np.uint8)
-    poly(ground, [(0, GROUND + 7), (W, GROUND + 7), (W, GROUND + 17), (0, GROUND + 17)])
+    y = float(ctx.near[1] @ (0.0, GROUND + 4, 1.0))
+    poly(ground, [(0, y), (W, y), (W, y + 10), (0, y + 10)])
     layer(ctx, ground, SHADE, 0.55)
 
 
@@ -312,7 +325,7 @@ def fourth(ctx: Ctx, t: float) -> None:
     push = ease(t, 16.95, 17.7)
     x += 40 * np.sin(np.pi * push)
     if t > 17.8:
-        look = ease(t, 17.9, 18.2) * (1 - ease(t, 19.0, 19.3))
+        look = ease(t, 17.9, 18.2)
         sit = ease(t, 18.9, 19.5)
     sheep(
         ctx,
@@ -539,7 +552,7 @@ def count(ctx: Ctx, t: float) -> None:
     if word.isdigit() and t > 15.4:
         text = cv2.blur(text, (1, int(1 + 50 * ease(t, 15.4, 16.2))))
     mask = np.zeros((H, W), np.uint8)
-    mask[150:570] = text
+    mask[185:605] = text
     layer(ctx, cv2.GaussianBlur(mask, (0, 0), 14), (255, 224, 160), 0.6 * fade)
     layer(ctx, mask, SHADE, fade)
 
@@ -548,6 +561,7 @@ def count(ctx: Ctx, t: float) -> None:
 def fold(ctx: Ctx, el: Element) -> None:
     """The whole film's picture at this instant. No fields."""
     t = ctx.t + SKIP * ease(ctx.t, 8.6, 10.2)
+    ctx.near = throw(t)
     wall(ctx, t)
     if t < 17.9:
         count(ctx, t)
