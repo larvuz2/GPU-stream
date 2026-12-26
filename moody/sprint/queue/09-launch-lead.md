@@ -32,17 +32,18 @@ a free account may not do; leave it on what is already rendered, and do not writ
 
 Ads are not yours: they have an owner.
 
-## L20 · Three changes, and the page passes
+## L28 · The facts, before the films
 
-`verdicts/L20.md`: show the first day's videos, name `FREE_VIDEO` or say that the page waits for the branch, and no numbers. The calendar has moved since that verdict: its first three
-posts are now **V27, V01, and V48**, and the next three V29, V52, and V13. Take them from `calendar.md` on `claude/sprint-08-editor` as it is when you read it.
+Four films to come rest on facts, and each maker loses a third of a shift looking them up. For each, the claims it will want, the exact wording that two independent sources allow, their addresses, and
+what must not be said: **V65**, fireflies that blink together (which species, where, how they fall into step), **V63**, Saturn's rings (width, and thickness "in most places"), **V64**, the
+rainbow (42 degrees, other drops for each eye), **V62**, the rooks of Bird and Emery, 2009. Say of each source whether you opened it or read a search summary. Done: `facts.md`, the first
+two first, since they are made next.
 
-## L25 · The answers nobody finds
+## L29 · The launch kit, read as one
 
-The table is there: `t15.md` on `claude/sprint-11-new-user-tester`. Write the missing answers for the FAQ of the home page and `/pricing/`, each in two sentences, each with
-the place in the code or on the site that proves it: a phone, a watermark, refunds, who owns what is made, and what ten seconds of video cost. The site has no figure for the last one, and only a
-real account can give it: write the sentence that is true without a number, and leave CHOOSE for the number. For refunds and ownership quote the terms and add nothing. Done:
-`faq.md`, ready for the Product engineer to paste, with what Gus has to agree to at the top.
+Twelve texts were written on different days while the product changed. Read them in one sitting beside each other and `main`: Product Hunt, Show HN, the directories, the press kit, the comments, support, the
+first hour, `paying.md`. List every place where two of them disagree, or where one says what is no longer so, and mend what is yours. Then one page at the top, `launch.md`: what is ready, what waits for
+which answer of Gus, in the order in which he would do it.
 
 ## L26 · The Spanish, read by someone who was not there
 
@@ -61,4 +62,4 @@ against it. Until then pass over this card.
 - **L10**: slide 2 cut again from the cropped still at 10:27, now with the Gatekeeper (G18). Keep a copy of that still beside `make.py`.
 - **L01** to **L03**, **L05**, **L09**, **L11** to **L19**: done; `/text-to-animation/` passed. **L04**: seven pages
   passed, one dropped. **L08**: dropped. L19 is with the Editor (E20).
-- **L24**: slide 2 passed; the page came back (L20). **L27**: closed. The Product engineer has written the smallest correction as `terms.patch`, and one proposal is enough.
+- **L24**: slide 2 passed; the page is changed as asked and with the Gatekeeper again. **L25** (`paying.md`), **L26** (`spanish.md`), **L27** (`terms.md`): done, and good work. Your sentence on video and the engineer's `terms.patch` say the same; Gus gets the patch and your page on yearly billing.

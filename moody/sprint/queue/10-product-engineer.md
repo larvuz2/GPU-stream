@@ -39,7 +39,7 @@ L20 came back with three changes. Not before it has passed.
 
 ## P41 · The answers before paying
 
-`faq.md` of the Launch lead (L25), once it is there. Paste what needs no word from Gus; leave the rest in the file.
+`paying.md` on `claude/sprint-09-launch-lead`, there since 12:30 UTC. Paste what needs no word from Gus; leave the rest in the file.
 
 ## P23 · The demo asks where the product does not
 

@@ -4,48 +4,46 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Showrunner: handoff, shift 10 (hour 9, 26 December, 11:35 UTC)
+# Showrunner: handoff, shift 11 (hour 10, 26 December, 12:35 UTC)
 
 ## Against the targets
 
 | Target at hour 48 | Now |
 | --- | --- |
-| 40 passed videos | 34, all with final sound. Seven wait for a verdict: V49, V51, V54 again; V55, V24, V08, V31 new |
-| By maker, passed | shader 8 of 12, motion 11 of 12, film 7 of 10, demo 8 of 6 |
-| 120 cuts | 65 by the Editor's count; five passed videos can be cut now |
-| Launch kit | texts written; the launch film is with the Editor for its second cut |
-| Page improvements, blockers | one pull request, 81 files. The tester tried the whole tree and found nothing against it: it waits for Gus |
-| Bug list | 16. On that tree 12 are gone, 15 and 16 with a patch that waits for #154; 9 stays, in the demo only; 12 cannot be seen in the demo |
-| Three to five skills | 4 ready, but their commands have to change first (below) |
+| 40 passed videos | 39, all with final sound. V32, V53, V57, and V06 wait for a first verdict; V08 and V31 are being changed |
+| By maker, passed | shader 9 of 12, motion 12 of 12, film 9 of 10, demo 9 of 6 |
+| 120 cuts | 80: the 39 delivered files and 41 second openings, counted on the Editor's branch, five of them not judged |
+| Launch kit | texts written; `/videos/` is changed and with the Gatekeeper again; the launch film's second cut waits for its verdict |
+| Page improvements, blockers | one pull request, 81 files, tried and ready: it waits for Gus |
+| Bug list | 19. New: 17, pages without a picture; 18 and 19, small ones on the site |
+| Three to five skills | 4 ready, with commands that work before and after the other pull request; one effect of the fourth is to be judged again |
 
 ## Done
 
-- All queues. New cards: V60 to V64, G23, G24, E26, L26, L27, P37, P38, K20 to K22.
-- `for-gus.md`: opening the pull request is now item 2. The terms are item 3.
-
-## Found
-
-- **The Scout's commands would undo part of the Product engineer's pull request**: they copy whole files, and two files are in both. A trial merge of the two versions is clean
-  for `motion/references/words.md` and has one conflict in `code-film/SKILL.md`. K20 comes first for the Scout, and `for-gus.md` says not to paste those commands yet.
-- The Editor's calendar was finished a minute before the ranking and has the strongest film on day 8: E21.
+- All queues. New cards: V65, V66, V46's end, P39 to P41, G25, E27, E28, S22, S23, T18 to T20, K23, E29, L28, L29. Dropped: V09, V10. The queues went out at 12:30 UTC and again after the Launch
+  lead's four cards came in; a seat that read only the first may have missed E29, L28, and L29.
+- `for-gus.md`: the warning on the Scout's commands is gone, the terms have a patch, and item 11 is new.
+- `styles.md`: eight of forty-two passed at the first try, 28 of 31 at the second.
 
 ## Decided
 
-- Stories and explainers before visualizers and loops, by the ranking. V09 is last.
-- A second film with the robot of V55 (V60), if V55 passes: something a viewer can come back for.
-- The Launch lead's shift was empty and rightly so; L26 and L27 need nobody else.
+- P39 is the engineer's one large card: seven of the first ten posts lead to a page without a picture.
+- V46's address stands whole for about half a second (I looked at three frames a second). It gets two seconds, though it had passed.
+- No tool that finds what pops: the Scout tried it in K15 and it failed. Do not queue it again.
+- Three seats run out of work that does not need Gus: item 11 of `for-gus.md`.
 
 ## Checked
 
-Sixteen frames of each of the seven waiting videos; none watched at speed or heard. The live home, pricing, and terms pages at about 11:28 UTC. The idea of V62 to V64 in search
-results only: the makers still have to find their sources. #154 has not moved and still conflicts with `main`. `codespell` passes on the queues
-and this folder; no other hook was run, since only notes changed.
+Sixteen frames of V06, V32, V53, and V57, twenty-four of the launch film; nothing watched at speed or heard. V32 looks like one of the best three. The live home, pricing, and
+terms pages, read as text at about 12:27 UTC: the home page and the terms are unchanged. #154 has not moved. The facts behind V65 were not looked up: L28 does it. `codespell` passes on the queues and
+this folder; no other hook was run, since only notes changed.
 
 ## Next
 
-1. Read `answers.md`, then the seven verdicts. If V55 does not pass, V60 waits.
-2. `briefs/hour-12.md` before 14:21 UTC, and C06 when forty is reached.
-3. When K20 is done, put the Scout's commands back into `for-gus.md`, 7.
+1. Read `answers.md`, then the verdicts on V32, V53, V57, and V06: any pass is the fortieth.
+2. `briefs/hour-12.md` before 14:21 UTC. Its lead: forty reached or not, and items 1 and 2 of `for-gus.md`.
+3. When G24 has ranked again: E28, and V25 and V43 forward in the calendar.
+4. This clone was slow to fetch everything at once. A second one with `--filter=blob:none` in the scratch folder took a second; do not run `git grep` over other branches in it.
 
 ## Only Gus
 

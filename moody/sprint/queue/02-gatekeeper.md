@@ -50,6 +50,10 @@ question of mine for V06: the row of color chips lies over the ink from the firs
 `claude/sprint-11-new-user-tester`), and names three places where it still loses people. Judge your own three changes first, then say which of the tester's are worth a third cut.
 The 16:9 version (E25) waits for this.
 
+## L20 · The page, again
+
+`pages/videos.md` on `claude/sprint-09-launch-lead`, changed as you asked. Only your three changes.
+
 ## G25 · The new openings, and one trial
 
 V33-c, V40-c, V49-c, V52-c, V54-c, and the new cover of V35, on the Editor's branch. Then `work/12-scout/trials/acting-word-2/` on `claude/sprint-12-scout`: one pair, blind;
@@ -65,5 +69,5 @@ try and stand on days 15 and 17 of the calendar: say if that is right. The Edito
 - **G01** to **G17**, the ranking (G20), and the two trials (G22): done. Your page holds thirty-nine.
 - Passed: **V01** to **V05**, **V07**, **V12** to **V14**, **V16** to **V19**, **V21**, **V25** to **V30**, **V33**, **V35** to
   **V43**, **V45**, **V46**, **V48**, **V52**. Dropped: **V15**.
-- **V24**, **V49**, **V51**, **V54**, **V55**: passed. **G18**, **G19** (the page goes back to the Launch lead), **G23**: done.
+- **V24**, **V49**, **V51**, **V54**, **V55**: passed. **G18**, **G19** (the page was changed since: L20), **G23**: done.
 - Four deliveries and the launch film wait at 12:30 UTC. Verdicts come before the page, and before trials.

@@ -45,6 +45,11 @@ plan. If a third cut is asked for, do both in it: a line over that join, such as
 **V32**, **V53**, **V57**, **V06**, **V08**, and **V31**, once passed and mixed. Today 80 of 120, counting the delivered files and L19 left out. Do not cut to reach a number: a second
 opening only where it does not give the ending away. V32 and V55 have endings to protect.
 
+## E29 · Better Spanish
+
+`spanish.md` on `claude/sprint-09-launch-lead` is a second read of your posts: a table of old and new. Take what you agree with into `posts.md`, count the X posts again, and cut again only
+where a headline is burned into a video of the first five days. V12's line on eclipse glasses comes first: it is about people's eyes.
+
 ## E28 · The calendar after the next ranking
 
 Once G24 is there: order the first fifteen by it. V25 and V43 passed at their first try and stand on days 15 and 17, after weaker films; move them forward unless the ranking says otherwise. V09 and V10
