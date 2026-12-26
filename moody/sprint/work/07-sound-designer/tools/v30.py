@@ -71,9 +71,13 @@ def effects() -> np.ndarray:
     synth.place(bus, thud(65, 33), SPLAT, 1.0)
     splash = synth.seconds(0.6)
     synth.place(bus, noise(0.6, 200, 3000, 34) * np.exp(-splash / 0.11)[:, None], SPLAT, 0.55)
-    for at, start in ((14.55, 700), (14.85, 560)):
-        synth.place(bus, glide(start, start * 0.6, 0.11), at, 0.16)
-    for at, pitch in ((15.3, 1900), (15.48, 2300)):
+    # The syrup pours onto the bare cake, then the butter drops and bounces.
+    for i, at in enumerate(np.arange(14.35, 14.9, 0.11)):
+        synth.place(bus, glide(280 + 40 * i, 440 + 50 * i, 0.11), float(at), 0.13)
+    synth.place(bus, glide(900, 350, 0.25), 14.9, 0.08)
+    synth.place(bus, thud(190, 35), 15.15, 0.5)
+    synth.place(bus, thud(240, 36), 15.35, 0.2)
+    for at, pitch in ((15.45, 1900), (15.63, 2300)):
         synth.place(bus, glide(pitch, pitch * 1.25, 0.09), at, 0.14)
     synth.place(bus, synth.bell(hz("G5"), 0.9), 16.2, 0.22)
     return bus

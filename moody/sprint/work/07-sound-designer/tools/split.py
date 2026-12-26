@@ -58,19 +58,18 @@ CARDS = {
         ("typing", 2.6, -24, 1.3), ("send", 3.95, -14), ("card_up", 4.15, -11), ("typing", 5.4, -24, 1.2),
         ("send", 6.65, -14), ("burn", 6.85, -18), ("typing", 8.3, -24, 0.9), ("send", 9.25, -14), ("flip", 9.45, -10),
         ("boom_logo", 12.6, -10), ("click", 14.9, -11))),
-    "V38": Card(20.5, 18.0, (C, G, AM, F), (
-        ("click", 2.8, -9), ("card_up", 2.85, -12), ("send", 4.7, -13), ("click", 8.35, -9), ("click", 9.85, -9),
-        *(("hover_tick", 11.3 + 0.16 * step, -16) for step in range(1, 8)), ("flip", 13.2, -10), ("card_up", 14.2, -12),
-        ("click", 15.15, -9), ("boom_logo", 18.0, -11), ("click", 19.1, -9))),
+    "V38": Card(16.0, 13.1, (C, G, AM, F), (
+        ("boom_logo", 0.0, -15), ("click", 4.9, -9), ("click", 5.6, -9), ("send", 5.65, -13), ("flip", 6.9, -10),
+        ("card_up", 7.75, -10), ("boom_logo", 13.1, -14))),
     "V41": Card(19.0, 15.3, (C, G, AM, F), (
         ("typing", 0.1, -27, 1.8), ("click", 1.9, -16), ("click", 2.5, -16), ("click", 3.1, -16), ("click", 3.5, -16),
         ("click", 4.7, -16), ("click", 5.6, -16), ("typing", 7.6, -24, 1.2), ("send", 8.85, -14), ("flip", 9.0, -12),
         ("typing", 9.8, -24, 1.1), ("send", 10.95, -14), ("card_up", 11.1, -12), ("typing", 12.2, -24, 1.3),
         ("send", 13.55, -14), ("flip", 13.7, -12), ("boom_logo", 15.3, -10), ("click", 17.6, -11))),
-    "V42": Card(18.2, 14.6, (C, G, AM, F), (
-        ("typing", 0.4, -24, 1.2), ("send", 1.65, -14), ("card_up", 2.0, -12), ("typing", 3.9, -24, 1.3),
-        ("send", 5.25, -14), ("flip", 5.6, -10), ("typing", 8.4, -24, 1.4), ("send", 9.85, -14),
-        ("card_up", 10.2, -12), ("boom_logo", 14.6, -10), ("click", 16.9, -11))),
+    "V42": Card(16.4, 13.7, (C, G, AM, F), (
+        ("typing", 2.5, -24, 0.7), ("send", 3.25, -14), ("card_up", 3.6, -12), ("typing", 5.1, -24, 1.0),
+        ("send", 6.15, -14), ("flip", 6.5, -10), ("typing", 8.3, -24, 1.1), ("send", 9.45, -14),
+        ("card_up", 9.8, -12), ("coin", 10.9, -10), ("boom_logo", 13.7, -10), ("click", 15.6, -11))),
     "V39": Card(18.2, 14.6, (), (
         ("typing", 5.4, -26, 1.4), ("send", 6.85, -18), ("typing", 8.5, -26, 1.2), ("send", 9.75, -18),
         ("boom_logo", 14.6, -14), ("click", 16.8, -11))),
@@ -111,10 +110,10 @@ def main() -> None:
     script, video, out = (Path(a).resolve() for a in sys.argv[2:5])
     spoken, effects = (np.zeros((round(card.length * RATE), 2)) for _ in range(2))
     with tempfile.TemporaryDirectory() as folder:
-        # V42's script imports the Scout's `read_aloud.py` from a `scout` folder two levels above its voice folder.
+        # V38's and V42's script imports the Scout's `read_aloud.py` from a `scout` folder two levels above its voice folder.
         work = Path(folder) / "audio"
         work.mkdir()
-        if name == "V42":
+        if name in ("V38", "V42"):
             (Path(folder) / "scout").mkdir()
             shown = subprocess.run(["git", "-C", str(Path(__file__).parent), "show",
                                     "origin/claude/sprint-12-scout:moody/sprint/work/12-scout/tools/read_aloud.py"],
@@ -125,7 +124,13 @@ def main() -> None:
         level = 0.6 / np.abs(voice).max()
         synth.place(spoken, voice, 0, level)
         for effect, at, gain, *cut in card.effects:
-            sound = load(work / "sfx" / f"{effect}.wav")
+            # `coin` is the one effect the maker's script does not make: the ring the jump takes in V42.
+            if effect == "coin":
+                sound = np.zeros((RATE, 2))
+                synth.place(sound, synth.bell(hz("B5"), 0.3), 0.0, 0.5)
+                synth.place(sound, synth.bell(hz("E6"), 0.9), 0.07, 0.6)
+            else:
+                sound = load(work / "sfx" / f"{effect}.wav")
             if cut:
                 sound = sound[: round(cut[0] * RATE)]
             synth.place(effects, sound, at, level * 10 ** (gain / 20))

@@ -87,9 +87,13 @@ SECTIONS = {
     "V21": [("", 0, ("A1", "A3", "C4", "E4", "A4")), ("terrific", 0, ("F2", "A3", "C4", "F4", "A4")),
             ("egregious", 0, ("D2", "A3", "D4", "F4", "A4")), ("sophisticated", 0, ("E2", "B3", "E4", "G#4", "B4")),
             ("which", 0, ("F2", "C4", "F4", "A4", "C5")), ("make", 0, ("C2", "E4", "G4", "C5", "E5"))],
+    "V48": [("", 0, ("D2", "A3", "D4", "F4", "A4")), ("it", 1, ("A#1", "A#3", "D4", "F4", "A4")),
+            ("but", 0, ("G1", "A#3", "D4", "G4", "A#4")), ("so", 0, ("A1", "A3", "C#4", "E4", "A4")),
+            ("and", 1, ("F2", "A3", "C4", "F4", "A4")), ("there", 1, ("A#1", "A#3", "D4", "F4", "A#4")),
+            ("open", 0, ("D2", "A3", "D4", "F#4", "A4"))],
 }
 # Seconds between the plucked notes of each card's figure.
-STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4, "V19": 0.55, "V21": 0.25}
+STEPS = {"V16": 0.3, "V17": 0.273, "V18": 0.4, "V19": 0.55, "V21": 0.25, "V48": 0.55}
 
 
 # V19's blinks, on the words and frames of the card's `layout.py`: the lighthouse's ring, the lantern's click.
@@ -112,6 +116,13 @@ def draws(word: str, nth: int, first: int, count: int, apart: int, gain: float =
 
 
 CUES = {
+    # V48: the giant's weight, the candle, and three steps down from heavy to tiny before the mouse.
+    "V48": [("rumble", "giant", 0, 8, -15), ("hit", "ears", 0, -4, -12), ("whoosh", "raised", 0, 4, -12),
+            ("hit", "raised", 0, 14, -8), ("switch", "pulled", 0, -2, -6), ("rumble", "only", 0, -3, -10),
+            ("grow", "only", 0, -3, -8), ("whoosh", "lifted", 0, 6, -11), ("bell", "lifted", 0, 14, -12),
+            ("shrink", "shrink", 0, -6, -10), ("hit", "door", 0, 0, -9), ("hit", "bed", 0, 0, -15),
+            ("tick", "otto", 1, 10, -2), ("squeak", "mouse", 0, 2, -9), ("squeak", "washing", 0, 6, -15),
+            ("bell", "goodnight", 0, -3, -13), ("bell", "moody", 0, -3, -11)],
     "V16": [("write", "why", 0, 0, -8), ("write", "but", 0, 8, -8), ("tick", "sunset", 0, 4, -2), ("tick", "red", 0, 6, -2),
             ("bell", "sunlight", 0, 0, -12), ("tick", "sunlight", 0, 0, 0), *draws("every", 0, -4, 3, 6),
             ("write", "air", 0, -2, -12), *draws("scatters", 0, -2, 5, 6, -13), ("stroke", "red", 1, -4, -10),
@@ -139,7 +150,7 @@ CUES = {
             ("splash", "ran", 0, -3, -12), ("splash", "sank", 0, 0, -6), ("hit", "warning", 0, 0, -9)],
     "V21": [("hit", "these", 0, 0, -12), ("hit", "these", 0, 7, -12), ("hit", "these", 0, 14, -10),
             ("whoosh", "opposite", 0, -3, -10), *[("hit", w, 0, -4, -13) for w in ("terrific", "egregious", "sophisticated")],
-            *countdown("terrifying"), *countdown("outstanding"), *countdown("spoiled"), ("whoosh", "which", 0, -4, -10),
+            *countdown("terrifying"), *countdown("outstanding"), *countdown("impure"), ("whoosh", "which", 0, -4, -10),
             *[("p%d" % i, "which", 0, 4 + i * 5, -12) for i in range(3)], ("hit", "make", 0, -4, -11),
             ("bell", "moody", 0, -3, -11)],
 }
@@ -155,6 +166,11 @@ def extras() -> dict[str, np.ndarray]:
     tap = synth.seconds(0.05)
     click = noise(0.05, 1500, 5000, 35) * np.exp(-tap / 0.006)[:, None] * 0.5
     sounds |= {"blink": synth.bell(hz("A5"), 0.5), "switch": click}
+    growl = synth.seconds(3.2)
+    swell = np.sin(np.pi * np.minimum(growl / 3.2, 1)) ** 2
+    rumble = (noise(3.2, 30, 160, 38) + synth.stereo(synth.sine(46 + 5 * growl, growl)) * 0.6) * swell[:, None]
+    sounds |= {"rumble": rumble, "grow": glide(70, 150, 1.4, 0.3), "shrink": glide(260, 1100, 2.6, 0.25),
+               "squeak": np.concatenate([glide(2100, 2900, 0.09, 0.3), glide(2400, 3200, 0.11, 0.3)])}
     sounds |= {f"p{i}": synth.bell(hz(note), 1.2) for i, note in enumerate(("E5", "G5", "B5", "D6"))}
     return sounds
 
@@ -172,7 +188,7 @@ def bed(card: str, length: float, at) -> np.ndarray:
                         start + i * step, 0.55 if i == 0 else 0.34)
             if card in ("V17", "V21"):
                 synth.place(beat, synth.hat(0.018, 60 + number), start + i * step, 0.2 if i % 2 else 0.1)
-        if card in ("V18", "V19"):
+        if card in ("V18", "V19", "V48"):
             for note in chord[1:4]:
                 synth.place(plucks, synth.pad(hz(note), end - start + 0.5, 0.4, 0.6, 1400), start, 0.07)
     for i, note in enumerate(SECTIONS[card][-1][2]):

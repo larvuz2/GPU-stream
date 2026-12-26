@@ -5,7 +5,7 @@
   "feature": "Motion graphics: the Bold Words style",
   "claims": [
     {
-      "text": "Terrific first meant causing terror (Latin terrificus); the sense 'excellent' came much later",
+      "text": "Terrific first meant causing terror, shown as TERRIFYING, it caused terror (Latin terrificus); the sense 'excellent' came much later",
       "source": "https://www.etymonline.com/word/terrific and https://www.wordorigins.org/big-list-entries/terrific (search summaries only)"
     },
     {
@@ -13,7 +13,7 @@
       "source": "https://merriam-webster.com/wordplay/egregious-word-history-and-meaning and https://www.dictionary.com/browse/egregious (search summaries only)"
     },
     {
-      "text": "Sophisticated once meant adulterated: mixed with a foreign or inferior substance",
+      "text": "Sophisticated once meant adulterated (shown as IMPURE, mixed with cheaper stuff): made impure by adding a foreign or inferior substance",
       "source": "https://en.wiktionary.org/wiki/sophisticated and https://www.wordorigins.org/big-list-entries/sophisticated (search summaries only)"
     },
     {
@@ -25,7 +25,7 @@
     "Voice: Kokoro (Apache-2.0), am_michael",
     "Fonts: the Cut Room's OFL fonts"
   ],
-  "seconds": 25.6,
+  "seconds": 26.8,
   "sound": "final",
   "remake": "sh moody/sprint/work/07-sound-designer/tools/narrated.sh V21"
 }

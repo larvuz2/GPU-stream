@@ -10,7 +10,7 @@
     },
     {
       "text": "the walls are the track itself",
-      "source": "v07/table.py: each cell of wall is one sixteenth note of the track's low (floor), mid (sides), and high (ceiling) levels; the colors and the camera moves are fixed artwork"
+      "source": "v07/table.py: each cell of wall is one sixteenth note of the track's low (floor), mid (sides), and high (ceiling) levels; the colors, the camera moves, and the hall from bar seven to bar eleven are fixed artwork"
     },
     {
       "text": "what you see ahead you hear next",
@@ -26,8 +26,8 @@
     }
   ],
   "credits": [
-    "Music: \"Neon\", synthesized in code by the Sound designer",
-    "Blur along the motion from the Scout's fast-motion key; hash, dither, and color functions from moody/skills/shaders"
+    "Hash, dither, and color functions from moody/skills/shaders",
+    "Music: \"Neon\", synthesized in code by the Sound designer"
   ],
   "seconds": 30,
   "sound": "final",

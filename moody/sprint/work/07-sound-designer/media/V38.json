@@ -2,32 +2,32 @@
   "card": "V38",
   "title": "See the price, then press Generate",
   "style": "split chat over the studio's own take card",
-  "feature": "The video's card: its price in credits before anything is made, and changes kept until you press Generate",
+  "feature": "The video's card: its price in credits before anything is made, following a change of length",
   "claims": [
     {
       "text": "See the price before it's made.",
       "source": "https://moody.tools/ai-film-maker/ (moody/web/src/site/content/film.ts: \"each video from a card with its price\", \"you press Generate on each video's card unless you turn on 'Generate videos without asking'\")"
     },
     {
-      "text": "The card can be opened and closed without making anything.",
-      "source": "moody/web/src/studio/take/TakeCard.tsx: nothing is made until Generate"
+      "text": "Cutting the length from ten seconds to five changes the price on the card.",
+      "source": "moody/web/src/studio/take/TakeCard.tsx: the prompt, price, and wait follow each change of the take. moody.tools/ai-film-maker/ says each video comes from a card with its price; that the price follows a change rests on the code."
     },
     {
-      "text": "A change not yet sent is still there after leaving and coming back.",
-      "source": "moody/web/src/studio/take/TakeCard.tsx: \"What the person changed and has not sent is kept in this browser under the card\". Code only: no page on moody.tools says it."
+      "text": "Nothing is made until I press Generate.",
+      "source": "moody/web/src/site/content/film.ts: \"you press Generate on each video's card unless you turn on 'Generate videos without asking'\""
     },
     {
-      "text": "18 credits.",
-      "source": "An example: the figure on the demo studio's own card (?demo=take, moody/web/src/studio/demoTake.ts), labeled so on screen. It is not a quote."
+      "text": "18 and 9 credits.",
+      "source": "Examples: the figures the demo studio's own card shows (?demo=take, moody/web/src/studio/demoTake.ts), labeled so on screen. Not a quote; the real price is the control plane's."
     }
   ],
-  "drawn_and_recorded": "The card is the studio's own, photographed in demo mode (src/price/shoot.ts) folded, unfolded, with the time of day changed from 'blue hour' to 'sunrise', and again after a real reload of the page. The one edit to it is that the model's name is taken off. The cursor, the scrolling, the unfolding between captures, the close-ups, the 'Video not made yet' box, and the composer under the card are drawn by src/price/stage.html. The two reference pictures are the demo film's, from moody/web/public/media. The default is assumed: with 'Generate videos without asking' on, a video is made without the press.",
+  "drawn_and_recorded": "The card is the studio's own, photographed in demo mode at a phone's width (src/price/shoot.ts): details open, the written prompt folded away, at ten seconds and again with the Length control set to five. The one edit to it is that the model's name is taken off. The cursor, the scrolling, the switch between the two captures, the large copy of the Generate button, and the captions are drawn by src/price/stage.html. Generate is never pressed. The two reference pictures are the demo film's, from moody/web/public/media. The default is assumed: with 'Generate videos without asking' on, a video is made without the press.",
   "credits": [
     "Pictures: the studio demo's own, moody/web/public/media",
     "Voice: Kokoro (Apache-2.0), voice af_heart",
     "Music and effects: synthesized in code by the Sound designer and the maker's src/sound.py"
   ],
-  "seconds": 20.5,
+  "seconds": 16.0,
   "sound": "final",
   "remake": "sh moody/sprint/work/07-sound-designer/tools/remix.sh V38"
 }
