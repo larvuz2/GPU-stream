@@ -184,8 +184,8 @@ Camera camera(float t) {
     V2 follow = sum * (1 / weight);
     float near = 3.5f - .4f * smooth(0, 3, t) - .5f * smooth(8.4f, 10, t);
     float out = smooth(9.5f, 12.4f, t);
-    const V2 whole{540, 1012};
-    float zoom = near * std::pow(.93f / near, out) * (1 + .025f * smooth(18, 22, t));
+    const V2 whole{540, 1030};
+    float zoom = near * std::pow(.83f / near, out) * (1 + .025f * smooth(18, 22, t));
     float pull = smooth(9.3f, 12.0f, t);
     // The tip sits a little under the middle while the camera is close.
     V2 look = follow + V2{0, -140 / zoom} + (whole - follow - V2{0, -140 / zoom}) * pull;
@@ -330,7 +330,7 @@ void frame(int number, std::vector<uint8_t>& out) {
                 ridge = 900 - 150 * fbm(w.x * .008f + 12, 2.f) - 150 * std::max(0.f, 1 - std::fabs(w.x - 70) / 220);
                 a = std::max(a, smooth(0, 6, w.y - ridge) * (1 - smooth(0, 190, w.y - ridge)) * (1 - smooth(230, 420, w.x)));
                 k = mix(k, rgb(0x7d8894), a * .5f * bloom);
-                float water = smooth(1440, 1520, w.y) * (1 - smooth(1540, 1640, w.y)) * smooth(.5f, .75f, noise(w.x * .012f + t * .5f * std::sin(w.y * .13f), w.y * .11f));
+                float water = smooth(1440, 1520, w.y) * (1 - smooth(1500, 1600, w.y)) * smooth(.5f, .75f, noise(w.x * .012f + t * .5f * std::sin(w.y * .13f), w.y * .11f));
                 k = mix(k, rgb(0x5d7486), water * .45f * bloom);
                 // The sun fills with vermilion from its middle.
                 float d = len(w - V2{222, 658}) + (fbm(w.x * .05f, w.y * .05f) - .5f) * 14;
