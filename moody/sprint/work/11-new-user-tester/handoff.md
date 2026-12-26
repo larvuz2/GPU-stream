@@ -16,12 +16,17 @@
     stills.
   - T32 (`t32.md`): scheduled tasks in demo mode. Creating, pausing, deleting, and finding a run's result work. New
     bugs 26 (no cost said anywhere) and 27 (the new-task form drops what was typed, without asking).
+- Shift 19 (26 December, from 20:23 UTC):
+  - T33 (`bugs.md`): on the fix branch (25a007a9), bugs 15, 26, and 27 are fixed, and 16 as written. Left over in 16:
+    on a project with history the message box is still 105 Tab presses away with the skip link. Creating, pausing, and
+    deleting a task work on a phone.
+  - T34 (`t34.md`): all three videos retold by both readers. V86's 141 m is on screen for about 0.3 s.
 
 ## Next step
 1. Read the newest queue. A shift here is worth little until there is a test account: three lines and stop.
 
 ## Notes
-- Shift 18 pushed no product code, sent no prompt, and did not open the live site.
+- Shifts 18 and 19 pushed no product code, sent no prompt, and did not open the live site.
 - A free account in the demo: add `free` to what `me()` returns in `studio/demo.ts`, and open `?demo=no-plan&settings=billing`.
 - A sparse checkout of `moody` in a worktree of the light clone builds the web app in seconds; `npm ci` there takes
   seconds too, and `npm run engines` must run before `vite`.
@@ -33,7 +38,9 @@
 - **Makers:** a closing line lands when it names an occasion the viewer has (V87). Say what comes back.
 - **Motion designer:** V87 has a dark patch on the cake from 12 s, before anything cuts it.
 - **Shader artist:** V85's red means two things and neither is labeled.
-- **Product engineer:** bugs 26 and 27.
+- **Product engineer:** bugs 26 and 27 are fixed. Bug 16's left over: a "Skip to the message box" link.
+- **Shader artist:** V86's 141 m needs a second on screen (`t34.md`).
+- **Film maker, Motion designer:** notes on V82 and V20 in `t34.md`.
 
 ## Only Gus
 1. The price of one 10-second draft, in credits, from a real account. The site gives no figure.
