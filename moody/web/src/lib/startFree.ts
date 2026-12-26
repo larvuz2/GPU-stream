@@ -13,13 +13,16 @@
  *
  * @module
  */
-import { FREE_START } from '../site/content/free';
+import { FREE_MAKES, FREE_START } from '../site/content/free';
 import { catalog, findPlan } from './catalog';
 import { creditCount } from './format';
 import type { PlanChoice } from './offers';
 
 /** The free credits, what they make, and what needs a plan, in two short sentences. */
 export const START_FREE = `Start with ${creditCount(catalog.signup_credits)} free credits, no card needed. ${FREE_START}`;
+
+/** The same in a shorter line, for the sign-up form: on the smallest phones each row it takes pushes the form's button down. */
+export const SIGN_UP_FREE = `${creditCount(catalog.signup_credits)} free credits, no card: ${FREE_MAKES}. ${catalog.free.clips <= 0 ? 'Video' : 'More video'} needs a plan.`;
 
 /**
  * What the sign-up form says under its title.
@@ -29,11 +32,11 @@ export const START_FREE = `Start with ${creditCount(catalog.signup_credits)} fre
  * studio shows the price on sale with the checkout.
  *
  * @param choice The plan the visitor picked, or `null`.
- * @returns The line; {@link START_FREE} without a choice, or for a plan the build does not know.
+ * @returns The line; {@link SIGN_UP_FREE} without a choice, or for a plan the build does not know.
  */
 export function signUpLine(choice: PlanChoice | null): string {
   const plan = choice === null ? undefined : findPlan(choice.plan);
   return choice === null || plan === undefined
-    ? START_FREE
+    ? SIGN_UP_FREE
     : `You picked ${plan.name}, billed ${choice.interval === 'year' ? 'yearly' : 'monthly'}. Create your account first, then pay in the studio.`;
 }

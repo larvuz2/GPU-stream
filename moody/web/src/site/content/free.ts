@@ -29,8 +29,11 @@ const PARTS = [CLIPS, WINDOW].filter((part) => part !== '').join(', and ');
 /** That the free credits also cover the free video and Blender minutes; `''` with neither. */
 export const FREE_COVER = PARTS === '' ? '' : `The free credits also cover ${PARTS}.`;
 
+/** What the free credits make, as a phrase. */
+export const FREE_MAKES = clips <= 0 ? 'pictures' : `pictures and ${clips === 1 ? 'one short video' : `${clips} short videos`}`;
+
 /** What the free credits make first, as a phrase. */
-export const FREE_FIRST = clips <= 0 ? 'first pictures' : `first pictures and ${clips === 1 ? 'one short video' : `${clips} short videos`}`;
+export const FREE_FIRST = `first ${FREE_MAKES}`;
 
 /** What the free credits are for, after a sentence that names them, where there is room for one line. */
 export const FREE_START =

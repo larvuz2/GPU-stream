@@ -496,7 +496,7 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
 
         {ways?.email === true ? (
           <form
-            className={cx('grid gap-3.5', !providers && 'mt-6')}
+            className={cx('grid grid-cols-1 gap-3.5', !providers && 'mt-6')}
             onSubmit={(event) => {
               void submit(event);
             }}
@@ -550,7 +550,7 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
             </button>
             <button
               type="button"
-              className="btn btn-quiet w-full"
+              className="btn btn-quiet w-full px-2"
               disabled={disabled}
               onClick={() => {
                 void sendMagicLink();

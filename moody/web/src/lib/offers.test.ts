@@ -32,7 +32,7 @@ import { demoOffers } from './demoOffers';
 import { centsUsd, countdownParts, perMonthText, promotionSentence, unitText } from './format';
 import { arrayOf, isRecord } from './narrow';
 import { catalogOffers, isOffers, orderOf, planChoiceIn, priceOn, withoutPlanChoice, withPlanChoice, type Offers } from './offers';
-import { signUpLine, START_FREE } from './startFree';
+import { SIGN_UP_FREE, signUpLine } from './startFree';
 
 /**
  * Fails unless a condition holds.
@@ -226,8 +226,8 @@ expect(planChoiceIn('?plan=plus')?.interval === 'month', 'a plan choice without 
 expect(planChoiceIn('?plan=plus&interval=week') === null, 'a plan choice with an unknown interval is ignored');
 expect(withPlanChoice('/app/', null) === '/app/', 'no choice leaves the address alone');
 expect(signUpLine(planChoiceIn('?plan=plus&interval=year')).startsWith('You picked Plus, billed yearly.'), 'the sign-up form names the plan picked');
-expect(signUpLine(planChoiceIn('?plan=gone')) === START_FREE, 'a plan the build does not know leaves the free line');
-expect(signUpLine(null) === START_FREE, 'no choice leaves the free line');
+expect(signUpLine(planChoiceIn('?plan=gone')) === SIGN_UP_FREE, 'a plan the build does not know leaves the free line');
+expect(signUpLine(null) === SIGN_UP_FREE, 'no choice leaves the free line');
 expect(
   withoutPlanChoice(new URL('https://moody.test/app/?plan=plus&interval=month&x=1#a')).href === 'https://moody.test/app/?x=1#a',
   'the choice is taken back out of the address',
