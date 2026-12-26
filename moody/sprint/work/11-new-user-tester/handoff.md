@@ -2,7 +2,7 @@
 
 ## Done
 - Shift 1: T01, first parts of T02 and T03. Shift 2: T04. Shift 3: T05, T02, T03 (but the library's upload button).
-- Shift 4 (2026-12-26, ended about 05:35 UTC): **T07** done. Live has #148. Two new bugs, 8 (price hidden on the video
+- Shift 4 (2026-12-26, ended about 05:30 UTC): **T07** done. Live has #148. Two new bugs, 8 (price hidden on the video
   card) and 9 (demo asks before a machine, the product does not).
 
 ## Next step
