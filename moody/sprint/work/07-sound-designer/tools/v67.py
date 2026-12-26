@@ -68,7 +68,7 @@ def main() -> None:
     for i in range(5):
         bite = noise(0.05, 1200, 7000, 672 + i) * np.exp(-synth.seconds(0.05) / 0.016)[:, None]
         synth.place(sounds, bite, 7.42 + 0.025 * i, 0.5 - 0.07 * i)
-    for i, (at, note) in enumerate(((7.6, "C6"), (7.72, "E6"))):
+    for at, note in ((7.6, "C6"), (7.72, "E6")):
         synth.place(music, synth.bell(hz(note), 0.6), at, 0.22)
     synth.place(sounds, swept(900, 180, 0.3), 7.98, 0.24)
     thud(sounds, 8.24, 0.4, 130)
