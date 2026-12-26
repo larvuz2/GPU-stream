@@ -28,3 +28,11 @@ once in each place of the order (`make.py`, `readers.json`). They are not told w
 
 **Known beforehand.** Two lines an angle, four readers a line: only a large difference means anything. An angle and its way of saying "chat" are tied together here, so neither can be blamed alone. A reader's second film comes
 after an invitation already heard; the answers to the first film are therefore also counted alone. The readers are one model reading, not people listening. V88 names Moody in its own picture just before the line, and the others do not.
+
+## Round 2, its rule written before any of its readers was asked
+
+Round 1 (`../../invitations.md`) suggests one shape, found after the fact: **a question about the viewer's own thing, then "describe it" or "type it", then what they get back.** Round 2 tries it on all four films.
+Eight fresh agents, the same words to them, the same blind judge. Each sees all four films: two with the new line, two with the film's own, so every line has four readers, and stands once in each place of the order (`readers-2.json`).
+
+The shape **holds** if at least three of its four lines are both understood and friendly by round 1's measure (three readers of four each). It is **better than the films' own lines** only if it also has more lines that are both than they
+have in this round. Anything else is no result, and the page for the makers says so.
